@@ -1,4 +1,5 @@
 import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime';
+import type { RuntimeFileUpload } from '@rebroid/core/contracts/android-runtime';
 import {
   ConflictException,
   Injectable,
@@ -14,12 +15,11 @@ import {
   consumeSingleFileUpload,
 } from '../../../common/http-upload';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
-import type { ApplicationRuntimeFileUploadDto } from '../dto/application-runtime-file.dto';
 
 type RuntimeUploadConsumer = (
   stream: Readable,
   originalName: string,
-) => Promise<ApplicationRuntimeFileUploadDto>;
+) => Promise<RuntimeFileUpload>;
 
 @Injectable()
 export class RuntimeUploadStreamService {

@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type {
+  RecordViewerActivity,
+  ScrcpySession,
+} from '@rebroid/core/contracts/android-runtime';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getErrorMessage } from '../../../common/error-message';
 import type { ViewerTargetStatus } from '../../../device-runtime/contracts/viewer-target-status';
@@ -11,8 +15,6 @@ import {
 } from '../../common/utils/running-application';
 import type { ApplicationViewerControlCommand } from '../../contracts/application-viewer-control';
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
-import type { ApplicationViewerActivityDto } from '../dto/application-viewer-activity.dto';
-import { ScrcpySessionDto } from '../dto/scrcpy-session.dto';
 import {
   AndroidAppsDisplaySidecarService,
   type DisplayStreamPrewarm,
@@ -64,7 +66,7 @@ export class AndroidAppsViewerService {
     id: string,
     access: Partial<ViewerAccess> = {},
     prewarm?: DisplayStreamPrewarm,
-  ): Promise<ScrcpySessionDto> {
+  ): Promise<ScrcpySession> {
     const app = await this.getRunningRuntimeApp(id);
     const { adbHost, viewerTarget, prepared } =
       await this.prepareViewerTarget(app);
@@ -142,10 +144,7 @@ export class AndroidAppsViewerService {
     return { adbHost, viewerTarget: viewerTarget!, prepared };
   }
 
-  async recordViewerActivity(
-    id: string,
-    activity: ApplicationViewerActivityDto,
-  ) {
+  async recordViewerActivity(id: string, activity: RecordViewerActivity) {
     const observedAt = await this.writer.recordOwnedViewerActivity(
       id,
       activity.ownerUserId,

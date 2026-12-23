@@ -5,6 +5,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { DisplaySession } from '@rebroid/core/contracts/android-runtime';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
 import {
   displaySidecarJsonHeaders,
@@ -19,7 +20,6 @@ import { getErrorMessage } from '../../../common/error-message';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { AndroidApplication } from '../../android-application.entity';
 import type { ApplicationViewerControlCommand } from '../../contracts/application-viewer-control';
-import type { DisplaySessionDto } from '../dto/scrcpy-session.dto';
 import { AndroidAppsViewerNetworkService } from './android-apps-viewer-network.service';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
@@ -36,7 +36,7 @@ const DISPLAY_SIDECAR_MAX_RESPONSE_BYTES = 1024 * 1024;
 // Callers read the session id; the rest of the record passes through.
 const displaySession = z.looseObject({
   id: z.string().min(1),
-}) as unknown as z.ZodType<DisplaySessionDto>;
+}) as unknown as z.ZodType<DisplaySession>;
 const displaySessionResponse = z.object({ session: displaySession });
 const displayResponse = z.unknown();
 
@@ -84,7 +84,7 @@ export class AndroidAppsDisplaySidecarService {
     ],
     signal?: AbortSignal,
     prewarm?: DisplayStreamPrewarm,
-  ): Promise<DisplaySessionDto> {
+  ): Promise<DisplaySession> {
     const result = await this.request('/sessions', displaySessionResponse, {
       signal,
       method: 'POST',
@@ -111,7 +111,7 @@ export class AndroidAppsDisplaySidecarService {
     udid: string,
     capabilities?: string[],
     prewarm?: DisplayStreamPrewarm,
-  ): Promise<DisplaySessionDto | null> {
+  ): Promise<DisplaySession | null> {
     try {
       const session = await this.createSessionForPreparedTarget(
         app,

@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import type { RuntimeSnapshot } from '@rebroid/core/contracts/android-runtime';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import {
@@ -22,7 +23,6 @@ import {
   type SnapshotMetadata,
 } from '../../persistence/android-app-runtime-snapshots.repository';
 import { AndroidAppsSidecarAdbService } from '../../viewer/services/android-apps-sidecar-adb.service';
-import type { ApplicationRuntimeSnapshotDto } from '../dto/application-runtime-snapshot.dto';
 import {
   encodeRuntimeSnapshot,
   maximumSnapshotResponseBytes,
@@ -328,7 +328,7 @@ export class AndroidAppsRuntimeSnapshotService {
 /** `snapshot: null` means the caller already holds the content named by `etag`. */
 export interface RuntimeSnapshotRead {
   etag: string | null;
-  snapshot: ApplicationRuntimeSnapshotDto | null;
+  snapshot: RuntimeSnapshot | null;
 }
 
 const snapshotEtag = (contentHash: string) => `"${contentHash}"`;

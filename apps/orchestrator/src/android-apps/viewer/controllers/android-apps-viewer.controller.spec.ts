@@ -1,6 +1,12 @@
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import {
+  scrcpySessionQuerySchema,
+  virtualDisplayQuerySchema,
+} from '@rebroid/core/contracts/android-runtime';
+import { validateRequest } from '../../../common/testing/validate-request';
+import { zodToOpenApi } from '../../../common/zod-to-openapi';
 import { AndroidAppsViewerController } from './android-apps-viewer.controller';
 import { AndroidAppsViewerService } from '../services/android-apps-viewer.service';
 
@@ -21,18 +27,26 @@ describe('virtual display authorization contract', () => {
       const doc = SwaggerModule.createDocument(
         app,
         new DocumentBuilder().build(),
+        { standardSchemaConverter: zodToOpenApi },
       );
       const operation = doc.paths['/devices/{id}/viewer/displays'].post!;
       expect(operation.parameters).toEqual(
         expect.arrayContaining(
           ['control', 'clipboard', 'screenshot'].map((name) =>
-            expect.objectContaining({ name, in: 'query' }),
+            expect.objectContaining({ name, in: 'query', required: false }),
           ),
         ),
       );
       await module
         .get(AndroidAppsViewerController)
-        .createVirtualDisplay('app', 'true', 'false', 'false');
+        .createVirtualDisplay(
+          'app',
+          await validateRequest(
+            virtualDisplayQuerySchema,
+            { control: 'true', clipboard: 'false' },
+            'query',
+          ),
+        );
       expect(createVirtualDisplay).toHaveBeenCalledWith('app', {
         control: true,
         clipboard: false,
@@ -56,40 +70,35 @@ describe('virtual display authorization contract', () => {
       const doc = SwaggerModule.createDocument(
         app,
         new DocumentBuilder().build(),
+        { standardSchemaConverter: zodToOpenApi },
       );
       expect(doc.paths['/devices/{id}/viewer/session'].get!.parameters).toEqual(
         expect.arrayContaining(
-          ['bitrate', 'audio'].map((name) =>
-            expect.objectContaining({ name, in: 'query', required: false }),
+          ['control', 'clipboard', 'screenshot', 'bitrate', 'audio'].map(
+            (name) =>
+              expect.objectContaining({ name, in: 'query', required: false }),
           ),
         ),
       );
       const controller = module.get(AndroidAppsViewerController);
       const access = { control: true, clipboard: false, screenshot: false };
-      controller.scrcpySession(
-        'app',
-        'true',
-        'false',
-        'false',
-        '8000000',
-        'true',
-      );
-      controller.scrcpySession(
-        'app',
-        'true',
-        'false',
-        'false',
-        'fast',
-        'false',
-      );
-      controller.scrcpySession('app', 'true', 'false', 'false', '8000000');
-      controller.scrcpySession('app', 'true', 'false', 'false', '1.5');
-      controller.scrcpySession('app', 'true', 'false', 'false');
+      for (const stream of [
+        { bitrate: '8000000', audio: 'true' },
+        { audio: 'false' },
+        { bitrate: '8000000' },
+        {},
+      ]) {
+        const query = await validateRequest(
+          scrcpySessionQuerySchema,
+          { control: 'true', clipboard: 'false', ...stream },
+          'query',
+        );
+        controller.scrcpySession('app', query);
+      }
       expect(scrcpySession.mock.calls).toEqual([
         ['app', access, { audio: true, bitrate: 8_000_000 }],
         ['app', access, { audio: false }],
         ['app', access, { audio: false, bitrate: 8_000_000 }],
-        ['app', access, undefined],
         ['app', access, undefined],
       ]);
     } finally {

@@ -45,6 +45,10 @@ import {
   type RemoveAndroidDeviceQuery,
   type UpdateAndroidDevice,
 } from '@rebroid/core/contracts/android-devices';
+import {
+  androidDeviceViewerTargetSchema,
+  type AndroidDeviceViewerTarget,
+} from '@rebroid/core/contracts/android-runtime';
 import { z } from 'zod';
 import { ApplicationCommandResultDto } from '../common/dto/application-command-result.dto';
 import {
@@ -215,10 +219,10 @@ export class AndroidAppsController {
   }
 
   @Get(':id/viewer-runtime')
-  @ApiOkResponse({ type: AndroidDeviceViewerTargetDto })
+  @ApiOkResponse({ standardSchema: androidDeviceViewerTargetSchema })
   async getViewerRuntime(
     @Param('id') id: string,
-  ): Promise<AndroidDeviceViewerTargetDto> {
+  ): Promise<AndroidDeviceViewerTarget> {
     return AndroidDeviceViewerTargetDto.fromRuntime(
       await this.queries.getViewerRuntime(id),
     );

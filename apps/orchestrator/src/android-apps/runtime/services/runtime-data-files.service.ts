@@ -8,6 +8,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
 import { Readable } from 'node:stream';
+import type { RuntimeFileUpload } from '@rebroid/core/contracts/android-runtime';
 import { type MultipartUploadRequest } from '../../../common/http-upload';
 import {
   DEVICE_GUEST_FILES,
@@ -23,7 +24,6 @@ import type { AndroidApplication } from '../../android-application.entity';
 import type { RunningAndroidApplication } from '../../common/utils/running-application';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
-import { ApplicationRuntimeFileUploadDto } from '../dto/application-runtime-file.dto';
 import {
   assertRuntimeFileWritable,
   normalizeDataPath,
@@ -320,7 +320,7 @@ export class RuntimeDataFilesService {
     originalName: string,
     directory: string,
     { overwrite, root }: { overwrite: boolean; root: string },
-  ): Promise<ApplicationRuntimeFileUploadDto> {
+  ): Promise<RuntimeFileUpload> {
     const fileName = normalizeEntryName(originalName);
     const resolvedDirectory = (
       await this.runDataCommand(app, [
