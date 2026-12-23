@@ -26,7 +26,12 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { isDevice, machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
-import { canRunOnMachine, NoMachines, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
+import {
+  canRunOnMachine,
+  NoMachines,
+  useWorkflowRunTargets,
+  WorkflowTargetField
+} from '@/shared/ui/automation/workflow-target-field'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'

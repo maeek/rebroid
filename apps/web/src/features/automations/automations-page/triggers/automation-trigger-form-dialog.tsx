@@ -9,7 +9,7 @@ import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-ch
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
-import { canRunOnMachine } from '../shared/workflow-target-field'
+import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
 import {
   TriggerDescriptionFields,
   TriggerInputFields,

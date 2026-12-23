@@ -17,7 +17,7 @@ import {
   workflowMachineType,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
-import { canRunOnMachine } from '../shared/workflow-target-field'
+import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
 import {
   applyTriggerMachine,
   applyTriggerWorkflow,
