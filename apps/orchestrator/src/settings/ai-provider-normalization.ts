@@ -1,3 +1,9 @@
+import {
+  aiProviderKinds,
+  aiProviderProtocols,
+  aiProviderServerFlavors,
+  aiThinkingModes,
+} from '@rebroid/core/contracts/ai-providers';
 import { asRecord } from '../common/object-record';
 import { defaultAiProviders, MASKED_API_KEY } from './ai-provider-defaults';
 import { readStoredKey, type StoredAiProvider } from './ai-provider-keys';
@@ -15,27 +21,7 @@ import {
   type AutomationAiProviderModelCapabilities,
   modelRoles,
   type AutomationAiProviderModelRole,
-  type AutomationAiProviderProtocol,
-  type AutomationAiProviderServerFlavor,
-  type AutomationAiThinkingMode,
 } from '../ai-provider/contracts/ai-provider';
-
-const providerProtocols = [
-  'openai-chat-completions',
-  'ollama-native-chat',
-] as const satisfies readonly AutomationAiProviderProtocol[];
-const providerServerFlavors = [
-  'auto',
-  'openai',
-  'llama-cpp',
-  'lemonade',
-  'ollama',
-] as const satisfies readonly AutomationAiProviderServerFlavor[];
-const thinkingModes = [
-  'disabled',
-  'bounded',
-  'provider-default',
-] as const satisfies readonly AutomationAiThinkingMode[];
 
 /** The providers of the settings file, whose keys stay as they are stored. */
 export const normalizeAiProviders = (value: unknown): StoredAiProvider[] => {
@@ -78,15 +64,16 @@ export const normalizeAiProvider = (
   const provider = rawProvider as Record<string, unknown>;
   const id = text(provider.id) || fallback?.id || '';
   const label = text(provider.label) || fallback?.label || id;
-  const kind = text(provider.kind) || fallback?.kind || '';
+  const kindText = text(provider.kind) || fallback?.kind || '';
+  const kind = aiProviderKinds.find((known) => known === kindText);
   const protocol = normalizedEnum(
     provider.protocol,
-    providerProtocols,
+    aiProviderProtocols,
     fallback?.protocol ?? 'openai-chat-completions',
   );
   const serverFlavor = normalizedEnum(
     provider.serverFlavor,
-    providerServerFlavors,
+    aiProviderServerFlavors,
     fallback?.serverFlavor ?? (kind === 'openai' ? 'openai' : 'auto'),
   );
   const baseUrl = text(provider.baseUrl || fallback?.baseUrl).replace(
@@ -94,12 +81,7 @@ export const normalizeAiProvider = (
     '',
   );
   const models = normalizeAiModels(provider.models ?? fallback?.models ?? []);
-  if (
-    !id ||
-    !label ||
-    !baseUrl ||
-    !['openai', 'openai-compatible', 'ollama'].includes(kind)
-  ) {
+  if (!id || !label || !baseUrl || !kind) {
     throw new AiProviderConfigurationError(
       'AI provider has invalid configuration.',
     );
@@ -107,7 +89,7 @@ export const normalizeAiProvider = (
   return {
     id,
     label,
-    kind: kind as AutomationAiProvider['kind'],
+    kind,
     protocol,
     serverFlavor,
     baseUrl:
@@ -231,7 +213,10 @@ const normalizeAiModelSettings = (rawSettings: unknown) => {
     repeatPenalty: nullableNumber(settings.repeatPenalty, 0, 4),
     seed: nullableInteger(settings.seed, -2147483648, 2147483647),
     keepAlive: nullableText(settings.keepAlive),
-    thinkingMode: normalizedNullableEnum(settings.thinkingMode, thinkingModes),
+    thinkingMode: normalizedNullableEnum(
+      settings.thinkingMode,
+      aiThinkingModes,
+    ),
     reasoningBudgetTokens: nullableInteger(
       settings.reasoningBudgetTokens,
       0,

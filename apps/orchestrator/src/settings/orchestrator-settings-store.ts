@@ -16,6 +16,7 @@ import {
   type ExternalAdbTcpPolicy,
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
+import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings';
 import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
@@ -38,16 +39,11 @@ import {
   normalizeAiProviders,
 } from './ai-provider-settings';
 import type { StoredAiProvider } from './ai-provider-keys';
-import {
-  OcrServiceSettingsDto,
-  OptionalServiceSettingsDto,
-  OptionalServicesSettingsDto,
-  OrchestratorSettingsDto,
-} from './dto/orchestrator-settings.dto';
 import type {
   FeatureFlagSettingsStorage,
   FeatureSettingsSection,
   FirewallServiceSettingsReader,
+  OcrServiceSettings,
   OcrServiceSettingsReader,
   PersistedSettingsSection,
   SettingsSectionCodec,
@@ -55,7 +51,10 @@ import type {
 } from './contracts/settings-ports';
 import { isRecord } from '../common/object-record';
 
-export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
+type ServicesSettings = OrchestratorSettings['services'];
+type OptionalServiceSettings = ServicesSettings['firewall'];
+
+export type StoredOrchestratorSettings = OrchestratorSettings & {
   aiProviders: StoredAiProvider[];
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
@@ -406,9 +405,7 @@ export class OrchestratorSettingsStore
     };
   }
 
-  toPublicSettings(
-    settings: StoredOrchestratorSettings,
-  ): OrchestratorSettingsDto {
+  toPublicSettings(settings: StoredOrchestratorSettings): OrchestratorSettings {
     return {
       androidRendering: settings.androidRendering,
       androidContainerSecurity: settings.androidContainerSecurity,
@@ -430,7 +427,7 @@ export class OrchestratorSettingsStore
     return normalized.length > 0 ? normalized : null;
   }
 
-  private defaultServices(): OptionalServicesSettingsDto {
+  private defaultServices(): ServicesSettings {
     const ocrEndpoint = this.normalizeHttpEndpoint(
       this.config.get<string>('app.ocr.baseUrl') ?? null,
     );
@@ -453,9 +450,9 @@ export class OrchestratorSettingsStore
   }
 
   private normalizeServices(
-    value: Partial<OptionalServicesSettingsDto> | undefined,
-    defaults: OptionalServicesSettingsDto,
-  ): OptionalServicesSettingsDto {
+    value: Partial<ServicesSettings> | undefined,
+    defaults: ServicesSettings,
+  ): ServicesSettings {
     return {
       ocr: this.normalizeOcrService(value?.ocr, defaults.ocr),
       firewall: this.normalizeOptionalService(
@@ -467,9 +464,9 @@ export class OrchestratorSettingsStore
   }
 
   private normalizeOcrService(
-    value: Partial<OcrServiceSettingsDto> | undefined,
-    defaults: OcrServiceSettingsDto,
-  ): OcrServiceSettingsDto {
+    value: Partial<OcrServiceSettings> | undefined,
+    defaults: OcrServiceSettings,
+  ): OcrServiceSettings {
     const base = this.normalizeOptionalService(value, defaults, 'http');
     const minConfidence = Number(
       value?.minConfidence ?? defaults.minConfidence,
@@ -490,10 +487,10 @@ export class OrchestratorSettingsStore
   }
 
   private normalizeOptionalService(
-    value: Partial<OptionalServiceSettingsDto> | undefined,
-    defaults: OptionalServiceSettingsDto,
+    value: Partial<OptionalServiceSettings> | undefined,
+    defaults: OptionalServiceSettings,
     endpointKind: 'http' | 'plain',
-  ): OptionalServiceSettingsDto {
+  ): OptionalServiceSettings {
     const endpoint =
       endpointKind === 'http'
         ? this.normalizeHttpEndpoint(value?.endpoint ?? defaults.endpoint)

@@ -1,5 +1,9 @@
 import { asRecord } from '../common/object-record';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  AiProviderHealth,
+  AiProviderRemoteModel,
+} from '@rebroid/core/contracts/ai-providers';
 import {
   withProviderChatResponse,
   deviceControllerResponseMode,
@@ -17,10 +21,6 @@ import type {
   AutomationAiProviderModel,
   AutomationAiProviderModelRole,
 } from '../ai-provider/contracts/ai-provider';
-import type {
-  AutomationAiProviderHealthDto,
-  AutomationAiProviderRemoteModelDto,
-} from './dto/automation-ai-provider-health.dto';
 import {
   withProviderResponse,
   readProviderJson,
@@ -50,7 +50,7 @@ export class AiProviderHealthService {
     provider: AutomationAiProvider,
     modelId?: string,
     role?: AutomationAiProviderModelRole,
-  ): Promise<AutomationAiProviderHealthDto> {
+  ): Promise<AiProviderHealth> {
     const eligibleModels = provider.models.filter(
       (item) => item.enabled && (!role || item.roles.includes(role)),
     );
@@ -295,7 +295,7 @@ export class AiProviderHealthService {
 
   async listRemoteModels(
     provider: AutomationAiProvider,
-  ): Promise<AutomationAiProviderRemoteModelDto[]> {
+  ): Promise<AiProviderRemoteModel[]> {
     const response = await this.requestModels(provider, 'models', 'provider');
     if (!response.ok) {
       throw new Error(`Provider returned HTTP ${response.status}.`);
@@ -404,10 +404,10 @@ export class AiProviderHealthService {
   private healthResult(
     provider: AutomationAiProvider,
     modelId: string | undefined,
-    status: AutomationAiProviderHealthDto['status'],
+    status: AiProviderHealth['status'],
     message: string,
-    diagnostics?: { serverFlavor?: string },
-  ): AutomationAiProviderHealthDto {
+    diagnostics?: Pick<AiProviderHealth, 'serverFlavor'>,
+  ): AiProviderHealth {
     return {
       providerId: provider.id,
       ...(modelId ? { modelId } : {}),

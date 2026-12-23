@@ -39,8 +39,7 @@ export interface AutomationAiProviderModelCapabilities {
   reasoning?: boolean;
 }
 
-export type AutomationAiThinkingMode =
-  'disabled' | 'bounded' | 'provider-default';
+type AutomationAiThinkingMode = 'disabled' | 'bounded' | 'provider-default';
 
 /** @public Named in the emitted declaration of normalizeDefaultModel. */
 export interface AutomationAiProviderModelSettings {

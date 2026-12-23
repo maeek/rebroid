@@ -1,20 +1,22 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
+import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime';
+import type {
+  CreateAiProvider,
+  CreateAiProviderModel,
+  UpdateAiProvider,
+  UpdateAiProviderModel,
+} from '@rebroid/core/contracts/ai-providers';
+import type {
+  OrchestratorSettings,
+  UpdateOrchestratorSettings,
+} from '@rebroid/core/contracts/orchestrator-settings';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import type { SavedLogLevels } from './contracts/settings-ports';
 import { asRecord } from '../common/object-record';
 import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
-import { OrchestratorSettingsDto } from './dto/orchestrator-settings.dto';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
-import { UpdateOrchestratorSettingsDto } from './dto/update-orchestrator-settings.dto';
-import type { AndroidRenderingSettingsDto } from './dto/android-rendering-settings.dto';
-import type {
-  CreateAutomationAiProviderDto,
-  CreateAutomationAiProviderModelDto,
-  UpdateAutomationAiProviderDto,
-  UpdateAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider.dto';
 
 @Injectable()
 export class SettingsService {
@@ -23,7 +25,7 @@ export class SettingsService {
     private readonly aiProviders: AiProviderSettingsService,
   ) {}
 
-  async getSettings(): Promise<OrchestratorSettingsDto> {
+  async getSettings(): Promise<OrchestratorSettings> {
     return this.store.toPublicSettings(await this.store.getStoredSettings());
   }
 
@@ -68,7 +70,7 @@ export class SettingsService {
     return (await this.store.getStoredSettings()).androidRendering;
   }
 
-  async updateAndroidRendering(androidRendering: AndroidRenderingSettingsDto) {
+  async updateAndroidRendering(androidRendering: AndroidRenderingSettings) {
     const updated = await this.store.updateSettings((current) => ({
       ...current,
       androidRendering,
@@ -120,7 +122,7 @@ export class SettingsService {
     });
   }
 
-  async updateSettings(dto: UpdateOrchestratorSettingsDto) {
+  async updateSettings(dto: UpdateOrchestratorSettings) {
     const updated = await this.store.updateSettings((current) => ({
       ...current,
       ...dto,
@@ -170,7 +172,7 @@ export class SettingsService {
     return this.aiProviders.checkProviderHealth(providerId, modelId, role);
   }
 
-  checkAiProviderCandidateHealth(dto: CreateAutomationAiProviderDto) {
+  checkAiProviderCandidateHealth(dto: CreateAiProvider) {
     return this.aiProviders.checkCandidateHealth(dto);
   }
 
@@ -178,11 +180,11 @@ export class SettingsService {
     return this.aiProviders.listRemoteModels(providerId);
   }
 
-  createAiProvider(dto: CreateAutomationAiProviderDto) {
+  createAiProvider(dto: CreateAiProvider) {
     return this.aiProviders.createProvider(dto);
   }
 
-  updateAiProvider(providerId: string, dto: UpdateAutomationAiProviderDto) {
+  updateAiProvider(providerId: string, dto: UpdateAiProvider) {
     return this.aiProviders.updateProvider(providerId, dto);
   }
 
@@ -190,17 +192,14 @@ export class SettingsService {
     return this.aiProviders.deleteProvider(providerId);
   }
 
-  createAiProviderModel(
-    providerId: string,
-    dto: CreateAutomationAiProviderModelDto,
-  ) {
+  createAiProviderModel(providerId: string, dto: CreateAiProviderModel) {
     return this.aiProviders.createProviderModel(providerId, dto);
   }
 
   updateAiProviderModel(
     providerId: string,
     modelId: string,
-    dto: UpdateAutomationAiProviderModelDto,
+    dto: UpdateAiProviderModel,
   ) {
     return this.aiProviders.updateProviderModel(providerId, modelId, dto);
   }

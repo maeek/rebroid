@@ -5,6 +5,15 @@ import {
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
+import type {
+  AiModelCatalogProvider,
+  AiProvider,
+  AiProviderHealth,
+  CreateAiProvider,
+  CreateAiProviderModel,
+  UpdateAiProvider,
+  UpdateAiProviderModel,
+} from '@rebroid/core/contracts/ai-providers';
 import { text } from './ai-provider-values';
 import { replaceAiProvider, requireAiProvider } from './ai-provider-catalog';
 import { aiProviderErrorMessage } from './utils/ai-provider-health.utils';
@@ -33,14 +42,6 @@ import type { AiProviderResolver } from '../ai-provider/contracts/ai-provider-re
 import { AiProviderHealthService } from './ai-provider-health.service';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
-import type {
-  AutomationAiProviderResponseDto,
-  CreateAutomationAiProviderDto,
-  CreateAutomationAiProviderModelDto,
-  UpdateAutomationAiProviderDto,
-  UpdateAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider.dto';
-import type { AutomationAiProviderHealthDto } from './dto/automation-ai-provider-health.dto';
 
 /** The issue is recorded per key. While the key cannot be opened, there is none to show. */
 const billingIssueOf = (provider: StoredAiProvider) => {
@@ -52,9 +53,7 @@ const billingIssueOf = (provider: StoredAiProvider) => {
   }
 };
 
-const providerResponse = (
-  provider: StoredAiProvider,
-): AutomationAiProviderResponseDto => {
+const providerResponse = (provider: StoredAiProvider): AiProvider => {
   const billingIssue = billingIssueOf(provider);
   return {
     ...maskProvider(provider),
@@ -96,7 +95,7 @@ export class AiProviderSettingsService
     return settings.aiProviders.map(providerResponse);
   }
 
-  async listEnabledModelCatalog() {
+  async listEnabledModelCatalog(): Promise<AiModelCatalogProvider[]> {
     const settings = await this.store.getStoredSettings();
     return settings.aiProviders
       .filter((provider) => provider.enabled)
@@ -153,22 +152,14 @@ export class AiProviderSettingsService
     providerId: string,
     modelId?: string,
     role?: AutomationAiProviderModelRole,
-  ): Promise<AutomationAiProviderHealthDto> {
-    if (
-      role &&
-      role !== 'controller' &&
-      role !== 'planner' &&
-      role !== 'vision'
-    ) {
-      throw new BadRequestException(`Unsupported AI model role "${role}".`);
-    }
+  ): Promise<AiProviderHealth> {
     const provider = openAiProvider(
       requireAiProvider(await this.store.getStoredSettings(), providerId),
     );
     return this.aiProviderHealth.checkProviderHealth(provider, modelId, role);
   }
 
-  async checkCandidateHealth(dto: CreateAutomationAiProviderDto) {
+  async checkCandidateHealth(dto: CreateAiProvider) {
     const provider = normalizeAiProvider({
       ...dto,
       enabled: true,
@@ -188,7 +179,7 @@ export class AiProviderSettingsService
     }
   }
 
-  async createProvider(dto: CreateAutomationAiProviderDto) {
+  async createProvider(dto: CreateAiProvider) {
     const plain = normalizeAiProvider(dto);
     const provider = {
       ...plain,
@@ -208,7 +199,7 @@ export class AiProviderSettingsService
     return providerResponse(provider);
   }
 
-  async updateProvider(providerId: string, dto: UpdateAutomationAiProviderDto) {
+  async updateProvider(providerId: string, dto: UpdateAiProvider) {
     const settings = await this.store.updateSettings((current) =>
       replaceAiProvider(current, providerId, (provider) => {
         const next = normalizeAiProvider(
@@ -245,10 +236,7 @@ export class AiProviderSettingsService
     });
   }
 
-  async createProviderModel(
-    providerId: string,
-    dto: CreateAutomationAiProviderModelDto,
-  ) {
+  async createProviderModel(providerId: string, dto: CreateAiProviderModel) {
     const updatedModels = await this.updateProviderModels(
       providerId,
       (models) => {
@@ -266,7 +254,7 @@ export class AiProviderSettingsService
   async updateProviderModel(
     providerId: string,
     modelId: string,
-    dto: UpdateAutomationAiProviderModelDto,
+    dto: UpdateAiProviderModel,
   ) {
     const updatedModels = await this.updateProviderModels(
       providerId,

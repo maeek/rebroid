@@ -11,38 +11,37 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime';
 import {
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+  aiModelCatalogProviderSchema,
+  type AiProviderHealthQuery,
+  aiProviderHealthQuerySchema,
+  aiProviderHealthSchema,
+  aiProviderModelDownloadSchema,
+  aiProviderModelSchema,
+  aiProviderRemoteModelSchema,
+  aiProviderSchema,
+  checkAiProviderCandidateSchema,
+  type CreateAiProvider,
+  type CreateAiProviderModel,
+  createAiProviderModelSchema,
+  createAiProviderSchema,
+  type DownloadAiProviderModel,
+  downloadAiProviderModelSchema,
+  type UpdateAiProvider,
+  type UpdateAiProviderModel,
+  updateAiProviderModelSchema,
+  updateAiProviderSchema,
+} from '@rebroid/core/contracts/ai-providers';
 import {
-  AutomationAiProviderCandidateHealthDto,
-  AutomationAiProviderModelDto,
-  AutomationAiProviderResponseDto,
-  CreateAutomationAiProviderDto,
-  CreateAutomationAiProviderModelDto,
-  UpdateAutomationAiProviderDto,
-  UpdateAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider.dto';
-import {
-  AutomationAiProviderModelDownloadDto,
-  DownloadAutomationAiProviderModelDto,
-} from './dto/automation-ai-provider-download.dto';
-import {
-  AutomationAiModelCatalogProviderDto,
-  AutomationAiProviderHealthDto,
-  AutomationAiProviderRemoteModelDto,
-} from './dto/automation-ai-provider-health.dto';
-import { OrchestratorSettingsDto } from './dto/orchestrator-settings.dto';
-import { UpdateOrchestratorSettingsDto } from './dto/update-orchestrator-settings.dto';
+  orchestratorSettingsSchema,
+  type UpdateOrchestratorSettings,
+  updateOrchestratorSettingsSchema,
+} from '@rebroid/core/contracts/orchestrator-settings';
+import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms';
+import { z } from 'zod';
 import { SettingsService } from './settings.service';
-import { AndroidRenderingSettingsDto } from './dto/android-rendering-settings.dto';
-import {
-  modelRoles,
-  type AutomationAiProviderModelRole,
-} from '../ai-provider/contracts/ai-provider';
 
 @ApiTags('settings')
 @Controller('settings')
@@ -50,86 +49,92 @@ export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
 
   @Get()
-  @ApiOkResponse({ type: OrchestratorSettingsDto })
+  @ApiOkResponse({ standardSchema: orchestratorSettingsSchema })
   getSettings() {
     return this.settings.getSettings();
   }
 
   @Patch()
-  @ApiOkResponse({ type: OrchestratorSettingsDto })
-  updateSettings(@Body() dto: UpdateOrchestratorSettingsDto) {
+  @ApiOkResponse({ standardSchema: orchestratorSettingsSchema })
+  updateSettings(
+    @Body({ schema: updateOrchestratorSettingsSchema })
+    dto: UpdateOrchestratorSettings,
+  ) {
     return this.settings.updateSettings(dto);
   }
 
   @Post('reset')
-  @ApiOkResponse({ type: OrchestratorSettingsDto })
+  @ApiOkResponse({ standardSchema: orchestratorSettingsSchema })
   resetSettings() {
     return this.settings.resetSettings();
   }
 
   @RequiresFeature('feature.android')
   @Get('android-rendering')
-  @ApiOkResponse({ type: AndroidRenderingSettingsDto })
+  @ApiOkResponse({ standardSchema: androidRenderingSettingsSchema })
   readAndroidRendering() {
     return this.settings.readAndroidRendering();
   }
 
   @RequiresFeature('feature.android')
   @Put('android-rendering')
-  @ApiOkResponse({ type: AndroidRenderingSettingsDto })
-  updateAndroidRendering(@Body() dto: AndroidRenderingSettingsDto) {
+  @ApiOkResponse({ standardSchema: androidRenderingSettingsSchema })
+  updateAndroidRendering(
+    @Body({ schema: androidRenderingSettingsSchema })
+    dto: AndroidRenderingSettings,
+  ) {
     return this.settings.updateAndroidRendering(dto);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers')
-  @ApiOkResponse({ type: AutomationAiProviderResponseDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(aiProviderSchema) })
   listAiProviders() {
     return this.settings.listAiProviders();
   }
 
   @RequiresFeature('feature.ai')
   @Post('ai-providers')
-  @ApiOkResponse({ type: AutomationAiProviderResponseDto })
-  createAiProvider(@Body() dto: CreateAutomationAiProviderDto) {
+  @ApiOkResponse({ standardSchema: aiProviderSchema })
+  createAiProvider(
+    @Body({ schema: createAiProviderSchema }) dto: CreateAiProvider,
+  ) {
     return this.settings.createAiProvider(dto);
   }
 
   @RequiresFeature('feature.ai')
   @Post('ai-providers/health')
-  @ApiOkResponse({ type: AutomationAiProviderHealthDto })
+  @ApiOkResponse({ standardSchema: aiProviderHealthSchema })
   checkAiProviderCandidateHealth(
-    @Body() dto: AutomationAiProviderCandidateHealthDto,
+    @Body({ schema: checkAiProviderCandidateSchema }) dto: CreateAiProvider,
   ) {
     return this.settings.checkAiProviderCandidateHealth(dto);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers/:providerId/health')
-  @ApiQuery({ name: 'modelId', required: false, type: String })
-  @ApiQuery({ name: 'role', required: false, enum: modelRoles })
-  @ApiOkResponse({ type: AutomationAiProviderHealthDto })
+  @ApiOkResponse({ standardSchema: aiProviderHealthSchema })
   checkAiProviderHealth(
     @Param('providerId') providerId: string,
-    @Query('modelId') modelId?: string,
-    @Query('role') role?: AutomationAiProviderModelRole,
+    @Query({ schema: aiProviderHealthQuerySchema })
+    { modelId, role }: AiProviderHealthQuery,
   ) {
     return this.settings.checkAiProviderHealth(providerId, modelId, role);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers/:providerId/remote-models')
-  @ApiOkResponse({ type: AutomationAiProviderRemoteModelDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(aiProviderRemoteModelSchema) })
   listAiProviderRemoteModels(@Param('providerId') providerId: string) {
     return this.settings.listAiProviderRemoteModels(providerId);
   }
 
   @RequiresFeature('feature.ai')
   @Patch('ai-providers/:providerId')
-  @ApiOkResponse({ type: AutomationAiProviderResponseDto })
+  @ApiOkResponse({ standardSchema: aiProviderSchema })
   updateAiProvider(
     @Param('providerId') providerId: string,
-    @Body() dto: UpdateAutomationAiProviderDto,
+    @Body({ schema: updateAiProviderSchema }) dto: UpdateAiProvider,
   ) {
     return this.settings.updateAiProvider(providerId, dto);
   }
@@ -144,20 +149,21 @@ export class SettingsController {
 
   @RequiresFeature('feature.ai')
   @Post('ai-providers/:providerId/models')
-  @ApiOkResponse({ type: AutomationAiProviderModelDto })
+  @ApiOkResponse({ standardSchema: aiProviderModelSchema })
   createAiProviderModel(
     @Param('providerId') providerId: string,
-    @Body() dto: CreateAutomationAiProviderModelDto,
+    @Body({ schema: createAiProviderModelSchema }) dto: CreateAiProviderModel,
   ) {
     return this.settings.createAiProviderModel(providerId, dto);
   }
 
   @RequiresFeature('feature.ai')
   @Post('ai-providers/:providerId/models/download')
-  @ApiOkResponse({ type: AutomationAiProviderModelDownloadDto })
+  @ApiOkResponse({ standardSchema: aiProviderModelDownloadSchema })
   downloadAiProviderModel(
     @Param('providerId') providerId: string,
-    @Body() dto: DownloadAutomationAiProviderModelDto,
+    @Body({ schema: downloadAiProviderModelSchema })
+    dto: DownloadAiProviderModel,
   ) {
     return this.settings.downloadAiProviderModel(
       providerId,
@@ -168,14 +174,14 @@ export class SettingsController {
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers/:providerId/models/downloads')
-  @ApiOkResponse({ type: AutomationAiProviderModelDownloadDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(aiProviderModelDownloadSchema) })
   listActiveAiProviderModelDownloads(@Param('providerId') providerId: string) {
     return this.settings.listActiveAiProviderModelDownloads(providerId);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers/:providerId/models/downloads/:downloadId')
-  @ApiOkResponse({ type: AutomationAiProviderModelDownloadDto })
+  @ApiOkResponse({ standardSchema: aiProviderModelDownloadSchema })
   getAiProviderModelDownload(
     @Param('providerId') providerId: string,
     @Param('downloadId') downloadId: string,
@@ -185,11 +191,11 @@ export class SettingsController {
 
   @RequiresFeature('feature.ai')
   @Patch('ai-providers/:providerId/models/:modelId')
-  @ApiOkResponse({ type: AutomationAiProviderModelDto })
+  @ApiOkResponse({ standardSchema: aiProviderModelSchema })
   updateAiProviderModel(
     @Param('providerId') providerId: string,
     @Param('modelId') modelId: string,
-    @Body() dto: UpdateAutomationAiProviderModelDto,
+    @Body({ schema: updateAiProviderModelSchema }) dto: UpdateAiProviderModel,
   ) {
     return this.settings.updateAiProviderModel(providerId, modelId, dto);
   }
@@ -207,7 +213,7 @@ export class SettingsController {
 
   @RequiresFeature('feature.ai')
   @Get('ai-model-catalog')
-  @ApiOkResponse({ type: AutomationAiModelCatalogProviderDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(aiModelCatalogProviderSchema) })
   listAiModelCatalog() {
     return this.settings.listEnabledAiModelCatalog();
   }
