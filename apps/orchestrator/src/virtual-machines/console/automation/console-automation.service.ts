@@ -276,10 +276,12 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       }
       const { runId } = info;
       watch.runId = runId;
+      const timings = { ...defaultAutomationTimings, ...settings.timings };
       const vnc = await this.consoles.openVnc(ref, runId, signal);
       client = await RfbClient.connect(vnc.stream, {
         securityDone: true,
         pixelEncodings: pixelEncodingsOf(vnc.transport),
+        minUpdateIntervalMs: timings.frameIntervalMs,
         signal,
       });
       signal.throwIfAborted();
@@ -287,7 +289,6 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       announced = true;
       this.metrics.automationOpened(ref.hostId);
       counted = true;
-      const timings = { ...defaultAutomationTimings, ...settings.timings };
       const previous = { width: client.width, height: client.height };
       const resized = await this.fixResolution(
         client,
@@ -303,6 +304,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         resized ? previous : null,
         timings,
         {
+          absolutePointer: info.pointer === 'tablet',
           layoutOf: () => this.metadata.keyboardLayoutOf(ref),
           clipboardAvailable: () => this.clipboardAvailable(ref, runId),
           onFinished: cleanUp,

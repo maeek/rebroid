@@ -269,11 +269,13 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **5. Capabilities replace the external allowlist** (medium, after 1; easier after 4). `needs` on every command, typed adapters, the Android provider moves into `android-apps`, most deletions. Android's commands and its egress routes stay in `automations` and use Android's contract; the runner, persistence and triggers no longer do. To see: the save screenshot step works on connected phones, and the library says what each step runs on.
 
-**6. Make the console lease safe for steps** (small, no dependency)
+**6. Make the console lease safe for steps** (small, no dependency; built)
 - A picture after an input waits for a newer frame, with a short limit. Today it can return the old one on a quiet screen.
 - Refuse pointer steps on a machine without a tablet pointer.
 - Queue pointer events with keys, and release held buttons on abort.
 - Ask for at most about five frames a second, because decoding runs on the main thread. Measure event-loop delay with a moving picture. Above 20 ms p99, move decoding to a worker thread first, as the streaming plan asks.
+
+Measured on 2026-12-23 on an Apple silicon Mac that was busy with other work: a fake VNC server in another process, a full 1280×800 picture that changes at five frames a second, and one screenshot a second. The event-loop delay at p99 was 13.4 ms with Raw and 13.1 ms with ZRLE, and with four consoles at once 14.2 and 14.8 ms. The sampling interval of 10 ms is part of these numbers; an idle process shows 11.9 ms. Decoding therefore stays on the main thread. A slower host was not measured.
 
 **7. See and operate a VM's screen** (medium, after 4, 5 and 6). `screen`, `pointer`, `text`, `desktop-input` and `clipboard` for VMs. New steps `mouse.click`, `mouse.scroll`, `keyboard.press`. The run checks first that the console is set up and says what is missing.
 

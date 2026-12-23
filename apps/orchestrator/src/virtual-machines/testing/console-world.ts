@@ -175,6 +175,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     maxAutomation: 32,
     keyPacingMs: 0,
     timings: {
+      frameIntervalMs: 0,
+      inputLandMs: 100,
       settleQuietMs: 20,
       settleTimeoutMs: 200,
       pasteLandMs: 150,

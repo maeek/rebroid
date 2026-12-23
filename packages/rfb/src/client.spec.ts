@@ -192,12 +192,29 @@ describe("RfbClient connect", () => {
       server.sendFramebufferUpdate([
         { x: 0, y: 0, width: 1, height: 1, data: Buffer.from([0, 0, 255, 0]) },
       ]);
+    const before = client.updateCount;
     send();
-    await client.settled({ quietMs: 20 });
+    await client.updatedSince(before);
     // The update was read, but the next request is held back.
     assert.equal(requests().length, 0);
     await new Promise((resolve) => setTimeout(resolve, 200));
     assert.equal(requests().length, 1);
+  });
+
+  it("does not take the pause before the next request for a quiet screen", async () => {
+    const { server, client } = await connect({}, { minUpdateIntervalMs: 120 });
+    const before = client.updateCount;
+    server.sendFramebufferUpdate([]);
+    await client.updatedSince(before);
+
+    assert.equal(await client.settled({ quietMs: 20 }), true);
+
+    // Quiet counts only once the server was asked for changes again.
+    assert.ok(
+      ofType(server, "framebufferUpdateRequest").some(
+        (message) => message.incremental,
+      ),
+    );
   });
 });
 

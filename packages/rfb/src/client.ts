@@ -121,7 +121,7 @@ export interface SetDesktopSizeResult {
 }
 
 export interface SettledOptions {
-  /** No framebuffer update for this long counts as settled. Default 250 ms. */
+  /** No framebuffer update for this long, while one is asked for, counts as settled. Default 250 ms. */
   quietMs?: number;
   /** Give up after this long. Default 5000 ms. */
   timeoutMs?: number;
@@ -313,10 +313,6 @@ export class RfbClient {
     );
   }
 
-  /**
-   * Resolves true once no framebuffer update arrived for `quietMs`, or false
-   * when `timeoutMs` passed first (the screen keeps changing).
-   */
   /** How many framebuffer updates have arrived so far. */
   get updateCount(): number {
     return this.#updates;
@@ -340,6 +336,10 @@ export class RfbClient {
     }
   }
 
+  /**
+   * Resolves true once the server had an update request for `quietMs` and sent
+   * nothing, or false when `timeoutMs` passed first (the screen keeps changing).
+   */
   settled(options: SettledOptions = {}): Promise<boolean> {
     const quietMs = options.quietMs ?? 250;
     const timeoutMs = options.timeoutMs ?? 5000;
@@ -359,7 +359,7 @@ export class RfbClient {
       this.#waiters.add(waiter);
       const check = () => {
         const now = performance.now();
-        const quietFor = now - this.#lastUpdate;
+        const quietFor = this.#quietFor(now);
         if (quietFor >= quietMs || now >= deadline) {
           this.#waiters.delete(waiter);
           resolve(quietFor >= quietMs);
@@ -372,6 +372,12 @@ export class RfbClient {
       };
       check();
     });
+  }
+
+  /** While a request is held back the server cannot report a change, so that time is not quiet. */
+  #quietFor(now: number): number {
+    if (this.#requestTimer) return 0;
+    return now - Math.max(this.#lastUpdate, this.#lastRequest);
   }
 
   /**
@@ -553,11 +559,7 @@ export class RfbClient {
       return;
     }
     if (this.#requestTimer) return;
-    this.#requestTimer = setTimeout(() => {
-      this.#requestTimer = undefined;
-      // A full refresh may have gone out meanwhile and cleared the need.
-      if (!this.#isClosed) this.#requestUpdate(true);
-    }, wait);
+    this.#requestTimer = setTimeout(() => this.#requestUpdate(true), wait);
   }
 
   async #readRectangle(rect: Rect) {
@@ -788,6 +790,8 @@ export class RfbClient {
 
   #requestUpdate(incremental: boolean) {
     if (this.#isClosed) return;
+    clearTimeout(this.#requestTimer);
+    this.#requestTimer = undefined;
     this.#lastRequest = performance.now();
     this.#send(
       encodeFramebufferUpdateRequest(incremental, {

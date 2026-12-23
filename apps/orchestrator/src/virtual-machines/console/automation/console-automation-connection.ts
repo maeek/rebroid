@@ -18,6 +18,8 @@ import {
   type VmConsoleEndReason,
   type VmConsoleKeyEvent,
   type VmConsoleLease,
+  type VmConsolePointerEvent,
+  type VmConsolePointerOptions,
   type VmConsoleResolution,
   type VmConsoleTypeTextOptions,
 } from '../../contracts/vm-console-automation.port';
@@ -27,6 +29,8 @@ import { defaultPasteChord, planTyping } from './console-type-text';
 
 /** What a connection asks of the world around it. */
 export interface AutomationConnectionDeps {
+  /** Whether the machine has a tablet, so that a pointer position means something. */
+  readonly absolutePointer: boolean;
   layoutOf(): KeyboardLayoutId;
   /** Whether the machine's console reports a connected guest agent now, in the run of this connection. */
   clipboardAvailable(): Promise<boolean>;
@@ -75,6 +79,8 @@ export class AutomationConnection {
   private reason: VmConsoleEndReason | null = null;
   private busy: Promise<unknown> = Promise.resolve();
   private closingDown = false;
+  /** The newest input: when it was sent, and how many frames had arrived by then. */
+  private lastInput: { at: number; frames: number } | null = null;
 
   constructor(
     readonly ref: MachineRef,
@@ -144,6 +150,11 @@ export class AutomationConnection {
     }
     this.closingDown = true;
     try {
+      // Its operations were aborted; they still have to let go of what they hold.
+      await Promise.race([
+        this.busy,
+        delay(this.timings.restoreMs, undefined, { ref: false }),
+      ]);
       if (this.previousSize && !this.reason) {
         await this.client
           .setDesktopSize(this.previousSize.width, this.previousSize.height, {
@@ -159,6 +170,15 @@ export class AutomationConnection {
   // ---- what leases do ----
 
   async screenshot() {
+    if (this.lastInput) {
+      const { at, frames } = this.lastInput;
+      await this.client.updatedSince(frames, {
+        timeoutMs: Math.max(
+          0,
+          at + this.timings.inputLandMs - performance.now(),
+        ),
+      });
+    }
     await this.client.settled({
       quietMs: this.timings.settleQuietMs,
       timeoutMs: this.timings.settleTimeoutMs,
@@ -171,20 +191,83 @@ export class AutomationConnection {
     return { png: await encodePng(width, height, scaled.rgb), width, height };
   }
 
-  pointer(event: { x: number; y: number; buttons: number }) {
+  /** Notes that input is about to be sent, so that the next picture waits for its frame. */
+  private noteInput() {
+    this.lastInput = { at: performance.now(), frames: this.client.updateCount };
+  }
+
+  pointer(
+    events: readonly VmConsolePointerEvent[],
+    pacingMs: number,
+    signal?: AbortSignal,
+  ) {
+    if (!this.deps.absolutePointer) {
+      throw new VmConsoleAutomationError(
+        'pointer_unavailable',
+        'The machine has no tablet, so the pointer cannot be placed.',
+      );
+    }
+    this.requireSendable(events);
+    if (!validPacing(pacingMs)) {
+      throw new VmConsoleAutomationError(
+        'invalid_argument',
+        'The pointer pacing must be from 0 to 1000 milliseconds.',
+      );
+    }
+    return this.exclusive(() => this.sendPointer(events, pacingMs, signal));
+  }
+
+  private requireSendable(events: readonly VmConsolePointerEvent[]) {
     const { width, height } = this.resolution;
     const inside = (value: number, size: number) =>
       Number.isInteger(value) && value >= 0 && value < size;
-    if (
-      !inside(event.x, width) ||
-      !inside(event.y, height) ||
-      !inside(event.buttons, 256)
-    ) {
+    for (const event of events) {
+      if (
+        !inside(event.x, width) ||
+        !inside(event.y, height) ||
+        !inside(event.buttons, 256)
+      ) {
+        throw new VmConsoleAutomationError(
+          'invalid_argument',
+          `The pointer event is outside the ${width}x${height} screen.`,
+        );
+      }
+    }
+    if ((events.at(-1)?.buttons ?? 0) !== 0) {
       throw new VmConsoleAutomationError(
         'invalid_argument',
-        `The pointer event is outside the ${width}x${height} screen.`,
+        'The last pointer event must hold no button.',
       );
     }
+  }
+
+  /** Sends pointer events paced; on a failure or abort the buttons still held are released in place. */
+  private async sendPointer(
+    events: readonly VmConsolePointerEvent[],
+    pacingMs: number,
+    signal?: AbortSignal,
+  ) {
+    let heldAt: VmConsolePointerEvent | null = null;
+    try {
+      for (const [index, event] of events.entries()) {
+        signal?.throwIfAborted();
+        this.sendPointerEvent(event);
+        heldAt = event.buttons === 0 ? null : event;
+        if (index < events.length - 1) await pause(pacingMs, signal);
+      }
+    } catch (error) {
+      if (heldAt && !this.reason) {
+        try {
+          this.sendPointerEvent({ ...heldAt, buttons: 0 });
+        } catch {
+          // The connection is gone; its end is reported instead.
+        }
+      }
+      throw error;
+    }
+  }
+
+  private sendPointerEvent(event: VmConsolePointerEvent) {
     const target =
       this.mode === 'native'
         ? event
@@ -192,6 +275,7 @@ export class AutomationConnection {
             width: this.client.width,
             height: this.client.height,
           });
+    this.noteInput();
     this.client.pointer(target.x, target.y, event.buttons);
   }
 
@@ -221,6 +305,7 @@ export class AutomationConnection {
     try {
       for (const [index, event] of events.entries()) {
         signal?.throwIfAborted();
+        this.noteInput();
         this.client.keyEvent(event.code, event.down);
         if (event.down) held.add(event.code);
         else held.delete(event.code);
@@ -381,13 +466,16 @@ export class AutomationConnection {
 export const validPacing = (value: number) =>
   Number.isFinite(value) && value >= 0 && value <= 1_000;
 
+const leaseEnded = () =>
+  new VmConsoleAutomationError('lease_ended', 'The lease ended.');
+
 /** One automation's hold on the connection. */
 export class AutomationLease implements VmConsoleLease {
   readonly ended: Promise<VmConsoleEndReason>;
   readonly viewerInput: 'allow' | 'block';
   private readonly keyPacingMs: number;
   private settleEnded!: (reason: VmConsoleEndReason) => void;
-  private over = false;
+  private readonly over = new AbortController();
 
   constructor(
     private readonly connection: AutomationConnection,
@@ -416,35 +504,41 @@ export class AutomationLease implements VmConsoleLease {
 
   /** Marks the lease over and settles `ended`. */
   settle(reason: VmConsoleEndReason) {
-    this.over = true;
+    this.over.abort(leaseEnded());
     this.settleEnded(reason);
   }
 
   screenshot(signal?: AbortSignal) {
-    return this.run(signal, () =>
-      abortable(this.connection.screenshot(), signal),
+    return this.run(signal, (either) =>
+      abortable(this.connection.screenshot(), either),
     );
   }
 
   keys(sequence: readonly VmConsoleKeyEvent[], signal?: AbortSignal) {
-    return this.run(signal, () =>
-      this.connection.keys(sequence, this.keyPacingMs, signal),
+    return this.run(signal, (either) =>
+      this.connection.keys(sequence, this.keyPacingMs, either),
     );
   }
 
   typeText(text: string, options: VmConsoleTypeTextOptions = {}) {
-    return this.run(options.signal, () =>
-      this.connection.typeText(text, this.keyPacingMs, options),
+    return this.run(options.signal, (either) =>
+      this.connection.typeText(text, this.keyPacingMs, {
+        ...options,
+        signal: either,
+      }),
     );
   }
 
   pointer(
-    event: { x: number; y: number; buttons: number },
-    signal?: AbortSignal,
+    sequence: readonly VmConsolePointerEvent[],
+    options: VmConsolePointerOptions = {},
   ) {
-    // Sending is immediate, so `run`'s check before it is all an abort can stop.
-    return this.run(signal, () =>
-      Promise.resolve(this.connection.pointer(event)),
+    return this.run(options.signal, (either) =>
+      this.connection.pointer(
+        sequence,
+        options.pacingMs ?? this.keyPacingMs,
+        either,
+      ),
     );
   }
 
@@ -458,26 +552,22 @@ export class AutomationLease implements VmConsoleLease {
 
   private async run<T>(
     signal: AbortSignal | undefined,
-    call: () => Promise<T>,
+    call: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
-    this.assertActive();
+    this.over.signal.throwIfAborted();
     signal?.throwIfAborted();
     try {
-      return await call();
+      return await call(
+        signal ? AbortSignal.any([this.over.signal, signal]) : this.over.signal,
+      );
     } catch (error) {
       throw this.translate(error);
     }
   }
 
-  private assertActive() {
-    if (this.over) {
-      throw new VmConsoleAutomationError('lease_ended', 'The lease ended.');
-    }
-  }
-
   private translate(error: unknown): unknown {
-    if (this.over || error instanceof RfbStreamClosedError) {
-      return new VmConsoleAutomationError('lease_ended', 'The lease ended.');
+    if (this.over.signal.aborted || error instanceof RfbStreamClosedError) {
+      return leaseEnded();
     }
     if (error instanceof RfbUnknownKeyError) {
       return new VmConsoleAutomationError(
