@@ -64,6 +64,7 @@
     "startsApp": "Starts app",
     "reviewsInputs": "Reviews inputs",
     "opensViewer": "Opens viewer",
+    "opensConsole": "Opens console",
     "staysHere": "Stays on this page",
     "reviewTitle": "Run {name}",
     "reviewDescription": "Review inputs for {workflow} on {target}. Changes apply to this run only.",
@@ -72,7 +73,8 @@
     "queuing": "Queuing…",
     "openConnection": "Open connection",
     "viewRun": "View run",
-    "openViewer": "Open viewer"
+    "openViewer": "Open viewer",
+    "openConsole": "Open console"
   },
   "save": {
     "action": "Save as shortcut",

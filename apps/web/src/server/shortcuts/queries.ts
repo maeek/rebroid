@@ -55,7 +55,7 @@ export async function readShortcuts(scope: ShortcutScope, limit?: number): Promi
   const visible = stored.filter(item =>
     item.kind === 'device'
       ? item.target.kind !== 'external' || user.canBrowseExternal
-      : user.canRunWorkflows && (item.target.kind !== 'external' || user.externalAllowed)
+      : user.canRunWorkflows && user.shortcutKinds[item.target.kind]
   )
   const devices = visible.filter(item => item.kind === 'device')
   if (!devices.length) return visible.slice(0, limit)
@@ -77,8 +77,8 @@ export async function readShortcuts(scope: ShortcutScope, limit?: number): Promi
 
 export async function readWorkflowShortcuts() {
   const user = await shortcutUser()
-  return listShortcuts(user.ownerUserId, user.externalAllowed ? 'all' : 'managed').filter(
-    shortcut => shortcut.kind !== 'device'
+  return listShortcuts(user.ownerUserId, 'all').filter(
+    shortcut => shortcut.kind !== 'device' && user.shortcutKinds[shortcut.target.kind]
   )
 }
 

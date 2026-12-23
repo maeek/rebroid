@@ -184,3 +184,47 @@ it('uses the single accepted run as a fallback when its event connection is unav
     vi.useRealTimers()
   }
 })
+
+const uuid = 'a0000000-0000-4000-8000-000000000001'
+const consoleHref = pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'lab', uuid })
+const traceHref = pagePath('/automations/workflows/[id]/runs/[run]', { id: 'workflow', run: 'run' })
+const onMachine = (runHref: typeof traceHref | null) => {
+  vi.mocked(runShortcutAction).mockResolvedValue(actionOk({ runId: 'run', viewerHref: consoleHref, runHref }))
+  return (
+    <ShortcutRow
+      shortcut={{ ...shortcut, target: { kind: 'virtual-machine', hostId: 'lab', uuid } }}
+      ownerId='me'
+      {...actions}
+    />
+  )
+}
+
+it('follows a run on a virtual machine and opens its console', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(getBff).mockResolvedValue({ id: 'run', status: 'success' })
+    render(onMachine(traceHref))
+    fireEvent.click(screen.getByRole('button', { name: /Run Show card.*Opens console/ }))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute('href', traceHref)
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/automations/runs/run/status', expect.any(AbortSignal))
+    expect(state.push).toHaveBeenCalledExactlyOnceWith(consoleHref)
+    expect(screen.getByRole('link', { name: 'Open console' })).toHaveAttribute('href', consoleHref)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('links no run that the account may not open, also after a reload', async () => {
+  const { unmount } = render(onMachine(null))
+  fireEvent.click(screen.getByRole('button', { name: /Run Show card/ }))
+  await waitFor(() => expect(JSON.stringify(sessionStorage)).toContain('runHref'))
+  expect(screen.queryByRole('link', { name: 'View run' })).toBeNull()
+  unmount()
+  const [key] = Object.keys(sessionStorage)
+  sessionStorage.setItem(key, JSON.stringify({ key: 'key', runId: 'run', runHref: 'https://elsewhere.test/run' }))
+  render(onMachine(null))
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.getByRole('button', { name: /Run Show card/ })).toBeEnabled()
+})

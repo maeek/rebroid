@@ -4,7 +4,7 @@ import { actionOk } from '@/shared/actions/action-result'
 import { ShortcutList } from './shortcut-list'
 import type { SavedShortcut, WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
-const savedShortcut: WorkflowShortcut = {
+const savedShortcut = {
   id: 'preview-shortcut',
   name: 'Morning stock check',
   target: {
@@ -21,7 +21,7 @@ const savedShortcut: WorkflowShortcut = {
   schemaVersion: 1,
   createdAt: '',
   updatedAt: ''
-}
+} satisfies WorkflowShortcut
 
 export function ShortcutsPreview({ empty = false, large = false }: { empty?: boolean; large?: boolean }) {
   const savedShortcuts: SavedShortcut[] = [savedShortcut]

@@ -1,5 +1,6 @@
 import { cutText } from '@rebroid/core/text/cut-text'
-import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
+import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
+import { isAndroidWorkflow, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import type { ShortcutOptions, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 type WorkflowShortcutInputSettings = NonNullable<WorkflowShortcutInput['inputSettings']>
@@ -29,6 +30,11 @@ export type ShortcutDraftAction =
 
 export const targetOptionValue = (target: { kind: string; id: string }) => target.kind + ':' + target.id
 
+const savedTargetValue = (target: WorkflowShortcutInput['target']) =>
+  isDeviceShortcutTarget(target)
+    ? targetOptionValue({ kind: target.kind, id: target.targetDeviceId })
+    : workflowTargetKey(target)
+
 export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraft {
   const managed = seed?.target.kind === 'managed' ? seed.target : undefined
   const pinned = managed?.profile.binding === 'pinned' ? managed.profile : undefined
@@ -36,7 +42,7 @@ export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraf
     name: seed?.name ?? '',
     workflow: seed?.automationId ?? '',
     settings: seed?.inputSettings,
-    targetValue: seed ? seed.target.kind + ':' + seed.target.targetDeviceId : '',
+    targetValue: seed ? savedTargetValue(seed.target) : '',
     start: managed?.startPolicy === 'start-if-needed',
     openViewer: seed?.presentation === 'open-viewer-on-success',
     binding: pinned?.profileMode ?? 'current',

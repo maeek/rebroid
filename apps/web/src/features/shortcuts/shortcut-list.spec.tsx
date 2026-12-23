@@ -42,7 +42,7 @@ vi.mock('@/server/shortcuts/actions', () => ({
   runShortcutAction: vi.fn()
 }))
 
-const first: WorkflowShortcut = {
+const first = {
   name: 'Show shop card',
   target: { kind: 'managed', targetDeviceId: 'app', startPolicy: 'start-if-needed', profile: { binding: 'current' } },
   presentation: 'open-viewer-on-success',
@@ -54,7 +54,7 @@ const first: WorkflowShortcut = {
   updatedAt: '',
   targetName: 'Selgros',
   workflowName: 'Show card'
-}
+} satisfies WorkflowShortcut
 const records = [
   first,
   ...['Check parking', 'Check order', 'Show receipt'].map((name, index) => ({

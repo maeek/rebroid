@@ -111,3 +111,26 @@ it('interleaves device and workflow shortcuts, locks their kinds and deletes mix
     deviceShortcutInput.safeParse({ ...values, target: { ...values.target, startPolicy: 'start-if-needed' } }).success
   ).toBe(false)
 })
+
+it('keeps virtual machines and containers out of the lists of devices', () => {
+  const machine = saveShortcut(
+    'first',
+    {
+      ...settings,
+      target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' }
+    },
+    labels
+  )
+  const container = saveShortcut('first', { ...settings, target: { kind: 'container', name: 'web' } }, labels)
+  expect(listShortcuts('first', 'all')).toEqual([machine, container])
+  expect(getShortcut('first', machine).target).toEqual({
+    kind: 'virtual-machine',
+    hostId: 'lab',
+    uuid: 'a0000000-0000-4000-8000-000000000001'
+  })
+  expect(listShortcuts('first', 'managed')).toEqual([])
+  expect(listShortcuts('first', 'external')).toEqual([])
+  const moved = saveShortcut('first', settings, labels, machine)
+  expect(listShortcuts('first', 'managed')).toEqual([moved])
+  expect(() => saveShortcut('first', settings, labels, machine)).toThrow('changed or was removed')
+})

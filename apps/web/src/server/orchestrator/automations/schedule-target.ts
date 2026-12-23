@@ -1,4 +1,4 @@
-import { containerFailure } from '@rebroid/core/automation/container-failures'
+import { containerFailure, containerFailures } from '@rebroid/core/automation/container-failures'
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { machineUnavailable, scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import 'server-only'
@@ -46,7 +46,7 @@ export const requireSchedulableWorkflow = async (
   await assertDefinitionPermissions(user, workflow.definition, target.kind)
 }
 
-const skipCode = ({ message, status }: OrchestratorRequestError) => {
+const skipCode = ({ message, status }: Pick<OrchestratorRequestError, 'message' | 'status'>) => {
   if (message === machineUnavailable.hostAway || message === machineUnavailable.containerEngineAway)
     return 'upstream_unavailable'
   if (status === 404) return 'not_found'
@@ -66,15 +66,23 @@ export const runNowError = (error: unknown) => {
   })
 }
 
+type ContainerRefusal = NonNullable<ReturnType<typeof containerFailure>>
+
+const containerError = (failure: Pick<OrchestratorRequestError, 'message' | 'status'>, refusal: ContainerRefusal) =>
+  new PublicActionError(failure.message, {
+    code: skipCode(failure),
+    status: failure.status,
+    messageKey: 'sharedUi.runFailure.container',
+    messageValues: refusal
+  })
+
 /** Says why the container of a run or schedule was refused, where the code alone says too little. */
 export const containerRefusalError = (error: unknown) => {
   if (!(error instanceof OrchestratorRequestError)) return error
   const refusal = containerFailure(error.message)
-  if (!refusal) return error
-  return new PublicActionError(error.message, {
-    code: skipCode(error),
-    status: error.status,
-    messageKey: 'sharedUi.runFailure.container',
-    messageValues: refusal
-  })
+  return refusal ? containerError(error, refusal) : error
 }
+
+/** The name that somebody picked belongs to no container, or to another one by now. */
+export const pickedContainerError = (reason: 'lost' | 'replaced') =>
+  containerError({ message: containerFailures[reason], status: reason === 'lost' ? 404 : 409 }, { reason, value: 0 })

@@ -430,9 +430,40 @@ describe('a workflow run on a virtual machine', () => {
       ['both ways', { targetDeviceId: 'phone' }, 'not both'],
       ['a profile', { profileName: 'work' }, 'takes no attachment'],
       ['a start policy', { startPolicy: 'start-if-needed' }, 'takes no'],
-      ['a shortcut', { shortcutInvocation: {} }, 'Shortcuts cannot use'],
     ])('refuses a machine with %s', async (_, fields, message) => {
       await expect(run({ target, ...fields })).rejects.toThrow(message);
+    });
+
+    it('hands the invocation of a shortcut to the runner, for a container too', async () => {
+      const enqueue = jest
+        .spyOn(world.runner, 'enqueue')
+        .mockResolvedValue({} as never);
+      const shortcutInvocation = {
+        shortcutId: 'shortcut',
+        shortcutRevision: 1,
+        invocationKey: 'key',
+      };
+      await run({ target, shortcutInvocation });
+      await run({
+        target: { kind: 'container', name: 'web' },
+        shortcutInvocation,
+      });
+
+      const [onMachine, onContainer] = enqueue.mock.calls.map(
+        ([, , given]) => given,
+      );
+      expect(onMachine).toEqual({
+        ...machineRunOptions(target),
+        shortcutInvocation,
+      });
+      expect(onContainer).toMatchObject({
+        targetKind: 'container',
+        targetDeviceId: 'web',
+        shortcutInvocation,
+      });
+      await expect(
+        run({ target, shortcutInvocation, useCurrentProfile: true }),
+      ).rejects.toThrow('takes no attachment');
     });
 
     it('refuses a machine for an API run', async () => {

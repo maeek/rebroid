@@ -6,6 +6,7 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
+import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import {
   deleteShortcuts,
   getShortcut,
@@ -22,8 +23,15 @@ import {
   type ShortcutIdentity,
   type WorkflowShortcutInput
 } from '@/shared/contracts/workflow-shortcut'
+import { shortcutTargetKind } from '@/shared/model/shortcut-target'
 import { personalShortcutUser, shortcutUser } from './access'
 import { listShortcutDeviceOptions } from './queries'
+
+/** A container is kept by its name, so the shortcut follows it when Compose creates it again. */
+const withoutContainerId = ({ target, ...settings }: WorkflowShortcutInput): WorkflowShortcutInput => ({
+  ...settings,
+  target: target.kind === 'container' ? { kind: target.kind, name: target.name } : target
+})
 
 function refreshShortcutPages() {
   revalidatePath('/(protected)/(standard)', 'layout')
@@ -39,9 +47,13 @@ export async function saveShortcutAction(input: WorkflowShortcutInput, existing?
         input,
         'Check the shortcut name, workflow, target and run settings.'
       )
-      if (identity && getShortcut(user.ownerUserId, identity).kind === 'device') throw wrongShortcut()
+      if (identity) {
+        const stored = getShortcut(user.ownerUserId, identity)
+        if (stored.kind === 'device') throw wrongShortcut()
+        assertMayUseKind(user, shortcutTargetKind(stored.target))
+      }
       const labels = await validateShortcutExecution(user, settings)
-      const saved = saveShortcut(user.ownerUserId, settings, labels, identity)
+      const saved = saveShortcut(user.ownerUserId, withoutContainerId(settings), labels, identity)
       refreshShortcutPages()
       return saved
     },

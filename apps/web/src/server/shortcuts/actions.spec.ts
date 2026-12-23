@@ -169,3 +169,28 @@ it('serves slim device picker options without consulting workflow permissions or
   const invalid = await optionsRoute(new Request('https://test/api/bff/shortcuts/options?kind=unknown'))
   expect(invalid.status).toBe(400)
 })
+
+it('keeps the name of a container and not which one was picked, and checks the machine a shortcut had', async () => {
+  const administrator = { ownerUserId: 'owner', isPlatformAdmin: true, permissions: {} }
+  vi.mocked(requireAutomationUser).mockResolvedValue(administrator as never)
+  const input = {
+    name: 'Restart',
+    automationId: 'workflow',
+    presentation: 'stay-here' as const,
+    target: { kind: 'container' as const, name: 'web', id: 'f'.repeat(64) }
+  }
+  vi.mocked(validateShortcutExecution).mockResolvedValue({ targetName: 'web', workflowName: 'Restart' })
+  expect(await saveShortcutAction(input)).toMatchObject({ ok: true })
+  expect(validateShortcutExecution).toHaveBeenCalledWith(expect.anything(), input)
+  expect(vi.mocked(saveShortcut).mock.calls[0][1]).toEqual({ ...input, target: { kind: 'container', name: 'web' } })
+
+  vi.mocked(saveShortcut).mockClear()
+  const { id, revision, ...onDevice } = saved
+  vi.mocked(getShortcut).mockReturnValue({ ...saved, target: { kind: 'virtual-machine', hostId: 'lab', uuid: id } })
+  vi.mocked(requireAutomationUser).mockResolvedValue({ ...administrator, tokenId: 'token', scopes: [] } as never)
+  expect(await saveShortcutAction(onDevice, { id, revision })).toMatchObject({
+    ok: false,
+    error: { code: 'forbidden' }
+  })
+  expect(saveShortcut).not.toHaveBeenCalled()
+})

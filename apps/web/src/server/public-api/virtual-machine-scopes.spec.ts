@@ -11,6 +11,10 @@ import { dispatchPublicRequest } from './dispatch'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/server', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  connection: vi.fn()
+}))
 
 const workflowId = '24cf9868-73dd-470b-bcd3-7ccd0a4ad7a9'
 const androidWorkflowId = '3e1f43c5-0f0c-4bb9-b0c2-6f2b4a1f2f10'
@@ -93,6 +97,47 @@ const commands = [
   editor: {}
 }))
 
+const features = {
+  revision: 1,
+  features: (['feature.workflows', 'feature.virtual-machines', 'feature.docker'] as const).map(key => ({
+    key,
+    owner: 'automations',
+    revision: 1,
+    description: '',
+    control: 'runtime',
+    mutable: true,
+    enabled: true,
+    supported: true,
+    support: { status: 'available', message: '' },
+    effective: true,
+    syncStatus: 'applied',
+    syncErrorCode: null,
+    disablePolicy: 'block_new',
+    lifecycle: 'permanent',
+    removalCondition: null,
+    dependencies: [],
+    conflicts: []
+  }))
+}
+const machine = {
+  hostId: target.hostId,
+  uuid: target.uuid,
+  name: 'debian',
+  state: 'running',
+  stateReason: 'booted',
+  vcpus: null,
+  memoryBytes: null,
+  firmware: null,
+  autostart: false,
+  persistent: true,
+  ownerUserId: 'admin',
+  tags: [],
+  note: '',
+  displayName: null,
+  icon: null,
+  osIcon: null
+}
+
 const olderScopes = apiTokenScopes.filter(scope => !scope.startsWith('virtual-machines:'))
 
 describe('the public API and virtual machines', () => {
@@ -108,6 +153,8 @@ describe('the public API and virtual machines', () => {
     clearFeatureManifest()
     changes = []
     answers = {
+      'GET /features': features,
+      'GET /virtual-machines/machines': { hosts: [], machines: [machine] },
       'GET /automations/commands': commands,
       [`GET /automations/${workflowId}`]: workflowFor(workflowId, 'virtual-machine'),
       [`GET /automations/${androidWorkflowId}`]: workflowFor(androidWorkflowId, 'android'),
@@ -192,6 +239,12 @@ describe('the public API and virtual machines', () => {
     ],
     ['get a new URL for a webhook', 'POST', '/webhooks/webhook/rotate'],
     ['enable a webhook', 'PATCH', '/webhooks/webhook', { enabled: true }],
+    [
+      'save a shortcut',
+      'POST',
+      '/shortcuts',
+      { name: 'Nightly', automationId: workflowId, presentation: 'stay-here', target }
+    ],
     ['prolong a webhook', 'PATCH', '/webhooks/webhook/settings', { expiresAt: null }]
   ]
 
@@ -238,6 +291,30 @@ describe('the public API and virtual machines', () => {
       (await send(credential, 'PATCH', '/webhooks/webhook/listeners/listener', { ...approve, target })).status
     ).toBe(403)
     expect(changes).toHaveLength(3)
+  })
+
+  it('leaves the shortcuts out that a token cannot use, and lets an older one remove them', async () => {
+    const full = tokenFor(apiTokenScopes)
+    const settings = { name: 'Nightly', automationId: workflowId, presentation: 'stay-here', target }
+    const saved = await send(full, 'POST', '/shortcuts', settings)
+    const { id, revision } = saved.body as unknown as { id: string; revision: number }
+    expect(saved).toMatchObject({ status: 201, body: { target, targetName: 'debian' } })
+    expect(await send(full, 'GET', '/shortcuts')).toMatchObject({ status: 200, body: [{ id, target }] })
+
+    const older = tokenFor(olderScopes)
+    expect(await send(older, 'GET', '/shortcuts')).toEqual({ status: 200, body: [] })
+    const onPhone = { ...settings, target: { kind: 'external', targetDeviceId: 'phone' } }
+    expect(await send(older, 'PATCH', `/shortcuts/${id}`, { revision, settings: onPhone })).toMatchObject({
+      status: 403,
+      body: { error: { message: 'This token needs the scope virtual-machines:use.' } }
+    })
+    expect((await send(older, 'DELETE', `/shortcuts/${id}`, { revision })).status).toBe(200)
+
+    const onContainer = { ...settings, target: { kind: 'container', name: 'web' } }
+    expect(await send(full, 'POST', '/shortcuts', onContainer)).toMatchObject({
+      status: 403,
+      body: { error: { message: 'The API cannot change or run workflows for Docker containers.' } }
+    })
   })
 
   it('refuses a webhook on a container before the orchestrator is asked', async () => {

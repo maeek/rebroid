@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
+import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
 import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
@@ -36,7 +37,7 @@ export function SaveWorkflowShortcut({
       </Button>
       {open && prefill ? (
         <ShortcutEditor
-          scope={prefill.target.kind}
+          scope={isDeviceShortcutTarget(prefill.target) ? prefill.target.kind : 'all'}
           prefill={prefill}
           canStart={canStart}
           canPinProfile={canPinProfile}

@@ -64,6 +64,7 @@
     "startsApp": "Uruchamia aplikację",
     "reviewsInputs": "Sprawdza dane wejściowe",
     "opensViewer": "Otwiera podgląd",
+    "opensConsole": "Otwiera konsolę",
     "staysHere": "Pozostaje na tej stronie",
     "reviewTitle": "Uruchom {name}",
     "reviewDescription": "Sprawdź dane wejściowe przepływu {workflow} na: {target}. Zmiany dotyczą tylko tego uruchomienia.",
@@ -72,7 +73,8 @@
     "queuing": "Dodawanie do kolejki…",
     "openConnection": "Otwórz połączenie",
     "viewRun": "Zobacz uruchomienie",
-    "openViewer": "Otwórz podgląd"
+    "openViewer": "Otwórz podgląd",
+    "openConsole": "Otwórz konsolę"
   },
   "save": {
     "action": "Zapisz jako skrót",

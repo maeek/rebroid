@@ -1,3 +1,4 @@
+import { containerTargetSchema, virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
@@ -38,7 +39,14 @@ export interface ShortcutInputReview {
   values: Record<string, string>
   attachmentId?: string
 }
-export type ShortcutRunResult = { review: ShortcutInputReview } | { runId: string; viewerHref: Route | null }
+export type ShortcutRunResult =
+  | { review: ShortcutInputReview }
+  | {
+      runId: string
+      viewerHref: Route | null
+      /** The run of a virtual machine or a container, or null when the account may not open it. A device lists its own. */
+      runHref?: Route | null
+    }
 
 export const workflowShortcutInput = z.strictObject({
   name: label(60),
@@ -58,7 +66,10 @@ export const workflowShortcutInput = z.strictObject({
       startPolicy: z.enum(['require-running', 'start-if-needed']),
       profile
     }),
-    z.strictObject({ kind: z.literal('external'), targetDeviceId: resourceId })
+    z.strictObject({ kind: z.literal('external'), targetDeviceId: resourceId }),
+    virtualMachineTargetSchema,
+    // The id says which container was picked. It is compared once, and the shortcut keeps the name.
+    containerTargetSchema
   ])
 })
 

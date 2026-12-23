@@ -37,18 +37,23 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 /** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
 type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
 
-/** An older token has no such scope, however much else it may do: a person has to make a new one for virtual machines. */
-const assertTokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) => {
-  if (tokenId === undefined || kind !== 'virtual-machine' || scopes?.includes('virtual-machines:use')) return
-  throw new PublicActionError('This token needs the scope virtual-machines:use.', { code: 'forbidden', status: 403 })
-}
+/**
+ * What the token adds to the account's own limits; true without one. An older token lacks the scope for virtual
+ * machines, however much else it may do: a person has to make a new one. No token reaches containers.
+ */
+export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) =>
+  tokenId === undefined ||
+  kind === 'device' ||
+  (kind === 'virtual-machine' && !!scopes?.includes('virtual-machines:use'))
 
 /**
  * Checks the account itself, and the token it acts with, for a kind of machine. It comes before any step is looked at:
  * a workflow without commands needs it too.
  */
 export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
-  assertTokenMayUseKind(account, kind)
+  if (kind === 'virtual-machine' && !tokenMayUseKind(account, kind)) {
+    throw new PublicActionError('This token needs the scope virtual-machines:use.', { code: 'forbidden', status: 403 })
+  }
   if (!administratorOnlyTargets.includes(kind)) return
   if (!mayUseTargetKind(account, kind)) {
     throw new PublicActionError('Only administrators can use workflows for Docker containers.', {
@@ -56,7 +61,7 @@ export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKin
       status: 403
     })
   }
-  if (account.tokenId !== undefined) {
+  if (!tokenMayUseKind(account, kind)) {
     throw new PublicActionError('The API cannot change or run workflows for Docker containers.', {
       code: 'forbidden',
       status: 403

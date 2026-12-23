@@ -180,10 +180,6 @@ const machineOptions = (
     throw new BadRequestException(
       `API runs cannot use a ${noun}. Choose a device.`,
     );
-  if (dto.shortcutInvocation)
-    throw new BadRequestException(
-      `Shortcuts cannot use a ${noun}. Choose a device.`,
-    );
   if (
     dto.attachmentId !== undefined ||
     dto.profileMode ||
@@ -194,5 +190,10 @@ const machineOptions = (
     throw new BadRequestException(
       `A ${noun} takes no attachment, profile or startup options.`,
     );
-  return machineRunOptions(target);
+  return {
+    ...machineRunOptions(target),
+    ...(dto.shortcutInvocation && {
+      shortcutInvocation: dto.shortcutInvocation,
+    }),
+  };
 };
