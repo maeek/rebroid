@@ -140,6 +140,17 @@ describe('workload containers', () => {
       await expect(failure(world.port.list())).resolves.toBe('engine-away');
     });
 
+    it('gives up on the list before the web app stops waiting for it', async () => {
+      world.on(/./, () => undefined);
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      const pending = failure(world.port.list());
+      await jest.advanceTimersByTimeAsync(9_000);
+      jest.useRealTimers();
+      await expect(
+        Promise.race([pending, Promise.resolve('waits on')]),
+      ).resolves.toBe('engine-away');
+    });
+
     it('stops looking when the caller leaves', async () => {
       world.on(/./, () => undefined);
       const caller = new AbortController();

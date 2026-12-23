@@ -134,8 +134,9 @@ export class DockerEngineService implements DockerEnginePort {
     key: string,
     operation: (signal?: AbortSignal) => Promise<T>,
     description = 'Docker read',
+    options?: Pick<DockerOperationOptions, 'deadline'>,
   ) {
-    return this.executor.coalesceRead(key, operation, description);
+    return this.executor.coalesceRead(key, operation, description, options);
   }
 
   mutate<T>(

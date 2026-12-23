@@ -149,10 +149,11 @@ export class DockerOperationExecutor {
     key: string,
     operation: (signal?: AbortSignal) => Promise<T>,
     description = 'Docker read',
+    options?: Pick<DockerOperationOptions, 'deadline'>,
   ) {
     const existing = this.pendingCoalescedReads.get(key);
     if (existing) return existing as Promise<T>;
-    const pending = this.read(operation, description).finally(() => {
+    const pending = this.read(operation, description, options).finally(() => {
       if (this.pendingCoalescedReads.get(key) === pending) {
         this.pendingCoalescedReads.delete(key);
       }

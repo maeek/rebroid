@@ -39,6 +39,8 @@ import { DockerContainerLifecycleService } from './docker-container-lifecycle.se
 import { DockerRebroidIdentityService } from './docker-rebroid-identity.service';
 
 const checkTimeoutMs = 10_000;
+/** Shorter than the 10 s that the web app waits, so that it learns why there is no list. */
+const listTimeoutMs = 5_000;
 
 // Without `t` the engine takes the container's own stop time.
 const requests: Record<
@@ -69,13 +71,20 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
   ) {}
 
   async list() {
-    const rows = await this.checking(undefined, () =>
-      this.engine.coalesceRead(
-        'workload-containers',
-        (signal) =>
-          this.engine.docker.listContainers({ all: true, abortSignal: signal }),
-        'List containers for workflows',
-      ),
+    const rows = await this.checking(
+      undefined,
+      ({ deadline }) =>
+        this.engine.coalesceRead(
+          'workload-containers',
+          (signal) =>
+            this.engine.docker.listContainers({
+              all: true,
+              abortSignal: signal,
+            }),
+          'List containers for workflows',
+          { deadline },
+        ),
+      listTimeoutMs,
     );
     const rebroid = await this.identity();
     const all = rows.map(factsOfListed);
@@ -272,11 +281,12 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
       signal?: AbortSignal;
       deadline: OperationDeadline;
     }) => Promise<T>,
+    timeoutMs = checkTimeoutMs,
   ) {
     try {
       return await read({
         signal,
-        deadline: new OperationDeadline(checkTimeoutMs),
+        deadline: new OperationDeadline(timeoutMs),
       });
     } catch (error) {
       signal?.throwIfAborted();
