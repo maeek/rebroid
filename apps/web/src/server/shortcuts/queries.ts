@@ -4,6 +4,7 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
+import { workflowConnection } from '@/shared/model/workflows/external-connection'
 import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { shortcutUser, personalShortcutUser, readableExternalDeviceOptions } from './access'
 import type { RunnableAutomationOption, WorkflowRunTargets } from '@/shared/contracts/automation'
@@ -109,19 +110,13 @@ export async function shortcutOptionsFor(
         })),
       ...external
         .filter(row => row.transport !== 'usb' || user.isPlatformAdmin)
-        .map(({ id, name, transport, connection, unattendedConnect }) => ({
-          id,
-          name,
+        .map(device => ({
+          id: device.id,
+          name: device.name,
           kind: 'external' as const,
-          description: [transport.toUpperCase(), id, shortcutExternalStatus(connection.state, unattendedConnect)].join(
-            ' · '
-          )
+          description: [device.transport.toUpperCase(), device.id].join(' · '),
+          connection: workflowConnection(device)
         }))
     ]
   }
-}
-
-const shortcutExternalStatus = (state: string, unattendedConnect: boolean) => {
-  if (state === 'ready') return 'Verified connection'
-  return unattendedConnect ? 'Workflows connect it' : 'Reconnect and verify before running'
 }

@@ -8,6 +8,7 @@ import { Notice, type NoticeRetry } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
+import { workflowConnectionText } from '@/shared/model/workflows/external-connection'
 import { isUnread } from '@/shared/model/workflows/missing-machines'
 import { workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
@@ -118,6 +119,7 @@ export function WorkflowMachineField({
   disabled?: boolean
 }) {
   const t = useTranslations('automationWorkflows')
+  const tConnection = useTranslations('automationTriggers.options')
   const targets = machines.filter(machine => isOfType(machine, type))
   const reason = type && missing[type]
   const notice = reason ? (
@@ -137,7 +139,8 @@ export function WorkflowMachineField({
   }
   const describe = (machine: WorkflowRunMachine) => {
     if (machine.unowned) return t('targetField.noOwner')
-    return machine.description ?? machine.id
+    const { description = machine.id, connection } = machine
+    return connection ? `${description} · ${workflowConnectionText(tConnection, connection)}` : description
   }
   const kinds = Object.keys(groups) as WorkflowRunMachine['kind'][]
   const unowned = targets.filter(machine => machine.unowned).length

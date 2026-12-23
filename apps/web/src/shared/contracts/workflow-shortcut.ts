@@ -1,4 +1,4 @@
-import type { RunnableAutomationOption } from './automation'
+import type { RunnableAutomationOption, WorkflowConnection } from './automation'
 import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 import type { Route } from 'next'
 
@@ -68,4 +68,10 @@ export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
   targetName: string
 }
 export type SavedShortcut = WorkflowShortcut | DeviceShortcut
-export type ShortcutDeviceOption = { kind: 'managed' | 'external'; id: string; name: string; description?: string }
+export type ShortcutDeviceOption = {
+  kind: 'managed' | 'external'
+  id: string
+  name: string
+  description?: string
+  connection?: WorkflowConnection
+}

@@ -164,9 +164,14 @@ export interface RunOnMachineInput {
   inputs?: Record<string, string>
 }
 
+/** How a workflow reaches an external device. */
+export type WorkflowConnection = { verified: boolean; connectsForWorkflows?: boolean }
+
 /** A machine in the picker of a run or a schedule. */
 export type WorkflowRunMachine = WorkflowMachine & {
   description?: string
+  /** Of an external device. */
+  connection?: WorkflowConnection
   /** Shown to administrators only: nobody can run a workflow on it until it has an owner. */
   unowned?: boolean
 }

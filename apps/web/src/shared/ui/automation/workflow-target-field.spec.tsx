@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
+import { renderWithLocale } from '@/test/i18n'
 import { useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
@@ -101,6 +102,26 @@ it('lists only the machines of the type, grouped by kind', async () => {
     expect.stringMatching(/^Old server/)
   ])
   expect(await names('docker')).toEqual([expect.stringMatching(/^db.*postgres:18 · shop/)])
+})
+
+it.each([
+  [{ verified: true }, 'Zweryfikowane połączenie'],
+  [{ verified: false, connectsForWorkflows: true }, 'Przepływy same je łączą'],
+  [{ verified: false }, 'Wymaga weryfikacji']
+])('says in the language of the account how a workflow reaches a phone: %o', async (connection, text) => {
+  vi.mocked(getBff).mockResolvedValue({
+    workflows: [],
+    targets: [{ kind: 'external', id: 'phone', name: 'Lab phone', description: 'TCP · phone', connection }],
+    missing: {}
+  })
+  renderWithLocale(
+    <QueryClientProvider client={new QueryClient()}>
+      <Field />
+    </QueryClientProvider>,
+    'pl'
+  )
+  fireEvent.click(await screen.findByRole('combobox', { name: /Maszyna/ }))
+  expect(await screen.findByRole('option', { name: /^Lab phone/ })).toHaveTextContent(`TCP · phone · ${text}`)
 })
 
 it('is empty when the account has machines of other types only', async () => {

@@ -66,7 +66,8 @@ it.each([
               id: 'phone',
               name: 'Lab phone',
               kind: 'external',
-              description: 'TCP · phone · Reconnect and verify before running'
+              description: 'TCP · phone',
+              connection: { verified: false }
             }
           ]
         : []
