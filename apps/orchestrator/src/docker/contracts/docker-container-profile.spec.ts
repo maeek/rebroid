@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import {
   binderMajorOf,
   HardenedProfileUnavailableError,
+  loopDeviceDrift,
+  loopDevicesOf,
   redroidContainerProfileHostConfig,
 } from './docker-container-profile';
 import { hardenedSeccompProfile } from './hardened-seccomp-profile';
@@ -35,14 +37,17 @@ describe('hardened container profile', () => {
     ).toThrow(HardenedProfileUnavailableError);
   });
 
-  it('allows only binder devices, binds /sys without submounts and filters open_by_handle_at', () => {
+  it('allows only binder and loop devices, binds /sys without submounts and filters open_by_handle_at', () => {
     const profile = redroidContainerProfileHostConfig('hardened', {
       binderMajor: 234,
     });
     expect(profile.hostConfig.Privileged).toBe(false);
     expect(profile.hostConfig.CapDrop).toEqual(['ALL']);
     expect(profile.hostConfig.CapAdd).toContain('DAC_READ_SEARCH');
-    expect(profile.hostConfig.DeviceCgroupRules).toEqual(['c 234:* rwm']);
+    expect(profile.hostConfig.DeviceCgroupRules).toEqual([
+      'c 234:* rwm',
+      'b 7:* rwm',
+    ]);
     expect(profile.hostConfig.Binds).toBeUndefined();
     expect(profile.hostConfig.Mounts).toEqual([
       {
@@ -64,14 +69,62 @@ describe('hardened container profile', () => {
     );
   });
 
-  it('leaves the restricted profile unchanged', () => {
+  it.each(['restricted', 'hardened'] as const)(
+    'gives %s what Android 16 needs to mount its system modules',
+    (profile) => {
+      const { hostConfig, optionalDevices } = redroidContainerProfileHostConfig(
+        profile,
+        { binderMajor: 234 },
+      );
+      expect(hostConfig.CapAdd).toEqual(
+        expect.arrayContaining(['SYS_CHROOT', 'MKNOD']),
+      );
+      expect(hostConfig.DeviceCgroupRules).toContain('b 7:* rwm');
+      expect(optionalDevices).toContain(
+        '/dev/loop-control:/dev/loop-control:rwm',
+      );
+    },
+  );
+
+  it('keeps the wider access of the restricted profile', () => {
     const profile = redroidContainerProfileHostConfig('restricted');
     expect(profile.hostConfig.Binds).toEqual(['/sys:/sys:rw']);
-    expect(profile.hostConfig.DeviceCgroupRules).toEqual(['c *:* rwm']);
+    expect(profile.hostConfig.DeviceCgroupRules).toEqual([
+      'c *:* rwm',
+      'b 7:* rwm',
+    ]);
     expect(profile.securityOptions).toEqual([
       'apparmor=unconfined',
       'label=disable',
     ]);
+  });
+});
+
+describe('host loop devices', () => {
+  const mapping = (path: string) => ({
+    PathOnHost: path,
+    PathInContainer: path,
+    CgroupPermissions: 'rwm',
+  });
+
+  it('picks whole loop devices out of /sys/block', () => {
+    expect(loopDevicesOf(['sda', 'loop0', 'loop12', 'dm-0', 'zram0'])).toEqual([
+      '/dev/loop0',
+      '/dev/loop12',
+    ]);
+  });
+
+  it.each([
+    ['none', ['/dev/loop0', '/dev/fuse'], ['/dev/loop0']],
+    ['missing', ['/dev/loop0', '/dev/loop1'], ['/dev/loop0']],
+    ['unmapped', ['/dev/loop0'], ['/dev/loop0', '/dev/loop1']],
+    ['none', ['/dev/loop0'], null],
+  ] as const)('reports %s for %j on a host with %j', (drift, mapped, host) => {
+    expect(loopDeviceDrift('hardened', mapped.map(mapping), host)).toBe(drift);
+  });
+
+  it('ignores loop devices of a privileged container', () => {
+    expect(loopDeviceDrift('privileged', [], ['/dev/loop0'])).toBe('none');
   });
 });
 

@@ -281,6 +281,7 @@ Soft pills that only shout when they are the primary action.
 ### Navigation
 
 - **Desktop:** a collapsible sidebar on the navigation surface, with the bold Ubuntu wordmark, grouped rails, recent devices and a health indicator.
+- **The sidebar mark** (`shared/ui/branding/living-mark`) follows the page. On a machine's page its cursor clicks the Android, Linux or Windows tile, which fills the mark; a container or a machine without a tile shows its own glyph. On the way back only that tile moves, and the others are already in place. A page opts in with `useMarkIdentity`. With reduced motion it changes at once.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
 
 ### Device Viewer (signature component)
@@ -305,12 +306,12 @@ The controls over a fullscreen screen (`shared/ui/floating-toolbar`), for Androi
 
 ### Screen stage (signature component)
 
-What a screen shows while it has no live picture (`shared/ui/screen-stage`): a virtual machine's console and an Android display alike. It is the one place that moves for show. Everything else stays quiet.
+What a screen shows while it has no live picture (`shared/ui/screen-stage`): a virtual machine's console and an Android display alike. It is the one place that moves for show, next to the short scene of the sidebar mark. Everything else stays quiet.
 
 - **A muted terminal.** A pattern flows through a grid of glyphs, and each of them grows from a dot over a cross to a block as it passes. It is a background: mostly grey with a little of the accent, see-through, and never flickering. The pointer leaves a short trail. Nothing on the stage is built around its middle: no rings, no round openings, no wipes and no curved screen. A change scatters over all glyphs at once.
 - **Moods, not scenes.** One shader draws every mood, so a change of mood eases and never cuts: `asleep` (off), `tuning` (a picture is on its way), `adrift` (nothing is wrong and nothing is coming), `lost` (it failed: the glyphs turn to a dull error color and single rows slip sideways) and `live` (the glyphs give way to the picture). `tuning` is the liveliest, `adrift` flows visibly and `asleep` moves slowly. A stage that is not on screen draws nothing.
 - **The last picture stays.** When a connection drops, the last frame softens under the glyphs, loses its color and keeps swaying. The glyphs are larger where it is bright, so it seems to go on. The accent, or the error color, is the only color left on the stage, and it stays dim. The first picture of a new connection clears from under the glyphs the same way. The picture is dropped at once when access was withdrawn.
-- **The emblem.** The logo of the machine's operating system is a small object, dim while the machine is off. It leans towards the pointer, spins when dragged and comes apart on a click. It says nothing the words do not, so the keyboard and screen readers skip it. Mini-players have none.
+- **The emblem.** The logo of the machine's operating system is a small object, dim while the machine is off. It is built from a few plain, round shapes, like the Android head, and recognizable at 112px; detail that only shows larger is left out. It leans towards the pointer, spins when dragged and answers a click: most come apart and back together, the penguin hops and the chameleon flashes. The penguin naps while the machine is off and waves when the pointer is on it. It says nothing the words do not, so the keyboard and screen readers skip it. Mini-players have none.
 - **Words over glyphs.** The words carry a dark halo that hides the glyphs right around the letters. A field starts with its bright patches beside the words.
 - **The screen comes first.** The stage takes no clicks outside its own words and emblem, clears with the first picture and leaves the moment a person types or clicks into the screen.
 - **It is drawn in full, and it never stops.** A graphics card draws every pixel at the screen's own rate. The field gets less only where its frames stay slow, never for a page that is slow while it loads: first fewer pixels, then fewer drawings. A browser without a graphics card starts with fewer pixels and the plain icon, and one without WebGL shows a plain dark screen. Only reduced motion gets a still picture for each mood.

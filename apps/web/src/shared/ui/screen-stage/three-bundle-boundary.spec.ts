@@ -17,8 +17,10 @@ const importersOf = (pattern: RegExp) =>
     .map(file => path.relative(sourceRoot, file))
 
 describe('three.js and the page bundles', () => {
-  it('is imported by the emblem scene alone', () => {
-    expect(importersOf(/from 'three['/]/)).toEqual(['shared/ui/screen-stage/emblem-scene.ts'])
+  it('is imported by the emblem scene and its models alone', () => {
+    const emblem = /^shared\/ui\/screen-stage\/(emblem-scene\.ts|emblem\/)/
+    expect(importersOf(/from 'three['/]/).filter(file => !emblem.test(file))).toEqual([])
+    expect(importersOf(/from '[^']*\/emblem\/[^']+'/)).toEqual(['shared/ui/screen-stage/emblem-scene.ts'])
   })
 
   it('reaches the browser only once an emblem asks for it', () => {

@@ -1340,7 +1340,7 @@
         "container_exited": "Container exited",
         "container_oom_killed": "Out of memory",
         "container_missing": "Container missing",
-        "startup_command_finished": "Command finished immediately",
+        "startup_command_finished": "Exited before Android booted",
         "container_engine_unavailable": "Container engine unavailable",
         "operation_timed_out": "Timed out",
         "lifecycle_interrupted": "Interrupted by a restart",
@@ -1356,8 +1356,8 @@
       },
       "startupFinished": {
         "title": "App stopped right after starting",
-        "withCommand": "The container command finished immediately. Managed apps need a long-running primary process. Change the runtime arguments, then start the app again.",
-        "withoutCommand": "The runtime image finished its default command immediately. Plain images such as ubuntu need a long-running command like \"sleep infinity\". Add runtime arguments, then start the app again."
+        "withCommand": "The container ended before Android finished booting, without an error code. Android's init also ends this way when a boot step fails, for example when the container security profile blocks it. Check the container security profile and the runtime arguments, then start the app again.",
+        "withoutCommand": "The container ended before Android finished booting, without an error code. Android's init also ends this way when a boot step fails, for example when the container security profile blocks it. Plain images such as ubuntu need a long-running command like \"sleep infinity\". Add runtime arguments, then start the app again."
       },
       "containerMissing": {
         "title": "App container is missing",

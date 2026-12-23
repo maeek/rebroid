@@ -8,6 +8,7 @@ import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { pagePath } from '@/shared/navigation/path'
+import { useMarkIdentity } from '@/shared/ui/document-identity'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
@@ -79,6 +80,7 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
   const { view } = props
   const container = 'details' in props ? props.details.container : props.summary.container
   const startedAt = 'details' in props ? readContainerInspect(props.details.inspect).startedAt : props.summary.startedAt
+  useMarkIdentity('docker')
 
   return (
     <ContainerDetailProvider

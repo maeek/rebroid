@@ -199,8 +199,9 @@ describe('container profiles', () => {
     createContainer: jest.Mock,
     existing?: { Id: string },
     inspect?: unknown,
-  ) =>
-    new DockerContainerProvisioningService(
+    hostLoopDevices: string[] | null = null,
+  ) => {
+    const service = new DockerContainerProvisioningService(
       {
         docker: {
           createContainer,
@@ -217,6 +218,9 @@ describe('container profiles', () => {
         inspectContainer: jest.fn().mockResolvedValue(inspect),
       } as never,
     );
+    jest.spyOn(service, 'hostLoopDevices').mockResolvedValue(hostLoopDevices);
+    return service;
+  };
   const mapping = (path: string) => ({
     PathOnHost: path,
     PathInContainer: path,
@@ -272,9 +276,11 @@ describe('container profiles', () => {
       'BLOCK_SUSPEND',
       'AUDIT_CONTROL',
       'SYSLOG',
+      'SYS_CHROOT',
+      'MKNOD',
     ]);
     expect(hostConfig.Binds).toEqual(['/sys:/sys:rw']);
-    expect(hostConfig.DeviceCgroupRules).toEqual(['c *:* rwm']);
+    expect(hostConfig.DeviceCgroupRules).toEqual(['c *:* rwm', 'b 7:* rwm']);
     // The operator's label=disable is not repeated.
     expect(hostConfig.SecurityOpt).toEqual([
       'apparmor=unconfined',
@@ -289,6 +295,7 @@ describe('container profiles', () => {
       mapping('/dev/dma_heap'),
       mapping('/dev/uinput'),
       mapping('/dev/fuse'),
+      mapping('/dev/loop-control'),
     ]);
   });
 
@@ -304,6 +311,7 @@ describe('container profiles', () => {
       mapping('/dev/ashmem'),
       mapping('/dev/dma_heap'),
       mapping('/dev/uinput'),
+      mapping('/dev/loop-control'),
     ]);
   });
 
@@ -327,8 +335,24 @@ describe('container profiles', () => {
     expect(submitted(createContainer, 2).Devices).toEqual([
       mapping('/dev/uinput'),
       mapping('/dev/fuse'),
+      mapping('/dev/loop-control'),
     ]);
     expect(submitted(createContainer, 2).CapDrop).toEqual(['ALL']);
+  });
+
+  it('maps the loop devices the host has, and leaves out only the one that went away', async () => {
+    const createContainer = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('stat /dev/loop10: no such file'))
+      .mockResolvedValue({ id: 'created' });
+    await provisioner(createContainer, undefined, undefined, [
+      '/dev/loop1',
+      '/dev/loop10',
+    ]).createApplicationContainer({ ...spec, securityProfile: 'restricted' });
+    expect(createContainer).toHaveBeenCalledTimes(2);
+    const retried = submitted(createContainer, 1).Devices;
+    expect(retried).toContainEqual(mapping('/dev/loop1'));
+    expect(retried).not.toContainEqual(mapping('/dev/loop10'));
   });
 
   it('runs a device without added privileges for the legacy unprivileged setting', async () => {

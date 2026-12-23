@@ -10,7 +10,7 @@ import { useStagePointer } from './use-stage-pointer'
 import type { EmblemScene, EmblemState } from './emblem-scene'
 
 /**
- * A machine's logo while its screen is dark. It starts as the plain icon and becomes an object to turn and knock apart
+ * A machine's logo while its screen is dark. It starts as the plain icon and becomes an object to turn and poke
  * once three.js has loaded, which happens only where an emblem shows and the browser draws fast enough for it. It is a toy: it says nothing the words beside it
  * do not say, so a keyboard and a screen reader skip it.
  */
@@ -34,7 +34,7 @@ export const MachineEmblem = ({ icon, state }: { icon: string; state: EmblemStat
       if (!(await canDrawEmblem()) || !current) return
       const { EmblemScene: Scene } = await import('./emblem-scene')
       if (!current || !canvas.current || !place.current) return
-      const emblem = await Scene.open(canvas.current, context, place.current, icon, place.current.querySelector('svg'))
+      const emblem = await Scene.open(canvas.current, context, place.current, icon)
       if (!current) {
         emblem.dispose()
         return
@@ -43,7 +43,7 @@ export const MachineEmblem = ({ icon, state }: { icon: string; state: EmblemStat
       setBuilt(true)
     }
     build()
-      // Without the chunk, or a shape to build, the plain icon stays.
+      // Without the chunk the plain icon stays.
       .catch(() => undefined)
     return () => {
       current = false
@@ -68,6 +68,10 @@ export const MachineEmblem = ({ icon, state }: { icon: string; state: EmblemStat
         'pointer-events-auto relative size-28 shrink-0 touch-pan-y select-none motion-safe:transition-opacity motion-safe:duration-300 motion-safe:starting:opacity-0',
         built && 'cursor-grab active:cursor-grabbing'
       )}
+      onPointerEnter={event => {
+        if (event.pointerType !== 'touch') scene.current?.attend(true)
+      }}
+      onPointerLeave={() => scene.current?.attend(false)}
       onPointerDown={event => {
         if (event.button !== 0 || !scene.current) return
         event.currentTarget.setPointerCapture(event.pointerId)

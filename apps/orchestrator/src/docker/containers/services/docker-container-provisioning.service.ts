@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ContainerInspectInfo } from 'dockerode';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { release } from 'node:os';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ApplicationContainerSpec } from '../../docker.types';
@@ -18,6 +18,8 @@ import {
 import { androidKind } from '../../contracts/resource-labels';
 import {
   binderMajorOf,
+  isReducedProfile,
+  loopDevicesOf,
   redroidContainerProfileHostConfig,
   redroidContainerProfileLabel,
   redroidContainerProfileOf,
@@ -39,7 +41,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     ),
   ) {}
 
-  createApplicationContainer(spec: ApplicationContainerSpec) {
+  async createApplicationContainer(spec: ApplicationContainerSpec) {
+    const hostLoopDevices = isReducedProfile(spec.securityProfile)
+      ? await this.hostLoopDevices()
+      : null;
     const command = Array.isArray(spec.containerArgs)
       ? spec.containerArgs
       : parseCommandLine(spec.containerArgs);
@@ -66,7 +71,7 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       cpus: spec.cpuLimitCpus ?? undefined,
       disableIpv6: spec.disableIpv6,
       requiredDevices: parseDockerDeviceMappings(spec.devices),
-      optionalDevices: this.optionalDevicesOf(spec),
+      optionalDevices: this.optionalDevicesOf(spec, hostLoopDevices ?? []),
       host: () => this.profileHostConfig(spec),
       securityOptions: spec.securityOptions ?? [],
       cgroupnsMode: spec.cgroupnsMode?.trim() || undefined,
@@ -86,20 +91,29 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     return { ...profile.hostConfig, SecurityOpt: profile.securityOptions };
   }
 
-  /**
-   * Binder's device major on the engine's host. The orchestrator's `/proc/devices` describes that
-   * host only when both run on the same kernel, so a different kernel counts as unknown.
-   */
+  async hostLoopDevices() {
+    const blockDevices = await readdir('/sys/block').catch(() => null);
+    if (!blockDevices || !(await this.sharesHostKernel())) return null;
+    return loopDevicesOf(blockDevices);
+  }
+
+  /** Binder's device major on the engine's host, or null when it is unknown. */
   private async hostBinderMajor() {
-    const [info, devices] = await Promise.all([
-      this.engine.info(),
-      readFile('/proc/devices', 'utf8').catch(() => null),
-    ]);
-    if (!devices || info.KernelVersion?.trim() !== release()) return null;
+    const devices = await readFile('/proc/devices', 'utf8').catch(() => null);
+    if (!devices || !(await this.sharesHostKernel())) return null;
     return binderMajorOf(devices);
   }
 
-  private optionalDevicesOf(spec: ApplicationContainerSpec) {
+  /** The orchestrator's `/proc` and `/sys` describe the engine's host only when both share a kernel. */
+  private async sharesHostKernel() {
+    const info = await this.engine.info();
+    return info.KernelVersion?.trim() === release();
+  }
+
+  private optionalDevicesOf(
+    spec: ApplicationContainerSpec,
+    hostLoopDevices: string[],
+  ) {
     const required = new Set(
       parseDockerDeviceMappings(spec.devices).map(
         (device) => device.PathOnHost,
@@ -108,7 +122,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     const seen = new Set<string>();
     return parseDockerDeviceMappings([
       ...(spec.optionalDevices ?? []),
-      ...redroidContainerProfileOptionalDevices(spec.securityProfile),
+      ...redroidContainerProfileOptionalDevices(
+        spec.securityProfile,
+        hostLoopDevices,
+      ),
     ]).filter((device) => {
       if (required.has(device.PathOnHost) || seen.has(device.PathOnHost))
         return false;

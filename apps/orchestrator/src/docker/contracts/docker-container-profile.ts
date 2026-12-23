@@ -30,6 +30,8 @@ const restrictedCapabilities = [
   'BLOCK_SUSPEND',
   'AUDIT_CONTROL', // logd
   'SYSLOG', // logd
+  'SYS_CHROOT', // init switches mount namespaces with setns on Android 16
+  'MKNOD', // ueventd creates the nodes of new loop devices
 ];
 
 // Mapped when the host has them, as --privileged would expose them.
@@ -37,7 +39,12 @@ const restrictedOptionalDevices = [
   '/dev/dma_heap:/dev/dma_heap:rwm', // MediaCodec, used by the scrcpy encoder
   '/dev/uinput:/dev/uinput:rwm',
   '/dev/fuse:/dev/fuse:rwm', // /sdcard
+  '/dev/loop-control:/dev/loop-control:rwm', // apexd
 ];
+
+// apexd mounts the system modules (APEX) of newer Android versions from loop devices, block major 7.
+const loopDeviceCgroupRule = 'b 7:* rwm';
+const loopDevicePath = /^\/dev\/loop\d+$/;
 
 interface RedroidContainerProfileHostConfig {
   hostConfig: Pick<
@@ -109,8 +116,11 @@ export const redroidContainerProfileHostConfig = (
             >,
           },
         ],
-        // Only the devices binderfs creates; mapped devices get their own rules from the engine.
-        DeviceCgroupRules: [`c ${host.binderMajor}:* rwm`],
+        // The devices binderfs creates and loop devices; mapped devices get their own rules from the engine.
+        DeviceCgroupRules: [
+          `c ${host.binderMajor}:* rwm`,
+          loopDeviceCgroupRule,
+        ],
       },
       securityOptions: [
         ...restrictedSecurityOptions,
@@ -128,7 +138,7 @@ export const redroidContainerProfileHostConfig = (
       // Android's init writes to sysfs.
       Binds: ['/sys:/sys:rw'],
       // binderfs creates its devices at runtime.
-      DeviceCgroupRules: ['c *:* rwm'],
+      DeviceCgroupRules: ['c *:* rwm', loopDeviceCgroupRule],
     },
     // The engine's AppArmor profile blocks the mounts init does, and an SELinux label blocks its
     // devices and sysfs writes. --privileged turns both off too.
@@ -137,13 +147,50 @@ export const redroidContainerProfileHostConfig = (
   };
 };
 
-/** Host devices a profile maps when the host has them. */
+/** Whether a profile starts Android without --privileged but with what it needs to boot. */
+export const isReducedProfile = (profile: RedroidContainerProfile) =>
+  profile === 'restricted' || profile === 'hardened';
+
+/**
+ * Host devices a profile maps when the host has them. Android's ueventd creates nodes only for loop
+ * devices added while it runs, so the ones the host already has are mapped.
+ */
 export const redroidContainerProfileOptionalDevices = (
   profile: RedroidContainerProfile,
+  hostLoopDevices: readonly string[] = [],
 ): string[] =>
-  profile === 'restricted' || profile === 'hardened'
-    ? [...restrictedOptionalDevices]
+  isReducedProfile(profile)
+    ? [
+        ...restrictedOptionalDevices,
+        ...hostLoopDevices.map((path) => `${path}:${path}:rwm`),
+      ]
     : [];
+
+/** The loop devices in a listing of the host's `/sys/block`. */
+export const loopDevicesOf = (blockDevices: readonly string[]) =>
+  blockDevices
+    .map((name) => `/dev/${name}`)
+    .filter((path) => loopDevicePath.test(path));
+
+/**
+ * How a stopped container's mapped loop devices differ from the host's. The engine cannot start a
+ * container with a `missing` one, and Android may be handed an `unmapped` one it has no node for.
+ */
+export const loopDeviceDrift = (
+  profile: RedroidContainerProfile,
+  mapped: DockerDeviceMapping[],
+  hostLoopDevices: readonly string[] | null,
+): 'none' | 'missing' | 'unmapped' => {
+  if (!isReducedProfile(profile) || hostLoopDevices === null) return 'none';
+  const host = new Set(hostLoopDevices);
+  const current = new Set(
+    mapped
+      .map((device) => device.PathOnHost)
+      .filter((path) => loopDevicePath.test(path)),
+  );
+  if ([...current].some((path) => !host.has(path))) return 'missing';
+  return [...host].some((path) => !current.has(path)) ? 'unmapped' : 'none';
+};
 
 /** The binder major in a `/proc/devices` listing, or null when binder is not registered. */
 export const binderMajorOf = (procDevices: string) => {
@@ -185,6 +232,7 @@ const isProfileDevice = (
   profile: RedroidContainerProfile,
   pathOnHost: string,
 ) =>
+  (isReducedProfile(profile) && loopDevicePath.test(pathOnHost)) ||
   redroidContainerProfileOptionalDevices(profile).some((device) => {
     const [path] = device.split(':');
     return pathOnHost === path || pathOnHost.startsWith(`${path}/`);

@@ -40,11 +40,11 @@
         },
         "restricted": {
           "label": "Restricted",
-          "description": "Starts Android without --privileged, with the capabilities ReDroid needs, the host's /sys and its mounts, and access to every character device Android creates."
+          "description": "Starts Android without --privileged, with the capabilities ReDroid needs, the host's /sys and its mounts, and access to every character device Android creates and the host's loop devices."
         },
         "hardened": {
           "label": "Hardened",
-          "description": "Restricted, with only binder's character devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. Not yet verified with every ReDroid image; the orchestrator must run on the same host as the container engine."
+          "description": "Restricted, with only binder's character devices besides the loop devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. Not yet verified with every ReDroid image; the orchestrator must run on the same host as the container engine."
         }
       },
       "cgroupns": {

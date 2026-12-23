@@ -426,8 +426,10 @@ export class DockerManagedContainerService implements ManagedContainersPort {
       !message.includes('stat')
     )
       return [];
+    // Whole paths only: /dev/loop1 is not the /dev/loop10 an error names.
+    const named = new Set(message.match(/\/dev\/[\w/-]+/g) ?? []);
     return optionalDevices.filter((device) =>
-      message.includes(device.PathOnHost.toLowerCase()),
+      named.has(device.PathOnHost.toLowerCase()),
     );
   }
 

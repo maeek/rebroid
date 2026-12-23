@@ -359,15 +359,16 @@ Choose how Android containers start under **Administration → Android → Defau
 
 A **Restricted** container gets only this:
 
-- Capabilities: all are dropped, then `SYS_ADMIN`, `NET_ADMIN`, `NET_RAW`, `NET_BIND_SERVICE`, `SYS_PTRACE`, `SYS_NICE`, `SYS_RESOURCE`, `IPC_LOCK`, `KILL`, `CHOWN`, `FOWNER`, `FSETID`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `SETUID`, `SETGID`, `SETPCAP`, `WAKE_ALARM`, `BLOCK_SUSPEND`, `AUDIT_CONTROL` and `SYSLOG` are added.
+- Capabilities: all are dropped, then `SYS_ADMIN`, `NET_ADMIN`, `NET_RAW`, `NET_BIND_SERVICE`, `SYS_PTRACE`, `SYS_NICE`, `SYS_RESOURCE`, `IPC_LOCK`, `KILL`, `CHOWN`, `FOWNER`, `FSETID`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `SETUID`, `SETGID`, `SETPCAP`, `WAKE_ALARM`, `BLOCK_SUSPEND`, `AUDIT_CONTROL`, `SYSLOG`, `SYS_CHROOT` and `MKNOD` are added.
 - The host's `/sys`, mounted read-write, including the cgroup, BPF, debugfs and tracefs file systems mounted beneath it.
 - Access to every character device the container creates, which Android's binder devices need.
+- The host's loop devices, because Android 16 mounts its system modules from them. Root in Android can therefore read and change files the host has mounted through a loop device.
 - `apparmor=unconfined` and `label=disable` security options, which `--privileged` also implies.
 - `/dev/dma_heap`, `/dev/uinput` and `/dev/fuse` when the host has them, besides `REDROID_DEVICES` and `REDROID_OPTIONAL_DEVICES`. The screen encoder of the live viewer needs `/dev/dma_heap`, which kernels built with `CONFIG_DMABUF_HEAPS` provide.
 
 A **Hardened** container gets the same, except:
 
-- Only binder's character devices, by the major number the host lists in `/proc/devices`, besides the devices mapped above.
+- Only binder's character devices, by the major number the host lists in `/proc/devices`, besides the loop devices and the devices mapped above.
 - The host's `/sys` without the file systems mounted beneath it.
 - The container engine's default seccomp profile without the rule that allows `open_by_handle_at`.
 
@@ -377,7 +378,9 @@ In both profiles Android's init still changes some kernel settings that apply to
 
 The host needs the same binder support as for privileged containers: the kernel must offer the `binder` filesystem, listed in `/proc/filesystems`.
 
-A stopped device created with another profile or cgroup namespace is replaced with a new container on its next start, so a change applies once each device is stopped and started again. Persistent profiles are kept. If Android does not finish booting, choose the previous profile, save, and stop and start the device again.
+A stopped device created with another profile or cgroup namespace is replaced with a new container on its next start, so a change applies once each device is stopped and started again. Persistent profiles are kept. If Android does not finish booting, choose the previous profile, save, and stop and start the device again. A device that stops right away with exit code 0 failed during Android's boot: without `--privileged`, Android's init exits that way instead of restarting.
+
+Android 16 needs the host's `loop` kernel module, with any profile. If the module is not loaded, `lsmod | grep loop` prints nothing: load it with `sudo modprobe loop`, unless the kernel has it built in.
 
 ## Android GPU rendering on Linux
 

@@ -89,6 +89,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         } as never,
         lifecycle as never,
         { remove: jest.fn() } as never,
+        { hostLoopDevices: async () => null } as never,
       ),
       keyboardLayout as never,
       lifecycle as never,
