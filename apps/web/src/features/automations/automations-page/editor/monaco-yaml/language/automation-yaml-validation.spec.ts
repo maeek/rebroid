@@ -241,6 +241,18 @@ spec:
     expect(marks(older)).toHaveLength(1)
   })
 
+  it('still marks text in an older format that cannot be read whole', () => {
+    const older = (message: string) => `apiVersion: rebroid.io/automation/v2
+kind: AndroidAutomation
+spec:
+  steps: &steps
+    - uses: android.unknown
+      with: { message: ${message} }
+      onFailure: *steps`
+    for (const message of ['*bold*', 'plain'])
+      expect(validate(older(message), automationSchema).map(({ startLineNumber }) => startLineNumber)).toEqual([1, 5])
+  })
+
   it('marks a machine that is optional or has a default', () => {
     const inputs = (machine: string) => `apiVersion: rebroid.io/automation/v3
 spec:

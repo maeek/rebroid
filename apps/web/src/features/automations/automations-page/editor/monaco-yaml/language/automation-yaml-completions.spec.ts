@@ -158,6 +158,11 @@ describe('automation YAML completions', () => {
     expect(labels('nothing', 'uses: ')).toEqual(available.map(({ uses }) => uses))
   })
 
+  it('suggests every step while text in an older format has a broken alias', () => {
+    const value = 'apiVersion: rebroid.io/automation/v2\nmetadata: { name: *bold* }\nspec:\n  steps:\n    - uses: '
+    expect(complete(value, 5, value.split('\n')[4].length + 1, commands)).toHaveLength(commands.length)
+  })
+
   it('suggests commands for a mapping uses property', () => {
     const suggestions = completeAtEnd('uses: android.', 1)
 

@@ -15,6 +15,15 @@ export const machineInputNodes = (document: Document): YAMLMap[] => {
     : []
 }
 
+/** What the text says, or null while an alias in it points nowhere. The parser reports that only here. */
+const readWhole = (document: Document): unknown => {
+  try {
+    return document.toJS()
+  } catch {
+    return null
+  }
+}
+
 /** The type of machine of the text: declared, or the one that saving gives to text in format v2. Null when unknown. */
 export const declaredMachineType = (document: Document): WorkflowMachineType | null => {
   const [declared] = machineInputNodes(document)
@@ -23,7 +32,7 @@ export const declaredMachineType = (document: Document): WorkflowMachineType | n
     return isWorkflowMachineType(type) ? type : null
   }
   if (!isOlderFormat(document) || document.errors.length > 0) return null
-  const upgraded = upgradeAutomationDefinition(document.toJS())
+  const upgraded = upgradeAutomationDefinition(readWhole(document))
   const spec = isRecord(upgraded) ? upgraded.spec : null
   const inputs: unknown[] = isRecord(spec) && Array.isArray(spec.inputs) ? spec.inputs : []
   const machine = inputs.find(input => isRecord(input) && isWorkflowMachineType(input.type))
