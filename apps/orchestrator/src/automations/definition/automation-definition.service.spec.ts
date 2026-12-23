@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
@@ -54,6 +55,27 @@ spec:
       uses: 'android.viewerCommand',
       with: { command: 'wake' },
     });
+  });
+
+  it.each([
+    [
+      'an outcome',
+      'uses: android.wait, with: { durationMs: 1 }, onFailure: *steps',
+    ],
+    ['a branch', 'type: repeat, count: 1, steps: *steps'],
+    ['a case', 'type: switch, cases: [{ value: 1, steps: *steps }]'],
+  ])('refuses v2 steps that contain themselves through %s', (_, step) => {
+    const { service } = createService();
+
+    expect(() =>
+      service.parseYaml(`
+apiVersion: rebroid.io/automation/v2
+kind: AndroidAutomation
+metadata: { name: Endless }
+spec:
+  steps: &steps [{ id: a, ${step} }]
+`),
+    ).toThrow(new BadRequestException('Duplicate step id "a".'));
   });
 
   it('preserves typed input references and rejects unsafe secret destinations', () => {

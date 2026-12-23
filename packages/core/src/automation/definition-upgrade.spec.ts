@@ -257,6 +257,26 @@ describe("upgradeDefinitionV2", () => {
       assert.deepEqual(upgrade(spec).spec, spec);
   });
 
+  it("upgrades a repeated list once and ends on one that contains itself", () => {
+    const steps: Step[] = [{ uses: "android.wait" }];
+    steps.push({ type: "repeat", count: 1, steps });
+    const [wait, repeat] = upgradeSteps(steps);
+    assert.deepEqual(wait, { id: "android-wait-1", uses: "flow.wait" });
+    assert.deepEqual((repeat.steps as Step[])[0], wait);
+
+    const cases: Step[] = [];
+    cases.push({ value: 1, steps: [{ type: "switch", cases }] });
+    const [nested] = upgradeSteps([{ type: "switch", cases }]);
+    assert.equal((nested.cases as Step[]).length, 1);
+
+    const shared = [{ uses: "android.wait" }];
+    const [both] = upgradeSteps([
+      { type: "condition", then: shared, else: shared },
+    ]);
+    assert.deepEqual(both.then, [wait]);
+    assert.equal(both.then, both.else);
+  });
+
   it("does not change its argument", () => {
     const freeze = <T>(value: T): T => {
       if (typeof value === "object" && value !== null)

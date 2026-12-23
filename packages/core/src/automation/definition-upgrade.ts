@@ -71,27 +71,67 @@ const upgradeCapabilities = (input: Document) => {
   return { ...input, capabilities: [...new Set(renamed)] };
 };
 
+/**
+ * The lists upgraded so far. An alias in YAML can repeat a list or put it inside
+ * itself, so each is upgraded once and the result keeps the shape of the source.
+ */
+interface UpgradedLists {
+  steps: Map<unknown[], unknown[]>;
+  cases: Map<unknown[], unknown[]>;
+}
+
+const upgradeList = (
+  list: unknown,
+  upgraded: Map<unknown[], unknown[]>,
+  upgradeItem: (item: unknown, index: number) => unknown,
+): unknown => {
+  if (!Array.isArray(list)) return list;
+  const source: unknown[] = list;
+  const known = upgraded.get(source);
+  if (known) return known;
+  const result: unknown[] = [];
+  upgraded.set(source, result);
+  source.forEach((item, index) => result.push(upgradeItem(item, index)));
+  return result;
+};
+
+const upgradeSteps = (steps: unknown, lists: UpgradedLists): unknown =>
+  upgradeList(steps, lists.steps, (step, index) =>
+    upgradeStep(step, index, lists),
+  );
+
 /** A branch: a case of a switch, or what an outcome runs. */
-const upgradeBranch = (branch: unknown) =>
+const upgradeBranch = (branch: unknown, lists: UpgradedLists) =>
   isRecord(branch) && Object.hasOwn(branch, "steps")
-    ? { ...branch, steps: upgradeSteps(branch.steps) }
+    ? { ...branch, steps: upgradeSteps(branch.steps, lists) }
     : branch;
 
-const upgradeOutcome = (outcome: unknown) =>
-  Array.isArray(outcome) ? upgradeSteps(outcome) : upgradeBranch(outcome);
+const upgradeCases = (cases: unknown, lists: UpgradedLists) =>
+  upgradeList(cases, lists.cases, (branch) => upgradeBranch(branch, lists));
 
-const nestedUpgrades: Readonly<Record<string, (value: unknown) => unknown>> = {
-  then: (steps) => upgradeSteps(steps),
-  else: (steps) => upgradeSteps(steps),
-  default: (steps) => upgradeSteps(steps),
-  steps: (steps) => upgradeSteps(steps),
-  cases: (cases) => (Array.isArray(cases) ? cases.map(upgradeBranch) : cases),
+const upgradeOutcome = (outcome: unknown, lists: UpgradedLists) =>
+  Array.isArray(outcome)
+    ? upgradeSteps(outcome, lists)
+    : upgradeBranch(outcome, lists);
+
+const nestedUpgrades: Readonly<
+  Record<string, (value: unknown, lists: UpgradedLists) => unknown>
+> = {
+  then: upgradeSteps,
+  else: upgradeSteps,
+  default: upgradeSteps,
+  steps: upgradeSteps,
+  cases: upgradeCases,
   onSuccess: upgradeOutcome,
   onFailure: upgradeOutcome,
   onTimeout: upgradeOutcome,
 };
 
-const upgradeStep = (raw: unknown, index: number): unknown => {
+const upgradeStep = (
+  raw: unknown,
+  index: number,
+  lists: UpgradedLists,
+): unknown => {
   if (!isRecord(raw)) return raw;
   const control = controlStepTypes.has(raw.type);
   const step: Document = { ...raw };
@@ -106,12 +146,9 @@ const upgradeStep = (raw: unknown, index: number): unknown => {
       step.with = upgradeCapabilities(raw.with);
   }
   for (const [key, upgrade] of Object.entries(nestedUpgrades))
-    if (Object.hasOwn(raw, key)) step[key] = upgrade(raw[key]);
+    if (Object.hasOwn(raw, key)) step[key] = upgrade(raw[key], lists);
   return step;
 };
-
-const upgradeSteps = (steps: unknown): unknown =>
-  Array.isArray(steps) ? steps.map(upgradeStep) : steps;
 
 /** A machine input for a workflow that has none, with a key that no other input uses. */
 export const newMachineInput = (
@@ -138,12 +175,21 @@ const upgradeInputs = (inputs: unknown, type: WorkflowMachineType): unknown => {
  * Only databases of a development build hold power steps in format v2: no
  * release could save one. Remove this after the release of format v3.
  */
-const hasPowerStep = (value: unknown): boolean => {
-  if (Array.isArray(value)) return value.some(hasPowerStep);
+const hasPowerStep = (
+  value: unknown,
+  seen: Set<unknown> = new Set(),
+): boolean => {
+  if (typeof value !== "object" || value === null || seen.has(value))
+    return false;
+  seen.add(value);
+  if (Array.isArray(value))
+    return value.some((entry) => hasPowerStep(entry, seen));
   if (!isRecord(value)) return false;
   if (typeof value.uses === "string" && value.uses.startsWith("machine."))
     return true;
-  return Object.keys(nestedUpgrades).some((key) => hasPowerStep(value[key]));
+  return Object.keys(nestedUpgrades).some((key) =>
+    hasPowerStep(value[key], seen),
+  );
 };
 
 export const upgradeDefinitionV2 = (raw: Document): Document => {
@@ -154,7 +200,10 @@ export const upgradeDefinitionV2 = (raw: Document): Document => {
   };
   if (!isRecord(raw.spec)) return envelope;
   const { inputs, steps: rawSteps, ...spec } = raw.spec;
-  const steps = upgradeSteps(rawSteps);
+  const steps = upgradeSteps(rawSteps, {
+    steps: new Map(),
+    cases: new Map(),
+  });
   const type = hasPowerStep(steps) ? "virtual-machine" : "android";
   return {
     ...envelope,
