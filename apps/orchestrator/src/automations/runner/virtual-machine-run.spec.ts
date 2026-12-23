@@ -136,7 +136,7 @@ describe('a workflow run on a virtual machine', () => {
         step('machine.waitForState', { with: { state: 'sleeping' } }),
       ]),
     ).rejects.toThrow(
-      'This workflow cannot run on a virtual machine because of its steps "machine-waitForState" (machine.waitForState).',
+      'This workflow cannot run on a virtual machine because of its steps "machine-waitForState" (machine.waitForState with the state "sleeping").',
     );
   });
 
