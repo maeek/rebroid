@@ -9,6 +9,7 @@ export const containerEngineHostId = "container-engine";
 /** Connected devices are of the `device` kind and offer less than managed ones. */
 export type WorkflowTargetOffer = WorkflowTargetKind | "external-device";
 
+/** `ai`: the device agent and the vision models know this kind of machine. */
 export const targetCapabilities = [
   "state",
   "start",
@@ -18,7 +19,9 @@ export const targetCapabilities = [
   "screen",
   "pointer",
   "text",
+  "desktop-input",
   "clipboard",
+  "ai",
   "exec",
   "shell",
   "files",
@@ -29,6 +32,12 @@ export const targetCapabilities = [
 ] as const;
 
 export type TargetCapability = (typeof targetCapabilities)[number];
+
+/** Input on the console of a virtual machine. Nobody controls a console they may not open. */
+const consoleInput: readonly PermissionId[] = [
+  "virtual-machines:open-console",
+  "virtual-machines:control-console",
+];
 
 /**
  * What a workflow step can use on each kind of target, and the permissions
@@ -46,6 +55,7 @@ const offeredCapabilities: Readonly<
     pointer: [],
     text: [],
     clipboard: [],
+    ai: [],
     shell: [],
     files: [],
     network: [],
@@ -58,6 +68,7 @@ const offeredCapabilities: Readonly<
     pointer: ["applications:control-viewer"],
     text: ["applications:control-viewer"],
     clipboard: ["applications:sync-clipboard"],
+    ai: [],
     android: ["applications:control-viewer"],
   },
   "virtual-machine": {
@@ -66,6 +77,14 @@ const offeredCapabilities: Readonly<
     stop: ["virtual-machines:stop"],
     restart: ["virtual-machines:restart"],
     snapshots: ["virtual-machines:manage-snapshots"],
+    screen: ["virtual-machines:open-console"],
+    pointer: consoleInput,
+    text: consoleInput,
+    "desktop-input": consoleInput,
+    clipboard: [
+      "virtual-machines:open-console",
+      "virtual-machines:sync-console-clipboard",
+    ],
   },
   // `administratorOnlyTargets` guards containers: no permission stands for them.
   container: { state: [], start: [], stop: [], restart: [], exec: [] },

@@ -54,7 +54,8 @@ export class VisionAutomationCommandsService {
         description:
           'Captures the current screen and returns normalized detected elements.',
         requiredPermissions: ['automations:run'],
-        needs: ['screen'],
+        // The models are told that they see an Android screen.
+        needs: ['screen', 'ai'],
         schema: observeSchema,
         outputs: [
           {
@@ -154,7 +155,7 @@ export class VisionAutomationCommandsService {
         description:
           'Finds visible UI elements by text, label, role, or description.',
         requiredPermissions: ['automations:run'],
-        needs: ['screen'],
+        needs: ['screen', 'ai'],
         schema: locateSchema,
         outputs: [
           {

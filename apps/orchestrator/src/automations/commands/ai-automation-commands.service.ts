@@ -54,7 +54,7 @@ export class AiAutomationCommandsService {
         description:
           'Runs an AI harness that can call permitted automation tools to satisfy a prompt.',
         requiredPermissions: ['automations:run-ai'],
-        needs: ['screen'],
+        needs: ['screen', 'ai'],
         schema: aiRunSchema,
         outputs: [
           {

@@ -12,6 +12,7 @@ import type {
 } from './machine-ports';
 import type {
   ClipboardPort,
+  DesktopInputPort,
   PointerPort,
   ScreenPort,
   TextPort,
@@ -64,6 +65,7 @@ export interface TargetAdapters {
   screen?: ScreenPort;
   pointer?: PointerPort;
   text?: TextPort;
+  desktopInput?: DesktopInputPort;
   clipboard?: ClipboardPort;
 }
 

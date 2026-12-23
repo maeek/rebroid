@@ -4,16 +4,16 @@ import {
   keySchema,
   swipeNormalizedSchema,
   swipeSchema,
-  tapNormalizedSchema,
+  normalizedPointSchema,
   tapSchema,
   textSchema,
 } from './android-automation-command-schemas';
 import {
-  AutomationCommandContext,
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
-import type { PortsFor } from './target-ports';
+import { AutomationCommandFailure } from './automation-command-failure';
+import { readDisplaySize } from './read-display-size';
 
 export const createAndroidInputAutomationCommands =
   (): AutomationCommandDefinition[] => [
@@ -35,7 +35,7 @@ export const createAndroidInputAutomationCommands =
       description: 'Taps normalized screen coordinates from 0 to 1.',
       requiredPermissions: ['automations:run'],
       needs: ['pointer'],
-      schema: tapNormalizedSchema,
+      schema: normalizedPointSchema,
       outputs: [
         {
           key: 'x',
@@ -152,7 +152,8 @@ export const createAndroidInputAutomationCommands =
     defineAutomationCommand({
       uses: 'screen.typeText',
       label: 'Input text',
-      description: 'Types text through Android input.',
+      description:
+        'Types text into the field that has the focus on the screen.',
       requiredPermissions: ['automations:run'],
       needs: ['text'],
       schema: textSchema,
@@ -176,14 +177,17 @@ export const createAndroidInputAutomationCommands =
     defineAutomationCommand({
       uses: 'clipboard.write',
       label: 'Set clipboard',
-      description: 'Writes Android clipboard text.',
+      description: 'Writes text to the clipboard of the machine.',
       requiredPermissions: ['automations:run'],
       needs: ['clipboard'],
       schema: textSchema,
       execute: async ({ text }, { clipboard, abortSignal }) => {
         const result = await clipboard.write(text, abortSignal);
         if (!result.supported) {
-          throw new Error('Android clipboard write is unavailable.');
+          throw new AutomationCommandFailure(
+            'The machine does not share its clipboard.',
+            'unsupported',
+          );
         }
         return { summary: `Set clipboard to ${text.length} character(s).` };
       },
@@ -191,7 +195,7 @@ export const createAndroidInputAutomationCommands =
     defineAutomationCommand({
       uses: 'clipboard.read',
       label: 'Get clipboard',
-      description: 'Reads Android clipboard text.',
+      description: 'Reads the text on the clipboard of the machine.',
       requiredPermissions: ['automations:run'],
       needs: ['clipboard'],
       schema: z.object({}),
@@ -200,7 +204,7 @@ export const createAndroidInputAutomationCommands =
           key: 'text',
           label: 'Text',
           type: 'string',
-          description: 'Clipboard text returned by Android.',
+          description: 'The text on the clipboard.',
         },
         {
           key: 'supported',
@@ -221,19 +225,3 @@ export const createAndroidInputAutomationCommands =
       },
     }),
   ];
-
-/**
- * The display size normalized coordinates refer to. An AI action chose its
- * point on the observation it is bound to, so that observation's size is used;
- * other callers measure the screen now.
- */
-const readDisplaySize = ({
-  pointer,
-  abortSignal,
-  visionSnapshot,
-}: AutomationCommandContext & PortsFor<'pointer'>) => {
-  const observed = visionSnapshot?.aiImage;
-  return observed?.width && observed.height
-    ? { width: observed.width, height: observed.height }
-    : pointer.size(abortSignal);
-};

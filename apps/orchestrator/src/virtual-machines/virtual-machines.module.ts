@@ -175,7 +175,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
       useExisting: VirtualMachineSetupStateService,
     },
   ],
-  exports: [VM_CONSOLE_AUTOMATION, VIRTUAL_MACHINE_SETUP_STATE],
+  exports: [VIRTUAL_MACHINE_SETUP_STATE],
 })
 export class VirtualMachinesModule {
   constructor(

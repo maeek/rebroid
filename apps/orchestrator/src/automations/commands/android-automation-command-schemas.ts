@@ -24,12 +24,10 @@ export const tapSchema = z.object({
   y: z.number().int().min(0),
 });
 
-const normalizedPointSchema = z.object({
+export const normalizedPointSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
 });
-
-export const tapNormalizedSchema = normalizedPointSchema;
 
 export const swipeSchema = z.object({
   x1: z.number().int().min(0),

@@ -5,12 +5,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  visitAutomationSteps,
+  type AutomationDefinition,
+} from '@rebroid/core/automation/definition';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import {
   machineUnavailable,
   virtualMachineNotFound,
 } from '@rebroid/core/automation/schedule-skips';
 import {
+  LIBVIRT_CONSOLE,
   LIBVIRT_MACHINE_INSIGHTS,
   LibvirtAdapterError,
+  type LibvirtConsolePort,
   type LibvirtMachineInsightsPort,
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
@@ -41,6 +48,12 @@ import {
   type WorkflowTargetProvider,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
+import { consoleProblemOf } from '../console/console-problem';
+import {
+  VM_CONSOLE_AUTOMATION,
+  type VmConsoleAutomationPort,
+} from '../contracts/vm-console-automation.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
   type MachineActionContext,
@@ -53,9 +66,11 @@ import {
   lowerCased,
   VirtualMachineLifecycleService,
 } from '../lifecycle/virtual-machine-lifecycle.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { machineOperationFailure } from './machine-operation-failure';
 import { isRunning, waitForMachineState } from './machine-state-wait';
+import { RunConsole } from './run-console';
 
 /** What the web app's audit log takes of a name. */
 const maxReportedNameLength = 200;
@@ -67,9 +82,41 @@ interface HeldMachine {
   actor: MachineActor;
   /** Last seen without a stored definition, so it is gone from its host once it is off. */
   transient: boolean;
+  console: RunConsole;
 }
 
+/** When a change ends the console a run has. A restart keeps it: the machine stays on. */
+const consoleEndOf: Partial<Record<MachinePowerAction, 'now' | 'later'>> = {
+  start: 'now',
+  'force-off': 'now',
+  shutdown: 'later',
+};
+
+/** What a step does on the console of a machine. */
+const consoleCapabilities: readonly TargetCapability[] = [
+  'screen',
+  'pointer',
+  'text',
+  'desktop-input',
+  'clipboard',
+];
+
 const machineNotFound = () => new NotFoundException(virtualMachineNotFound);
+
+/** Whether any step of the workflow, in any branch, needs the console. */
+const usesConsole = (
+  { spec }: AutomationDefinition,
+  needsOf: (uses: string) => readonly TargetCapability[],
+) => {
+  let isUsed = false;
+  visitAutomationSteps(spec.steps, (step) => {
+    if ('uses' in step)
+      isUsed ||= needsOf(step.uses).some((need) =>
+        consoleCapabilities.includes(need),
+      );
+  });
+  return isUsed;
+};
 
 /** A start whose turn came when the machine already ran. */
 class AlreadyRunningError extends Error {}
@@ -120,6 +167,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     private readonly limits: OwnerOpenDeviceLimitPort,
     private readonly features: FeatureFlagsService,
     private readonly snapshots: MachineSnapshotsService,
+    @Inject(LIBVIRT_CONSOLE) private readonly consoles: LibvirtConsolePort,
+    @Inject(VM_CONSOLE_AUTOMATION)
+    private readonly automation: VmConsoleAutomationPort,
+    private readonly consoleState: ConsoleAutomationState,
+    private readonly metadata: MachineMetadataService,
   ) {
     registry.register(this);
   }
@@ -150,14 +202,17 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   async prepare({
     target,
     ownerUserId,
+    definition,
+    needsOf,
     runId,
     workflowName,
     authorization,
     signal,
     onPhase,
   }: PrepareTarget<VirtualMachineTarget>): Promise<PreparedTarget> {
+    const ref = lowerCased(target);
     const machine: HeldMachine = {
-      ref: lowerCased(target),
+      ref,
       ownerUserId,
       actor: {
         kind: 'user',
@@ -165,8 +220,14 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         workflow: { name: workflowName.slice(0, maxReportedNameLength), runId },
       },
       transient: false,
+      console: new RunConsole({
+        ref,
+        consoles: this.automation,
+        blockViewers: () => this.consoleState.blockForRun(ref),
+        layoutOf: () => this.metadata.keyboardLayoutOf(ref),
+        isPaused: () => this.summaryOf(ref)?.state === 'paused',
+      }),
     };
-    const { ref } = machine;
     signal.throwIfAborted();
     this.assertUsable(machine);
     await onPhase?.({
@@ -180,6 +241,8 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       );
     const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
     await authorization.assertWebhookGrant();
+    if (usesConsole(definition, needsOf))
+      await this.assertConsoleSetUp(ref, signal);
     signal.throwIfAborted();
     this.assertUsable(machine);
 
@@ -211,11 +274,30 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         during.throwIfAborted();
         this.assertUsable(machine);
       },
+      release: () => machine.console.release(),
     };
   }
 
+  /**
+   * Setting the console up takes a shutdown and a start, so a run that needs
+   * it is refused before its first step. What only a running machine can tell
+   * is left to the step.
+   */
+  private async assertConsoleSetUp(ref: MachineRef, signal: AbortSignal) {
+    const info = await this.consoles
+      .getConsoleInfo(ref, signal)
+      .catch(() => undefined);
+    signal.throwIfAborted();
+    if (info?.vnc.state === 'setup-required')
+      throw new TargetOperationError(
+        consoleProblemOf(info.vnc) ?? '',
+        'unsupported',
+      );
+  }
+
   private adaptersFor(machine: HeldMachine): TargetAdapters {
-    const { ref } = machine;
+    const { ref, console } = machine;
+    const { screen, pointer, text, desktopInput, clipboard } = console;
     const power: MachinePowerPort = {
       start: async (signal) => {
         try {
@@ -236,6 +318,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     };
     return {
       power,
+      screen,
+      pointer,
+      text,
+      desktopInput,
+      clipboard,
       snapshots: this.snapshotsOf(machine),
       state: {
         waitFor: async (state, options) =>
@@ -265,6 +352,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         const subject = `Reverting to the snapshot "${name}"`;
         return this.send(machine, subject, signal, {
           readsFirst: true,
+          endsConsole: 'now',
           // The snapshot may bring a stopped machine back running, which counts as a start.
           readLimit: () =>
             startLimitOf(this.features, this.limits, ownerUserId),
@@ -315,6 +403,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     signal?: AbortSignal,
   ): Promise<void> {
     return this.send(machine, subject, signal, {
+      endsConsole: consoleEndOf[action],
       work: (context) => this.lifecycle.perform(context, machine.ref, action),
       ...(action === 'start' && {
         readLimit: () => this.readStartLimit(machine, signal),
@@ -334,17 +423,25 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       work,
       readLimit,
       readsFirst = false,
+      endsConsole,
     }: {
       work: (context: MachineActionContext) => Promise<unknown>;
       /** The owner's open-machine limit, read when the turn of the change has come. */
       readLimit?: () => Promise<number | undefined>;
       /** The change reads the machine at its turn and says itself when it sends something. */
       readsFirst?: boolean;
+      /** Whether the console the run has is over once this ran, or when the guest gets to it. */
+      endsConsole?: 'now' | 'later';
     },
   ): Promise<void> {
-    const { ref, ownerUserId, actor } = machine;
+    const { ref, ownerUserId, actor, console } = machine;
     signal?.throwIfAborted();
     let sent = false;
+    let refused: (() => void) | undefined;
+    const noteSent = () => {
+      sent = true;
+      if (endsConsole) refused = console.expectEnd();
+    };
     const assertAllowed = () => {
       signal?.throwIfAborted();
       this.assertUsable(machine);
@@ -359,11 +456,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
           context.maxOpenMachines = await readLimit();
           assertAllowed();
         }
-        sent = !readsFirst;
+        if (!readsFirst) noteSent();
       },
       beforeSnapshotChange: () => {
         assertAllowed();
-        sent = true;
+        noteSent();
       },
     };
     try {
@@ -371,10 +468,18 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       await (signal ? untilDone(change, () => sent, signal) : change);
     } catch (error) {
       // The host carried it out. A transient machine, for one, is gone after it.
-      if (error instanceof MachineUnreadError) return;
-      if (!sent) signal?.throwIfAborted();
-      throw machineOperationFailure(subject, error, sent);
+      if (!(error instanceof MachineUnreadError)) {
+        if (!sent) signal?.throwIfAborted();
+        const failure = machineOperationFailure(subject, error, sent);
+        if (!(
+          failure instanceof TargetOperationError &&
+          failure.outcome === 'uncertain'
+        ))
+          refused?.();
+        throw failure;
+      }
     }
+    if (endsConsole === 'now') await console.drop();
   }
 
   private assertConnected({ hostId }: MachineRef, subject: string) {

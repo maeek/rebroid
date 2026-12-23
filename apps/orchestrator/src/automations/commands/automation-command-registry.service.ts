@@ -23,6 +23,7 @@ import { GenericAutomationCommandsService } from './generic-automation-commands.
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import { createDesktopInputAutomationCommands } from './desktop-input-automation-commands';
 import { createMachineAutomationCommands } from './machine-automation-commands';
 
 // Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
@@ -49,6 +50,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
       ...createAndroidDeviceShellAutomationCommands(),
       ...createAndroidInputAutomationCommands(),
       ...createAndroidFileAutomationCommands(),
+      ...createDesktopInputAutomationCommands(),
       ...createMachineAutomationCommands(),
       ...createContainerAutomationCommands(),
       ...this.networkCommands.list(),

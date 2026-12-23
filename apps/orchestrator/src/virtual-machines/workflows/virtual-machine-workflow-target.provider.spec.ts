@@ -14,6 +14,7 @@ import type {
   TargetAuthorization,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { WorkflowTargets } from '../../workflow-targets/workflow-targets';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import type {
   MachineActionJournal,
   MachineActionRecord,
@@ -62,6 +63,23 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     revert: jest.fn<Promise<void>, unknown[]>(),
     delete: jest.fn<Promise<void>, unknown[]>(),
   } satisfies LibvirtMachineSnapshotsPort;
+  /** The leases that runs took on a console, newest last. */
+  const leases: { release: jest.Mock; end: () => void }[] = [];
+  const acquire = jest.fn(async () => {
+    let end = () => {};
+    const ended = new Promise<'machine_stopped'>((resolve) => {
+      end = () => resolve('machine_stopped');
+    });
+    const release = jest.fn(async () => undefined);
+    leases.push({ release, end });
+    return {
+      runId: leases.length,
+      ended,
+      release,
+      screenshot: async () => ({ png: Buffer.from('png') }),
+    } as never;
+  });
+  let consoleState: ConsoleAutomationState;
   const authorization: TargetAuthorization = {
     authorize,
     assertWebhookGrant: () => Promise.resolve(),
@@ -73,6 +91,9 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
     recorded.length = 0;
+    leases.length = 0;
+    acquire.mockClear();
+    consoleState = new ConsoleAutomationState();
     openDeviceLimit.mockReset().mockResolvedValue(undefined);
     authorize.mockReset().mockResolvedValue({ canUseInternet: false });
     snapshotPort.list.mockReset().mockResolvedValue([base]);
@@ -104,6 +125,10 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         world.model,
         world.claims,
       ),
+      fake.consolePort,
+      { acquire },
+      consoleState,
+      world.metadata,
     );
   });
 
@@ -646,6 +671,116 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       release();
       await step;
       await expect(stateOf(machines.web)).resolves.toBe('shutoff');
+    });
+  });
+
+  describe('the console', () => {
+    const capture = (target: PreparedTarget) =>
+      use(target, ({ screen }) => screen!.capture());
+    const viewersAre = (ref: MachineRef) =>
+      consoleState.viewOf(ref).viewerInput;
+
+    it('is given back when the run ends, and only then lets viewers type', async () => {
+      const target = await prepare(machines.web);
+      expect(acquire).not.toHaveBeenCalled();
+      await capture(target);
+      await capture(target);
+      expect(acquire).toHaveBeenCalledTimes(1);
+      expect(viewersAre(machines.web)).toBe('block');
+
+      await target.release!();
+
+      expect(leases[0].release).toHaveBeenCalled();
+      expect(viewersAre(machines.web)).toBe('allow');
+    });
+
+    it.each([
+      ['a force off', (ports: TargetAdapters) => ports.power!.forceOff()],
+      [
+        'a revert to a snapshot',
+        (ports: TargetAdapters) => ports.snapshots!.revert('base'),
+      ],
+    ])('is taken anew after %s of the run', async (_, change) => {
+      const target = await prepare(machines.web);
+      await capture(target);
+      await use(target, change);
+      expect(leases[0].release).toHaveBeenCalled();
+      expect(viewersAre(machines.web)).toBe('block');
+
+      await capture(target);
+      expect(acquire).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays with the machine through a restart of the run, so another end is not expected', async () => {
+      const target = await prepare(machines.web);
+      await capture(target);
+      await use(target, ({ power }) => power!.restart());
+      expect(leases[0].release).not.toHaveBeenCalled();
+      leases[0].end();
+      await world.flush();
+
+      await expect(capture(target)).rejects.toMatchObject({
+        message: expect.stringContaining('The workflow did not do this.'),
+      });
+    });
+
+    it('may end after a shutdown of the run, but not after a refused one', async () => {
+      const target = await prepare(machines.web);
+      await capture(target);
+      await use(target, ({ power }) => power!.shutdown());
+      leases[0].end();
+      await world.flush();
+      await expect(capture(target)).resolves.toBeDefined();
+
+      fake.drop('a');
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toMatchObject({ outcome: 'failed' });
+      leases[1].end();
+      await world.flush();
+      await expect(capture(target)).rejects.toMatchObject({
+        message: expect.stringContaining('The workflow did not do this.'),
+      });
+    });
+
+    describe('that is not set up', () => {
+      const withStep = (uses: string) =>
+        provider().prepare({
+          target: { kind: 'virtual-machine', ...machines.web },
+          ownerUserId: 'alice',
+          definition: {
+            spec: {
+              steps: [
+                {
+                  id: 'loop',
+                  type: 'repeat',
+                  count: 1,
+                  maxIterations: 1,
+                  steps: [{ id: 'step', uses, with: {} }],
+                },
+              ],
+            },
+          } as never,
+          needsOf: (name) => (name === 'screen.capture' ? ['screen'] : []),
+          runId: 'run-1',
+          workflowName: 'Nightly',
+          authorization,
+          signal: new AbortController().signal,
+          admitWork: (operation) => operation(),
+        });
+
+      beforeEach(() => {
+        fake.configureConsole('a', machines.web.uuid, { vnc: 'tcp' });
+        fake.changeLiveConsole('a', machines.web.uuid, { vnc: 'tcp' });
+      });
+
+      it('refuses a run with a step for it, before the first step', async () => {
+        await expect(withStep('screen.capture')).rejects.toThrow('not set up');
+      });
+
+      it('does not matter to a run without such a step', async () => {
+        await expect(withStep('debug.log')).resolves.toBeDefined();
+      });
     });
   });
 

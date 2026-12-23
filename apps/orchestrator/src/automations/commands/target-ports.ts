@@ -14,7 +14,10 @@ const portOf = {
   screen: 'screen',
   pointer: 'pointer',
   text: 'text',
+  'desktop-input': 'desktopInput',
   clipboard: 'clipboard',
+  // The agent sees the machine through its screen. What it does are steps of their own.
+  ai: 'screen',
   exec: 'commands',
   shell: 'shell',
   files: 'files',

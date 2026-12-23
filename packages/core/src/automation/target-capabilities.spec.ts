@@ -22,7 +22,7 @@ const needs: Record<string, readonly TargetCapability[]> = {
   "debug.log": [],
   "screen.capture": ["screen"],
   "android.tap": ["android"],
-  "ai.run": ["screen"],
+  "ai.run": ["screen", "ai"],
   "android.viewerCommand": ["android"],
   "android.launchPackage": ["android"],
 };
@@ -106,7 +106,38 @@ describe("target capabilities", () => {
     for (const capability of targetCapabilities.filter((one) =>
       offersAll("virtual-machine", [one]),
     ))
-      assert.equal(permissionsFor("virtual-machine", [capability]).length, 1);
+      assert.notEqual(
+        permissionsFor("virtual-machine", [capability]).length,
+        0,
+      );
+  });
+
+  it("lets nobody operate the console of a virtual machine without opening it", () => {
+    for (const capability of [
+      "screen",
+      "pointer",
+      "text",
+      "desktop-input",
+      "clipboard",
+    ] as const)
+      assert.ok(
+        permissionsFor("virtual-machine", [capability]).includes(
+          "virtual-machines:open-console",
+        ),
+      );
+    assert.deepEqual(permissionsFor("virtual-machine", ["pointer"]), [
+      "virtual-machines:open-console",
+      "virtual-machines:control-console",
+    ]);
+  });
+
+  it("keeps the device agent to Android and desktop input to virtual machines", () => {
+    const kindsWith = (capability: TargetCapability) =>
+      workflowTargetKinds.filter((kind) => offersAll(kind, [capability]));
+    assert.deepEqual(kindsWith("ai"), ["device"]);
+    assert.ok(offersAll("external-device", ["ai"]));
+    assert.deepEqual(kindsWith("desktop-input"), ["virtual-machine"]);
+    assert.equal(offersAll("external-device", ["desktop-input"]), false);
   });
 
   it("offers snapshots of virtual machines only", () => {

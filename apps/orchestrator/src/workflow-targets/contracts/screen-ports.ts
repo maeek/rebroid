@@ -1,3 +1,5 @@
+import type { KeyCombination } from '@rebroid/core/automation/key-combination';
+
 /** One picture of a screen. */
 export interface ScreenPicture {
   mimeType: string;
@@ -20,7 +22,7 @@ export interface ScreenPort {
   identity(): string;
 }
 
-/** Points on the screen, in its own pixels. */
+/** Points on the screen, in the pixels of its pictures. */
 export interface PointerPort {
   size(signal?: AbortSignal): Promise<{ width: number; height: number }>;
   tap(x: number, y: number, signal?: AbortSignal): Promise<void>;
@@ -32,6 +34,27 @@ export interface PointerPort {
       y2: number;
       durationMs: number;
     },
+    signal?: AbortSignal,
+  ): Promise<void>;
+}
+
+export type MouseButton = 'left' | 'middle' | 'right';
+
+/** What a desktop takes besides taps and text. Points are those of the pointer. */
+export interface DesktopInputPort {
+  click(
+    input: { x: number; y: number; button: MouseButton; clicks: number },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Turns the wheel by notches. */
+  scroll(
+    input: { x: number; y: number; direction: 'up' | 'down'; notches: number },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Presses the last key of a combination `times` times while the others are held. */
+  press(
+    combination: KeyCombination,
+    times: number,
     signal?: AbortSignal,
   ): Promise<void>;
 }
