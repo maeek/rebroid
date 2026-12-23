@@ -13,6 +13,7 @@ import {
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
+import type { UnsupportedUse } from './unsupported-steps'
 
 export type WorkflowStartCounts = {
   schedules: Record<WorkflowTargetKind, number>
@@ -24,7 +25,7 @@ export type ChangeTypeProps = {
   current: WorkflowMachineType
   types: readonly WorkflowMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
-  unsupportedOn: (type: WorkflowMachineType) => string[]
+  unsupportedOn: (type: WorkflowMachineType) => UnsupportedUse[]
   /** The machines of the workflow's schedules, and its webhook listeners. Null when they could not be read. */
   starts: WorkflowStartCounts | null
   onChange: (type: WorkflowMachineType) => void

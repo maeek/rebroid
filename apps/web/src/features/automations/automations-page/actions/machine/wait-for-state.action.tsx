@@ -1,31 +1,20 @@
 import { useContext } from 'react'
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
-import {
-  awaitedMachineStates,
-  isAwaitedState,
-  type AwaitedMachineState
-} from '@rebroid/core/automation/target-capabilities'
+import { awaitedMachineStates, isAwaitedState } from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
 import { WorkflowMachineTypeContext } from '../../steps/shared/workflow-machine-type'
 import { SelectField } from '../shared/action-fields'
 import { DurationField } from '../shared/duration-field'
 import { normalizeStringInput, numberInputValue, stringInputValue } from '../shared/input-values'
+import { stateKey, stateKeys } from './awaited-state-labels'
 import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
 const defaultState = 'running'
 const defaultTimeoutMs = 300_000
 
-const stateKeys = {
-  running: 'running',
-  'shut-off': 'shutOff',
-  'guest-agent': 'guestAgent',
-  healthy: 'healthy'
-} as const satisfies Record<AwaitedMachineState, string>
-
-const stateKey = (value: string) => (Object.hasOwn(stateKeys, value) ? stateKeys[value as AwaitedMachineState] : null)
-
 function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
   const t = useTranslations('automationActions.waitForState')
+  const tEditor = useTranslations('automationEditor.unsupportedSteps')
   const state = stringInputValue(input, 'state', defaultState)
   const key = stateKey(state)
   const type = useContext(WorkflowMachineTypeContext)
@@ -41,6 +30,7 @@ function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorPr
         value={state}
         options={offered.map(value => ({ value, label: t(stateKeys[value]) }))}
         description={key ? t(`${key}Description`, { machine }) : undefined}
+        error={type && kind && !isAwaitedState(kind, state) ? tEditor('statesTitle', { type, count: 1 }) : undefined}
         onChange={value => patchInput({ state: value })}
       />
       <DurationField

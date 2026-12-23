@@ -127,11 +127,13 @@ export function SelectField({
   options,
   field,
   description,
+  error,
   onChange
 }: {
   label: string
   value: string
   options: Array<string | SelectOption>
+  error?: string
   onChange: (value: string) => void
 } & FieldDetails) {
   const normalizedOptions = normalizeOptions(options)
@@ -141,6 +143,7 @@ export function SelectField({
       field={field}
       label={label}
       description={description}
+      error={error}
     >
       <Select
         value={value}

@@ -1,32 +1,53 @@
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
+import { stateKey } from '../actions/machine/awaited-state-labels'
+import type { UnsupportedUse } from './unsupported-steps'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const maxNamedSteps = 5
 
-/** Names the steps that do not work on a type of machine. */
+/** Names the steps that do not work on a type of machine, and the states that it does not have. */
 export function UnsupportedStepsNotice({
   type,
   steps,
   tone
 }: {
   type: WorkflowMachineType
-  /** What the steps use, each once. */
-  steps: readonly string[]
+  steps: readonly UnsupportedUse[]
   tone: 'danger' | 'warning'
 }) {
   const t = useTranslations('automationEditor.unsupportedSteps')
+  const tState = useTranslations('automationActions.waitForState')
   const stepLabel = useWorkflowStepLabel()
+  const stateLabel = (state: string) => {
+    const key = stateKey(state)
+    return key ? tState(key) : state
+  }
+  const named = steps.flatMap(({ uses, state }) => (state === undefined ? [stepLabel(uses)] : []))
+  const awaited = steps.flatMap(({ uses, state }) =>
+    state === undefined ? [] : [`${stepLabel(uses)}: ${stateLabel(state)}`]
+  )
+  const list = (labels: string[]) =>
+    t('steps', { steps: labels.slice(0, maxNamedSteps).join(', '), more: Math.max(0, labels.length - maxNamedSteps) })
   return (
-    <Notice
-      tone={tone}
-      title={t('title', { type })}
-    >
-      {t('steps', {
-        steps: steps.slice(0, maxNamedSteps).map(stepLabel).join(', '),
-        more: Math.max(0, steps.length - maxNamedSteps)
-      })}
-    </Notice>
+    <div className='grid gap-2'>
+      {named.length > 0 ? (
+        <Notice
+          tone={tone}
+          title={t('title', { type })}
+        >
+          {list(named)}
+        </Notice>
+      ) : null}
+      {awaited.length > 0 ? (
+        <Notice
+          tone={tone}
+          title={t('statesTitle', { type, count: awaited.length })}
+        >
+          {list(awaited)}
+        </Notice>
+      ) : null}
+    </div>
   )
 }

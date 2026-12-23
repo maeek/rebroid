@@ -78,6 +78,7 @@ describe('AutomationDefinitionNormalizerService', () => {
       const { registry, service } = createService();
       const needs: Record<string, TargetCapability[]> = {
         'machine.start': ['start'],
+        'machine.waitForState': ['state'],
         'debug.log': [],
       };
       registry.needsOf.mockImplementation((uses) => needs[uses] ?? ['android']);
@@ -98,6 +99,13 @@ describe('AutomationDefinitionNormalizerService', () => {
     it('names the others', () => {
       expect(() => normalize('android', [tap, start])).toThrow(
         'This workflow is for Android. These steps do not work there: "start" (machine.start).',
+      );
+      const wait = {
+        ...step('wait', 'machine.waitForState'),
+        with: { state: 'guest-agent' },
+      };
+      expect(() => normalize('docker', [wait])).toThrow(
+        '"wait" (machine.waitForState with the state "guest-agent")',
       );
       const taps = Array.from({ length: 8 }, (_, index) =>
         step(`tap-${index + 1}`, 'android.tap'),

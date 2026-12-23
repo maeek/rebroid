@@ -65,10 +65,9 @@ describe("target capabilities", () => {
       wait("bound", { $ref: { source: "stepOutput" } }),
     ]);
     assert.deepEqual(unsupportedSteps(definition, needsOf, "virtual-machine"), [
-      { id: "typo", uses: "machine.waitForState" },
+      { id: "typo", uses: "machine.waitForState", state: "sleeping" },
     ]);
     assert.equal(unsupportedSteps(definition, needsOf, "device").length, 4);
-    assert.equal(unsupportedSteps(definition, needsOf, null).length, 4);
   });
 
   it("keeps the states of a kind to that kind", () => {

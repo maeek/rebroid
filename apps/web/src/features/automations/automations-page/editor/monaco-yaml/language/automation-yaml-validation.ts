@@ -1,5 +1,6 @@
 import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
-import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { isMap, parseDocument } from 'yaml'
 import {
   allowsAdditionalProperties,
@@ -134,6 +135,22 @@ export const validateAutomationYamlModel = ({
     const value = rawValue.replace(/^['"]|['"]$/g, '')
     const standaloneValue = schemaContext ? undefined : parsed.get(propertyName, true)
     const inputBinding = schemaContext?.inputBinding || (isMap(standaloneValue) && standaloneValue.has('$ref'))
+    const uses = workflowContext(model, position)?.uses ?? ''
+    if (
+      type !== null &&
+      values.includes(value) &&
+      waitsInVain(machineTypeTargets[type], { uses, with: { [propertyName]: value } })
+    ) {
+      const startColumn = line.indexOf(rawValue, propertyStartOffset + propertyName.length) + 1
+      markers.push({
+        severity: monaco.MarkerSeverity.Error,
+        message: t('wrongState', { type: typeName(type) }),
+        startLineNumber: lineNumber,
+        endLineNumber: lineNumber,
+        startColumn,
+        endColumn: startColumn + rawValue.length
+      })
+    }
     if (values.length > 0 && !inputBinding && !values.includes(value)) {
       markers.push(
         enumMarker(

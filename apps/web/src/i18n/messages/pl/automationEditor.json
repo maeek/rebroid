@@ -44,6 +44,7 @@
     "tagDetail": "Tag automatyzacji z kolorem plakietki",
     "olderFormat": "To starszy format. Zapisanie go przekształci.",
     "wrongType": "Ten krok nie działa na: {type}",
+    "wrongState": "Ten stan nie występuje na: {type}",
     "machineRules": "Maszyna jest zawsze wymagana i nie ma wartości domyślnej."
   },
   "workspace": {
@@ -224,6 +225,7 @@
   },
   "unsupportedSteps": {
     "title": "Te kroki nie działają na {type, select, android {Androidzie} docker {kontenerach Dockera} other {maszynach wirtualnych}}",
+    "statesTitle": "{count, plural, one {Oczekiwany stan nie występuje} other {Oczekiwane stany nie występują}} na {type, select, android {Androidzie} docker {kontenerach Dockera} other {maszynach wirtualnych}}",
     "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
   },
   "chooseType": {

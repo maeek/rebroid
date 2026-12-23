@@ -62,7 +62,7 @@ describe('workflow canvas editor', () => {
     render(
       <WorkflowStepsEditor
         steps={[first]}
-        unsupported={{ type: 'virtual-machine', steps: ['android.launchPackage', 'android.tap'] }}
+        unsupported={{ type: 'virtual-machine', steps: [{ uses: 'android.launchPackage' }, { uses: 'android.tap' }] }}
         commands={commands}
         selectedStepKey={null}
         yamlStepKey={null}
@@ -74,6 +74,25 @@ describe('workflow canvas editor', () => {
     )
     expect(screen.getByText('These steps do not work on virtual machines')).toBeVisible()
     expect(screen.getByText('Launch app, Tap by pixels')).toBeVisible()
+  })
+
+  it('names a state that the type does not have, and does not say that the step fails', () => {
+    render(
+      <WorkflowStepsEditor
+        steps={[first]}
+        unsupported={{ type: 'docker', steps: [{ uses: 'machine.waitForState', state: 'guest-agent' }] }}
+        commands={commands}
+        selectedStepKey={null}
+        yamlStepKey={null}
+        onSelectStep={() => undefined}
+        onYamlStepKeyChange={() => undefined}
+        onChange={() => undefined}
+        onStepChange={() => undefined}
+      />
+    )
+    expect(screen.getByText('The awaited state does not exist on Docker containers')).toBeVisible()
+    expect(screen.getByText('Wait for machine state: Has a guest agent that answers')).toBeVisible()
+    expect(screen.queryByText(/These steps do not work/)).toBeNull()
   })
 
   it('adds a library step right after the selected step', () => {

@@ -78,6 +78,8 @@ export const undeclaredNeeds: readonly TargetCapability[] = ["android"];
 export interface UnsupportedStep {
   id: string;
   uses: string;
+  /** Set when the step works, but waits for this state, which the kind does not have. */
+  state?: string;
 }
 
 /** Whether a step waits for a state that machines of the kind never reach. */
@@ -90,22 +92,21 @@ export const waitsInVain = (
   typeof input.state === "string" &&
   !isAwaitedState(kind, input.state);
 
-/** The steps of a workflow that a kind of target cannot run. No kind runs any that needs one. */
+/** The steps of a workflow that a kind of target cannot run. */
 export const unsupportedSteps = (
   definition: AutomationDefinition,
   needsOf: (uses: string) => readonly TargetCapability[],
-  kind: WorkflowTargetKind | null,
+  kind: WorkflowTargetKind,
 ): UnsupportedStep[] => {
-  const offers = kind ? targetCapabilities[kind] : [];
+  const offers = targetCapabilities[kind];
   const unsupported: UnsupportedStep[] = [];
   visitAutomationSteps(definition.spec.steps, (step) => {
     if (!("uses" in step)) return;
-    if (
-      needsOf(step.uses).every((need) => offers.includes(need)) &&
-      !(kind && waitsInVain(kind, step))
-    )
-      return;
-    unsupported.push({ id: step.id, uses: step.uses });
+    const { id, uses } = step;
+    if (!needsOf(uses).every((need) => offers.includes(need)))
+      unsupported.push({ id, uses });
+    else if (waitsInVain(kind, step))
+      unsupported.push({ id, uses, state: String(step.with.state) });
   });
   return unsupported;
 };

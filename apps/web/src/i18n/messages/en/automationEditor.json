@@ -44,6 +44,7 @@
     "tagDetail": "Automation tag with badge color",
     "olderFormat": "This is an older format. Saving converts it.",
     "wrongType": "This step does not work on: {type}",
+    "wrongState": "This state does not exist on: {type}",
     "machineRules": "The machine is always required and has no default."
   },
   "workspace": {
@@ -224,6 +225,7 @@
   },
   "unsupportedSteps": {
     "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
+    "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
     "steps": "{steps}{more, plural, =0 {} other { and # more}}"
   },
   "chooseType": {

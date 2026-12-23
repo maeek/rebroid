@@ -32,6 +32,8 @@ it('offers the states of a virtual machine', async () => {
   expect(field).toHaveAccessibleName('Wait until the machine')
 })
 
-it('keeps a state of another type in view', async () => {
-  expect((await showStates('docker', 'guest-agent')).states).toContain('Has a guest agent that answers')
+it('keeps a state of another type in view, and marks it', async () => {
+  const { field, states } = await showStates('docker', 'guest-agent')
+  expect(states).toContain('Has a guest agent that answers')
+  expect(field).toHaveAccessibleDescription(/The awaited state does not exist on Docker containers/)
 })

@@ -18,14 +18,14 @@ it('names each step that does not work on the type once, in branches too', () =>
     { ...defaultConditionStep(), thenSteps: [defaultStep('machine.start')], elseSteps: [defaultStep('android.tap')] },
     { ...defaultStep('android.tap'), outcomes: { onFailure: { steps: [defaultStep('machine.start')] } } }
   ]
-  expect(unsupportedStepsFor('android', steps, commands)).toEqual(['machine.start'])
-  expect(unsupportedStepsFor('virtual-machine', steps, commands)).toEqual(['android.tap'])
+  expect(unsupportedStepsFor('android', steps, commands)).toEqual([{ uses: 'machine.start' }])
+  expect(unsupportedStepsFor('virtual-machine', steps, commands)).toEqual([{ uses: 'android.tap' }])
   expect(unsupportedStepsFor('virtual-machine', [defaultStep('debug.log')], commands)).toEqual([])
 })
 
 it('names a step whose own settings are not valid yet, and none that the account does not have', () => {
   expect(unsupportedStepsFor('android', [{ ...defaultStep('machine.start'), withJson: '{' }], commands)).toEqual([
-    'machine.start'
+    { uses: 'machine.start' }
   ])
   expect(unsupportedStepsFor('android', [defaultStep('machine.forceOff')], commands)).toEqual([])
 })
@@ -34,8 +34,11 @@ it('names a wait for a state that the type never reaches, and a command where no
   const awaiting = (state: string) => ({ ...defaultStep('machine.waitForState'), withJson: JSON.stringify({ state }) })
   const steps = [awaiting('healthy'), defaultStep('container.exec')]
   expect(unsupportedStepsFor('docker', steps, commands)).toEqual([])
-  expect(unsupportedStepsFor('virtual-machine', steps, commands)).toEqual(['machine.waitForState', 'container.exec'])
-  expect(unsupportedStepsFor('docker', [awaiting('guest-agent'), awaiting('running')], commands)).toEqual([
-    'machine.waitForState'
+  expect(unsupportedStepsFor('virtual-machine', steps, commands)).toEqual([
+    { uses: 'machine.waitForState', state: 'healthy' },
+    { uses: 'container.exec' }
   ])
+  expect(
+    unsupportedStepsFor('docker', [awaiting('guest-agent'), awaiting('running'), awaiting('guest-agent')], commands)
+  ).toEqual([{ uses: 'machine.waitForState', state: 'guest-agent' }])
 })

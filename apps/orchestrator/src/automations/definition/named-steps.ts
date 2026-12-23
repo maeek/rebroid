@@ -6,7 +6,10 @@ const maxNamedSteps = 5;
 export const namedSteps = (steps: readonly UnsupportedStep[]) => {
   const named = steps
     .slice(0, maxNamedSteps)
-    .map(({ id, uses }) => `"${id}" (${uses})`)
+    .map(
+      ({ id, uses, state }) =>
+        `"${id}" (${uses}${state === undefined ? '' : ` with the state "${state}"`})`,
+    )
     .join(', ');
   const others = steps.length - maxNamedSteps;
   return others > 0 ? `${named} and ${others} more` : named;

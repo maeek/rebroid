@@ -279,6 +279,40 @@ spec:
     expect(marks(older)).toHaveLength(1)
   })
 
+  it('marks a state that the declared type does not have, and not the step', () => {
+    const wait = {
+      ...commands[0],
+      uses: 'machine.waitForState',
+      needs: ['state'],
+      inputSchema: {
+        type: 'object',
+        properties: { state: { type: 'string', enum: ['running', 'shut-off', 'guest-agent', 'healthy'] } }
+      }
+    }
+    const marks = (type: string, state: string) =>
+      validate(
+        `apiVersion: rebroid.io/automation/v3
+kind: Workflow
+spec:
+  inputs:
+    - { key: machine, type: ${type}, required: true }
+  steps:
+    - uses: machine.waitForState
+      with:
+        state: ${state}`,
+        automationSchema,
+        [wait]
+      ).map(({ message, startLineNumber, startColumn, endColumn }) => [
+        message,
+        startLineNumber,
+        startColumn,
+        endColumn
+      ])
+    expect(marks('docker', 'guest-agent')).toEqual([['This state does not exist on: Docker', 9, 16, 27]])
+    expect(marks('docker', 'healthy')).toEqual([])
+    expect(marks('virtual-machine', 'guest-agent')).toEqual([])
+  })
+
   it('still marks text in an older format that cannot be read whole', () => {
     const older = (message: string) => `apiVersion: rebroid.io/automation/v2
 kind: AndroidAutomation
