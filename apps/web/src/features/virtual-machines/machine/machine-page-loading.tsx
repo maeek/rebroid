@@ -1,10 +1,10 @@
 'use client'
 
 import { useParams } from 'next/navigation'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { virtualMachineViews } from '@/shared/model/machines/virtual-machine-links'
 import { useShellUser } from '@/shared/model/shell-user-context'
+import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { MachineLayout } from './machine-layout'
 import { MachineViewSkeleton } from './machine-section-loading'
 
@@ -18,7 +18,7 @@ export const MachinePageLoading = () => {
       views={[]}
       view={view}
       screen={hostId && uuid ? { hostId, uuid } : undefined}
-      viewer={<Skeleton className='aspect-video max-h-[60vh] w-full rounded-panel' />}
+      viewer={<ConsolePlayerSkeleton />}
     >
       <MachineViewSkeleton
         view={view}

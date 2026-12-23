@@ -309,7 +309,7 @@ What a screen shows while it has no live picture (`shared/ui/screen-stage`): a v
 - **The emblem.** The logo of a machine that is off or starting is a small object that leans towards the pointer, spins when dragged and comes apart on a click. It says nothing the words do not, so the keyboard and screen readers skip it. Mini-players have none.
 - **Words over glyphs.** The words carry a dark halo that hides the glyphs right around the letters. A field starts with its bright patches beside the words.
 - **The screen comes first.** The stage takes no clicks outside its own words and emblem, clears with the first picture and leaves the moment a person types or clicks into the screen.
-- **It is drawn in full.** A graphics card draws every pixel at the screen's own rate. Only a browser without one gets less: the first draws are timed, and a slow one gets fewer pixels, a slower one a still picture for each mood and the plain icon, and one without WebGL a plain dark screen. three.js loads only for an emblem that will run smoothly. Reduced motion gets the still pictures too.
+- **It is drawn in full, and it never stops.** A graphics card draws every pixel at the screen's own rate. The field gets less only where its frames stay slow, never for a page that is slow while it loads: first fewer pixels, then fewer drawings. A browser without a graphics card starts with fewer pixels and the plain icon, and one without WebGL shows a plain dark screen. Only reduced motion gets a still picture for each mood.
 - It always stands on the dark theme, like the screen it covers, and uses the user's accent and `danger`.
 
 ### Console mini-player

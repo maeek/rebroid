@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
+import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { StateView } from '@/shared/ui/state-view'
 import { VmConsole } from './vm-console'
@@ -85,7 +86,9 @@ const Dock = ({
       ref={setElement}
       className={className}
     >
-      {pinnedId === id ? (
+      {/* The provider can only fill this place in the browser, so the server's page keeps it open. */}
+      {element ? null : <ConsolePlayerSkeleton />}
+      {element && pinnedId === id ? (
         <StateView
           scope='grid'
           kind='not-applicable'

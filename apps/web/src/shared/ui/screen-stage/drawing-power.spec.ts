@@ -4,56 +4,66 @@ const load = () => import('./drawing-power')
 let power: Awaited<ReturnType<typeof load>>
 
 beforeEach(async () => {
-  // What was measured lasts as long as the page.
+  // What was found out lasts as long as the page.
   vi.resetModules()
   power = await load()
 })
 
-describe('fieldScale', () => {
-  it('draws every pixel where drawing is quick', () => {
-    expect(power.fieldScale(1, 1_500_000)).toBe(1)
+/** How often the quality changed over this many frames. */
+const pass = (watch: InstanceType<typeof power.FrameWatch>, frames: number, ms: number) =>
+  Array.from({ length: frames }, () => watch.passed(ms)).filter(Boolean).length
+
+describe('FrameWatch', () => {
+  it('draws everything while frames come quickly', () => {
+    expect(pass(new power.FrameWatch(), 600, 16)).toBe(0)
+    expect(power.fieldQuality()).toEqual({ scale: 1, paceMs: 0 })
   })
 
-  it('draws fewer pixels to stay within its share of a frame', () => {
-    const scale = power.fieldScale(24, 1_000_000)
-    expect(scale).toBeCloseTo(Math.SQRT1_2)
-    expect(24 * scale ** 2).toBeCloseTo(12)
+  it('takes a page that is slow while it loads for what it is', () => {
+    const watch = new power.FrameWatch()
+    pass(watch, 30, 180)
+    pass(watch, 200, 16)
+    pass(watch, 30, 180)
+    pass(watch, 200, 16)
+    expect(power.fieldQuality().scale).toBe(1)
   })
 
-  it('holds still where even the fewest pixels take too long', () => {
-    expect(power.fieldScale(300, 500_000)).toBe(0)
+  it('does not count single long frames', () => {
+    const watch = new power.FrameWatch()
+    for (let time = 0; time < 200; time++) pass(watch, 1, time % 4 ? 16 : 300)
+    expect(power.fieldQuality().scale).toBe(1)
+  })
+
+  it('has a field that stays slow draw fewer pixels, and then less often', () => {
+    const watch = new power.FrameWatch()
+    expect(pass(watch, 48, 90)).toBe(1)
+    expect(power.fieldQuality()).toEqual({ scale: 0.7, paceMs: 0 })
+    expect(pass(watch, 2000, 90)).toBe(2)
+    expect(power.fieldQuality()).toEqual({ scale: 0.5, paceMs: 100 })
   })
 })
 
-describe('draw costs', () => {
-  it('knows a held picture and the glyphs apart', () => {
-    power.reportDrawCost('picture', 40)
-    expect(power.knownDrawCost('picture')).toBe(40)
-    expect(power.knownDrawCost('glyphs')).toBeNull()
-  })
-})
-
-describe('emblems', () => {
-  it('waits for the field to be measured, and loads one only where it is quick', async () => {
+describe('canDrawEmblem', () => {
+  it('waits for quick frames', async () => {
     const answer = vi.fn()
     const asked = power.canDrawEmblem().then(answer)
-    power.reportDrawCost('picture', 1)
+    const watch = new power.FrameWatch()
+    pass(watch, 12, 180)
     await Promise.resolve()
     expect(answer).not.toHaveBeenCalled()
-    power.reportDrawCost('glyphs', 10)
+    pass(watch, 12, 16)
     await asked
     expect(answer).toHaveBeenCalledWith(true)
   })
 
-  it('loads none on a slow browser', async () => {
-    power.reportDrawCost('glyphs', 400)
+  it('is refused where frames stay slow', async () => {
+    pass(new power.FrameWatch(), 48, 90)
     expect(await power.canDrawEmblem()).toBe(false)
   })
 
-  it('loads no other once one took too long to draw', async () => {
-    power.reportDrawCost('glyphs', 10)
-    expect(power.admitsEmblem(5)).toBe(true)
-    expect(power.admitsEmblem(35)).toBe(false)
+  it('is refused without a graphics card, where the field starts with the fewest pixels', async () => {
+    power.drawOnProcessor()
+    expect(power.fieldQuality()).toEqual({ scale: 0.5, paceMs: 0 })
     expect(await power.canDrawEmblem()).toBe(false)
   })
 })

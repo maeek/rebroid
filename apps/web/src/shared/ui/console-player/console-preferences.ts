@@ -1,19 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
+import { clampConsoleHeight, consoleHeightCookie, defaultConsoleHeight, parseConsoleHeight } from './console-height'
 import { scalingModes, type ConsoleScalingMode } from './console-session'
 
 export const consoleHeightKey = 'rebroid.console-player.height'
 export const consoleScalingKey = 'rebroid.console-player.scaling'
 
-export const minConsoleHeight = 240
-const defaultConsoleHeight = 480
 export const consoleHeightStep = 24
-
-/** The tallest the player gets: the viewport height less the page header. */
-export const maxConsoleHeight = (viewportHeight: number, headerHeight: number) =>
-  Math.max(minConsoleHeight, Math.floor(viewportHeight - headerHeight))
-
-export const clampConsoleHeight = (height: number, max: number) =>
-  Math.min(Math.max(Math.round(height), minConsoleHeight), Math.max(max, minConsoleHeight))
 
 const read = (key: string) => {
   try {
@@ -33,12 +25,23 @@ const write = (key: string, value: string) => {
   }
 }
 
-const readStoredConsoleHeight = () => {
-  const value = Number(read(consoleHeightKey))
-  return Number.isFinite(value) && value > 0 ? Math.round(value) : null
+const readStoredConsoleHeight = () => parseConsoleHeight(read(consoleHeightKey))
+
+const writeHeightCookie = (height: number) => {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${consoleHeightCookie}=${height}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
 }
 
-const storeConsoleHeight = (height: number) => write(consoleHeightKey, String(Math.round(height)))
+const storeConsoleHeight = (height: number) => {
+  writeHeightCookie(Math.round(height))
+  return write(consoleHeightKey, String(Math.round(height)))
+}
+
+/** Tells the server the height this browser has stored, where it read another one or none. */
+export const shareConsoleHeight = (known: number | null) => {
+  const stored = readStoredConsoleHeight()
+  if (stored !== null && stored !== known) writeHeightCookie(stored)
+}
 
 const readStoredConsoleScaling = (): ConsoleScalingMode | null => {
   const value = read(consoleScalingKey)
@@ -68,12 +71,16 @@ const notify = () => {
   for (const listener of listeners) listener()
 }
 
-/** The player's stored height; the default until the browser's storage is read. */
+/** The height the server read, for the time until the browser's storage is read. */
+export const InitialConsoleHeightContext = createContext(defaultConsoleHeight)
+
+/** The player's stored height. */
 export const useConsoleHeight = () => {
+  const initial = useContext(InitialConsoleHeightContext)
   const height = useSyncExternalStore(
     subscribe,
-    () => readStoredConsoleHeight() ?? memoryHeight ?? defaultConsoleHeight,
-    () => defaultConsoleHeight
+    () => readStoredConsoleHeight() ?? memoryHeight ?? initial,
+    () => initial
   )
   const setHeight = (next: number) => {
     memoryHeight = storeConsoleHeight(next) ? null : Math.round(next)
