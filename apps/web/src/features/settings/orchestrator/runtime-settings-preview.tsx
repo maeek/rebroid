@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
+import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { PlatformRuntimeFieldsSection } from './platform-runtime-fields-section'

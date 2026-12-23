@@ -1,3 +1,11 @@
+import {
+  androidContainerSecuritySettingsSchema,
+  androidRenderingSettingsSchema,
+  defaultImageReferenceSchema,
+  firewallServiceSettingsSchema,
+  ocrServiceSettingsSchema,
+  runtimeSettingsSchema
+} from '@rebroid/core/contracts/settings-forms'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
 import { runRouteHandler } from '@/server/http/route-handler'
@@ -10,13 +18,7 @@ import {
   saveGeneralUiSettings,
   saveRuntimeUiSettings
 } from '@/server/preferences/ui-settings-service'
-import {
-  androidContainerSecuritySettingsSchema,
-  androidRenderingSettingsSchema
-} from '@/shared/contracts/android-rendering-settings'
-import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
-import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
-import { defaultImageReferenceSchema, runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
+import { webSettingsSchema } from '@/shared/contracts/ui-settings'
 
 const generalSettingsSchema = webSettingsSchema
   .pick({

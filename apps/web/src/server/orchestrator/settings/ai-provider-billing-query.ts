@@ -1,21 +1,11 @@
-import { openAiBillingCodes } from '@rebroid/core/automation/ai-provider-billing'
+import { aiProviderSchema } from '@rebroid/core/contracts/ai-providers'
 import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from './client'
-import type { AiProviderBillingIssueEntry, OpenAiBillingIssue } from '@/shared/contracts/ai-provider'
+import type { AiProviderBillingIssueEntry } from '@/shared/contracts/ai-provider'
 
-const billingIssueSchema = z.object({
-  code: z.enum(openAiBillingCodes),
-  observedAt: z.iso.datetime()
-}) satisfies z.ZodType<OpenAiBillingIssue>
-
-const providerBillingSchema = z.array(
-  z.object({
-    id: z.string().min(1).max(80),
-    billingIssue: billingIssueSchema.optional()
-  })
-)
+const providerBillingSchema = z.array(aiProviderSchema.pick({ id: true, billingIssue: true }))
 
 export const readAiProviderBillingIssues = async (signal?: AbortSignal): Promise<AiProviderBillingIssueEntry[]> => {
   await requireAdmin('api')

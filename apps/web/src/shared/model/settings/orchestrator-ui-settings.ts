@@ -32,21 +32,9 @@ export interface OrchestratorUiSettings {
   services: OptionalServicesUiSettings
 }
 
-export interface OptionalServiceUiSettings {
-  endpoint: string | null
-  timeoutMs: number
-}
-
-export interface OcrServiceUiSettings extends OptionalServiceUiSettings {
-  maxImageDimension: number
-  minConfidence: number
-  language: string
-}
-
-export interface OptionalServicesUiSettings {
-  ocr: OcrServiceUiSettings
-  firewall: OptionalServiceUiSettings
-}
+export type OptionalServicesUiSettings = OrchestratorSettingsResponse['services']
+export type OptionalServiceUiSettings = OptionalServicesUiSettings['firewall']
+export type OcrServiceUiSettings = OptionalServicesUiSettings['ocr']
 
 export type GeneralUiSettings = Pick<
   OrchestratorUiSettings,

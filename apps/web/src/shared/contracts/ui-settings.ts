@@ -2,17 +2,9 @@ import { z } from 'zod'
 import { locales, type Locale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { viewerStreamingPresets, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings'
 
-export const defaultImageReferenceSchema = z
-  .string()
-  .trim()
-  .min(3)
-  .max(512)
-  .regex(/^[\w./:@[\]-]+$/)
-  .refine(reference => !reference.includes('//'))
-
-export type OrchestratorSettingsResponse = OrchestratorApiSchemas['OrchestratorSettingsDto']
+export type OrchestratorSettingsResponse = OrchestratorSettings
 
 export interface WebSettingsResponse {
   appListRefreshIntervalSeconds: number
@@ -37,13 +29,6 @@ export const webSettingsLimits = {
   auditRetentionDays: { min: 1, max: 3650 }
 } as const
 
-/** Bounds of the runtime settings the orchestrator stores; they mirror its OrchestratorSettingsDto. */
-export const runtimeSettingsLimits = {
-  /** -1 keeps devices running until someone stops them. */
-  defaultInactivityTimeoutSeconds: { min: -1, max: 86_400 },
-  maxApkUploadSizeMb: { min: 1, max: 512 }
-} as const
-
 const intInRange = ({ min, max }: { min: number; max: number }) => z.int().min(min).max(max)
 
 export const webSettingsSchema = z.object({
@@ -61,10 +46,4 @@ export const webSettingsSchema = z.object({
   auditRetentionDays: intInRange(webSettingsLimits.auditRetentionDays),
   passwordMinimumLength: intInRange(passwordMinimumLengthLimits),
   defaultLocale: z.enum(locales)
-})
-
-export const runtimeSettingsSchema = z.object({
-  defaultInactivityTimeoutSeconds: intInRange(runtimeSettingsLimits.defaultInactivityTimeoutSeconds),
-  maxApkUploadSizeMb: intInRange(runtimeSettingsLimits.maxApkUploadSizeMb),
-  removeRuntimeOnStop: z.boolean()
 })

@@ -1,6 +1,7 @@
 'use server'
 
-import { z } from 'zod'
+import { aiProviderHealthQuerySchema, downloadAiProviderModelSchema } from '@rebroid/core/contracts/ai-providers'
+import { featureFlagChangesSchema, updateFeatureFlagsSchema } from '@rebroid/core/contracts/feature-flags'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
@@ -11,16 +12,7 @@ import { assertPermission, forbiddenError } from '@/server/auth/permission-error
 import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { getCurrentUserContext } from '../current-user'
 import { revalidateOrchestratorSettingsPage } from '../shared'
-import {
-  aiModelRole,
-  aiProviderInput,
-  aiProviderModelInput,
-  featureFlagsInput,
-  featureImpactInput,
-  featureKeyInput,
-  providerTarget,
-  usageSetupInput
-} from './action-input'
+import { aiProviderInput, aiProviderModelInput, featureKeyInput, providerTarget, usageSetupInput } from './action-input'
 import { orchestratorSettingsClient } from './client'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
 import type {
@@ -31,14 +23,9 @@ import type {
 } from '@/shared/contracts/feature-flags'
 
 const providerUpdateInput = providerTarget.extend({ input: aiProviderInput.partial() })
-const providerHealthInput = providerTarget.extend({
-  modelId: z.string().max(120).optional(),
-  role: aiModelRole.optional()
-})
+const providerHealthInput = providerTarget.extend(aiProviderHealthQuerySchema.shape)
 const modelCreateInput = providerTarget.extend({ input: aiProviderModelInput })
-const modelDownloadInput = providerTarget.extend({
-  input: z.strictObject({ modelId: z.string().min(1).max(120), label: z.string().max(160).optional() })
-})
+const modelDownloadInput = providerTarget.extend({ input: downloadAiProviderModelSchema })
 const modelDownloadTarget = providerTarget.extend({ downloadId: actionId })
 
 const requireAutomationAiRunUser = async () => {
@@ -56,7 +43,7 @@ export const getOrchestratorSettingsAction = async () => {
 export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) =>
   runSafeAction(
     async () => {
-      const input = parseActionInput(featureFlagsInput, request)
+      const input = parseActionInput(updateFeatureFlagsSchema, request)
       const admin = await requireAdmin()
       const before = await orchestratorSettingsClient.getFeatures()
       const result = await orchestratorSettingsClient.updateFeatures(input)
@@ -95,7 +82,7 @@ export const refreshFeatureSupportAction = async () =>
 export const previewFeatureImpactAction = async (changes: FeatureFlagChange[]) =>
   runSafeAction(
     async () => {
-      const input = parseActionInput(featureImpactInput, changes)
+      const input = parseActionInput(featureFlagChangesSchema, changes)
       await requireAdmin()
       return orchestratorSettingsClient.previewFeatureImpact(input)
     },

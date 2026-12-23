@@ -1,6 +1,6 @@
+import { defaultImageReferenceSchema } from '@rebroid/core/contracts/settings-forms'
 import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { defaultImageReferenceSchema } from '@/shared/contracts/ui-settings'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import {
   findPlatformImageByReference,

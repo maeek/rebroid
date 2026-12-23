@@ -1,14 +1,13 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type * as capabilities from '@rebroid/core/capabilities/index'
+import type * as contract from '@rebroid/core/contracts/feature-flags'
 
-export type FeatureFlagState = OrchestratorApiSchemas['FeatureFlagStateDto']
-export type FeatureFlagManifest = OrchestratorApiSchemas['FeatureFlagManifestDto']
-export type UpdateFeatureFlags = OrchestratorApiSchemas['UpdateFeatureFlagsDto']
-export type FeatureFlagKey = FeatureFlagState['key']
-export type FeatureSupport = OrchestratorApiSchemas['FeatureSupportDto']
-export type FeatureFlagChange = UpdateFeatureFlags['changes'][number]
-export type FeatureDisableImpact = OrchestratorApiSchemas['FeatureDisableImpactDto']
-export type FeatureShutdownImpact = OrchestratorApiSchemas['FeatureShutdownImpactDto']
-export type UsageSetup = OrchestratorApiSchemas['UsageSetupDto']
-export type UsageSetupOption = OrchestratorApiSchemas['UsageSetupOptionDto']
-export type UsageSetupOptionId = UsageSetupOption['id']
-export type ApplyUsageSetup = OrchestratorApiSchemas['ApplyUsageSetupDto']
+export type FeatureFlagKey = capabilities.FeatureFlagKey
+export type FeatureFlagState = contract.FeatureFlagState
+export type FeatureFlagManifest = contract.FeatureFlagManifest
+export type FeatureFlagChange = contract.FeatureFlagChange
+export type UpdateFeatureFlags = contract.UpdateFeatureFlags
+export type FeatureDisableImpact = contract.FeatureDisableImpact
+export type UsageSetup = contract.UsageSetup
+export type UsageSetupOption = contract.UsageSetupOption
+export type UsageSetupOptionId = capabilities.UsageSetupOptionId
+export type ApplyUsageSetup = contract.ApplyUsageSetup

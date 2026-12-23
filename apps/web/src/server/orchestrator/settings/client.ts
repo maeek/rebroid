@@ -1,7 +1,3 @@
-import { z } from 'zod'
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, requestVoid } from '../request'
-import { clearFeatureManifest } from './feature-manifest-cache'
 import {
   aiModelCatalogProviderSchema,
   aiProviderHealthSchema,
@@ -9,26 +5,38 @@ import {
   aiProviderModelSchema,
   aiProviderRemoteModelSchema,
   aiProviderSchema,
+  type AiProviderHealthQuery,
+  type CreateAiProvider,
+  type CreateAiProviderModel,
+  type DownloadAiProviderModel,
+  type UpdateAiProvider
+} from '@rebroid/core/contracts/ai-providers'
+import {
   featureDisableImpactSchema,
   featureFlagManifestSchema,
-  orchestratorSettingsSchema,
   usageSetupSchema
-} from './schemas'
-import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
+} from '@rebroid/core/contracts/feature-flags'
+import {
+  orchestratorSettingsSchema,
+  type UpdateOrchestratorSettings
+} from '@rebroid/core/contracts/orchestrator-settings'
+import { z } from 'zod'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest, requestVoid } from '../request'
+import { clearFeatureManifest } from './feature-manifest-cache'
 import type {
   ApplyUsageSetup,
   FeatureFlagChange,
   FeatureFlagKey,
   UpdateFeatureFlags
 } from '@/shared/contracts/feature-flags'
-import type { RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
 
 export const orchestratorSettingsClient = {
   getSettings() {
     return emptyRequest('/settings', orchestratorSettingsSchema)
   },
 
-  updateSettings(input: Omit<RuntimeUiSettingsPatch, 'removeDataOnDelete'>) {
+  updateSettings(input: UpdateOrchestratorSettings) {
     return jsonRequest('/settings', 'PATCH', input, orchestratorSettingsSchema)
   },
 
@@ -73,15 +81,15 @@ export const orchestratorSettingsClient = {
     return emptyRequest('/settings/ai-providers', z.array(aiProviderSchema), { signal })
   },
 
-  createAiProvider(input: AutomationAiProvider) {
+  createAiProvider(input: CreateAiProvider) {
     return jsonRequest('/settings/ai-providers', 'POST', input, aiProviderSchema)
   },
 
-  checkAiProviderCandidateHealth(input: AutomationAiProvider) {
+  checkAiProviderCandidateHealth(input: CreateAiProvider) {
     return jsonRequest('/settings/ai-providers/health', 'POST', input, aiProviderHealthSchema)
   },
 
-  updateAiProvider(providerId: string, input: Partial<AutomationAiProvider>) {
+  updateAiProvider(providerId: string, input: UpdateAiProvider) {
     return jsonRequest(`/settings/ai-providers/${encodePathSegment(providerId)}`, 'PATCH', input, aiProviderSchema)
   },
 
@@ -89,7 +97,7 @@ export const orchestratorSettingsClient = {
     return requestVoid(`/settings/ai-providers/${encodePathSegment(providerId)}`, { method: 'DELETE' })
   },
 
-  checkAiProviderHealth(providerId: string, modelId?: string, role?: 'controller' | 'planner' | 'vision') {
+  checkAiProviderHealth(providerId: string, modelId?: string, role?: AiProviderHealthQuery['role']) {
     const params = new URLSearchParams()
     if (modelId) params.set('modelId', modelId)
     if (role) params.set('role', role)
@@ -107,7 +115,7 @@ export const orchestratorSettingsClient = {
     )
   },
 
-  createAiProviderModel(providerId: string, input: AutomationAiProviderModel) {
+  createAiProviderModel(providerId: string, input: CreateAiProviderModel) {
     return jsonRequest(
       `/settings/ai-providers/${encodePathSegment(providerId)}/models`,
       'POST',
@@ -116,7 +124,7 @@ export const orchestratorSettingsClient = {
     )
   },
 
-  downloadAiProviderModel(providerId: string, input: { modelId: string; label?: string }) {
+  downloadAiProviderModel(providerId: string, input: DownloadAiProviderModel) {
     return jsonRequest(
       `/settings/ai-providers/${encodePathSegment(providerId)}/models/download`,
       'POST',

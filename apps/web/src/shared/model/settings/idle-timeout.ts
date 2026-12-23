@@ -1,4 +1,4 @@
-import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
+import { runtimeSettingsLimits } from '@rebroid/core/contracts/settings-forms'
 
 const secondsPerMinute = 60
 

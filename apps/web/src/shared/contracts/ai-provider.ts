@@ -1,12 +1,20 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type {
+  AiModelCatalogProvider,
+  AiProvider,
+  AiProviderHealth,
+  AiProviderModel,
+  AiProviderModelDownload,
+  AiProviderRemoteModel,
+  OpenAiBillingIssue as BillingIssue
+} from '@rebroid/core/contracts/ai-providers'
 
-export type AutomationAiModelCatalogProvider = OrchestratorApiSchemas['AutomationAiModelCatalogProviderDto']
-export type AutomationAiProviderHealth = OrchestratorApiSchemas['AutomationAiProviderHealthDto']
-export type AutomationAiProvider = OrchestratorApiSchemas['AutomationAiProviderResponseDto']
-export type AutomationAiProviderModel = OrchestratorApiSchemas['AutomationAiProviderModelDto']
-export type AutomationAiProviderModelDownload = OrchestratorApiSchemas['AutomationAiProviderModelDownloadDto']
-export type AutomationAiProviderRemoteModel = OrchestratorApiSchemas['AutomationAiProviderRemoteModelDto']
-export type OpenAiBillingIssue = OrchestratorApiSchemas['OpenAiBillingIssueDto']
+export type AutomationAiModelCatalogProvider = AiModelCatalogProvider
+export type AutomationAiProviderHealth = AiProviderHealth
+export type AutomationAiProvider = AiProvider
+export type AutomationAiProviderModel = AiProviderModel
+export type AutomationAiProviderModelDownload = AiProviderModelDownload
+export type AutomationAiProviderRemoteModel = AiProviderRemoteModel
+export type OpenAiBillingIssue = BillingIssue
 
 export interface AiProviderBillingIssueEntry {
   providerId: string

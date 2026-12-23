@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
@@ -9,7 +10,6 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
 import {
   resetOrchestratorUiSettings,
   saveOrchestratorUiSettings

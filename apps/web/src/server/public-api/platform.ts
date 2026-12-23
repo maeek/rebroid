@@ -1,3 +1,4 @@
+import { runtimeSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { z } from 'zod'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { assertPlatformAdmin as assertAdmin } from '@/server/auth/permission-errors'
@@ -6,7 +7,7 @@ import { orchestratorScheduledTasksClient } from '@/server/orchestrator/schedule
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { trimmedCronExpressionSchema } from '@/shared/contracts/input-schemas'
-import { runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
+import { webSettingsSchema } from '@/shared/contracts/ui-settings'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { resource } from './operation'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
