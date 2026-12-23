@@ -602,7 +602,8 @@ export default async function SkeletonContractPage({
         <AutomationsListPage
           machines={[
             { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
-            { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
+            { id: 'preview-phone', name: 'External lab phone', kind: 'external' },
+            { kind: 'virtual-machine', hostId: 'lab', id: 'build-server', name: 'Build server', icon: 'debian' }
           ]}
           workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
           automationsPage={{
@@ -623,7 +624,11 @@ export default async function SkeletonContractPage({
                       id: 'preview-machine-workflow',
                       name: 'Restart the build server',
                       stepCount: 3,
-                      machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
+                      machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }],
+                      targetVirtualMachines: [{ hostId: 'lab', uuid: 'build-server' }],
+                      lastStatus: 'success' as const,
+                      lastRunAt: '2026-11-07T10:00:00Z',
+                      lastRunId: 'machine-run'
                     }
                   ]
                 : [])
@@ -748,7 +753,7 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   }
-  if (editor === 'triggers') return <AutomationTriggersPreview />
+  if (editor === 'triggers') return <AutomationTriggersPreview machines={params.state === 'virtual-machines'} />
   if (editor === 'policies-loading')
     return (
       <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>

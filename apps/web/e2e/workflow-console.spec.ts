@@ -676,7 +676,9 @@ test('trigger setup groups searchable targets and schedule without nested cards'
     await page.goto('/skeleton-contract-test?editor=triggers')
     await page.getByRole('button', { name: 'New schedule', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
-    const app = dialog.getByRole('combobox', { name: /^Target device/ })
+    await dialog.getByRole('combobox', { name: /^Workflow/ }).fill('warehouse')
+    await page.getByRole('option', { name: /^Daily inventory check/ }).click()
+    const app = dialog.getByRole('combobox', { name: /^Machine/ })
     await app.fill('Reports')
     await page.getByRole('option', { name: /Reports worker/ }).click()
     await expect(app).toHaveValue('Reports worker')
@@ -865,7 +867,8 @@ test('changes the type of a workflow once its steps allow it, and takes it back'
 
   await start.click()
   await chip.click()
-  await expect(dialog.getByText(/^2 schedules and webhook listeners stop/)).toBeVisible()
+  await expect(dialog.getByText('1 schedule does not run until it has a virtual machine.')).toBeVisible()
+  await expect(dialog.getByText(/^1 webhook listener stops running this workflow\./)).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('change-type.png'), animations: 'disabled' })
   await change.click()
   await expect(chip).toHaveText('Machine: Virtual machine')
@@ -895,4 +898,12 @@ test('shows the type of each workflow while there are several', async ({ page, i
   await expect(page.getByRole('row', { name: /Daily inventory check/ })).toContainText('Android')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   await page.screenshot({ path: testInfo.outputPath('workflow-types.png'), animations: 'disabled' })
+  if (isMobile) return
+  // The width that the list keeps beside the navigation and the shortcuts panel.
+  await page.setViewportSize({ width: 872, height: 844 })
+  const table = page.getByRole('table')
+  const status = table.getByRole('cell').filter({ hasText: /Success$/ })
+  expect(await status.evaluate(cell => cell.scrollWidth - cell.clientWidth)).toBe(0)
+  const [cell, frame] = await Promise.all([status.boundingBox(), table.locator('..').boundingBox()])
+  expect(cell!.x + cell!.width).toBeLessThanOrEqual(frame!.x + frame!.width)
 })

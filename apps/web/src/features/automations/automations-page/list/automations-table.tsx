@@ -187,7 +187,7 @@ export function AutomationsTable({
       {
         id: 'apps',
         header: t('columns.scheduledTargets'),
-        size: 176,
+        size: 160,
         enableSorting: false,
         meta: { label: t('columns.scheduledTargets'), skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
@@ -211,34 +211,9 @@ export function AutomationsTable({
         }
       },
       {
-        id: 'steps',
-        header: t('columns.steps'),
-        size: 96,
-        enableSorting: false,
-        meta: { label: t('columns.steps'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
-        cell: ({ row }) => (
-          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-            <span className='text-sm tabular-nums text-foreground-muted'>
-              {t('stepCount', { count: row.original.stepCount })}
-            </span>
-            {showType ? (
-              <span className={`text-sm text-foreground-muted ${styles.settingsOnly}`}>{typeOf(row.original)}</span>
-            ) : null}
-            <div className={styles.settingsOnly}>
-              <WorkflowRunDetailsLink
-                status={row.original.lastStatus}
-                error={row.original.lastError}
-                workflowId={row.original.id}
-                runId={row.original.lastRunId}
-              />
-            </div>
-          </div>
-        )
-      },
-      {
         id: 'runStatus',
         header: t('columns.runStatus'),
-        size: 104,
+        size: 128,
         enableSorting: false,
         meta: { label: t('columns.runStatus'), compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => <WorkflowRunStatus status={row.original.lastStatus} />
@@ -261,6 +236,31 @@ export function AutomationsTable({
               workflowId={row.original.id}
               runId={row.original.lastRunId}
             />
+          </div>
+        )
+      },
+      {
+        id: 'steps',
+        header: t('columns.steps'),
+        size: 96,
+        enableSorting: false,
+        meta: { label: t('columns.steps'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => (
+          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+            <span className='text-sm tabular-nums text-foreground-muted'>
+              {t('stepCount', { count: row.original.stepCount })}
+            </span>
+            {showType ? (
+              <span className={`text-sm text-foreground-muted ${styles.settingsOnly}`}>{typeOf(row.original)}</span>
+            ) : null}
+            <div className={styles.settingsOnly}>
+              <WorkflowRunDetailsLink
+                status={row.original.lastStatus}
+                error={row.original.lastError}
+                workflowId={row.original.id}
+                runId={row.original.lastRunId}
+              />
+            </div>
           </div>
         )
       }
