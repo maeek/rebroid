@@ -1,0 +1,27 @@
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import type {
+  ConsoleSession,
+  ConsoleSessionData,
+} from '../../../console-sessions/console-session.store';
+import type { ConsoleCapabilities } from './console-session-policy';
+
+/** The path of a session's browser WebSocket, behind the edge's `/console/vm/sessions/` location. */
+export const consoleSessionsPath = '/console/vm/sessions';
+
+/** A viewer's session on the console of one run of a machine. */
+export interface VmConsoleSessionData extends ConsoleSessionData {
+  readonly scope: 'all' | 'owner';
+  readonly hostId: string;
+  /** In lower case, as in every event. */
+  readonly uuid: string;
+  /** The run the session was minted for. */
+  readonly runId: number;
+  /** What web granted the user when the session was minted. */
+  readonly capabilities: ConsoleCapabilities;
+}
+
+export type VmConsoleSession = ConsoleSession<VmConsoleSessionData>;
+
+/** The key that the sessions of one machine share. */
+export const consoleTargetKeyOf = ({ hostId, uuid }: MachineRef) =>
+  `${hostId}/${uuid.toLowerCase()}`;

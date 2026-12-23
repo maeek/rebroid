@@ -1,4 +1,4 @@
-import type { ConsoleCloseReason } from './console-close-reasons';
+import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
 
 /**
  * Something bound to one run of a machine that is not a viewer session (the

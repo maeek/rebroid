@@ -1,12 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { browserCredentials } from '../../../browser-access/browser-credentials';
-import { closeCodeOf } from './console-close-reasons';
+import { closeCodeOf } from '../../../console-sessions/console-close-reasons';
+import { consoleSessionsPath } from './console-session';
 import {
   ConsoleSessionService,
   type AdmittedConsole,
   type RefusedConsole,
 } from './console-session.service';
-import { consoleSessionsPath } from './console-session.store';
 
 /**
  * The browser's console WebSocket. A request without same-origin credentials

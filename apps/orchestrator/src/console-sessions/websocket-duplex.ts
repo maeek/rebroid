@@ -1,5 +1,4 @@
 import type { WebSocket } from '@fastify/websocket';
-import { RfbProtocolError } from '@rebroid/rfb';
 import { Duplex } from 'node:stream';
 
 type RawData = Buffer | ArrayBuffer | Buffer[];
@@ -10,19 +9,25 @@ const toBuffer = (data: RawData): Buffer => {
   return Buffer.from(data);
 };
 
+/** The browser sent a text frame where only bytes are allowed. */
+export class TextFrameError extends Error {
+  constructor() {
+    super('The viewer sent a text frame.');
+    this.name = 'TextFrameError';
+  }
+}
+
 /**
- * A byte stream over a WebSocket's binary frames, so the RFB handshake can
+ * A byte stream over a WebSocket's binary frames, so a console protocol can
  * run on a browser connection. Frame borders carry no meaning. A text frame
- * is not RFB: it destroys the stream with a protocol error. Writes go out as
+ * destroys the stream with a `TextFrameError`. Writes go out as
  * binary frames. Reading takes everything at once; the caller bounds what it
  * keeps (a frame is at most the server's maximum payload).
  */
 export class WebSocketDuplex extends Duplex {
   private readonly onMessage = (data: RawData, isBinary: boolean) => {
     if (!isBinary) {
-      this.destroy(
-        new RfbProtocolError('malformed', 'The viewer sent a text frame.'),
-      );
+      this.destroy(new TextFrameError());
       return;
     }
     this.push(toBuffer(data));

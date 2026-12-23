@@ -1,19 +1,19 @@
 import { EventEmitter } from 'node:events';
 import type { WebSocket } from '@fastify/websocket';
-import type {
-  ConsoleAuthorization,
-  ConsoleIdentity,
-} from './console-authorization.client';
-import { monitorConsoleSession } from './console-session-monitor';
+import { closeConsoleSocket } from './console-close-reasons';
+import {
+  monitorConsoleSession,
+  type ConsoleAccessCheck,
+  type ConsoleAccount,
+} from './console-session-monitor';
 
-const identity: ConsoleIdentity = {
+const identity: ConsoleAccount = {
   userId: 'alice',
   accountSessionId: '11111111-1111-4111-8111-111111111111',
-  capabilities: { control: true, clipboard: false },
 };
-const granted: ConsoleAuthorization = { state: 'granted', identity };
-const refused: ConsoleAuthorization = { state: 'refused' };
-const unreachable: ConsoleAuthorization = { state: 'unreachable' };
+const granted: ConsoleAccessCheck = { state: 'granted', identity };
+const refused: ConsoleAccessCheck = { state: 'refused' };
+const unreachable: ConsoleAccessCheck = { state: 'unreachable' };
 const timings = {
   setupMs: 10_000_000,
   recheckMs: 10_000,
@@ -23,7 +23,7 @@ const timings = {
 };
 
 /** The last answer repeats. */
-const setup = (...answers: ConsoleAuthorization[]) => {
+const setup = (...answers: ConsoleAccessCheck[]) => {
   const socket = Object.assign(new EventEmitter(), {
     readyState: 1,
     ping: (
@@ -42,13 +42,10 @@ const setup = (...answers: ConsoleAuthorization[]) => {
   const monitor = monitorConsoleSession(
     socket as unknown as WebSocket,
     controller,
-    {
-      userId: identity.userId,
-      accountSessionId: identity.accountSessionId,
-      capabilities: identity.capabilities,
-    },
+    identity,
     reauthorize,
     timings,
+    closeConsoleSocket,
   );
   return { socket, controller, reauthorize, monitor };
 };
@@ -78,7 +75,17 @@ describe('monitorConsoleSession', () => {
         'answers with another account',
         { state: 'granted', identity: { ...identity, userId: 'mallory' } },
       ],
-    ] satisfies [string, ConsoleAuthorization][])(
+      [
+        'answers with another session of the account',
+        {
+          state: 'granted',
+          identity: {
+            ...identity,
+            accountSessionId: '22222222-2222-4222-8222-222222222222',
+          },
+        },
+      ],
+    ] satisfies [string, ConsoleAccessCheck][])(
       'closes as revoked at once when web %s',
       async (_name, answer) => {
         const monitored = setup(answer);
@@ -105,7 +112,7 @@ describe('monitorConsoleSession', () => {
     });
 
     it('starts the minute again with every good answer', async () => {
-      const outage = Array<ConsoleAuthorization>(4).fill(unreachable);
+      const outage = Array<ConsoleAccessCheck>(4).fill(unreachable);
       const monitored = setup(...outage, granted, ...outage, granted);
 
       await checks(monitored, 20);

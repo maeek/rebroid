@@ -1,7 +1,6 @@
 import type { WebSocket } from '@fastify/websocket';
-import { RfbProtocolError } from '@rebroid/rfb';
 import { EventEmitter } from 'node:events';
-import { WebSocketDuplex } from './websocket-duplex';
+import { TextFrameError, WebSocketDuplex } from './websocket-duplex';
 
 class FakeSocket extends EventEmitter {
   readyState = 1;
@@ -38,7 +37,7 @@ describe('WebSocketDuplex', () => {
     expect(Buffer.concat(chunks).toString()).toBe('RFB 003.008\n');
   });
 
-  it('destroys the stream with a protocol error for a text frame', async () => {
+  it('destroys the stream for a text frame', async () => {
     const { socket, duplex } = setup();
     const failure = new Promise<unknown>((resolve) =>
       duplex.once('error', resolve),
@@ -47,7 +46,7 @@ describe('WebSocketDuplex', () => {
     socket.emit('message', Buffer.from('hello'), false);
 
     const error = await failure;
-    expect(error).toBeInstanceOf(RfbProtocolError);
+    expect(error).toBeInstanceOf(TextFrameError);
     expect(duplex.destroyed).toBe(true);
   });
 

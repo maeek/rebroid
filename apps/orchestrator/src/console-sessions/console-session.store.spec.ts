@@ -1,44 +1,40 @@
+import { randomUUID } from 'node:crypto';
 import {
   admitWindowMs,
   ConsoleSessionStore,
   type ConsoleLimits,
+  type ConsoleSessionData,
 } from './console-session.store';
 
 const limits: ConsoleLimits = {
-  maxPerMachine: 2,
+  maxPerTarget: 2,
   maxPerUser: 3,
   maxSessions: 4,
 };
-const input = (userId: string, uuid: string) => ({
+const input = (userId: string, targetKey: string): ConsoleSessionData => ({
+  id: randomUUID(),
   userId,
-  scope: 'owner' as const,
-  hostId: 'a',
-  uuid,
-  runId: 7,
-  capabilities: { control: false, clipboard: false },
+  targetKey,
 });
 
 describe('console session store', () => {
-  let store: ConsoleSessionStore;
+  let store: ConsoleSessionStore<ConsoleSessionData>;
 
   beforeEach(() => {
     store = new ConsoleSessionStore();
   });
 
-  const mint = (userId: string, uuid: string, now = 0) => {
-    const result = store.mint(input(userId, uuid), limits, now);
+  const mint = (userId: string, targetKey: string, now = 0) => {
+    const result = store.mint(input(userId, targetKey), limits, now);
     if (!('session' in result)) throw new Error(`Limit ${result.limit}.`);
     return result.session;
   };
-  const refusal = (userId: string, uuid: string, now = 0) =>
-    store.mint(input(userId, uuid), limits, now);
+  const refusal = (userId: string, targetKey: string, now = 0) =>
+    store.mint(input(userId, targetKey), limits, now);
 
-  it('gives every session its own id and a minute to be opened', () => {
+  it('gives every session a minute to be opened', () => {
     const first = mint('alice', 'm1', 1_000);
-    const second = mint('alice', 'm1', 1_000);
 
-    expect(first.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(first.id).not.toBe(second.id);
     expect(first.admitBy).toBe(1_000 + admitWindowMs);
     expect(first.open).toBe(false);
   });
@@ -57,11 +53,11 @@ describe('console session store', () => {
     expect(store.claim(id, admitWindowMs)).toBeNull();
   });
 
-  it('refuses past the per-machine limit', () => {
+  it('refuses past the per-target limit', () => {
     mint('alice', 'm1');
     mint('bob', 'm1');
 
-    expect(refusal('carol', 'm1')).toEqual({ limit: 'machine' });
+    expect(refusal('carol', 'm1')).toEqual({ limit: 'target' });
   });
 
   it('refuses past the per-user limit', () => {
@@ -84,34 +80,34 @@ describe('console session store', () => {
   it('counts a session until it is removed or its window passes unopened', () => {
     const first = mint('alice', 'm1');
     mint('bob', 'm1');
-    expect(refusal('carol', 'm1')).toEqual({ limit: 'machine' });
+    expect(refusal('carol', 'm1')).toEqual({ limit: 'target' });
 
     store.remove(first);
     expect(refusal('carol', 'm1')).toHaveProperty('session');
     expect(refusal('dave', 'm1', admitWindowMs)).toHaveProperty('session');
   });
 
-  it('keeps an open session past its window', () => {
-    const session = mint('alice', 'm1');
-    session.open = true;
+  it('keeps a session that a browser took past its window, also before it opens', () => {
+    const { id } = mint('alice', 'm1');
+    store.claim(id, admitWindowMs - 1);
 
     mint('bob', 'm1', admitWindowMs * 2);
 
     expect(refusal('carol', 'm1', admitWindowMs * 2)).toEqual({
-      limit: 'machine',
+      limit: 'target',
     });
   });
 
-  it('counts the other open sessions of a machine, a user and in all', () => {
+  it('counts the other open sessions of a target, a user and in all', () => {
     const own = mint('alice', 'm1');
-    const sameMachine = mint('bob', 'm1');
+    const sameTarget = mint('bob', 'm1');
     const sameUser = mint('alice', 'm2');
     const unrelated = mint('carol', 'm3');
-    for (const session of [own, sameMachine, sameUser, unrelated]) {
+    for (const session of [own, sameTarget, sameUser, unrelated]) {
       session.open = true;
     }
 
-    expect(store.openCounts(own)).toEqual({ machine: 1, user: 1, total: 3 });
+    expect(store.openCounts(own)).toEqual({ target: 1, user: 1, total: 3 });
   });
 
   it('lists the sessions nobody took yet', () => {
@@ -125,7 +121,7 @@ describe('console session store', () => {
     expect(store.pending(() => true)).toEqual([waiting]);
 
     expect(store.openCounts(waiting)).toEqual({
-      machine: 0,
+      target: 0,
       user: 1,
       total: 1,
     });

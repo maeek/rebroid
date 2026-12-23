@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Counter, Gauge } from '@prometheus-io/client';
 import { MetricsService } from '../../../metrics/metrics.service';
-import type { ConsoleCloseReason } from './console-close-reasons';
+import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
 import type { ConsoleDirection } from './console-pipe';
 
 export type ConsoleMintOutcome =

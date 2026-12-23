@@ -1,8 +1,8 @@
 import type { WebSocket } from '@fastify/websocket';
-import type { ConsoleAuthorization } from './console-authorization.client';
-import { closeCodeOf, type ConsoleCloseReason } from './console-close-reasons';
-import { reasonOfSignal } from './console-pipe';
-import { isWithin, type ConsoleCapabilities } from './console-session-policy';
+import {
+  reasonOfSignal,
+  type ConsoleCloseReason,
+} from './console-close-reasons';
 
 export interface ConsoleMonitorTimings {
   /** From the upgrade until the pipe is established. */
@@ -24,38 +24,48 @@ export const consoleUnverifiedMs = 60_000;
 /** The checks in a row without a sign of the browser that close the console. */
 const missedChecks = 2;
 
-export type ReauthorizeConsole = (
-  signal: AbortSignal,
-) => Promise<ConsoleAuthorization>;
-
-/** What a console was admitted as: the account, its session and what it was granted. */
-export interface ConsoleGrant {
+/** The account a console was admitted for, and its session. */
+export interface ConsoleAccount {
   userId: string;
   accountSessionId: string;
-  capabilities: ConsoleCapabilities;
 }
 
-const closeAbortedSocket = (socket: WebSocket, signal: AbortSignal) => {
-  if (socket.readyState !== 1) return;
-  const closeReason = reasonOfSignal(signal);
-  socket.close(closeCodeOf(closeReason), closeReason);
-};
+/**
+ * What a check of the browser's access says. The kind answers `refused` when
+ * the account may no longer do what the session was admitted for, and
+ * `unreachable` when the web app did not answer, which says nothing.
+ */
+export type ConsoleAccessCheck =
+  | { state: 'granted'; identity: ConsoleAccount }
+  | { state: 'refused' }
+  | { state: 'unreachable' };
+
+export type ReauthorizeConsole = (
+  signal: AbortSignal,
+) => Promise<ConsoleAccessCheck>;
+
+/** Closes a browser's socket with the kind's close code, unless it is closed already. */
+export type CloseConsoleSocket = (
+  socket: WebSocket,
+  reason: ConsoleCloseReason,
+) => void;
 
 /**
  * Watches an open console: a setup timeout, an idle timeout reset by input
  * and a lifetime when they are set, and every `recheckMs` a ping and a new
- * check of the browser's session against the web app. A refused check, a
- * different user or account session, or a lost capability aborts the
- * controller with `revoked`; a web app that cannot be reached does so with
- * `unverified`, but only `unverifiedMs` after its last good answer. The close
- * frame carries the abort reason (a `ConsoleCloseReason`).
+ * check of the browser's session against the web app. A refused check or a
+ * different user or account session aborts the controller with `revoked`; a
+ * web app that cannot be reached does so with `unverified`, but only
+ * `unverifiedMs` after its last good answer. The socket closes with the abort
+ * reason (a `ConsoleCloseReason`).
  */
 export const monitorConsoleSession = (
   socket: WebSocket,
   controller: AbortController,
-  grant: ConsoleGrant,
+  account: ConsoleAccount,
   reauthorize: ReauthorizeConsole,
   timings: ConsoleMonitorTimings,
+  closeSocket: CloseConsoleSocket,
 ) => {
   const { signal } = controller;
   const verifyIdentity = async () => {
@@ -63,9 +73,8 @@ export const monitorConsoleSession = (
     if (signal.aborted || answer.state === 'unreachable') return;
     if (
       answer.state === 'refused' ||
-      answer.identity.userId !== grant.userId ||
-      answer.identity.accountSessionId !== grant.accountSessionId ||
-      !isWithin(grant.capabilities, answer.identity.capabilities)
+      answer.identity.userId !== account.userId ||
+      answer.identity.accountSessionId !== account.accountSessionId
     ) {
       controller.abort('revoked' satisfies ConsoleCloseReason);
       return;
@@ -87,7 +96,7 @@ export const monitorConsoleSession = (
   const idle = limit(timings.idleMs, 'idle');
   const disconnected = () =>
     controller.abort('closed' satisfies ConsoleCloseReason);
-  const stopSocket = () => closeAbortedSocket(socket, signal);
+  const stopSocket = () => closeSocket(socket, reasonOfSignal(signal));
   // A pong can wait behind picture on a slow connection, so anything that moves counts.
   let alive = true;
   let missed = 0;
@@ -144,3 +153,5 @@ export const monitorConsoleSession = (
     },
   };
 };
+
+export type ConsoleMonitor = ReturnType<typeof monitorConsoleSession>;

@@ -4,7 +4,7 @@ import {
   consolePolicyOf,
 } from '../console/sessions/console-session-policy';
 import type { MintedConsole } from '../console/sessions/console-session.service';
-import { consoleSessionsPath } from '../console/sessions/console-session.store';
+import { consoleSessionsPath } from '../console/sessions/console-session';
 
 /** The response of a mint. `socket` and every other host detail of the console info stay out. */
 export const consoleSessionDto = ({

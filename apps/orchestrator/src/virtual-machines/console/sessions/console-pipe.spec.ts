@@ -18,13 +18,13 @@ import {
 import { createFakeRfbServer, defaultPixelFormat } from '@rebroid/rfb/testing';
 import { EventEmitter } from 'node:events';
 import { Duplex } from 'node:stream';
-import type { ConsoleCloseReason } from './console-close-reasons';
+import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
 import {
   consolePipeLimits,
   runConsolePipe,
   type ConsoleDirection,
 } from './console-pipe';
-import { consoleQueueLimits } from './console-queue-limit';
+import { consoleQueueLimits } from '../../../console-sessions/console-queue-limit';
 
 const viewOnly: FilterPolicy = {
   control: false,

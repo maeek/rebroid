@@ -9,12 +9,15 @@ import {
 } from '@rebroid/rfb';
 import type { Duplex } from 'node:stream';
 import {
-  consoleCloseReasons,
+  reasonOfSignal,
   type ConsoleCloseReason,
-} from './console-close-reasons';
+} from '../../../console-sessions/console-close-reasons';
+import { ConsoleQueueLimit } from '../../../console-sessions/console-queue-limit';
+import {
+  TextFrameError,
+  WebSocketDuplex,
+} from '../../../console-sessions/websocket-duplex';
 import { HeldInput } from './console-held-input';
-import { ConsoleQueueLimit } from './console-queue-limit';
-import { WebSocketDuplex } from './websocket-duplex';
 
 const mebibyte = 1024 * 1024;
 
@@ -53,16 +56,11 @@ export interface ConsolePipeOptions {
   onDrained: () => void;
 }
 
-const isCloseReason = (value: unknown): value is ConsoleCloseReason =>
-  consoleCloseReasons.includes(value as ConsoleCloseReason);
-
-/** The reason a signal was aborted with; anything else is a plain close. */
-export const reasonOfSignal = (signal: AbortSignal): ConsoleCloseReason =>
-  isCloseReason(signal.reason) ? signal.reason : 'closed';
+const isViolation = (error: unknown) =>
+  error instanceof RfbProtocolError || error instanceof TextFrameError;
 
 const isProtocolError = (error: unknown): boolean =>
-  error instanceof RfbProtocolError ||
-  (error instanceof Error && error.cause instanceof RfbProtocolError);
+  isViolation(error) || (error instanceof Error && isViolation(error.cause));
 
 /** What viewers send that counts as presence; framebuffer requests do not. */
 const userInputTypes: ReadonlySet<string> = new Set([

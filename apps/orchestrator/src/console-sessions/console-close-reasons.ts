@@ -1,9 +1,11 @@
+import type { WebSocket } from '@fastify/websocket';
+
 /**
  * Why a console closed. The list is closed: the reason string a browser
  * receives is always one of these names, never text from the machine, the
  * host or the web app.
  */
-export const consoleCloseReasons = [
+const consoleCloseReasons = [
   /** The machine stopped, was undefined, or started a new run. */
   'machine_stopped',
   /** No keyboard, pointer or clipboard input for the idle limit, when one is set. */
@@ -28,6 +30,8 @@ export const consoleCloseReasons = [
   'slow_client',
   /** A console limit was reached. */
   'limit',
+  /** A workflow took over the machine. */
+  'workflow',
 ] as const;
 
 export type ConsoleCloseReason = (typeof consoleCloseReasons)[number];
@@ -46,7 +50,23 @@ const closeCodes: Readonly<Record<ConsoleCloseReason, number>> = {
   protocol_error: 1011,
   slow_client: 1013,
   limit: 1013,
+  workflow: 1000,
 };
 
 export const closeCodeOf = (reason: ConsoleCloseReason): number =>
   closeCodes[reason];
+
+const isCloseReason = (value: unknown): value is ConsoleCloseReason =>
+  consoleCloseReasons.includes(value as ConsoleCloseReason);
+
+/** The reason a signal was aborted with; anything else is a plain close. */
+export const reasonOfSignal = (signal: AbortSignal): ConsoleCloseReason =>
+  isCloseReason(signal.reason) ? signal.reason : 'closed';
+
+/** Closes a browser's socket with the reason, unless it is closed already. */
+export const closeConsoleSocket = (
+  socket: WebSocket,
+  reason: ConsoleCloseReason,
+) => {
+  if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
+};
