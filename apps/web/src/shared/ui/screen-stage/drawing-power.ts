@@ -1,15 +1,15 @@
 /** What one draw of the field may take. The rest of a frame belongs to the page. */
-const drawBudgetMs = 8
+const drawBudgetMs = 12
 /** Below this share of its pixels in each direction the field looks broken, and a still picture looks better. */
 const lowestScale = 0.5
 /** Above this an emblem is not worth loading: it has fewer pixels than the field, but each of them is lit. */
 const emblemMsPerMegapixel = 30
 const emblemBudgetMs = 16
 
-/** A held picture has to be softened as well, which takes several times as long as the light alone. */
-export type FieldKind = 'lines' | 'picture'
+/** A held picture has to be softened as well, which takes several times as long as the glyphs alone. */
+export type FieldKind = 'glyphs' | 'picture'
 
-const known: Record<FieldKind, number | null> = { lines: null, picture: null }
+const known: Record<FieldKind, number | null> = { glyphs: null, picture: null }
 let emblems = true
 let tell: (msPerMegapixel: number) => void = () => undefined
 const measured = new Promise<number>(resolve => {
@@ -24,7 +24,7 @@ export const knownDrawCost = (kind: FieldKind) => known[kind]
 
 export const reportDrawCost = (kind: FieldKind, msPerMegapixel: number) => {
   known[kind] = msPerMegapixel
-  if (kind === 'lines') tell(msPerMegapixel)
+  if (kind === 'glyphs') tell(msPerMegapixel)
 }
 
 /** The share of its pixels the field draws in each direction to stay smooth, or 0 when it had better not move. */

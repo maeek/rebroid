@@ -23,6 +23,10 @@ const stageTokens = {
   '--surface-band-hover': '220 9% 32%'
 } as CSSProperties
 
+/** The glyphs fade out around the letters, or small words would be hard to read among them. */
+const wordsOnGlyphs =
+  '[text-shadow:0_0_3px_#090a0c,0_0_6px_#090a0c,0_0_10px_#090a0c] [&_[data-slot=button]]:[text-shadow:none]'
+
 /**
  * Covers a machine's screen while there is no live picture on it: the signal field, the machine's emblem where a
  * person waits for it, and the words with their actions. It always stands on dark, like the screen it covers. Once
@@ -80,7 +84,7 @@ export const ScreenStage = ({
           <DiffuseTransition
             state={live ? null : state}
             layout='fill'
-            className={cn('w-full', !live && 'pointer-events-auto')}
+            className={cn('w-full', wordsOnGlyphs, !live && 'pointer-events-auto')}
           >
             {live ? null : children}
           </DiffuseTransition>

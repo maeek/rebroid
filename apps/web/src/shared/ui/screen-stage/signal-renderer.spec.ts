@@ -8,6 +8,7 @@ let drawMs = 1
 let draws = 0
 let frames: FrameRequestCallback[] = []
 let now = 0
+let cell = 0
 
 const gl = new Proxy(
   {},
@@ -17,6 +18,12 @@ const gl = new Proxy(
         return () => {
           draws += 1
           now += drawMs
+        }
+      // A uniform is known by its name here.
+      if (property === 'getUniformLocation') return (_program: unknown, name: string) => name
+      if (property === 'uniform1f')
+        return (name: string, value: number) => {
+          if (name === 'uCell') cell = value
         }
       return () => ({})
     }
@@ -82,7 +89,16 @@ describe('SignalRenderer', () => {
     expect(frames).toHaveLength(1)
   })
 
-  it('stops after two looks where drawing is far too slow, and then draws once for each mood', async () => {
+  it('keeps the glyphs about as large on the page with fewer pixels', async () => {
+    drawMs = 16
+    const { canvas } = await open()
+    expect(cell).toBe(16)
+    run(10)
+    expect(Number.isInteger(cell)).toBe(true)
+    expect(Math.abs((cell * 1000) / canvas.width - 16)).toBeLessThan(2)
+  })
+
+  it('stops after two looks where drawing is far too slow, and then draws a still picture for each mood', async () => {
     drawMs = 400
     const { renderer, onOpened } = await open()
     run(10)
@@ -90,6 +106,9 @@ describe('SignalRenderer', () => {
     draws = 0
     renderer.setMood('lost')
     expect(draws).toBe(1)
+    // Twice more in the next frames, or Safari would go on showing the last mood.
+    run(10)
+    expect(draws).toBe(3)
     renderer.setMood('live')
     expect(onOpened).toHaveBeenCalled()
   })
@@ -132,6 +151,7 @@ describe('SignalRenderer', () => {
 
   it('never moves under reduced motion', async () => {
     const { renderer, onOpened } = await open(true)
+    run(2)
     expect(frames).toEqual([])
     renderer.setMood('live')
     expect(onOpened).toHaveBeenCalledTimes(1)

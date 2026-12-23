@@ -15,9 +15,9 @@ describe('fieldScale', () => {
   })
 
   it('draws fewer pixels to stay within its share of a frame', () => {
-    const scale = power.fieldScale(16, 1_000_000)
+    const scale = power.fieldScale(24, 1_000_000)
     expect(scale).toBeCloseTo(Math.SQRT1_2)
-    expect(16 * scale ** 2).toBeCloseTo(8)
+    expect(24 * scale ** 2).toBeCloseTo(12)
   })
 
   it('holds still where even the fewest pixels take too long', () => {
@@ -26,10 +26,10 @@ describe('fieldScale', () => {
 })
 
 describe('draw costs', () => {
-  it('knows a held picture and the lines apart', () => {
+  it('knows a held picture and the glyphs apart', () => {
     power.reportDrawCost('picture', 40)
     expect(power.knownDrawCost('picture')).toBe(40)
-    expect(power.knownDrawCost('lines')).toBeNull()
+    expect(power.knownDrawCost('glyphs')).toBeNull()
   })
 })
 
@@ -40,18 +40,18 @@ describe('emblems', () => {
     power.reportDrawCost('picture', 1)
     await Promise.resolve()
     expect(answer).not.toHaveBeenCalled()
-    power.reportDrawCost('lines', 10)
+    power.reportDrawCost('glyphs', 10)
     await asked
     expect(answer).toHaveBeenCalledWith(true)
   })
 
   it('loads none on a slow browser', async () => {
-    power.reportDrawCost('lines', 400)
+    power.reportDrawCost('glyphs', 400)
     expect(await power.canDrawEmblem()).toBe(false)
   })
 
   it('loads no other once one took too long to draw', async () => {
-    power.reportDrawCost('lines', 10)
+    power.reportDrawCost('glyphs', 10)
     expect(power.admitsEmblem(5)).toBe(true)
     expect(power.admitsEmblem(35)).toBe(false)
     expect(await power.canDrawEmblem()).toBe(false)
