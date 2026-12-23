@@ -6,11 +6,10 @@ import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
-import { pagePath, withQuery } from '@/shared/navigation/path'
+import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
@@ -19,6 +18,7 @@ import { StateView } from '@/shared/ui/state-view'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationRunTrace } from './automation-run-trace'
 import { AutomationTracesSection } from './automation-traces-section'
+import { WorkflowDeliveries } from './workflow-deliveries'
 import type { WorkflowStarts } from '../editor/types'
 import type {
   Automation,
@@ -163,56 +163,12 @@ export function AutomationTracesPage({
       <PageContent className='grid gap-6'>
         {deliveries === null && <p role='status'>{t('deliveriesFailed')}</p>}
         {automation && deliveries?.length ? (
-          <details className='rounded-control border border-surface-border p-3'>
-            <summary className='cursor-pointer font-medium'>{t('deliveries', { count: deliveries.length })}</summary>
-            <ul className='mt-2 divide-y divide-surface-border'>
-              {deliveries.map(delivery => (
-                <li
-                  key={delivery.id}
-                  className='grid gap-1 py-2'
-                >
-                  <div>
-                    <ResourceLink href={pagePath('/automations/webhooks/[id]', { id: delivery.endpointId })}>
-                      {delivery.endpointName}
-                    </ResourceLink>
-                    {' · '}
-                    <DateTimeValue
-                      compact
-                      value={delivery.createdAt}
-                    />
-                  </div>
-                  {delivery.outcomes.map(outcome => (
-                    <div
-                      key={outcome.listenerId}
-                      className='flex flex-wrap gap-x-2 text-sm'
-                    >
-                      {outcome.runId ? (
-                        <ResourceLink href={workflowTraceHref(automation.id, outcome.runId)}>
-                          {t('deliveryRunQueued')}
-                        </ResourceLink>
-                      ) : (
-                        <span>{t('deliveryNoRun', { status: outcome.status })}</span>
-                      )}
-                      {outcome.targetDeviceId && (
-                        <span>
-                          {applications.find(app => app.id === outcome.targetDeviceId)?.name ?? outcome.targetDeviceId}
-                        </span>
-                      )}
-                      {outcome.status === 'workflow_changed' && canRun && (
-                        <ResourceLink
-                          href={withQuery(pagePath('/automations/workflows/[id]', { id: automation.id }), {
-                            reviewListener: outcome.listenerId
-                          })}
-                        >
-                          {t('reviewInputs')}
-                        </ResourceLink>
-                      )}
-                    </div>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </details>
+          <WorkflowDeliveries
+            workflowId={automation.id}
+            deliveries={deliveries}
+            machines={applications}
+            canRun={canRun}
+          />
         ) : null}
 
         <AutomationTracesSection

@@ -22,7 +22,7 @@ type DeliveryStatus = DeliveryOutcome['status']
 type MachineByTarget = ReadonlyMap<string, WorkflowMachine>
 
 /** The machine of a delivery. Only one that is not a device is kept with its kind. */
-const outcomeTarget = ({ target, targetDeviceId }: DeliveryOutcome) =>
+export const outcomeTarget = ({ target, targetDeviceId }: DeliveryOutcome) =>
   target ?? (targetDeviceId ? { kind: 'device' as const, id: targetDeviceId } : null)
 
 /** What a delivery did for one listener, in the active language. */

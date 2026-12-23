@@ -91,7 +91,7 @@
     "deliveriesFailed": "Recent webhook deliveries could not be loaded.",
     "deliveries": "Recent webhook deliveries ({count, number})",
     "deliveryRunQueued": "Run queued · Open run",
-    "deliveryNoRun": "Request received, no run started · {status, select, queued {Run queued} target_busy {Target busy} invalid_inputs {Invalid inputs} workflow_changed {Skipped because the workflow changed} unavailable {Unavailable} other {{status}}}",
+    "deliveryNoRun": "Request received, no run started · {status}",
     "reviewInputs": "Review inputs"
   },
   "history": {
