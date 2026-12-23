@@ -25,6 +25,7 @@ import { waitForTextAction } from './android/wait-for-text.action'
 import { waitAction } from './android/wait.action'
 import { assertFileExistsAction } from './assertions/file-exists.action'
 import { textExistsAction, textMissingAction } from './assertions/text-assertions.action'
+import { runContainerCommandAction } from './container/run-command.action'
 import { logAction } from './debug/log.action'
 import { deleteFileAction } from './files/delete-file.action'
 import { fileExistsAction } from './files/file-exists.action'
@@ -98,6 +99,7 @@ const actionDefinitions = [
   shutdownMachineAction,
   restartMachineAction,
   forceOffMachineAction,
+  runContainerCommandAction,
   aiRunAction
 ] satisfies AutomationActionDefinition[]
 

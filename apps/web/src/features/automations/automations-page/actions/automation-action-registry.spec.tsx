@@ -61,7 +61,8 @@ const knownV1Uses = [
   'machine.waitForState',
   'machine.shutdown',
   'machine.restart',
-  'machine.forceOff'
+  'machine.forceOff',
+  'container.exec'
 ]
 
 describe('automation action registry', () => {
@@ -117,6 +118,13 @@ describe('automation action registry', () => {
     expect(summarizeActionInput(englishActionTranslator(), 'machine.waitForState', input)).toBe(
       'Is shut off, up to 300 s'
     )
+  })
+
+  it('keeps the argument list of a command, and shows it as one line', () => {
+    const input = normalizeActionInput('container.exec', { command: ['sh', '-c', 'ls | wc -l'] })
+    expect(input).toEqual({ command: ['sh', '-c', 'ls | wc -l'], timeoutMs: 60_000 })
+    expect(getBackendActionInput('container.exec', input, { commandLine: 'something else' })).toEqual(input)
+    expect(summarizeActionInput(englishActionTranslator(), 'container.exec', input)).toBe("sh -c 'ls | wc -l'")
   })
 
   it('normalizes imported swipe inputs to backend fields', () => {

@@ -81,7 +81,7 @@ export interface UnsupportedStep {
 }
 
 /** Whether a step waits for a state that machines of the kind never reach. */
-const waitsInVain = (
+export const waitsInVain = (
   kind: WorkflowTargetKind,
   { uses, with: input }: { uses: string; with: Record<string, unknown> },
 ) =>

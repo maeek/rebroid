@@ -1,4 +1,12 @@
+import { useContext } from 'react'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import {
+  awaitedMachineStates,
+  isAwaitedState,
+  type AwaitedMachineState
+} from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
+import { WorkflowMachineTypeContext } from '../../steps/shared/workflow-machine-type'
 import { SelectField } from '../shared/action-fields'
 import { DurationField } from '../shared/duration-field'
 import { normalizeStringInput, numberInputValue, stringInputValue } from '../shared/input-values'
@@ -7,23 +15,32 @@ import type { AutomationActionDefinition, AutomationActionEditorProps } from '..
 const defaultState = 'running'
 const defaultTimeoutMs = 300_000
 
-const awaitedStates = { running: 'running', 'shut-off': 'shutOff', 'guest-agent': 'guestAgent' } as const
+const stateKeys = {
+  running: 'running',
+  'shut-off': 'shutOff',
+  'guest-agent': 'guestAgent',
+  healthy: 'healthy'
+} as const satisfies Record<AwaitedMachineState, string>
 
-const stateKey = (value: string) =>
-  Object.hasOwn(awaitedStates, value) ? awaitedStates[value as keyof typeof awaitedStates] : null
+const stateKey = (value: string) => (Object.hasOwn(stateKeys, value) ? stateKeys[value as AwaitedMachineState] : null)
 
 function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
   const t = useTranslations('automationActions.waitForState')
   const state = stringInputValue(input, 'state', defaultState)
   const key = stateKey(state)
+  const type = useContext(WorkflowMachineTypeContext)
+  const kind = type && machineTypeTargets[type]
+  const machine = type === 'docker' ? 'container' : 'other'
+  // A state of another type stays visible until it is changed.
+  const offered = awaitedMachineStates.filter(value => value === state || !kind || isAwaitedState(kind, value))
   return (
     <>
       <SelectField
         field='state'
-        label={t('label')}
+        label={t('label', { machine })}
         value={state}
-        options={Object.entries(awaitedStates).map(([value, name]) => ({ value, label: t(name) }))}
-        description={key ? t(`${key}Description`) : undefined}
+        options={offered.map(value => ({ value, label: t(stateKeys[value]) }))}
+        description={key ? t(`${key}Description`, { machine }) : undefined}
         onChange={value => patchInput({ state: value })}
       />
       <DurationField

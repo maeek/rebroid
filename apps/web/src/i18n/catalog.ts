@@ -7,7 +7,7 @@ import { automationActionGroupKeys, workflowRunStepLabel } from '@/shared/model/
  * Labels the orchestrator defines (workflow actions, action groups, condition operators). The UI looks up
  * `catalog.<kind>.<id>` and shows the backend's own label when there is no message, so new items are never blank.
  */
-export type CatalogKind = 'action' | 'actionDescription' | 'actionGroup' | 'operator'
+export type CatalogKind = 'action' | 'actionDescription' | 'containerActionDescription' | 'actionGroup' | 'operator'
 
 type CatalogTranslator = ReturnType<typeof useTranslations<'catalog'>>
 

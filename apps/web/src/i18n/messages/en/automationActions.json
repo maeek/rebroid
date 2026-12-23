@@ -292,14 +292,30 @@
     "maxActions": "Maximum actions"
   },
   "waitForState": {
-    "label": "Wait until the machine",
+    "label": "{machine, select, container {Wait until the container} other {Wait until the machine}}",
     "running": "Is running",
     "shutOff": "Is shut off",
     "guestAgent": "Has a guest agent that answers",
-    "runningDescription": "The guest system may still be starting.",
-    "shutOffDescription": "A crashed machine counts as shut off.",
+    "healthy": "Passes its health check",
+    "runningDescription": "{machine, select, container {The program in the container may still be starting.} other {The guest system may still be starting.}}",
+    "shutOffDescription": "{machine, select, container {A container that ended by itself counts as shut off.} other {A crashed machine counts as shut off.}}",
     "guestAgentDescription": "The guest system has started and its agent is reachable.",
+    "healthyDescription": "The step fails when the container has no health check.",
     "waitUpTo": "Wait up to",
     "summary": "{state}, up to {seconds, number} s"
+  },
+  "runCommand": {
+    "command": "Command",
+    "commandDescription": "Spaces separate arguments, and quotes keep them together. Variables, wildcards and pipes are not expanded.",
+    "incomplete": "Close the quotes, or remove the backslash at the end.",
+    "summaryEmpty": "Enter a command",
+    "options": "Command options",
+    "entries": "Program and arguments",
+    "user": "User",
+    "userDescription": "A name or an id, with an optional group after a colon. When empty, the user of the container.",
+    "workingDirectory": "Working directory",
+    "workingDirectoryDescription": "When empty, the working directory of the container.",
+    "absolutePath": "Enter an absolute path beginning with /.",
+    "timeLimit": "Time limit"
   }
 }

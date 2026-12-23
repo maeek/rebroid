@@ -1,4 +1,5 @@
-import { worksOnType } from '@rebroid/core/automation/machine-types'
+import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { parseDocument, type ParsedNode } from 'yaml'
 import { automationYamlCompletionContext, type AutomationYamlCompletionContext } from './automation-yaml-context'
 import {
@@ -6,6 +7,7 @@ import {
   propertiesOf,
   schemaContextForCurrentProperty,
   schemaForCurrentProperty,
+  workflowContext,
   type JsonSchema,
   yamlScalar
 } from './automation-yaml-language-utils'
@@ -40,7 +42,7 @@ export const createAutomationYamlCompletionProvider = ({
       ...usesSuggestions(monaco, context, position, offered),
       ...stepSkeletonSuggestions(t, monaco, context, position, offered),
       ...tagSkeletonSuggestions(t, monaco, context, position),
-      ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema),
+      ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema, type),
       ...propertyNameSuggestions(monaco, model, position, root, context, linePrefix, range, commands, schema)
     ]
 
@@ -213,7 +215,8 @@ const propertyValueSuggestions = (
   linePrefix: string,
   range: Monaco.IRange,
   commands: AutomationCommand[],
-  schema: JsonSchema
+  schema: JsonSchema,
+  type: WorkflowMachineType | null
 ) => {
   const match = linePrefix.match(/^\s*(?:-\s*)?([\w-]+):\s*([\w.-]*)$/)
   if (!match) return []
@@ -223,7 +226,11 @@ const propertyValueSuggestions = (
 
   const query = match[2] ?? ''
   const propertySchema = schemaForCurrentProperty(model, position, root, propertyName, commands, schema)
-  const values = enumValues(propertySchema)
+  const kind = type && machineTypeTargets[type]
+  const uses = workflowContext(model, position)?.uses ?? ''
+  const values = enumValues(propertySchema).filter(
+    value => !kind || !waitsInVain(kind, { uses, with: { [propertyName]: value } })
+  )
 
   return values
     .filter(value => value.startsWith(query))

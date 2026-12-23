@@ -167,7 +167,45 @@ const commands: AutomationCommand[] = [
   }
 ]
 
+const execCommand: AutomationCommand = {
+  uses: 'container.exec',
+  label: 'Run command in container',
+  description: 'Runs a program with its arguments.',
+  requiredPermissions: ['automations:run'],
+  administratorOnly: true,
+  needs: ['exec'],
+  inputSchema: {
+    type: 'object',
+    properties: {
+      command: { type: 'array', minItems: 1, items: { type: 'string' } },
+      user: { type: 'string' },
+      timeoutMs: { type: 'integer', default: 60000 }
+    },
+    required: ['command'],
+    additionalProperties: false
+  },
+  outputs: [],
+  editor: {
+    inputDefaults: { timeoutMs: 60000 },
+    inputFieldOrder: ['command', 'user', 'timeoutMs'],
+    yamlSnippetFields: ['command', 'timeoutMs']
+  }
+}
+
 describe('automation YAML validation markers', () => {
+  it('reads the entries of a command as text, also ones that look like settings', () => {
+    const value = workflowYaml('container.exec', [
+      '        command:',
+      '          - curl',
+      '          - --silent',
+      '          - timeoutMs:x',
+      '          - http://user:secret@host',
+      '          - "-H: a"',
+      '        user: app'
+    ])
+    expect(validate(value, {}, [execCommand])).toEqual([])
+  })
+
   it('reads the source once while validating many command inputs', () => {
     const steps = Array.from(
       { length: 100 },

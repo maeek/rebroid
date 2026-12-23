@@ -69,6 +69,9 @@
     "clipboard": {
       "read": "Read Android clipboard",
       "write": "Set Android clipboard"
+    },
+    "container": {
+      "exec": "Run command in container"
     }
   },
   "actionDescription": {
@@ -136,6 +139,9 @@
     "clipboard": {
       "read": "Reads Android clipboard text.",
       "write": "Writes Android clipboard text."
+    },
+    "container": {
+      "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run."
     }
   },
   "actionGroup": {
@@ -150,7 +156,8 @@
     "network": "Network",
     "ai": "AI",
     "debugging": "Debugging",
-    "power": "Power"
+    "power": "Power",
+    "container": "Container"
   },
   "operator": {
     "equals": "equals",
@@ -172,5 +179,14 @@
     "lengthGreaterThan": "length is greater than",
     "lengthLessThan": "length is less than"
   },
-  "unknownStep": "Workflow step"
+  "unknownStep": "Workflow step",
+  "containerActionDescription": {
+    "machine": {
+      "start": "Starts the container. Succeeds at once when it already runs.",
+      "waitForState": "Waits until the container is running, shut off, or passes its health check.",
+      "shutdown": "Stops the container. The engine ends it by force when its stop time runs out.",
+      "restart": "Restarts the container, or starts it when it is off.",
+      "forceOff": "Ends the container at once."
+    }
+  }
 }

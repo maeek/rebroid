@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  IconBox,
   IconBug,
   IconCheck,
   IconClock,
@@ -15,9 +16,8 @@ import {
   type Icon
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { useOfferedCommands } from '../shared/workflow-machine-type'
+import { useOfferedCommands, useStepCatalogLabel } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
@@ -45,6 +45,7 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
   'Text & clipboard': IconTypography,
   'Device & apps': IconDeviceMobile,
   Power: IconPower,
+  Container: IconBox,
   Timing: IconClock,
   'Flow control': IconRoute,
   Checks: IconCheck,
@@ -59,7 +60,7 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
 export const stepGroupToneClassName = (group: StepGroup) => {
   if (group === 'Flow control') return 'bg-info/12 text-info'
   if (group === 'Timing' || group === 'Checks') return 'bg-warning/12 text-warning'
-  if (['Touch & gestures', 'Text & clipboard', 'Device & apps', 'Power'].includes(group))
+  if (['Touch & gestures', 'Text & clipboard', 'Device & apps', 'Power', 'Container'].includes(group))
     return 'bg-primary/12 text-primary'
   return 'bg-foreground/8 text-foreground-muted'
 }
@@ -120,7 +121,7 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
 /** `stepPaletteGroups` in the active language. */
 export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const t = useTranslations('automationSteps')
-  const label = useCatalogLabel()
+  const label = useStepCatalogLabel()
   const offered = useOfferedCommands(commands)
   return useMemo(() => stepPaletteGroups(offered, { t, label }), [offered, label, t])
 }

@@ -292,14 +292,30 @@
     "maxActions": "Maksymalna liczba akcji"
   },
   "waitForState": {
-    "label": "Czekaj, aż maszyna",
-    "running": "Będzie uruchomiona",
-    "shutOff": "Będzie wyłączona",
+    "label": "{machine, select, container {Czekaj, aż kontener} other {Czekaj, aż maszyna}}",
+    "running": "Zacznie działać",
+    "shutOff": "Przestanie działać",
     "guestAgent": "Odpowie przez agenta gościa",
-    "runningDescription": "System gościa może się jeszcze uruchamiać.",
-    "shutOffDescription": "Maszyna po awarii liczy się jako wyłączona.",
+    "healthy": "Przejdzie kontrolę stanu",
+    "runningDescription": "{machine, select, container {Program w kontenerze może się jeszcze uruchamiać.} other {System gościa może się jeszcze uruchamiać.}}",
+    "shutOffDescription": "{machine, select, container {Kontener, który sam się zakończył, liczy się jako wyłączony.} other {Maszyna po awarii liczy się jako wyłączona.}}",
     "guestAgentDescription": "System gościa się uruchomił, a jego agent odpowiada.",
+    "healthyDescription": "Krok kończy się błędem, gdy kontener nie ma kontroli stanu.",
     "waitUpTo": "Czekaj maksymalnie",
     "summary": "{state}, do {seconds, number} s"
+  },
+  "runCommand": {
+    "command": "Polecenie",
+    "commandDescription": "Spacje oddzielają argumenty, a cudzysłowy je łączą. Zmienne, symbole wieloznaczne i potoki nie są rozwijane.",
+    "incomplete": "Zamknij cudzysłów lub usuń ukośnik odwrotny z końca.",
+    "summaryEmpty": "Wpisz polecenie",
+    "options": "Opcje polecenia",
+    "entries": "Program i argumenty",
+    "user": "Użytkownik",
+    "userDescription": "Nazwa lub identyfikator, opcjonalnie z grupą po dwukropku. Puste pole oznacza użytkownika kontenera.",
+    "workingDirectory": "Katalog roboczy",
+    "workingDirectoryDescription": "Puste pole oznacza katalog roboczy kontenera.",
+    "absolutePath": "Wpisz ścieżkę bezwzględną zaczynającą się od /.",
+    "timeLimit": "Limit czasu"
   }
 }

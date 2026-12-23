@@ -73,10 +73,13 @@ const snippetPlaceholderValue = ({
   const type = schemaType(schema)
   if (type === 'integer' || type === 'number') return '0'
   if (type === 'boolean') return 'false'
-  if (type === 'array') return '[]'
+  if (type === 'array') return listExample(fieldName)
   if (type === 'object') return '{}'
   return snippetEscape(fieldName)
 }
+
+/** A list that shows the form of its entries. An empty one says nothing, and a command refuses it. */
+const listExample = (fieldName: string) => (fieldName === 'command' ? snippetEscape('["echo", "hello"]') : '[]')
 
 const schemaType = (schema: Record<string, unknown>): string | null => {
   if (typeof schema.type === 'string') return schema.type

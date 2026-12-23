@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { useCatalogLabel } from '@/i18n/catalog'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
 import {
@@ -12,6 +11,7 @@ import {
   type CodeEditorMetrics,
   type CodeEditorStatus
 } from '@/shared/ui/code-editor-surface'
+import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
 import { createEditorTextSync } from './editor-text-sync'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -42,7 +42,7 @@ export function AutomationMonacoYamlEditor({
 }) {
   const t = useTranslations('automationEditor.yaml')
   const typeName = useTranslations('sharedUi.machineType')
-  const catalogLabel = useCatalogLabel()
+  const catalogLabel = useStepCatalogLabel()
   const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)

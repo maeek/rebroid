@@ -144,7 +144,38 @@ const commands: AutomationCommand[] = [
   }
 ]
 
+const execCommand: AutomationCommand = {
+  uses: 'container.exec',
+  label: 'Run command in container',
+  description: 'Runs a program with its arguments.',
+  requiredPermissions: ['automations:run'],
+  administratorOnly: true,
+  needs: ['exec'],
+  inputSchema: {
+    type: 'object',
+    properties: {
+      command: { type: 'array', minItems: 1, items: { type: 'string' } },
+      user: { type: 'string' },
+      timeoutMs: { type: 'integer', default: 60000 }
+    },
+    required: ['command'],
+    additionalProperties: false
+  },
+  outputs: [],
+  editor: {
+    inputDefaults: { timeoutMs: 60000 },
+    inputFieldOrder: ['command', 'user', 'timeoutMs'],
+    yamlSnippetFields: ['command', 'timeoutMs']
+  }
+}
+
 describe('automation YAML completions', () => {
+  it('writes a command as a list of a program and its arguments', () => {
+    const value = 'spec:\n  steps:\n    - '
+    const [step] = complete(value, 3, 7, [execCommand])
+    expect(String(step.insertText)).toContain('command: ${2:["echo", "hello"]}\n        timeoutMs: ${3:60000}')
+  })
+
   it('suggests the steps that work on the declared type', () => {
     const available = [...commands, { ...commands[0], uses: 'machine.start', needs: ['start'] }]
     const labels = (type: string, step: string) => {

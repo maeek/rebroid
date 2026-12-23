@@ -36,3 +36,20 @@ it('groups the power steps, and leaves them out of a workflow for another type o
   expect(power('android')).toBeUndefined()
   expect(groups(commands, 'android').flatMap(({ items }) => items.map(({ choice }) => choice))).toContain('debug.log')
 })
+
+it('says what a step does to a container, and falls back to the general text', () => {
+  const commands = [command('machine.shutdown'), command('debug.log')]
+  const descriptions = (type: WorkflowMachineType) =>
+    groups(commands, type).flatMap(({ items }) =>
+      items.filter(({ choice }) => choice.includes('.')).map(({ description }) => description)
+    )
+  const log = 'Records a message in the run step results.'
+  expect(descriptions('docker')).toEqual([
+    'Stops the container. The engine ends it by force when its stop time runs out.',
+    log
+  ])
+  expect(descriptions('virtual-machine')).toEqual([
+    'Asks the guest to shut down and does not wait until the machine is off.',
+    log
+  ])
+})

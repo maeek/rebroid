@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
-import { useCatalogLabel } from '@/i18n/catalog'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
+import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
 import { NoInputState, TextField } from './action-fields'
 import { normalizeStringInput, stringInputValue } from './input-values'
 import type {
@@ -26,7 +26,7 @@ function NoInputEditor({
   command: AutomationActionEditorProps['command']
 }) {
   const t = useTranslations('automationActions')
-  const catalogLabel = useCatalogLabel()
+  const catalogLabel = useStepCatalogLabel()
   let fallback: string | undefined
   if (command) fallback = catalogLabel('actionDescription', command.uses, command.description)
   return <NoInputState message={message ? asDynamicTranslator(t)(message) : fallback} />
