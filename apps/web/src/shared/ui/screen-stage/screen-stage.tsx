@@ -11,7 +11,6 @@ import type { SignalMood } from './signal-mood'
 
 const emblemStates: Partial<Record<SignalMood, EmblemState>> = {
   asleep: 'asleep',
-  adrift: 'asleep',
   lost: 'asleep',
   live: 'leaving'
 }

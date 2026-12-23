@@ -344,13 +344,13 @@ The same four names for every kind, stored per user and per machine, plus Custom
 
 | Setting | Android | Workspace (Selkies) | VM over RDP | VM over VNC |
 | --- | --- | --- | --- | --- |
-| **Low latency** | 8 Mbit/s, smallest buffer | 60 fps, 8 Mbit/s | H.264 on, 60 fps where the guest allows it | no effect |
+| **Low latency** | 8 Mbit/s, smallest buffer | 60 fps, 8 Mbit/s | H.264 on, 60 fps where the guest allows it | compression 1, no limit |
 | **Sharp** | 16 Mbit/s | 30 fps, constant quality with a cap where the encoder supports it, else 16 Mbit/s; exact picture when still | AVC 4:4:4 if both sides have it | no effect |
-| **Balanced** | 3 Mbit/s | 30 fps, 4 Mbit/s | server's choice | no effect |
-| **Save data** | 1.5 Mbit/s | 15 fps, 1.5 Mbit/s | lower resolution, no sound | no effect |
+| **Balanced** | 3 Mbit/s | 30 fps, 4 Mbit/s | server's choice | compression 4, 20 updates/s |
+| **Save data** | 1.5 Mbit/s | 15 fps, 1.5 Mbit/s | lower resolution, no sound | compression 6, 8 updates/s |
 
 - **Custom:** bitrate, frame rate (not on Android, which is fixed at 60), resolution or scaling, sound, codec.
-- **VNC shows no quality choice,** because QEMU ignores the client's quality level unless its lossy mode is on, and libvirt can't turn that on. Its lossless compression level does work; raise it for relayed consoles without asking the user.
+- **VNC has no lossy quality,** because QEMU ignores the client's quality level unless its lossy mode is on, and libvirt can't turn that on. Its lossless compression level and the rate of update requests do work, so the console offers Low latency, Balanced and Bandwidth saver built from those two.
 - **Always visible to the user:** the path in use (direct, relayed, fallback), codec, frame rate, delay, bitrate, dropped frames.
 - **Administrators set** the default and the highest bitrate, and whether sound, clipboard in each direction, files and sharing are allowed.
 - **Automatic adjustment is on by default, and Rebroid sets the mode itself.** The linuxserver.io image starts in constant-quality mode (`crf,cbr`, [Dockerfile](https://github.com/linuxserver/docker-baseimage-selkies/blob/master/Dockerfile)). There, only x264, libvpx, SVT-AV1 and NVENC follow the link's speed. VA-API, x265, OpenH264 and kvazaar don't ([settings](https://github.com/selkies-project/selkies/blob/main/docs/settings.md)), so an Intel or AMD GPU host would get no adjustment. Use constant bitrate everywhere, and constant quality only for Sharp on the first group. [src]

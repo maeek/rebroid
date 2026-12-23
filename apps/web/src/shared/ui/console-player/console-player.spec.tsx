@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
-import { consoleHeightKey, consoleScalingKey } from './console-preferences'
+import { consoleClipboardSyncKey, consoleHeightKey, consoleQualityKey, consoleScalingKey } from './console-preferences'
 import { FakeConsoleSocket } from './console-socket.test-support'
 import type { ConsoleSession } from './console-session'
 
@@ -108,6 +108,26 @@ describe('ConsolePlayer connection', () => {
       const types = FakeConsoleSocket.server.messages.map(message => message.type)
       expect(types.filter(type => type === 'keyEvent' || type === 'qemuExtendedKeyEvent').length, types.join()).toBe(6)
     })
+  })
+
+  it('combines held modifiers with a key of the panel, or with one typed on the own keyboard', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    const keysyms = () =>
+      FakeConsoleSocket.server.messages.flatMap(message =>
+        message.type === 'keyEvent' || message.type === 'qemuExtendedKeyEvent' ? [message.keysym] : []
+      )
+    fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ctrl' }))
+    expect(screen.getByRole('button', { name: 'Ctrl' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'C' }))
+    await waitFor(() => expect(keysyms()).toEqual([0xffe3, 0x63, 0x63, 0xffe3]))
+    expect(screen.getByRole('button', { name: 'Ctrl' })).toHaveAttribute('aria-pressed', 'false')
+
+    // The shortcut of the same name has no pressed state.
+    fireEvent.click(screen.getByRole('button', { name: 'Super', pressed: false }))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Super', pressed: true }), { key: 'r', code: 'KeyR' })
+    await waitFor(() => expect(keysyms().slice(4)).toEqual([0xffeb, 0x72, 0x72, 0xffeb]))
   })
 
   it('passes the clipboard to the guest', async () => {
@@ -491,7 +511,8 @@ describe('ConsolePlayer input', () => {
 })
 
 describe('ConsolePlayer clipboard panel', () => {
-  it('leaves the browser clipboard alone and shows received text where noVNC could sync it', async () => {
+  it('leaves the browser clipboard alone and shows received text while sync is off', async () => {
+    window.localStorage.setItem(consoleClipboardSyncKey, 'off')
     const readText = vi.fn().mockResolvedValue('secret')
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText, writeText } })
@@ -510,6 +531,17 @@ describe('ConsolePlayer clipboard panel', () => {
     expect(writeText).not.toHaveBeenCalled()
   })
 
+  it('keeps the clipboards the same until sync is switched off', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+    const sync = await screen.findByRole('switch', { name: 'Sync clipboards' })
+    expect(sync).toBeChecked()
+    fireEvent.click(sync)
+    expect(sync).not.toBeChecked()
+    expect(window.localStorage.getItem(consoleClipboardSyncKey)).toBe('off')
+  })
+
   it('reads the clipboard state again while the panel is open', async () => {
     const onRefreshClipboard = vi.fn().mockResolvedValue(undefined)
     const { player } = renderPlayer({ onRefreshClipboard })
@@ -526,15 +558,29 @@ describe('ConsolePlayer in fullscreen', () => {
     fireEvent(document, new Event('fullscreenchange'))
   }
 
-  it('opens its panels and menus inside the fullscreen element', async () => {
+  afterEach(() => setFullscreen(null))
+
+  it('replaces the bar with a floating one that starts folded', async () => {
     const { player } = renderPlayer()
     await connected(player)
     setFullscreen(player())
+    expect(screen.getByRole('group', { name: 'Fullscreen console controls' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Send keys' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the controls' }))
+    expect(screen.getByRole('button', { name: 'Send keys' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
+  })
+
+  it('opens its panels inside the fullscreen element', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    setFullscreen(player())
+    fireEvent.click(screen.getByRole('button', { name: 'Show the controls' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
     expect(player()).toContainElement(await screen.findByRole('button', { name: 'Ctrl+Alt+Del' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Fit' }))
-    expect(player()).toContainElement(await screen.findByRole('menuitemradio', { name: '1:1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    expect(player()).toContainElement(await screen.findByRole('radio', { name: '1:1' }))
   })
 
   it('opens them on the page otherwise', async () => {
@@ -611,44 +657,62 @@ describe('ConsolePlayer automation', () => {
   })
 })
 
-const openScalingMenu = () => {
-  const trigger = screen.getByRole('button', { name: /^(Fit|1:1|Resize guest)$/ })
-  fireEvent.click(trigger)
-}
-
-describe('ConsolePlayer scaling', () => {
-  const chooseScaling = async (name: string) => {
-    openScalingMenu()
-    fireEvent.click(await screen.findByRole('menuitemradio', { name }))
+describe('ConsolePlayer streaming settings', () => {
+  const choose = async (name: string) => {
+    if (!screen.queryByRole('radio', { name }))
+      fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    const option = await screen.findByRole('radio', { name })
+    fireEvent.click(option)
+    return option
   }
 
   it('stores the scaling mode', async () => {
     const { player } = renderPlayer()
     await connected(player)
-    await chooseScaling('1:1')
+    expect(await choose('1:1')).toBeChecked()
     expect(window.localStorage.getItem(consoleScalingKey)).toBe('native')
-    expect(screen.getByRole('button', { name: '1:1' })).toBeInTheDocument()
   })
 
   it('asks the guest for its size in Resize guest mode', async () => {
     const { player } = renderPlayer()
     await connected(player)
-    await chooseScaling('Resize guest')
+    await choose('Resize guest')
     expect(window.localStorage.getItem(consoleScalingKey)).toBe('resize')
   })
 
   it('offers Resize guest only with control and without an automation', async () => {
     const { player } = renderPlayer({ automation: { active: true, viewerInput: 'allow' } })
     await connected(player)
-    openScalingMenu()
-    expect(await screen.findByRole('menuitemradio', { name: 'Resize guest' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    const option = await screen.findByRole('radio', { name: 'Resize guest' })
+    fireEvent.click(option)
+    expect(option).not.toBeChecked()
   })
 
-  it('uses the stored scaling mode', async () => {
+  it('uses the stored choices', async () => {
     window.localStorage.setItem(consoleScalingKey, 'native')
+    window.localStorage.setItem(consoleQualityKey, 'balanced')
     const { player } = renderPlayer()
     await connected(player)
-    expect(screen.getByRole('button', { name: '1:1' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    expect(await screen.findByRole('radio', { name: '1:1' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Balanced' })).toBeChecked()
+  })
+
+  it('asks the server of an open console for stronger compression', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    // The compression pseudo-encodings are -256 (none) to -247 (strongest).
+    const levels = () =>
+      FakeConsoleSocket.server.messages.flatMap(message =>
+        message.type === 'setEncodings'
+          ? message.encodings.filter(encoding => encoding >= -256 && encoding <= -247).map(encoding => encoding + 256)
+          : []
+      )
+    await waitFor(() => expect(levels().at(-1)).toBe(1))
+    await choose('Bandwidth saver')
+    await waitFor(() => expect(levels().at(-1)).toBe(6))
+    expect(window.localStorage.getItem(consoleQualityKey)).toBe('bandwidth-saver')
   })
 })
 
@@ -710,11 +774,5 @@ describe('ConsolePlayer toolbar', () => {
     })
     await connected(player)
     expect(screen.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/viewer/vm/local/abc')
-  })
-
-  it('shows the keyboard layout', async () => {
-    const { player } = renderPlayer({ keyboardLayout: 'pl' })
-    await connected(player)
-    expect(screen.getByText('Keyboard layout: pl')).toBeInTheDocument()
   })
 })

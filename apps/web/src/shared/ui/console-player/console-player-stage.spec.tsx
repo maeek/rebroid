@@ -115,6 +115,15 @@ describe('ConsolePlayer stage', () => {
     expect(stage()).toMatchObject({ mood: 'tuning', picture })
   })
 
+  it("shows the machine's emblem whenever there is no picture, except in the mini-player", async () => {
+    const { rerender } = render(player({ icon: 'ubuntu' }))
+    await live()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(stage()).toMatchObject({ mood: 'adrift', emblem: 'ubuntu' })
+    rerender(player({ icon: 'ubuntu', variant: 'mini' }))
+    expect(stage().emblem).toBeNull()
+  })
+
   it.each(['revoked', 'denied'])('keeps nothing of the screen once access is %s', async reason => {
     render(player({}))
     await live()

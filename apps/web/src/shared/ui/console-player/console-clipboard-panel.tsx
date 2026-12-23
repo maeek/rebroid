@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { FormField } from '@/components/ui/form-field'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import type { ConsoleClipboardReason, ConsoleClipboardState } from './console-session'
@@ -28,14 +30,16 @@ const consoleClipboardBlock = (
 }
 
 /**
- * The clipboard panel: a textarea to send to the guest and the last text the guest sent. It is the only way between
- * the two clipboards, so it works the same in every browser.
+ * The clipboard panel: whether the two clipboards are kept the same, a textarea to send to the guest and the last text
+ * the guest sent. The last two work without sync, and where the browser does not let the page at its clipboard.
  */
 export const ConsoleClipboardPanel = ({
   info,
   capability,
   canSend,
   received,
+  sync,
+  onSync,
   onSend,
   onRefresh
 }: {
@@ -44,6 +48,9 @@ export const ConsoleClipboardPanel = ({
   /** Sending needs control: noVNC drops pasted text in a view-only console. */
   canSend: boolean
   received: string | null
+  /** The browser's and the guest's clipboard are kept the same. */
+  sync: boolean
+  onSync: (on: boolean) => void
   onSend: (text: string) => void
   /** Reads `info` again. */
   onRefresh?: () => Promise<unknown>
@@ -63,7 +70,18 @@ export const ConsoleClipboardPanel = ({
   if (block) return <p className='text-sm text-foreground-muted'>{t(`block.${block}`)}</p>
 
   return (
-    <div className='grid gap-3'>
+    <div className='grid gap-4'>
+      <FormField
+        layout='horizontal'
+        label={t('sync')}
+        description={t(sync ? 'syncOn' : 'syncOff')}
+      >
+        <Switch
+          checked={sync}
+          onCheckedChange={on => onSync(on)}
+          aria-label={t('sync')}
+        />
+      </FormField>
       <div className='grid gap-1.5'>
         <label
           htmlFor='console-clipboard-send'

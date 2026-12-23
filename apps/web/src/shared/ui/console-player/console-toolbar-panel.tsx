@@ -6,6 +6,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/compone
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { cn } from '@/lib/utils'
 
 /**
  * A toolbar button with a panel: a popover on desktop, a bottom drawer on mobile. The trigger and the title are
@@ -17,6 +18,9 @@ export const ConsoleToolbarPanel = ({
   open,
   onOpenChange,
   disabled,
+  named = false,
+  align = 'end',
+  className,
   children
 }: {
   label: string
@@ -24,6 +28,11 @@ export const ConsoleToolbarPanel = ({
   open: boolean
   onOpenChange: (open: boolean) => void
   disabled?: boolean
+  /** Shows the label beside the icon. */
+  named?: boolean
+  align?: 'start' | 'center' | 'end'
+  /** The popover's width. */
+  className?: string
   children: ReactNode
 }) => {
   const desktop = useDesktopViewport() === true
@@ -31,12 +40,13 @@ export const ConsoleToolbarPanel = ({
     <Button
       type='button'
       variant='ghost'
-      size='icon-sm'
-      aria-label={label}
+      size={named ? 'sm' : 'icon-sm'}
+      aria-label={named ? undefined : label}
       disabled={disabled}
       onClick={desktop ? undefined : () => onOpenChange(!open)}
     >
       {icon}
+      {named ? label : null}
     </Button>
   )
 
@@ -49,7 +59,7 @@ export const ConsoleToolbarPanel = ({
           onOpenChange={onOpenChange}
         >
           <DrawerContent>
-            <div className='grid gap-3 px-4 pb-6'>
+            <div className='grid gap-3 overflow-y-auto px-4 pb-6'>
               <DrawerTitle>{label}</DrawerTitle>
               <DrawerDescription className='sr-only'>{label}</DrawerDescription>
               {children}
@@ -65,15 +75,15 @@ export const ConsoleToolbarPanel = ({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <Tooltip>
+      <Tooltip disabled={named}>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>{trigger}</PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
       <PopoverContent
-        align='end'
-        className='w-96 max-w-[calc(100vw-2rem)] p-4'
+        align={align}
+        className={cn('w-96 max-w-[calc(100vw-2rem)] p-4', className)}
       >
         {children}
       </PopoverContent>

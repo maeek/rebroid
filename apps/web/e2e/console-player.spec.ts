@@ -16,14 +16,14 @@ const canvasBox = async (page: Page) => {
   return box
 }
 
-const chooseScaling = async (page: Page, current: string, next: string) => {
-  await page.getByRole('button', { name: current, exact: true }).click()
-  await page.getByRole('menuitemradio', { name: next, exact: true }).click()
+const chooseScaling = async (page: Page, next: string) => {
+  await page.getByRole('button', { name: 'Streaming settings' }).click()
+  await page.getByRole('radio', { name: next, exact: true }).click()
 }
 
 test.describe('console player', () => {
   test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'The splitter and scaling menu are desktop controls.')
+    test.skip(isMobile, 'The splitter and named panels are desktop controls.')
   })
 
   test('fits the guest to the frame and keeps its aspect ratio', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('console player', () => {
 
   test('shows the guest at its own size with scrollbars in 1:1', async ({ page }) => {
     await connect(page)
-    await chooseScaling(page, 'Fit', '1:1')
+    await chooseScaling(page, '1:1')
     await expect.poll(async () => Math.round((await canvasBox(page)).width)).toBe(guest.width)
     expect(Math.round((await canvasBox(page)).height)).toBe(guest.height)
     const frame = page.locator('[data-slot=console-screen] > div')
@@ -69,7 +69,7 @@ test.describe('console player', () => {
 
   test('asks the guest to match the frame in Resize guest', async ({ page }) => {
     await connect(page)
-    await chooseScaling(page, 'Fit', 'Resize guest')
+    await chooseScaling(page, 'Resize guest')
     const frame = (await page.locator('[data-slot=console-frame]').boundingBox())!
     await expect
       .poll(async () => {
