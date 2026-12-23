@@ -1,6 +1,4 @@
-import { Injectable } from '@nestjs/common';
-import Dockerode from 'dockerode';
-import { DockerEngineConfigService } from '../../../config/docker-engine-config.service';
+import type Dockerode from 'dockerode';
 
 export interface DockerConnection {
   options: Dockerode.DockerOptions;
@@ -56,33 +54,3 @@ export const dockerConnectionOptions = (
     transport: 'remote',
   };
 };
-
-@Injectable()
-export class DockerConnectionFactory {
-  constructor(private readonly config: DockerEngineConfigService) {}
-
-  create() {
-    const dockerHost = process.env.DOCKER_HOST;
-    const socketPath = this.config.socketPath;
-    const remoteRequestTimeoutMs = this.config.requestTimeoutMs;
-    const connection = dockerConnectionOptions(
-      dockerHost,
-      socketPath,
-      remoteRequestTimeoutMs,
-    );
-    return {
-      docker: new Dockerode(connection.options),
-      streamDocker: new Dockerode(
-        dockerConnectionOptions(
-          dockerHost,
-          socketPath,
-          remoteRequestTimeoutMs,
-          true,
-        ).options,
-      ),
-      transport: connection.transport,
-      socketPath: connection.options.socketPath ?? null,
-      remoteRequestTimeoutMs,
-    };
-  }
-}

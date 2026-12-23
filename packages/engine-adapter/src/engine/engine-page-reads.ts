@@ -1,8 +1,8 @@
-import { getErrorMessage } from '../../../common/error-message';
+import { getErrorMessage } from './error-message';
 import {
   isEngineUnavailable,
   markEngineUnavailable,
-} from '../../../common/errors/engine-unavailable';
+} from '../contracts/engine-unavailable';
 
 /** A page read that takes longer than this has the engine asked whether it answers at all. */
 export const patienceMs = 1_000;

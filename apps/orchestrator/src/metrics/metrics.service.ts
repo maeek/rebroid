@@ -12,7 +12,7 @@ import {
   Registry,
 } from '@prometheus-io/client';
 
-export type DockerOperationClass = 'read' | 'mutation' | 'long';
+type DockerOperationClass = 'read' | 'mutation' | 'long';
 type DockerOperationOutcome = 'success' | 'error' | 'timeout';
 
 interface DockerOperationAggregate {

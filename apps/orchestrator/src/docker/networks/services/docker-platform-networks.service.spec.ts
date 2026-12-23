@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { isRequestRejection } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import type { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerPlatformNetworksService } from './docker-platform-networks.service';
 

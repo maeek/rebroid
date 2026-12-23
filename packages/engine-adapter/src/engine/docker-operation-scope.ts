@@ -1,5 +1,5 @@
-import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
-import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import { OperationDeadlineExceededError } from '../contracts/operation-deadline';
+import type { DockerOperationOptions } from '../contracts/docker-operation-options';
 
 /** The owner disposes the timer and upstream listener when its work is settled. */
 export function dockerOperationScope(options?: DockerOperationOptions) {

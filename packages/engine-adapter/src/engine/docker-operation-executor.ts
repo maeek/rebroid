@@ -1,24 +1,24 @@
-import { Injectable, Logger } from '@nestjs/common';
-import Dockerode from 'dockerode';
+import type Dockerode from 'dockerode';
 import { setTimeout as delay } from 'node:timers/promises';
-import { connectionNeverMade } from '../../../common/errors/connection-never-made';
-import { markEngineUnavailable } from '../../../common/errors/engine-unavailable';
-import { DockerMutationQueue } from '../utils/docker-mutation-queue';
-import { DockerOperationQueue } from '../utils/docker-operation-queue';
-import { dockerOperationScope } from '../utils/docker-operation-scope';
+import { connectionNeverMade } from '../contracts/connection-never-made';
+import { markEngineUnavailable } from '../contracts/engine-unavailable';
+import { DockerMutationQueue } from './docker-mutation-queue';
+import { DockerOperationQueue } from './docker-operation-queue';
+import { dockerOperationScope } from './docker-operation-scope';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
-} from '../../../common/operation-deadline';
-import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
+} from '../contracts/operation-deadline';
+import type { DockerOperationLimits } from '../contracts/docker-operation-limits';
 import type {
   DockerMutation,
   DockerMutationOptions,
   DockerOperationOptions,
-} from '../../contracts/docker-operation-options';
-import { DockerConnection } from './docker-connection.factory';
-import { DockerErrorClassifier } from './docker-error-classifier.service';
-import { DockerMetricsObserver } from './docker-metrics-observer.service';
+} from '../contracts/docker-operation-options';
+import { engineLogger } from '../log';
+import type { DockerConnection } from './docker-connection';
+import type { DockerErrorClassifier } from './docker-error-classifier';
+import type { EngineObserver, EngineOperationClass } from './engine-observer';
 
 class DockerLongOperationTimeoutError extends Error {
   constructor(operation: string, timeoutMs: number) {
@@ -27,9 +27,8 @@ class DockerLongOperationTimeoutError extends Error {
   }
 }
 
-@Injectable()
 export class DockerOperationExecutor {
-  private readonly logger = new Logger(DockerOperationExecutor.name);
+  private readonly logger = engineLogger(DockerOperationExecutor.name);
   private readonly limitRead = new DockerOperationQueue();
   private readonly limitLongOperation = new DockerOperationQueue();
   private readonly mutationQueue = new DockerMutationQueue();
@@ -44,7 +43,7 @@ export class DockerOperationExecutor {
 
   constructor(
     private readonly errors: DockerErrorClassifier,
-    private readonly metrics: DockerMetricsObserver,
+    private readonly observer: EngineObserver,
   ) {}
 
   configure(
@@ -61,7 +60,7 @@ export class DockerOperationExecutor {
     this.longOperationTimeoutMs = limits.longOperationTimeoutMs;
     this.limitRead.setConcurrency(limits.maxConcurrentReads);
     this.limitLongOperation.setConcurrency(limits.maxConcurrentLongOperations);
-    this.metrics.configure({ transport, socketPath }, limits);
+    this.observer.configure({ transport, socketPath }, limits);
   }
 
   get hasPendingMutations() {
@@ -81,11 +80,11 @@ export class DockerOperationExecutor {
     const scope = dockerOperationScope(options);
     let execution: ReturnType<typeof dockerOperationScope> | undefined;
     let queued = true;
-    this.metrics.queueDockerOperation('read', 1);
+    this.observer.queueDockerOperation('read', 1);
     try {
       return await this.limitRead.run(async () => {
         queued = false;
-        this.metrics.queueDockerOperation('read', -1);
+        this.observer.queueDockerOperation('read', -1);
         this.notifyDispatched(options);
         // The timeout starts at dispatch so queue residence is bounded only by the caller.
         const timeout = new OperationDeadline(this.readTimeoutMs);
@@ -117,18 +116,18 @@ export class DockerOperationExecutor {
     } finally {
       execution?.dispose();
       scope.dispose();
-      if (queued) this.metrics.queueDockerOperation('read', -1);
+      if (queued) this.observer.queueDockerOperation('read', -1);
     }
   }
 
   async readStats<T>(operation: (signal: AbortSignal) => Promise<T>) {
     const signal = AbortSignal.timeout(4_000);
     let queued = true;
-    this.metrics.queueDockerOperation('read', 1);
+    this.observer.queueDockerOperation('read', 1);
     try {
       return await this.limitRead.runBackground(async () => {
         queued = false;
-        this.metrics.queueDockerOperation('read', -1);
+        this.observer.queueDockerOperation('read', -1);
         return this.observe(
           'read',
           'container_stats',
@@ -141,7 +140,7 @@ export class DockerOperationExecutor {
         );
       }, signal);
     } finally {
-      if (queued) this.metrics.queueDockerOperation('read', -1);
+      if (queued) this.observer.queueDockerOperation('read', -1);
     }
   }
 
@@ -175,13 +174,13 @@ export class DockerOperationExecutor {
     const operationName = this.stableOperation(description);
     let queued = true;
     this.pendingMutations += 1;
-    this.metrics.queueDockerOperation('mutation', 1);
+    this.observer.queueDockerOperation('mutation', 1);
     try {
       return await this.mutationQueue.run(
         options?.resources,
         (freePlace) => {
           queued = false;
-          this.metrics.queueDockerOperation('mutation', -1);
+          this.observer.queueDockerOperation('mutation', -1);
           this.notifyDispatched(options);
           // Once dispatched, mutation ownership lasts until Docker settles.
           return this.observe('mutation', operationName, description, () =>
@@ -196,7 +195,7 @@ export class DockerOperationExecutor {
       );
       throw error;
     } finally {
-      if (queued) this.metrics.queueDockerOperation('mutation', -1);
+      if (queued) this.observer.queueDockerOperation('mutation', -1);
       this.pendingMutations -= 1;
     }
   }
@@ -218,11 +217,11 @@ export class DockerOperationExecutor {
     let executionTimedOut = false;
     let queued = true;
     this.pendingLongOperations += 1;
-    this.metrics.queueDockerOperation('long', 1);
+    this.observer.queueDockerOperation('long', 1);
     try {
       return await this.limitLongOperation.run(async () => {
         queued = false;
-        this.metrics.queueDockerOperation('long', -1);
+        this.observer.queueDockerOperation('long', -1);
         this.notifyDispatched(options);
         return this.observe('long', operationName, description, async () => {
           // An explicit deadline includes queue time. Otherwise the timeout starts at dispatch.
@@ -273,7 +272,7 @@ export class DockerOperationExecutor {
       }
       throw error;
     } finally {
-      if (queued) this.metrics.queueDockerOperation('long', -1);
+      if (queued) this.observer.queueDockerOperation('long', -1);
       this.pendingLongOperations -= 1;
     }
   }
@@ -287,7 +286,7 @@ export class DockerOperationExecutor {
   }
 
   private async observe<T>(
-    className: 'read' | 'mutation' | 'long',
+    className: EngineOperationClass,
     operationName: string,
     description: string,
     operation: () => Promise<T>,
@@ -296,7 +295,7 @@ export class DockerOperationExecutor {
       error instanceof OperationDeadlineExceededError,
   ) {
     try {
-      return await this.metrics.observe(
+      return await this.observer.observe(
         className,
         operationName,
         description,
@@ -334,7 +333,7 @@ export class DockerOperationExecutor {
         }
 
         const errorCode = this.errors.errorCode(error) || 'transport';
-        this.metrics.recordDockerRetry(operationName, errorCode);
+        this.observer.recordDockerRetry(operationName, errorCode);
         this.logger.warn(
           `${description} failed with a transient Docker transport error. Retrying ${attempt}/${maxAttempts - 1}: ${this.errors.errorMessage(error)}`,
         );

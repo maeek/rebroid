@@ -11,12 +11,14 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/host-agent/package.json apps/host-agent/package.json
 COPY packages/agent-protocol/package.json packages/agent-protocol/package.json
 COPY packages/core/package.json packages/core/package.json
+COPY packages/engine-adapter/package.json packages/engine-adapter/package.json
 COPY packages/libvirt-adapter/package.json packages/libvirt-adapter/package.json
 COPY packages/libvirt-rpc/package.json packages/libvirt-rpc/package.json
 COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-host-agent... --frozen-lockfile
 COPY packages/agent-protocol /workspace/packages/agent-protocol
 COPY packages/core /workspace/packages/core
+COPY packages/engine-adapter /workspace/packages/engine-adapter
 COPY packages/libvirt-adapter /workspace/packages/libvirt-adapter
 COPY packages/libvirt-rpc /workspace/packages/libvirt-rpc
 COPY packages/rfb /workspace/packages/rfb
@@ -24,6 +26,7 @@ RUN pnpm --filter @rebroid/core build
 RUN pnpm --filter @rebroid/libvirt-rpc build
 RUN pnpm --filter @rebroid/rfb build
 RUN pnpm --filter @rebroid/agent-protocol build
+RUN pnpm --filter @rebroid/engine-adapter build
 RUN pnpm --filter @rebroid/libvirt-adapter build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-host-agent deploy --prod /out
 COPY apps/host-agent/tsconfig.json apps/host-agent/tsconfig.build.json /workspace/apps/host-agent/

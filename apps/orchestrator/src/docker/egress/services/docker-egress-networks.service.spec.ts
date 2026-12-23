@@ -4,7 +4,7 @@ import {
   type DockerContainerWatchEvent,
 } from '../../contracts/docker-egress-networks.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { DockerNetworkRuntimeService } from '../../networks/services/docker-network-runtime.service';
 import { DockerEgressNetworksService } from './docker-egress-networks.service';
 

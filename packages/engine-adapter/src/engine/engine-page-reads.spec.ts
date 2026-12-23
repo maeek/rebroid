@@ -1,7 +1,7 @@
 import {
   isEngineUnavailable,
   markEngineUnavailable,
-} from '../../../common/errors/engine-unavailable';
+} from '../contracts/engine-unavailable';
 import {
   EnginePageReads,
   patienceMs,

@@ -1,7 +1,7 @@
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
-} from '../../../common/operation-deadline';
+} from '../contracts/operation-deadline';
 import { DockerOperationQueue } from './docker-operation-queue';
 
 describe('Docker operation queue reconfiguration', () => {

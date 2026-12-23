@@ -1,14 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
-  MetricsService,
-  type DockerOperationClass,
-} from '../../../metrics/metrics.service';
+  DockerErrorClassifier,
+  type DockerConnection,
+  type EngineObserver,
+  type EngineOperationClass,
+} from '@rebroid/engine-adapter';
+import { MetricsService } from '../../../metrics/metrics.service';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
-import { DockerConnection } from './docker-connection.factory';
-import { DockerErrorClassifier } from './docker-error-classifier.service';
 
 @Injectable()
-export class DockerMetricsObserver {
+export class DockerMetricsObserver implements EngineObserver {
   private readonly logger = new Logger(DockerMetricsObserver.name);
 
   constructor(
@@ -26,7 +27,7 @@ export class DockerMetricsObserver {
     this.metrics.configureDocker(connection, limits);
   }
 
-  queueDockerOperation(className: DockerOperationClass, delta: number) {
+  queueDockerOperation(className: EngineOperationClass, delta: number) {
     this.metrics.queueDockerOperation(className, delta);
   }
 
@@ -35,7 +36,7 @@ export class DockerMetricsObserver {
   }
 
   async observe<T>(
-    className: DockerOperationClass,
+    className: EngineOperationClass,
     operationName: string,
     description: string,
     transport: DockerConnection['transport'],

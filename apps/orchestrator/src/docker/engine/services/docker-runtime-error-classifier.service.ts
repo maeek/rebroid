@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
-import { DockerErrorClassifier } from './docker-error-classifier.service';
 
 /** Classifies Docker failures for device runtime callers. */
 @Injectable()

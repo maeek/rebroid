@@ -1,8 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { getErrorMessage } from '../../../common/error-message';
-import { hasDockerStatusCode } from '../../utils/docker-engine.utils';
+import { getErrorMessage } from './error-message';
 
-@Injectable()
+export const hasDockerStatusCode = (error: unknown, statusCode: number) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'statusCode' in error &&
+  error.statusCode === statusCode;
+
 export class DockerErrorClassifier {
   isDockerConflict(error: unknown) {
     return hasDockerStatusCode(error, 409);

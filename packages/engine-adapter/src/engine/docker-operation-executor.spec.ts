@@ -1,14 +1,13 @@
-import { Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
-} from '../../../common/operation-deadline';
-import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
-import { dockerResource } from '../utils/docker-mutation-queue';
-import { DockerErrorClassifier } from './docker-error-classifier.service';
-import type { DockerMetricsObserver } from './docker-metrics-observer.service';
-import { DockerOperationExecutor } from './docker-operation-executor.service';
+} from '../contracts/operation-deadline';
+import { isEngineUnavailable } from '../contracts/engine-unavailable';
+import { dockerResource } from './docker-mutation-queue';
+import { DockerErrorClassifier } from './docker-error-classifier';
+import { DockerOperationExecutor } from './docker-operation-executor';
+import type { EngineObserver } from './engine-observer';
 
 const docker = {} as Dockerode;
 
@@ -31,7 +30,7 @@ function setup(limits: { reads?: number; longOperations?: number } = {}) {
   };
   const executor = new DockerOperationExecutor(
     new DockerErrorClassifier(),
-    metrics as unknown as DockerMetricsObserver,
+    metrics as unknown as EngineObserver,
   );
   executor.configure({
     transport: 'local-socket',
@@ -68,9 +67,6 @@ const flush = async () => {
 };
 
 describe(DockerOperationExecutor.name, () => {
-  beforeEach(() => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
-  });
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();

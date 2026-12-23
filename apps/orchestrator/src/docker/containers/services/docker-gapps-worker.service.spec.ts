@@ -3,7 +3,7 @@ import type Dockerode from 'dockerode';
 import { PassThrough } from 'node:stream';
 import type { DockerEnginePort } from '../../engine/docker-engine.port';
 import type { DockerGappsWorkerRequest } from '../../contracts/docker-gapps-worker.port';
-import { DockerOperationExecutor } from '../../engine/services/docker-operation-executor.service';
+import { DockerOperationExecutor } from '@rebroid/engine-adapter';
 import { DockerGappsWorkerService } from './docker-gapps-worker.service';
 
 const deferred = () => {

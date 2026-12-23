@@ -1,15 +1,6 @@
-import {
-  formatContainerCommandFailureMessage,
-  hasDockerStatusCode,
-} from './docker-engine.utils';
+import { formatContainerCommandFailureMessage } from './docker-engine.utils';
 
 describe('docker engine utilities', () => {
-  it('matches docker API style status codes on thrown objects', () => {
-    expect(hasDockerStatusCode({ statusCode: 404 }, 404)).toBe(true);
-    expect(hasDockerStatusCode({ statusCode: 500 }, 404)).toBe(false);
-    expect(hasDockerStatusCode(new Error('boom'), 404)).toBe(false);
-  });
-
   it('formats container command failure messages with combined output', () => {
     expect(
       formatContainerCommandFailureMessage({

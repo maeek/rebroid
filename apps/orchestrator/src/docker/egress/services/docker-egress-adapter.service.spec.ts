@@ -1,5 +1,5 @@
 import { ContainerCommandFailedException } from '../../docker.types';
-import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { DockerEgressAdapterService } from './docker-egress-adapter.service';
 
 const gatewayId = '7d0c1e2f-3a4b-4c5d-8e9f-0a1b2c3d4e5f';

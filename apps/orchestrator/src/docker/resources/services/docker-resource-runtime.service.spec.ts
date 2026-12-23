@@ -2,7 +2,7 @@ import { SystemResourcesService } from '../../../system-resources/system-resourc
 import type { ManagedOwner } from '../../contracts/resource-labels';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import { DockerVolumeHolds } from '../../engine/utils/docker-volume-holds';
+import { DockerVolumeHolds } from '@rebroid/engine-adapter';
 import { DockerResourceRuntimeService } from './docker-resource-runtime.service';
 
 describe('Docker resource inventory and stats', () => {

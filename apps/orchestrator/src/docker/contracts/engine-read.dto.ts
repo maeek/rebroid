@@ -1,13 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  engineUnavailableReasons,
-  type EngineUnavailableReason,
-} from './engine-read';
+import { engineUnavailableSchema } from '@rebroid/core/contracts/shared-answers';
+import type { EngineUnavailableReason } from './engine-read';
 
 export class EngineReadDto {
   @ApiPropertyOptional({
-    enum: engineUnavailableReasons,
-    description: 'Why the container engine was not read. Absent when it was.',
+    enum: engineUnavailableSchema.options,
+    description: engineUnavailableSchema.description,
   })
   unavailable?: EngineUnavailableReason;
 }

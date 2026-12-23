@@ -1,13 +1,9 @@
+import type { engineUnavailableSchema } from '@rebroid/core/contracts/shared-answers';
+import type { z } from 'zod';
 import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
-/** Why a page that shows more than Docker has no engine data. */
-export const engineUnavailableReasons = [
-  'feature_unsupported',
-  'container_engine_unavailable',
-] as const;
-
-export type EngineUnavailableReason = (typeof engineUnavailableReasons)[number];
+export type EngineUnavailableReason = z.output<typeof engineUnavailableSchema>;
 
 type EngineRead<T> =
   | { data: T; unavailable?: undefined }

@@ -3,7 +3,7 @@ import type Dockerode from 'dockerode';
 import { PassThrough, type Duplex } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { OperationDeadline } from '../../../common/operation-deadline';
-import { dockerOperationScope } from '../../engine/utils/docker-operation-scope';
+import { dockerOperationScope } from '@rebroid/engine-adapter';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   ContainerCommandFailedException,

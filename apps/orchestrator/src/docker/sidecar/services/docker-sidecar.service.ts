@@ -15,7 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
-import { DockerOperationQueue } from '../../engine/utils/docker-operation-queue';
+import { DockerOperationQueue } from '@rebroid/engine-adapter';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ServiceHealth } from '../../docker.types';

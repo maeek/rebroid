@@ -1,4 +1,4 @@
-import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import type { DockerOperationOptions } from '../contracts/docker-operation-options';
 import { dockerOperationScope } from './docker-operation-scope';
 
 export class DockerOperationQueue {

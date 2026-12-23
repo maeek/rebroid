@@ -3,7 +3,7 @@ import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-netw
 import { OperationDeadline } from '../../../common/operation-deadline';
 import type { ManagedOwner } from '../../contracts/resource-labels';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { DockerNetworkRuntimeService } from './docker-network-runtime.service';
 
 const managedLabels = (applicationId: string) => ({

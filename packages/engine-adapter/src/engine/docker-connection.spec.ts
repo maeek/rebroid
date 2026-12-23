@@ -1,4 +1,4 @@
-import { dockerConnectionOptions } from './docker-connection.factory';
+import { dockerConnectionOptions } from './docker-connection';
 
 describe('dockerConnectionOptions', () => {
   it('does not apply destructive modem timers to local socket clients', () => {

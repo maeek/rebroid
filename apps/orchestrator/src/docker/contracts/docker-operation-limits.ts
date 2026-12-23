@@ -1,6 +1,1 @@
-export interface DockerOperationLimits {
-  maxConcurrentReads: number;
-  maxConcurrentLongOperations: number;
-  slowRequestWarningMs: number;
-  longOperationTimeoutMs: number;
-}
+export type { DockerOperationLimits } from '@rebroid/engine-adapter/contracts';
