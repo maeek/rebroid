@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { accountIdSchema, accountIdsSchema } from "../contracts/accounts";
-import { request } from "../contracts/schema";
+import { named, request } from "../contracts/schema";
 import { machineIconKeys } from "../machines/icons";
 import { machineMetadataLimits } from "./limits";
 
@@ -54,3 +54,19 @@ export const clearMachineOwnersSchema = request("ClearMachineOwnersDto", {
   ownerUserIds: accountIdsSchema,
 });
 export type ClearMachineOwners = z.output<typeof clearMachineOwnersSchema>;
+
+export const machineAnnotationSchema = named("MachineAnnotationDto", {
+  hostId: z.string(),
+  uuid: z.string(),
+  ownerUserId: z.string().nullable(),
+  tags: z.array(z.string()),
+  note: z.string(),
+  displayName: z.string().nullable(),
+  icon: z.enum(machineIconKeys).nullable(),
+});
+export type MachineAnnotation = z.output<typeof machineAnnotationSchema>;
+
+export const clearedMachineOwnersSchema = named("ClearedMachineOwnersDto", {
+  cleared: z.number().meta({ description: "Machines that lost their owner." }),
+});
+export type ClearedMachineOwners = z.output<typeof clearedMachineOwnersSchema>;

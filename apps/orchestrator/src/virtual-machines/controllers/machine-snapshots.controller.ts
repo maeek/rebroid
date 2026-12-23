@@ -8,6 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -16,15 +17,16 @@ import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits';
 import {
   type CreateMachineSnapshot,
   createMachineSnapshotSchema,
+  type MachineActionResponse,
+  machineActionResponseSchema,
+  type MachineSnapshot,
+  machineSnapshotListSchema,
+  machineSnapshotSchema,
 } from '@rebroid/core/virtual-machines/machines';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
-import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
-import {
-  MachineSnapshotDto,
-  machineSnapshotDto,
-} from '../dto/machine-snapshot.dto';
+import { machineSnapshotDto } from '../dto/machine-snapshot.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
@@ -58,11 +60,11 @@ export class MachineSnapshotsController {
     summary:
       'The machine’s snapshots, newest first. Never includes disk paths or console passwords. Not found when the machine is outside the caller’s scope.',
   })
-  @ApiOkResponse({ type: [MachineSnapshotDto] })
+  @ApiOkResponse({ standardSchema: machineSnapshotListSchema })
   async list(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineSnapshotDto[]> {
+  ): Promise<MachineSnapshot[]> {
     const snapshots = await this.snapshots.list(caller, ref);
     return snapshots.map(machineSnapshotDto);
   }
@@ -72,12 +74,12 @@ export class MachineSnapshotsController {
     summary:
       'Takes a snapshot of the machine’s disks, and of its memory while it runs. Not found when the machine is outside the caller’s scope. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware.',
   })
-  @ApiOkResponse({ type: MachineSnapshotDto })
+  @ApiCreatedResponse({ standardSchema: machineSnapshotSchema })
   async create(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: createMachineSnapshotSchema }) dto: CreateMachineSnapshot,
-  ): Promise<MachineSnapshotDto> {
+  ): Promise<MachineSnapshot> {
     return machineSnapshotDto(
       await this.snapshots.create(userContext(caller), ref, {
         name: dto.name,
@@ -93,13 +95,13 @@ export class MachineSnapshotsController {
       'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. The machine’s hardware settings come back too: for an owner-scoped caller, 403 `snapshot_reserved_hardware` when that changes one that only administrators set. Returns the machine read again.',
   })
   @ApiOpenMachineQuota()
-  @ApiOkResponse({ type: MachineActionResponseDto })
+  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async revert(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @MachineRefParam() ref: MachineRef,
     @Param('name') name: string,
-  ): Promise<MachineActionResponseDto> {
+  ): Promise<MachineActionResponse> {
     const { host, machine } = await this.snapshots.revert(
       userContext(caller, maxOpenMachines),
       ref,

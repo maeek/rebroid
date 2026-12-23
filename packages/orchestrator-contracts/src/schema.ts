@@ -7228,15 +7228,40 @@ export interface components {
              */
             refreshedAt: string | null;
         };
-        MachineFirmwareDto: {
-            /** @enum {string} */
-            type: "bios" | "uefi";
-            secureBoot: boolean;
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
         };
-        InventoryWarningDto: {
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        VirtualMachineStreamEventDto: {
             /** @enum {string} */
-            code: "xml-unreadable";
-            message: string;
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
+            hosts?: components["schemas"]["HostReadStatusDto"][];
+            host?: components["schemas"]["HostReadStatusDto"];
+            machines?: components["schemas"]["MachineSummaryDto"][];
+            machine?: components["schemas"]["MachineSummaryDto"];
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
+            hostId?: string;
+            uuid?: string;
+        };
+        MachineListDto: {
+            hosts: components["schemas"]["HostReadStatusDto"][];
+            /** @description The machines the caller may see, on every host. */
+            machines: components["schemas"]["MachineSummaryDto"][];
         };
         MachineSummaryDto: {
             hostId: string;
@@ -7273,83 +7298,19 @@ export interface components {
             osIcon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             warning?: components["schemas"]["InventoryWarningDto"];
         };
-        ConsoleAutomationDto: {
-            /**
-             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
-             * @enum {string}
-             */
-            automation: "idle" | "active";
-            /**
-             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
-             * @enum {string}
-             */
-            viewerInput: "allow" | "block";
-        };
-        VirtualMachineConsoleStateDto: {
-            hostId: string;
-            uuid: string;
-            console: components["schemas"]["ConsoleAutomationDto"];
-        };
-        VirtualMachineStreamEventDto: {
+        MachineFirmwareDto: {
             /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
-            hosts?: components["schemas"]["HostReadStatusDto"][];
-            host?: components["schemas"]["HostReadStatusDto"];
-            machines?: components["schemas"]["MachineSummaryDto"][];
-            machine?: components["schemas"]["MachineSummaryDto"];
-            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
-            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
-            console?: components["schemas"]["ConsoleAutomationDto"];
-            hostId?: string;
-            uuid?: string;
+            type: "bios" | "uefi";
+            secureBoot: boolean;
         };
-        MachineListDto: {
-            hosts: components["schemas"]["HostReadStatusDto"][];
-            /** @description The machines the caller may see, on every host. */
-            machines: components["schemas"]["MachineSummaryDto"][];
-        };
-        DiskSourceDto: {
+        InventoryWarningDto: {
             /** @enum {string} */
-            kind: "file" | "block" | "directory" | "volume" | "network" | "other";
-            path?: string;
-            pool?: string;
-            volume?: string;
-            protocol?: string;
-            name?: string | null;
+            code: "xml-unreadable";
+            message: string;
         };
-        MachineDiskDto: {
-            target: string;
-            bus: string | null;
-            /** @enum {string} */
-            device: "disk" | "cdrom" | "floppy" | "lun";
-            source: components["schemas"]["DiskSourceDto"] | null;
-        };
-        NetworkAttachmentDto: {
-            /** @enum {string} */
-            kind: "network" | "bridge" | "direct" | "other";
-            network?: string;
-            bridge?: string;
-            device?: string;
-            /** @description libvirt's interface type for kind other. */
-            type?: string;
-        };
-        MachineInterfaceDto: {
-            mac: string;
-            model: string | null;
-            attachment: components["schemas"]["NetworkAttachmentDto"];
-        };
-        GraphicsListenDto: {
-            /** @enum {string} */
-            kind: "address" | "socket" | "network" | "none";
-            address?: string;
-            port?: number | null;
-            path?: string | null;
-            network?: string;
-        };
-        MachineGraphicsDto: {
-            /** @example vnc */
-            type: string;
-            listen: components["schemas"]["GraphicsListenDto"];
+        MachineDetailResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            machine: components["schemas"]["MachineDetailDto"];
         };
         MachineDetailDto: {
             hostId: string;
@@ -7389,9 +7350,48 @@ export interface components {
             interfaces: components["schemas"]["MachineInterfaceDto"][];
             graphics: components["schemas"]["MachineGraphicsDto"][];
         };
-        MachineDetailResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            machine: components["schemas"]["MachineDetailDto"];
+        MachineDiskDto: {
+            target: string;
+            bus: string | null;
+            /** @enum {string} */
+            device: "disk" | "cdrom" | "floppy" | "lun";
+            source: components["schemas"]["DiskSourceDto"] | null;
+        };
+        DiskSourceDto: {
+            /** @enum {string} */
+            kind: "file" | "block" | "directory" | "volume" | "network" | "other";
+            path?: string;
+            pool?: string;
+            volume?: string;
+            protocol?: string;
+            name?: string | null;
+        };
+        MachineInterfaceDto: {
+            mac: string;
+            model: string | null;
+            attachment: components["schemas"]["NetworkAttachmentDto"];
+        };
+        NetworkAttachmentDto: {
+            /** @enum {string} */
+            kind: "network" | "bridge" | "direct" | "other";
+            network?: string;
+            bridge?: string;
+            device?: string;
+            /** @description libvirt's interface type for kind other. */
+            type?: string;
+        };
+        MachineGraphicsDto: {
+            /** @example vnc */
+            type: string;
+            listen: components["schemas"]["GraphicsListenDto"];
+        };
+        GraphicsListenDto: {
+            /** @enum {string} */
+            kind: "address" | "socket" | "network" | "none";
+            address?: string;
+            port?: number | null;
+            path?: string | null;
+            network?: string;
         };
         MachineXmlResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -7784,12 +7784,6 @@ export interface components {
             /** @description When the orchestrator read it, in epoch ms. */
             readAtMs: number;
         };
-        MachineSnapshotDiskDto: {
-            /** @description The disk’s target in the guest, such as `vda`. */
-            target: string;
-            /** @enum {string} */
-            location: "internal" | "external" | "none";
-        };
         MachineSnapshotDto: {
             name: string;
             description: string | null;
@@ -7802,6 +7796,12 @@ export interface components {
             /** @enum {string} */
             memory: "internal" | "external" | "none";
             disks: components["schemas"]["MachineSnapshotDiskDto"][];
+        };
+        MachineSnapshotDiskDto: {
+            /** @description The disk’s target in the guest, such as `vda`. */
+            target: string;
+            /** @enum {string} */
+            location: "internal" | "external" | "none";
         };
         CreateMachineSnapshotDto: {
             name: string;
@@ -7899,6 +7899,11 @@ export interface components {
             start: string;
             end: string;
         };
+        MachineHardwareListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read. */
+            machines: components["schemas"]["MachineHardwareDto"][];
+        };
         MachineHardwareDto: {
             /** Format: uuid */
             uuid: string;
@@ -7906,11 +7911,6 @@ export interface components {
             name: string;
             disks: components["schemas"]["MachineDiskDto"][];
             interfaces: components["schemas"]["MachineInterfaceDto"][];
-        };
-        MachineHardwareListDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            /** @description Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read. */
-            machines: components["schemas"]["MachineHardwareDto"][];
         };
         StoragePoolDto: {
             hostId: string;
@@ -15692,7 +15692,7 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -8,7 +8,12 @@ import type {
   VolumeSummary,
 } from '@rebroid/libvirt-adapter/contracts';
 import { HostReadStatusDto } from './host-read-status.dto';
-import { InventoryWarningDto } from './machine.dto';
+
+/** `inventoryWarningSchema`, for the answers that are still classes. */
+class InventoryWarningDto {
+  @ApiProperty({ enum: ['xml-unreadable'] }) code!: 'xml-unreadable';
+  @ApiProperty() message!: string;
+}
 
 const poolTypes = [
   'dir',

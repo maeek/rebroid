@@ -7,10 +7,11 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type ClearedMachineOwners,
+  clearedMachineOwnersSchema,
   type ClearMachineOwners,
   clearMachineOwnersSchema,
 } from '@rebroid/core/virtual-machines/metadata';
-import { ClearedMachineOwnersDto } from '../dto/machine-metadata.dto';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
@@ -30,10 +31,10 @@ export class MachineOwnersController {
     summary:
       'Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay.',
   })
-  @ApiOkResponse({ type: ClearedMachineOwnersDto })
+  @ApiOkResponse({ standardSchema: clearedMachineOwnersSchema })
   async clear(
     @Body({ schema: clearMachineOwnersSchema }) dto: ClearMachineOwners,
-  ): Promise<ClearedMachineOwnersDto> {
+  ): Promise<ClearedMachineOwners> {
     return { cleared: await this.metadata.clearOwners(dto.ownerUserIds) };
   }
 }

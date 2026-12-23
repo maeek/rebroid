@@ -1,4 +1,5 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { createMachineResponseSchema } from '@rebroid/core/virtual-machines/provisioning'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
@@ -11,7 +12,6 @@ import {
   removalPlanSchema,
   xmlPreviewSchema
 } from './provisioning-schemas'
-import { machineCreateResponseSchema } from './schemas'
 import type {
   VirtualMachineCreateFromTemplateInput,
   VirtualMachineCreateInput,
@@ -52,7 +52,7 @@ export const machineProvisioningClient = {
     input: VirtualMachineCreateInput,
     maxOpenMachines: number | null
   ) {
-    return jsonRequest(`${hostPath(hostId)}/machines`, 'POST', input, machineCreateResponseSchema, {
+    return jsonRequest(`${hostPath(hostId)}/machines`, 'POST', input, createMachineResponseSchema, {
       headers: { ...headers(caller), ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }) },
       timeoutMs: createTimeoutMs
     })
@@ -65,7 +65,7 @@ export const machineProvisioningClient = {
     input: VirtualMachineCreateFromTemplateInput,
     maxOpenMachines: number | null
   ) {
-    return jsonRequest(`${templatePath(templateId)}/machines`, 'POST', input, machineCreateResponseSchema, {
+    return jsonRequest(`${templatePath(templateId)}/machines`, 'POST', input, createMachineResponseSchema, {
       headers: { ...headers(caller), ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }) },
       timeoutMs: createTimeoutMs
     })

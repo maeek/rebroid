@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { MachineSummary } from '@rebroid/core/virtual-machines/machines';
 import { ConsoleAutomationDto } from './vm-console.dto';
 import { HostReadStatusDto } from './host-read-status.dto';
-import { MachineSummaryDto } from './machine.dto';
+
+const machineSummary = { $ref: '#/components/schemas/MachineSummaryDto' };
 
 export const streamEventKinds = [
   'snapshot',
@@ -39,11 +41,11 @@ export class VirtualMachineStreamEventDto {
   @ApiPropertyOptional({ type: HostReadStatusDto })
   host?: HostReadStatusDto;
 
-  @ApiPropertyOptional({ type: MachineSummaryDto, isArray: true })
-  machines?: MachineSummaryDto[];
+  @ApiPropertyOptional({ type: 'array', items: machineSummary })
+  machines?: MachineSummary[];
 
-  @ApiPropertyOptional({ type: MachineSummaryDto })
-  machine?: MachineSummaryDto;
+  @ApiPropertyOptional({ allOf: [machineSummary] })
+  machine?: MachineSummary;
 
   @ApiPropertyOptional({
     type: VirtualMachineConsoleStateDto,

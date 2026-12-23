@@ -10,8 +10,16 @@ import type {
   HostResources,
   UpdateHost
 } from '@rebroid/core/virtual-machines/hosts'
-import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
-import type { UpdateMachineMetadata } from '@rebroid/core/virtual-machines/metadata'
+import type {
+  CreateMachineSnapshot,
+  MachineActionResponse,
+  MachineDetail,
+  MachineList,
+  MachineSnapshot,
+  MachineSummary,
+  MachineXmlResponse
+} from '@rebroid/core/virtual-machines/machines'
+import type { MachineAnnotation, UpdateMachineMetadata } from '@rebroid/core/virtual-machines/metadata'
 import type {
   CreateNetwork,
   CreateNetworkResponse,
@@ -24,7 +32,11 @@ import type {
   NetworkXmlResponse,
   UpdateNetworkConfig
 } from '@rebroid/core/virtual-machines/networks'
-import type { CreateMachineFromTemplate, DeleteMachine } from '@rebroid/core/virtual-machines/provisioning'
+import type {
+  CreateMachineFromTemplate,
+  CreateMachineResponse,
+  DeleteMachine
+} from '@rebroid/core/virtual-machines/provisioning'
 import type { PulsesRequest } from '@rebroid/core/virtual-machines/stats'
 import type {
   BeginBackup,
@@ -35,13 +47,12 @@ import type {
 import type { UpdateMachineTuning } from '@rebroid/core/virtual-machines/tuning'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export type VirtualMachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
-export type VirtualMachineList = OrchestratorApiSchemas['MachineListDto']
+export type VirtualMachineSummary = MachineSummary
+export type VirtualMachineList = MachineList
 
 /** The hardware a machine lists: only for accounts that may view backend details. */
-type VirtualMachineHardware = Pick<OrchestratorApiSchemas['MachineDetailDto'], 'disks' | 'interfaces' | 'graphics'>
-type VirtualMachineDetail = Omit<OrchestratorApiSchemas['MachineDetailDto'], keyof VirtualMachineHardware> &
-  Partial<VirtualMachineHardware>
+type VirtualMachineHardware = Pick<MachineDetail, 'disks' | 'interfaces' | 'graphics'>
+type VirtualMachineDetail = Omit<MachineDetail, keyof VirtualMachineHardware> & Partial<VirtualMachineHardware>
 export type VirtualMachineConsoleInfo = OrchestratorApiSchemas['MachineConsoleInfoDto']
 
 /** What the machine page reads: the machine, its host's freshness and its console setup. */
@@ -50,7 +61,7 @@ export type VirtualMachineDetailRead = {
   machine: VirtualMachineDetail
   console: VirtualMachineConsoleInfo
 }
-export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
+export type VirtualMachineXml = MachineXmlResponse
 /** One sample of a machine's cumulative libvirt counters; `stats` is null while the machine is not running. */
 export type VirtualMachineStatsRead = OrchestratorApiSchemas['MachineStatsResponseDto']
 export type VirtualMachineStatsSample = NonNullable<VirtualMachineStatsRead['stats']>
@@ -94,7 +105,7 @@ export type VirtualMachineHealth = OrchestratorApiSchemas['MachineHealthDto']
 /** What the guest agent reports, read on demand. */
 export type VirtualMachineGuestInfo = OrchestratorApiSchemas['MachineGuestInfoDto']
 
-export type VirtualMachineSnapshot = OrchestratorApiSchemas['MachineSnapshotDto']
+export type VirtualMachineSnapshot = MachineSnapshot
 /** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
 export type VirtualMachineTuning = OrchestratorApiSchemas['MachineTuningDto']
 /** Tuning changes applied together in one scope. */
@@ -154,10 +165,10 @@ export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
 export type VirtualMachineVolume = VirtualMachineVolumeList['volumes'][number]
 
 /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
-export type VirtualMachineActionResponse = OrchestratorApiSchemas['MachineActionResponseDto']
+export type VirtualMachineActionResponse = MachineActionResponse
 /** A created machine read again; `incomplete` names the steps after creating it that failed (autostart). */
-export type VirtualMachineCreateResponse = OrchestratorApiSchemas['CreateMachineResponseDto']
-export type VirtualMachineAnnotation = OrchestratorApiSchemas['MachineAnnotationDto']
+export type VirtualMachineCreateResponse = CreateMachineResponse
+export type VirtualMachineAnnotation = MachineAnnotation
 export type VirtualMachineConsoleSetupResult = OrchestratorApiSchemas['ConsoleSetupResponseDto']
 export type VirtualMachineConsoleSettings = OrchestratorApiSchemas['ConsoleSettingsDto']
 export type VirtualMachineKeyboardLayout = VirtualMachineConsoleSettings['keyboardLayout']

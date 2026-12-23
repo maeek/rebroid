@@ -1,6 +1,10 @@
 import { Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type MachineHardwareList,
+  machineHardwareListSchema,
+} from '@rebroid/core/virtual-machines/machines';
+import {
   type NetworkList,
   networkListSchema,
 } from '@rebroid/core/virtual-machines/networks';
@@ -12,7 +16,7 @@ import {
   VolumeListDto,
 } from '../dto/host-inventory.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import { machineHardwareDto, MachineHardwareListDto } from '../dto/machine.dto';
+import { machineHardwareDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -42,11 +46,11 @@ export class HostInventoryController {
     summary:
       'The disks and interfaces of every machine on a host, from the kept snapshot, to find what uses a network or volume.',
   })
-  @ApiOkResponse({ type: MachineHardwareListDto })
+  @ApiOkResponse({ standardSchema: machineHardwareListSchema })
   machineHardware(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-  ): MachineHardwareListDto {
+  ): MachineHardwareList {
     const { host, machines } = this.model.listMachineHardware(caller, hostId);
     return {
       host: hostReadStatusDto(host),

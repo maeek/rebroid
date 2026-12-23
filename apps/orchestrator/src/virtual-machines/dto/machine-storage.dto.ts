@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { DiskSource } from '@rebroid/core/virtual-machines/machines';
 import type {
   BeginBackup,
   CreateCheckpoint,
@@ -12,8 +13,9 @@ import type {
   MachineJobOperation,
   MachineJobType,
 } from '@rebroid/libvirt-adapter/contracts';
-import { DiskSourceDto } from './machine.dto';
 import type { MachineStorageView } from '../storage/machine-storage.service';
+
+const diskSource = { allOf: [{ $ref: '#/components/schemas/DiskSourceDto' }] };
 
 const blockJobKinds: readonly BlockJobKind[] = [
   'pull',
@@ -58,7 +60,7 @@ class BlockJobDto {
 
 class BackingImageDto {
   @ApiProperty({ type: Number, nullable: true }) index!: number | null;
-  @ApiProperty({ type: DiskSourceDto }) source!: DiskSourceDto;
+  @ApiProperty(diskSource) source!: DiskSource;
   @ApiProperty({ type: String, nullable: true }) format!: string | null;
 }
 
@@ -67,8 +69,8 @@ class MachineStorageDiskDto {
   @ApiProperty({ enum: ['disk', 'cdrom', 'floppy', 'lun'] })
   device!: 'disk' | 'cdrom' | 'floppy' | 'lun';
   @ApiProperty({ type: String, nullable: true }) bus!: string | null;
-  @ApiProperty({ type: DiskSourceDto, nullable: true })
-  source!: DiskSourceDto | null;
+  @ApiProperty({ ...diskSource, nullable: true })
+  source!: DiskSource | null;
   @ApiProperty({ type: String, nullable: true }) format!: string | null;
   @ApiProperty() readonly!: boolean;
   @ApiProperty({ type: Number, nullable: true }) capacityBytes!: number | null;

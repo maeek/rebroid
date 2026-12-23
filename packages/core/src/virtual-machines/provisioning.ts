@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { accountIdSchema } from "../contracts/accounts";
-import { request } from "../contracts/schema";
+import { named, request } from "../contracts/schema";
 import { hostIdSchema } from "./common";
 import {
   libvirtNamePattern,
   machineTemplateLimits,
   machineXmlMaxLength,
 } from "./limits";
+import { machineActionResponseSchema } from "./machines";
 import { displayNameSchema } from "./metadata";
 
 // ---------- what a recipe chooses from ----------
@@ -123,3 +124,16 @@ export const deleteMachineSchema = request("DeleteMachineDto", {
   }),
 });
 export type DeleteMachine = z.output<typeof deleteMachineSchema>;
+
+// ---------- answers ----------
+
+export const createMachineResponseSchema = named("CreateMachineResponseDto", {
+  ...machineActionResponseSchema.shape,
+  incomplete: z.array(z.enum(["autostart"])).meta({
+    description:
+      "The steps after creating the machine that failed. The machine exists either way.",
+  }),
+});
+export type CreateMachineResponse = z.output<
+  typeof createMachineResponseSchema
+>;

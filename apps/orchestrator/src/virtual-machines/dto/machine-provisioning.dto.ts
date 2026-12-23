@@ -16,7 +16,6 @@ import {
   videoModels,
 } from '@rebroid/core/virtual-machines/provisioning';
 import { HostReadStatusDto } from './host-read-status.dto';
-import { MachineActionResponseDto } from './machine-action.dto';
 import { StoragePoolDto, VolumeDto } from './host-inventory.dto';
 
 export class VolumeRefDto {
@@ -99,16 +98,6 @@ export class MachineRecipeDto {
 
 export class MachineXmlPreviewDto {
   @ApiProperty() xml!: string;
-}
-
-export class CreateMachineResponseDto extends MachineActionResponseDto {
-  @ApiProperty({
-    enum: ['autostart'],
-    isArray: true,
-    description:
-      'The steps after creating the machine that failed. The machine exists either way.',
-  })
-  incomplete!: 'autostart'[];
 }
 
 export class OsPresetHardwareDto {

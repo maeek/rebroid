@@ -11465,7 +11465,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -25993,209 +25993,6 @@
           "refreshedAt"
         ]
       },
-      "MachineFirmwareDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "bios",
-              "uefi"
-            ]
-          },
-          "secureBoot": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "type",
-          "secureBoot"
-        ]
-      },
-      "InventoryWarningDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "xml-unreadable"
-            ]
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ]
-      },
-      "MachineSummaryDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string",
-            "description": "The libvirt UUID. With the host id it identifies the machine."
-          },
-          "name": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "running",
-              "blocked",
-              "paused",
-              "shutting-down",
-              "shutoff",
-              "crashed",
-              "suspended",
-              "unknown"
-            ]
-          },
-          "stateReason": {
-            "type": "string",
-            "enum": [
-              "unknown",
-              "booted",
-              "migrated",
-              "restored",
-              "from-snapshot",
-              "unpaused",
-              "migration-canceled",
-              "save-canceled",
-              "wakeup",
-              "crashed",
-              "postcopy",
-              "postcopy-failed",
-              "user",
-              "migration",
-              "save",
-              "dump",
-              "io-error",
-              "watchdog",
-              "shutting-down",
-              "snapshot",
-              "starting-up",
-              "api-error",
-              "shutdown",
-              "destroyed",
-              "failed",
-              "daemon",
-              "panicked"
-            ]
-          },
-          "vcpus": {
-            "type": "number",
-            "nullable": true
-          },
-          "memoryBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "firmware": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineFirmwareDto"
-              }
-            ]
-          },
-          "autostart": {
-            "type": "boolean"
-          },
-          "persistent": {
-            "type": "boolean",
-            "description": "False for a transient machine."
-          },
-          "ownerUserId": {
-            "type": "string",
-            "nullable": true,
-            "description": "The owning user; null for a machine nobody owns."
-          },
-          "tags": {
-            "description": "Tags the owner or an administrator set.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "note": {
-            "type": "string",
-            "description": "A free text note. Empty when there is none."
-          },
-          "displayName": {
-            "type": "string",
-            "nullable": true,
-            "description": "What Rebroid calls the machine; null means it shows the libvirt name."
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "linux",
-              "ubuntu",
-              "debian",
-              "fedora",
-              "redhat",
-              "arch",
-              "opensuse",
-              "windows",
-              "freebsd",
-              "android",
-              "server",
-              "desktop",
-              "terminal"
-            ],
-            "description": "A key of the machine icon set; null means the generic desktop icon."
-          },
-          "osIcon": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "linux",
-              "ubuntu",
-              "debian",
-              "fedora",
-              "redhat",
-              "arch",
-              "opensuse",
-              "windows",
-              "freebsd",
-              "android",
-              "server",
-              "desktop",
-              "terminal"
-            ],
-            "description": "The icon for the operating system the XML records; null when it records none Rebroid knows."
-          },
-          "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
-          }
-        },
-        "required": [
-          "hostId",
-          "uuid",
-          "name",
-          "state",
-          "stateReason",
-          "vcpus",
-          "memoryBytes",
-          "firmware",
-          "autostart",
-          "persistent",
-          "ownerUserId",
-          "tags",
-          "note",
-          "displayName",
-          "icon",
-          "osIcon"
-        ]
-      },
       "ConsoleAutomationDto": {
         "type": "object",
         "properties": {
@@ -26270,7 +26067,11 @@
             }
           },
           "machine": {
-            "$ref": "#/components/schemas/MachineSummaryDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineSummaryDto"
+              }
+            ]
           },
           "consoles": {
             "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
@@ -26303,11 +26104,11 @@
             }
           },
           "machines": {
-            "description": "The machines the caller may see, on every host.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachineSummaryDto"
-            }
+            },
+            "description": "The machines the caller may see, on every host."
           }
         },
         "required": [
@@ -26315,172 +26116,225 @@
           "machines"
         ]
       },
-      "DiskSourceDto": {
+      "MachineSummaryDto": {
         "type": "object",
         "properties": {
-          "kind": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
             "type": "string",
-            "enum": [
-              "file",
-              "block",
-              "directory",
-              "volume",
-              "network",
-              "other"
-            ]
-          },
-          "path": {
-            "type": "string"
-          },
-          "pool": {
-            "type": "string"
-          },
-          "volume": {
-            "type": "string"
-          },
-          "protocol": {
-            "type": "string"
+            "description": "The libvirt UUID. With the host id it identifies the machine."
           },
           "name": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "MachineDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
             "type": "string"
           },
-          "bus": {
-            "type": "string",
-            "nullable": true
-          },
-          "device": {
+          "state": {
             "type": "string",
             "enum": [
-              "disk",
-              "cdrom",
-              "floppy",
-              "lun"
+              "running",
+              "blocked",
+              "paused",
+              "shutting-down",
+              "shutoff",
+              "crashed",
+              "suspended",
+              "unknown"
             ]
           },
-          "source": {
+          "stateReason": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "booted",
+              "migrated",
+              "restored",
+              "from-snapshot",
+              "unpaused",
+              "migration-canceled",
+              "save-canceled",
+              "wakeup",
+              "crashed",
+              "postcopy",
+              "postcopy-failed",
+              "user",
+              "migration",
+              "save",
+              "dump",
+              "io-error",
+              "watchdog",
+              "shutting-down",
+              "snapshot",
+              "starting-up",
+              "api-error",
+              "shutdown",
+              "destroyed",
+              "failed",
+              "daemon",
+              "panicked"
+            ]
+          },
+          "vcpus": {
             "nullable": true,
-            "type": "object",
+            "type": "number"
+          },
+          "memoryBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "firmware": {
+            "nullable": true,
             "allOf": [
               {
-                "$ref": "#/components/schemas/DiskSourceDto"
+                "$ref": "#/components/schemas/MachineFirmwareDto"
+              }
+            ]
+          },
+          "autostart": {
+            "type": "boolean"
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "False for a transient machine."
+          },
+          "ownerUserId": {
+            "nullable": true,
+            "description": "The owning user; null for a machine nobody owns.",
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags the owner or an administrator set."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free text note. Empty when there is none."
+          },
+          "displayName": {
+            "nullable": true,
+            "description": "What Rebroid calls the machine; null means it shows the libvirt name.",
+            "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "description": "A key of the machine icon set; null means the generic desktop icon.",
+            "type": "string",
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "redhat",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ]
+          },
+          "osIcon": {
+            "nullable": true,
+            "description": "The icon for the operating system the XML records; null when it records none Rebroid knows.",
+            "type": "string",
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "redhat",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ]
+          },
+          "warning": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryWarningDto"
               }
             ]
           }
         },
         "required": [
-          "target",
-          "bus",
-          "device",
-          "source"
+          "hostId",
+          "uuid",
+          "name",
+          "state",
+          "stateReason",
+          "vcpus",
+          "memoryBytes",
+          "firmware",
+          "autostart",
+          "persistent",
+          "ownerUserId",
+          "tags",
+          "note",
+          "displayName",
+          "icon",
+          "osIcon"
         ]
       },
-      "NetworkAttachmentDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "network",
-              "bridge",
-              "direct",
-              "other"
-            ]
-          },
-          "network": {
-            "type": "string"
-          },
-          "bridge": {
-            "type": "string"
-          },
-          "device": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "description": "libvirt's interface type for kind other."
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "MachineInterfaceDto": {
-        "type": "object",
-        "properties": {
-          "mac": {
-            "type": "string"
-          },
-          "model": {
-            "type": "string",
-            "nullable": true
-          },
-          "attachment": {
-            "$ref": "#/components/schemas/NetworkAttachmentDto"
-          }
-        },
-        "required": [
-          "mac",
-          "model",
-          "attachment"
-        ]
-      },
-      "GraphicsListenDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "address",
-              "socket",
-              "network",
-              "none"
-            ]
-          },
-          "address": {
-            "type": "string"
-          },
-          "port": {
-            "type": "number",
-            "nullable": true
-          },
-          "path": {
-            "type": "string",
-            "nullable": true
-          },
-          "network": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "MachineGraphicsDto": {
+      "MachineFirmwareDto": {
         "type": "object",
         "properties": {
           "type": {
             "type": "string",
-            "example": "vnc"
+            "enum": [
+              "bios",
+              "uefi"
+            ]
           },
-          "listen": {
-            "$ref": "#/components/schemas/GraphicsListenDto"
+          "secureBoot": {
+            "type": "boolean"
           }
         },
         "required": [
           "type",
-          "listen"
+          "secureBoot"
+        ]
+      },
+      "InventoryWarningDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "xml-unreadable"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "MachineDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineDetailDto"
+          }
+        },
+        "required": [
+          "host",
+          "machine"
         ]
       },
       "MachineDetailDto": {
@@ -26542,16 +26396,15 @@
             ]
           },
           "vcpus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memoryBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "firmware": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineFirmwareDto"
@@ -26566,29 +26419,30 @@
             "description": "False for a transient machine."
           },
           "ownerUserId": {
-            "type": "string",
             "nullable": true,
-            "description": "The owning user; null for a machine nobody owns."
+            "description": "The owning user; null for a machine nobody owns.",
+            "type": "string"
           },
           "tags": {
-            "description": "Tags the owner or an administrator set.",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Tags the owner or an administrator set."
           },
           "note": {
             "type": "string",
             "description": "A free text note. Empty when there is none."
           },
           "displayName": {
-            "type": "string",
             "nullable": true,
-            "description": "What Rebroid calls the machine; null means it shows the libvirt name."
+            "description": "What Rebroid calls the machine; null means it shows the libvirt name.",
+            "type": "string"
           },
           "icon": {
-            "type": "string",
             "nullable": true,
+            "description": "A key of the machine icon set; null means the generic desktop icon.",
+            "type": "string",
             "enum": [
               "linux",
               "ubuntu",
@@ -26603,12 +26457,12 @@
               "server",
               "desktop",
               "terminal"
-            ],
-            "description": "A key of the machine icon set; null means the generic desktop icon."
+            ]
           },
           "osIcon": {
-            "type": "string",
             "nullable": true,
+            "description": "The icon for the operating system the XML records; null when it records none Rebroid knows.",
+            "type": "string",
             "enum": [
               "linux",
               "ubuntu",
@@ -26623,11 +26477,14 @@
               "server",
               "desktop",
               "terminal"
-            ],
-            "description": "The icon for the operating system the XML records; null when it records none Rebroid knows."
+            ]
           },
           "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryWarningDto"
+              }
+            ]
           },
           "disks": {
             "type": "array",
@@ -26670,19 +26527,171 @@
           "graphics"
         ]
       },
-      "MachineDetailResponseDto": {
+      "MachineDiskDto": {
         "type": "object",
         "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
+          "target": {
+            "type": "string"
           },
-          "machine": {
-            "$ref": "#/components/schemas/MachineDetailDto"
+          "bus": {
+            "nullable": true,
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiskSourceDto"
+              }
+            ]
           }
         },
         "required": [
-          "host",
-          "machine"
+          "target",
+          "bus",
+          "device",
+          "source"
+        ]
+      },
+      "DiskSourceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "block",
+              "directory",
+              "volume",
+              "network",
+              "other"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "pool": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "MachineInterfaceDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "model": {
+            "nullable": true,
+            "type": "string"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/NetworkAttachmentDto"
+          }
+        },
+        "required": [
+          "mac",
+          "model",
+          "attachment"
+        ]
+      },
+      "NetworkAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "network",
+              "bridge",
+              "direct",
+              "other"
+            ]
+          },
+          "network": {
+            "type": "string"
+          },
+          "bridge": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "type": {
+            "description": "libvirt's interface type for kind other.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "MachineGraphicsDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "vnc"
+          },
+          "listen": {
+            "$ref": "#/components/schemas/GraphicsListenDto"
+          }
+        },
+        "required": [
+          "type",
+          "listen"
+        ]
+      },
+      "GraphicsListenDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "address",
+              "socket",
+              "network",
+              "none"
+            ]
+          },
+          "address": {
+            "type": "string"
+          },
+          "port": {
+            "nullable": true,
+            "type": "number"
+          },
+          "path": {
+            "nullable": true,
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
         ]
       },
       "MachineXmlResponseDto": {
@@ -27128,8 +27137,8 @@
             "type": "string"
           },
           "ownerUserId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "tags": {
             "type": "array",
@@ -27141,12 +27150,12 @@
             "type": "string"
           },
           "displayName": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "icon": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
             "enum": [
               "linux",
               "ubuntu",
@@ -28284,27 +28293,6 @@
           "readAtMs"
         ]
       },
-      "MachineSnapshotDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string",
-            "description": "The disk’s target in the guest, such as `vda`."
-          },
-          "location": {
-            "type": "string",
-            "enum": [
-              "internal",
-              "external",
-              "none"
-            ]
-          }
-        },
-        "required": [
-          "target",
-          "location"
-        ]
-      },
       "MachineSnapshotDto": {
         "type": "object",
         "properties": {
@@ -28312,21 +28300,21 @@
             "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAtMs": {
-            "type": "number",
             "nullable": true,
-            "description": "Milliseconds since the epoch."
+            "description": "Milliseconds since the epoch.",
+            "type": "number"
           },
           "state": {
             "type": "string",
             "description": "The machine’s state when the snapshot was taken, such as `running`, `shutoff` or `disk-snapshot`."
           },
           "parent": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "current": {
             "type": "boolean"
@@ -28355,6 +28343,27 @@
           "current",
           "memory",
           "disks"
+        ]
+      },
+      "MachineSnapshotDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The disk’s target in the guest, such as `vda`."
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "location"
         ]
       },
       "CreateMachineSnapshotDto": {
@@ -28575,7 +28584,6 @@
         "properties": {
           "cleared": {
             "type": "number",
-            "minimum": 0,
             "description": "Machines that lost their owner."
           }
         },
@@ -28714,6 +28722,25 @@
           "end"
         ]
       },
+      "MachineHardwareListDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineHardwareDto"
+            },
+            "description": "Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read."
+          }
+        },
+        "required": [
+          "host",
+          "machines"
+        ]
+      },
       "MachineHardwareDto": {
         "type": "object",
         "properties": {
@@ -28743,25 +28770,6 @@
           "name",
           "disks",
           "interfaces"
-        ]
-      },
-      "MachineHardwareListDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "machines": {
-            "description": "Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineHardwareDto"
-            }
-          }
-        },
-        "required": [
-          "host",
-          "machines"
         ]
       },
       "StoragePoolDto": {
@@ -31340,7 +31348,11 @@
             "nullable": true
           },
           "source": {
-            "$ref": "#/components/schemas/DiskSourceDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiskSourceDto"
+              }
+            ]
           },
           "format": {
             "type": "string",
@@ -31409,13 +31421,12 @@
             "nullable": true
           },
           "source": {
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DiskSourceDto"
               }
-            ]
+            ],
+            "nullable": true
           },
           "format": {
             "type": "string",
@@ -32562,13 +32573,13 @@
           },
           "incomplete": {
             "type": "array",
-            "description": "The steps after creating the machine that failed. The machine exists either way.",
             "items": {
               "type": "string",
               "enum": [
                 "autostart"
               ]
-            }
+            },
+            "description": "The steps after creating the machine that failed. The machine exists either way."
           }
         },
         "required": [

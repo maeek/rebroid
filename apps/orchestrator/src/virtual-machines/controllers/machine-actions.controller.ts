@@ -8,11 +8,12 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
 import {
+  type MachineActionResponse,
+  machineActionResponseSchema,
   type SetMachineAutostart,
   setMachineAutostartSchema,
 } from '@rebroid/core/virtual-machines/machines';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
-import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -51,13 +52,13 @@ export class MachineActionsController {
   })
   @ApiParam({ name: 'action', enum: machinePowerActions })
   @ApiOpenMachineQuota()
-  @ApiOkResponse({ type: MachineActionResponseDto })
+  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @MachineRefParam() ref: MachineRef,
     @Param('action') action: string,
-  ): Promise<MachineActionResponseDto> {
+  ): Promise<MachineActionResponse> {
     if (!isPowerAction(action)) throw new NotFoundException();
     return this.respond(
       await this.lifecycle.perform(
@@ -73,12 +74,12 @@ export class MachineActionsController {
     summary:
       'Turns a machine’s autostart on or off and returns the machine read again. Not found when the machine is outside the caller’s scope.',
   })
-  @ApiOkResponse({ type: MachineActionResponseDto })
+  @ApiOkResponse({ standardSchema: machineActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: setMachineAutostartSchema }) dto: SetMachineAutostart,
-  ): Promise<MachineActionResponseDto> {
+  ): Promise<MachineActionResponse> {
     return this.respond(
       await this.lifecycle.setAutostart(userContext(caller), ref, dto.enabled),
     );
@@ -87,7 +88,7 @@ export class MachineActionsController {
   private respond({
     host,
     machine,
-  }: MachineActionResult): MachineActionResponseDto {
+  }: MachineActionResult): MachineActionResponse {
     return {
       host: hostReadStatusDto(host),
       machine: machineSummaryDto(

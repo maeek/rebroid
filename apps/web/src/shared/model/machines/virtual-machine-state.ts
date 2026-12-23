@@ -1,8 +1,6 @@
 import { isVirtualMachineOff } from './virtual-machine-power-actions'
 import type { MachineStateTone } from './machine-state-tone'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
-
-type MachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
+import type { MachineSummary } from '@rebroid/core/virtual-machines/machines'
 
 /** The id of a state's label, translated as `machines.machineState.state.<id>`. */
 type VirtualMachineStateKey = 'running' | 'paused' | 'stopped' | 'crashed' | 'suspended' | 'shuttingDown' | 'unknown'

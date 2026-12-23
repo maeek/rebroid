@@ -8,6 +8,8 @@ import {
   type CreateMachine,
   type CreateMachineFromTemplate,
   createMachineFromTemplateSchema,
+  type CreateMachineResponse,
+  createMachineResponseSchema,
   createMachineSchema,
   type DeleteMachine,
   deleteMachineSchema,
@@ -22,7 +24,6 @@ import {
   volumeDto,
 } from '../dto/host-inventory.dto';
 import {
-  CreateMachineResponseDto,
   CreationOptionsDto,
   DeleteMachineResponseDto,
   MachineXmlPreviewDto,
@@ -97,13 +98,13 @@ export class MachineProvisioningController {
       'Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`.',
   })
   @ApiOpenMachineQuota()
-  @ApiCreatedResponse({ type: CreateMachineResponseDto })
+  @ApiCreatedResponse({ standardSchema: createMachineResponseSchema })
   async create(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('hostId') hostId: string,
     @Body({ schema: createMachineSchema }) dto: CreateMachine,
-  ): Promise<CreateMachineResponseDto> {
+  ): Promise<CreateMachineResponse> {
     return this.respond(
       await this.provisioning.createFromRecipe(
         userContext(caller, maxOpenMachines),
@@ -127,14 +128,14 @@ export class MachineProvisioningController {
       'Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`.',
   })
   @ApiOpenMachineQuota()
-  @ApiCreatedResponse({ type: CreateMachineResponseDto })
+  @ApiCreatedResponse({ standardSchema: createMachineResponseSchema })
   async createFromTemplate(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('templateId') templateId: string,
     @Body({ schema: createMachineFromTemplateSchema })
     dto: CreateMachineFromTemplate,
-  ): Promise<CreateMachineResponseDto> {
+  ): Promise<CreateMachineResponse> {
     return this.respond(
       await this.provisioning.createFromTemplate(
         userContext(caller, maxOpenMachines),
@@ -191,7 +192,7 @@ export class MachineProvisioningController {
     host,
     machine,
     incomplete,
-  }: MachineCreateResult): CreateMachineResponseDto {
+  }: MachineCreateResult): CreateMachineResponse {
     return {
       host: hostReadStatusDto(host),
       machine: machineSummaryDto(

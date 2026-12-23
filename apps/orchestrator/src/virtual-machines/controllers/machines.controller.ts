@@ -1,8 +1,18 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type MachineDetailResponse,
+  machineDetailResponseSchema,
+  type MachineList,
+  machineListSchema,
+  type MachineXmlResponse,
+  machineXmlResponseSchema,
+} from '@rebroid/core/virtual-machines/machines';
+import {
   type AssignMachineOwner,
   assignMachineOwnerSchema,
+  type MachineAnnotation,
+  machineAnnotationSchema,
   type UpdateMachineMetadata,
   updateMachineMetadataSchema,
 } from '@rebroid/core/virtual-machines/metadata';
@@ -11,10 +21,7 @@ import {
   pulsesRequestSchema,
 } from '@rebroid/core/virtual-machines/stats';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
-import {
-  MachineAnnotationDto,
-  machineAnnotationDto,
-} from '../dto/machine-metadata.dto';
+import { machineAnnotationDto } from '../dto/machine-metadata.dto';
 import {
   MachineStatsResponseDto,
   machineStatsDto,
@@ -23,13 +30,7 @@ import { PulsesResponseDto } from '../dto/pulses.dto';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
-import {
-  MachineDetailResponseDto,
-  machineDetailDto,
-  MachineListDto,
-  machineSummaryDto,
-  MachineXmlResponseDto,
-} from '../dto/machine.dto';
+import { machineDetailDto, machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
@@ -55,8 +56,8 @@ export class MachinesController {
     summary:
       'The caller’s machines on every host, with each host’s availability and freshness.',
   })
-  @ApiOkResponse({ type: MachineListDto })
-  list(@CallerParam() caller: Caller): MachineListDto {
+  @ApiOkResponse({ standardSchema: machineListSchema })
+  list(@CallerParam() caller: Caller): MachineList {
     const { hosts, machines } = this.model.listMachines(caller);
     return {
       hosts: hosts.map(hostReadStatusDto),
@@ -77,11 +78,11 @@ export class MachinesController {
     summary:
       'A machine with its disks, interfaces and graphics, read from the host. Not found when the machine is outside the caller’s scope.',
   })
-  @ApiOkResponse({ type: MachineDetailResponseDto })
+  @ApiOkResponse({ standardSchema: machineDetailResponseSchema })
   async get(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineDetailResponseDto> {
+  ): Promise<MachineDetailResponse> {
     const { host, machine } = await this.model.getMachine(caller, ref);
     return {
       host: hostReadStatusDto(host),
@@ -94,11 +95,11 @@ export class MachinesController {
     summary:
       'A machine’s XML without secrets such as console passwords, read from the host.',
   })
-  @ApiOkResponse({ type: MachineXmlResponseDto })
+  @ApiOkResponse({ standardSchema: machineXmlResponseSchema })
   async xml(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineXmlResponseDto> {
+  ): Promise<MachineXmlResponse> {
     const { host, xml } = await this.model.getMachineXml(caller, ref);
     return { host: hostReadStatusDto(host), xml };
   }
@@ -140,12 +141,12 @@ export class MachinesController {
     summary:
       'Replaces a machine’s tags and note. For its owner or `all`; the machine must be in a connected host’s snapshot.',
   })
-  @ApiOkResponse({ type: MachineAnnotationDto })
+  @ApiOkResponse({ standardSchema: machineAnnotationSchema })
   async putMetadata(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: updateMachineMetadataSchema }) dto: UpdateMachineMetadata,
-  ): Promise<MachineAnnotationDto> {
+  ): Promise<MachineAnnotation> {
     return machineAnnotationDto(
       ref.hostId,
       ref.uuid,
@@ -158,12 +159,12 @@ export class MachinesController {
     summary:
       'Assigns, transfers or removes a machine’s owner. Only for `all`; the machine must be in a connected host’s snapshot.',
   })
-  @ApiOkResponse({ type: MachineAnnotationDto })
+  @ApiOkResponse({ standardSchema: machineAnnotationSchema })
   async putOwner(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: assignMachineOwnerSchema }) dto: AssignMachineOwner,
-  ): Promise<MachineAnnotationDto> {
+  ): Promise<MachineAnnotation> {
     return machineAnnotationDto(
       ref.hostId,
       ref.uuid,

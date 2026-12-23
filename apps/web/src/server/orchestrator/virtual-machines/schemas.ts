@@ -1,142 +1,28 @@
-import { machineIconKeys } from '@rebroid/core/machines/icons'
 import { hostReadStatusSchema, inventoryWarningSchema } from '@rebroid/core/virtual-machines/common'
 import { deviceKinds, keyboardLayouts } from '@rebroid/core/virtual-machines/limits'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
 import type {
-  VirtualMachineActionResponse,
-  VirtualMachineAnnotation,
   VirtualMachineCompatibility,
   VirtualMachineConsoleInfo,
   VirtualMachineConsoleSessionMint,
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
-  VirtualMachineCreateResponse,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
   VirtualMachineGuestInfo,
   VirtualMachineHealth,
-  VirtualMachineList,
   VirtualMachinePendingChanges,
   VirtualMachinePulses,
-  VirtualMachineSnapshot,
   VirtualMachineStatsRead,
   VirtualMachineStatsSample,
   VirtualMachineStoragePoolActionResponse,
   VirtualMachineStoragePoolList,
-  VirtualMachineSummary,
-  VirtualMachineVolumeList,
-  VirtualMachineXml
+  VirtualMachineVolumeList
 } from '@/shared/contracts/virtual-machines'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 type Schemas = OrchestratorApiSchemas
-
-const machineSummarySchema = contractObject<VirtualMachineSummary>()({
-  hostId: z.string(),
-  uuid: z.string(),
-  name: z.string(),
-  state: z.enum(['running', 'blocked', 'paused', 'shutting-down', 'shutoff', 'crashed', 'suspended', 'unknown']),
-  stateReason: z.string() as z.ZodType<VirtualMachineSummary['stateReason']>,
-  vcpus: z.number().nullable(),
-  memoryBytes: z.number().nullable(),
-  firmware: z.object({ type: z.enum(['bios', 'uefi']), secureBoot: z.boolean() }).nullable(),
-  autostart: z.boolean(),
-  persistent: z.boolean(),
-  ownerUserId: z.string().nullable(),
-  warning: inventoryWarningSchema.optional(),
-  tags: z.array(z.string()),
-  note: z.string(),
-  displayName: z.string().nullable(),
-  icon: z.enum(machineIconKeys).nullable(),
-  osIcon: z.enum(machineIconKeys).nullable()
-})
-
-export const machineListSchema = contractObject<VirtualMachineList>()({
-  hosts: z.array(hostReadStatusSchema),
-  machines: z.array(machineSummarySchema)
-})
-
-const diskSchema = z.object({
-  target: z.string(),
-  bus: z.string().nullable(),
-  device: z.enum(['disk', 'cdrom', 'floppy', 'lun']),
-  source: z
-    .object({
-      kind: z.enum(['file', 'block', 'directory', 'volume', 'network', 'other']),
-      path: z.string().optional(),
-      pool: z.string().optional(),
-      volume: z.string().optional(),
-      protocol: z.string().optional(),
-      name: z.string().nullable().optional()
-    })
-    .nullable()
-})
-
-const interfaceSchema = z.object({
-  mac: z.string(),
-  model: z.string().nullable(),
-  attachment: z.object({
-    kind: z.enum(['network', 'bridge', 'direct', 'other']),
-    network: z.string().optional(),
-    bridge: z.string().optional(),
-    device: z.string().optional(),
-    type: z.string().optional()
-  })
-})
-
-const graphicsSchema = z.object({
-  type: z.string(),
-  listen: z.object({
-    kind: z.enum(['address', 'socket', 'network', 'none']),
-    address: z.string().optional(),
-    port: z.number().nullable().optional(),
-    path: z.string().nullable().optional(),
-    network: z.string().optional()
-  })
-})
-
-/** The orchestrator's machine detail: the BFF removes the hardware before an account without the permission sees it. */
-export const machineDetailResponseSchema = contractObject<Schemas['MachineDetailResponseDto']>()({
-  host: hostReadStatusSchema,
-  machine: machineSummarySchema.and(
-    z.object({ disks: z.array(diskSchema), interfaces: z.array(interfaceSchema), graphics: z.array(graphicsSchema) })
-  )
-})
-
-/** Every machine of a host with its disks and interfaces, for finding what uses a network or volume. */
-export const machineHardwareListSchema = contractObject<Schemas['MachineHardwareListDto']>()({
-  host: hostReadStatusSchema,
-  machines: z.array(
-    z.object({
-      uuid: z.string(),
-      name: z.string(),
-      disks: z.array(diskSchema),
-      interfaces: z.array(interfaceSchema)
-    })
-  )
-})
-
-export const machineActionResponseSchema = contractObject<VirtualMachineActionResponse>()({
-  host: hostReadStatusSchema,
-  machine: machineSummarySchema
-})
-
-export const machineCreateResponseSchema = contractObject<VirtualMachineCreateResponse>()({
-  host: hostReadStatusSchema,
-  machine: machineSummarySchema,
-  incomplete: z.array(z.enum(['autostart']))
-})
-
-export const machineAnnotationSchema = contractObject<VirtualMachineAnnotation>()({
-  hostId: z.string(),
-  uuid: z.string(),
-  ownerUserId: z.string().nullable(),
-  tags: z.array(z.string()),
-  note: z.string(),
-  displayName: z.string().nullable(),
-  icon: z.enum(machineIconKeys).nullable()
-})
 
 const keyboardLayout = z.enum(keyboardLayouts)
 
@@ -161,11 +47,6 @@ export const machineConsoleInfoSchema = contractObject<VirtualMachineConsoleInfo
   }),
   keyboardLayout,
   automation: automationSchema
-})
-
-export const machineXmlSchema = contractObject<VirtualMachineXml>()({
-  host: hostReadStatusSchema,
-  xml: z.string()
 })
 
 const nullableNumber = z.number().nullable()
@@ -430,18 +311,3 @@ export const consoleSessionMintSchema = contractObject<VirtualMachineConsoleSess
   pointer: z.enum(['tablet', 'relative-only']),
   resizable: z.literal('unknown')
 })
-
-const snapshotLocation = z.enum(['internal', 'external', 'none'])
-
-export const machineSnapshotSchema = contractObject<VirtualMachineSnapshot>()({
-  name: z.string(),
-  description: nullableString,
-  createdAtMs: nullableNumber,
-  state: z.string(),
-  parent: nullableString,
-  current: z.boolean(),
-  memory: snapshotLocation,
-  disks: z.array(z.object({ target: z.string(), location: snapshotLocation }))
-})
-
-export const machineSnapshotListSchema = z.array(machineSnapshotSchema)

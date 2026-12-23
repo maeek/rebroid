@@ -9,6 +9,16 @@ import {
   hostSchema
 } from '@rebroid/core/virtual-machines/hosts'
 import {
+  machineActionResponseSchema,
+  machineDetailResponseSchema,
+  machineHardwareListSchema,
+  machineListSchema,
+  machineSnapshotListSchema,
+  machineSnapshotSchema,
+  machineXmlResponseSchema
+} from '@rebroid/core/virtual-machines/machines'
+import { machineAnnotationSchema } from '@rebroid/core/virtual-machines/metadata'
+import {
   createNetworkResponseSchema,
   networkActionResponseSchema,
   networkConfigSchema,
@@ -27,25 +37,17 @@ import {
   consoleSessionMintSchema,
   consoleSettingsSchema,
   consoleSetupResultSchema,
-  machineActionResponseSchema,
-  machineAnnotationSchema,
   machineCompatibilitySchema,
   machineConsoleInfoSchema,
   machineDefinitionPreviewSchema,
   machineDefinitionSchema,
   machineDefinitionUpdateSchema,
-  machineDetailResponseSchema,
   machineGuestInfoSchema,
-  machineHardwareListSchema,
   machineHealthSchema,
   machineHostDevicesSchema,
-  machineListSchema,
   machinePendingChangesSchema,
-  machineSnapshotListSchema,
-  machineSnapshotSchema,
   machinePulsesSchema,
   machineStatsReadSchema,
-  machineXmlSchema,
   storagePoolActionResponseSchema,
   storagePoolListSchema,
   volumeListSchema
@@ -96,7 +98,7 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
-    return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlSchema, scoped(caller))
+    return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlResponseSchema, scoped(caller))
   },
 
   /** Recent CPU and memory of machines and hosts; the orchestrator leaves out what the caller may not see. */
