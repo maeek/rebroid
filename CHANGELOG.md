@@ -16,6 +16,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The `host-agent` image, which runs on those hosts.
 - Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine.
 - Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen.
+- The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
 
 ### Changed
 
@@ -54,6 +55,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - With Android turned off, **Schedules** no longer offers to create an Android device.
 - With workflows turned off, a webhook opens from **Webhooks** again.
 - Adding a webhook to a workflow, or changing the inputs of one, no longer fails with **Some values are not valid**.
+- Webhook requests to the public API no longer end with an error after they worked.
 - The workflow canvas shows only the webhooks that start the workflow, instead of every webhook of the account.
 - With Docker turned off while its engine still runs, the firewall, OCR and AI provider pages open again, and **Health** no longer reports container links that could not be loaded.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.

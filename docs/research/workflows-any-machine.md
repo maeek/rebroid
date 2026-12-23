@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1, 2 and 4 are built: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1, 2, 4 and 11 are built, and step 3 without its forms: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -186,8 +186,8 @@ All in new migrations. Old rows are not rewritten.
 | --- | --- | --- |
 | `automation_runs` | Add `targetHostId varchar NOT NULL DEFAULT ''`. `targetKind` also takes `virtual-machine`; it has no CHECK. Replace `automation_runs_active_target_unique` with the same partial index on `targetHostId, targetDeviceId` | 1 |
 | `automation_triggers` | Add `targetHostId` as above, and `targetKind varchar NULL`. NULL means a device whose kind is read when it runs, as now | 2 |
-| `workflow_webhook_listeners` | None. `configJson` gets optional `targetKind` and `targetHostId` | 3 |
-| Web `workflow_shortcuts` | Rebuild with `virtual-machine` in the CHECK of `target_kind` | 3 |
+| `workflow_webhook_listeners` | Add `targetKind varchar NULL` and `targetHostId`; NULL is a device | 3 |
+| Web `workflow_shortcuts` | Rebuild with `virtual-machine` and `container` in the CHECK of `target_kind` | 3 |
 
 - For a VM, `targetDeviceId` holds the UUID. An empty host id for devices keeps today's rule exactly: one active run per device. It must be an empty string and not NULL, because SQLite treats NULLs in a unique index as different.
 - The code that recognises a conflict compares SQLite's message with the column names. It changes with the index.
@@ -259,7 +259,11 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **2. Schedule it** (small, after 1; built). Host and kind on triggers, the shared picker in the schedule form, a skip message per kind. `normalizeConfig` turns a missing start policy into "start if needed", which a VM does not have, so the policy becomes optional and is left out for VMs. The check that the target did not change while editing also compares the host. This gives owners what only administrators have today as a scheduled task; those tasks stay.
 
-**3. Webhooks, shortcuts and the public API** (medium, after 2). The API takes `target` beside `targetDeviceId`, which keeps working, and lists the caller's virtual machines so that a target can be found. A shortcut's "open the viewer when done" opens the VM's console page; the check of the container's runtime behind it stays with managed devices.
+**3. Webhooks, shortcuts and the public API** (medium, after 2; built, except for the forms of webhooks and shortcuts). The API takes `target` beside `targetDeviceId`, which keeps working, and lists the caller's virtual machines so that a target can be found. A shortcut's "open the viewer when done" opens the VM's console page; the check of the container's runtime behind it stays with managed devices. What differs from the first plan:
+- Shortcuts also run workflows on containers, because a signed-in administrator starts them. Webhooks and API tokens never do.
+- A token has two scopes of its own for virtual machines. `virtual-machines:read` lists them. `virtual-machines:use` is needed besides the scope of the operation. Tokens made earlier have neither.
+- A listener keeps the kind and the host of its machine in two columns, so an older version cannot take a virtual machine for a device: going back removes such listeners.
+- An outside caller gets the same answer for a machine that is gone, belongs to somebody else or never existed. The reason a delivery started no run is kept for the owner.
 
 **4. Format v3 with neutral step names** (medium, no dependency; built). As described above. It also adds the machine type as a required input. It should land before the first release that contains step 1, so that no released VM workflow says `AndroidAutomation`.
 
@@ -285,7 +289,7 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 - A command is a list of arguments without a shell. The editor makes the list from one line. The run saves the newest 16 KiB of each output, and the exit code decides whether the step succeeded.
 - Commands are refused in containers with access to the host or to Rebroid's data. The power steps work on them.
 - Being an administrator is checked before each step and after a command. API tokens cannot create, change or run these workflows.
-- Webhooks, shortcuts and the public API stay with step 3.
+- Webhooks and API tokens stay refused.
 
 **12. Snapshots as steps** (small, after 1). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules.
 

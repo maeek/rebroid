@@ -105,7 +105,7 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
-**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. A schedule then needs a machine of the new type before it runs again, and webhook listeners stop running a workflow that is no longer for Android. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules). Webhooks, shortcuts and the public API run workflows on devices only.
+**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. A schedule then needs a machine of the new type before it runs again, and webhook listeners stop running a workflow that is no longer for Android. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules), or start it through the [public API](#api-tokens).
 
 **On a Docker container.** Administrators can make workflows for Docker containers. The **Power** steps start, stop, restart or force off a container and wait until it runs, is off or passes its health check. **Run command in container** runs a program with its arguments and saves its exit code and output in the run, up to the newest 16 KiB of each output. The step fails when the exit code is not 0. No shell is added, so a line with variables or pipes has to start one, for example `sh -c 'ls /data | wc -l'`. When the time limit passes or you stop the run, Rebroid stops waiting, but the command may go on in the container. A container that is already stopping is still stopped when you stop the run, and the run ends after that.
 
@@ -143,7 +143,7 @@ When a schedule cannot run at its time, for example because the machine is busy,
 2. Add a listener for each workflow to run, with its target device and inputs. A listener can map values from the JSON body to inputs, for example `/release/tag` to `releaseName`.
 3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry. Allowing GET means simply opening the URL triggers the workflows.
 
-Send an `Idempotency-Key` header to make retries safe. Rotating the URL invalidates the old one for every listener.
+Send an `Idempotency-Key` header to make retries safe. Without the header, a repeated request is a new event: it runs the workflow again, or shows **Target busy** while the first run is active. Rotating the URL invalidates the old one for every listener.
 
 ### AI
 
@@ -159,6 +159,8 @@ Finished runs are kept for seven days by default. Administrators can change this
 ## API tokens
 
 Accounts with **Use personal API tokens** can create tokens under **Account → Security**. Send `Authorization: Bearer <token>` to `/api/public/v1`. **API reference** in the account menu opens an interactive API explorer for your installation.
+
+To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes. `GET /virtual-machines`, with the scope `virtual-machines:read`, lists yours. Pass an item's `target` to a run, a schedule or a webhook listener. Tokens made before this version cannot use virtual machines. The API does not start workflows for Docker containers.
 
 ## Outbound network access
 
