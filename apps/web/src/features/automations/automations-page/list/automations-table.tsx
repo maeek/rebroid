@@ -132,7 +132,7 @@ export function AutomationsTable({
     const typeColumn: DataGridColumnDef<AutomationGridRow> = {
       id: 'type',
       header: t('columns.type'),
-      size: 136,
+      size: 152,
       enableSorting: false,
       meta: { label: t('columns.type'), skeleton: { kind: 'text', width: 'w-20' } },
       cell: ({ row }) => <span className='text-sm text-foreground-muted'>{typeOf(row.original)}</span>
@@ -142,7 +142,7 @@ export function AutomationsTable({
         id: 'name',
         accessorFn: automation => automation.name,
         header: t('columns.workflow'),
-        size: 304,
+        size: showType ? 232 : 304,
         enableHiding: false,
         meta: {
           label: t('columns.workflow'),

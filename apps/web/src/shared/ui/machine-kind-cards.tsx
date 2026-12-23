@@ -22,7 +22,7 @@ export type MachineKindCard = {
 
 const cardClass = cn(
   panelSurfaceClassName,
-  'grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_1rem] items-center gap-x-3 p-4 sm:grid-cols-[minmax(0,1fr)_1rem] sm:gap-x-5 sm:gap-y-4 sm:p-6'
+  'grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_1rem] items-center gap-x-3 p-4 sm:grid-cols-[minmax(0,1fr)_1rem] sm:content-start sm:gap-x-5 sm:gap-y-4 sm:p-6'
 )
 const artworkClass = 'flex w-full min-w-0 items-center justify-center sm:col-span-2 sm:h-40 md:h-44'
 
