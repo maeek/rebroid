@@ -1,0 +1,9 @@
+{
+  "apiReference": {
+    "title": "API 参考",
+    "download": "下载 OpenAPI",
+    "loading": "正在加载 API 操作台…",
+    "playground": "API 操作台",
+    "foreignOperation": "选择此安装上的 Rebroid 公共操作。"
+  }
+}

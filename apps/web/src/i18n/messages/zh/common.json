@@ -1,0 +1,37 @@
+{
+  "copy": {
+    "action": "复制",
+    "pending": "复制中…",
+    "done": "已复制",
+    "failed": "复制失败。请重试。",
+    "announcement": "已复制到剪贴板",
+    "errorTitle": "无法复制",
+    "errorDescription": "浏览器不允许访问剪贴板。请重试。"
+  },
+  "language": {
+    "label": "语言"
+  },
+  "actions": {
+    "cancel": "取消",
+    "close": "关闭",
+    "save": "保存",
+    "delete": "删除",
+    "remove": "移除",
+    "retry": "重试",
+    "refresh": "刷新",
+    "start": "启动",
+    "stop": "停止",
+    "restart": "重启",
+    "back": "返回"
+  },
+  "values": {
+    "unknown": "未知",
+    "none": "无",
+    "yes": "是",
+    "no": "否",
+    "notAvailable": "不可用"
+  },
+  "bulk": {
+    "summary": "{succeeded, plural, =0 {无成功} other {# 项成功}}，{failed, plural, other {# 项失败}}。"
+  }
+}

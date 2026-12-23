@@ -1,0 +1,92 @@
+{
+  "managedStats": {
+    "coverage": "已采样 {running, number} 个运行中容器中的 {sampled, number} 个",
+    "unavailable": "不可用",
+    "loading": "加载中…",
+    "cpuPercent": "{percent, number, ::.0}%"
+  },
+  "resources": {
+    "unavailableTitle": "资源不可用",
+    "unavailableDescription": "无法加载主机和容器资源。请稍后重试。",
+    "retry": "重试",
+    "retrying": "重试中…",
+    "hostUnavailableTitle": "主机资源不可用",
+    "hostUnavailableDescription": "无法加载主机统计信息。",
+    "lastSample": "显示的是最近一次可用的采样。",
+    "containersStaleTitle": "无法刷新容器资源",
+    "containersUnavailableTitle": "容器资源不可用",
+    "containersUnavailableDescription": "无法从编排器加载 Docker 存储和容器数量。"
+  },
+  "vitals": {
+    "percent": "{value, number}%",
+    "processor": "{cpu}，{count, plural, other {# 核}}",
+    "uptimeDays": "已运行 {count, plural, other {# 天}}",
+    "uptimeHours": "已运行 {count, number} 小时",
+    "uptimeMinutes": "已运行 {count, number} 分钟",
+    "cpuHistoryLabel": "最近 {count, plural, other {# 秒}}的 CPU：峰值 {peak}，当前 {now}",
+    "cpu": {
+      "label": "CPU",
+      "load": "负载 {load, number, ::.0}",
+      "detail": "最近 50 秒",
+      "detailWithDevices": "最近 50 秒 · 设备 {devices}",
+      "busy": "最近 10 秒繁忙"
+    },
+    "memory": {
+      "label": "内存",
+      "high": "偏高",
+      "inUse": "已用 {used} / {total}",
+      "devices": "设备 {devices}"
+    },
+    "storage": {
+      "label": "Docker 存储",
+      "free": "空闲",
+      "low": "偏低",
+      "detail": "存放 Docker 镜像和设备数据的磁盘的可用空间。",
+      "lowDetail": "空间不足。新建设备和下载镜像可能会失败。",
+      "notReported": "Docker 未报告其存储情况。"
+    }
+  },
+  "containers": {
+    "noneRunning": "没有设备在运行，因此没有容器统计信息。",
+    "notCollected": "本次未采集容器统计信息。",
+    "usage": "设备占用 {cpu} CPU 和 {memory} 内存。",
+    "usagePartial": "设备占用 {cpu} CPU 和 {memory} 内存（已采样 {running, number} 个中的 {sampled, number} 个）。",
+    "summary": "{total, plural, other {# 个设备容器}} · {running, number} 个运行中 · {stopped, number} 个已停止",
+    "link": "容器"
+  },
+  "details": {
+    "label": "系统详情",
+    "host": {
+      "title": "此主机",
+      "description": "运行 Rebroid Web 服务的机器。",
+      "rebroid": "Rebroid",
+      "developmentBuild": "开发构建",
+      "hostname": "主机名",
+      "system": "系统",
+      "systemValue": "{platform} · 内核 {release} · {architecture}",
+      "processor": "处理器",
+      "processorValue": "{cpu} · {count, plural, other {# 核}}",
+      "memory": "内存",
+      "runningSince": "运行起始",
+      "timeZone": "时区",
+      "node": "Node.js"
+    },
+    "engine": {
+      "title": "容器引擎",
+      "description": "Docker 提供给设备的资源。在 Mac 上，这里显示的是引擎的虚拟机，而不是整个主机。",
+      "notReported": "未报告",
+      "cpus": "CPU",
+      "memory": "内存",
+      "freeStorage": "可用存储",
+      "lastStats": "最近统计",
+      "noDeviceRunning": "没有运行中的设备",
+      "dockerLink": "Docker"
+    },
+    "network": {
+      "title": "网络地址",
+      "description": "网络中的其他机器可用来访问此主机的地址。",
+      "copy": "复制 {address}",
+      "empty": "未找到外部网络地址。"
+    }
+  }
+}

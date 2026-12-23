@@ -1,5 +1,5 @@
 /** Locales the web UI ships in. English is the source language and the final fallback. */
-export const locales = ['en', 'pl'] as const
+export const locales = ['en', 'pl', 'zh'] as const
 
 export type Locale = (typeof locales)[number]
 
@@ -29,5 +29,6 @@ export const isSupportedLocale = (value: unknown): value is Locale =>
 /** Each language named in itself, so people find theirs whatever language the page is in. Never translated. */
 export const localeNames: Record<Locale, string> = {
   en: 'English',
-  pl: 'Polski'
+  pl: 'Polski',
+  zh: '中文'
 }

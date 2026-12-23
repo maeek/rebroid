@@ -6,6 +6,7 @@ describe('isSupportedLocale', () => {
   it.each([
     ['en', true],
     ['pl', true],
+    ['zh', true],
     ['de', false],
     ['pl-PL', false],
     ['', false],
@@ -33,6 +34,7 @@ describe('resolveRequestLocale', () => {
 describe('matchBrowserLocale', () => {
   it.each([
     [['pl-PL', 'en-US'], 'pl', 'treats a regional variant as its base language'],
+    [['zh-CN', 'en-US'], 'zh', 'matches a Chinese browser to zh'],
     [['de-DE', 'pl', 'en'], 'pl', 'takes the first supported language in order'],
     [['en-GB', 'pl'], 'en', 'returns the current language when it comes first'],
     [['de', 'fr-FR'], undefined, 'ignores unsupported languages'],

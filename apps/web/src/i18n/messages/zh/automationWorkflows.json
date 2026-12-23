@@ -1,0 +1,144 @@
+{
+  "filters": {
+    "tag": "标签",
+    "allTags": "所有标签",
+    "target": "目标",
+    "targetDevice": "目标设备",
+    "allTargets": "所有目标",
+    "searchTargets": "搜索目标",
+    "state": "状态",
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "status": "状态",
+    "lastResult": "上次结果",
+    "anyResult": "任何结果",
+    "lastResultValue": "{value, select, never_run {从未运行} running {运行中} success {成功} failed {失败} other {{value}}}",
+    "lastRun": "上次运行",
+    "anyRun": "任何运行",
+    "lastRunValue": "{value, select, never {从未运行} 7d {最近 7 天} 30d {最近 30 天} 90d {最近 90 天} other {{value}}}"
+  },
+  "section": "自动化",
+  "unavailable": {
+    "description": "自动化数据暂时不可用。",
+    "failureTitle": "自动化服务不可用",
+    "failureDescription": "页面无法从编排器加载自动化数据。"
+  },
+  "triggerTypes": {
+    "label": "触发器类型",
+    "schedules": "计划",
+    "webhooks": "传入 Webhook"
+  },
+  "tags": {
+    "label": "标签",
+    "addPlaceholder": "添加标签并按回车",
+    "settingsTitle": "标签设置",
+    "closeSettings": "关闭标签设置",
+    "name": "名称",
+    "color": "颜色",
+    "colorPicker": "标签颜色",
+    "colorHex": "标签颜色十六进制值",
+    "colorInvalid": "请使用 #RRGGBB 格式的十六进制值。",
+    "remove": "移除标签"
+  },
+  "runResult": {
+    "status": "{status, select, never_run {从未运行} success {成功} running {运行中} other {失败}}",
+    "openHistory": "打开运行历史",
+    "viewFailure": "查看失败",
+    "openRun": "打开运行"
+  },
+  "inventory": {
+    "managed": "虚拟设备",
+    "external": "外部设备",
+    "create": "创建虚拟设备"
+  },
+  "targetField": {
+    "loadFailed": "无法加载设备",
+    "retry": "重试",
+    "loading": "正在加载设备…"
+  },
+  "runOnDevice": {
+    "button": "在设备上运行…",
+    "title": "在设备上运行",
+    "description": "选择在何处运行「{name}」。开始前你可以查看其输入。",
+    "targetLabel": "目标设备",
+    "targetPlaceholder": "选择目标",
+    "unavailable": "此工作流已不可运行。",
+    "noDevicesTitle": "没有可用的设备",
+    "noDevicesDescription": "你需要一个属于你的目标才能启动此工作流。",
+    "review": "检查运行"
+  },
+  "testRun": {
+    "testDraft": "测试草稿",
+    "runOnDevice": "在设备上运行",
+    "run": "运行",
+    "runFailed": "无法运行工作流",
+    "staleInputs": "工作流输入已更改。请查看当前字段并重新输入值。",
+    "runFailedFallback": "再次启动工作流之前请先查看运行历史。",
+    "draftTitle": "在设备上测试草稿",
+    "title": "在设备上运行",
+    "draftDescription": "运行你当前的更改一次。已保存的工作流不会改变。",
+    "description": "运行「{name}」并停留在编辑器中。",
+    "blockedTitle": "请先修复工作流",
+    "blockedDescription": "草稿存在错误，因此暂时无法运行。",
+    "deviceLabel": "设备",
+    "devicePlaceholder": "选择设备",
+    "noDevicesTitle": "没有可用的设备",
+    "noDevicesDescription": "你需要一个属于你的设备才能测试此工作流。",
+    "startIfStopped": "如果设备已停止则启动它"
+  },
+  "list": {
+    "title": "工作流",
+    "description": "创建可复用的工作流并查看其最新执行情况。",
+    "newWorkflow": "新建工作流",
+    "searchPlaceholder": "搜索工作流",
+    "searchDetail": "工作流",
+    "refresh": "刷新工作流",
+    "delete": "删除",
+    "itemSingular": "个工作流",
+    "itemPlural": "个工作流",
+    "deleted": "{count, plural, other {工作流已删除}}",
+    "deleteFailed": "部分工作流无法删除",
+    "columns": {
+      "workflow": "工作流",
+      "scheduledTargets": "计划目标",
+      "steps": "步骤",
+      "runStatus": "运行状态",
+      "lastRun": "上次运行"
+    },
+    "noneScheduled": "无计划",
+    "stepCount": "{count, plural, other {# 个步骤}}",
+    "emptyTitle": "暂无工作流",
+    "emptyDescription": "创建一个工作流以复用一系列设备操作。",
+    "deleteSelected": "删除所选 ({count, number})",
+    "runOnDevice": "在设备上运行…",
+    "runHistory": "运行历史",
+    "runOnDeviceFor": "在设备上运行 {name}…",
+    "runHistoryFor": "{name} 的运行历史",
+    "deleteTitle": "删除 {name}？",
+    "deleteTitleFallback": "删除工作流？",
+    "deleteDescription": "Rebroid 会删除该工作流及其计划，并保留过去的运行记录。",
+    "deleteConfirm": "删除工作流",
+    "deleting": "删除中…",
+    "bulkDeleteTitle": "{count, plural, other {删除 # 个所选工作流？}}",
+    "bulkDeleteDescription": "Rebroid 会删除所选工作流及其计划，并保留过去的运行记录。",
+    "bulkDeleteConfirm": "删除工作流"
+  },
+  "retention": {
+    "updated": "工作流运行历史保留期已更新",
+    "saveFailed": "无法保存工作流运行历史保留期。请重试。",
+    "menu": "工作流选项",
+    "menuItem": "运行历史保留期",
+    "title": "工作流运行历史保留期",
+    "description": "内置维护任务会按计划移除全平台较早的已完成工作流运行。",
+    "daysLabel": "保留天数",
+    "daysDescription": "保留运行 {min}–{max} 天。默认为 {count, plural, other {# 天}}。",
+    "daysUnit": "天",
+    "paused": "自动清理已在维护任务中暂停。",
+    "saving": "保存中…",
+    "save": "保存保留期"
+  },
+  "skeleton": {
+    "newWorkflow": "新建工作流",
+    "workflow": "工作流"
+  }
+}

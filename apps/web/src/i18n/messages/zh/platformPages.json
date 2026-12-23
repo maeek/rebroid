@@ -1,0 +1,191 @@
+{
+  "consoleDefaults": {
+    "header": {
+      "description": "面向所有人的观看端与列表初始设置。Android 应用设置位于<link>Android 默认值</link>。"
+    },
+    "toasts": {
+      "saveFailed": "无法保存设置",
+      "restored": "已恢复观看端默认值",
+      "resetFailed": "无法重置设置"
+    },
+    "restoreDialog": {
+      "title": "恢复观看端默认值？",
+      "description": "这会将应用列表刷新间隔和串流设置恢复为面向所有人的默认值。",
+      "confirm": "恢复默认值",
+      "pending": "正在恢复…"
+    },
+    "fields": {
+      "presets": {
+        "low-latency": "低延迟",
+        "balanced": "均衡",
+        "high-quality": "高质量",
+        "bandwidth-saver": "节省带宽"
+      },
+      "streamQuality": {
+        "title": "串流质量",
+        "description": "新观看会话的初始质量。用户可在其观看端中更改。",
+        "always": "始终",
+        "facts": {
+          "nativeResolution": "原生分辨率",
+          "frameRate": "60 fps",
+          "keyframeInterval": "每秒一个关键帧"
+        }
+      },
+      "preset": {
+        "label": "预设",
+        "description": "选择预设也会同时设置其码率。"
+      },
+      "bitrate": {
+        "label": "码率",
+        "unit": "Mbps",
+        "custom": "自定义。预设使用 {bitrate} Mbps。",
+        "fromPreset": "由预设设置。更改它即可使用自定义码率。",
+        "usePreset": "使用预设码率"
+      },
+      "viewerStart": {
+        "title": "观看端启动时",
+        "description": "按会话的默认值。用户可在观看端中切换。",
+        "keyboardCapture": {
+          "label": "全屏时捕获键盘",
+          "description": "全屏时快捷键会发送到设备，而不是浏览器。"
+        },
+        "sound": {
+          "label": "开启声音",
+          "description": "仅在串流支持音频时请求。"
+        }
+      },
+      "lists": {
+        "title": "列表",
+        "description": "控制台如何保持设备和运行列表的最新状态。",
+        "refreshInterval": {
+          "label": "列表刷新间隔",
+          "description": "间隔越短，编排器负载越大。",
+          "unit": "秒"
+        }
+      },
+      "reset": {
+        "title": "重置",
+        "description": "将此页面上的每个值恢复为内置默认值。",
+        "restoreTitle": "恢复观看端默认值",
+        "restoreDescription": "丢弃未保存的编辑，并立即为所有人恢复这些设置。",
+        "restoreAction": "恢复默认值…"
+      }
+    }
+  },
+  "overview": {
+    "unavailableTitle": "概览",
+    "unavailableDescription": "设备健康、近期活动、工作流运行与容量。",
+    "addDevice": {
+      "chooser": "添加设备",
+      "managed": "创建虚拟设备",
+      "external": "连接已有设备"
+    },
+    "alerts": {
+      "needsAttention": "需要处理",
+      "inProgress": "进行中",
+      "tonePrefix": "{tone, select, danger {问题} warning {警告} other {进行中}}: ",
+      "service": {
+        "names": {
+          "display": "显示服务",
+          "firewall": "防火墙代理",
+          "ocr": "OCR 服务",
+          "docker": "Docker"
+        },
+        "offline": "{service} 离线",
+        "unhealthy": "{service} 不健康"
+      },
+      "host": {
+        "cpu": {
+          "title": "主机 CPU 使用率 {percent, number}%",
+          "detail": "为最近 10 秒的平均值。设备可能响应缓慢。"
+        },
+        "memory": {
+          "title": "主机内存使用率 {percent, number}%",
+          "detail": "已使用 {used}，共 {total}。设备可能无法启动。"
+        },
+        "storage": {
+          "title": "Docker 存储空间不足",
+          "detail": "剩余 {free}。空间耗尽时，设备、镜像拉取和备份都会失败。"
+        }
+      },
+      "backup": {
+        "queued": "备份已排队",
+        "running": "备份进行中",
+        "failed": "上次备份失败",
+        "notRestarted": {
+          "title": "{count, plural, other {# 个设备在备份后未重新启动}}",
+          "detail": "请从各自的设备页面启动它们。"
+        }
+      },
+      "ai": {
+        "detail": "使用此提供商的 AI 步骤和代理在问题解决前都会失败。",
+        "issue": {
+          "credit_balance_exhausted": "OpenAI 额度已用尽",
+          "organization_spend_limit_exceeded": "已达到 OpenAI 组织支出上限",
+          "project_spend_limit_exceeded": "已达到 OpenAI 项目支出上限",
+          "organization_usage_limit_exceeded": "已达到 OpenAI 组织用量上限",
+          "insufficient_quota": "已超出 OpenAI 配额"
+        }
+      },
+      "gateway": {
+        "title": "{name}：{state}"
+      }
+    }
+  },
+  "features": {
+    "unavailableDescription": "管理平台能力及其可用性。"
+  },
+  "docker": {
+    "orchestratorUnreachable": "无法访问编排器，因此 Docker 健康状态、操作限制和诊断都不可用。请刷新以再次检查。"
+  },
+  "runtimeInventory": {
+    "containers": {
+      "title": "容器",
+      "description": "查看 Rebroid 管理的容器，或切换为此主机上的所有 Docker 资源。"
+    },
+    "networks": {
+      "title": "网络",
+      "description": "平台可见的 Docker 网络，包括应用隔离网络。"
+    },
+    "volumes": {
+      "title": "卷",
+      "description": "Docker 卷，包括 Rebroid 保留的设备配置数据。大小来自最近一次测量。"
+    },
+    "images": {
+      "title": "镜像",
+      "description": "应用容器、自定义运行时和平台 sidecar 可用的本地镜像。"
+    }
+  },
+  "runtimeDetail": {
+    "missingDescription": "此资源可能已被移除。返回列表以查找可用的资源。",
+    "unavailableDescription": "无法加载资源详情。请重试或返回列表。",
+    "container": {
+      "title": "容器",
+      "headerDescription": "无法加载容器详情。",
+      "notFound": "未找到容器",
+      "unavailable": "容器详情不可用",
+      "back": "返回容器列表"
+    },
+    "image": {
+      "title": "镜像",
+      "headerDescription": "无法加载镜像详情。",
+      "notFound": "未找到镜像",
+      "unavailable": "镜像详情不可用",
+      "back": "返回镜像列表"
+    },
+    "network": {
+      "title": "网络",
+      "headerDescription": "无法加载网络详情。",
+      "notFound": "未找到网络",
+      "unavailable": "网络详情不可用",
+      "back": "返回网络列表"
+    },
+    "volume": {
+      "title": "卷",
+      "headerDescription": "无法加载卷详情。",
+      "notFound": "未找到卷",
+      "unavailable": "卷详情不可用",
+      "back": "返回卷列表"
+    }
+  }
+}

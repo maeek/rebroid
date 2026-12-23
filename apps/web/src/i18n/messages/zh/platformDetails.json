@@ -1,0 +1,530 @@
+{
+  "inspect": {
+    "tabLink": "完整 Docker JSON 在「检查」标签页中 →",
+    "title": "检查",
+    "description": "Docker 报告关于此{resource, select, container {容器} image {镜像} network {网络} other {卷}}的全部信息。",
+    "viewLabel": "检查视图",
+    "views": {
+      "fields": "字段",
+      "json": "JSON"
+    },
+    "copyValue": "复制 {key}",
+    "copyGroup": "复制 {key} 为 JSON",
+    "filterPlaceholder": "筛选键和值",
+    "matches": "{count, plural, other {# 个匹配项}}",
+    "expandAll": "全部展开",
+    "collapseAll": "全部折叠",
+    "noMatches": "没有匹配的键或值",
+    "noMatchesHint": "尝试更短或不同的关键词。",
+    "clearFilter": "清除筛选",
+    "empty": "Docker 未返回检查数据",
+    "loading": "加载检查数据",
+    "tree": {
+      "item": "项 {number, number, ::group-off}",
+      "empty": "空",
+      "none": "无",
+      "value": "值",
+      "itemCount": "{count, plural, other {# 项}}",
+      "fieldCount": "{count, plural, other {# 个字段}}"
+    }
+  },
+  "navigation": {
+    "containerSections": "容器分区",
+    "views": {
+      "overview": "概览",
+      "logs": "日志",
+      "terminal": "终端",
+      "inspect": "检查"
+    },
+    "networkSections": "网络分区",
+    "imageSections": "镜像分区",
+    "volumeSections": "卷分区"
+  },
+  "container": {
+    "actions": {
+      "start": {
+        "done": "容器已启动",
+        "errorTitle": "无法启动容器"
+      },
+      "stop": {
+        "title": "停止“{name}”？",
+        "description": "Docker 容器会停止，并保留以便再次启动。",
+        "confirm": "停止容器",
+        "pending": "正在停止…",
+        "done": "容器已停止",
+        "errorTitle": "无法停止容器"
+      },
+      "restart": {
+        "title": "重启“{name}”？",
+        "description": "设备会按其自身的生命周期、使用当前配置重新启动。观看者会短暂断开连接。",
+        "confirm": "重启设备",
+        "pending": "正在重启…",
+        "done": "设备已重启",
+        "errorTitle": "无法重启设备"
+      },
+      "remove": {
+        "title": "移除“{name}”？",
+        "description": "永久删除该 Docker 容器及其可写数据。持久卷会保留。",
+        "confirm": "移除容器",
+        "pending": "正在移除…",
+        "done": "容器已移除",
+        "errorTitle": "无法移除容器"
+      },
+      "forceRemove": {
+        "label": "强制移除",
+        "description": "当普通移除失败或 Docker 卡在移除容器时使用。",
+        "confirm": "强制移除容器",
+        "done": "容器已强制移除"
+      }
+    },
+    "notRunning": {
+      "neverStarted": "已创建，但从未启动",
+      "stateTitle": "容器{state}",
+      "deviceDescription": "从其设备启动它，即可查看实时资源并打开终端。",
+      "description": "容器运行期间可查看实时资源和终端。",
+      "viewLogs": "查看日志",
+      "openDevice": "打开设备"
+    },
+    "header": {
+      "startFromDevice": "从设备启动",
+      "moreActions": "更多容器操作",
+      "breadcrumb": "容器",
+      "managed": "已管理",
+      "uptime": "已运行 {uptime}"
+    },
+    "overview": {
+      "state": {
+        "exited": "已退出，退出码为 {code, number, ::group-off}",
+        "neverStarted": "已创建，从未启动"
+      },
+      "restartPolicy": {
+        "notSet": "未设置",
+        "no": "不重启",
+        "withRetries": "{name}（{count, plural, other {# 次重试}}）"
+      },
+      "container": {
+        "title": "容器",
+        "name": "容器名称",
+        "state": "状态",
+        "restartPolicy": "重启策略",
+        "restartCount": "{count, plural, other {# 次重启}}",
+        "created": "创建时间",
+        "finished": "结束时间",
+        "started": "启动时间",
+        "never": "从未",
+        "lastError": "最近的错误",
+        "id": "容器 ID"
+      },
+      "runtime": {
+        "title": "运行时",
+        "cpuLimit": "{cpus} 个 CPU",
+        "memoryLimit": "内存 {memory}",
+        "device": "设备",
+        "component": "组件",
+        "image": "镜像",
+        "imageMissing": "{image}（本地已不存在）",
+        "user": "用户",
+        "workingDir": "工作目录",
+        "imageDefault": "镜像默认值",
+        "privileged": "特权",
+        "privilegedValue": "是，拥有主机设备的完整访问权限",
+        "limits": "限制",
+        "entrypoint": "入口点",
+        "command": "容器命令",
+        "argumentCount": "{count, plural, other {# 个参数}}"
+      },
+      "network": {
+        "title": "网络",
+        "noNetworks": "没有网络",
+        "noneAttached": "未连接任何网络。",
+        "connectionsLabel": "{name} 的网络连接",
+        "network": "网络",
+        "detachFrom": "从 {network} 分离",
+        "detach": "分离",
+        "ipAddress": "IP 地址",
+        "notAssigned": "未分配",
+        "assignedWhenRunning": "运行时分配",
+        "gateway": "网关",
+        "macAddress": "MAC 地址",
+        "ports": "端口",
+        "notPublished": "未发布到主机",
+        "noneExposed": "未暴露任何端口"
+      },
+      "storage": {
+        "title": "存储",
+        "mountCount": "{count, plural, =0 {无挂载} other {# 个挂载}}",
+        "empty": "没有卷或挂载。",
+        "types": {
+          "volume": "卷",
+          "bind": "绑定挂载",
+          "tmpfs": "tmpfs"
+        },
+        "anonymous": "匿名",
+        "mountedAt": "挂载于",
+        "readWrite": "{destination} · 读写",
+        "readOnly": "{destination} · 只读"
+      },
+      "environment": {
+        "title": "环境变量",
+        "count": "{count, plural, other {# 个变量}}",
+        "empty": "没有环境变量。"
+      }
+    },
+    "logs": {
+      "label": "日志",
+      "follow": "跟随",
+      "following": "跟随中",
+      "paused": "已暂停",
+      "detail": "{window} · 最近 {lines} 行",
+      "windows": {
+        "all": "全部时间",
+        "last15Minutes": "最近 15 分钟",
+        "lastHour": "最近 1 小时",
+        "last24Hours": "最近 24 小时"
+      },
+      "since": "起始时间",
+      "windowLabel": "日志时间范围",
+      "tail": "尾部",
+      "linesLabel": "日志行数",
+      "lines": "{count, plural, other {{lines} 行}}",
+      "newestAge": "最新一条 {age} 前",
+      "tooLarge": "容器日志尾部超出读取上限",
+      "loadError": "无法加载容器日志",
+      "showingLastTail": "显示的是上次收集的日志尾部。刷新以重试。",
+      "retryHint": "刷新以重试。",
+      "requestId": "请求 ID {id}",
+      "collected": "收集于 {time}",
+      "unavailable": "日志输出不可用。",
+      "empty": "此容器没有返回任何日志。"
+    }
+  },
+  "labels": {
+    "title": "标签",
+    "count": "{count, plural, other {# 个标签}}",
+    "empty": "未分配标签。",
+    "emptyValue": "空",
+    "rebroidLabels": "{count, plural, other {# 个标签}} Rebroid 用于跟踪此{resource, select, container {容器} image {镜像} network {网络} volume {卷} other {资源}}"
+  },
+  "codeBlock": {
+    "showAll": "显示全部",
+    "showLess": "收起",
+    "copy": "复制 {label}"
+  },
+  "networkDetach": {
+    "title": {
+      "empty": "分离容器",
+      "blocked": "“{container}”保持在“{network}”上",
+      "confirm": "将“{container}”从“{network}”分离？"
+    },
+    "description": "Docker 会将该容器从此网络中移除。容器本身会继续运行。",
+    "confirm": "分离",
+    "pending": "正在分离…",
+    "done": "已将 {container} 从 {network} 分离",
+    "errorTitle": "无法分离容器",
+    "openEgressGateways": "打开出口网关",
+    "openDevice": "打开设备",
+    "blocked": {
+      "networkMode": "位于 {network} 网络中的容器将其用作网络模式，因此 Docker 无法将它们分离。请改用其它网络重新创建容器。",
+      "egressNetwork": "此网络属于一个出口网关，Rebroid 通过它路由设备流量。要将其停用，请删除该出口网关。",
+      "managedNetwork": "此网络由 Rebroid 管理，不再需要时它会与容器一起被移除。",
+      "device": "Rebroid 会连接 {device} 到其网络，并在这些网络上执行防火墙策略。请改为更改该设备的网络设置，或移除该设备。",
+      "unnamedDevice": "Rebroid 会连接此设备到其网络，并在这些网络上执行防火墙策略。请改为更改该设备的网络设置，或移除该设备。",
+      "managedContainer": "此容器及其网络由 Rebroid 管理，因此无法在此分离。",
+      "rebroidService": "这是 Rebroid 自身的服务容器之一，分离它会破坏 Rebroid。请在部署的 Compose 文件中更改其网络。"
+    },
+    "warnings": {
+      "running": "它通过此网络的连接会立即断开。容器内的进程会继续运行。",
+      "stopped": "它再次启动时不会重新加入此网络。",
+      "onlyNetwork": "这是它唯一的网络，因此在再次连接到某个网络之前将无法访问网络。",
+      "compose": "下次其项目重新创建容器时，Docker Compose 会再次将它连接回来。",
+      "networkEmpty": "此网络上将不再留有容器，之后你可以移除它。"
+    }
+  },
+  "topology": {
+    "network": {
+      "hostDriver": "host · 共享主机网络栈",
+      "noneDriver": "none · 无网络"
+    },
+    "outbound": {
+      "title": "出站",
+      "none": "无出站",
+      "noInterface": "没有网络接口",
+      "internal": "内部网络",
+      "allowed": "{count, plural, =0 {不允许} other {允许 # 个}}",
+      "through": "通过 {route}",
+      "viaHost": "主机",
+      "viaDriver": "{driver} 驱动",
+      "or": " 或 "
+    },
+    "members": {
+      "title": "也在此网络上",
+      "moreAttached": "{count, plural, other {另有 # 个已连接}}",
+      "moreOnNetwork": "{count, plural, other {此网络上另有 # 个}}"
+    },
+    "address": {
+      "none": "无地址",
+      "whenRunning": "运行时分配"
+    },
+    "deviceNetworkSettings": "设备网络设置",
+    "running": "运行中：",
+    "notRunning": "未运行：",
+    "gateway": "网关",
+    "publishedOnHost": "已发布到主机",
+    "zoom": {
+      "in": "放大",
+      "out": "缩小",
+      "fit": "适应视图"
+    }
+  },
+  "containerCount": "{count, plural, other {# 个容器}}",
+  "header": {
+    "docker": "Docker",
+    "networks": "网络",
+    "images": "镜像",
+    "volumes": "卷",
+    "containers": "容器"
+  },
+  "badges": {
+    "managed": "已管理",
+    "internal": "内部",
+    "attachable": "可附加",
+    "ingress": "入口"
+  },
+  "values": {
+    "on": "开启",
+    "off": "关闭",
+    "blocked": "已阻止",
+    "allowed": "已允许"
+  },
+  "fields": {
+    "device": "设备",
+    "created": "创建时间"
+  },
+  "resource": {
+    "remove": "移除",
+    "removing": "正在移除…",
+    "removeTitle": "移除“{name}”？"
+  },
+  "network": {
+    "removed": "网络已移除",
+    "removeError": "无法移除网络",
+    "removeBlocked": "{count, plural, other {分离 # 个容器即可移除此网络}}",
+    "removeConfirm": "移除网络",
+    "removeDescription": "从 Docker 中永久移除该网络。Docker 要求先分离所有容器。",
+    "panel": "网络",
+    "name": "网络名称",
+    "driver": "驱动",
+    "scope": "范围",
+    "id": "网络 ID",
+    "connections": "连接",
+    "noOutbound": "无出站流量",
+    "connectionsLabel": "{name} 的网络连接",
+    "attachedContainers": "已连接的容器",
+    "detach": "从网络分离",
+    "noContainers": "没有本地容器连接到此网络。",
+    "addressing": "地址",
+    "noSubnet": "没有子网",
+    "subnet": "子网",
+    "subnetNumbered": "子网 {number, number, ::group-off}",
+    "subnetUsable": "{subnet} · {usable} 个可用",
+    "gateway": "网关",
+    "ipRange": "IP 范围",
+    "wholeSubnet": "整个子网",
+    "ipv6": "IPv6",
+    "ipamDriver": "IPAM 驱动",
+    "isolation": "隔离",
+    "internalSummary": "内部，无出站流量",
+    "outboundAllowed": "允许出站",
+    "outboundTraffic": "出站流量",
+    "outboundBlocked": "已阻止 · 内部网络",
+    "outboundNotInternal": "已允许 · 不是内部网络",
+    "attachable": "可附加",
+    "ingress": "入口",
+    "interContainer": "容器间流量",
+    "driverOptions": "驱动选项",
+    "optionCount": "{count, plural, other {# 个选项}}",
+    "attachedCount": "{count, plural, other {已连接 # 个容器}}"
+  },
+  "image": {
+    "pullAgain": "再次拉取",
+    "removed": "镜像已移除",
+    "removeError": "无法移除镜像",
+    "noReferenceDescription": "此镜像没有镜像仓库标签或摘要。",
+    "removeConfirm": "移除镜像",
+    "removeDescription": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。",
+    "removeDescriptionWithDevices": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。有 {count, plural, other {# 台设备}}配置为运行它，启动前必须重新拉取。",
+    "panel": "镜像",
+    "reference": "引用",
+    "noReference": "没有镜像仓库标签或摘要",
+    "size": "大小",
+    "sizeValue": "{size} · 虚拟 {virtual} · 共享 {shared}",
+    "platform": "平台",
+    "layers": "层",
+    "id": "镜像 ID",
+    "usedBy": "使用者",
+    "devices": "设备",
+    "devicesDescription": "配置为运行此镜像。设备启动时会用它创建容器，即使容器此前已被移除。",
+    "removeBlocked": "这些容器被移除之前无法移除。",
+    "unused": "没有设备或本地容器使用此镜像。",
+    "inUse": "使用中 · {summary}",
+    "references": "引用",
+    "referencesSummary": "{tags, plural, other {# 个标签}} · {digests, plural, other {# 个摘要}}",
+    "tags": "标签 · {count, number}",
+    "digests": "摘要 · {count, number}",
+    "config": {
+      "title": "默认容器配置",
+      "summary": "新容器的初始配置",
+      "description": "新容器的初始配置，除非它覆盖了这些设置。",
+      "entrypoint": "入口点",
+      "workingDir": "工作目录",
+      "user": "用户",
+      "command": "命令",
+      "exposedPorts": "暴露的端口",
+      "volumes": "卷"
+    },
+    "runtime": {
+      "title": "Android 运行时",
+      "androidVersionValue": "Android {version}",
+      "runtime": "运行时",
+      "androidVersion": "Android 版本",
+      "architecture": "架构",
+      "gms": "Google 服务",
+      "spoofing": "签名伪造",
+      "source": "来源",
+      "kinds": {
+        "redroid": "ReDroid",
+        "generic": "通用 Android"
+      },
+      "gmsModes": {
+        "none": "无",
+        "microg": "microG",
+        "gapps": "Google 应用"
+      },
+      "spoofingStates": {
+        "not_applicable": "不适用",
+        "external_required": "需要外部模块",
+        "present_unverified": "存在，未验证",
+        "verified": "已验证"
+      },
+      "sources": {
+        "stored": "在 Rebroid 中设置",
+        "labels": "从镜像标签读取",
+        "name": "从镜像名称识别"
+      }
+    }
+  },
+  "volume": {
+    "badges": {
+      "managed": "已管理",
+      "removedDevice": "已移除的设备"
+    },
+    "removeError": "无法移除卷",
+    "removed": "卷已移除",
+    "removeBlocked": "无法移除：{reason}",
+    "removeConfirm": "移除卷",
+    "removeDescription": "其数据会从 Docker 中删除且无法恢复，除非从备份恢复。",
+    "removedDevice": "已移除的设备 · 数据已保留",
+    "profile": "配置",
+    "defaultProfile": "默认配置",
+    "panel": "卷",
+    "name": "卷名称",
+    "mountpoint": "挂载点",
+    "notReported": "未报告",
+    "mountedBy": "挂载者",
+    "noContainers": "没有容器挂载此卷。",
+    "deviceRemounts": "设备启动时会再次挂载它。",
+    "sizeNotMeasured": "未测量大小",
+    "mountingCount": "{count, plural, other {# 个容器挂载了它}}",
+    "size": {
+      "title": "大小",
+      "notFound": "找不到卷",
+      "notFoundDescription": "Docker 中已不存在此卷。",
+      "measureError": "无法测量大小",
+      "notMeasured": "未测量",
+      "measuring": "正在测量…",
+      "failedSummary": "无法测量",
+      "measure": "测量",
+      "measureAgain": "再次测量",
+      "measuringTitle": "正在测量此卷",
+      "measuringDescription": "测量完成后大小会显示在这里。文件很多的卷可能需要几分钟，你可以离开此页面。",
+      "failedTitle": "无法测量此卷",
+      "failedDescription": "{reason} 请检查其存储是否可用，然后选择「再次测量」。",
+      "failedReasonFallback": "大小辅助程序无法读取此卷。",
+      "unavailableTitle": "卷大小不可用",
+      "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
+      "unmeasured": "尚未测量。测量会读取卷中的每个文件，因此 Rebroid 只在你要求时才执行。选择「测量」，或在<link>维护任务</link>中计划<task>测量 Docker 卷大小</task>。",
+      "lastMeasured": "上次测量大小",
+      "measured": "已测量"
+    }
+  },
+  "relatedContainers": {
+    "columns": {
+      "container": "容器",
+      "state": "状态",
+      "application": "应用",
+      "image": "镜像",
+      "address": "地址"
+    },
+    "unmanaged": "未管理",
+    "noAddress": "无地址",
+    "searchPlaceholder": "搜索相关容器",
+    "label": "相关容器",
+    "emptyTitle": "没有相关容器",
+    "emptyDescription": "当前没有容器使用此资源。",
+    "details": "详情"
+  },
+  "terminal": {
+    "messages": {
+      "inputOverflow": "终端输入超出了连接缓冲区。",
+      "exited": "Shell 已退出。",
+      "exitedWithCode": "Shell 已退出，退出码为 {code, number, ::group-off}。",
+      "ended": "终端连接已结束。",
+      "connectFailed": "无法连接到终端。",
+      "initFailed": "无法初始化终端。",
+      "disconnected": "已断开连接。"
+    },
+    "unavailable": {
+      "title": "终端不可用",
+      "notRuntime": "终端访问仅适用于托管的 Android 运行时。",
+      "notRunning": "容器必须正在运行才能打开终端。"
+    },
+    "status": {
+      "idle": "未连接",
+      "connecting": "正在连接…",
+      "connected": "已连接",
+      "disconnected": "已断开连接",
+      "error": "连接失败"
+    },
+    "users": {
+      "root": "完整访问权限",
+      "shell": "与 adb shell 相同",
+      "system": "Android 系统服务"
+    },
+    "label": "终端",
+    "copied": "已复制所选内容",
+    "copyFailed": "无法复制所选内容",
+    "startFromDevice": "从设备启动",
+    "selectFirst": "请先在终端中选择文本",
+    "phoneHint": "终端使用硬件键盘体验最佳。下方的快捷命令会为你输入常用的检查命令。",
+    "session": "终端会话",
+    "as": "身份",
+    "changeUser": "以 {user} 运行。更改用户",
+    "runAs": "运行身份",
+    "clear": "清屏",
+    "copySelection": "复制所选内容",
+    "fontSize": "字体大小",
+    "smallerText": "缩小文字",
+    "largerText": "放大文字",
+    "exitFullScreen": "退出全屏",
+    "fullScreen": "全屏",
+    "reconnect": "重新连接",
+    "disconnect": "断开连接",
+    "terminalFor": "{name} 的终端",
+    "containerTerminal": "容器终端",
+    "connectPrompt": "以 <user></user> 身份在此设备中打开 Shell。容器停止时会话结束。",
+    "connect": "连接",
+    "quickCommands": "快捷命令",
+    "shortcutsApple": "⌘C 复制 · ⌘V 粘贴",
+    "shortcuts": "Ctrl+Shift+C 复制 · Ctrl+Shift+V 粘贴"
+  }
+}

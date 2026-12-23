@@ -1,0 +1,63 @@
+{
+  "dialog": {
+    "close": "关闭",
+    "cancel": "取消"
+  },
+  "confirm": {
+    "textLabel": "确认文本",
+    "textDescription": "输入 <code>{text}</code> 以确认。"
+  },
+  "breadcrumb": {
+    "label": "面包屑导航"
+  },
+  "failure": {
+    "summary": "错误详情",
+    "code": "代码：{code}",
+    "reference": "参考：{reference}"
+  },
+  "file": {
+    "dropFeedback": "文件拖放反馈",
+    "dropTitle": "放下文件以上传",
+    "uploading": "上传中…",
+    "choose": "选择文件",
+    "chooseNamed": "选择 {name}",
+    "empty": "未选择文件",
+    "progress": "文件上传进度"
+  },
+  "field": {
+    "unsaved": "未保存的更改",
+    "unsavedSuffix": "（未保存的更改）"
+  },
+  "combobox": {
+    "search": "搜索选项",
+    "empty": "未找到选项。",
+    "otherGroup": "其他",
+    "showOptions": "显示选项",
+    "remove": "移除 {label}",
+    "create": "创建“{label}”"
+  },
+  "mutation": {
+    "saving": "保存中…",
+    "saved": "已保存"
+  },
+  "notice": {
+    "retry": "重试",
+    "retrying": "重试中…"
+  },
+  "slider": {
+    "default": "默认"
+  },
+  "progress": {
+    "inProgress": "进行中"
+  },
+  "toast": {
+    "close": "关闭",
+    "more": "+{count, number}"
+  },
+  "theme": {
+    "light": "浅色",
+    "dark": "深色",
+    "oled": "OLED",
+    "system": "跟随系统"
+  }
+}

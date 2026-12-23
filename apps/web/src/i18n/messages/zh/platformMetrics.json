@@ -1,0 +1,105 @@
+{
+  "activityLabel": "Docker 活动",
+  "updated": "更新于 <time></time> <separator>·</separator> 每 5 秒刷新一次",
+  "refresh": {
+    "staleTitle": "无法刷新 Docker 指标",
+    "staleDescription": "显示上一次成功获取的快照。",
+    "unavailableTitle": "Docker 指标不可用",
+    "unavailableDescription": "无法加载编排器指标快照。"
+  },
+  "gauges": {
+    "regionLabel": "当前",
+    "ofLimit": "/ {limit}",
+    "readsHint": "进行中，占并发上限",
+    "longHint": "镜像拉取、构建等",
+    "mutationHint": "进行中的创建、启动、停止",
+    "queuedHint": "等待空闲槽位",
+    "nothingQueued": "没有等待中的任务"
+  },
+  "totals": {
+    "regionLabel": "自编排器启动以来的总计",
+    "title": "自编排器启动以来",
+    "success": "已完成",
+    "errors": "错误",
+    "timeouts": "超时",
+    "retries": "重试",
+    "slow": "缓慢"
+  },
+  "chart": {
+    "series": {
+      "read": "读取",
+      "mutation": "更改",
+      "long": "长操作",
+      "queued": "排队中",
+      "errors": "错误",
+      "timeouts": "超时",
+      "retries": "重试",
+      "slow": "缓慢"
+    },
+    "seriesValue": "{series} {value, number}",
+    "seriesUnknown": "{series} 未知",
+    "sampleDescription": "{time}：{values}",
+    "unknownValue": "未知",
+    "total": "总计",
+    "collecting": "正在采集样本…",
+    "summary": "最近 {minutes, plural, other {# 分钟}}的峰值：{peak, number}。",
+    "summaryIdle": "最近 {minutes, plural, other {# 分钟}}的峰值：{peak, number}，{idle}。",
+    "minutesAgo": "{minutes, number} 分钟前",
+    "now": "现在"
+  },
+  "load": {
+    "title": "负载",
+    "description": "进行中和等待中的 Docker 调用，每 5 秒采样一次。",
+    "idle": "空闲"
+  },
+  "problemsChart": {
+    "title": "问题",
+    "description": "每个 5 秒采样中的错误、超时、重试和缓慢调用。",
+    "idle": "没有问题"
+  },
+  "problems": {
+    "errors": "{count, plural, other {# 个错误}}",
+    "timeouts": "{count, plural, other {# 次超时}}",
+    "retries": "{count, plural, other {# 次重试}}",
+    "slow": "{count, number} 次缓慢调用"
+  },
+  "class": {
+    "read": "读取",
+    "mutation": "更改",
+    "long": "长操作"
+  },
+  "outcome": {
+    "error": "错误",
+    "timeout": "超时",
+    "slow": "缓慢"
+  },
+  "columns": {
+    "operation": "操作",
+    "calls": "调用次数",
+    "average": "平均",
+    "max": "最大",
+    "problems": "问题",
+    "time": "时间",
+    "outcome": "结果",
+    "duration": "耗时",
+    "error": "错误"
+  },
+  "operations": {
+    "title": "操作",
+    "description": "编排器发起的每个 Docker 调用，最繁忙的在前。",
+    "empty": "尚未记录任何 Docker 操作。",
+    "noProblems": "无"
+  },
+  "recent": {
+    "title": "最近的问题",
+    "description": "失败、超时和缓慢的 Docker 调用，最新的在前。",
+    "empty": "未记录任何缓慢或失败的 Docker 操作。"
+  },
+  "connection": {
+    "title": "连接",
+    "description": "编排器如何连接 Docker。由你的部署设定。",
+    "transport": "传输方式",
+    "requestTimeout": "请求超时",
+    "socketPath": "套接字路径"
+  }
+}

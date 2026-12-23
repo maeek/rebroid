@@ -149,7 +149,7 @@ Administrators can open a shell in a running Android container under **Administr
 
 ## Language
 
-Rebroid is available in English and Polish.
+Rebroid is available in English, Polish and Simplified Chinese.
 
 - **Account → Language** switches the language for your account. The same choice is under **Account → Preferences → Language**.
 - On the sign-in page, the language picker changes the language for that browser before you sign in.

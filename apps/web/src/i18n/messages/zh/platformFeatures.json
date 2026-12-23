@@ -1,0 +1,101 @@
+{
+  "page": {
+    "section": "管理",
+    "title": "功能管理",
+    "description": "开启或关闭平台能力。每个开关都会立即生效。"
+  },
+  "names": {
+    "workflows": "工作流",
+    "ai": "AI",
+    "ocr": "OCR 感知",
+    "displayVirtual": "虚拟显示器",
+    "displayWebrtc": "WebRTC 串流",
+    "externalDevices": "外部设备",
+    "imageBuilder": "镜像构建器",
+    "firewall": "防火墙执行",
+    "egressGateways": "出口网关",
+    "resourceQuota": "资源配额"
+  },
+  "groups": {
+    "automation": {
+      "title": "自动化",
+      "description": "工作流及其使用的 AI 和感知功能。"
+    },
+    "devices": {
+      "title": "设备与串流",
+      "description": "设备的连接方式以及在观看端中的显示方式。"
+    },
+    "platform": {
+      "title": "平台",
+      "description": "镜像、网络策略和每用户限制。"
+    },
+    "other": {
+      "title": "其他",
+      "description": "其他平台能力。"
+    }
+  },
+  "destinations": {
+    "ocr": "连接设置",
+    "firewall": "打开防火墙",
+    "egressGateways": "管理出口网关",
+    "casting": "查看会话",
+    "ai": "管理 AI 提供商",
+    "workflows": "打开工作流",
+    "externalDevices": "打开外部设备",
+    "users": "管理用户",
+    "imageBuilder": "打开镜像构建器"
+  },
+  "status": {
+    "unavailable": {
+      "label": "不可用",
+      "serviceMissing": "此部署中未安装其服务。",
+      "unsupported": "此部署不支持。"
+    },
+    "syncFailed": {
+      "label": "同步失败",
+      "display": "显示服务未确认已保存的设置。",
+      "owner": "所属服务无法应用已保存的设置。"
+    },
+    "restartRequired": {
+      "label": "需要重启",
+      "description": "需要重启服务才能应用此状态。"
+    },
+    "waiting": {
+      "turningOn": "正在开启…",
+      "turningOff": "正在关闭…",
+      "description": "已保存。正在等待托管显示服务应用此设置。"
+    },
+    "active": {
+      "label": "已启用",
+      "description": "配置的状态已生效。"
+    },
+    "off": {
+      "label": "已关闭",
+      "description": "该功能已配置为关闭。"
+    },
+    "applying": {
+      "label": "正在应用",
+      "description": "所属服务仍在应用已保存的设置。"
+    }
+  },
+  "row": {
+    "requires": "需要 {feature}。",
+    "setByDeployment": "由部署设定。",
+    "enable": "启用 {feature}",
+    "disable": "禁用 {feature}"
+  },
+  "displayWaiting": {
+    "title": "{count, plural, other {# 项更改正在等待托管显示服务}}",
+    "description": "服务可访问并确认后，它们会立即生效。",
+    "action": "打开显示服务"
+  },
+  "routedDevices": {
+    "title": "仍有设备使用出口网关",
+    "description": "关闭此项会使其流量直接发出。请先在设备的「网络」标签页中将其设置为直连。",
+    "listLabel": "正在使用出口网关的设备"
+  },
+  "update": {
+    "failedTitle": "无法更新功能",
+    "failedFallback": "刷新以检查当前功能设置。"
+  }
+}

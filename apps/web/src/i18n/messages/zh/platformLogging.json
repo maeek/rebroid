@@ -1,0 +1,137 @@
+{
+  "page": {
+    "section": "管理",
+    "title": "服务日志",
+    "description": "Rebroid 自身服务输出的诊断信息，用于排查问题。人员做过的事情记录在<link>审计日志</link>中。",
+    "saveFailed": "无法保存日志级别",
+    "unavailableTitle": "服务日志不可用",
+    "unavailableDescription": "无法从编排器加载日志级别。"
+  },
+  "services": {
+    "orchestrator": {
+      "label": "编排器",
+      "role": "设备、工作流和 Docker",
+      "infoSummary": "警告，以及启动、设备、网关和清理事件。",
+      "debugSummary": "信息，以及每个 API 请求和后台重试。"
+    },
+    "web": {
+      "label": "Web 控制台",
+      "role": "页面和登录",
+      "infoSummary": "警告，以及首次登录设置。",
+      "debugSummary": "信息，以及设置同步重试。"
+    },
+    "display-sidecar": {
+      "label": "显示服务",
+      "role": "设备屏幕串流",
+      "infoSummary": "警告，以及启动和设备检查。",
+      "debugSummary": "信息，以及每个 API 请求和每条流的连接步骤。"
+    },
+    "external-adb": {
+      "label": "外部设备",
+      "role": "手机和虚拟机的 ADB 代理",
+      "infoSummary": "警告，以及启动。",
+      "debugSummary": "信息，以及每个 API 请求和设备验证步骤。"
+    },
+    "edge": {
+      "label": "HTTPS 入口",
+      "role": "nginx；仅在 Debug 级别记录请求"
+    },
+    "ocr-sidecar": {
+      "label": "OCR",
+      "role": "供工作流使用的屏幕文字"
+    },
+    "firewall-agent": {
+      "label": "防火墙代理",
+      "role": "按设备配置的出站规则"
+    },
+    "egress-adapter": {
+      "label": "出口适配器",
+      "role": "VPN 网关路由"
+    }
+  },
+  "levels": {
+    "error": "错误",
+    "warn": "警告",
+    "info": "信息",
+    "debug": "调试"
+  },
+  "levelSummary": {
+    "error": "仅记录失败。",
+    "warn": "失败以及已恢复正常的问题。"
+  },
+  "levelFilters": {
+    "all": "所有级别",
+    "info": "信息及以上",
+    "warn": "警告和错误",
+    "error": "仅错误"
+  },
+  "windows": {
+    "all": "全部时间",
+    "last15Minutes": "最近 15 分钟",
+    "lastHour": "最近 1 小时",
+    "last24Hours": "最近 24 小时"
+  },
+  "levelsSection": {
+    "title": "日志级别",
+    "description": "30 秒内生效，无需重启。",
+    "levelControl": "{service} 日志级别",
+    "showEntries": "查看条目",
+    "showServiceEntries": "查看 {service} 条目",
+    "stopped": "已停止",
+    "missing": "未部署"
+  },
+  "deploymentSection": {
+    "title": "在部署时设置",
+    "description": "仅在重启后变更。",
+    "startLevel": "服务以 {level} 级别启动",
+    "override": "设置 <code>REBROID_LOG_LEVEL</code> 以覆盖。",
+    "loading": "加载中",
+    "readOnly": "，只读"
+  },
+  "entries": {
+    "title": "条目",
+    "description": "最新的在前。",
+    "views": {
+      "entries": "条目",
+      "text": "文本"
+    },
+    "viewLabel": "日志视图",
+    "live": "实时",
+    "paused": "已暂停",
+    "goLive": "切换到实时",
+    "copy": "复制条目",
+    "download": "下载条目",
+    "refresh": "刷新条目",
+    "list": "日志条目",
+    "search": "搜索条目",
+    "serviceFilter": "服务",
+    "allServices": "所有服务",
+    "levelFilter": "级别",
+    "windowFilter": "时间范围",
+    "tailFilter": "读取的行数，最多 {max}",
+    "linesUnit": "{count, plural, other {# 行}}",
+    "count": "{total} 条中的 {visible} 条",
+    "readAt": "读取于 {time}",
+    "noLogs": "没有可显示的日志。",
+    "noMatches": "没有条目匹配这些筛选条件。",
+    "noEntriesInWindow": "{window, select, last15Minutes {最近 15 分钟没有条目。} lastHour {最近 1 小时没有条目。} last24Hours {最近 24 小时没有条目。} other {没有条目。}}",
+    "clearFilters": "清除筛选条件",
+    "readFailed": "无法读取服务日志",
+    "readFailedWithEntries": "显示的是先前读取的条目。刷新以重试。",
+    "readFailedRetry": "刷新以重试。",
+    "unreadable": "部分服务无法读取",
+    "loadFailed": "无法加载服务日志。"
+  },
+  "entry": {
+    "time": "时间",
+    "level": "级别",
+    "service": "服务",
+    "container": "容器",
+    "message": "消息",
+    "fields": "字段",
+    "copyLine": "复制此行",
+    "notRecorded": "未记录",
+    "notStructured": "非结构化",
+    "unknownService": "未知"
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "page": {
+    "section": "管理",
+    "title": "系统健康",
+    "description": "主机资源、容器容量以及 Rebroid 依赖的服务。"
+  },
+  "section": {
+    "title": "服务",
+    "lastChecked": "上次检查 <time></time>"
+  },
+  "health": {
+    "healthy": "健康",
+    "unhealthy": "不健康",
+    "degraded": "降级",
+    "offline": "离线",
+    "disabled": "已禁用",
+    "unknown": "未知",
+    "unchecked": "无法检查服务健康状态。"
+  },
+  "optional": {
+    "ocr": {
+      "title": "OCR 感知",
+      "description": "用于 AI 感知的截图文本识别。",
+      "summary": "{language} · 质量门控级联 · 最小 {minConfidence, number}"
+    },
+    "firewall": {
+      "title": "防火墙代理",
+      "description": "网络访问策略的执行。",
+      "summary": "网络策略对账"
+    }
+  },
+  "orchestrator": {
+    "title": "编排器",
+    "description": "应用生命周期与平台 API。",
+    "summary": "平台 API",
+    "apiUrl": "API URL",
+    "relatedDocker": "Docker 诊断与限制",
+    "relatedAndroid": "Android 默认值",
+    "relatedTitle": "相关设置",
+    "relatedDescription": "用于配置编排器所运行内容的页面。",
+    "relatedDockerDescription": "Docker 调用、耗时与并发限制。",
+    "relatedAndroidDescription": "新设备的运行时镜像、渲染与上传。"
+  },
+  "docker": {
+    "title": "Docker",
+    "breadcrumb": "概览",
+    "description": "容器引擎、运行时与操作诊断。",
+    "endpoint": "由部署管理",
+    "summary": "基础设施诊断与操作限制"
+  },
+  "display": {
+    "title": "显示服务",
+    "description": "实时串流与观看会话。",
+    "endpoint": "内部管理",
+    "summary": "观看会话管理"
+  },
+  "unavailable": {
+    "title": "服务不可用",
+    "description": "无法从编排器加载服务连接与健康状态。",
+    "back": "前往概览"
+  },
+  "stale": {
+    "title": "无法刷新服务",
+    "description": "刷新以重新连接并加载服务健康状态。"
+  },
+  "grid": {
+    "columns": {
+      "service": "服务",
+      "status": "状态",
+      "connection": "连接",
+      "actions": "操作"
+    },
+    "viewDetails": "查看详情",
+    "viewDetailsFor": "查看 {service} 的详情",
+    "notConfigured": "未配置",
+    "connectionPrefix": "连接 · ",
+    "timeout": "{timeout} ms 超时",
+    "searchPlaceholder": "搜索服务",
+    "emptyTitle": "暂无可用的服务",
+    "emptyDescription": "服务可用时将显示在此处。"
+  },
+  "containerLinks": {
+    "loading": "正在查找 Docker 日志链接…",
+    "failedTitle": "无法加载 Docker 日志链接",
+    "previousShown": "仍显示之前匹配到的容器。"
+  },
+  "service": {
+    "title": "服务",
+    "description": "由你的部署配置管理。",
+    "container": "容器"
+  },
+  "connection": {
+    "title": "连接",
+    "description": "Rebroid 如何访问该服务。",
+    "endpoint": "端点",
+    "endpointDescription": {
+      "ocr": "OCR sidecar 的基础 HTTP URL。",
+      "firewall": "防火墙代理的 Unix socket 路径或 HTTP(S) 基础 URL。"
+    },
+    "timeout": "超时",
+    "timeoutDescription": "服务被视为不可用之前的最大请求时间。",
+    "timeoutError": "输入 {min, number} 到 {max, number} ms 之间的整数。"
+  },
+  "ocr": {
+    "title": "文本识别",
+    "description": "图像预处理与识别限制。",
+    "maxImageDimension": "最大图像尺寸",
+    "maxImageDimensionDescription": "调整大小后的最大图像边长。",
+    "maxImageDimensionError": "输入 {min, number} 到 {max, number} px 之间的整数。",
+    "minConfidence": "最低置信度",
+    "minConfidenceDescription": "丢弃得分低于该阈值的 OCR 框。",
+    "minConfidenceError": "输入 0 到 1 之间的数值。",
+    "language": "语言",
+    "languageDescription": "使用已部署 OCR sidecar 上配置的语言。",
+    "languageError": "输入不超过 {max, number} 个字符的语言代码。"
+  },
+  "settingsPage": {
+    "ocr": {
+      "title": "OCR 感知",
+      "saveFailed": "无法保存 OCR 设置",
+      "unavailable": "OCR 设置不可用"
+    },
+    "firewall": {
+      "title": "防火墙",
+      "saveFailed": "无法保存防火墙设置",
+      "unavailable": "防火墙设置不可用"
+    },
+    "unavailableDescription": "刷新以重新连接并加载服务配置。",
+    "manageFeature": "管理功能"
+  },
+  "limits": {
+    "title": "操作限制",
+    "description": "控制 Docker 并发与操作耗时。",
+    "edit": "编辑限制",
+    "saved": "Docker 操作限制已保存",
+    "saveFallback": "请重试。",
+    "unavailableTitle": "操作限制不可用",
+    "unavailableDescription": "无法加载当前设置。",
+    "fields": {
+      "maxConcurrentReads": {
+        "label": "并发读取",
+        "description": "同时进行的 Docker 读取操作的最大数量。",
+        "unit": "次读取",
+        "count": "{count, plural, other {# 次读取}}"
+      },
+      "maxConcurrentLongOperations": {
+        "label": "并发长操作",
+        "description": "同时进行的构建、拉取与归档操作的最大数量。",
+        "unit": "次操作",
+        "count": "{count, plural, other {# 次操作}}"
+      },
+      "slowRequestWarningMs": {
+        "label": "慢操作警告",
+        "description": "当操作超过该时长时记录一条警告。",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      },
+      "longOperationTimeoutMs": {
+        "label": "长操作超时",
+        "description": "未设置特定超时时，新建长操作使用的截止时间。",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      }
+    },
+    "duration": {
+      "minutes": "{count, plural, other {# 分钟}}",
+      "seconds": "{count, plural, other {# 秒}}",
+      "milliseconds": "{count, number} ms"
+    },
+    "dialog": {
+      "title": "编辑操作限制",
+      "description": "保存后更改生效。正在运行的操作会保留当前的截止时间。",
+      "mutationsNote": "Docker 变更操作一次只运行一个，不受这些限制影响。",
+      "saveFailed": "无法保存 Docker 限制",
+      "saving": "保存中…",
+      "save": "保存限制"
+    }
+  }
+}

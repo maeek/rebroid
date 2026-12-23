@@ -1,0 +1,163 @@
+{
+  "action": {
+    "android": {
+      "launchPackage": "启动应用",
+      "viewerCommand": "设备控制",
+      "key": "按 Android 按键",
+      "openSystemSettings": "打开 Android 设置",
+      "expandQuickSettings": "显示快捷设置",
+      "collapsePanels": "关闭 Android 面板",
+      "rotateDisplay": "设置屏幕方向",
+      "listPackages": "列出已安装的应用",
+      "getSetting": "读取 Android 设置项",
+      "adbShell": "运行 ADB shell 命令",
+      "tapText": "点击文本",
+      "tapNormalized": "点击相对位置",
+      "swipeNormalized": "滑动",
+      "tap": "按像素点击",
+      "swipe": "按像素滑动",
+      "inputText": "输入文本",
+      "setClipboard": "设置 Android 剪贴板",
+      "getClipboard": "读取 Android 剪贴板",
+      "wait": "等待一段时间",
+      "waitForText": "等待文本",
+      "pushFile": "写入文件到 Android",
+      "pullFile": "从 Android 读取文件",
+      "deleteFile": "删除 Android 文件",
+      "fileExists": "检查文件是否存在",
+      "listFiles": "列出 Android 文件",
+      "screenshot": "截取屏幕截图"
+    },
+    "flow": {
+      "stop": "成功结束工作流",
+      "fail": "使工作流失败",
+      "condition": "条件",
+      "switch": "分支",
+      "repeat": "重复",
+      "ref": "返回上一步"
+    },
+    "assert": {
+      "textExists": "要求屏幕上存在文本",
+      "textMissing": "要求屏幕上不存在文本",
+      "fileExists": "要求存在 Android 文件"
+    },
+    "vision": {
+      "observe": "观察屏幕",
+      "locate": "在屏幕上查找"
+    },
+    "container": {
+      "network": {
+        "allowCidr": "允许 IPv4 地址或范围",
+        "removeAllowedCidr": "移除允许的 IPv4 地址或范围",
+        "clearAllowedCidrs": "清空自定义允许列表",
+        "setRestrictions": "设置网络限制",
+        "resetPolicy": "重置网络策略",
+        "setEgressGateway": "设置出口网关"
+      }
+    },
+    "debug": {
+      "log": "写入运行日志"
+    },
+    "artifact": {
+      "saveScreenshot": "在运行中保存截图"
+    },
+    "ai": {
+      "run": "运行设备代理任务"
+    }
+  },
+  "actionDescription": {
+    "android": {
+      "launchPackage": "启动已安装的 Android 应用包。启用 requireSuccess 后，如果 Android 无法启动该应用包，此步骤将失败。",
+      "viewerCommand": "发送受支持的观看端控制命令。",
+      "key": "发送 Android 按键事件。",
+      "openSystemSettings": "使用类型化、由内部管理的 Android intent 路由打开 Android 系统设置的首页。",
+      "expandQuickSettings": "使用原生状态栏/观看端控件打开 Android 快捷设置面板。需要操作快捷设置磁贴时，请用它代替 swipeNormalized。",
+      "collapsePanels": "关闭已打开的 Android 系统面板。",
+      "rotateDisplay": "设置 Android 显示方向。",
+      "listPackages": "列出已安装的 Android 应用包，可按包名文本筛选。",
+      "getSetting": "按命名空间和键读取一项 Android 设置。",
+      "adbShell": "在 Android 设备中运行 shell 命令。",
+      "tapText": "查找可见的 UI 文本并点击其边界中心。",
+      "tapNormalized": "点击 0 到 1 的归一化屏幕坐标。",
+      "swipeNormalized": "在 0 到 1 的归一化屏幕坐标的起点和终点之间滑动。",
+      "tap": "点击绝对显示坐标。",
+      "swipe": "在绝对显示坐标之间滑动。",
+      "inputText": "通过 Android 输入法输入文本。",
+      "setClipboard": "写入 Android 剪贴板文本。",
+      "getClipboard": "读取 Android 剪贴板文本。",
+      "wait": "让自动化暂停固定的时长。",
+      "waitForText": "等待可见、可点击的 Android 标签。",
+      "pushFile": "将 base64 内容写入设备文件。",
+      "pullFile": "以 base64 内容读取设备文件。",
+      "deleteFile": "删除设备文件。",
+      "fileExists": "检查设备文件是否存在。",
+      "listFiles": "列出目录下的设备文件。",
+      "screenshot": "截取 PNG 截图产物。"
+    },
+    "flow": {
+      "stop": "在此步骤成功停止自动化。",
+      "fail": "故意令自动化失败。"
+    },
+    "assert": {
+      "textExists": "当前 Android UI 层级中没有匹配的可见标签时失败。",
+      "textMissing": "当前 Android UI 层级中有匹配的可见标签时失败。",
+      "fileExists": "设备文件不存在时失败。"
+    },
+    "vision": {
+      "observe": "截取当前屏幕并返回归一化的已检测元素。",
+      "locate": "按文本、标签、角色或描述查找可见的 UI 元素。"
+    },
+    "container": {
+      "network": {
+        "allowCidr": "向所选应用容器的网络允许列表添加一个 CIDR。",
+        "removeAllowedCidr": "从所选应用容器的网络允许列表移除一个 CIDR。",
+        "clearAllowedCidrs": "清空所选应用容器网络允许列表中的全部自定义 CIDR。",
+        "setRestrictions": "为所选应用容器启用或禁用 Rebroid 网络限制。",
+        "resetPolicy": "将应用限制为仅访问已批准的地址，并清空自定义允许列表 CIDR。"
+      }
+    },
+    "debug": {
+      "log": "在运行步骤结果中记录一条消息。"
+    },
+    "artifact": {
+      "saveScreenshot": "截取一张截图到运行步骤输出。"
+    },
+    "ai": {
+      "run": "运行 AI harness，它可以调用允许的自动化工具来完成提示词。"
+    }
+  },
+  "actionGroup": {
+    "flowControl": "流程控制",
+    "deviceApps": "设备与应用",
+    "touchGestures": "触摸与手势",
+    "textClipboard": "文本与剪贴板",
+    "timing": "时序",
+    "checks": "检查",
+    "screenVision": "屏幕与视觉",
+    "files": "文件",
+    "network": "网络",
+    "ai": "AI",
+    "debugging": "调试"
+  },
+  "operator": {
+    "equals": "等于",
+    "notEquals": "不等于",
+    "contains": "包含",
+    "doesNotContain": "不包含",
+    "exists": "存在",
+    "doesNotExist": "不存在",
+    "isEmpty": "为空",
+    "isNotEmpty": "不为空",
+    "isTrue": "为 true",
+    "isFalse": "为 false",
+    "greaterThan": "大于",
+    "greaterThanOrEqual": "大于或等于",
+    "lessThan": "小于",
+    "lessThanOrEqual": "小于或等于",
+    "matches": "匹配正则表达式",
+    "lengthEquals": "长度等于",
+    "lengthGreaterThan": "长度大于",
+    "lengthLessThan": "长度小于"
+  },
+  "unknownStep": "工作流步骤"
+}
