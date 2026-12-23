@@ -11,7 +11,11 @@ import {
 import type { DockerContainerLifecyclePort } from '../../contracts/docker-container-lifecycle.port';
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
-import { androidKind, isRuntimeOf } from '../../contracts/resource-labels';
+import {
+  androidKind,
+  isRuntimeOf,
+  type ManagedOwner,
+} from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
@@ -47,9 +51,10 @@ export class DockerContainerLifecycleService
     );
   }
 
+  /** Refuses a container of another owner. A plain id names an Android device. */
   async findContainerByName(
     name: string,
-    applicationId?: string,
+    owner?: string | ManagedOwner,
     options?: DockerOperationOptions,
   ) {
     const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -67,8 +72,8 @@ export class DockerContainerLifecycleService
     const container = containers.find((item) =>
       item.Names.includes(dockerName),
     );
-    if (container && applicationId) {
-      this.assertManagedRuntime(container.Labels, applicationId, name);
+    if (container && owner) {
+      this.assertManagedRuntime(container.Labels, owner, name);
     }
     return container;
   }
@@ -313,10 +318,12 @@ export class DockerContainerLifecycleService
 
   private assertManagedRuntime(
     labels: Record<string, string> | undefined,
-    applicationId: string,
+    owner: string | ManagedOwner,
     container: string,
   ) {
-    if (!isRuntimeOf(labels, { kind: androidKind, id: applicationId })) {
+    const expected =
+      typeof owner === 'string' ? { kind: androidKind, id: owner } : owner;
+    if (!isRuntimeOf(labels, expected)) {
       throw new Error(
         `Docker container ${container} is not managed by this application.`,
       );
