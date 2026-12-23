@@ -16,6 +16,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The `host-agent` image, which runs on those hosts.
 - Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine.
 - Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen.
+- Webhooks and shortcuts also run workflows on virtual machines. Administrators can save shortcuts for Docker containers too.
 - The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
 
 ### Changed

@@ -105,11 +105,11 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
-**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. A schedule then needs a machine of the new type before it runs again, and webhook listeners stop running a workflow that is no longer for Android. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules), or start it through the [public API](#api-tokens).
+**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. Schedules and webhook listeners then need a machine of the new type before they run it again. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules), save a [shortcut](#shortcuts) for it, connect it to a [webhook](#incoming-webhooks) or start it through the [public API](#api-tokens).
 
 **On a Docker container.** Administrators can make workflows for Docker containers. The **Power** steps start, stop, restart or force off a container and wait until it runs, is off or passes its health check. **Run command in container** runs a program with its arguments and saves its exit code and output in the run, up to the newest 16 KiB of each output. The step fails when the exit code is not 0. No shell is added, so a line with variables or pipes has to start one, for example `sh -c 'ls /data | wc -l'`. When the time limit passes or you stop the run, Rebroid stops waiting, but the command may go on in the container. A container that is already stopping is still stopped when you stop the run, and the run ends after that.
 
-A run stays with the container it was started for. A schedule uses the container that has the chosen name at that time, so it goes on after Compose recreates it. Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones or those with the engine's socket, a disk or a system folder of the host.
+A run stays with the container it was started for. A schedule uses the container that has the chosen name at that time, so it goes on after Compose recreates it. So does a shortcut. Webhooks and API tokens do not start these workflows. Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones or those with the engine's socket, a disk or a system folder of the host.
 
 **On a device.** A device's **Workflows** tab has three views:
 
@@ -121,7 +121,7 @@ A run stays with the container it was started for. A schedule uses the container
 
 **When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.
 
-**Inputs.** The machine is always the first input. You pick it for each run and schedule, so one workflow can serve many machines. Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
+**Inputs.** The machine is always the first input. You pick it for each run, schedule, shortcut and webhook listener, so one workflow can serve many machines. Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
 
 **Import and export.** **Export workflow** downloads YAML that you can import on another installation. Files exported by v0.7.0 or later still import. Rebroid converts them to the current format.
 
@@ -137,13 +137,19 @@ On a device, **Start app if needed** starts a stopped virtual device before the 
 
 When a schedule cannot run at its time, for example because the machine is busy, was deleted, its host is not connected or the container engine does not answer, that run is skipped and not repeated. **Last run** says why. You can still edit, pause and delete the schedule.
 
+### Shortcuts
+
+**My shortcuts** opens a device or runs a workflow with one click. Choose **New shortcut → Run a workflow**, then the workflow and one of your machines. If the workflow has inputs, save their text in the shortcut or turn on **Review inputs before each run**.
+
+After a successful run, a shortcut can open the live screen of a device or the console of a virtual machine. Administrators can also save shortcuts for Docker containers. You only see shortcuts for machines that your account may use.
+
 ### Incoming webhooks
 
 1. Open **Webhooks** and create an endpoint. Copy its URL into the sending service.
-2. Add a listener for each workflow to run, with its target device and inputs. A listener can map values from the JSON body to inputs, for example `/release/tag` to `releaseName`.
+2. Add a listener for each workflow to run, with its machine and inputs. The machine is a device or a virtual machine. A listener can map values from the JSON body to inputs, for example `/release/tag` to `releaseName`.
 3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry. Allowing GET means simply opening the URL triggers the workflows.
 
-Send an `Idempotency-Key` header to make retries safe. Without the header, a repeated request is a new event: it runs the workflow again, or shows **Target busy** while the first run is active. Rotating the URL invalidates the old one for every listener.
+Send an `Idempotency-Key` header to make retries safe. Without the header, a repeated request is a new event: it runs the workflow again, or shows **Machine busy** while the first run is active. **Recent deliveries** says why a run did not start. Rotating the URL invalidates the old one for every listener.
 
 ### AI
 

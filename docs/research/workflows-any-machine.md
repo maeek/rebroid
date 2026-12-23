@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1, 2, 4 and 11 are built, and step 3 without its forms: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1 to 4 and 11 are built: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -259,8 +259,8 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **2. Schedule it** (small, after 1; built). Host and kind on triggers, the shared picker in the schedule form, a skip message per kind. `normalizeConfig` turns a missing start policy into "start if needed", which a VM does not have, so the policy becomes optional and is left out for VMs. The check that the target did not change while editing also compares the host. This gives owners what only administrators have today as a scheduled task; those tasks stay.
 
-**3. Webhooks, shortcuts and the public API** (medium, after 2; built, except for the forms of webhooks and shortcuts). The API takes `target` beside `targetDeviceId`, which keeps working, and lists the caller's virtual machines so that a target can be found. A shortcut's "open the viewer when done" opens the VM's console page; the check of the container's runtime behind it stays with managed devices. What differs from the first plan:
-- Shortcuts also run workflows on containers, because a signed-in administrator starts them. Webhooks and API tokens never do.
+**3. Webhooks, shortcuts and the public API** (medium, after 2; built). The API takes `target` beside `targetDeviceId`, which keeps working, and lists the caller's virtual machines so that a target can be found. A shortcut's "open the viewer when done" opens the VM's console page; the check of the container's runtime behind it stays with managed devices. What differs from the first plan:
+- Shortcuts also run workflows on containers, because a signed-in administrator starts them. Webhooks and API tokens do not (decision 9).
 - A token has two scopes of its own for virtual machines. `virtual-machines:read` lists them. `virtual-machines:use` is needed besides the scope of the operation. Tokens made earlier have neither.
 - A listener keeps the kind and the host of its machine in two columns, so an older version cannot take a virtual machine for a device: going back removes such listeners.
 - An outside caller gets the same answer for a machine that is gone, belongs to somebody else or never existed. The reason a delivery started no run is kept for the owner.
@@ -289,7 +289,7 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 - A command is a list of arguments without a shell. The editor makes the list from one line. The run saves the newest 16 KiB of each output, and the exit code decides whether the step succeeded.
 - Commands are refused in containers with access to the host or to Rebroid's data. The power steps work on them.
 - Being an administrator is checked before each step and after a command. API tokens cannot create, change or run these workflows.
-- Webhooks and API tokens stay refused.
+- Webhooks and API tokens stay refused (decision 9).
 
 **12. Snapshots as steps** (small, after 1). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules.
 
@@ -320,6 +320,7 @@ Workspaces are not a step. When they exist, they register a provider that offers
 6. **Who may use containers as targets?** Administrators only, because containers have no owner.
 7. **May an administrator run a workflow on a VM without an owner?** No, set an owner first. The scheduled power tasks can use such machines today, so this is stricter. Allowing it would need an exception to the rule that owner of workflow and target are the same.
 8. **Commands inside a VM through the guest agent?** Not in this plan. It needs new protocol code, runs as root or SYSTEM, and works only where the guest has the agent.
+9. **May webhooks and API tokens start workflows on containers?** Open; refused today. Whoever finds a webhook URL or a token is not an administrator, but would act as one for that workflow. If somebody needs it: webhooks only, where an administrator picks one workflow and one container, only with power steps and waiting, checked again at each delivery. Tokens and commands stay refused, because a token is not bound to one workflow or container.
 
 ## Risks
 
