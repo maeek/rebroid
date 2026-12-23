@@ -307,9 +307,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     machine: Pick<HeldMachine, 'ref' | 'ownerUserId' | 'transient'>,
   ) {
     const { ref, ownerUserId } = machine;
-    // A run ends with these words, so they do not name the feature by its key.
-    if (!this.features.isEnabled(this.feature))
-      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
+    this.assertFeatureOn();
     const seen = this.summaryOf(ref);
     if (seen) machine.transient = !seen.persistent;
     const isGone =
@@ -320,16 +318,26 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       throw machineNotFound();
   }
 
-  /** Says what became of a machine that a schedule was given earlier. Of a machine with another owner it tells no more than that. */
+  private assertFeatureOn() {
+    // A run ends with these words, so they do not name the feature by its key.
+    if (!this.features.isEnabled(this.feature))
+      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
+  }
+
+  /**
+   * Says what became of a machine that a schedule was given earlier. The host
+   * comes before the owner, because a machine loses its owner with its host.
+   */
   private assertReachable(machine: Parameters<typeof this.assertUsable>[0]) {
+    this.assertFeatureOn();
+    const host = this.hostOf(machine.ref);
+    if (!host) throw new NotFoundException(machineUnavailable.hostRemoved);
     try {
       this.assertUsable(machine);
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
       throw new NotFoundException(machineUnavailable.virtualMachineLost);
     }
-    const host = this.hostOf(machine.ref);
-    if (!host) throw new NotFoundException(machineUnavailable.hostRemoved);
     if (host.state !== 'connected')
       throw new ConflictException(machineUnavailable.hostAway);
   }

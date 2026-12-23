@@ -222,14 +222,17 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       });
     });
 
-    it('says that its host was removed, although its owner is still on record', async () => {
+    it('says that its host was removed, which leaves the machine without an owner', async () => {
+      world.metadata.onModuleInit();
       fake.deleteHost('a');
       await jest.advanceTimersByTimeAsync(1_000);
-      expect(world.model.ownerOf(machines.db)).toBe('alice');
+      await world.flush();
+      expect(world.model.ownerOf(machines.db)).toBeNull();
       await expect(tick()).rejects.toThrow(
         'The host of the virtual machine was removed from Rebroid.',
       );
       await expect(admit(machines.db)).rejects.toThrow('was not found');
+      world.metadata.onModuleDestroy();
     });
 
     it('says first that virtual machines are turned off', async () => {
