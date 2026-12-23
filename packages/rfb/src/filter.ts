@@ -42,16 +42,21 @@ const filterSetEncodings = (
     : { action: "rewrite", bytes: encodeSetEncodings(kept) };
 };
 
-/** Extended clipboard messages that put nothing on the guest's clipboard. */
-const readingFlags =
-  clipboardFlag.caps | clipboardFlag.request | clipboardFlag.peek;
-
+/**
+ * Whether a message puts something on the guest's clipboard. A message may name
+ * several actions. QEMU looks at caps first and then at the changing ones.
+ */
 const changesClipboard = (
   message: Extract<ClientMessage, { type: "clientCutText" }>,
-) =>
-  !message.extended ||
-  message.payloadLength < 4 ||
-  (message.raw.readUInt32BE(8) & readingFlags) === 0;
+) => {
+  if (!message.extended || message.payloadLength < 4) return true;
+  const flags = message.raw.readUInt32BE(8);
+  if (flags & clipboardFlag.caps) return false;
+  const reads = flags & (clipboardFlag.request | clipboardFlag.peek);
+  return (
+    !reads || (flags & (clipboardFlag.notify | clipboardFlag.provide)) !== 0
+  );
+};
 
 /**
  * Decides what to do with one parsed client message. Pure: the same message

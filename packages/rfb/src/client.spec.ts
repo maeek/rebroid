@@ -90,6 +90,7 @@ describe("RfbClient connect", () => {
       encoding.zlib,
       encoding.copyRect,
       encoding.raw,
+      encoding.qemuPointerTypeChange,
       encoding.desktopSize,
       encoding.extendedDesktopSize,
       encoding.qemuExtendedKeyEvent,

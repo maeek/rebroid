@@ -110,8 +110,20 @@ describe("filterClientMessage", () => {
       extended(clipboardFlag.provide | clipboardFlag.text),
       extended(clipboardFlag.notify | clipboardFlag.text),
       extended(0),
+      extended(clipboardFlag.notify | clipboardFlag.peek),
+      extended(clipboardFlag.notify | clipboardFlag.request),
+      extended(clipboardFlag.provide | clipboardFlag.peek),
+      extended(clipboardFlag.provide | clipboardFlag.request),
     ])
       assert.deepEqual(filter(bytes, locked), drop);
+    const everyAction = extended(
+      clipboardFlag.caps |
+        clipboardFlag.request |
+        clipboardFlag.peek |
+        clipboardFlag.notify |
+        clipboardFlag.provide,
+    );
+    assert.deepEqual(filter(everyAction, locked), pass);
     for (const flag of ["caps", "request", "peek"] as const)
       assert.deepEqual(
         filter(extended(clipboardFlag[flag] | clipboardFlag.text), locked),
