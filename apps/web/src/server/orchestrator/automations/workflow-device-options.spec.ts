@@ -3,7 +3,7 @@ import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
 import { orchestratorPlatformClient } from '../platform/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
-import { listWorkflowMachines } from './workflow-device-options'
+import { listWorkflowMachines, readHostedMachines } from './workflow-device-options'
 
 vi.mock('../applications/application-gallery-query', () => ({ listApplicationNames: vi.fn() }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { availability: vi.fn(), list: vi.fn() } }))
@@ -62,6 +62,24 @@ it('names every virtual machine the account can see by host and UUID, also witho
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'all' })
   await listWorkflowMachines(account(false))
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'owner' })
+})
+
+it('adds the host to the names that machines on two hosts share, in what it names and what it offers', async () => {
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
+    hosts: [
+      { hostId: 'lab', name: 'Lab host' },
+      { hostId: 'attic', name: 'Attic' }
+    ],
+    machines: [
+      { ...machine, icon: null, osIcon: null },
+      { ...machine, hostId: 'attic', icon: null, osIcon: null },
+      { ...machine, hostId: 'attic', uuid: 'other', displayName: 'Spare', icon: null, osIcon: null }
+    ]
+  })
+  const names = ['Build server (Lab host)', 'Build server (Attic)', 'Spare']
+  const { named, choices } = await readHostedMachines(account(false))
+  expect(named.map(({ name }) => name)).toEqual(names)
+  expect(choices.map(({ name }) => name)).toEqual(names)
 })
 
 it('does not ask for virtual machines while they are off or the account may not see them', async () => {

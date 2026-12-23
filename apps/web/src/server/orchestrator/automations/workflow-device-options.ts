@@ -91,27 +91,45 @@ const readContainers = async (
     }))
 }
 
-const toWorkflowMachine = (machine: VirtualMachineList['machines'][number], hosts: VirtualMachineList['hosts']) => ({
-  kind: 'virtual-machine' as const,
-  hostId: machine.hostId,
-  hostName: hosts.find(host => host.hostId === machine.hostId)?.name,
-  id: machine.uuid,
-  name: virtualMachineName(machine),
-  icon: machine.icon ?? machine.osIcon
-})
+/** Machines on two hosts can share a name, which then takes the host with it. */
+const toWorkflowMachines = ({ hosts, machines }: VirtualMachineList) => {
+  const hostNames = new Map(hosts.map(host => [host.hostId, host.name]))
+  const uses = new Map<string, number>()
+  for (const machine of machines) {
+    const name = virtualMachineName(machine)
+    uses.set(name, (uses.get(name) ?? 0) + 1)
+  }
+  return machines.map(machine => {
+    const { hostId, uuid, ownerUserId } = machine
+    const hostName = hostNames.get(hostId)
+    const name = virtualMachineName(machine)
+    return {
+      ownerUserId,
+      machine: {
+        kind: 'virtual-machine' as const,
+        hostId,
+        hostName,
+        id: uuid,
+        name: uses.get(name) === 1 ? name : `${name} (${hostName ?? hostId})`,
+        icon: machine.icon ?? machine.osIcon
+      }
+    }
+  })
+}
 
 /** The virtual machines of the account to choose from and, for an administrator, those that nobody owns yet, last. */
 const runnableVirtualMachines = (
   user: Pick<WorkflowUser, 'ownerUserId' | 'isPlatformAdmin'>,
-  { hosts, machines }: VirtualMachineList
+  machines: ReturnType<typeof toWorkflowMachines>
 ): WorkflowRunMachine[] => {
   const offer = (unowned: boolean) =>
     machines
       .filter(({ ownerUserId }) => ownerUserId === (unowned ? null : user.ownerUserId))
-      .map(machine => {
-        const named = toWorkflowMachine(machine, hosts)
-        return { ...named, description: named.hostName ?? named.hostId, ...(unowned && { unowned }) }
-      })
+      .map(({ machine }) => ({
+        ...machine,
+        description: machine.hostName ?? machine.hostId,
+        ...(unowned && { unowned })
+      }))
   return [...offer(false), ...(user.isPlatformAdmin ? offer(true) : [])]
 }
 
@@ -142,12 +160,12 @@ export const readHostedMachines = async (
     readVisibleVirtualMachines(user),
     withContainers ? readContainers(user, patient ? undefined : pageReadTimeoutMs) : []
   ])
-  const { hosts, machines } = virtualMachines ?? noMachines
+  const machines = toWorkflowMachines(virtualMachines ?? noMachines)
   const isMissing = typeof containers === 'string'
   const named = isMissing ? [] : containers
   return {
-    named: [...machines.map(machine => toWorkflowMachine(machine, hosts)), ...named],
-    choices: [...runnableVirtualMachines(user, { hosts, machines }), ...named],
+    named: [...machines.map(({ machine }) => machine), ...named],
+    choices: [...runnableVirtualMachines(user, machines), ...named],
     missing: {
       ...(!virtualMachines && { 'virtual-machine': 'failed' }),
       ...(isMissing && { docker: containers })
