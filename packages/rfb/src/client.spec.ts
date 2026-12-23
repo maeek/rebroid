@@ -586,6 +586,30 @@ describe("RfbClient input", () => {
     assert.throws(() => client.pointer(0, 70_000, 0), RangeError);
     assert.throws(() => client.pointer(0, 0, 256), RangeError);
   });
+
+  it("follows whether QEMU takes positions as places or as movements", async () => {
+    const { server, client } = await connect();
+    const pointerType = (absolute: number) =>
+      server.sendFramebufferUpdate([
+        {
+          x: absolute,
+          y: 0,
+          width: 150,
+          height: 100,
+          encoding: encoding.qemuPointerTypeChange,
+          data: Buffer.alloc(0),
+        },
+      ]);
+    assert.equal(client.absolutePointer, undefined);
+    assert.equal(await client.pointerPlaceable(10), true);
+    pointerType(0);
+    await client.updatedSince(client.updateCount, { timeoutMs: 1000 });
+    assert.equal(client.absolutePointer, false);
+    assert.equal(await client.pointerPlaceable(10), false);
+    const placeable = client.pointerPlaceable(2000);
+    pointerType(1);
+    assert.equal(await placeable, true);
+  });
 });
 
 describe("RfbClient clipboard", () => {
@@ -602,6 +626,15 @@ describe("RfbClient clipboard", () => {
     await server.waitForMessage(isClipboard("request"));
     server.sendClipboardProvide("from the guest\nsecond line");
     assert.equal(await reading, "from the guest\nsecond line");
+  });
+
+  it("counts what the server offers", async () => {
+    const { server, client } = await connect();
+    assert.equal(await client.clipboardOfferedSince(0, 10), false);
+    const offered = client.clipboardOfferedSince(0, 2000);
+    server.sendClipboardNotify();
+    assert.equal(await offered, true);
+    assert.equal(client.clipboardOffers, 1);
   });
 
   it("writes text straight away when it fits the server's unsolicited limit", async () => {

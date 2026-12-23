@@ -1,10 +1,6 @@
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 
-/**
- * Injection token for the automation console. The virtual machines module
- * binds it and exports it. It is staged for automations and has no consumer
- * outside this module yet; do not remove it as dead code.
- */
+/** Injection token for the automation console, which the workflow steps of virtual machines use. */
 export const VM_CONSOLE_AUTOMATION = Symbol('VM_CONSOLE_AUTOMATION');
 
 /** A key press or release. `code` is a `KeyboardEvent.code` name, as noVNC uses. */
@@ -39,8 +35,8 @@ export interface VmConsoleResolution {
  * Why a lease ended: `released` by its holder, or the run it was bound to
  * ended (`machine_stopped`: stopped, undefined or in a new run;
  * `upstream_failed`: the machine's VNC connection or its host failed;
- * `revoked`: virtual machines were turned off; `closed`: Rebroid is shutting
- * down).
+ * `revoked`: the machine or its owner's access changed, or virtual machines
+ * were turned off; `closed`: Rebroid is shutting down).
  */
 export type VmConsoleEndReason =
   'released' | 'machine_stopped' | 'upstream_failed' | 'revoked' | 'closed';
@@ -48,27 +44,26 @@ export type VmConsoleEndReason =
 export interface VmConsoleAcquireOptions {
   /** The resolution the steps see. Every lease on one machine must ask for the same one. */
   resolution: VmConsoleResolution;
-  /** `block` drops the viewers' key and pointer input on the machine while leased. */
+  /** `block` drops what viewers type, click and put on the clipboard while leased. */
   viewerInput: 'allow' | 'block';
   /** Pause between key events of this lease, in milliseconds. Default: `VM_CONSOLE_KEY_PACING_MS`. */
   keyPacingMs?: number;
   signal?: AbortSignal;
 }
 
-export interface VmConsoleTypeTextOptions {
-  /** The key events that paste in the guest. Default Ctrl+V. */
-  pasteChord?: readonly VmConsoleKeyEvent[];
-  signal?: AbortSignal;
-}
-
 export interface VmConsoleClipboard {
-  /** The guest's clipboard text; an empty string when the guest has none to give. */
+  /**
+   * The guest's clipboard text; an empty string when the guest has none to
+   * give. Soon after an input it first waits for newer text, for a short time.
+   */
   read(signal?: AbortSignal): Promise<string>;
   write(text: string, signal?: AbortSignal): Promise<void>;
 }
 
 /** One automation's hold on a machine's console. Leases on a machine share one RFB connection. */
 export interface VmConsoleLease {
+  /** The run of the machine that the lease is bound to, as `MachineConsoleInfo.runId`. */
+  readonly runId: number;
   /** The resolution steps see. */
   readonly resolution: VmConsoleResolution;
   /**
@@ -90,23 +85,23 @@ export interface VmConsoleLease {
     signal?: AbortSignal,
   ): Promise<void>;
   /**
-   * Types `text` with the machine's keyboard layout. Characters no key
-   * produces are pasted. Fails with `text_untypable`, before sending
-   * anything, when some need pasting and the clipboard is unavailable.
+   * Types `text` with the machine's keyboard layout. Fails with
+   * `text_untypable`, before sending anything, when some characters have no
+   * key.
    */
-  typeText(text: string, options?: VmConsoleTypeTextOptions): Promise<void>;
+  typeText(text: string, signal?: AbortSignal): Promise<void>;
   /**
    * Sends the events in order, paced, in one queue with the keys. The last one
    * holds no button; an abort releases the buttons held so far. Fails with
-   * `pointer_unavailable` on a machine without a tablet, where a position
-   * means nothing.
+   * `pointer_unavailable` when the guest uses no tablet, because a position
+   * means nothing to a mouse.
    */
   pointer(
     sequence: readonly VmConsolePointerEvent[],
     options?: VmConsolePointerOptions,
   ): Promise<void>;
   /** Null unless the machine's console reports a connected guest agent right now. */
-  clipboard(): Promise<VmConsoleClipboard | null>;
+  clipboard(signal?: AbortSignal): Promise<VmConsoleClipboard | null>;
   /** Settles (never rejects) when the lease ends. */
   readonly ended: Promise<VmConsoleEndReason>;
   /** Ends the lease and its running operations; the last one closes the connection and restores the size. Safe to call twice. */
@@ -130,9 +125,9 @@ export interface VmConsoleAutomationPort {
 export type VmConsoleAutomationErrorCode =
   /** Another lease on the machine holds a different resolution. */
   | 'console_resolution_conflict'
-  /** Some characters need the clipboard and it is unavailable. `characters` lists them. */
+  /** The keyboard layout has no key for some characters. `characters` lists them. */
   | 'text_untypable'
-  /** The machine has no tablet, so the pointer cannot be placed. */
+  /** The guest uses no tablet, so the pointer cannot be placed. */
   | 'pointer_unavailable'
   /** The machine is not running, or its console is not ready. */
   | 'console_unavailable'

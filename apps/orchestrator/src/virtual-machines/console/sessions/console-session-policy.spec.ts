@@ -13,7 +13,11 @@ describe('console session policy', () => {
   ])('gives a console exactly what was granted: %j', (granted) => {
     const policy = consolePolicyOf(granted);
 
-    expect(policy).toEqual({ ...granted, resizeLocked: false });
+    expect(policy).toEqual({
+      ...granted,
+      resizeLocked: false,
+      clipboardLocked: false,
+    });
     expect(capabilitiesOfPolicy(policy)).toEqual(granted);
   });
 
@@ -22,10 +26,20 @@ describe('console session policy', () => {
 
     expect(
       consolePolicyOf(both, { resizeLocked: true, blockInput: false }),
-    ).toEqual({ control: true, clipboard: true, resizeLocked: true });
+    ).toEqual({
+      control: true,
+      clipboard: true,
+      resizeLocked: true,
+      clipboardLocked: false,
+    });
     expect(
       consolePolicyOf(both, { resizeLocked: true, blockInput: true }),
-    ).toEqual({ control: false, clipboard: true, resizeLocked: true });
+    ).toEqual({
+      control: false,
+      clipboard: true,
+      resizeLocked: true,
+      clipboardLocked: true,
+    });
   });
 
   it('tells whether what is wanted is within what is held', () => {

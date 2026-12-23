@@ -1090,13 +1090,17 @@ describe('console sessions (Seam 1)', () => {
     it('ends what is bound to an earlier run after a resync, whatever else the machine has bound', async () => {
       const live = (await w.consolePort.getConsoleInfo(ref)).runId as number;
       const ended = { stale: jest.fn(), current: jest.fn() };
-      const watch = (runId: number, end: (reason: string) => void) =>
-        w.service.watchRun({
+      const watch = (runId: number, end: (reason: string) => void) => {
+        const letGo = w.service.watchRun({
           hostId: ref.hostId,
           uuid: ref.uuid,
           runId,
-          end,
+          end: (reason) => {
+            letGo();
+            end(reason);
+          },
         });
+      };
       // The current run is registered last: a check keyed by machine would keep only its id.
       watch(live + 1000, ended.stale);
       watch(live, ended.current);

@@ -30,11 +30,13 @@ const viewOnly: FilterPolicy = {
   control: false,
   clipboard: false,
   resizeLocked: true,
+  clipboardLocked: false,
 };
 const everything: FilterPolicy = {
   control: true,
   clipboard: true,
   resizeLocked: false,
+  clipboardLocked: false,
 };
 
 /** The browser's connection: what the pipe sends is kept, and the send callbacks are the test's. */

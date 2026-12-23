@@ -1,5 +1,5 @@
 import type { ClientMessage } from "./client-parser";
-import { encoding } from "./constants";
+import { clipboardFlag, encoding } from "./constants";
 import { encodeSetEncodings } from "./messages";
 
 /** What the session's capabilities allow. */
@@ -9,6 +9,8 @@ export interface FilterPolicy {
   clipboard: boolean;
   /** Something else holds the resolution: SetDesktopSize is dropped. */
   resizeLocked: boolean;
+  /** Something else uses the guest's clipboard: the viewer may read it but not change it. */
+  clipboardLocked: boolean;
 }
 
 export type FilterResult =
@@ -40,6 +42,17 @@ const filterSetEncodings = (
     : { action: "rewrite", bytes: encodeSetEncodings(kept) };
 };
 
+/** Extended clipboard messages that put nothing on the guest's clipboard. */
+const readingFlags =
+  clipboardFlag.caps | clipboardFlag.request | clipboardFlag.peek;
+
+const changesClipboard = (
+  message: Extract<ClientMessage, { type: "clientCutText" }>,
+) =>
+  !message.extended ||
+  message.payloadLength < 4 ||
+  (message.raw.readUInt32BE(8) & readingFlags) === 0;
+
 /**
  * Decides what to do with one parsed client message. Pure: the same message
  * and policy always give the same answer.
@@ -56,7 +69,10 @@ export const filterClientMessage = (
     case "setDesktopSize":
       return policy.control && !policy.resizeLocked ? pass : drop;
     case "clientCutText":
-      return policy.clipboard ? pass : drop;
+      return policy.clipboard &&
+        !(policy.clipboardLocked && changesClipboard(message))
+        ? pass
+        : drop;
     case "qemuAudio":
       return drop;
     case "setEncodings":

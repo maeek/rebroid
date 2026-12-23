@@ -70,6 +70,7 @@ const defaultPixelEncodings: readonly number[] = [
 ];
 
 const pseudoEncodings: readonly number[] = [
+  encoding.qemuPointerTypeChange,
   encoding.desktopSize,
   encoding.extendedDesktopSize,
   encoding.qemuExtendedKeyEvent,
@@ -179,9 +180,11 @@ export class RfbClient {
   #screens: ScreenRect[] = [];
   #lastUpdate = performance.now();
   #updates = 0;
-  /** Updates that carried more than QEMU's Extended Key Event acknowledgement. */
+  /** Updates that carried more than what QEMU says about its keyboard and pointer. */
   #contentUpdates = 0;
   #qemuKeyEvents = false;
+  #absolutePointer: boolean | undefined;
+  #clipboardOffers = 0;
   /** The Shift keys this client holds down. */
   readonly #shiftsHeld = new Set<string>();
   #sizeEvents = 0;
@@ -227,7 +230,7 @@ export class RfbClient {
    * Connects over `stream`: the upstream handshake with the shared flag set
    * (QEMU's VNC server drops an exclusive client), then the pixel format,
    * encodings and a first full update request. Resolves once the first update
-   * other than QEMU's Extended Key Event acknowledgement is in, so an
+   * other than what QEMU says about its keyboard and pointer is in, so an
    * ExtendedDesktopSize announcement has arrived by then.
    */
   static async connect(
@@ -313,22 +316,63 @@ export class RfbClient {
     );
   }
 
+  /**
+   * Whether QEMU takes pointer positions as places on the screen now. It takes
+   * them as movements while the guest reads a mouse, also when the machine has
+   * a tablet that no driver of the guest uses yet. Undefined for a server that
+   * does not say.
+   */
+  get absolutePointer(): boolean | undefined {
+    return this.#absolutePointer;
+  }
+
+  /** Waits while QEMU takes pointer positions as movements. False at the deadline. */
+  pointerPlaceable(timeoutMs: number): Promise<boolean> {
+    return this.#happens(
+      "An absolute pointer",
+      timeoutMs,
+      () => this.#absolutePointer !== false,
+    );
+  }
+
+  /** How often the server offered or sent clipboard text so far. */
+  get clipboardOffers(): number {
+    return this.#clipboardOffers;
+  }
+
+  /** Resolves true once the server offers clipboard text after the `since`th offer, false at the deadline. */
+  clipboardOfferedSince(since: number, timeoutMs: number): Promise<boolean> {
+    return this.#happens(
+      "A clipboard offer",
+      timeoutMs,
+      () => this.#clipboardOffers > since,
+    );
+  }
+
   /** How many framebuffer updates have arrived so far. */
   get updateCount(): number {
     return this.#updates;
   }
 
   /** Resolves true once an update arrives after the `since`th, false at the deadline. */
-  async updatedSince(
+  updatedSince(
     since: number,
     options: { timeoutMs?: number } = {},
   ): Promise<boolean> {
+    return this.#happens(
+      "A framebuffer update",
+      options.timeoutMs ?? 5000,
+      () => this.#updates > since,
+    );
+  }
+
+  async #happens(
+    what: string,
+    timeoutMs: number,
+    predicate: () => boolean,
+  ): Promise<boolean> {
     try {
-      await this.#waitUntil(
-        "A framebuffer update",
-        options.timeoutMs ?? 5000,
-        () => this.#updates > since,
-      );
+      await this.#waitUntil(what, timeoutMs, predicate);
       return true;
     } catch (error) {
       if (error instanceof RfbTimeoutError) return false;
@@ -534,12 +578,16 @@ export class RfbClient {
         height: header.readUInt16BE(6),
         encoding: header.readInt32BE(8),
       };
-      if (rect.encoding !== encoding.qemuExtendedKeyEvent) content = true;
+      if (
+        rect.encoding !== encoding.qemuExtendedKeyEvent &&
+        rect.encoding !== encoding.qemuPointerTypeChange
+      )
+        content = true;
       await this.#readRectangle(rect);
     }
     this.#updates += 1;
-    // QEMU answers the Extended Key Event pseudo-encoding at once, in an update
-    // of its own, before ExtendedDesktopSize and the pixels.
+    // QEMU answers these pseudo-encodings at once, in updates of their own,
+    // before the pixels.
     if (content) this.#contentUpdates += 1;
     this.#lastUpdate = performance.now();
     if (this.#needFullRefresh) {
@@ -615,6 +663,9 @@ export class RfbClient {
       case encoding.qemuExtendedKeyEvent:
         this.#qemuKeyEvents = true;
         return;
+      case encoding.qemuPointerTypeChange:
+        this.#absolutePointer = rect.x !== 0;
+        return;
       default:
         throw new RfbProtocolError(
           "unsupported_encoding",
@@ -677,6 +728,7 @@ export class RfbClient {
     if (length >= 0) {
       this.#providedText = body.toString("latin1");
       this.#providedSeq += 1;
+      this.#clipboardOffers += 1;
       return;
     }
     this.#onClipboard(parseExtendedClipboard(body, this.#maxClipboardBytes));
@@ -712,6 +764,8 @@ export class RfbClient {
         }
         return;
       case "notify":
+        this.#clipboardOffers += 1;
+        return;
       case "peek":
         return;
     }

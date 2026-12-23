@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ClientMessageParser } from "./client-parser";
-import { encoding } from "./constants";
+import { clipboardFlag, encoding } from "./constants";
 import { type FilterPolicy, filterClientMessage } from "./filter";
 import {
   encodeClientCutText,
@@ -23,6 +23,7 @@ const filter = (bytes: Buffer, policy: Partial<FilterPolicy>) =>
     control: false,
     clipboard: false,
     resizeLocked: false,
+    clipboardLocked: false,
     ...policy,
   });
 
@@ -95,6 +96,27 @@ describe("filterClientMessage", () => {
         drop,
       );
     }
+  });
+
+  it("keeps text off a locked clipboard, but lets the viewer read it and negotiate", () => {
+    const extended = (flags: number) => {
+      const body = Buffer.alloc(4);
+      body.writeUInt32BE(flags >>> 0);
+      return encodeClientCutText(body, true);
+    };
+    const locked = { clipboard: true, clipboardLocked: true };
+    for (const bytes of [
+      encodeClientCutText(Buffer.from("x")),
+      extended(clipboardFlag.provide | clipboardFlag.text),
+      extended(clipboardFlag.notify | clipboardFlag.text),
+      extended(0),
+    ])
+      assert.deepEqual(filter(bytes, locked), drop);
+    for (const flag of ["caps", "request", "peek"] as const)
+      assert.deepEqual(
+        filter(extended(clipboardFlag[flag] | clipboardFlag.text), locked),
+        pass,
+      );
   });
 
   it("always drops QEMU audio messages", () => {

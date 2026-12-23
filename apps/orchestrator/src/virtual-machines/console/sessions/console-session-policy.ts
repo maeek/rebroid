@@ -10,13 +10,15 @@ export interface ConsoleCapabilities {
  */
 export interface ConsolePolicy extends ConsoleCapabilities {
   resizeLocked: boolean;
+  /** Set while something else uses the guest's clipboard. */
+  clipboardLocked: boolean;
 }
 
 /** What an automation holding the machine's console takes from its viewers. */
 export interface ConsoleAutomationHold {
   /** Desktop resizes are dropped. */
   resizeLocked: boolean;
-  /** Key and pointer input is dropped. */
+  /** Key and pointer input is dropped, and so is text for the guest's clipboard. */
   blockInput: boolean;
 }
 
@@ -34,7 +36,9 @@ const noHold: ConsoleAutomationHold = {
  * `clipboard` lets client cut text pass and keeps the extended clipboard
  * pseudo-encoding in SetEncodings. A leased machine locks the resize, and
  * with `viewerInput: 'block'` it drops key and pointer input as well, which
- * the filter does for a policy without `control`.
+ * the filter does for a policy without `control`, and text for the guest's
+ * clipboard. The viewer still reads the clipboard and stays in its protocol,
+ * so writing works again after the lease.
  */
 export const consolePolicyOf = (
   granted: ConsoleCapabilities,
@@ -43,6 +47,7 @@ export const consolePolicyOf = (
   control: granted.control && !hold.blockInput,
   clipboard: granted.clipboard,
   resizeLocked: hold.resizeLocked,
+  clipboardLocked: hold.blockInput,
 });
 
 /** The capabilities a policy actually gives the viewer, as the browser is told. */

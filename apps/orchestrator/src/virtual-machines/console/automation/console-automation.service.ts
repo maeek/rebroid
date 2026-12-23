@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RfbClient, RfbTimeoutError, encoding } from '@rebroid/rfb';
+import {
+  RfbClient,
+  RfbProtocolError,
+  RfbTimeoutError,
+  encoding,
+} from '@rebroid/rfb';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   LIBVIRT_CONSOLE,
@@ -21,6 +26,7 @@ import {
 import { MachineMetadataService } from '../../metadata/machine-metadata.service';
 import { ConsoleMetrics } from '../sessions/console-metrics';
 import { consolePipeLimits } from '../sessions/console-pipe';
+import { consoleProblemOf } from '../console-problem';
 import { ConsoleSessionService } from '../sessions/console-session.service';
 import type { ConsoleRunWatch } from '../sessions/console-run-watch';
 import {
@@ -29,7 +35,10 @@ import {
   type AutomationLease,
 } from './console-automation-connection';
 import { abortable } from './abortable';
-import { ConsoleAutomationState } from './console-automation-state';
+import {
+  ConsoleAutomationState,
+  automationKeyOf,
+} from './console-automation-state';
 import {
   defaultAutomationTimings,
   type ConsoleAutomationTimings,
@@ -56,10 +65,10 @@ interface Entry {
   connection: AutomationConnection | null;
 }
 
-const keyOf = (ref: MachineRef) => `${ref.hostId}/${ref.uuid}`;
-
-const unavailable = (message: string) =>
-  new VmConsoleAutomationError('console_unavailable', message);
+const unavailable = (message: string, cause?: Error) =>
+  Object.assign(new VmConsoleAutomationError('console_unavailable', message), {
+    cause,
+  });
 
 /** What a console close reason means to a lease. */
 const endReasonOf = (reason: unknown): VmConsoleEndReason => {
@@ -144,7 +153,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       );
     }
     const settings = this.settings();
-    const key = keyOf(ref);
+    const key = automationKeyOf(ref);
     let entry = this.entries.get(key);
     // A connection whose last lease went is putting the size back; wait for it to be gone.
     while (entry?.connection?.closing) {
@@ -163,7 +172,9 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         );
       }
     } else {
-      if (this.entries.size >= settings.maxAutomation) {
+      // A run keeps its place while its machine is off and nothing is connected.
+      const taken = new Set([...this.entries.keys(), ...this.state.held()]);
+      if (!taken.has(key) && taken.size >= settings.maxAutomation) {
         throw new VmConsoleAutomationError(
           'automation_limit',
           'Rebroid already has the most automation consoles open it allows.',
@@ -176,7 +187,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
     let lease: AutomationLease | undefined;
     try {
       const connection = await abortable(entry.ready, signal);
-      if (connection.ended) {
+      if (connection.ended || connection.closing) {
         throw unavailable('The console ended before the lease began.');
       }
       lease = connection.addLease({
@@ -193,14 +204,8 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
 
   private closeIfAbandoned(entry: Entry) {
     const { connection } = entry;
-    if (
-      connection &&
-      entry.claims === 0 &&
-      connection.leases.size === 0 &&
-      !connection.ended &&
-      !connection.closing
-    ) {
-      connection.finish('released');
+    if (connection && entry.claims === 0 && connection.leases.size === 0) {
+      void connection.windDown('released');
     }
   }
 
@@ -220,7 +225,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         this.connect(entry, options.viewerInput, settings),
       ),
     };
-    this.entries.set(keyOf(ref), entry);
+    this.entries.set(automationKeyOf(ref), entry);
     // Waiters see a failure; nobody else needs to.
     entry.ready.then(
       () => this.closeIfAbandoned(entry),
@@ -237,6 +242,10 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
   ): Promise<AutomationConnection> {
     const { ref, controller, resolution } = entry;
     const { signal } = controller;
+    // The client closes with its signal, but an open connection first lets go of what it holds.
+    const opening = new AbortController();
+    const abortOpening = () => opening.abort(signal.reason);
+    signal.addEventListener('abort', abortOpening, { once: true });
     let unwatch: (() => void) | undefined;
     let watch: ConsoleRunWatch | undefined;
     let announced = false;
@@ -246,8 +255,8 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       unwatch?.();
       if (announced) this.state.deactivate(ref);
       if (counted) this.metrics.automationClosed(ref.hostId);
-      if (this.entries.get(keyOf(ref)) === entry) {
-        this.entries.delete(keyOf(ref));
+      if (this.entries.get(automationKeyOf(ref)) === entry) {
+        this.entries.delete(automationKeyOf(ref));
       }
     };
     try {
@@ -269,11 +278,10 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         );
       }
       if (info.runId === null) {
-        throw unavailable('The machine is not running.');
+        throw unavailable('The virtual machine is not running.');
       }
-      if (info.vnc.state !== 'ready') {
-        throw unavailable('The console of this machine is not ready.');
-      }
+      const problem = consoleProblemOf(info.vnc);
+      if (problem) throw unavailable(problem);
       const { runId } = info;
       watch.runId = runId;
       const timings = { ...defaultAutomationTimings, ...settings.timings };
@@ -282,7 +290,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         securityDone: true,
         pixelEncodings: pixelEncodingsOf(vnc.transport),
         minUpdateIntervalMs: timings.frameIntervalMs,
-        signal,
+        signal: opening.signal,
       });
       signal.throwIfAborted();
       this.state.activate(ref, viewerInput);
@@ -313,9 +321,16 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         },
       );
       entry.connection = connection;
+      signal.removeEventListener('abort', abortOpening);
       signal.addEventListener(
         'abort',
-        () => connection.finish(endReasonOf(signal.reason)),
+        () => {
+          const reason = endReasonOf(signal.reason);
+          // Otherwise the machine goes on, and someone may use it next.
+          if (reason === 'machine_stopped' || reason === 'upstream_failed')
+            connection.finish(reason);
+          else void connection.windDown(reason);
+        },
         { once: true },
       );
       void client.closed.then(() => {
@@ -335,6 +350,11 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       if (endedByEvent && !(error instanceof VmConsoleAutomationError)) {
         throw unavailable('The console ended while it was opening.');
       }
+      if (error instanceof RfbTimeoutError || error instanceof RfbProtocolError)
+        throw unavailable(
+          'The console of the virtual machine did not answer as expected.',
+          error,
+        );
       throw error;
     }
   }

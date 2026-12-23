@@ -191,8 +191,12 @@ export class ConsoleSessionService
   private readonly store = new ConsoleSessionStore();
   /** Open consoles; aborting a controller with a close reason ends its console. */
   private readonly active = new Map<ConsoleSession, AbortController>();
-  /** Runs held by something other than a viewer (the automation console); they end on the same events. */
-  private readonly watches = new Set<ConsoleRunWatch>();
+  /**
+   * Runs held by something other than a viewer (the automation console), with
+   * the owner the machine had then. They end on the same events.
+   */
+  private readonly watches = new Map<ConsoleRunWatch, string | null>();
+  private isShuttingDown = false;
   /** Mints between the permission check and the stored session; a revocation in that window refuses the mint. */
   private readonly minting = new Set<MintInFlight>();
   private stops: (() => void)[] = [];
@@ -244,18 +248,26 @@ export class ConsoleSessionService
   }
 
   async beforeApplicationShutdown() {
+    this.isShuttingDown = true;
     this.closeAll('closed');
     const deadline = performance.now() + shutdownWaitMs;
-    while (this.active.size > 0 && performance.now() < deadline) {
+    while (
+      this.active.size + this.watches.size > 0 &&
+      performance.now() < deadline
+    ) {
       await delay(50);
     }
   }
 
   // ---- ending consoles: the surface of the revocation hooks ----
 
-  /** Binds something to a run: it ends with the reason when a console would end for that machine, host or run. Returns the way to let go. */
+  /**
+   * Binds something to a run: it ends with the reason when a console would end
+   * for that machine, its owner, its host or the run. Returns the way to let go.
+   */
   watchRun(watch: ConsoleRunWatch): () => void {
-    this.watches.add(watch);
+    this.watches.set(watch, this.model.ownerOf(watch));
+    if (this.isShuttingDown) watch.end('closed');
     return () => this.watches.delete(watch);
   }
 
@@ -277,12 +289,16 @@ export class ConsoleSessionService
     this.endWatches((watch) => watch.hostId === hostId, reason);
   }
 
-  /** Closes the consoles of these users and forgets their unopened sessions. Returns how many were closed or forgotten. */
+  /** Closes the consoles of these users, also those that automations have on their machines, and forgets their unopened sessions. Returns how many sessions were closed or forgotten. */
   revokeForUsers(userIds: readonly string[]): number {
     const users = new Set(userIds);
     for (const attempt of this.minting) {
       if (users.has(attempt.userId)) attempt.revoked = true;
     }
+    this.endWatches(
+      (_, ownerUserId) => ownerUserId !== null && users.has(ownerUserId),
+      'revoked',
+    );
     return this.closeWhere((session) => users.has(session.userId), 'revoked');
   }
 
@@ -621,10 +637,10 @@ export class ConsoleSessionService
         change.kind === 'machine' &&
         (change.change === 'stopped' || change.change === 'undefined')
       ) {
-        this.closeForMachine(
-          { hostId: change.hostId, uuid: change.uuid.toLowerCase() },
-          'machine_stopped',
-        );
+        const ref = { hostId: change.hostId, uuid: change.uuid.toLowerCase() };
+        if (change.change === 'undefined')
+          this.closeForMachine(ref, 'machine_stopped');
+        else this.onStopped(ref);
       }
       return;
     }
@@ -640,40 +656,59 @@ export class ConsoleSessionService
     void this.recheckRuns(change.hostId);
   }
 
+  /**
+   * Events and the answers to changes come over different connections, so the
+   * end of one run can be told after an automation opened the next one. Ask
+   * which run the machine is in before ending that.
+   */
+  private onStopped({ hostId, uuid }: MachineRef) {
+    this.closeWhere(
+      (session) => session.hostId === hostId && session.uuid === uuid,
+      'machine_stopped',
+    );
+    for (const watch of this.watches.keys())
+      if (watch.hostId === hostId && watch.uuid === uuid) {
+        void this.recheckRun({ hostId, uuid });
+        return;
+      }
+  }
+
   /** After a host's events resynced: a machine in a different run, or gone, ends its consoles. */
   private async recheckRuns(hostId: string) {
     const uuids = new Set<string>();
     const sessions = [...this.active.keys(), ...this.store.pending(() => true)];
-    for (const bound of [...sessions, ...this.watches]) {
+    for (const bound of [...sessions, ...this.watches.keys()]) {
       if (bound.hostId === hostId) uuids.add(bound.uuid);
     }
-    for (const uuid of uuids) {
-      try {
-        const run = await this.consoles.getRun({ hostId, uuid });
-        if (!run) {
-          this.closeForMachine({ hostId, uuid }, 'machine_stopped');
-          continue;
-        }
-        // Everything of the machine bound to another run than the live one ends.
-        this.closeWhere(
-          (session) =>
-            session.hostId === hostId &&
-            session.uuid === uuid &&
-            session.runId !== run.runId,
-          'machine_stopped',
-        );
-        this.endWatches(
-          (watch) =>
-            watch.hostId === hostId &&
-            watch.uuid === uuid &&
-            watch.runId !== null &&
-            watch.runId !== run.runId,
-          'machine_stopped',
-        );
-      } catch (error) {
-        if (error instanceof LibvirtAdapterError && error.kind === 'NotFound') {
-          this.closeForMachine({ hostId, uuid }, 'machine_stopped');
-        }
+    for (const uuid of uuids) await this.recheckRun({ hostId, uuid });
+  }
+
+  /** Ends everything of the machine that is bound to another run than the live one. */
+  private async recheckRun({ hostId, uuid }: MachineRef) {
+    try {
+      const run = await this.consoles.getRun({ hostId, uuid });
+      if (!run) {
+        this.closeForMachine({ hostId, uuid }, 'machine_stopped');
+        return;
+      }
+      this.closeWhere(
+        (session) =>
+          session.hostId === hostId &&
+          session.uuid === uuid &&
+          session.runId !== run.runId,
+        'machine_stopped',
+      );
+      this.endWatches(
+        (watch) =>
+          watch.hostId === hostId &&
+          watch.uuid === uuid &&
+          watch.runId !== null &&
+          watch.runId !== run.runId,
+        'machine_stopped',
+      );
+    } catch (error) {
+      if (error instanceof LibvirtAdapterError && error.kind === 'NotFound') {
+        this.closeForMachine({ hostId, uuid }, 'machine_stopped');
       }
     }
   }
@@ -689,6 +724,13 @@ export class ConsoleSessionService
           this.model.ownerOf(ref) !== session.userId,
         'revoked',
       );
+      this.endWatches(
+        (watch, ownerUserId) =>
+          watch.hostId === ref.hostId &&
+          watch.uuid === ref.uuid &&
+          this.model.ownerOf(ref) !== ownerUserId,
+        'revoked',
+      );
     }
     if (event.kind === 'machine-removed') {
       this.closeForMachine(
@@ -699,11 +741,11 @@ export class ConsoleSessionService
   }
 
   private endWatches(
-    match: (watch: ConsoleRunWatch) => boolean,
+    match: (watch: ConsoleRunWatch, ownerUserId: string | null) => boolean,
     reason: ConsoleCloseReason,
   ) {
-    for (const watch of [...this.watches]) {
-      if (match(watch)) watch.end(reason);
+    for (const [watch, ownerUserId] of [...this.watches]) {
+      if (match(watch, ownerUserId)) watch.end(reason);
     }
   }
 

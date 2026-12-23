@@ -1,4 +1,5 @@
 import {
+  RfbProtocolError,
   RfbStreamClosedError,
   RfbTimeoutError,
   RfbUnknownKeyError,
@@ -21,11 +22,10 @@ import {
   type VmConsolePointerEvent,
   type VmConsolePointerOptions,
   type VmConsoleResolution,
-  type VmConsoleTypeTextOptions,
 } from '../../contracts/vm-console-automation.port';
 import type { ConsoleAutomationTimings } from './console-automation-timings';
 import { mapPoint, resample } from './console-resample';
-import { defaultPasteChord, planTyping } from './console-type-text';
+import { planTyping } from './console-type-text';
 
 /** What a connection asks of the world around it. */
 export interface AutomationConnectionDeps {
@@ -54,6 +54,12 @@ const requireKnownKeys = (events: readonly VmConsoleKeyEvent[]) => {
   }
 };
 
+const tabletUnused = () =>
+  new VmConsoleAutomationError(
+    'pointer_unavailable',
+    'The guest does not use its tablet pointer yet.',
+  );
+
 /** Waits, rethrowing the signal's own reason when it aborts. */
 const pause = async (ms: number, signal?: AbortSignal) => {
   signal?.throwIfAborted();
@@ -79,8 +85,12 @@ export class AutomationConnection {
   private reason: VmConsoleEndReason | null = null;
   private busy: Promise<unknown> = Promise.resolve();
   private closingDown = false;
-  /** The newest input: when it was sent, and how many frames had arrived by then. */
-  private lastInput: { at: number; frames: number } | null = null;
+  /** The newest input: when it was sent, and what had arrived by then. */
+  private lastInput: {
+    at: number;
+    frames: number;
+    clipboardOffers: number;
+  } | null = null;
 
   constructor(
     readonly ref: MachineRef,
@@ -101,7 +111,7 @@ export class AutomationConnection {
     return this.reason;
   }
 
-  /** The last lease was released and the previous size is being restored. */
+  /** The leases are over, and what they held and changed is being put back. */
   get closing(): boolean {
     return this.closingDown;
   }
@@ -129,28 +139,32 @@ export class AutomationConnection {
     return lease;
   }
 
-  /** Ends the connection: every lease's `ended` settles with `reason`. */
+  /** Ends the connection at once: every lease's `ended` settles with `reason`. */
   finish(reason: VmConsoleEndReason) {
     if (this.reason) return;
     this.reason = reason;
-    for (const lease of [...this.leases]) lease.settle(reason);
-    this.leases.clear();
+    this.endLeases(reason);
     void this.client.close();
     this.deps.onFinished();
     this.resolveDone();
   }
 
-  /** Takes a lease out. The last one puts the previous size back, best effort, and closes. */
-  async releaseLease(lease: AutomationLease) {
-    if (!this.leases.delete(lease)) return;
-    lease.settle('released');
-    if (this.leases.size > 0) {
-      this.deps.onLeasesChanged();
-      return;
-    }
+  private endLeases(reason: VmConsoleEndReason) {
+    for (const lease of this.leases) lease.settle(reason);
+    this.leases.clear();
+  }
+
+  /**
+   * Ends a connection to a machine that goes on: the leases first, then lets
+   * go of the keys and buttons they held and puts the previous size back, best
+   * effort.
+   */
+  async windDown(reason: VmConsoleEndReason) {
+    if (this.closingDown || this.reason) return;
     this.closingDown = true;
+    this.endLeases(reason);
     try {
-      // Its operations were aborted; they still have to let go of what they hold.
+      // The operations were aborted; they still have to let go of what they hold.
       await Promise.race([
         this.busy,
         delay(this.timings.restoreMs, undefined, { ref: false }),
@@ -163,20 +177,27 @@ export class AutomationConnection {
           .catch(() => undefined);
       }
     } finally {
-      this.finish('released');
+      this.finish(reason);
     }
+  }
+
+  /** Takes a lease out. The last one winds the connection down. */
+  async releaseLease(lease: AutomationLease) {
+    if (!this.leases.delete(lease)) return;
+    lease.settle('released');
+    if (this.leases.size > 0) {
+      this.deps.onLeasesChanged();
+      return;
+    }
+    await this.windDown('released');
   }
 
   // ---- what leases do ----
 
   async screenshot() {
     if (this.lastInput) {
-      const { at, frames } = this.lastInput;
-      await this.client.updatedSince(frames, {
-        timeoutMs: Math.max(
-          0,
-          at + this.timings.inputLandMs - performance.now(),
-        ),
+      await this.client.updatedSince(this.lastInput.frames, {
+        timeoutMs: this.landingMs(this.lastInput),
       });
     }
     await this.client.settled({
@@ -191,9 +212,18 @@ export class AutomationConnection {
     return { png: await encodePng(width, height, scaled.rgb), width, height };
   }
 
-  /** Notes that input is about to be sent, so that the next picture waits for its frame. */
+  /** Notes that input is about to be sent, so that the next picture or clipboard text waits for what it does. */
   private noteInput() {
-    this.lastInput = { at: performance.now(), frames: this.client.updateCount };
+    this.lastInput = {
+      at: performance.now(),
+      frames: this.client.updateCount,
+      clipboardOffers: this.client.clipboardOffers,
+    };
+  }
+
+  /** How long the input at `at` may still take to show in the guest. */
+  private landingMs({ at }: { at: number }) {
+    return Math.max(0, at + this.timings.inputLandMs - performance.now());
   }
 
   pointer(
@@ -214,7 +244,15 @@ export class AutomationConnection {
         'The pointer pacing must be from 0 to 1000 milliseconds.',
       );
     }
-    return this.exclusive(() => this.sendPointer(events, pacingMs, signal));
+    return this.exclusive(async () => {
+      signal?.throwIfAborted();
+      const isPlaceable = await abortable(
+        this.client.pointerPlaceable(this.timings.pointerMs),
+        signal,
+      );
+      if (!isPlaceable) throw tabletUnused();
+      await this.sendPointer(events, pacingMs, signal);
+    });
   }
 
   private requireSendable(events: readonly VmConsolePointerEvent[]) {
@@ -268,6 +306,8 @@ export class AutomationConnection {
   }
 
   private sendPointerEvent(event: VmConsolePointerEvent) {
+    // QEMU would move the guest's pointer by these numbers instead of to them.
+    if (this.client.absolutePointer === false) throw tabletUnused();
     const target =
       this.mode === 'native'
         ? event
@@ -325,90 +365,30 @@ export class AutomationConnection {
     }
   }
 
-  async typeText(
-    text: string,
-    pacingMs: number,
-    options: VmConsoleTypeTextOptions,
-  ) {
-    const { signal } = options;
-    const chord = options.pasteChord ?? defaultPasteChord;
-    requireKnownKeys(chord);
+  async typeText(text: string, pacingMs: number, signal?: AbortSignal) {
     const plan = planTyping(text, this.deps.layoutOf());
-    if (plan.pasted.length > 0 && !(await this.deps.clipboardAvailable())) {
+    if (plan.untypable.length > 0) {
       throw new VmConsoleAutomationError(
         'text_untypable',
-        `The keyboard layout has no key for ${plan.pasted.length} character(s) and the clipboard is unavailable.`,
-        plan.pasted,
+        `The keyboard layout has no key for ${plan.untypable.length} character(s).`,
+        plan.untypable,
       );
     }
-    await this.exclusive(async () => {
-      let previous: string | null | undefined;
-      try {
-        for (const step of plan.steps) {
-          signal?.throwIfAborted();
-          if (step.kind === 'keys') {
-            await this.sendKeys(step.events, pacingMs, signal);
-            continue;
-          }
-          if (previous === undefined) {
-            previous = await this.readClipboard(this.timings.clipboardReadMs);
-          }
-          await this.writeClipboard(step.text);
-          await this.pasteAndWait(chord, pacingMs, signal);
-        }
-      } finally {
-        if (typeof previous === 'string' && !this.reason) {
-          await this.writeClipboard(previous).catch(() => undefined);
-        }
-      }
-    });
+    await this.keys(plan.events, pacingMs, signal);
   }
 
-  /**
-   * Sends the paste chord and waits for the guest to draw the paste: the
-   * guest fetches the clipboard and pastes some time after the chord, so keys
-   * sent at once could land before it. The screen settles first, so an update
-   * for earlier keys does not count as the paste.
-   */
-  private async pasteAndWait(
-    chord: readonly VmConsoleKeyEvent[],
-    pacingMs: number,
-    signal?: AbortSignal,
-  ) {
-    await abortable(
-      this.client.settled({
-        quietMs: this.timings.settleQuietMs,
-        timeoutMs: this.timings.settleTimeoutMs,
-      }),
-      signal,
-    );
-    const before = this.client.updateCount;
-    await this.sendKeys(chord, pacingMs, signal);
-    await abortable(
-      this.client.updatedSince(before, {
-        timeoutMs: this.timings.pasteLandMs,
-      }),
-      signal,
-    );
-    await abortable(
-      this.client.settled({
-        quietMs: this.timings.pasteSettleMs,
-        timeoutMs: this.timings.settleTimeoutMs,
-      }),
-      signal,
-    );
-  }
-
-  /** The guest clipboard, or null when it gave none in time (QEMU does not answer for an empty one). */
-  private async readClipboard(timeoutMs: number): Promise<string | null> {
+  /** The guest clipboard. QEMU does not answer for an empty one. */
+  private async readClipboard(): Promise<string> {
     try {
-      return await this.client.readText({ timeoutMs });
+      return await this.client.readText({
+        timeoutMs: this.timings.clipboardReadMs,
+      });
     } catch (error) {
       if (
         error instanceof RfbTimeoutError ||
         error instanceof RfbUnsupportedError
       ) {
-        return null;
+        return '';
       }
       throw error;
     }
@@ -442,9 +422,13 @@ export class AutomationConnection {
         return abortable(
           this.exclusive(async () => {
             signal?.throwIfAborted();
-            return (
-              (await this.readClipboard(this.timings.clipboardReadMs)) ?? ''
-            );
+            // The guest tells of a copy some time after the keys for it.
+            if (this.lastInput)
+              await this.client.clipboardOfferedSince(
+                this.lastInput.clipboardOffers,
+                this.landingMs(this.lastInput),
+              );
+            return this.readClipboard();
           }),
           signal,
         );
@@ -494,6 +478,10 @@ export class AutomationLease implements VmConsoleLease {
     });
   }
 
+  get runId(): number {
+    return this.connection.runId;
+  }
+
   get resolution(): VmConsoleResolution {
     return this.connection.resolution;
   }
@@ -520,12 +508,9 @@ export class AutomationLease implements VmConsoleLease {
     );
   }
 
-  typeText(text: string, options: VmConsoleTypeTextOptions = {}) {
-    return this.run(options.signal, (either) =>
-      this.connection.typeText(text, this.keyPacingMs, {
-        ...options,
-        signal: either,
-      }),
+  typeText(text: string, signal?: AbortSignal) {
+    return this.run(signal, (either) =>
+      this.connection.typeText(text, this.keyPacingMs, either),
     );
   }
 
@@ -542,8 +527,10 @@ export class AutomationLease implements VmConsoleLease {
     );
   }
 
-  clipboard() {
-    return this.run(undefined, () => this.connection.clipboard());
+  clipboard(signal?: AbortSignal) {
+    return this.run(signal, (either) =>
+      abortable(this.connection.clipboard(), either),
+    );
   }
 
   release() {
@@ -566,7 +553,12 @@ export class AutomationLease implements VmConsoleLease {
   }
 
   private translate(error: unknown): unknown {
-    if (this.over.signal.aborted || error instanceof RfbStreamClosedError) {
+    if (
+      this.over.signal.aborted ||
+      error instanceof RfbStreamClosedError ||
+      // The client closes the connection when it cannot read what comes.
+      error instanceof RfbProtocolError
+    ) {
       return leaseEnded();
     }
     if (error instanceof RfbUnknownKeyError) {

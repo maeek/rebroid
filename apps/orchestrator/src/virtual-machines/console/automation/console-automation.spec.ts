@@ -256,6 +256,31 @@ describe('automation console (Seam 1)', () => {
       expect(lease.resolution).toEqual(logical);
     });
 
+    it('counts a machine that a run keeps while nothing is connected', async () => {
+      w.settings.maxAutomation = 1;
+      server();
+      server({}, machines.ci);
+      const letGo = w.automationState.blockForRun(ref);
+
+      expect(await codeOf(acquire({}, machines.ci))).toBe('automation_limit');
+      await expect(acquire()).resolves.toBeDefined();
+      letGo();
+    });
+
+    it('puts the size back when the only acquire aborts while it is changed', async () => {
+      const fake = server();
+      const controller = new AbortController();
+      const outcome = acquire({ signal: controller.signal });
+      void fake
+        .waitForMessage((message) => message.type === 'setDesktopSize')
+        .then(() => controller.abort(new Error('changed my mind')));
+
+      await expect(outcome).rejects.toThrow('changed my mind');
+
+      await waitFor(() => w.automationState.viewOf(ref).automation === 'idle');
+      expect([fake.width, fake.height]).toEqual([640, 480]);
+    });
+
     it('gives up a connection nobody waits for when the only acquire aborts', async () => {
       const fake = server();
       const controller = new AbortController();
@@ -643,6 +668,34 @@ describe('automation console (Seam 1)', () => {
       { x: 30, y: 30, buttons: 0 },
     ];
 
+    it('waits until the guest uses its tablet, and refuses when it does not', async () => {
+      const fake = server();
+      const pointerType = (absolute: number) =>
+        fake.sendFramebufferUpdate([
+          {
+            x: absolute,
+            y: 0,
+            width: 320,
+            height: 200,
+            encoding: encoding.qemuPointerTypeChange,
+            data: Buffer.alloc(0),
+          },
+        ]);
+      const lease = await acquire();
+      const click = () => lease.pointer([{ x: 1, y: 1, buttons: 0 }]);
+      pointerType(0);
+      await w.flush();
+      expect(await codeOf(click())).toBe('pointer_unavailable');
+      expect(fake.messages.some(({ type }) => type === 'pointerEvent')).toBe(
+        false,
+      );
+
+      const waiting = click();
+      await w.flush();
+      pointerType(1);
+      await expect(waiting).resolves.toBeUndefined();
+    });
+
     it('refuses a machine without a tablet before sending anything, and still sends keys', async () => {
       makeConsoleReady(w.fake, ref, { tablet: false });
       const fake = server();
@@ -841,79 +894,7 @@ describe('automation console (Seam 1)', () => {
       );
     });
 
-    it('pastes the run no key produces between the typed parts, then restores the clipboard it could read', async () => {
-      const fake = server();
-      const guest = pump('before');
-      const lease = await acquire();
-
-      await lease.typeText('a€€b');
-
-      await waitFor(() => guest.provided.length === 2);
-      expect(guest.provided).toEqual(['€€', 'before']);
-      expect(keyTimeline(fake)).toEqual(
-        keys('+KeyA -KeyA +ControlLeft +KeyV -KeyV -ControlLeft +KeyB -KeyB'),
-      );
-    });
-
-    it('types on only once the guest has drawn the paste', async () => {
-      const fake = server();
-      pump(null);
-      const lease = await acquire();
-      let drawnAt = -1;
-      void fake
-        .waitForMessage(
-          (message) =>
-            message.type === 'qemuExtendedKeyEvent' &&
-            !message.down &&
-            message.keycode === qemuKeycode('KeyV'),
-        )
-        .then(async () => {
-          // GTK fetches the clipboard and draws it some time after the chord.
-          await new Promise((resolve) => setTimeout(resolve, 80));
-          drawnAt = keyTimeline(fake).length;
-          fake.sendFramebufferUpdate([
-            { x: 0, y: 0, width: 1, height: 1, data: Buffer.alloc(4) },
-          ]);
-        });
-
-      await lease.typeText('€b');
-
-      expect(drawnAt).toBeGreaterThan(-1);
-      expect(keyTimeline(fake).slice(drawnAt)).toEqual(keys('+KeyB -KeyB'));
-    });
-
-    it('leaves the clipboard alone when the guest gave none to read', async () => {
-      server();
-      const guest = pump(null);
-      const lease = await acquire();
-
-      await lease.typeText('€');
-
-      await waitFor(() => guest.provided.length === 1);
-      expect(guest.provided).toEqual(['€']);
-    });
-
-    it('pastes with the chord the caller passes', async () => {
-      const fake = server();
-      pump(null);
-      const lease = await acquire();
-
-      await lease.typeText('€', {
-        pasteChord: [
-          { code: 'ShiftLeft', down: true },
-          { code: 'Insert', down: true },
-          { code: 'Insert', down: false },
-          { code: 'ShiftLeft', down: false },
-        ],
-      });
-
-      expect(keyTimeline(fake)).toEqual(
-        keys('+ShiftLeft +Insert -Insert -ShiftLeft'),
-      );
-    });
-
-    it('fails with text_untypable, naming the characters, before sending anything when there is no clipboard', async () => {
-      makeConsoleReady(w.fake, ref, { clipboard: 'agent-disconnected' });
+    it('fails with text_untypable, naming the characters, before sending anything', async () => {
       const fake = server();
       const lease = await acquire();
 
@@ -930,16 +911,6 @@ describe('automation console (Seam 1)', () => {
           (message) => message.type === 'clientCutText' && !message.extended,
         ),
       ).toEqual([]);
-    });
-
-    it('types text the layout covers without a clipboard', async () => {
-      makeConsoleReady(w.fake, ref, { clipboard: 'none' });
-      const fake = server();
-      const lease = await acquire();
-
-      await lease.typeText('ok');
-
-      expect(keyTimeline(fake)).toEqual(keys('+KeyO -KeyO +KeyK -KeyK'));
     });
   });
 
@@ -977,6 +948,34 @@ describe('automation console (Seam 1)', () => {
 
       await waitFor(() => guest.provided.length === 1);
       expect(guest.provided).toEqual(['to the guest']);
+    });
+
+    it('waits for the text that a key press before it copies', async () => {
+      const fake = server();
+      pump('copied just now');
+      const lease = await acquire();
+      const board = await lease.clipboard();
+      await lease.keys([
+        { code: 'KeyC', down: true },
+        { code: 'KeyC', down: false },
+      ]);
+
+      const read = board?.read();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const requests = () =>
+        fake.messages.filter(
+          (message) =>
+            message.type === 'clientCutText' &&
+            message.extended &&
+            (message.raw.readUInt32BE(8) &
+              (clipboardFlag.caps | clipboardFlag.request)) ===
+              clipboardFlag.request,
+        ).length;
+      expect(requests()).toBe(0);
+      fake.sendClipboardNotify();
+
+      expect(await read).toBe('copied just now');
+      expect(requests()).toBe(1);
     });
 
     it('reads an empty string when the guest never answers', async () => {
@@ -1062,6 +1061,75 @@ describe('automation console (Seam 1)', () => {
       fake.close();
 
       await expect(lease.ended).resolves.toBe('upstream_failed');
+    });
+
+    it.each([
+      ['its owner loses access', () => w.service.revokeForUsers(['alice'])],
+      [
+        'the machine gets another owner',
+        async () => {
+          await w.world.own(ref, 'carol');
+          w.world.model.refreshMachineView(ref);
+        },
+      ],
+    ])('settles with revoked when %s, and types no further', async (_, end) => {
+      const fake = server();
+      const lease = await acquire({ keyPacingMs: 10 });
+      const typing = codeOf(lease.typeText('a'.repeat(1_000)));
+      await waitFor(() => keyTimeline(fake).length > 0);
+
+      await end();
+
+      await expect(lease.ended).resolves.toBe('revoked');
+      await expect(typing).resolves.toBe('lease_ended');
+      const sent = keyTimeline(fake).length;
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      expect(keyTimeline(fake)).toHaveLength(sent);
+    });
+
+    it('goes on when only the owner of another machine loses access', async () => {
+      server();
+      const lease = await acquire();
+      w.service.revokeForUsers(['nobody']);
+      await w.flush();
+      await expect(lease.screenshot()).resolves.toBeDefined();
+    });
+
+    it('goes on when the end of the run before is told late', async () => {
+      server();
+      const lease = await acquire();
+
+      w.fake.emit({ kind: 'machine', change: 'stopped', ...ref });
+      await w.flush();
+
+      await expect(lease.screenshot()).resolves.toBeDefined();
+    });
+
+    it('lets go of a held button and puts the size back when Rebroid shuts down, and opens nothing after', async () => {
+      const fake = server();
+      const lease = await acquire();
+      const drag = codeOf(
+        lease.pointer(
+          [
+            { x: 1, y: 1, buttons: 1 },
+            { x: 9, y: 9, buttons: 0 },
+          ],
+          { pacingMs: 1_000 },
+        ),
+      );
+      const buttons = () =>
+        fake.messages.flatMap((message) =>
+          message.type === 'pointerEvent' ? [message.buttons] : [],
+        );
+      await waitFor(() => buttons().length === 1);
+
+      await w.service.beforeApplicationShutdown();
+
+      await expect(lease.ended).resolves.toBe('closed');
+      await expect(drag).resolves.toBe('lease_ended');
+      expect(buttons()).toEqual([1, 0]);
+      expect([fake.width, fake.height]).toEqual([640, 480]);
+      expect(await codeOf(acquire())).toBe('console_unavailable');
     });
 
     it('settles with closed when Rebroid shuts down', async () => {

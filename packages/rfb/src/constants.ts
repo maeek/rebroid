@@ -29,6 +29,7 @@ export const encoding = {
   zlib: 6,
   zrle: 16,
   desktopSize: -223,
+  qemuPointerTypeChange: -257,
   qemuExtendedKeyEvent: -258,
   qemuAudio: -259,
   extendedDesktopSize: -308,
