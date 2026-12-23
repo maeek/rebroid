@@ -1,4 +1,4 @@
-import { runtimeQuotaHeaders } from '@rebroid/core/android/runtime-quota'
+import { runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from './route'
 

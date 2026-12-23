@@ -7,7 +7,7 @@ import { ApiHeader } from '@nestjs/swagger';
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
-} from '@rebroid/core/android/runtime-quota';
+} from '@rebroid/core/machines/runtime-quota';
 
 // The web service sends one open-machine limit for devices and machines alike.
 const headerName = runtimeQuotaHeaders.maxOpenApps;

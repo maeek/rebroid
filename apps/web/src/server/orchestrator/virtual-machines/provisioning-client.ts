@@ -1,4 +1,4 @@
-import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import {
   createMachineResponseSchema,
   creationOptionsSchema,

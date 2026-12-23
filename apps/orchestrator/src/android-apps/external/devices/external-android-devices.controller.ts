@@ -25,12 +25,12 @@ import {
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
-} from '@rebroid/core/android/runtime-quota';
+} from '@rebroid/core/machines/runtime-quota';
 import { z } from 'zod';
 import {
-  ApiOpenAppQuota,
-  OpenAppQuota,
-} from '../../common/controllers/open-app-quota-header';
+  ApiOpenMachineQuota,
+  OpenMachineQuota,
+} from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import {
   ExternalAndroidDeviceDto,
   ExternalDeviceAvailabilityDto,
@@ -264,14 +264,14 @@ export class ExternalAndroidDevicesController {
       },
     },
   })
-  @ApiOpenAppQuota()
+  @ApiOpenMachineQuota()
   @ApiHeader({ name: runtimeQuotaHeaders.maxSessionSeconds, required: false })
   @ApiOkResponse({ type: ExternalAndroidDeviceDto })
   async connect(
     @Param('id', ParseUUIDPipe) id: string,
     @Headers() headers: ActorHeaders,
     @Body() body: unknown,
-    @OpenAppQuota() maxOpenDevices?: number,
+    @OpenMachineQuota() maxOpenDevices?: number,
     @Headers(runtimeQuotaHeaders.maxSessionSeconds) maxSessionSeconds?: string,
   ) {
     const input = z

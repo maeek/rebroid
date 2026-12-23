@@ -45,9 +45,9 @@ import { UpdateAndroidApplicationDto } from '../common/dto/update-android-applic
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import {
-  ApiOpenAppQuota,
-  OpenAppQuota,
-} from '../common/controllers/open-app-quota-header';
+  ApiOpenMachineQuota,
+  OpenMachineQuota,
+} from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { ApiImageAccess, ImageAccess } from './application-image-access-header';
 import type { ApplicationImageAccess } from '../lifecycle/utils/application-image-access';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
@@ -71,7 +71,7 @@ export class AndroidAppsController {
   }
 
   @Post()
-  @ApiOpenAppQuota()
+  @ApiOpenMachineQuota()
   @ApiImageAccess()
   @ApiOperation({
     summary: 'Provision a managed Android device.',
@@ -126,7 +126,7 @@ export class AndroidAppsController {
   @ApiBody({ type: CreateManagedAndroidDeviceDto })
   async create(
     @Body() dto: CreateManagedAndroidDeviceDto,
-    @OpenAppQuota() maxOpenApps?: number,
+    @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
     return ApplicationCommandResultDto.fromEntity(
@@ -135,7 +135,7 @@ export class AndroidAppsController {
   }
 
   @Post(':id/clone')
-  @ApiOpenAppQuota()
+  @ApiOpenMachineQuota()
   @ApiImageAccess()
   @ApiOperation({
     summary:
@@ -145,7 +145,7 @@ export class AndroidAppsController {
   async clone(
     @Param('id') id: string,
     @Body() dto: CloneAndroidApplicationDto,
-    @OpenAppQuota() maxOpenApps?: number,
+    @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
     return ApplicationCommandResultDto.fromEntity(

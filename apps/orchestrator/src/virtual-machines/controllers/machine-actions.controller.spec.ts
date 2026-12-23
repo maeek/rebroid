@@ -6,7 +6,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { runtimeQuotaHeaders } from '@rebroid/core/android/runtime-quota';
+import { runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,

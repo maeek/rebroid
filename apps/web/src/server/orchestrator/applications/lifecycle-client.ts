@@ -1,4 +1,4 @@
-import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'

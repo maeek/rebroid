@@ -9,7 +9,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
-} from '@rebroid/core/android/runtime-quota';
+} from '@rebroid/core/machines/runtime-quota';
 import {
   allowBroadEgressHeader,
   orchestratorSecretHeader,

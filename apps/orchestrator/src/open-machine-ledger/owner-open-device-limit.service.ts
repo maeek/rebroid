@@ -10,7 +10,7 @@ import { errorBody } from '../common/errors/error-body';
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
-} from '@rebroid/core/android/runtime-quota';
+} from '@rebroid/core/machines/runtime-quota';
 
 const unavailable = () =>
   new ServiceUnavailableException(

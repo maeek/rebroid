@@ -1,5 +1,5 @@
 import { managedAndroidDeviceKind } from '@rebroid/core/android/android-device'
-import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError } from '../request'

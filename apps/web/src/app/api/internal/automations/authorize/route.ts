@@ -1,6 +1,6 @@
 import { allowBroadEgressHeader } from '@rebroid/core/access/headers'
-import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/android/runtime-quota'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
+import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
 import { executionAuthorizationInput } from '@/server/automations/authorization-input'

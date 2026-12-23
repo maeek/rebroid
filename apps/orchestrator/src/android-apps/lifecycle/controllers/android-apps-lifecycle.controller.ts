@@ -16,9 +16,9 @@ import {
 } from '@nestjs/swagger';
 import { ApplicationCommandResultDto } from '../../common/dto/application-command-result.dto';
 import {
-  ApiOpenAppQuota,
-  OpenAppQuota,
-} from '../../common/controllers/open-app-quota-header';
+  ApiOpenMachineQuota,
+  OpenMachineQuota,
+} from '../../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
 import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
 import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
@@ -61,7 +61,7 @@ export class AndroidAppsLifecycleController {
   }
 
   @Post(':id/lifecycle/start')
-  @ApiOpenAppQuota()
+  @ApiOpenMachineQuota()
   @ApiOperation({
     summary:
       'Start the application container, optionally selecting a runtime profile.',
@@ -70,7 +70,7 @@ export class AndroidAppsLifecycleController {
   async start(
     @Param('id') id: string,
     @Body() dto: StartAndroidApplicationDto,
-    @OpenAppQuota() maxOpenApps?: number,
+    @OpenMachineQuota() maxOpenApps?: number,
   ) {
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.start(id, dto, maxOpenApps),
@@ -90,7 +90,7 @@ export class AndroidAppsLifecycleController {
   }
 
   @Post(':id/lifecycle/recreate')
-  @ApiOpenAppQuota()
+  @ApiOpenMachineQuota()
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -103,7 +103,7 @@ export class AndroidAppsLifecycleController {
   })
   async recreate(
     @Param('id') id: string,
-    @OpenAppQuota() maxOpenApps?: number,
+    @OpenMachineQuota() maxOpenApps?: number,
   ) {
     return ApplicationCommandResultDto.fromEntity(
       await this.lifecycle.recreate(id, maxOpenApps),

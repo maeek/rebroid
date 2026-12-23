@@ -1,4 +1,4 @@
-import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { z } from 'zod'
 import { emptyRequest, jsonRequest } from '../request'

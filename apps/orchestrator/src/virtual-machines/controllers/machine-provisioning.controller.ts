@@ -44,7 +44,7 @@ import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import {
   ApiOpenMachineQuota,
   OpenMachineQuota,
-} from '../scope/open-machine-quota.decorator';
+} from '../../open-machine-ledger/contracts/open-machine-quota.decorator';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Creating and deleting machines, for the caller the BFF names in its headers. */
