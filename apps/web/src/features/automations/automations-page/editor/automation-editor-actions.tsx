@@ -13,15 +13,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { DialogClose, DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +24,13 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -300,33 +299,36 @@ export const AutomationEditorActions = ({
         {t('save')}
       </MutationButton>
       {details ? (
-        <Dialog
+        <ResponsiveDialog
           open={detailsOpen && !busy && !yamlOpen}
           onOpenChange={setDetailsOpen}
         >
-          <DialogContent
+          <ResponsiveDialogContent
             data-editor-dialog=''
-            className='max-h-[85dvh] overflow-y-auto'
+            dialogClassName='max-h-[85dvh] overflow-y-auto'
+            drawerClassName='max-h-[92dvh]'
             finalFocus={menuTriggerRef}
             showCloseButton={false}
           >
-            <DialogHeader>
-              <DialogTitle>{t('details')}</DialogTitle>
-              <DialogDescription>{t('detailsDescription')}</DialogDescription>
-            </DialogHeader>
-            {details}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button
-                  type='button'
-                  variant='secondary'
-                >
-                  {t('done')}
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            <ResponsiveDialogBody>
+              <DialogHeader>
+                <ResponsiveDialogTitle>{t('details')}</ResponsiveDialogTitle>
+                <ResponsiveDialogDescription>{t('detailsDescription')}</ResponsiveDialogDescription>
+              </DialogHeader>
+              {details}
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button
+                    type='button'
+                    variant='secondary'
+                  >
+                    {t('done')}
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </ResponsiveDialogBody>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       ) : null}
     </>
   )

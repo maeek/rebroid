@@ -4,7 +4,14 @@ import { useId, useState } from 'react'
 import { IconClipboard, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger
+} from '@/components/ui/responsive-dialog'
 import { cn } from '@/lib/utils'
 import { AutomationActionPicker } from '../catalog/automation-action-picker'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -23,44 +30,47 @@ function StepPickerContent({ commands, insertLabel, onAdd, onPaste, close }: Pic
   const searchId = useId()
   const title = insertLabel ? t('insertAt', { position: insertLabel }) : t('title')
   return (
-    <DialogContent
-      className='max-w-full gap-4 sm:max-w-lg'
+    <ResponsiveDialogContent
+      dialogClassName='max-w-full gap-4 sm:max-w-lg'
+      drawerClassName='max-h-[92dvh]'
       initialFocus={() => document.getElementById(searchId)}
     >
-      <DialogTitle className='[overflow-wrap:anywhere]'>{title}</DialogTitle>
-      <DialogDescription className='sr-only'>{t('description')}</DialogDescription>
-      <div className='grid min-w-0 gap-2'>
-        <AutomationActionPicker
-          id={searchId}
-          aria-label={t('search')}
-          commands={commands}
-          includeBlocks
-          inline
-          value=''
-          onChange={choice => {
-            close()
-            onAdd(choice)
-          }}
-        />
-      </div>
-      <div className='border-t border-surface-border/60 pt-2'>
-        <Button
-          type='button'
-          variant='ghost'
-          size='sm'
-          onClick={() => {
-            close()
-            onPaste()
-          }}
-        >
-          <IconClipboard
-            aria-hidden
-            className='size-4'
+      <ResponsiveDialogBody>
+        <ResponsiveDialogTitle className='[overflow-wrap:anywhere]'>{title}</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription className='sr-only'>{t('description')}</ResponsiveDialogDescription>
+        <div className='grid min-w-0 gap-2'>
+          <AutomationActionPicker
+            id={searchId}
+            aria-label={t('search')}
+            commands={commands}
+            includeBlocks
+            inline
+            value=''
+            onChange={choice => {
+              close()
+              onAdd(choice)
+            }}
           />
-          {insertLabel ? t('pasteAt', { position: insertLabel }) : t('paste')}
-        </Button>
-      </div>
-    </DialogContent>
+        </div>
+        <div className='border-t border-surface-border/60 pt-2'>
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            onClick={() => {
+              close()
+              onPaste()
+            }}
+          >
+            <IconClipboard
+              aria-hidden
+              className='size-4'
+            />
+            {insertLabel ? t('pasteAt', { position: insertLabel }) : t('paste')}
+          </Button>
+        </div>
+      </ResponsiveDialogBody>
+    </ResponsiveDialogContent>
   )
 }
 
@@ -71,7 +81,7 @@ export function StepPickerDialog({
   ...props
 }: PickerProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
     >
@@ -79,7 +89,7 @@ export function StepPickerDialog({
         {...props}
         close={() => onOpenChange(false)}
       />
-    </Dialog>
+    </ResponsiveDialog>
   )
 }
 
@@ -98,11 +108,11 @@ export function CanvasAddStep({
   const title = props.insertLabel ? t('insertAt', { position: props.insertLabel }) : t('title')
   const active = open || highlighted
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={setOpen}
     >
-      <DialogTrigger asChild>
+      <ResponsiveDialogTrigger asChild>
         {variant === 'edge' ? (
           <button
             type='button'
@@ -139,11 +149,11 @@ export function CanvasAddStep({
             {t('title')}
           </button>
         )}
-      </DialogTrigger>
+      </ResponsiveDialogTrigger>
       <StepPickerContent
         {...props}
         close={() => setOpen(false)}
       />
-    </Dialog>
+    </ResponsiveDialog>
   )
 }

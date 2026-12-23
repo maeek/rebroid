@@ -5,17 +5,18 @@ import { IconPencil } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger
+} from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
@@ -114,11 +115,11 @@ export const WebhookListenerDialog = ({
   }
   const reviewLabel = fixedWorkflow ? t('reviewInputs') : t('reviewBindings')
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={changeOpen}
     >
-      <DialogTrigger asChild>
+      <ResponsiveDialogTrigger asChild>
         {listener ? (
           <Button
             type='button'
@@ -138,74 +139,79 @@ export const WebhookListenerDialog = ({
             {t('add')}
           </Button>
         )}
-      </DialogTrigger>
+      </ResponsiveDialogTrigger>
       {/* Focus on the machine of a saved listener would open its list over the form. */}
-      <DialogContent
+      <ResponsiveDialogContent
         ref={content}
         initialFocus={listener ? content : undefined}
-        className='max-h-[85dvh] overflow-y-auto sm:max-w-xl'
+        dialogClassName='max-h-[85dvh] overflow-y-auto sm:max-w-xl'
+        drawerClassName='max-h-[92dvh]'
       >
-        <DialogHeader>
-          <DialogTitle>{listener ? t('editTitle') : t('add')}</DialogTitle>
-          <DialogDescription>
-            {listener ? t('editDescription', { workflow: workflow?.name ?? listener.workflowId }) : t('addDescription')}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className='grid gap-4'
-          onSubmit={event => {
-            event.preventDefault()
-            void submit()
-          }}
-        >
-          {!listener && !fixedWorkflow && (
-            <FormField
-              layout='vertical'
-              label={t('workflow')}
-              required
-            >
-              <SingleSelectCombobox
-                options={workflows.map(triggerWorkflowOption(tOptions))}
-                value={workflow?.id ?? ''}
-                onValueChange={id => {
-                  const next = workflows.find(item => item.id === id)
-                  if (next && workflowMachineType(next) !== target.type) target.reset()
-                  setWorkflow(next)
-                  setBindings({})
-                }}
-                placeholder={t('chooseWorkflow')}
+        <ResponsiveDialogBody>
+          <DialogHeader>
+            <ResponsiveDialogTitle>{listener ? t('editTitle') : t('add')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {listener
+                ? t('editDescription', { workflow: workflow?.name ?? listener.workflowId })
+                : t('addDescription')}
+            </ResponsiveDialogDescription>
+          </DialogHeader>
+          <form
+            className='grid gap-4'
+            onSubmit={event => {
+              event.preventDefault()
+              void submit()
+            }}
+          >
+            {!listener && !fixedWorkflow && (
+              <FormField
+                layout='vertical'
+                label={t('workflow')}
+                required
+              >
+                <SingleSelectCombobox
+                  options={workflows.map(triggerWorkflowOption(tOptions))}
+                  value={workflow?.id ?? ''}
+                  onValueChange={id => {
+                    const next = workflows.find(item => item.id === id)
+                    if (next && workflowMachineType(next) !== target.type) target.reset()
+                    setWorkflow(next)
+                    setBindings({})
+                  }}
+                  placeholder={t('chooseWorkflow')}
+                />
+              </FormField>
+            )}
+            {(workflow || !listener) && <ListenerTargetFields target={target} />}
+            {workflow && (
+              <ListenerInputs
+                workflow={workflow}
+                listener={editing}
+                draft={bindings}
+                onChange={setBindings}
               />
-            </FormField>
-          )}
-          {(workflow || !listener) && <ListenerTargetFields target={target} />}
-          {workflow && (
-            <ListenerInputs
-              workflow={workflow}
-              listener={editing}
-              draft={bindings}
-              onChange={setBindings}
+            )}
+            {!listener && workflow && target.machine && endpointName && (
+              <p className='text-sm'>
+                {t('summary', { endpoint: endpointName, workflow: workflow.name, machine: target.machine.name })}
+              </p>
+            )}
+            {error && (
+              <Notice
+                tone='danger'
+                title={error}
+              />
+            )}
+            <DialogActions
+              onCancel={() => changeOpen(false)}
+              pending={pending}
+              pendingLabel={t('saving')}
+              disabled={!endpointId || workflow?.inputRevision === undefined || !target.ready}
+              submitLabel={listener ? t('save') : t('add')}
             />
-          )}
-          {!listener && workflow && target.machine && endpointName && (
-            <p className='text-sm'>
-              {t('summary', { endpoint: endpointName, workflow: workflow.name, machine: target.machine.name })}
-            </p>
-          )}
-          {error && (
-            <Notice
-              tone='danger'
-              title={error}
-            />
-          )}
-          <DialogActions
-            onCancel={() => changeOpen(false)}
-            pending={pending}
-            pendingLabel={t('saving')}
-            disabled={!endpointId || workflow?.inputRevision === undefined || !target.ready}
-            submitLabel={listener ? t('save') : t('add')}
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
+          </form>
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

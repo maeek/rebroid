@@ -11,11 +11,18 @@ import {
 import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -263,125 +270,127 @@ function InputDialog({
   const keyHint =
     [saved && t('keyHintSaved'), stepId && t('keyHintUsed', { step: stepId })].filter(Boolean).join(' ') || t('keyHint')
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={setOpen}
       onOpenChangeComplete={visible => {
         if (!visible) onClose()
       }}
     >
-      <DialogContent
+      <ResponsiveDialogContent
         data-editor-dialog=''
         data-workflow-inputs=''
         initialFocus={keyField}
         finalFocus={returnFocus}
         showCloseButton={false}
       >
-        <DialogHeader>
-          <DialogTitle>{original ? t('editTitle') : t('addTitle')}</DialogTitle>
-          <DialogDescription>{t('dialogDescription')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className='grid gap-4'
-          noValidate
-          onSubmit={event => {
-            event.preventDefault()
-            apply()
-          }}
-        >
-          <FormField
-            label={t('keyLabel')}
-            layout='vertical'
-            hint={keyHint}
-            error={submitted ? keyError : undefined}
+        <ResponsiveDialogBody>
+          <DialogHeader>
+            <ResponsiveDialogTitle>{original ? t('editTitle') : t('addTitle')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t('dialogDescription')}</ResponsiveDialogDescription>
+          </DialogHeader>
+          <form
+            className='grid gap-4'
+            noValidate
+            onSubmit={event => {
+              event.preventDefault()
+              apply()
+            }}
           >
-            <Input
-              ref={keyField}
-              readOnly={locked}
-              value={draft.key}
-              required
-              placeholder={t('keyPlaceholder')}
-              maxLength={64}
-              autoComplete='off'
-              spellCheck={false}
-              onChange={event => setDraft({ ...draft, key: event.target.value })}
-            />
-          </FormField>
-          <FormField
-            label={t('typeLabel')}
-            hint={!allowSecret ? t('textOnly') : undefined}
-            layout='vertical'
-            contentClassName='items-stretch'
-          >
-            <Select
-              value={draft.type}
-              disabled={locked || !allowSecret}
-              onValueChange={(type: 'text' | 'secret') => {
-                setDraft({ ...draft, type, default: undefined })
-                setSecretChange(undefined)
-              }}
-            >
-              <SelectTrigger
-                aria-label={t('typeLabel')}
-                className='w-full'
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='text'>{t('typeText')}</SelectItem>
-                <SelectItem value='secret'>{t('typeSecret')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
-          {draft.type === 'text' ? (
             <FormField
-              label={t('defaultValue')}
+              label={t('keyLabel')}
               layout='vertical'
+              hint={keyHint}
+              error={submitted ? keyError : undefined}
             >
               <Input
-                value={draft.default ?? ''}
-                maxLength={maxWorkflowInputValueLength}
-                onChange={event => setDraft({ ...draft, default: event.target.value || undefined })}
+                ref={keyField}
+                readOnly={locked}
+                value={draft.key}
+                required
+                placeholder={t('keyPlaceholder')}
+                maxLength={64}
+                autoComplete='off'
+                spellCheck={false}
+                onChange={event => setDraft({ ...draft, key: event.target.value })}
               />
             </FormField>
-          ) : (
-            <SavedSecretField
-              label={key || t('secretFallbackLabel')}
-              saved={saved}
-              change={secretChange}
-              onChange={setSecretChange}
-              error={submitted && emptySecret ? t('secretEmpty') : undefined}
-            />
-          )}
-          <FormField
-            label={t('required')}
-            layout='horizontal'
-          >
-            <Switch
-              checked={Boolean(draft.required)}
-              onCheckedChange={required => setDraft({ ...draft, required })}
-            />
-          </FormField>
-          <DialogActions
-            leading={
-              original && (
-                <Button
-                  type='button'
-                  variant='danger-ghost'
-                  className='me-auto'
-                  disabled={Boolean(stepId)}
-                  onClick={remove}
+            <FormField
+              label={t('typeLabel')}
+              hint={!allowSecret ? t('textOnly') : undefined}
+              layout='vertical'
+              contentClassName='items-stretch'
+            >
+              <Select
+                value={draft.type}
+                disabled={locked || !allowSecret}
+                onValueChange={(type: 'text' | 'secret') => {
+                  setDraft({ ...draft, type, default: undefined })
+                  setSecretChange(undefined)
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t('typeLabel')}
+                  className='w-full'
                 >
-                  {t('remove')}
-                </Button>
-              )
-            }
-            cancelVariant='ghost'
-            onCancel={close}
-            submitLabel={original ? t('apply') : t('add')}
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='text'>{t('typeText')}</SelectItem>
+                  <SelectItem value='secret'>{t('typeSecret')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            {draft.type === 'text' ? (
+              <FormField
+                label={t('defaultValue')}
+                layout='vertical'
+              >
+                <Input
+                  value={draft.default ?? ''}
+                  maxLength={maxWorkflowInputValueLength}
+                  onChange={event => setDraft({ ...draft, default: event.target.value || undefined })}
+                />
+              </FormField>
+            ) : (
+              <SavedSecretField
+                label={key || t('secretFallbackLabel')}
+                saved={saved}
+                change={secretChange}
+                onChange={setSecretChange}
+                error={submitted && emptySecret ? t('secretEmpty') : undefined}
+              />
+            )}
+            <FormField
+              label={t('required')}
+              layout='horizontal'
+            >
+              <Switch
+                checked={Boolean(draft.required)}
+                onCheckedChange={required => setDraft({ ...draft, required })}
+              />
+            </FormField>
+            <DialogActions
+              leading={
+                original && (
+                  <Button
+                    type='button'
+                    variant='danger-ghost'
+                    className='me-auto'
+                    disabled={Boolean(stepId)}
+                    onClick={remove}
+                  >
+                    {t('remove')}
+                  </Button>
+                )
+              }
+              cancelVariant='ghost'
+              onCancel={close}
+              submitLabel={original ? t('apply') : t('add')}
+            />
+          </form>
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

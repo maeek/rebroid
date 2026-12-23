@@ -2,11 +2,17 @@
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
@@ -87,33 +93,34 @@ export function AutomationTriggerFormDialog({
       value={form}
       baseline={baseline}
     >
-      <Dialog
+      <ResponsiveDialog
         open={open}
         onOpenChangeComplete={onOpenChangeComplete}
         onOpenChange={nextOpen => {
           if (!saving) onOpenChange(nextOpen)
         }}
       >
-        <DialogContent
+        <ResponsiveDialogContent
           data-editor-dialog=''
-          className={
+          dialogClassName={
             workflowFixed
               ? 'flex max-h-[85dvh] max-w-full flex-col overflow-hidden sm:max-w-xl'
               : 'flex max-w-full flex-col overflow-hidden sm:max-w-2xl lg:max-w-5xl xl:min-h-[min(42rem,85dvh)] xl:max-w-[96rem]'
           }
+          drawerClassName='max-h-[92dvh]'
           showCloseButton={!saving}
         >
-          <DialogHeader className='shrink-0 pr-6'>
-            <DialogTitle>{form?.id ? t('editTitle') : t('newTitle')}</DialogTitle>
-            <DialogDescription>
+          <DialogHeader className='shrink-0 max-lg:px-5 lg:pr-6'>
+            <ResponsiveDialogTitle>{form?.id ? t('editTitle') : t('newTitle')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {workflowFixed && selectedWorkflow
                 ? t('descriptionForWorkflow', { workflow: selectedWorkflow.name })
                 : t('description')}
-            </DialogDescription>
+            </ResponsiveDialogDescription>
           </DialogHeader>
           {form ? (
             <form
-              className='flex min-h-0 min-w-0 grow flex-col gap-4'
+              className='flex min-h-0 min-w-0 grow flex-col gap-4 max-lg:px-5 max-lg:pt-4 max-lg:pb-5'
               onSubmit={event => {
                 event.preventDefault()
                 if (!saving) onSave()
@@ -240,8 +247,8 @@ export function AutomationTriggerFormDialog({
               />
             </form>
           ) : null}
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </FieldChangesProvider>
   )
 }

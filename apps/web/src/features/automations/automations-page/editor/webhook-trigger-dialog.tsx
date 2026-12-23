@@ -6,20 +6,20 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { focusRingClassName } from '@/components/ui/surface'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -147,220 +147,227 @@ export function AddTriggerDialog({
   }
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={changeOpen}
     >
-      <DialogContent className='max-h-[85dvh] overflow-y-auto sm:max-w-xl'>
-        {step === 'choose' && (
-          <>
-            <DialogHeader>
-              <DialogTitle>{t('title')}</DialogTitle>
-              <DialogDescription>
-                {t('chooseDescription', { name: workflow.name })}
-                {dirty && ` ${t('dirtyNote')}`}
-              </DialogDescription>
-            </DialogHeader>
-            <div className='grid gap-2 sm:grid-cols-2'>
-              <TriggerTile
-                icon={IconClock}
-                title={t('scheduleTile')}
-                description={t('scheduleTileDescription')}
-                onClick={() => {
-                  onOpenChange(false)
-                  onSchedule()
-                }}
-              />
-              {canStartByWebhook && canWebhook && (
+      <ResponsiveDialogContent
+        dialogClassName='max-h-[85dvh] overflow-y-auto sm:max-w-xl'
+        drawerClassName='max-h-[92dvh]'
+      >
+        <ResponsiveDialogBody>
+          {step === 'choose' && (
+            <>
+              <DialogHeader>
+                <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+                <ResponsiveDialogDescription>
+                  {t('chooseDescription', { name: workflow.name })}
+                  {dirty && ` ${t('dirtyNote')}`}
+                </ResponsiveDialogDescription>
+              </DialogHeader>
+              <div className='grid gap-2 sm:grid-cols-2'>
                 <TriggerTile
-                  icon={IconWebhook}
-                  title={t('webhookTile')}
-                  description={t('webhookTileDescription')}
-                  onClick={() => setStep('webhook')}
+                  icon={IconClock}
+                  title={t('scheduleTile')}
+                  description={t('scheduleTileDescription')}
+                  onClick={() => {
+                    onOpenChange(false)
+                    onSchedule()
+                  }}
                 />
-              )}
-            </div>
-            {!canStartByWebhook && canWebhook && <NoDockerWebhooks />}
-          </>
-        )}
-        {step === 'webhook' && done && created && (
-          <>
-            <DialogHeader>
-              <DialogTitle>{t('addedTitle')}</DialogTitle>
-              <DialogDescription>{t('addedDescription', { name: workflow.name })}</DialogDescription>
-            </DialogHeader>
-            <SecretReveal
-              value={created.url}
-              className='font-mono text-sm'
-            />
-            <DialogFooter>
-              <CopyButton
+                {canStartByWebhook && canWebhook && (
+                  <TriggerTile
+                    icon={IconWebhook}
+                    title={t('webhookTile')}
+                    description={t('webhookTileDescription')}
+                    onClick={() => setStep('webhook')}
+                  />
+                )}
+              </div>
+              {!canStartByWebhook && canWebhook && <NoDockerWebhooks />}
+            </>
+          )}
+          {step === 'webhook' && done && created && (
+            <>
+              <DialogHeader>
+                <ResponsiveDialogTitle>{t('addedTitle')}</ResponsiveDialogTitle>
+                <ResponsiveDialogDescription>
+                  {t('addedDescription', { name: workflow.name })}
+                </ResponsiveDialogDescription>
+              </DialogHeader>
+              <SecretReveal
                 value={created.url}
-                label={t('copyUrl')}
+                className='font-mono text-sm'
               />
-              <Button onClick={() => changeOpen(false)}>{t('done')}</Button>
-            </DialogFooter>
-          </>
-        )}
-        {step === 'webhook' && !(done && created) && (
-          <>
-            <DialogHeader>
-              <DialogTitle>{t('webhookTitle')}</DialogTitle>
-              <DialogDescription>
-                {t('webhookDescription', { name: workflow.name })}
-                {dirty && ` ${t('dirtyNote')}`}
-              </DialogDescription>
-            </DialogHeader>
-            <form
-              className='grid gap-6'
-              onSubmit={event => {
-                event.preventDefault()
-                void submit()
-              }}
-            >
-              <fieldset
-                className='grid gap-3'
-                disabled={pending}
+              <DialogFooter>
+                <CopyButton
+                  value={created.url}
+                  label={t('copyUrl')}
+                />
+                <Button onClick={() => changeOpen(false)}>{t('done')}</Button>
+              </DialogFooter>
+            </>
+          )}
+          {step === 'webhook' && !(done && created) && (
+            <>
+              <DialogHeader>
+                <ResponsiveDialogTitle>{t('webhookTitle')}</ResponsiveDialogTitle>
+                <ResponsiveDialogDescription>
+                  {t('webhookDescription', { name: workflow.name })}
+                  {dirty && ` ${t('dirtyNote')}`}
+                </ResponsiveDialogDescription>
+              </DialogHeader>
+              <form
+                className='grid gap-6'
+                onSubmit={event => {
+                  event.preventDefault()
+                  void submit()
+                }}
               >
-                <legend
-                  id={sourceId}
-                  className='mb-2 font-medium'
+                <fieldset
+                  className='grid gap-3'
+                  disabled={pending}
                 >
-                  {t('webhookLegend')}
-                </legend>
-                {created ? (
-                  <div className='grid gap-2'>
-                    <p className='text-sm'>{t('createdNotice', { name: created.name })}</p>
-                    <SecretReveal
-                      value={created.url}
-                      className='font-mono text-sm'
-                    />
-                    <CopyButton
-                      value={created.url}
-                      label={t('copyUrl')}
-                    />
-                  </div>
-                ) : (
-                  <>
-                    {endpoints.length > 0 && (
-                      <RadioGroup
-                        aria-labelledby={sourceId}
-                        value={source}
-                        onValueChange={(value: 'new' | 'existing') => setSource(value)}
-                        className='grid gap-1 sm:grid-cols-2'
-                      >
-                        <RadioOption value='existing'>{t('useExisting')}</RadioOption>
-                        <RadioOption value='new'>{t('createNew')}</RadioOption>
-                      </RadioGroup>
-                    )}
-                    {source === 'existing' ? (
-                      <FormField
-                        layout='vertical'
-                        label={t('webhookLegend')}
-                        description={t('existingDescription')}
-                        required
-                      >
-                        <SingleSelectCombobox
-                          value={endpointId}
-                          onValueChange={setEndpointId}
-                          options={endpoints.map(item => ({ value: item.id, label: item.name }))}
-                          placeholder={t('choosePlaceholder')}
-                        />
-                      </FormField>
-                    ) : (
-                      <>
+                  <legend
+                    id={sourceId}
+                    className='mb-2 font-medium'
+                  >
+                    {t('webhookLegend')}
+                  </legend>
+                  {created ? (
+                    <div className='grid gap-2'>
+                      <p className='text-sm'>{t('createdNotice', { name: created.name })}</p>
+                      <SecretReveal
+                        value={created.url}
+                        className='font-mono text-sm'
+                      />
+                      <CopyButton
+                        value={created.url}
+                        label={t('copyUrl')}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      {endpoints.length > 0 && (
+                        <RadioGroup
+                          aria-labelledby={sourceId}
+                          value={source}
+                          onValueChange={(value: 'new' | 'existing') => setSource(value)}
+                          className='grid gap-1 sm:grid-cols-2'
+                        >
+                          <RadioOption value='existing'>{t('useExisting')}</RadioOption>
+                          <RadioOption value='new'>{t('createNew')}</RadioOption>
+                        </RadioGroup>
+                      )}
+                      {source === 'existing' ? (
                         <FormField
                           layout='vertical'
-                          label={t('nameLabel')}
-                          description={t('nameDescription')}
+                          label={t('webhookLegend')}
+                          description={t('existingDescription')}
                           required
                         >
-                          <Input
-                            value={name}
-                            onChange={event => setName(event.target.value)}
-                            maxLength={100}
-                            required
-                            autoComplete='off'
+                          <SingleSelectCombobox
+                            value={endpointId}
+                            onValueChange={setEndpointId}
+                            options={endpoints.map(item => ({ value: item.id, label: item.name }))}
+                            placeholder={t('choosePlaceholder')}
                           />
                         </FormField>
-                        <Disclosure className='group min-w-0'>
-                          <DisclosureSummary className='touch-control flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm text-foreground-muted hover:text-foreground'>
-                            <DisclosureChevron
-                              direction='right'
-                              className='size-4'
+                      ) : (
+                        <>
+                          <FormField
+                            layout='vertical'
+                            label={t('nameLabel')}
+                            description={t('nameDescription')}
+                            required
+                          >
+                            <Input
+                              value={name}
+                              onChange={event => setName(event.target.value)}
+                              maxLength={100}
+                              required
+                              autoComplete='off'
                             />
-                            {t('requestOptions')}
-                            <span className='text-xs'>
-                              {t('requestSummary', {
-                                methods: methods.join(', '),
-                                expires: String(Boolean(expiresAt))
-                              })}
-                            </span>
-                          </DisclosureSummary>
-                          <div className='grid gap-4 pt-3'>
-                            <WebhookMethodField
-                              disabled={pending}
-                              value={methods}
-                              onChange={setMethods}
-                            />
-                            <WebhookExpiryField
-                              value={expiresAt}
-                              onChange={setExpiresAt}
-                            />
-                          </div>
-                        </Disclosure>
-                      </>
-                    )}
-                  </>
-                )}
-              </fieldset>
-              <fieldset
-                className='grid gap-3'
-                disabled={pending}
-              >
-                <ListenerTargetFields target={target} />
-              </fieldset>
-              <ListenerInputs
-                workflow={workflow}
-                draft={bindings}
-                onChange={setBindings}
-              />
-              {error && (
-                <Notice
-                  tone='danger'
-                  title={error}
+                          </FormField>
+                          <Disclosure className='group min-w-0'>
+                            <DisclosureSummary className='touch-control flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm text-foreground-muted hover:text-foreground'>
+                              <DisclosureChevron
+                                direction='right'
+                                className='size-4'
+                              />
+                              {t('requestOptions')}
+                              <span className='text-xs'>
+                                {t('requestSummary', {
+                                  methods: methods.join(', '),
+                                  expires: String(Boolean(expiresAt))
+                                })}
+                              </span>
+                            </DisclosureSummary>
+                            <div className='grid gap-4 pt-3'>
+                              <WebhookMethodField
+                                disabled={pending}
+                                value={methods}
+                                onChange={setMethods}
+                              />
+                              <WebhookExpiryField
+                                value={expiresAt}
+                                onChange={setExpiresAt}
+                              />
+                            </div>
+                          </Disclosure>
+                        </>
+                      )}
+                    </>
+                  )}
+                </fieldset>
+                <fieldset
+                  className='grid gap-3'
+                  disabled={pending}
+                >
+                  <ListenerTargetFields target={target} />
+                </fieldset>
+                <ListenerInputs
+                  workflow={workflow}
+                  draft={bindings}
+                  onChange={setBindings}
                 />
-              )}
-              <DialogActions
-                leading={
-                  !created && (
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      className='sm:mr-auto'
-                      onClick={() => {
-                        setError('')
-                        setStep('choose')
-                      }}
-                      disabled={pending}
-                    >
-                      <IconArrowLeft aria-hidden />
-                      {t('back')}
-                    </Button>
-                  )
-                }
-                cancelLabel={created ? t('close') : t('cancel')}
-                onCancel={() => changeOpen(false)}
-                pending={pending}
-                pendingLabel={creating ? t('creating') : t('adding')}
-                disabled={!ready}
-                submitLabel={creating ? t('createAndAdd') : t('title')}
-              />
-            </form>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+                {error && (
+                  <Notice
+                    tone='danger'
+                    title={error}
+                  />
+                )}
+                <DialogActions
+                  leading={
+                    !created && (
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        className='sm:mr-auto'
+                        onClick={() => {
+                          setError('')
+                          setStep('choose')
+                        }}
+                        disabled={pending}
+                      >
+                        <IconArrowLeft aria-hidden />
+                        {t('back')}
+                      </Button>
+                    )
+                  }
+                  cancelLabel={created ? t('close') : t('cancel')}
+                  onCancel={() => changeOpen(false)}
+                  pending={pending}
+                  pendingLabel={creating ? t('creating') : t('adding')}
+                  disabled={!ready}
+                  submitLabel={creating ? t('createAndAdd') : t('title')}
+                />
+              </form>
+            </>
+          )}
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 

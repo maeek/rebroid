@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { Dialog } from '@/components/ui/dialog'
+import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
@@ -394,7 +394,7 @@ export function AutomationsTable({
         )}
       </AutomationsTableToolbar>
 
-      <Dialog
+      <ResponsiveDialog
         open={runOpen}
         onOpenChange={setRunOpen}
         onOpenChangeComplete={open => {
@@ -407,7 +407,7 @@ export function AutomationsTable({
             close={() => setRunOpen(false)}
           />
         )}
-      </Dialog>
+      </ResponsiveDialog>
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
         title={pendingDelete ? t('deleteTitle', { name: pendingDelete.name }) : t('deleteTitleFallback')}

@@ -5,16 +5,17 @@ import { IconPlayerPlay } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger
+} from '@/components/ui/responsive-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
@@ -63,11 +64,11 @@ export function RunWorkflowOnDevice({
   const open = controlledOpen ?? localOpen
   const setOpen = onOpenChange ?? setLocalOpen
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={setOpen}
     >
-      <DialogTrigger asChild>
+      <ResponsiveDialogTrigger asChild>
         <Button
           type='button'
           variant='secondary'
@@ -81,13 +82,13 @@ export function RunWorkflowOnDevice({
           />
           {label ?? t('button')}
         </Button>
-      </DialogTrigger>
+      </ResponsiveDialogTrigger>
       <WorkflowDevicePicker
         workflow={workflow}
         close={() => setOpen(false)}
         onNavigate={onNavigate}
       />
-    </Dialog>
+    </ResponsiveDialog>
   )
 }
 
@@ -102,17 +103,19 @@ export function WorkflowDevicePicker({
 }) {
   const t = useTranslations('automationWorkflows.runOnDevice')
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{t('title')}</DialogTitle>
-        <DialogDescription>{t('description', { name: workflow.name })}</DialogDescription>
-      </DialogHeader>
-      <WorkflowMachineChoices
-        workflowId={workflow.id}
-        close={close}
-        onNavigate={onNavigate}
-      />
-    </DialogContent>
+    <ResponsiveDialogContent drawerClassName='max-h-[92dvh]'>
+      <ResponsiveDialogBody>
+        <DialogHeader>
+          <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{t('description', { name: workflow.name })}</ResponsiveDialogDescription>
+        </DialogHeader>
+        <WorkflowMachineChoices
+          workflowId={workflow.id}
+          close={close}
+          onNavigate={onNavigate}
+        />
+      </ResponsiveDialogBody>
+    </ResponsiveDialogContent>
   )
 }
 

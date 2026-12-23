@@ -245,6 +245,33 @@ describe('Triggers editor workflow', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it.each([
+    [true, 'dialog'],
+    [false, 'bottom drawer']
+  ])('shows the form as the viewport asks: desktop %s, a %s', async desktop => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: desktop,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }))
+    try {
+      render(<AutomationTriggersPreview />)
+      const open = screen.getByRole('button', { name: 'New schedule' })
+      open.focus()
+      fireEvent.click(open)
+      const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
+      expect(dialog.getAttribute('data-slot') === 'dialog-content').toBe(desktop)
+      expect(dialog).toHaveAttribute('data-editor-dialog')
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(open).toHaveFocus()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('preselects the saved workflow when creating its schedule', async () => {
     window.history.replaceState(null, '', '/automations/schedules?create=1&workflow=preview-workflow')
     render(<AutomationTriggersPreview />)

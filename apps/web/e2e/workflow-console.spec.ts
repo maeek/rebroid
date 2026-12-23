@@ -191,7 +191,8 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
     await page.getByRole('menuitem', { name: 'Workflow details' }).click()
     const details = page.getByRole('dialog', { name: 'Workflow details' })
     await expect(details.getByRole('textbox', { name: 'Name' })).toHaveValue('Daily inventory check')
-    await expect(details).toHaveAttribute('data-slot', 'dialog-content')
+    // A dialog on desktop, a bottom drawer below its breakpoint.
+    await expect(details.and(page.locator('[data-slot="dialog-content"]'))).toHaveCount(width < 1024 ? 0 : 1)
     await details.getByRole('button', { name: 'Done' }).click()
     await expect(moreActions).toBeFocused()
     await page.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true }).click()
@@ -678,6 +679,7 @@ test('trigger setup groups searchable targets and schedule without nested cards'
     await page.goto('/skeleton-contract-test?editor=triggers')
     await page.getByRole('button', { name: 'New schedule', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })
+    await expect(dialog.and(page.locator('[data-slot="dialog-content"]'))).toHaveCount(width < 1024 ? 0 : 1)
     await dialog.getByRole('combobox', { name: /^Workflow/ }).fill('warehouse')
     await page.getByRole('option', { name: /^Daily inventory check/ }).click()
     const app = dialog.getByRole('combobox', { name: /^Machine/ })

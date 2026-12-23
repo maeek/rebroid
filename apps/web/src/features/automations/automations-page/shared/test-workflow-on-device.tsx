@@ -4,17 +4,18 @@ import { useRef, useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger
+} from '@/components/ui/responsive-dialog'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -90,11 +91,11 @@ export function TestWorkflowOnDevice({
   const open = controlledOpen ?? localOpen
   const setOpen = onOpenChange ?? setLocalOpen
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={setOpen}
     >
-      <DialogTrigger asChild>
+      <ResponsiveDialogTrigger asChild>
         <Button
           type='button'
           variant='secondary'
@@ -108,7 +109,7 @@ export function TestWorkflowOnDevice({
           />
           {label ?? (unsaved ? t('testDraft') : t('runOnDevice'))}
         </Button>
-      </DialogTrigger>
+      </ResponsiveDialogTrigger>
       {open ? (
         <TestRunDialog
           workflow={workflow}
@@ -120,7 +121,7 @@ export function TestWorkflowOnDevice({
           onRunStarted={onRunStarted}
         />
       ) : null}
-    </Dialog>
+    </ResponsiveDialog>
   )
 }
 
@@ -200,61 +201,63 @@ function TestRunDialog({
   }
 
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{unsaved ? t('draftTitle') : t('title')}</DialogTitle>
-        <DialogDescription>
-          {unsaved ? t('draftDescription') : t('description', { name: workflow.name })}
-        </DialogDescription>
-      </DialogHeader>
-      <div className='grid gap-4'>
-        {blocked ? (
-          <Notice
-            tone='warning'
-            title={t('blockedTitle')}
-            description={t('blockedDescription')}
+    <ResponsiveDialogContent drawerClassName='max-h-[92dvh]'>
+      <ResponsiveDialogBody>
+        <DialogHeader>
+          <ResponsiveDialogTitle>{unsaved ? t('draftTitle') : t('title')}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {unsaved ? t('draftDescription') : t('description', { name: workflow.name })}
+          </ResponsiveDialogDescription>
+        </DialogHeader>
+        <div className='grid gap-4'>
+          {blocked ? (
+            <Notice
+              tone='warning'
+              title={t('blockedTitle')}
+              description={t('blockedDescription')}
+            />
+          ) : null}
+          <WorkflowTargetField
+            options={options}
+            type={type}
+            value={target ? choice : ''}
+            onValueChange={setChoice}
+            empty={<NoMachines type={type} />}
           />
-        ) : null}
-        <WorkflowTargetField
-          options={options}
-          type={type}
-          value={target ? choice : ''}
-          onValueChange={setChoice}
-          empty={<NoMachines type={type} />}
+          {target?.kind === 'managed' ? (
+            <FormField
+              layout='horizontal'
+              label={t('startIfStopped')}
+              controlId='workflow-test-start'
+            >
+              <Switch
+                id='workflow-test-start'
+                checked={startIfNeeded}
+                onCheckedChange={setStartIfNeeded}
+              />
+            </FormField>
+          ) : null}
+          <WorkflowRunInputs
+            inputs={inputs}
+            configuredSecrets={workflow.configuredSecrets}
+            values={values}
+            onChange={setValues}
+          />
+        </div>
+        <DialogActions
+          submitLabel={
+            <>
+              <IconPlayerPlay
+                aria-hidden
+                className='size-4'
+              />
+              {unsaved ? t('testDraft') : t('run')}
+            </>
+          }
+          disabled={!target || running || blocked || options.isFetching}
+          onSubmit={() => void run()}
         />
-        {target?.kind === 'managed' ? (
-          <FormField
-            layout='horizontal'
-            label={t('startIfStopped')}
-            controlId='workflow-test-start'
-          >
-            <Switch
-              id='workflow-test-start'
-              checked={startIfNeeded}
-              onCheckedChange={setStartIfNeeded}
-            />
-          </FormField>
-        ) : null}
-        <WorkflowRunInputs
-          inputs={inputs}
-          configuredSecrets={workflow.configuredSecrets}
-          values={values}
-          onChange={setValues}
-        />
-      </div>
-      <DialogActions
-        submitLabel={
-          <>
-            <IconPlayerPlay
-              aria-hidden
-              className='size-4'
-            />
-            {unsaved ? t('testDraft') : t('run')}
-          </>
-        }
-        disabled={!target || running || blocked || options.isFetching}
-        onSubmit={() => void run()}
-      />
-    </DialogContent>
+      </ResponsiveDialogBody>
+    </ResponsiveDialogContent>
   )
 }

@@ -1,9 +1,10 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import type { ComponentProps, ReactNode } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import type { ComponentProps, ReactNode, Ref } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+import { EditorFormContext, EditorSectionContext } from '@/components/ui/editor-form-context'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 
@@ -50,13 +51,21 @@ export const ResponsiveDialog = ({ open, onOpenChange, onOpenChangeComplete, chi
   return <ResponsiveDialogModeContext.Provider value={mode}>{root}</ResponsiveDialogModeContext.Provider>
 }
 
+export const ResponsiveDialogTrigger = (props: { asChild?: boolean; children: ReactNode }) => {
+  const mode = useResponsiveDialogMode()
+  return mode === 'drawer' ? <DrawerTrigger {...props} /> : <DialogTrigger {...props} />
+}
+
 export const ResponsiveDialogContent = ({
   className,
   dialogClassName,
   drawerClassName,
   showCloseButton = true,
+  ref,
+  initialFocus,
   finalFocus,
-  children
+  children,
+  ...data
 }: {
   className?: string
   /** Classes only the desktop dialog gets. */
@@ -65,28 +74,53 @@ export const ResponsiveDialogContent = ({
   drawerClassName?: string
   /** The dialog's corner close button. Drawers close by swipe, backdrop or the content's own controls. */
   showCloseButton?: boolean
+  ref?: Ref<HTMLDivElement>
+  /** Where focus goes when the modal opens. */
+  initialFocus?: ComponentProps<typeof DialogContent>['initialFocus']
   /** Where focus goes when the modal closes. */
   finalFocus?: ComponentProps<typeof DialogContent>['finalFocus']
+  /** Lays the fields and sections out as in an editor. */
+  'data-editor-dialog'?: string
   children: ReactNode
-}) => {
+} & { [attribute: `data-${string}`]: string | undefined }) => {
   const mode = useResponsiveDialogMode()
+  const inEditor = data['data-editor-dialog'] !== undefined
   if (mode === 'drawer')
     return (
       <DrawerContent
+        {...data}
+        ref={ref}
         className={cn(className, drawerClassName)}
+        initialFocus={initialFocus}
         finalFocus={finalFocus}
       >
-        {children}
+        <EditorFormContext.Provider value={inEditor}>
+          <EditorSectionContext.Provider value={inEditor}>{children}</EditorSectionContext.Provider>
+        </EditorFormContext.Provider>
       </DrawerContent>
     )
   return (
     <DialogContent
+      {...data}
+      ref={ref}
       showCloseButton={showCloseButton}
+      initialFocus={initialFocus}
       finalFocus={finalFocus}
       className={cn(className, dialogClassName)}
     >
       {children}
     </DialogContent>
+  )
+}
+
+/** The padding and scrolling a drawer lacks and the dialog has itself, for content that scrolls as a whole. */
+export const ResponsiveDialogBody = ({ children }: { children: ReactNode }) => {
+  const mode = useResponsiveDialogMode()
+  if (mode === 'dialog') return children
+  return (
+    <div className='scrollbar-thin grid min-h-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain px-5 pb-5'>
+      {children}
+    </div>
   )
 }
 

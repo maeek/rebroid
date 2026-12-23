@@ -6,25 +6,25 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 export type Issued = { endpoint: WebhookEndpoint; capability: string }
-export type FinalFocus = ComponentProps<typeof DialogContent>['finalFocus']
+export type FinalFocus = ComponentProps<typeof ResponsiveDialogContent>['finalFocus']
 export function WebhookUrlDialog({
   url,
   continueLabel,
@@ -38,27 +38,29 @@ export function WebhookUrlDialog({
 }) {
   const t = useTranslations('automationPages.webhooks.urlDialog')
   return (
-    <Dialog
+    <ResponsiveDialog
       open={Boolean(url)}
       onOpenChange={open => {
         if (!open) onClose()
       }}
     >
-      <DialogContent finalFocus={finalFocus}>
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
-        <SecretReveal value={url} />
-        <DialogFooter>
-          <CopyButton
-            value={url}
-            label={t('copy')}
-          />
-          <Button onClick={onClose}>{continueLabel ?? t('done')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <ResponsiveDialogContent finalFocus={finalFocus}>
+        <ResponsiveDialogBody>
+          <DialogHeader>
+            <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+          </DialogHeader>
+          <SecretReveal value={url} />
+          <DialogFooter>
+            <CopyButton
+              value={url}
+              label={t('copy')}
+            />
+            <Button onClick={onClose}>{continueLabel ?? t('done')}</Button>
+          </DialogFooter>
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -154,7 +156,7 @@ export function RenameWebhookDialog({
     }
   }
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onOpenChange={next => {
         if (!pending) setOpen(next)
@@ -163,52 +165,56 @@ export function RenameWebhookDialog({
         if (!next) onClosed()
       }}
     >
-      <DialogContent
+      <ResponsiveDialogContent
         initialFocus={inputRef}
         finalFocus={finalFocus}
       >
-        <DialogHeader>
-          <DialogTitle>{t('rename.title')}</DialogTitle>
-          <DialogDescription>{t('rename.description', { name: endpoint.name })}</DialogDescription>
-        </DialogHeader>
-        <form
-          className='grid gap-4'
-          onSubmit={event => {
-            event.preventDefault()
-            void submit()
-          }}
-        >
-          <FormField
-            layout='vertical'
-            label={t('create.name')}
-            required
+        <ResponsiveDialogBody>
+          <DialogHeader>
+            <ResponsiveDialogTitle>{t('rename.title')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {t('rename.description', { name: endpoint.name })}
+            </ResponsiveDialogDescription>
+          </DialogHeader>
+          <form
+            className='grid gap-4'
+            onSubmit={event => {
+              event.preventDefault()
+              void submit()
+            }}
           >
-            <Input
-              name='name'
-              ref={inputRef}
+            <FormField
+              layout='vertical'
+              label={t('create.name')}
               required
-              maxLength={100}
-              autoComplete='off'
-              value={name}
-              onFocus={event => event.currentTarget.select()}
-              onChange={event => setName(event.target.value)}
+            >
+              <Input
+                name='name'
+                ref={inputRef}
+                required
+                maxLength={100}
+                autoComplete='off'
+                value={name}
+                onFocus={event => event.currentTarget.select()}
+                onChange={event => setName(event.target.value)}
+              />
+            </FormField>
+            {error && (
+              <Notice
+                tone='danger'
+                title={error}
+              />
+            )}
+            <DialogActions
+              onCancel={() => setOpen(false)}
+              disabled={!name.trim() || name.trim() === endpoint.name}
+              pending={pending}
+              pendingLabel={t('saving')}
+              submitLabel={t('rename.save')}
             />
-          </FormField>
-          {error && (
-            <Notice
-              tone='danger'
-              title={error}
-            />
-          )}
-          <DialogActions
-            onCancel={() => setOpen(false)}
-            disabled={!name.trim() || name.trim() === endpoint.name}
-            pending={pending}
-            pendingLabel={t('saving')}
-            submitLabel={t('rename.save')}
-          />
-        </form>
-      </DialogContent>
-    </Dialog>
+          </form>
+        </ResponsiveDialogBody>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
