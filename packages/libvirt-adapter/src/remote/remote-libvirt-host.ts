@@ -3,6 +3,7 @@ import {
   type AgentSession,
   type AgentStatus,
   backoffMs,
+  claimForHost,
 } from '@rebroid/agent-protocol';
 import { abortable } from '../connection/abortable';
 import { STABLE_CONNECTION_MS } from '../connection/backoff';
@@ -29,7 +30,7 @@ import {
   readInventoryFrame,
 } from './inventory-frames';
 import { PendingSnapshot } from './pending-snapshot';
-import { claimForHost, remoteLibvirtPorts } from './remote-ports';
+import { remoteLibvirtPorts } from './remote-ports';
 import { decodeLibvirtError, oneLine } from './wire-errors';
 
 type AbsentState = Exclude<HostState['state'], 'disabled' | 'connected'>;

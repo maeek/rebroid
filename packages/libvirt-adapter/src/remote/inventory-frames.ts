@@ -1,4 +1,4 @@
-import type { WireError } from '@rebroid/agent-protocol';
+import { schemaOf, type WireError } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import type { HostInfo, SafeReason } from '../contracts/libvirt-host';
 import type { InventoryChange } from '../contracts/libvirt-inventory-events.port';
@@ -13,7 +13,6 @@ import {
   safeReason,
   uuid,
 } from '../operations/results';
-import { schemaOf } from '../operations/schema-of';
 
 /** The feed's name on the wire. */
 export const INVENTORY_FEED = 'libvirt.inventory.watch';

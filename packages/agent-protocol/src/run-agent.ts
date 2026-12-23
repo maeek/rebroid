@@ -4,8 +4,14 @@ import { backoffMs, pause } from "./backoff";
 import { type Channel, channelProtocol, serverSession } from "./connection";
 import { connectionProblem, dial } from "./dial";
 import { PROTOCOL_VERSION } from "./limits";
+import { mergeServices } from "./merge-services";
 import { type AgentWork, serveOperations } from "./serve-operations";
-import type { AgentIdentity, AgentLog, AgentService } from "./types";
+import type {
+  AgentHello,
+  AgentIdentity,
+  AgentLog,
+  AgentService,
+} from "./types";
 
 const REFUSED_DELAY_MS = 30_000;
 const REFUSED_DELAYS_MS: Readonly<Record<string, number>> = {
@@ -32,21 +38,23 @@ const within = async (ms: number, work: Promise<unknown>): Promise<void> => {
 };
 
 /**
- * Keeps this host connected to the orchestrator and serves `service` to it.
+ * Keeps this host connected to the orchestrator and serves `services` to it.
  * Every connection is made by the agent and answered by it: the orchestrator
  * sends the requests.
  */
 export const runAgent = (options: {
   identity: AgentIdentity;
   version: string;
-  service: AgentService;
+  services: readonly AgentService[];
   log: AgentLog;
 }): { stop(graceMs: number): Promise<void> } => {
-  const { identity, service, log } = options;
-  const hello = {
+  const { identity, log } = options;
+  const services = mergeServices(options.services);
+  const hello: AgentHello = {
     protocol: PROTOCOL_VERSION,
     version: options.version,
     instance: randomUUID(),
+    services: services.names,
   };
   const stopping = new AbortController();
   const ended = new AbortController();
@@ -84,7 +92,7 @@ export const runAgent = (options: {
     signals.drop.addEventListener("abort", drop, { once: true });
     sessions.add(session);
     serveOperations(session, {
-      service,
+      services,
       hello,
       onHello: () => onHello(session),
       work,

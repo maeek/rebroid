@@ -47,7 +47,7 @@ const main = async (): Promise<void> => {
   const agent = runAgent({
     identity,
     version: config.version,
-    service: libvirtAgentService(host),
+    services: [libvirtAgentService(host)],
     log,
   });
   await new Promise((resolve) => signal.addEventListener("abort", resolve));

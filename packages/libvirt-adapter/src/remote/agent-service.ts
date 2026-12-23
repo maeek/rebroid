@@ -1,73 +1,21 @@
-import type { Duplex, Readable } from 'node:stream';
 import {
   type AgentService,
   MAX_LINE_BYTES,
   MAX_MESSAGE_BYTES,
+  servedOperation,
   type ServedOperation,
 } from '@rebroid/agent-protocol';
-import { z } from 'zod';
 import { rawErrorDetail } from '../connection/error-mapping';
-import type { HostId, HostState } from '../contracts/libvirt-host';
+import type { HostState } from '../contracts/libvirt-host';
 import type { HostSnapshot } from '../contracts/libvirt-inventory.port';
 import type { LibvirtHost } from '../libvirt-host';
 import { adapterLogger } from '../log';
-import {
-  libvirtOperations,
-  type OperationSpec,
-} from '../operations/libvirt-operations';
-import {
-  hostIdOf,
-  type PortMethod,
-  portMethodOf,
-  wireNameOf,
-} from '../operations/port-methods';
+import { libvirtOperations } from '../operations/libvirt-operations';
+import { hostIdOf, portMethodOf, wireNameOf } from '../operations/port-methods';
 import { INVENTORY_FEED, type InventoryFrame } from './inventory-frames';
 import { encodeLibvirtError } from './wire-errors';
 
 const logger = adapterLogger('LibvirtAgentService');
-
-/** The arguments of an operation on the agent's own host. */
-const inputOf = (
-  { args }: OperationSpec,
-  hostId: HostId,
-): z.ZodType<unknown[]> =>
-  z
-    .tuple(args as [z.ZodType, ...z.ZodType[]])
-    .refine((input: unknown[]) => hostIdOf(input[0]) === hostId);
-
-const serve = (
-  spec: OperationSpec,
-  method: PortMethod,
-  hostId: HostId,
-): ServedOperation => {
-  const input = inputOf(spec, hostId);
-  /** Arguments the caller left out still count, so that the signal lands in its place. */
-  const positional = (args: unknown[]) => spec.args.map((_, at) => args[at]);
-  switch (spec.kind) {
-    case 'duplex':
-      return {
-        kind: 'duplex',
-        input,
-        open: async (args, signal) => {
-          const opened = await method(...positional(args), signal);
-          return (opened as { stream: Duplex }).stream;
-        },
-      };
-    case 'upload':
-      return {
-        kind: 'upload',
-        input,
-        receive: (args, body: Readable, signal) =>
-          method(...positional(args), body, signal),
-      };
-    default:
-      return {
-        kind: spec.kind,
-        input,
-        run: (args, signal) => method(...positional(args), signal),
-      };
-  }
-};
 
 /** What the feed says about a state. A host that is served has been started, so the other states do not occur. */
 const hostFrame = (state: HostState): InventoryFrame | null => {
@@ -160,17 +108,18 @@ const feedOf =
 
 /** What an agent serves for `host`. */
 export const libvirtAgentService = (host: LibvirtHost): AgentService => {
+  const isOwn = (first: unknown) => hostIdOf(first) === host.hostId;
   const operations: Record<string, ServedOperation> = {
     [INVENTORY_FEED]: { kind: 'feed', feed: feedOf(host) },
   };
   for (const [port, methods] of Object.entries(libvirtOperations)) {
     for (const [method, spec] of Object.entries(methods)) {
-      operations[wireNameOf(port, method)] = serve(
+      operations[wireNameOf(port, method)] = servedOperation(
         spec,
         portMethodOf(host.ports, port, method),
-        host.hostId,
+        isOwn,
       );
     }
   }
-  return { operations, encodeError: encodeLibvirtError };
+  return { name: 'libvirt', operations, encodeError: encodeLibvirtError };
 };

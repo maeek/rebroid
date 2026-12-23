@@ -147,7 +147,7 @@ export const startAgentLoopback = async (
           tokenHash: '',
         },
         version: 'v0.0.0-test',
-        service: libvirtAgentService(host),
+        services: [libvirtAgentService(host)],
         log: silent,
       }),
     );

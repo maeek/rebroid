@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { HostSession } from "./agent-session";
 import { enrolAgent } from "./enrol";
 import { readEnrolmentToken } from "./enrolment-token";
+import { MAX_LINE_BYTES, MAX_MESSAGE_BYTES } from "./limits";
 import { createAgentLink } from "./link";
 import {
   answerHello,
@@ -14,13 +15,18 @@ import {
   duplex,
   type LinkWorld,
   read,
+  serviceOf,
   slowHop,
   startLinkWorld,
   until,
   upload,
 } from "./testing/link-world";
 import { serveLink } from "./testing/serve-link";
-import { AgentLinkError, type ServedOperation } from "./types";
+import {
+  AgentLinkError,
+  OperationFailedError,
+  type ServedOperation,
+} from "./types";
 
 const deadlineMs = 5_000;
 const linkError = (kind: AgentLinkError["kind"]) => (error: unknown) =>
@@ -74,6 +80,102 @@ describe("a running agent", () => {
       closed: () => (closed += 1),
     });
     await until("an unknown feed closed", () => closed === 2);
+  });
+
+  it("keeps the other feeds open when one ends", async () => {
+    const senders = new Map<string, (frame: object) => void>();
+    const ended: string[] = [];
+    const named = (name: string) =>
+      feed((send, signal) => {
+        senders.set(name, send);
+        signal.addEventListener("abort", () => ended.push(name));
+      });
+    const { session, running } = await world.connectedHost({
+      "test.one": named("one"),
+      "test.two": named("two"),
+      "test.three": named("three"),
+    });
+    const heard: string[] = [];
+    const closed: string[] = [];
+    const open = (name: string) =>
+      session.watch(`test.${name}`, {
+        frame: () => heard.push(name),
+        closed: () => closed.push(name),
+      });
+    const stopOne = open("one");
+    open("two");
+    open("three");
+    await until("the feeds opened", () => senders.size === 3);
+    assert.deepEqual(ended, []);
+
+    stopOne();
+    await until("the first feed ended", () => ended.length === 1);
+    senders.get("two")?.({});
+    await until("the second feed still sends", () => heard.includes("two"));
+
+    const lines = world.agentLog.lines.length;
+    senders.get("two")?.({ text: "x".repeat(MAX_LINE_BYTES) });
+    await until("a line too long ended its feed", () => closed.length === 1);
+    const warned = world.agentLog.lines
+      .slice(lines)
+      .find((line) => line.includes("The feed was ended."));
+    assert.match(warned ?? "", /"feed":"test\.two"/);
+    assert.deepEqual(ended, ["one", "two"]);
+
+    // A feed that ended can be opened again.
+    senders.delete("one");
+    open("one");
+    await until("the first feed is back", () => senders.has("one"));
+    senders.get("three")?.({});
+    await until("the third feed still sends", () => heard.includes("three"));
+
+    await running.stop(0);
+    await until("a stop ends every feed", () => ended.length === 4);
+    assert.deepEqual(ended.slice(2).sort(), ["one", "three"]);
+  });
+
+  it("serves several services and encodes each one's errors as its own", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const operations = (name: string) => ({
+      [`${name}.fail`]: change(() => {
+        throw new Error(`${name} failed`);
+      }),
+      [`${name}.large`]: read(() => "x".repeat(MAX_MESSAGE_BYTES)),
+    });
+    world.agentWith(identity, [
+      serviceOf(operations("first"), "first"),
+      serviceOf(operations("second"), "second"),
+    ]);
+    const session = await watch.connected();
+    assert.deepEqual(session.services, ["first", "second"]);
+    for (const name of ["first", "second"]) {
+      for (const operation of [`${name}.fail`, `${name}.large`]) {
+        await assert.rejects(
+          session.call(operation, [], { deadlineMs }),
+          (error) =>
+            error instanceof OperationFailedError && error.wire.type === name,
+          operation,
+        );
+      }
+    }
+    await assert.rejects(
+      session.call("third.fail", [], { deadlineMs }),
+      linkError("unsupported"),
+    );
+  });
+
+  it("does not start when two services have the same operation", () => {
+    const { identity } = world.identity();
+    const operations = { "test.ping": read(() => "pong") };
+    assert.throws(
+      () =>
+        world.agentWith(identity, [
+          serviceOf(operations, "first"),
+          serviceOf(operations, "second"),
+        ]),
+      /first and second both have the operation test\.ping/,
+    );
   });
 
   it("passes a line that is no usable JSON on as nothing", async () => {

@@ -6,6 +6,7 @@ export { backoffMs } from "./backoff";
 export * from "./limits";
 export { createAgentLink } from "./link";
 export { listOf } from "./messages";
+export * from "./operations";
 export { runAgent } from "./run-agent";
 export * from "./types";
 export * from "./x509";

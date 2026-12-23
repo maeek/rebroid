@@ -186,12 +186,15 @@ export const upload = (
   receive: (args: unknown[], body: Readable) => Promise<unknown>,
 ): ServedOperation => ({ kind: "upload", input: anyInput, receive });
 
-const serviceOf = (
+/** Its errors carry its name as their type. */
+export const serviceOf = (
   operations: Record<string, ServedOperation>,
+  name = "test",
 ): AgentService => ({
+  name,
   operations,
   encodeError: (error) => ({
-    type: "test",
+    type: name,
     message: error instanceof Error ? error.message : "unknown",
     reason: null,
   }),
@@ -295,20 +298,26 @@ export const startLinkWorld = async () => {
     return { watch, release };
   };
 
-  const agent = (
+  const agentWith = (
     of: AgentIdentity,
-    operations: Record<string, ServedOperation> = {},
+    services: AgentService[],
     version = "v1.2.3",
   ) => {
     const running = runAgent({
       identity: of,
       version,
-      service: serviceOf(operations),
+      services,
       log: agentLog.log,
     });
     cleanups.push(() => running.stop(0));
     return running;
   };
+
+  const agent = (
+    of: AgentIdentity,
+    operations: Record<string, ServedOperation> = {},
+    version?: string,
+  ) => agentWith(of, [serviceOf(operations)], version);
 
   /** A host whose agent is connected and serves `operations`. */
   const connectedHost = async (
@@ -386,6 +395,7 @@ export const startLinkWorld = async () => {
     identity,
     accept,
     agent,
+    agentWith,
     connectedHost,
     rawSocket,
     rawAgent,

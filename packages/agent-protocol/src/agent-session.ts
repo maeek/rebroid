@@ -10,6 +10,9 @@ import {
 /** How long a console or an upload waits for its connection, which the agent opens after `calls`. */
 const CHANNEL_WAIT_MS = 5_000;
 
+/** What an agent serves that names no services: it is from before there were others. */
+const DEFAULT_SERVICES = ["libvirt"];
+
 const outcomeOf = (error: unknown): string => {
   if (error instanceof AgentLinkError) return error.kind;
   return error instanceof OperationFailedError ? "failed" : "aborted";
@@ -21,6 +24,7 @@ export class HostSession implements AgentSession {
   readonly #waiting = new Set<() => void>();
   readonly version: string;
   readonly address: string;
+  readonly services: readonly string[];
   readonly keyHash: string;
   readonly instance: string;
 
@@ -30,6 +34,7 @@ export class HostSession implements AgentSession {
       instance: string;
       version: string;
       address: string;
+      services?: string[];
     },
     readonly calls: AgentConnection,
     private readonly observe: (
@@ -40,6 +45,7 @@ export class HostSession implements AgentSession {
   ) {
     this.version = agent.version;
     this.address = agent.address;
+    this.services = agent.services ?? DEFAULT_SERVICES;
     this.keyHash = agent.keyHash;
     this.instance = agent.instance;
     this.attach("calls", calls);

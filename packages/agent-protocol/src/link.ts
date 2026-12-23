@@ -42,6 +42,10 @@ const helloSchema = z.object({
     .max(SUPPORTED_PROTOCOLS.max),
   version: z.string().regex(/^[0-9A-Za-z.+-]{1,64}$/),
   instance: z.uuid(),
+  services: z
+    .array(z.string().regex(/^[a-z][a-z-]{0,31}$/))
+    .max(16)
+    .optional(),
 });
 
 type Absence = Exclude<AgentStatus["status"], "connected">;

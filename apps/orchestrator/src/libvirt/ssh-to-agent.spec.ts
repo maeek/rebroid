@@ -172,7 +172,7 @@ describe('from SSH to an agent', () => {
       runAgent({
         identity,
         version: 'v1.2.3',
-        service: libvirtAgentService(daemon.hostView(id)),
+        services: [libvirtAgentService(daemon.hostView(id))],
         log: silent,
       }),
     );

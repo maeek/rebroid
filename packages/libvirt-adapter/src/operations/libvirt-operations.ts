@@ -1,39 +1,15 @@
 import type { Readable } from 'node:stream';
-import { listOf } from '@rebroid/agent-protocol';
+import {
+  type DuplexOperation,
+  listOf,
+  type UploadOperation,
+  type ValueOperation,
+} from '@rebroid/agent-protocol';
 import type { z } from 'zod';
 import type { OpenedVnc } from '../contracts/libvirt-console.port';
 import type { LibvirtPorts } from '../libvirt-host';
 import * as args from './args';
 import * as results from './results';
-
-type Schemas = readonly z.ZodType[];
-
-export interface ValueOperation {
-  kind: 'read' | 'change';
-  /** One schema per argument before the signal, so its length says where the signal goes. */
-  args: Schemas;
-  result: z.ZodType;
-  /** The result's property that holds the time of the read, by the host's clock. */
-  agentTime?: string;
-  /** What a remote caller waits at most. The adapter's own deadlines are shorter. */
-  deadlineMs: number;
-}
-
-/** Answers with a byte stream. */
-interface DuplexOperation {
-  kind: 'duplex';
-  args: Schemas;
-  deadlineMs: number;
-}
-
-/** Sends a byte stream, which its caller ends. */
-interface UploadOperation {
-  kind: 'upload';
-  args: Schemas;
-}
-
-/** How an operation travels to a host agent. */
-export type OperationSpec = ValueOperation | DuplexOperation | UploadOperation;
 
 type BeforeSignal<Parameters extends unknown[]> =
   Required<Parameters> extends [...infer Args, Readable, AbortSignal]
@@ -70,7 +46,7 @@ const MINUTE = 60_000;
 
 const operation =
   <Kind extends ValueOperation['kind']>(kind: Kind, deadlineMs: number) =>
-  <const Args extends Schemas, Result extends z.ZodType>(
+  <const Args extends ValueOperation['args'], Result extends z.ZodType>(
     argSchemas: Args,
     result: Result,
     options: { deadlineMs: number } = { deadlineMs },

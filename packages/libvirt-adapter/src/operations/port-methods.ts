@@ -1,6 +1,7 @@
+import type { OperationSpec } from '@rebroid/agent-protocol';
 import type { HostId } from '../contracts/libvirt-host';
 import type { LibvirtPorts } from '../libvirt-host';
-import { libvirtOperations, type OperationSpec } from './libvirt-operations';
+import { libvirtOperations } from './libvirt-operations';
 
 /** A method of a port, for code that treats all of them alike. */
 export type PortMethod = (...parameters: unknown[]) => Promise<unknown>;

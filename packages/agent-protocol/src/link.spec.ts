@@ -112,6 +112,63 @@ describe("the agent link", () => {
     assert.equal(await unknown.refusal, "unknown-host");
   });
 
+  it("hears from an agent what it serves", async () => {
+    for (const [sent, services] of [
+      [{ services: ["libvirt", "engine"] }, ["libvirt", "engine"]],
+      [{ services: [] }, []],
+      [{}, ["libvirt"]],
+    ] as const) {
+      const { hostId, identity } = world.identity();
+      const { watch } = world.accept(hostId);
+      answerHello(await world.rawAgent(identity), { ...hello(), ...sent });
+      const session = await watch.connected();
+      assert.deepEqual(session.services, services);
+    }
+  });
+
+  it("refuses an agent whose services are malformed", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    for (const services of [
+      "libvirt",
+      null,
+      [1],
+      [""],
+      ["Engine"],
+      ["-engine"],
+      ["a".repeat(33)],
+      Array(17).fill("engine"),
+    ]) {
+      const agent = await world.rawAgent(identity);
+      answerHello(agent, { ...hello(), services });
+      assert.equal(await agent.refusal, "incompatible", String(services));
+    }
+    assert.equal(watch.last, "incompatible");
+  });
+
+  it("takes the longest hello an agent can send", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const services = Array<string>(16).fill("a".repeat(32));
+    answerHello(await world.rawAgent(identity), {
+      ...hello(),
+      version: "v".repeat(64),
+      services,
+    });
+    assert.deepEqual((await watch.connected()).services, services);
+  });
+
+  // As an orchestrator from before there were services does with those.
+  it("ignores what it does not know in a hello", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    answerHello(await world.rawAgent(identity), {
+      ...hello(),
+      later: ["anything", 1],
+    });
+    assert.equal((await watch.connected()).version, "v1");
+  });
+
   it("does not take an agent's certificate for the orchestrator's", async () => {
     const { identity } = world.identity();
     const impostor = tls.createServer({

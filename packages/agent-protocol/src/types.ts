@@ -8,6 +8,8 @@ export interface AgentHello {
   version: string;
   /** A uuid, new per process. A secret between the two ends: it is never logged. */
   instance: string;
+  /** The names of what it serves. Agents from before there were several send none. */
+  services?: string[];
 }
 
 export type WireError = {
@@ -75,9 +77,11 @@ export type ServedOperation =
     };
 
 export interface AgentService {
+  /** Lets the orchestrator ask what an agent serves. `/^[a-z][a-z-]{0,31}$/`. */
+  readonly name: string;
   /** The key is the full wire name, such as `libvirt.machineLifecycle.start`. */
   operations: Readonly<Record<string, ServedOperation>>;
-  encodeError(error: unknown): WireError;
+  encodeError(error: unknown, operation: string): WireError;
 }
 
 // ---- agent side ----
@@ -136,6 +140,8 @@ export interface AgentAccess {
 export interface AgentSession {
   readonly version: string;
   readonly address: string;
+  /** The names of the agent's services. */
+  readonly services: readonly string[];
   /** Resolves with the raw result and the clock offset `Date.now() - rebroid-now`. */
   call(
     name: string,

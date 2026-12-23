@@ -49,6 +49,7 @@ const silent = {
 };
 
 const idle: AgentService = {
+  name: 'libvirt',
   operations: {},
   encodeError: () => ({ type: 'none', message: '' }),
 };
@@ -90,7 +91,7 @@ describe('HostAgentsService', () => {
     const agent = runAgent({
       identity,
       version: 'v1.2.3',
-      service: idle,
+      services: [idle],
       log: silent,
     });
     agents.push(agent);

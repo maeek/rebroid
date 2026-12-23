@@ -63,30 +63,37 @@ export const sessionOver = (
     if (!input.success) throw new AgentLinkError('rejected');
     return input.data;
   };
-  const served = async <Result>(work: Promise<Result>): Promise<Result> => {
+  const served = async <Result>(
+    name: string,
+    work: Promise<Result>,
+  ): Promise<Result> => {
     try {
       return await work;
     } catch (error) {
-      throw new OperationFailedError(service.encodeError(error));
+      throw new OperationFailedError(service.encodeError(error, name));
     }
   };
   const never = new AbortController().signal;
   return {
     version: 'v0.0.0-test',
     address: '127.0.0.1',
+    services: [service.name],
     call: async (name, args, { signal = never }) => {
       const operation = operationOf(name, 'read', 'change');
       const input = inputOf(operation, args);
-      const result = await served(operation.run(input, signal));
+      const result = await served(name, operation.run(input, signal));
       return { result: overTheWire(result), offsetMs };
     },
     openDuplex: async (name, args, { signal = never }) => {
       const operation = operationOf(name, 'duplex');
-      return served(operation.open(inputOf(operation, args), signal));
+      return served(name, operation.open(inputOf(operation, args), signal));
     },
     upload: async (name, args, body, { signal = never }) => {
       const operation = operationOf(name, 'upload');
-      await served(operation.receive(inputOf(operation, args), body, signal));
+      await served(
+        name,
+        operation.receive(inputOf(operation, args), body, signal),
+      );
     },
     watch: (name, { frame }) => {
       const ending = new AbortController();

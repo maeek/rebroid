@@ -1,3 +1,4 @@
+import { schemaOf } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import type { HostId, MachineRef } from '../contracts/libvirt-host';
 import {
@@ -39,7 +40,7 @@ import {
   memoryLimitFields,
   schedulerFields,
 } from '../tuning/typed-params';
-import { optionalProperties, schemaOf } from './schema-of';
+import { optionalProperties } from './schema-of';
 
 // What an agent accepts from the orchestrator. These check type and size only.
 // Names, UUIDs and ranges are the adapter's to refuse, because it says why.

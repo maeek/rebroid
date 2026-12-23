@@ -1,6 +1,7 @@
+import type { OperationSpec } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import { operationSamples } from '../testing/operation-samples';
-import { libvirtOperations, type OperationSpec } from './libvirt-operations';
+import { libvirtOperations } from './libvirt-operations';
 
 /** Times that libvirt or the guest stored. They stay the host's. */
 const storedTimes = ['createdAtMs', 'updatedAtMs'];

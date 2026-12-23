@@ -34,11 +34,11 @@ The agent dials, and then serves HTTP/2 on the connection it opened. ALPN says w
 | ALPN | For |
 | --- | --- |
 | `rebroid-agent-enrol` | One JSON line each way without a client certificate, then close |
-| `rebroid-agent-calls` | Operations and the inventory feed |
+| `rebroid-agent-calls` | Operations and the feeds, each open once |
 | `rebroid-agent-streams` | Consoles |
 | `rebroid-agent-uploads` | Uploads, so a large file never delays a console in the same TCP connection |
 
-- `agent.hello` is the first call on each. It carries the protocol number, the version and an `instance`, a random id per process. The `instance` is a secret between the two ends and is never logged.
+- `agent.hello` is the first call on each. It carries the protocol number, the version, the names of the services the agent has (one without them has only `libvirt`) and an `instance`, a random id per process. The `instance` is a secret between the two ends and is never logged.
 - `streams` and `uploads` are accepted only with the `instance` of the live `calls` connection, and close with it. So a copied certificate can't take the console traffic of a connected agent.
 - Consoles use a smaller window than the rest, because a larger one only holds older pictures.
 - Both ends ping every 10 s. A connection ends when nothing was received for 24 s, so a slow but busy link is not cut.

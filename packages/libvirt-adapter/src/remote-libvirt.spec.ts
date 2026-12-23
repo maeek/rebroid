@@ -46,6 +46,7 @@ const scriptedSession = () => {
   const session = {
     version: 'v1',
     address: '127.0.0.1',
+    services: ['libvirt'],
     call: jest.fn<
       ReturnType<AgentSession['call']>,
       Parameters<AgentSession['call']>

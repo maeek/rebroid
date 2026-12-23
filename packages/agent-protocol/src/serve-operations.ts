@@ -6,22 +6,19 @@ import {
 import { bodyOf, duplexOf, reset } from "./byte-streams";
 import {
   MAX_FEED_BACKLOG_BYTES,
+  MAX_HELLO_BYTES,
   MAX_LINE_BYTES,
   MAX_MESSAGE_BYTES,
   MAX_STREAM_INPUT_BYTES,
 } from "./limits";
+import type { MergedServices } from "./merge-services";
 import {
   encodeMessage,
   MessageBuffer,
   parseMessage,
   readStream,
 } from "./messages";
-import type {
-  AgentHello,
-  AgentLog,
-  AgentService,
-  ServedOperation,
-} from "./types";
+import type { AgentHello, AgentLog, ServedOperation } from "./types";
 
 const CALL_ID = /^[0-9a-f-]{36}$/;
 const PATH = "/v1/";
@@ -93,51 +90,73 @@ const bodyInput = async (stream: ServerHttp2Stream): Promise<Buffer> => {
   return message.take();
 };
 
-/** Serves `service` and `agent.hello` on one connection. */
+/** Serves `services` and `agent.hello` on one connection. */
 export const serveOperations = (
   session: ServerHttp2Session,
   options: {
-    service: AgentService;
+    services: MergedServices;
     hello: AgentHello;
     onHello(): void;
     work: AgentWork;
     log: AgentLog;
   },
 ): void => {
-  const { service, work, log } = options;
-  let endFeed: () => void = () => undefined;
+  const { services, work, log } = options;
+  /** Ends each open feed, by its name. */
+  const feeds = new Map<string, () => void>();
 
-  const reply = (stream: ServerHttp2Stream, result: unknown): string => {
+  const reply = (
+    stream: ServerHttp2Stream,
+    name: string,
+    result: unknown,
+  ): string => {
     const bytes = encodeMessage({ result }, MAX_MESSAGE_BYTES);
     if (bytes) {
       respondWith(stream, 200, bytes);
       return "ok";
     }
-    fail(stream, new Error("The result is over the limits of one message."));
+    fail(
+      stream,
+      name,
+      new Error("The result is over the limits of one message."),
+    );
     return "too-large";
   };
 
-  const fail = (stream: ServerHttp2Stream, error: unknown): void =>
+  const fail = (
+    stream: ServerHttp2Stream,
+    name: string,
+    error: unknown,
+  ): void =>
     respondWith(
       stream,
       422,
-      encodeMessage({ error: service.encodeError(error) }, MAX_MESSAGE_BYTES),
+      encodeMessage(
+        { error: services.encodeError(error, name) },
+        MAX_MESSAGE_BYTES,
+      ),
     );
 
   const feed = (
     stream: ServerHttp2Stream,
+    name: string,
     operation: Operation<"feed">,
     signal: AbortSignal,
   ): void => {
-    endFeed();
-    endFeed = () => reset(stream);
+    feeds.get(name)?.();
+    const end = () => reset(stream);
+    feeds.set(name, end);
+    stream.once("close", () => {
+      if (feeds.get(name) === end) feeds.delete(name);
+    });
     stream.respond({ ":status": 200 });
-    signal.addEventListener("abort", endFeed, { once: true });
+    signal.addEventListener("abort", end, { once: true });
     operation.feed((frame) => {
       if (signal.aborted || stream.closed) return;
       const line = encodeMessage(frame, MAX_LINE_BYTES);
       if (!line || stream.writableLength > MAX_FEED_BACKLOG_BYTES) {
-        log.warn("The inventory feed was ended.", {
+        log.warn("The feed was ended.", {
+          feed: name,
           reason: line ? "its reader is too far behind" : "a line is too long",
         });
         reset(stream);
@@ -172,6 +191,7 @@ export const serveOperations = (
   const run = async (
     stream: ServerHttp2Stream,
     headers: IncomingHttpHeaders,
+    name: string,
     operation: ServedOperation,
   ): Promise<string> => {
     const controller = new AbortController();
@@ -186,7 +206,7 @@ export const serveOperations = (
           operation.kind === "read"
             ? controller.signal
             : new AbortController().signal;
-        return reply(stream, await operation.run(args, signal));
+        return reply(stream, name, await operation.run(args, signal));
       }
       case "duplex": {
         const args = parseInput(operation, headerInput(headers));
@@ -200,12 +220,14 @@ export const serveOperations = (
         body.on("error", () => undefined);
         return reply(
           stream,
+          name,
           await operation.receive(args, body, controller.signal),
         );
       }
       case "feed":
         feed(
           stream,
+          name,
           operation,
           AbortSignal.any([controller.signal, work.stopping]),
         );
@@ -232,7 +254,7 @@ export const serveOperations = (
     try {
       if (work.stopping.aborted) throw new RefusedCall(503);
       if (!operation) throw new RefusedCall(404);
-      const outcome = await run(stream, headers, operation);
+      const outcome = await run(stream, headers, name, operation);
       finish(operation.kind === "read" ? "debug" : "info", outcome);
     } catch (error) {
       if (error instanceof RefusedCall) {
@@ -241,7 +263,7 @@ export const serveOperations = (
       } else if (stream.closed && operation?.kind !== "change") {
         finish("info", "cancelled");
       } else {
-        fail(stream, error);
+        fail(stream, name, error);
         finish("warn", "failed", error);
       }
     }
@@ -253,12 +275,16 @@ export const serveOperations = (
     const path = headers[":path"] ?? "";
     const name = path.startsWith(PATH) ? path.slice(PATH.length) : "";
     if (name === HELLO) {
-      reply(stream, options.hello);
+      respondWith(
+        stream,
+        200,
+        encodeMessage({ result: options.hello }, MAX_HELLO_BYTES),
+      );
       options.onHello();
       return;
     }
-    const operation = Object.hasOwn(service.operations, name)
-      ? service.operations[name]
+    const operation = Object.hasOwn(services.operations, name)
+      ? services.operations[name]
       : undefined;
     const served = serve(stream, headers, name, operation);
     if (operation?.kind === "change" || operation?.kind === "upload") {

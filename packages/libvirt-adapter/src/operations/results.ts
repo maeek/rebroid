@@ -1,4 +1,4 @@
-import { listOf } from '@rebroid/agent-protocol';
+import { listOf, schemaOf } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import type {
   ConsoleSetupResult,
@@ -93,7 +93,7 @@ import {
   schedulerFields,
 } from '../tuning/typed-params';
 import { MAX_XML_LENGTH } from './args';
-import { optionalProperties, schemaOf } from './schema-of';
+import { optionalProperties } from './schema-of';
 
 // What the orchestrator accepts from an agent. Unknown properties are dropped,
 // so a newer agent may send more.

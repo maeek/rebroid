@@ -1,4 +1,4 @@
-import type { WireError } from '@rebroid/agent-protocol';
+import { schemaOf, type WireError } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import {
   LibvirtAdapterError,
@@ -9,7 +9,6 @@ import {
   type MachineTuningInputCode,
   MachineTuningInputError,
 } from '../contracts/libvirt-machine-tuning';
-import { schemaOf } from '../operations/schema-of';
 
 const MAX_MESSAGE_LENGTH = 300;
 
