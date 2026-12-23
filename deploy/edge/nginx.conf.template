@@ -67,11 +67,6 @@ http {
     keepalive 16;
   }
 
-  upstream rebroid_display {
-    server display-sidecar:8000;
-    keepalive 32;
-  }
-
   server {
     listen 3443 ssl default_server;
     server_name "";
@@ -136,8 +131,11 @@ http {
       return 200 'ok';
     }
 
+    # display-sidecar is optional: resolve it per request so nginx starts
+    # without it.
     location ^~ /viewer/display {
-      proxy_pass http://rebroid_display;
+      set $rebroid_display ${REBROID_NGINX_DISPLAY_HOST}:8000;
+      proxy_pass http://$rebroid_display;
       proxy_http_version 1.1;
       include /opt/rebroid-edge/proxy-headers.conf;
       proxy_set_header Accept-Encoding "";
@@ -215,7 +213,8 @@ http {
     }
 
     location ^~ /rebroid/display {
-      proxy_pass http://rebroid_display;
+      set $rebroid_display ${REBROID_NGINX_DISPLAY_HOST}:8000;
+      proxy_pass http://$rebroid_display;
       proxy_http_version 1.1;
       include /opt/rebroid-edge/proxy-headers.conf;
       proxy_set_header Accept-Encoding "";

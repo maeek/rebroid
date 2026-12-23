@@ -44,7 +44,6 @@ services:
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
     sysctls: *no-forwarding
-    depends_on: [display-sidecar]
     env_file: [{ path: .env, required: false }]
     environment:
       # Warnings and errors unless .env says otherwise.
@@ -54,6 +53,7 @@ services:
       FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
       STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
       EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
+      DISPLAY_SIDECAR_EDGE_HOST: display-sidecar.rebroid.internal
       # Private ranges that container workspaces get their networks from. The
       # stream relay below reaches workspaces only inside them.
       CONTAINER_WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
@@ -137,9 +137,12 @@ services:
       - stream-relay-run:/run/rebroid-stream
       - stream-relay-secrets:/app/secrets:ro
 
-  # Streams the screens of virtual devices to browsers. The orchestrator joins
-  # it to each device's network, so it runs unprivileged and reads only its own
-  # copy of the service secret, which the orchestrator writes when it starts.
+  # OPTIONAL: streams the screens of virtual devices to browsers. The
+  # orchestrator joins it to each device's network, so it runs unprivileged and
+  # reads only its own copy of the service secret, which the orchestrator writes
+  # when it starts.
+  # To remove: delete this service and DISPLAY_SIDECAR_EDGE_HOST above.
+  # Virtual devices need it.
   display-sidecar:
     platform: linux/amd64
     image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
@@ -168,7 +171,10 @@ services:
       - "${DISPLAY_WEBRTC_UDP_PORT:-40000}:${DISPLAY_WEBRTC_UDP_PORT:-40000}/udp"
     volumes:
       - shared-secrets:/app/secrets:ro
-    networks: [platform]
+    networks:
+      platform:
+        # The edge's name for it, which your LAN's DNS cannot answer.
+        aliases: [display-sidecar.rebroid.internal]
 
   # OPTIONAL: reads text on device screens for workflows (about 1.1 GB).
   # To remove: delete this service and OCR_SIDECAR_BASE_URL above.

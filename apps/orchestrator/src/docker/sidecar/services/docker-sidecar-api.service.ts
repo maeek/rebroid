@@ -21,7 +21,10 @@ import {
   RequestRejectedError,
 } from '../../../common/errors/request-rejected.error';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
-import type { FeatureFlagKey } from '../../../feature-flags/feature-flag.registry';
+import {
+  ANDROID_FEATURE,
+  type FeatureFlagKey,
+} from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   InvalidResponseBodyError,
@@ -90,7 +93,7 @@ export class DockerSidecarApiService
   onModuleInit() {
     this.unsubscribeFeatures = this.features.subscribe(() => {
       // What it reports itself changes nothing it pushes.
-      if (this.reporting) return;
+      if (this.reporting || !this.isNeeded()) return;
       void this.synchronizeFeatures().catch(() => undefined);
     });
     this.unsubscribeLogLevel = this.logLevel?.subscribe(
@@ -114,17 +117,25 @@ export class DockerSidecarApiService
    * Pushes display feature state to a reachable sidecar. Covers a sidecar that
    * was already running when the orchestrator started and one that restarted
    * on its own and lost its snapshot. An unreachable sidecar stays pending.
-   * It also runs while Android is off, because the sidecar keeps running then.
-   * Without an engine only a change is pushed, once.
+   * Does nothing while Android is off: the sidecar may not be installed then,
+   * and turning Android on pushes the current state.
    */
   @Cron('*/15 * * * * *', {
     name: 'display-sidecar-features',
     waitForCompletion: true,
   })
   async reconcileFeatures() {
-    if (!this.features.isInstalled('feature.docker')) return;
+    if (!this.isNeeded()) return;
     if (await this.probeHealth()) return;
     await this.synchronizeFeatures().catch(() => undefined);
+  }
+
+  /** Only Android uses the sidecar, and Android needs an engine. */
+  private isNeeded() {
+    return (
+      this.features.isInstalled('feature.docker') &&
+      this.features.isEnabled(ANDROID_FEATURE)
+    );
   }
 
   async listDisplaySessions() {

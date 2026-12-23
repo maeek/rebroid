@@ -28,7 +28,7 @@ describe('DockerSidecarApiService', () => {
     jest.restoreAllMocks();
   });
 
-  const service = (engineInstalled = true) =>
+  const service = ({ engineInstalled = true, androidEnabled = true } = {}) =>
     new DockerSidecarApiService(
       {
         get: jest.fn((key: string) =>
@@ -63,6 +63,7 @@ describe('DockerSidecarApiService', () => {
         })),
         markSynchronization: jest.fn(),
         isInstalled: () => engineInstalled,
+        isEnabled: () => androidEnabled,
       } as never,
     );
 
@@ -238,8 +239,63 @@ describe('DockerSidecarApiService', () => {
 
   it('does not look for a sidecar while the deployment has no engine', async () => {
     global.fetch = jest.fn();
-    await service(false).reconcileFeatures();
+    await service({ engineInstalled: false }).reconcileFeatures();
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not look for a sidecar while Android is off', async () => {
+    global.fetch = jest.fn();
+    await service({ androidEnabled: false }).reconcileFeatures();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('pushes once when Android is turned on, and nothing while it is off', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockImplementation(async () => Response.json({ revision: 4 }));
+    global.fetch = fetchMock;
+    const api = service();
+    let announce = () => {};
+    let androidEnabled = false;
+    const { features } = api as unknown as {
+      features: {
+        markSynchronization: jest.Mock;
+        subscribe: unknown;
+        isEnabled: unknown;
+      };
+    };
+    features.subscribe = (listener: () => void) => {
+      announce = listener;
+      return () => {};
+    };
+    features.isEnabled = (key: string) =>
+      key === 'feature.android' && androidEnabled;
+    features.markSynchronization.mockImplementation(() => announce());
+    api.onModuleInit();
+
+    announce();
+    await new Promise(setImmediate);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    androidEnabled = true;
+    announce();
+    await new Promise(setImmediate);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'http://display.test/rebroid/display/features',
+    ]);
+  });
+
+  it('still lists and revokes sessions while Android is off', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(Response.json({ items: [session] }))
+      .mockResolvedValueOnce(Response.json({ released: 1 }));
+    const api = service({ androidEnabled: false });
+
+    await expect(api.listDisplaySessions()).resolves.toHaveLength(1);
+    await expect(api.revokeDisplaySessions(['owner-1'])).resolves.toEqual({
+      released: 1,
+    });
   });
 
   it('leaves features pending while the sidecar is unreachable', async () => {

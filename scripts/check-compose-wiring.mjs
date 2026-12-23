@@ -101,10 +101,19 @@ function checkStack(
   assert.equal(Number(display.cpu_quota) / Number(display.cpu_period), 4);
   assert.equal(display.cpus, undefined);
   assert.equal(display.pids_limit, 4096);
-  // The sidecars read their secret when it appears, so they wait for nothing;
-  // rebroid's nginx resolves the display sidecar at start.
+  // The sidecars read their secret when it appears, so they wait for nothing.
+  // The services rebroid uses are optional; its nginx resolves them per request.
   assert.equal(display.depends_on, undefined);
-  assert.equal(rebroid.depends_on["display-sidecar"].condition, "service_started");
+  assert.equal(rebroid.depends_on, undefined);
+  // The edge resolves this alias; a single-label name could be answered by the
+  // LAN's DNS while the sidecar is removed or stopped.
+  assert.deepEqual(display.networks.platform.aliases, [
+    "display-sidecar.rebroid.internal",
+  ]);
+  assert.equal(
+    rebroid.environment.DISPLAY_SIDECAR_EDGE_HOST,
+    "display-sidecar.rebroid.internal",
+  );
   assert.equal(
     rebroid.environment.OCR_SIDECAR_BASE_URL,
     "http://ocr-sidecar:8100",
@@ -587,8 +596,6 @@ function checkBroker({ services }, port, keyVolume) {
   assert.deepEqual(broker.networks["external-adb"].aliases, [
     "external-adb.rebroid.internal",
   ]);
-  // external-adb is optional; nginx resolves it per request instead.
-  assert.equal(services.rebroid.depends_on["external-adb"], undefined);
   // The broker mounts a folder of shared-secrets that rebroid creates.
   assert.deepEqual(Object.keys(broker.depends_on), ["rebroid"]);
   assert.equal(broker.depends_on.rebroid.condition, "service_healthy");
@@ -732,6 +739,7 @@ for (const [name, service] of Object.entries(composeDocument.services)) {
 // ranges and the optional services' wiring.
 assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(), [
   "CONTAINER_WORKSPACE_SUBNETS",
+  "DISPLAY_SIDECAR_EDGE_HOST",
   "EXTERNAL_ADB_BROKER_URL",
   "FIREWALL_AGENT_SOCKET",
   "OCR_SIDECAR_BASE_URL",
@@ -760,6 +768,7 @@ const optionalServices = {
   "stream-relay": "STREAM_RELAY_SOCKET",
   "ocr-sidecar": "OCR_SIDECAR_BASE_URL",
   "external-adb": "EXTERNAL_ADB_BROKER_URL",
+  "display-sidecar": "DISPLAY_SIDECAR_EDGE_HOST",
 };
 const composeSource = readFileSync(
   new URL("../deploy/compose.yaml", import.meta.url),
@@ -782,10 +791,7 @@ for (const [name, line] of Object.entries(optionalServices)) {
   minimalDocument.deleteIn(["services", "rebroid", "environment", line]);
 }
 const minimal = loadCompose(["-"], {}, minimalDocument.toString());
-assert.deepEqual(Object.keys(minimal.services).sort(), [
-  "display-sidecar",
-  "rebroid",
-]);
+assert.deepEqual(Object.keys(minimal.services), ["rebroid"]);
 for (const line of Object.values(optionalServices)) {
   assert.equal(minimal.services.rebroid.environment?.[line], undefined);
 }
@@ -949,6 +955,24 @@ assert.match(
   edgeFile("external-display.conf"),
   /set \$rebroid_external_adb external-adb\.rebroid\.internal:8000;\n.*\n  proxy_pass http:\/\/\$rebroid_external_adb;/,
 );
+// Older Compose files set no name for the display sidecar.
+assert.match(
+  edgeFile("docker-entrypoint.sh"),
+  /display_host="\$\{DISPLAY_SIDECAR_EDGE_HOST:-display-sidecar\}"/,
+);
+assert.match(
+  edgeFile("docker-entrypoint.sh"),
+  /^envsubst '[^']*\$\{REBROID_NGINX_DISPLAY_HOST\}/m,
+);
+assert.doesNotMatch(edgeFile("nginx.conf.template"), /upstream rebroid_display/);
+for (const path of ["/viewer/display", "/rebroid/display"]) {
+  assert(
+    edgeFile("nginx.conf.template").includes(
+      `location ^~ ${path} {\n      set $rebroid_display \${REBROID_NGINX_DISPLAY_HOST}:8000;\n      proxy_pass http://$rebroid_display;\n`,
+    ),
+    `${path} must resolve the display sidecar per request`,
+  );
+}
 // Agents reach the orchestrator under every host name, also behind proxies.
 assert.equal(
   edgeFile("nginx.conf.template").split(
