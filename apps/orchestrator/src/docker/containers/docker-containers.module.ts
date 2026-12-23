@@ -9,12 +9,15 @@ import { DockerContainerTerminalService } from './services/docker-container-term
 import { DockerContainerLifecycleService } from './services/docker-container-lifecycle.service';
 import { DockerContainerProvisioningService } from './services/docker-container-provisioning.service';
 import { DockerPlatformContainersService } from './services/docker-platform-containers.service';
+import { DockerRebroidIdentityService } from './services/docker-rebroid-identity.service';
+import { DockerWorkloadContainersService } from './services/docker-workload-containers.service';
 import { DEVICE_GUEST_FILES } from '../../device-runtime/contracts/device-guest-files.port';
 import { DOCKER_CONTAINER_EXEC } from '../contracts/docker-container-exec.port';
 import { DOCKER_CONTAINER_TERMINAL } from '../contracts/docker-container-terminal.port';
 import { DOCKER_CONTAINER_LIFECYCLE } from '../contracts/docker-container-lifecycle.port';
 import { DOCKER_CONTAINER_PROVISIONING } from '../contracts/docker-container-provisioning.port';
 import { DOCKER_PLATFORM_CONTAINERS } from '../contracts/docker-platform-containers.port';
+import { DOCKER_WORKLOAD_CONTAINERS } from '../contracts/docker-workload-containers.port';
 
 import { DOCKER_GAPPS_WORKER } from '../contracts/docker-gapps-worker.port';
 import { DockerGappsWorkerService } from './services/docker-gapps-worker.service';
@@ -41,6 +44,8 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
     DockerContainerLifecycleService,
     DockerContainerProvisioningService,
     DockerPlatformContainersService,
+    DockerRebroidIdentityService,
+    DockerWorkloadContainersService,
     DockerDeviceRuntimeObservationService,
     DockerDeviceGuestShellService,
     { provide: DEVICE_GUEST_SHELL, useExisting: DockerDeviceGuestShellService },
@@ -77,6 +82,10 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
       provide: DOCKER_PLATFORM_CONTAINERS,
       useExisting: DockerPlatformContainersService,
     },
+    {
+      provide: DOCKER_WORKLOAD_CONTAINERS,
+      useExisting: DockerWorkloadContainersService,
+    },
   ],
   exports: [
     DEVICE_RUNTIME_OBSERVATION,
@@ -95,6 +104,7 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
     DOCKER_CONTAINER_LIFECYCLE,
     DOCKER_CONTAINER_PROVISIONING,
     DOCKER_PLATFORM_CONTAINERS,
+    DOCKER_WORKLOAD_CONTAINERS,
   ],
 })
 export class DockerContainersModule {}
