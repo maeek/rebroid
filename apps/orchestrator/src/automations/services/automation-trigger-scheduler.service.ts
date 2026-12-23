@@ -1,6 +1,7 @@
 import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { textInputOverrides } from '../definition/workflow-inputs';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities';
 import type { CronTick } from '../../common/cron-registration';
 import {
   nextCronRun,
@@ -11,12 +12,14 @@ import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
+import { triggerTargetOf } from './trigger-target';
 import { AutomationCronRegistryService } from '../scheduler/automation-cron-registry.service';
 
 export interface ScheduleTriggerConfig {
   inputs?: Record<string, string>;
   cronExpression: string;
-  startPolicy: AutomationStartPolicy;
+  /** For devices only. Starting a virtual machine is a step of the workflow. */
+  startPolicy?: AutomationStartPolicy;
 }
 
 @Injectable()
@@ -26,6 +29,7 @@ export class AutomationTriggerSchedulerService {
   normalizeConfig(
     triggerType: AutomationTriggerType,
     config: Record<string, unknown>,
+    targetKind: WorkflowTargetKind,
   ) {
     if (triggerType !== AutomationTriggerType.Schedule) {
       throw new BadRequestException(
@@ -48,7 +52,7 @@ export class AutomationTriggerSchedulerService {
       ...(config.inputs !== undefined && {
         inputs: textInputOverrides(config.inputs),
       }),
-      startPolicy,
+      ...(targetKind === 'device' && { startPolicy }),
     } satisfies ScheduleTriggerConfig;
   }
 
@@ -72,6 +76,7 @@ export class AutomationTriggerSchedulerService {
     return this.normalizeConfig(
       AutomationTriggerType.Schedule,
       readStoredTriggerConfig(trigger.triggerConfigJson),
+      triggerTargetOf(trigger).kind,
     );
   }
 

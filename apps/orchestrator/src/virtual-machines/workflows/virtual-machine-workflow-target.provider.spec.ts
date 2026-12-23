@@ -83,11 +83,16 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
 
   const definition = { spec: { steps: [] } } as never;
   const provider = () => targets.providerOf('virtual-machine');
-  const admit = (ref: MachineRef, ownerUserId = 'alice') =>
+  const admit = (
+    ref: MachineRef,
+    ownerUserId = 'alice',
+    unattended?: boolean,
+  ) =>
     provider().admit({
       target: { kind: 'virtual-machine', ...ref },
       ownerUserId,
       definition,
+      unattended,
     });
   const prepare = (
     ref: MachineRef,
@@ -172,6 +177,67 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         use(target, ({ power }) => power!.shutdown()),
       ).rejects.toThrow('was not found');
       expect(recorded).toEqual([]);
+    });
+  });
+
+  describe('asked by a schedule', () => {
+    const tick = (ref: MachineRef = machines.db) => admit(ref, 'alice', true);
+    const unowned =
+      'The virtual machine was deleted, or it no longer belongs to the owner of this workflow.';
+
+    it('takes a machine whose host is connected, also under another name', async () => {
+      await expect(tick()).resolves.toMatchObject({ targetHostId: 'a' });
+      fake.renameMachine('a', machines.db.uuid, 'renamed');
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(tick()).resolves.toMatchObject({ targetHostId: 'a' });
+    });
+
+    it('says that a machine was deleted', async () => {
+      fake.undefineMachine('a', machines.db.uuid);
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(tick()).rejects.toThrow(unowned);
+    });
+
+    it('says the same of a machine that has another owner or none', async () => {
+      await world.own(machines.db, 'bob');
+      await expect(tick()).rejects.toThrow(unowned);
+      // The account of the new owner is deleted.
+      await world.metadata.clearOwners(['bob']);
+      await expect(tick()).rejects.toThrow(unowned);
+    });
+
+    it('does not take the machine with the same UUID on another host', async () => {
+      await expect(
+        tick({ hostId: 'b', uuid: machines.db.uuid }),
+      ).rejects.toThrow(unowned);
+    });
+
+    it('says that its host is away, which a person may still run against', async () => {
+      fake.drop('a');
+      await expect(tick()).rejects.toThrow(
+        'The host of the virtual machine is not connected.',
+      );
+      await expect(admit(machines.db)).resolves.toMatchObject({
+        targetHostId: 'a',
+      });
+    });
+
+    it('says that its host was removed, although its owner is still on record', async () => {
+      fake.deleteHost('a');
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(world.model.ownerOf(machines.db)).toBe('alice');
+      await expect(tick()).rejects.toThrow(
+        'The host of the virtual machine was removed from Rebroid.',
+      );
+      await expect(admit(machines.db)).rejects.toThrow('was not found');
+    });
+
+    it('says first that virtual machines are turned off', async () => {
+      fake.drop('a');
+      world.enabled.delete('feature.virtual-machines');
+      await expect(tick()).rejects.toMatchObject({
+        response: { code: 'feature_disabled' },
+      });
     });
   });
 

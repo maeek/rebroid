@@ -11,6 +11,7 @@ import {
   ListAutomationsGridQueryDto,
   RunnableAutomationOptionDto,
 } from '../dto/automation.dto';
+import { gridTargets } from '../persistence/automation-grid-query';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import {
@@ -83,7 +84,7 @@ export class AutomationsQueryService {
   async listGrid(
     query: ListAutomationsGridQueryDto,
   ): Promise<AutomationsGridPageDto> {
-    const { items, targetDeviceIdsByAutomation, ...page } =
+    const { items, targetsByAutomation, ...page } =
       await this.automations.listGrid(query);
     return {
       ...page,
@@ -98,9 +99,7 @@ export class AutomationsQueryService {
             automation.latestRun,
           ),
           stepCount: countAutomationSteps(definition.spec.steps),
-          targetDeviceIds: Array.from(
-            targetDeviceIdsByAutomation.get(automation.id) ?? [],
-          ),
+          ...gridTargets(targetsByAutomation.get(automation.id) ?? []),
         };
       }),
     };

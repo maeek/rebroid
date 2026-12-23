@@ -7,6 +7,7 @@ import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
 import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
+import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -63,6 +64,17 @@ const schemaOf = async (db: DataSource) => {
   }
   return schema;
 };
+
+const migrationsBefore = (migration: (typeof orchestratorMigrations)[number]) =>
+  orchestratorMigrations.slice(0, orchestratorMigrations.indexOf(migration));
+
+/** Whether a release came with the migration. Its rows no longer show what the migration does to older ones. */
+const wasReleasedWith = async (
+  db: DataSource,
+  { name }: (typeof orchestratorMigrations)[number],
+) =>
+  (await db.query<unknown[]>('SELECT 1 FROM migrations WHERE name = ?', [name]))
+    .length > 0;
 
 /** Every table and index exactly as SQLite stores it. */
 const tableSql = (db: DataSource) =>
@@ -546,18 +558,24 @@ describe('orchestrator migrations', () => {
       const older = await open(
         copy,
         true,
-        orchestratorMigrations.filter(
-          (migration) => migration !== AddWorkflowRunTargetHost1800000022000,
-        ),
+        migrationsBefore(AddWorkflowRunTargetHost1800000022000),
       );
+      const isNew = !(await wasReleasedWith(
+        older,
+        AddWorkflowRunTargetHost1800000022000,
+      ));
       const released = await runsOf(older);
       const releasedIndex = await activeTargetIndex(older);
       await older.destroy();
+      if (!isNew) continue;
       expect(released.map(({ status }) => status)).toEqual(
         expect.arrayContaining(['queued', 'running', 'success']),
       );
 
-      const db = await open(copy, true);
+      const db = await open(copy, true, [
+        ...migrationsBefore(AddWorkflowRunTargetHost1800000022000),
+        AddWorkflowRunTargetHost1800000022000,
+      ]);
       try {
         expect(await runsOf(db)).toEqual(released);
         expect(
@@ -588,6 +606,52 @@ describe('orchestrator migrations', () => {
             `SELECT id FROM automation_run_events WHERE runId = 'vm-a'`,
           ),
         ).toEqual([]);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
+  it('gives the schedules of a release to devices, and drops the schedules of virtual machines on the way back', async () => {
+    const schedules = (db: DataSource) =>
+      db.query<Array<{ automationId: string }>>(
+        'SELECT * FROM automation_triggers ORDER BY id',
+      );
+    const migration = AddWorkflowTriggerTargetHost1800000023000;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `schedules-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      const released = await schedules(older);
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+      expect(released.length).toBeGreaterThan(0);
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        expect(await schedules(db)).toEqual(
+          released.map((schedule) => ({
+            ...schedule,
+            targetKind: null,
+            targetHostId: '',
+          })),
+        );
+        await db.query(
+          `INSERT INTO automation_triggers
+             (id, ownerUserId, name, automationId, targetKind, targetHostId, targetDeviceId, triggerType, triggerConfigJson)
+           VALUES ('vm', 'owner', 'Nightly', ?, 'virtual-machine', 'a', 'uuid', 'schedule', '{}')`,
+          [released[0].automationId],
+        );
+
+        await db.undoLastMigration();
+
+        expect(await schedules(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
       } finally {
         await db.destroy();
       }

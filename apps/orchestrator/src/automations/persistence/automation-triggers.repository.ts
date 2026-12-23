@@ -15,6 +15,8 @@ type TriggerConfigurationPatch = Partial<
     | 'description'
     | 'automationId'
     | 'targetDeviceId'
+    | 'targetKind'
+    | 'targetHostId'
     | 'profileMode'
     | 'profileName'
     | 'enabled'
@@ -68,6 +70,8 @@ export class AutomationTriggersRepository {
       enabled: trigger.enabled,
       automationId: trigger.automationId,
       targetDeviceId: trigger.targetDeviceId,
+      targetKind: trigger.targetKind ?? IsNull(),
+      targetHostId: trigger.targetHostId,
       profileMode: trigger.profileMode ?? IsNull(),
       profileName: trigger.profileName ?? IsNull(),
       triggerConfigJson: trigger.triggerConfigJson,

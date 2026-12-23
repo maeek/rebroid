@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
+import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import type { ApiRunRequestDto } from '../dto/api-run.dto';
 import type { RunAutomationDto } from '../dto/automation-run.dto';
@@ -13,9 +13,11 @@ import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
+import { virtualMachineRunOptions } from '../runner/automation-target-request';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { requestedTarget } from './requested-target';
 import { errorBody } from '../../common/errors/error-body';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
@@ -114,19 +116,10 @@ export class AutomationRunRequestsService {
     dto: RunAutomationDto,
     apiGrant: ApiRunGrant | undefined,
   ) {
-    const { target } = dto;
-    if (target && dto.targetDeviceId)
-      throw new BadRequestException(
-        'Choose either target or targetDeviceId, not both.',
-      );
+    const target = requestedTarget(dto);
     if (target?.kind === 'virtual-machine')
       return virtualMachineOptions(target, dto, apiGrant);
-    return this.deviceOptions(
-      ownerUserId,
-      target?.id ?? dto.targetDeviceId,
-      dto,
-      apiGrant,
-    );
+    return this.deviceOptions(ownerUserId, target?.id, dto, apiGrant);
   }
 
   private async deviceOptions(
@@ -178,11 +171,7 @@ export class AutomationRunRequestsService {
 
 /** A virtual machine is found and checked by its provider when the run is queued. */
 const virtualMachineOptions = (
-  {
-    kind,
-    hostId,
-    uuid,
-  }: Extract<WorkflowTargetRef, { kind: 'virtual-machine' }>,
+  target: VirtualMachineTargetRef,
   dto: RunAutomationDto,
   apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
@@ -204,5 +193,5 @@ const virtualMachineOptions = (
     throw new BadRequestException(
       'A virtual machine takes no attachment, profile or startup options.',
     );
-  return { targetKind: kind, targetHostId: hostId, targetDeviceId: uuid };
+  return virtualMachineRunOptions(target);
 };

@@ -6363,6 +6363,10 @@ export interface components {
              */
             type: "android" | "docker" | "virtual-machine";
         };
+        ScheduledVirtualMachineDto: {
+            hostId: string;
+            uuid: string;
+        };
         AutomationGridRowDto: {
             id: string;
             ownerUserId: string;
@@ -6379,10 +6383,12 @@ export interface components {
             updatedAt: string;
             stepCount: number;
             targetDeviceIds: string[];
+            targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
         };
         AutomationsGridFacetsDto: {
             tags: string[];
             targetDeviceIds: string[];
+            targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
         };
         AutomationsGridPageDto: {
             items: components["schemas"]["AutomationGridRowDto"][];
@@ -6532,10 +6538,10 @@ export interface components {
             q?: string;
             /** @example app-123 */
             targetDeviceId?: string;
-            /** @example updatedAt:desc,name:asc */
-            sort?: string;
             /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
             targetHostId?: string;
+            /** @example updatedAt:desc,name:asc */
+            sort?: string;
             /** @enum {string} */
             status?: "queued" | "running" | "success" | "failed" | "canceled";
             /** @enum {string} */
@@ -6587,7 +6593,19 @@ export interface components {
             name: string;
             description: string | null;
             automationId: string;
+            /** @description The id of a device, or the UUID of a virtual machine. */
             targetDeviceId: string;
+            target: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            };
             profileMode: string | null;
             profileName: string | null;
             enabled: boolean;
@@ -6607,6 +6625,7 @@ export interface components {
         AutomationTriggersGridFacetsDto: {
             tags: string[];
             targetDeviceIds: string[];
+            targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
         };
         AutomationTriggersGridPageDto: {
             items: components["schemas"]["AutomationTriggerDto"][];
@@ -6622,6 +6641,7 @@ export interface components {
             /** @example 0 9 * * * */
             cronExpression: string;
             /**
+             * @description For devices only.
              * @default start-if-needed
              * @enum {string}
              */
@@ -6642,7 +6662,20 @@ export interface components {
             name: string;
             description?: string | null;
             automationId: string;
-            targetDeviceId: string;
+            /** @description The device to run on. */
+            targetDeviceId?: string;
+            /** @description The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only. */
+            target?: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            };
             /** @default true */
             enabled: boolean;
             tags?: components["schemas"]["AutomationTagDto"][];
@@ -6656,7 +6689,10 @@ export interface components {
             };
             /** @example 0 9 * * * */
             cronExpression?: string;
-            /** @enum {string} */
+            /**
+             * @description For devices only.
+             * @enum {string}
+             */
             startPolicy?: "require-running" | "start-if-needed";
         };
         UpdateAutomationTriggerDto: {
@@ -6674,7 +6710,20 @@ export interface components {
             name?: string;
             description?: string | null;
             automationId?: string;
+            /** @description The device to run on. */
             targetDeviceId?: string;
+            /** @description The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only. */
+            target?: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            };
             /** @default true */
             enabled: boolean;
             tags?: components["schemas"]["AutomationTagDto"][];
@@ -13086,6 +13135,8 @@ export interface operations {
                 q?: string;
                 tag?: string;
                 targetDeviceId?: string;
+                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+                targetHostId?: string;
                 status?: "never_run" | "success" | "failed" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
                 sort?: string;
@@ -13434,6 +13485,8 @@ export interface operations {
                 q?: string;
                 tag?: string;
                 targetDeviceId?: string;
+                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+                targetHostId?: string;
                 status?: "never_run" | "success" | "failed" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
                 sort?: string;

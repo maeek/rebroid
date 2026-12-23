@@ -610,6 +610,7 @@ export default async function SkeletonContractPage({
               {
                 ...previewWorkflowGridRow,
                 targetDeviceIds: [applicationPreview.id, 'preview-phone'],
+                targetVirtualMachines: [],
                 tags: [{ name: 'Inventory', color: '#2563eb' }],
                 lastStatus: 'failed',
                 lastRunAt: '2026-11-07T10:00:00Z',
@@ -630,7 +631,7 @@ export default async function SkeletonContractPage({
             total: params.state === 'types' ? 2 : 1,
             page: 1,
             pageSize: 20,
-            facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
+            facets: { tags: [], targetDeviceIds: [applicationPreview.id], targetVirtualMachines: [] }
           }}
           gridQuery={{}}
           machineTypes={['android']}

@@ -46,7 +46,13 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
       { name: 'pageSize', in: 'query', required: false, schema: { type: 'integer', maximum: 100 } }
     ]
   })
-  const page = { items: [], total: 45, page: 2, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }
+  const page = {
+    items: [],
+    total: 45,
+    page: 2,
+    pageSize: 20,
+    facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+  }
   const list = vi.spyOn(orchestratorAutomationsClient, 'listTriggersGrid').mockResolvedValue(page)
   const operation = workflowOperations.find(op => op.method === 'GET' && op.path === '/schedules')!
   const url = new URL('https://rebroid.example/api/public/v1/schedules?page=2&pageSize=20&ownerUserId=other')

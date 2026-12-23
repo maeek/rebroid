@@ -1,4 +1,5 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
 import type {
   TargetAuthorization,
   WorkflowTarget,
@@ -32,6 +33,17 @@ export const workflowTargetOf = (
       options.startPolicy === AutomationRunStartPolicy.StartIfNeeded,
   };
 };
+
+/** Names a virtual machine in the options of a run. */
+export const virtualMachineRunOptions = ({
+  kind,
+  hostId,
+  uuid,
+}: VirtualMachineTargetRef): AutomationRunTargetOptions => ({
+  targetKind: kind,
+  targetHostId: hostId,
+  targetDeviceId: uuid,
+});
 
 /** Authorizes a run for its account, definition and target, and for the API token or webhook behind it. */
 export const targetAuthorizationOf = (

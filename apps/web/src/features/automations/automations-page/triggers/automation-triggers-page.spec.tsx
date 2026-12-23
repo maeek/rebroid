@@ -51,7 +51,13 @@ const singleTargetPage = (
     targetApps={[applicationPreview]}
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
-    triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+    triggersPage={{
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+      facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+    }}
   />
 )
 
@@ -67,7 +73,7 @@ const twoSchedulesPage = (
       total: 2,
       page: 1,
       pageSize: 20,
-      facets: { tags: [], targetDeviceIds: [] }
+      facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
     }}
   />
 )
@@ -184,7 +190,13 @@ describe('Triggers editor workflow', () => {
         initialAutomations={[previewWorkflowOption]}
         canCreateApp={canCreateApp}
         gridQuery={{}}
-        triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+        triggersPage={{
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 20,
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        }}
       />
     )
     expect(screen.getByRole('heading', { level: 2, name: 'No schedules yet' })).toBeVisible()
@@ -316,7 +328,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [] }
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
         }}
         gridQuery={{}}
       />
@@ -344,7 +356,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [] }
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
         }}
         gridQuery={{}}
       />
@@ -382,7 +394,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [] }
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
         }}
         gridQuery={{}}
       />
@@ -437,7 +449,13 @@ describe('Triggers editor workflow', () => {
             ]
           }
         ]}
-        triggersPage={{ items: [trigger], total: 1, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+        triggersPage={{
+          items: [trigger],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        }}
         gridQuery={{}}
       />
     )
@@ -466,7 +484,13 @@ describe('Triggers editor workflow', () => {
         initialApplications={[applicationPreview]}
         targetApps={[applicationPreview]}
         initialAutomations={[previewWorkflowOption]}
-        triggersPage={{ items: [trigger], total: 1, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+        triggersPage={{
+          items: [trigger],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        }}
         gridQuery={{}}
       />
     )

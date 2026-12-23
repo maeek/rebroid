@@ -17,7 +17,9 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { AutomationProfileTargetDto } from './automation-request-target.dto';
+import { IsWorkflowTarget, workflowTargetOpenApi } from './workflow-target';
 import { AutomationLastStatus } from '../entities/automation.entity';
 import {
   AutomationStartPolicy,
@@ -57,6 +59,7 @@ class AutomationScheduleTriggerConfigDto {
   @ApiPropertyOptional({
     enum: AutomationStartPolicy,
     default: AutomationStartPolicy.StartIfNeeded,
+    description: 'For devices only.',
   })
   @IsOptional()
   @IsEnum(AutomationStartPolicy)
@@ -96,10 +99,20 @@ export class CreateAutomationTriggerDto extends AutomationProfileTargetDto {
   @MaxLength(120)
   automationId!: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ description: 'The device to run on.' })
+  @IsOptional()
   @IsString()
   @MaxLength(120)
-  targetDeviceId!: string;
+  targetDeviceId?: string;
+
+  @ApiPropertyOptional({
+    ...workflowTargetOpenApi,
+    description:
+      'The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only.',
+  })
+  @IsOptional()
+  @IsWorkflowTarget()
+  target?: WorkflowTargetRef;
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
@@ -124,7 +137,10 @@ export class CreateAutomationTriggerDto extends AutomationProfileTargetDto {
 export class UpdateAutomationScheduleTriggerConfigDto extends PartialType(
   OmitType(AutomationScheduleTriggerConfigDto, ['startPolicy'] as const),
 ) {
-  @ApiPropertyOptional({ enum: AutomationStartPolicy })
+  @ApiPropertyOptional({
+    enum: AutomationStartPolicy,
+    description: 'For devices only.',
+  })
   @IsOptional()
   @IsEnum(AutomationStartPolicy)
   startPolicy?: AutomationStartPolicy;
@@ -164,8 +180,13 @@ export class AutomationTriggerDto {
   @ApiProperty()
   automationId!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'The id of a device, or the UUID of a virtual machine.',
+  })
   targetDeviceId!: string;
+
+  @ApiProperty(workflowTargetOpenApi)
+  target!: WorkflowTargetRef;
 
   @ApiProperty({ type: String, nullable: true })
   profileMode!: string | null;

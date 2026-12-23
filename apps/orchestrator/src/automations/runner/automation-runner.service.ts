@@ -282,6 +282,7 @@ export class AutomationRunnerService
         target,
         ownerUserId: runnable.entity.ownerUserId,
         definition: runnable.definition,
+        ...(trigger === AutomationRunTrigger.Schedule && { unattended: true }),
       });
       assertTargetRuns(provider, runnable.definition, this.commands);
       run = await this.events.enqueueRun(

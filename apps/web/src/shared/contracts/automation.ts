@@ -1,6 +1,6 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
-import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type { VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
@@ -67,6 +67,7 @@ export interface AutomationTriggersGridPage {
   facets: {
     tags: string[]
     targetDeviceIds: string[]
+    targetVirtualMachines: AutomationGridRow['targetVirtualMachines']
   }
 }
 
@@ -211,7 +212,9 @@ export interface AutomationTrigger {
   name: string
   description: string | null
   automationId: string
+  /** The id of a device, or the UUID of a virtual machine. `target` has its host as well. */
   targetDeviceId: string
+  target: WorkflowTargetRef
   profileMode: string | null
   profileName: string | null
   enabled: boolean

@@ -350,6 +350,20 @@ const seed = async (db: DataSource) => {
     createdAt: at(5),
     updatedAt: at(5),
   });
+  await insert(db, 'automation_triggers', {
+    id: 'trigger-restart-machine',
+    ownerUserId: owner,
+    name: 'Restart machine',
+    automationId: 'workflow-restart-machine',
+    targetKind: 'virtual-machine',
+    targetHostId: 'local',
+    targetDeviceId: '6f0c1f0e-6f5e-4a52-9d7a-0c1f6e1b2a3d',
+    triggerType: 'schedule',
+    triggerConfigJson: JSON.stringify({ cronExpression: '0 3 * * *' }),
+    nextRunAt: '2026-12-02 03:00:00.000',
+    createdAt: at(5),
+    updatedAt: at(5),
+  });
 
   const runs: Row[] = [
     {

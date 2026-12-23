@@ -34,7 +34,7 @@ const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
 const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
 const historyBatchSize = 250;
 /** The host stored for a device. Only a virtual machine has one. */
-const deviceHostId = '';
+export const deviceHostId = '';
 // This expression and predicate match the retention index in the initial schema.
 // Retention covers workflow runs and ad hoc AI conversation runs alike.
 const finishTime =

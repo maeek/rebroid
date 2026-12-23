@@ -26,7 +26,13 @@ export const AutomationsListPageSkeleton = ({
   return (
     <AutomationsListPage
       initialApplications={[]}
-      automationsPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+      automationsPage={{
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+      }}
       gridQuery={{ q }}
       machineTypes={machineTypes}
       canManageHistoryRetention={canManageHistoryRetention}
@@ -43,7 +49,13 @@ export const AutomationTriggersPageSkeleton = () => {
       targetApps={[]}
       initialApplications={[]}
       initialAutomations={[]}
-      triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+      triggersPage={{
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+      }}
       gridQuery={{ q }}
       loading
     />

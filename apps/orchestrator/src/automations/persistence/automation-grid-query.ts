@@ -10,7 +10,10 @@ import {
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
 import type { AutomationTrigger } from '../entities/automation-trigger.entity';
-import { latestAutomationRunId } from './automation-runs.repository';
+import {
+  deviceHostId,
+  latestAutomationRunId,
+} from './automation-runs.repository';
 
 type GridResource = Automation | AutomationTrigger;
 type GridKind = 'workflows' | 'triggers';
@@ -51,6 +54,21 @@ const sortedStrings = (rows: { value: string }[]) =>
   rows
     .map(({ value }) => value)
     .sort((left, right) => left.localeCompare(right));
+
+export interface GridTargetRow {
+  hostId: string;
+  id: string;
+}
+
+/** Splits the targets of schedules by kind: only a virtual machine has a host. */
+export const gridTargets = (rows: readonly GridTargetRow[]) => ({
+  targetDeviceIds: rows
+    .filter(({ hostId }) => hostId === deviceHostId)
+    .map(({ id }) => id),
+  targetVirtualMachines: rows
+    .filter(({ hostId }) => hostId !== deviceHostId)
+    .map(({ hostId, id }) => ({ hostId, uuid: id })),
+});
 
 export const readAutomationGridPage = async <T extends GridResource>(
   repository: Repository<T>,
@@ -120,9 +138,12 @@ export const readAutomationGridPage = async <T extends GridResource>(
     const targetCondition = workflows
       ? `EXISTS (SELECT 1 FROM automation_triggers target
            WHERE target.ownerUserId = resource.ownerUserId AND target.automationId = resource.id
-           AND target.targetDeviceId = :targetDeviceId)`
-      : 'resource.targetDeviceId = :targetDeviceId';
-    query.andWhere(targetCondition, { targetDeviceId: input.targetDeviceId });
+           AND target.targetHostId = :targetHostId AND target.targetDeviceId = :targetDeviceId)`
+      : 'resource.targetHostId = :targetHostId AND resource.targetDeviceId = :targetDeviceId';
+    query.andWhere(targetCondition, {
+      targetHostId: input.targetHostId ?? deviceHostId,
+      targetDeviceId: input.targetDeviceId,
+    });
   }
   if (!workflows && input.enabled) {
     query.andWhere('resource.enabled = :enabled', {
@@ -166,10 +187,13 @@ export const readAutomationGridPage = async <T extends GridResource>(
   );
   const targetRows = await repository.manager
     .createQueryBuilder()
-    .select('DISTINCT target.targetDeviceId', 'value')
+    .select('target.targetHostId', 'hostId')
+    .addSelect('target.targetDeviceId', 'id')
+    .distinct()
     .from('automation_triggers', 'target')
     .where('target.ownerUserId = :ownerUserId', { ownerUserId })
-    .getRawMany<{ value: string }>();
+    .getRawMany<GridTargetRow>();
+  targetRows.sort((left, right) => left.id.localeCompare(right.id));
 
   return {
     items,
@@ -178,7 +202,7 @@ export const readAutomationGridPage = async <T extends GridResource>(
     pageSize,
     facets: {
       tags: sortedStrings(tagRows),
-      targetDeviceIds: sortedStrings(targetRows),
+      ...gridTargets(targetRows),
     },
   };
 };

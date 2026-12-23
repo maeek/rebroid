@@ -1,4 +1,5 @@
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
+import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
 import type {
@@ -105,7 +106,8 @@ const automationGridRowSchema = contractObject<AutomationGridRow>()({
   createdAt: z.string(),
   updatedAt: z.string(),
   stepCount: z.number(),
-  targetDeviceIds: z.array(z.string())
+  targetDeviceIds: z.array(z.string()),
+  targetVirtualMachines: z.array(z.object({ hostId: z.string(), uuid: z.string() }))
 })
 
 export const automationsGridPageSchema = contractObject<AutomationsGridPage>()({
@@ -261,6 +263,7 @@ export const automationTriggerSchema = contractObject<AutomationTrigger>()({
   description: z.string().nullable(),
   automationId: z.string(),
   targetDeviceId: z.string(),
+  target: workflowTargetSchema,
   profileMode: z.string().nullable(),
   profileName: z.string().nullable(),
   enabled: z.boolean(),

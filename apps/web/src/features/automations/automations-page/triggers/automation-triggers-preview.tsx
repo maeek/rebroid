@@ -10,6 +10,7 @@ export const previewTrigger: AutomationTrigger = {
   ownerUserId: 'preview-owner',
   automationId: previewWorkflowOption.id,
   targetDeviceId: applicationPreview.id,
+  target: { kind: 'device', id: applicationPreview.id },
   profileMode: 'persistent',
   profileName: 'default',
   enabled: true,
@@ -46,7 +47,7 @@ export const AutomationTriggersPreview = ({ empty = false }: { empty?: boolean }
       total: empty ? 0 : 1,
       page: 1,
       pageSize: 20,
-      facets: { tags: ['nightly', 'smoke'], targetDeviceIds: [applicationPreview.id] }
+      facets: { tags: ['nightly', 'smoke'], targetDeviceIds: [applicationPreview.id], targetVirtualMachines: [] }
     }}
     gridQuery={{}}
   />

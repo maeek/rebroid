@@ -5763,6 +5763,15 @@
             }
           },
           {
+            "name": "targetHostId",
+            "required": false,
+            "in": "query",
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",
@@ -6428,6 +6437,15 @@
             "in": "query",
             "schema": {
               "example": "app-123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetHostId",
+            "required": false,
+            "in": "query",
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId.",
+            "schema": {
               "type": "string"
             }
           },
@@ -22994,6 +23012,21 @@
           "type"
         ]
       },
+      "ScheduledVirtualMachineDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid"
+        ]
+      },
       "AutomationGridRowDto": {
         "type": "object",
         "properties": {
@@ -23058,6 +23091,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "targetVirtualMachines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
+            }
           }
         },
         "required": [
@@ -23074,7 +23113,8 @@
           "createdAt",
           "updatedAt",
           "stepCount",
-          "targetDeviceIds"
+          "targetDeviceIds",
+          "targetVirtualMachines"
         ]
       },
       "AutomationsGridFacetsDto": {
@@ -23091,11 +23131,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "targetVirtualMachines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
+            }
           }
         },
         "required": [
           "tags",
-          "targetDeviceIds"
+          "targetDeviceIds",
+          "targetVirtualMachines"
         ]
       },
       "AutomationsGridPageDto": {
@@ -23682,13 +23729,13 @@
             "type": "string",
             "example": "app-123"
           },
-          "sort": {
-            "type": "string",
-            "example": "updatedAt:desc,name:asc"
-          },
           "targetHostId": {
             "type": "string",
             "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId."
+          },
+          "sort": {
+            "type": "string",
+            "example": "updatedAt:desc,name:asc"
           },
           "status": {
             "type": "string",
@@ -23891,7 +23938,60 @@
             "type": "string"
           },
           "targetDeviceId": {
-            "type": "string"
+            "type": "string",
+            "description": "The id of a device, or the UUID of a virtual machine."
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "profileMode": {
             "type": "string",
@@ -23958,6 +24058,7 @@
           "description",
           "automationId",
           "targetDeviceId",
+          "target",
           "profileMode",
           "profileName",
           "enabled",
@@ -23987,11 +24088,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "targetVirtualMachines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
+            }
           }
         },
         "required": [
           "tags",
-          "targetDeviceIds"
+          "targetDeviceIds",
+          "targetVirtualMachines"
         ]
       },
       "AutomationTriggersGridPageDto": {
@@ -24043,7 +24151,8 @@
               "require-running",
               "start-if-needed"
             ],
-            "default": "start-if-needed"
+            "default": "start-if-needed",
+            "description": "For devices only."
           }
         },
         "required": [
@@ -24094,7 +24203,61 @@
             "type": "string"
           },
           "targetDeviceId": {
-            "type": "string"
+            "type": "string",
+            "description": "The device to run on."
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only."
           },
           "enabled": {
             "type": "boolean",
@@ -24120,7 +24283,6 @@
           "ownerUserId",
           "name",
           "automationId",
-          "targetDeviceId",
           "triggerType",
           "triggerConfig"
         ]
@@ -24143,7 +24305,8 @@
             "enum": [
               "require-running",
               "start-if-needed"
-            ]
+            ],
+            "description": "For devices only."
           }
         }
       },
@@ -24191,7 +24354,61 @@
             "type": "string"
           },
           "targetDeviceId": {
-            "type": "string"
+            "type": "string",
+            "description": "The device to run on."
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only."
           },
           "enabled": {
             "type": "boolean",

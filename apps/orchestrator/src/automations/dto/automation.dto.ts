@@ -160,6 +160,15 @@ export class ListAutomationsGridQueryDto extends AutomationOwnerDto {
   @MaxLength(120)
   targetDeviceId?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'The libvirt host of the virtual machine whose UUID is in targetDeviceId.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  targetHostId?: string;
+
   @ApiPropertyOptional({ enum: AutomationLastStatus })
   @IsOptional()
   @IsEnum(AutomationLastStatus)
@@ -229,12 +238,24 @@ export class AutomationDto extends AutomationSummaryDto {
   yaml!: string;
 }
 
+/** A virtual machine that a schedule runs on. */
+class ScheduledVirtualMachineDto {
+  @ApiProperty()
+  hostId!: string;
+
+  @ApiProperty()
+  uuid!: string;
+}
+
 class AutomationGridRowDto extends AutomationSummaryDto {
   @ApiProperty({ type: 'integer', minimum: 0 })
   stepCount!: number;
 
   @ApiProperty({ type: String, isArray: true })
   targetDeviceIds!: string[];
+
+  @ApiProperty({ type: ScheduledVirtualMachineDto, isArray: true })
+  targetVirtualMachines!: ScheduledVirtualMachineDto[];
 }
 
 export class RunnableAutomationOptionDto {
@@ -274,6 +295,9 @@ export class AutomationsGridFacetsDto {
 
   @ApiProperty({ type: String, isArray: true })
   targetDeviceIds!: string[];
+
+  @ApiProperty({ type: ScheduledVirtualMachineDto, isArray: true })
+  targetVirtualMachines!: ScheduledVirtualMachineDto[];
 }
 
 export class AutomationsGridPageDto {

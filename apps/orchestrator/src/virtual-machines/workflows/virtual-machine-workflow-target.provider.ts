@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   LIBVIRT_MACHINE_INSIGHTS,
   type LibvirtMachineInsightsPort,
@@ -53,6 +58,9 @@ interface HeldMachine {
   /** Last seen without a stored definition, so it is gone from its host once it is off. */
   transient: boolean;
 }
+
+const machineNotFound = () =>
+  new NotFoundException('Virtual machine was not found.');
 
 /** A start whose turn came when the machine already ran. */
 class AlreadyRunningError extends Error {}
@@ -109,12 +117,14 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   async admit({
     target,
     ownerUserId,
+    unattended = false,
   }: AdmitTarget<VirtualMachineTarget>): Promise<AdmittedTarget> {
-    this.assertUsable({
-      ref: lowerCased(target),
-      ownerUserId,
-      transient: false,
-    });
+    const machine = { ref: lowerCased(target), ownerUserId, transient: false };
+    if (unattended) this.assertReachable(machine);
+    else {
+      this.assertUsable(machine);
+      if (!this.hostOf(machine.ref)) throw machineNotFound();
+    }
     return { targetKind: this.kind, targetHostId: target.hostId };
   }
 
@@ -307,7 +317,32 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       !machine.transient &&
       this.model.snapshotOf(ref.hostId)?.live === true;
     if (isGone || this.model.ownerOf(ref) !== ownerUserId)
-      throw new NotFoundException('Virtual machine was not found.');
+      throw machineNotFound();
+  }
+
+  /** Says what became of a machine that a schedule was given earlier. Of a machine with another owner it tells no more than that. */
+  private assertReachable(machine: Parameters<typeof this.assertUsable>[0]) {
+    try {
+      this.assertUsable(machine);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+      throw new NotFoundException(
+        'The virtual machine was deleted, or it no longer belongs to the owner of this workflow.',
+      );
+    }
+    const host = this.hostOf(machine.ref);
+    if (!host)
+      throw new NotFoundException(
+        'The host of the virtual machine was removed from Rebroid.',
+      );
+    if (host.state !== 'connected')
+      throw new ConflictException(
+        'The host of the virtual machine is not connected.',
+      );
+  }
+
+  private hostOf({ hostId }: MachineRef) {
+    return this.model.hostStatuses().find((host) => host.hostId === hostId);
   }
 
   /** What Rebroid calls the machine, else its name on the host. */

@@ -4,7 +4,10 @@ import { Repository } from 'typeorm';
 import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { Automation } from '../entities/automation.entity';
-import { readAutomationGridPage } from './automation-grid-query';
+import {
+  type GridTargetRow,
+  readAutomationGridPage,
+} from './automation-grid-query';
 
 @Injectable()
 export class AutomationsRepository {
@@ -91,36 +94,31 @@ export class AutomationsRepository {
         'workflows',
         query,
       );
-      if (page.items.length === 0)
-        return {
-          ...page,
-          targetDeviceIdsByAutomation: new Map<string, Set<string>>(),
-        };
+      const targetsByAutomation = new Map<string, GridTargetRow[]>();
+      if (page.items.length === 0) return { ...page, targetsByAutomation };
       const targets = await manager
         .getRepository(AutomationTrigger)
         .createQueryBuilder('target')
-        .select(['target.automationId', 'target.targetDeviceId'])
+        .select('target.automationId', 'automationId')
+        .addSelect('target.targetHostId', 'hostId')
+        .addSelect('target.targetDeviceId', 'id')
         .where('target.ownerUserId = :ownerUserId', {
           ownerUserId: query.ownerUserId.trim(),
         })
         .andWhere('target.automationId IN (:...ids)', {
           ids: page.items.map(({ id }) => id),
         })
-        .orderBy('target.updatedAt', 'DESC')
-        .getRawMany<{
-          target_automationId: string;
-          target_targetDeviceId: string;
-        }>();
-      const targetDeviceIdsByAutomation = new Map<string, Set<string>>();
-      for (const {
-        target_automationId: id,
-        target_targetDeviceId: targetId,
-      } of targets) {
-        const ids = targetDeviceIdsByAutomation.get(id) ?? new Set<string>();
-        ids.add(targetId);
-        targetDeviceIdsByAutomation.set(id, ids);
+        .groupBy(
+          'target.automationId, target.targetHostId, target.targetDeviceId',
+        )
+        .orderBy('MAX(target.updatedAt)', 'DESC')
+        .getRawMany<GridTargetRow & { automationId: string }>();
+      for (const { automationId, ...target } of targets) {
+        const rows = targetsByAutomation.get(automationId) ?? [];
+        rows.push(target);
+        targetsByAutomation.set(automationId, rows);
       }
-      return { ...page, targetDeviceIdsByAutomation };
+      return { ...page, targetsByAutomation };
     });
   }
 

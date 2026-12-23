@@ -287,17 +287,16 @@ class VirtualMachineMatchDto {
 
 export class WorkflowRunHistoryQueryDto extends PickType(
   ListAutomationsGridQueryDto,
-  ['ownerUserId', 'page', 'pageSize', 'q', 'targetDeviceId', 'sort'] as const,
+  [
+    'ownerUserId',
+    'page',
+    'pageSize',
+    'q',
+    'targetDeviceId',
+    'targetHostId',
+    'sort',
+  ] as const,
 ) {
-  @ApiPropertyOptional({
-    description:
-      'The libvirt host of the virtual machine whose UUID is in targetDeviceId.',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(128)
-  targetHostId?: string;
-
   @ApiPropertyOptional({ enum: AutomationRunStatus })
   @IsOptional()
   @IsEnum(AutomationRunStatus)

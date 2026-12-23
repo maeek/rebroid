@@ -80,6 +80,8 @@ export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
   target: Target;
   ownerUserId: string;
   definition: AutomationDefinition;
+  /** A schedule asks. It is told what is wrong instead of queueing a run that cannot reach its target. */
+  unattended?: boolean;
 }
 
 /** What a queued run stores about its target, besides the id. */
@@ -91,7 +93,7 @@ export interface AdmittedTarget {
 
 export interface PrepareTarget<
   Target extends WorkflowTarget = WorkflowTarget,
-> extends AdmitTarget<Target> {
+> extends Omit<AdmitTarget<Target>, 'unattended'> {
   /** The run being prepared, for logs and for what the target records about the work. */
   runId: string;
   workflowName: string;
