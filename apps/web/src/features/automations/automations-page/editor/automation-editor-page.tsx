@@ -527,6 +527,7 @@ export function AutomationEditorPage({
       <AiDraftDialog
         open={aiDraftOpen && canDraftFromPrompt}
         onOpenChange={setAiDraftOpen}
+        type={machineType ?? visualType}
         busy={busy}
         canManageAi={canManageAi}
         models={{

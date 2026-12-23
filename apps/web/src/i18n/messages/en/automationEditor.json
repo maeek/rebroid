@@ -68,7 +68,7 @@
     "noModelDescription": "Enable a model with the Planning purpose in Integrations → AI providers.",
     "openAiSettings": "Open AI settings",
     "promptLabel": "Describe your workflow",
-    "promptPlaceholder": "For example, open the app and wait for the home screen…",
+    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} other {For example, restart the machine and wait until it runs…}}",
     "preparing": "Preparing your draft…",
     "readyTitle": "Draft ready",
     "readyDescription": "Apply it to review and edit the generated steps.",

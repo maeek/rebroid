@@ -22,6 +22,7 @@ import { AiModelPicker } from '@/shared/ui/ai/ai-model-picker'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
 import type { AiDraftLogItem, AiDraftStatus } from './use-automation-ai-draft'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** The planner models offered for drafting and the one chosen. */
 export type AiDraftModelChoice = {
@@ -56,6 +57,7 @@ export type AiDraftClarification = {
 export const AiDraftDialog = ({
   open,
   onOpenChange,
+  type,
   busy,
   canManageAi,
   models,
@@ -64,6 +66,8 @@ export const AiDraftDialog = ({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** What the edited workflow runs on. */
+  type: WorkflowMachineType
   busy: boolean
   canManageAi: boolean
   models: AiDraftModelChoice
@@ -138,7 +142,7 @@ export const AiDraftDialog = ({
               rows={4}
               variant='plain'
               disabled={running}
-              placeholder={t('promptPlaceholder')}
+              placeholder={t('promptPlaceholder', { type })}
               onChange={onPromptChange}
               onSubmit={() => {
                 if (canGenerate && !needsInput && !completed) onDraft()

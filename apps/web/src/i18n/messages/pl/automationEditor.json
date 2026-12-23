@@ -68,7 +68,7 @@
     "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Integracje → Dostawcy AI.",
     "openAiSettings": "Otwórz ustawienia AI",
     "promptLabel": "Opisz swój przepływ",
-    "promptPlaceholder": "Na przykład: otwórz aplikację i poczekaj na ekran główny…",
+    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
     "preparing": "Przygotowywanie szkicu…",
     "readyTitle": "Szkic gotowy",
     "readyDescription": "Zastosuj go, aby przejrzeć i edytować wygenerowane kroki.",
