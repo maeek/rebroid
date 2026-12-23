@@ -525,22 +525,45 @@ describe('a workflow run on a container', () => {
       );
   });
 
-  it('is not for the API or for shortcuts', async () => {
+  describe('requested from outside', () => {
     const request = {
       ownerUserId: 'owner',
       target: { kind: 'container', name: 'db' },
     } as const;
-    await expect(
-      world.request.run('owner', 'workflow', request, {
-        apiTokenId: 'token',
-      } as never),
-    ).rejects.toThrow('API runs cannot use a container. Choose a device.');
-    await expect(
+    const shortcut = () =>
       world.request.run('owner', 'workflow', {
         ...request,
-        shortcutInvocation: {} as never,
-      }),
-    ).rejects.toThrow('Shortcuts cannot use a container. Choose a device.');
-    expect(engine.calls).toEqual([]);
+        shortcutInvocation: {
+          shortcutId: 'shortcut',
+          shortcutRevision: 1,
+          invocationKey: 'key',
+        },
+      });
+
+    it('is not for the API', async () => {
+      await expect(
+        world.request.run('owner', 'workflow', request, {
+          apiTokenId: 'token',
+        } as never),
+      ).rejects.toThrow('API runs cannot use a container.');
+      expect(engine.calls).toEqual([]);
+    });
+
+    it('runs for the shortcut of an administrator, once for its key', async () => {
+      world.edit([step('machine.shutdown')], 'docker');
+      const { id } = await shortcut();
+      expect(await world.finished(id)).toMatchObject({ status: 'success' });
+      await expect(shortcut()).resolves.toMatchObject({ id });
+      expect(sent()).toEqual(['stop']);
+    });
+
+    it('refuses the shortcut of an account that is no administrator', async () => {
+      world.edit([step('machine.shutdown')], 'docker');
+      world.authorization.assertAllowed.mockImplementation(async () =>
+        refuse(),
+      );
+      await expect(shortcut()).rejects.toThrow('Only administrators can.');
+      expect(engine.calls).toEqual([]);
+    });
   });
 });

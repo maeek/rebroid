@@ -117,7 +117,7 @@ describe('RestoreStager', () => {
 
     expect(result.web).toEqual({
       schemaVersionBefore: 9,
-      schemaVersionAfter: 11,
+      schemaVersionAfter: 12,
       apiTokenCount: 2,
       userCount: 4,
     });

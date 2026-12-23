@@ -247,7 +247,10 @@ export const openVirtualMachineRunWorld = async () => {
       runner,
       new AutomationsDtoMapper({} as never),
       {
-        getEntity: async () => workflowOf([step('machine.shutdown')]),
+        getEntity: async () =>
+          saved.workflow.id
+            ? saved.workflow
+            : workflowOf([step('machine.shutdown')]),
       } as never,
       { assertOwnerAccess: async () => null } as never,
       {} as never,
