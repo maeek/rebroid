@@ -152,6 +152,23 @@ const hostPaths = [
   '/var/lib/containerd',
 ];
 
+/**
+ * Host devices that lead neither to a disk nor to the memory of the host. Any
+ * other one counts as access to the host, because a name such as
+ * `/dev/disk/by-label/data` or `/dev/backup` does not say what it is.
+ */
+const harmlessDevices =
+  /^\/dev\/(?:tty(?:USB|ACM|AMA|S)\d+|serial\/.+|dri(?:\/.+)?|kfd|nvidia[^/]*|nvidia-caps\/.+|snd(?:\/.+)?|video\d+|input(?:\/.+)?|hidraw\d+|net\/tun|kvm|fuse|u?random|null|zero)$/;
+
+/** Major numbers of character devices that reach the memory (1) or the disks (21) of the host. */
+const hostCharacterMajors = new Set(['1', '21']);
+
+/** A rule such as `c 188:* rwm`: a kind, a major and a minor number, and the access. */
+const opensHostDevice = (rule: string) => {
+  const major = /^c\s+(\d+):/.exec(rule.trim())?.[1];
+  return major === undefined || hostCharacterMajors.has(major);
+};
+
 const normalPath = (path: string) =>
   posix.normalize(path).replace(/(?<=.)\/+$/, '');
 
@@ -164,6 +181,7 @@ export type CommandRefusal =
   | 'process-namespace'
   | 'ipc-namespace'
   | 'capability'
+  | 'device'
   | 'engine-socket'
   | 'host-path'
   | 'rebroid-data';
@@ -190,6 +208,14 @@ export const commandRefusalOf = (
     )
   )
     return 'capability';
+  const devices = (host?.Devices ?? []) as { PathOnHost?: string }[];
+  if (
+    devices.some(
+      ({ PathOnHost }) => !harmlessDevices.test(normalPath(PathOnHost ?? '')),
+    ) ||
+    (host?.DeviceCgroupRules ?? []).some(opensHostDevice)
+  )
+    return 'device';
   const mounts = (inspect.Mounts ?? []).map(({ Type, Name, Source }) => ({
     volume: Type === 'volume' ? Name : undefined,
     bind: Type === 'bind',

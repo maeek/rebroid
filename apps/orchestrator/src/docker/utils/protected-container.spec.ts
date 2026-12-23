@@ -186,7 +186,18 @@ describe('commands in containers', () => {
   it('allows them in an ordinary container with its own mounts', () => {
     expect(
       refusal({
-        host: { PidMode: 'private', CapAdd: ['NET_ADMIN', 'CAP_CHOWN'] },
+        host: {
+          PidMode: 'private',
+          CapAdd: ['NET_ADMIN', 'CAP_CHOWN'],
+          Devices: [
+            '/dev/ttyUSB0',
+            '/dev/serial/by-id/usb-Zigbee',
+            '/dev/dri',
+            '/dev/dri/renderD128',
+            '/dev/net/tun',
+          ].map((PathOnHost) => ({ PathOnHost })),
+          DeviceCgroupRules: ['c 188:* rwm'],
+        },
         mounts: [
           { Type: 'volume', Name: 'pgdata', Source: '/volumes/pgdata/_data' },
           { Type: 'bind', Source: '/etc/localtime' },
@@ -220,6 +231,28 @@ describe('commands in containers', () => {
       { host: { CapAdd: [capability] } },
       'capability',
     ]),
+    ...[
+      '/dev/sda',
+      '/dev/nvme0n1p1',
+      '/dev/mapper/data',
+      '/dev/disk/by-id/ata-1',
+      '/dev/sg0',
+      '/dev/mem',
+      '/dev/backup',
+      '/dev',
+      '/dev/dri/../sda',
+    ].map((PathOnHost) => [
+      `the host device ${PathOnHost}`,
+      { host: { Devices: [{ PathOnHost }] } },
+      'device',
+    ]),
+    ...['b 8:* rwm', 'a *:* rwm', 'c *:* rwm', 'c 1:1 r', 'c 21:0 rwm'].map(
+      (rule) => [
+        `the device rule ${rule}`,
+        { host: { DeviceCgroupRules: [rule] } },
+        'device',
+      ],
+    ),
     ...[
       '/var/run/docker.sock',
       '/run/user/1000/podman/podman.sock',
