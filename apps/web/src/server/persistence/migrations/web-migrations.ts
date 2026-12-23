@@ -41,6 +41,36 @@ const webMigrations: readonly WebMigration[] = [
           CHECK (actor_kind IN ('user', 'scheduled_task', 'outside'));
       `)
     }
+  },
+  {
+    // A shortcut can also run on a virtual machine or a container. SQLite cannot change a CHECK, so the table is made
+    // again; it fills `target_kind` itself.
+    version: 12,
+    up: db => {
+      db.exec(`
+        ALTER TABLE workflow_shortcuts RENAME TO workflow_shortcuts_11;
+        CREATE TABLE workflow_shortcuts (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+          revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+          settings TEXT NOT NULL CHECK (json_valid(settings)),
+          target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+            CHECK (target_kind IN ('managed', 'external', 'virtual-machine', 'container')),
+          target_name TEXT NOT NULL,
+          workflow_name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        INSERT INTO workflow_shortcuts
+          (id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at)
+          SELECT id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at
+          FROM workflow_shortcuts_11;
+        DROP TABLE workflow_shortcuts_11;
+        CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+        CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
+      `)
+    }
   }
 ]
 

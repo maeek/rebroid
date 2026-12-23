@@ -1,4 +1,4 @@
-export const webSchemaVersion = 11
+export const webSchemaVersion = 12
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -57,7 +57,7 @@ export const freshWebSchema = `
     revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
     settings TEXT NOT NULL CHECK (json_valid(settings)),
     target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
-      CHECK (target_kind IN ('managed', 'external')),
+      CHECK (target_kind IN ('managed', 'external', 'virtual-machine', 'container')),
     target_name TEXT NOT NULL,
     workflow_name TEXT NOT NULL,
     created_at TEXT NOT NULL,

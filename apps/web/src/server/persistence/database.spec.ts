@@ -167,6 +167,32 @@ describe('fresh web database', () => {
     await expect(getWebSettings()).resolves.toMatchObject({ defaultLocale: 'en' })
   })
 
+  it.each(releaseFixtures)('keeps the shortcuts of %s, and makes room for more kinds of machine', async release => {
+    const path = process.env.WEB_DATABASE_PATH!
+    await copyFile(join(releaseFixtureDirectory, release, 'web.sqlite'), path)
+    const shortcuts = 'SELECT * FROM workflow_shortcuts ORDER BY id'
+    const table = "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'workflow_shortcuts'"
+    const released = new Database(path, { readonly: true })
+    const before = released.prepare(shortcuts).all()
+    released.close()
+    expect(before.length).toBeGreaterThan(0)
+
+    const db = getDatabase()
+    expect(db.prepare(shortcuts).all()).toEqual(before)
+    const save = db.prepare(`INSERT INTO workflow_shortcuts
+      (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
+      SELECT ?, user_id, ?, 'Machine', 'Workflow', '', '' FROM workflow_shortcuts LIMIT 1`)
+    for (const kind of ['virtual-machine', 'container']) save.run(kind, JSON.stringify({ target: { kind } }))
+    expect(() => save.run('other', JSON.stringify({ target: { kind: 'other' } }))).toThrow('CHECK constraint failed')
+
+    const fresh = new Database(':memory:')
+    migrateWebDatabase(fresh)
+    const sqlOf = (source: Database.Database) =>
+      (source.prepare(table).pluck().get() as string).replace(/\s+/g, ' ').replace(/ \)$/, ')')
+    expect(sqlOf(db)).toBe(sqlOf(fresh))
+    fresh.close()
+  })
+
   it('rolls back an interrupted schema creation and can retry', () => {
     const probe = new Database(process.env.WEB_DATABASE_PATH)
     try {
