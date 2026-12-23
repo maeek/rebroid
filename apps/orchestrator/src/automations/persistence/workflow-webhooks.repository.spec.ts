@@ -45,6 +45,7 @@ const listenerWrite = (listenerId = 'listener-1'): ListenerWrite => ({
     startPolicy: 'require-running',
     mappings: { tag: '/tag' },
   },
+  target: { kind: 'device', id: 'phone' },
   definitionHash: hashWebhookValue(workflow.definitionJson),
   inputSecretsJson: '{"token":"sealed"}',
   workflowRevision: workflow.inputRevision ?? 0,

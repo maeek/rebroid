@@ -1,5 +1,9 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
+import {
+  workflowTargetSchema,
+  type WorkflowTargetRef,
+} from '@rebroid/core/automation/targets';
 import { webhookMethods } from '@rebroid/core/automation/webhook';
 import {
   maxWorkflowInputs,
@@ -8,6 +12,8 @@ import {
 } from '@rebroid/core/automation/workflow-inputs';
 import { z } from 'zod';
 import { errorBody } from '../../common/errors/error-body';
+import { requestedTarget } from '../services/requested-target';
+import { storedTargetColumns } from '../services/stored-target';
 
 export const allowedMethodsSchema = z
   .array(z.enum(webhookMethods))
@@ -47,27 +53,70 @@ export const workflowReviewConflict = () =>
     ),
   );
 
-export const webhookListenerSchema = z.strictObject({
-  workflowRevision,
+/** What a listener keeps in its JSON. The kind and the host of the machine are columns. */
+export const listenerConfigSchema = z.strictObject({
   workflowId: identifier,
+  /** The UUID of a virtual machine. */
   targetDeviceId: identifier,
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().trim().min(1).max(64).optional(),
   startPolicy: z.enum(['require-running', 'start-if-needed']),
   values: valuesSchema.optional(),
-  secretChanges: changesSchema.optional(),
   mappings: z
     .record(inputKey, pointer)
     .refine((value) => Object.keys(value).length <= 32),
 });
 
-export const listenerPatchSchema = z.strictObject({
-  workflowRevision,
-  revision: z.number().int().positive(),
-  mappings: webhookListenerSchema.shape.mappings.optional(),
-  values: valuesSchema.optional(),
-  secretChanges: changesSchema.optional(),
-});
+const { mappings, profileMode, profileName, startPolicy } =
+  listenerConfigSchema.shape;
+/** A machine as a request names it, in `target` or as a device by its id, with what a run may choose for a device. */
+const requestedMachine = {
+  target: workflowTargetSchema.optional(),
+  targetDeviceId: identifier.optional(),
+  profileMode,
+  profileName,
+  startPolicy: startPolicy.optional(),
+};
+type RequestedMachine = z.infer<z.ZodObject<typeof requestedMachine>>;
+
+const isOneMachine = ({
+  target,
+  targetDeviceId,
+  profileMode,
+  profileName,
+  startPolicy,
+}: RequestedMachine) => {
+  if (Boolean(target) === Boolean(targetDeviceId)) return false;
+  if (!target || target.kind === 'device') return startPolicy !== undefined;
+  return !profileMode && !profileName && startPolicy !== 'start-if-needed';
+};
+const namesNoMachine = (value: RequestedMachine) =>
+  Object.keys(requestedMachine).every(
+    (key) => value[key as keyof RequestedMachine] === undefined,
+  );
+
+export const webhookListenerSchema = z
+  .strictObject({
+    workflowRevision,
+    workflowId: identifier,
+    ...requestedMachine,
+    values: valuesSchema.optional(),
+    secretChanges: changesSchema.optional(),
+    mappings,
+  })
+  .refine(isOneMachine);
+
+/** A patch that names a machine replaces everything the listener keeps about it. */
+export const listenerPatchSchema = z
+  .strictObject({
+    workflowRevision,
+    revision: z.number().int().positive(),
+    ...requestedMachine,
+    mappings: mappings.optional(),
+    values: valuesSchema.optional(),
+    secretChanges: changesSchema.optional(),
+  })
+  .refine((value) => namesNoMachine(value) || isOneMachine(value));
 export type ListenerPatch = z.infer<typeof listenerPatchSchema>;
 export function parseWebhook<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -77,16 +126,36 @@ export function parseWebhook<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 export type NewListener = z.infer<typeof webhookListenerSchema>;
-export type ListenerConfig = Omit<NewListener, 'workflowRevision'>;
-export interface StoredListener extends Omit<ListenerConfig, 'secretChanges'> {
+export type ListenerConfig = z.infer<typeof listenerConfigSchema>;
+/** A listener with its machine, ready to be checked and saved. */
+export type ListenerDraft = ListenerConfig &
+  Pick<NewListener, 'workflowRevision' | 'secretChanges'> & {
+    target: WorkflowTargetRef;
+  };
+export interface StoredListener extends ListenerConfig {
+  target: WorkflowTargetRef;
   revision: number;
   inputSecretsJson: string;
   id: string;
   definitionHash: string;
 }
-export function listenerConfig(
-  listener: Omit<ListenerConfig, 'secretChanges'>,
-): Omit<ListenerConfig, 'secretChanges'> {
+type ListenerMachine = Pick<
+  ListenerConfig,
+  'targetDeviceId' | 'profileMode' | 'profileName' | 'startPolicy'
+> & { target: WorkflowTargetRef };
+
+/** The machine that a checked request names. Undefined when a patch leaves it as it is. */
+export const listenerMachine = (
+  request: RequestedMachine,
+): ListenerMachine | undefined => {
+  const target = requestedTarget(request);
+  if (!target) return undefined;
+  const { targetDeviceId } = storedTargetColumns(target);
+  const { profileMode, profileName, startPolicy = 'require-running' } = request;
+  return { target, targetDeviceId, profileMode, profileName, startPolicy };
+};
+
+export function listenerConfig(listener: ListenerConfig): ListenerConfig {
   const {
     workflowId,
     targetDeviceId,
@@ -115,6 +184,10 @@ export const webhookOutcomeStatuses = [
 ] as const;
 export interface WebhookOutcome {
   targetDeviceId?: string;
+  /** Set for a machine that is not a device. */
+  target?: WorkflowTargetRef;
+  /** Why the machine was unavailable, as a schedule keeps it. */
+  reason?: string;
   listenerId: string;
   workflowId: string;
   status: (typeof webhookOutcomeStatuses)[number];

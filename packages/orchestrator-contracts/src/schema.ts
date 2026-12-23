@@ -13898,6 +13898,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -13957,6 +13973,22 @@ export interface operations {
                                 };
                                 mappings: {
                                     [key: string]: string;
+                                };
+                                target: {
+                                    /** @enum {string} */
+                                    kind: "device";
+                                    id: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "virtual-machine";
+                                    hostId: string;
+                                    /** Format: uuid */
+                                    uuid: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "container";
+                                    name: string;
+                                    id?: string;
                                 };
                                 /** Format: uuid */
                                 id: string;
@@ -14058,6 +14090,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -14141,6 +14189,22 @@ export interface operations {
                             };
                             mappings: {
                                 [key: string]: string;
+                            };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
                             };
                             /** Format: uuid */
                             id: string;
@@ -14239,6 +14303,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -14299,6 +14379,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -14352,6 +14448,22 @@ export interface operations {
                                 mappings: {
                                     [key: string]: string;
                                 };
+                                target: {
+                                    /** @enum {string} */
+                                    kind: "device";
+                                    id: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "virtual-machine";
+                                    hostId: string;
+                                    /** Format: uuid */
+                                    uuid: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "container";
+                                    name: string;
+                                    id?: string;
+                                };
                                 /** Format: uuid */
                                 id: string;
                                 revision: number;
@@ -14396,12 +14508,28 @@ export interface operations {
                 "application/json": {
                     workflowRevision: number;
                     workflowId: string;
-                    targetDeviceId: string;
+                    target?: {
+                        /** @enum {string} */
+                        kind: "device";
+                        id: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "virtual-machine";
+                        hostId: string;
+                        /** Format: uuid */
+                        uuid: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "container";
+                        name: string;
+                        id?: string;
+                    };
+                    targetDeviceId?: string;
                     /** @enum {string} */
                     profileMode?: "persistent" | "temporary";
                     profileName?: string;
                     /** @enum {string} */
-                    startPolicy: "require-running" | "start-if-needed";
+                    startPolicy?: "require-running" | "start-if-needed";
                     values?: {
                         [key: string]: string;
                     };
@@ -14441,6 +14569,22 @@ export interface operations {
                             };
                             mappings: {
                                 [key: string]: string;
+                            };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
                             };
                             /** Format: uuid */
                             id: string;
@@ -14495,6 +14639,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -14524,6 +14684,28 @@ export interface operations {
                 "application/json": {
                     workflowRevision: number;
                     revision: number;
+                    target?: {
+                        /** @enum {string} */
+                        kind: "device";
+                        id: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "virtual-machine";
+                        hostId: string;
+                        /** Format: uuid */
+                        uuid: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "container";
+                        name: string;
+                        id?: string;
+                    };
+                    targetDeviceId?: string;
+                    /** @enum {string} */
+                    profileMode?: "persistent" | "temporary";
+                    profileName?: string;
+                    /** @enum {string} */
+                    startPolicy?: "require-running" | "start-if-needed";
                     mappings?: {
                         [key: string]: string;
                     };
@@ -14564,6 +14746,22 @@ export interface operations {
                             mappings: {
                                 [key: string]: string;
                             };
+                            target: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
                             /** Format: uuid */
                             id: string;
                             revision: number;
@@ -14600,6 +14798,23 @@ export interface operations {
                         createdAt: string;
                         outcomes: {
                             targetDeviceId?: string;
+                            target?: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
+                            reason?: string;
                             /** Format: uuid */
                             listenerId: string;
                             workflowId: string;
@@ -14639,6 +14854,23 @@ export interface operations {
                         createdAt: string;
                         outcomes: {
                             targetDeviceId?: string;
+                            target?: {
+                                /** @enum {string} */
+                                kind: "device";
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "virtual-machine";
+                                hostId: string;
+                                /** Format: uuid */
+                                uuid: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "container";
+                                name: string;
+                                id?: string;
+                            };
+                            reason?: string;
                             /** Format: uuid */
                             listenerId: string;
                             workflowId: string;

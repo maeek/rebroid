@@ -1,6 +1,6 @@
 import { machineTypeIssue, workflowMachineTypes } from "./machine-types";
 
-/** Why a machine cannot take a run now. A schedule keeps the text when a tick starts no run. */
+/** Why a machine cannot take a run now. A schedule or webhook delivery that starts no run keeps the text. */
 export const machineUnavailable = {
   androidOff: "Android is turned off, so its devices cannot run workflows.",
   virtualMachinesOff:
@@ -22,6 +22,8 @@ export const machineUnavailable = {
   containerBusy: "An automation run is already active for this container.",
   containerNotAllowed:
     "The owner of this workflow may not run it on containers. Only administrators can.",
+  accountNotAllowed:
+    "The owner of this workflow may not run it on this machine.",
 } as const;
 
 export const deviceBusy = (deviceId: string) =>

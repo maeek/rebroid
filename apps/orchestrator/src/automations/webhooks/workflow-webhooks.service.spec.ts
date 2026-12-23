@@ -2,6 +2,7 @@ import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { assertTargetRuns } from '../runner/assert-target-runs';
 import { needsOf } from '../testing/command-registry';
+import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
@@ -91,6 +92,7 @@ const fixture = async ({
     runner as never,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
     admission,
+    androidWorkflowTargets(),
   );
   const { endpoint, capability } = await repo.create('owner', 'Release');
   const listen = (target: string) =>
@@ -254,6 +256,7 @@ it('lists ordered listeners across owned endpoints with one listener query', asy
         startPolicy: 'require-running',
         mappings: {},
       },
+      target: { kind: 'device', id: 'private-target' },
       definitionHash: 'unused',
       inputSecretsJson: '{}',
       workflowRevision: privateWorkflow.inputRevision!,

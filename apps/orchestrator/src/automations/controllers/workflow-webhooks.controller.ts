@@ -18,6 +18,7 @@ import {
   ApiCreatedResponse,
   ApiServiceUnavailableResponse,
 } from '@nestjs/swagger';
+import { workflowTargetSchema } from '@rebroid/core/automation/targets';
 import { z } from 'zod';
 import type { FastifyRequest } from 'fastify';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -27,6 +28,7 @@ import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.rep
 import { WorkflowWebhooksService } from '../webhooks/workflow-webhooks.service';
 import {
   webhookListenerSchema,
+  listenerConfigSchema,
   allowedMethodsSchema,
   webhookExpirySchema,
   webhookSettingsSchema,
@@ -52,14 +54,13 @@ const deliverySchema = z.strictObject({
     .optional(),
 });
 
-const responseListener = webhookListenerSchema
-  .omit({ secretChanges: true, workflowRevision: true })
-  .extend({
-    id: z.uuid(),
-    revision: z.number().int(),
-    configuredSecrets: z.array(z.string()),
-    needsReview: z.boolean().optional(),
-  });
+const responseListener = listenerConfigSchema.extend({
+  target: workflowTargetSchema,
+  id: z.uuid(),
+  revision: z.number().int(),
+  configuredSecrets: z.array(z.string()),
+  needsReview: z.boolean().optional(),
+});
 const endpointSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -81,6 +82,8 @@ const issuedSchema = z.object({
 });
 const outcomeSchema = z.object({
   targetDeviceId: z.string().optional(),
+  target: workflowTargetSchema.optional(),
+  reason: z.string().optional(),
   listenerId: z.uuid(),
   workflowId: z.string(),
   runId: z.uuid().optional(),

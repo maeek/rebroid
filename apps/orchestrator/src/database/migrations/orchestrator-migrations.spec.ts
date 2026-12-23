@@ -8,6 +8,7 @@ import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-
 import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
 import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
 import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
+import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -651,6 +652,64 @@ describe('orchestrator migrations', () => {
         await db.undoLastMigration();
 
         expect(await schedules(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
+  it('gives the webhook listeners of a release to devices, and drops those of virtual machines on the way back', async () => {
+    const listeners = (db: DataSource) =>
+      db.query<Array<{ endpointId: string; workflowId: string }>>(
+        'SELECT * FROM workflow_webhook_listeners ORDER BY id',
+      );
+    const migration = AddWorkflowWebhookListenerTarget1800000024000;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `listeners-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      const [workflow] = await older.query<Array<{ id: string }>>(
+        'SELECT id FROM automations LIMIT 1',
+      );
+      await older.query(
+        `INSERT INTO workflow_webhooks (id, ownerUserId, name, digest)
+         VALUES ('endpoint', 'owner', 'Release', 'digest')`,
+      );
+      await older.query(
+        `INSERT INTO workflow_webhook_listeners
+           (id, endpointId, workflowId, targetDeviceId, definitionHash, configJson, revision, inputSecretsJson)
+         VALUES ('phone', 'endpoint', ?, 'phone', 'hash', '{"targetDeviceId":"phone"}', 4, '{"pin":"sealed"}')`,
+        [workflow.id],
+      );
+      const released = await listeners(older);
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        expect(await listeners(db)).toEqual(
+          released.map((listener) => ({
+            ...listener,
+            targetKind: null,
+            targetHostId: '',
+          })),
+        );
+        await db.query(
+          `INSERT INTO workflow_webhook_listeners
+             (id, endpointId, workflowId, targetKind, targetHostId, targetDeviceId, definitionHash, configJson, inputSecretsJson)
+           VALUES ('vm', 'endpoint', ?, 'virtual-machine', 'a', 'uuid', 'hash', '{}', '{}')`,
+          [workflow.id],
+        );
+
+        await db.undoLastMigration();
+
+        expect(await listeners(db)).toEqual(released);
         expect(await tableSql(db)).toEqual(releasedTables);
       } finally {
         await db.destroy();

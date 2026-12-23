@@ -178,6 +178,7 @@ describe('saving a workflow that is stored in format v2', () => {
         startPolicy: 'require-running',
         mappings: {},
       },
+      target: { kind: 'device', id: 'device' },
       definitionHash: hashWebhookValue(saved),
       inputSecretsJson: '{}',
       workflowRevision: 0,

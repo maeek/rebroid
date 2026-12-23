@@ -141,12 +141,19 @@ export class AutomationRunnerService
 
   /** Has the target checked as for a run by hand, without queueing one. */
   async assertHasTarget(request: Omit<AdmitTarget, 'unattended'>) {
-    await admitWorkflowTarget(
-      this.targets.providerOf(request.target.kind),
-      this.authorization,
-      request,
-      {},
-    );
+    await this.assertTarget(request);
+  }
+
+  /** Also refuses a target that cannot be reached now, and says why, as for a schedule. */
+  async assertReachableTarget(request: Omit<AdmitTarget, 'unattended'>) {
+    await this.assertTarget({ ...request, unattended: true });
+  }
+
+  private async assertTarget(request: AdmitTarget) {
+    const provider = this.targets.providerOf(request.target.kind);
+    if (!provider.authorizeBeforeAdmission)
+      this.features.assertEnabled(provider.feature);
+    await admitWorkflowTarget(provider, this.authorization, request, {});
   }
 
   validateBoundFields(

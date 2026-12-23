@@ -7,9 +7,14 @@ import {
   type StoredListener,
   type ListenerConfig,
   type WebhookOutcome,
-  webhookListenerSchema,
+  listenerConfigSchema,
   webhookOutcomeStatuses,
 } from '../webhooks/workflow-webhook';
+import {
+  workflowTargetSchema,
+  type WorkflowTargetRef,
+} from '@rebroid/core/automation/targets';
+import { storedTargetOf, type StoredTarget } from '../services/stored-target';
 
 /** Row shapes and stored-JSON readers for the workflow webhook tables. */
 
@@ -22,14 +27,14 @@ export interface WebhookEndpointRow {
   allowedMethodsJson: string;
   expiresAt: number | null;
 }
-export type SavedListenerConfig = Omit<ListenerConfig, 'secretChanges'>;
-export type ListenerView = SavedListenerConfig & {
+export type ListenerView = ListenerConfig & {
+  target: WorkflowTargetRef;
   id: string;
   revision: number;
   configuredSecrets: string[];
   needsReview: boolean;
 };
-export interface ListenerRow {
+export interface ListenerRow extends StoredTarget {
   id: string;
   configJson: string;
   inputSecretsJson: string;
@@ -38,7 +43,7 @@ export interface ListenerRow {
 }
 export interface ListenerViewRow extends Pick<
   ListenerRow,
-  'id' | 'revision' | 'configJson'
+  'id' | 'revision' | 'configJson' | keyof StoredTarget
 > {
   endpointId: string;
   configuredKeysJson: string;
@@ -48,11 +53,8 @@ export interface ListenerViewRow extends Pick<
 }
 
 // Saved configs also carry the workflow revision they were reviewed against.
-export const savedListenerConfigSchema: z.ZodType<SavedListenerConfig> =
-  z.looseObject(
-    webhookListenerSchema.omit({ workflowRevision: true, secretChanges: true })
-      .shape,
-  );
+export const savedListenerConfigSchema: z.ZodType<ListenerConfig> =
+  z.looseObject(listenerConfigSchema.shape);
 export const allowedMethodsSchema: z.ZodType<WebhookMethod[]> = z.array(
   z.enum(webhookMethods),
 );
@@ -60,6 +62,8 @@ export const namesSchema = z.array(z.string());
 export const outcomesSchema: z.ZodType<WebhookOutcome[]> = z.array(
   z.looseObject({
     targetDeviceId: z.string().optional(),
+    target: workflowTargetSchema.optional(),
+    reason: z.string().optional(),
     listenerId: z.string(),
     workflowId: z.string(),
     status: z.enum(webhookOutcomeStatuses),
@@ -87,16 +91,21 @@ export function readStored<T>(
 
 export function readListener({
   configJson,
+  targetKind,
+  targetHostId,
+  targetDeviceId,
   ...binding
 }: ListenerRow): StoredListener {
   return {
     ...readStored(savedListenerConfigSchema, configJson, 'listener config'),
+    target: storedTargetOf({ targetKind, targetHostId, targetDeviceId }),
     ...binding,
   };
 }
 export interface ListenerWrite {
   listenerId: string;
-  config: SavedListenerConfig;
+  config: ListenerConfig;
+  target: WorkflowTargetRef;
   definitionHash: string;
   inputSecretsJson: string;
   workflowRevision: number;
