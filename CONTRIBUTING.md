@@ -169,7 +169,7 @@ For `pnpm dev` on Linux, set `LIBVIRT_LOCAL_HOST_ENABLED=true` in `apps/orchestr
 
 ### Automations
 
-Workflow runs live in `apps/orchestrator/src/automations`. A target is an Android device, managed or external, or a virtual machine. More kinds are planned ([ADR-0011](docs/adr/0011-workflow-targets.md)). On a virtual machine a workflow can only switch it on and off and wait for its state so far, in a run a person starts. Triggers, webhooks, shortcuts, AI runs, step trials and the public API refuse one.
+Workflow runs live in `apps/orchestrator/src/automations`. A target is an Android device, managed or external, or a virtual machine. More kinds are planned ([ADR-0011](docs/adr/0011-workflow-targets.md)). On a virtual machine a workflow can only switch it on and off and wait for its state so far, in a run that a person or a schedule starts. Webhooks, shortcuts, AI runs, step trials and the public API refuse one.
 
 The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which the `workflow-targets` module owns. Android's is `AndroidWorkflowTargetProvider` in `automations/runner`, the one for virtual machines is `VirtualMachineWorkflowTargetProvider` in `virtual-machines/workflows`. A provider:
 
@@ -180,6 +180,8 @@ The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which 
 - touches in `release` only what this run holds, because after a cancellation the next run may already have the target.
 
 **Machine type.** A definition declares exactly one machine input, always required, with the type `android`, `docker` or `virtual-machine` (`@rebroid/core/automation/machine-types`). `docker` is refused until a container can be a target. The declared type decides where a workflow runs, never its steps. `readStoredAutomationDefinition` and the normalizer turn format v2 into v3 when a definition is read or sent (`definition-upgrade`); stored text is not rewritten. Read text and secret inputs through `valueInputs`, so that the machine never counts as a value.
+
+**Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows. Read and compare it through `services/trigger-target.ts`, which includes the host. Profiles and the start policy are for devices only. A tick goes through `enqueue` like a run by hand. It passes `unattended` to `admit`, so that the provider also refuses a target it cannot reach now and says why. The reason stays on the schedule, and the tick is not repeated. A schedule whose target is gone can still be renamed, turned off, given another machine and deleted.
 
 **What a step needs.** A command names in `needs` the capabilities it uses, and gets only those ports of the target. A command that names none counts as Android's; `needs: []` works on every target. `@rebroid/core/automation/target-capabilities` lists what each kind offers and which permission each capability takes on it. A definition with a step that does not work on its type is refused when it is saved. A run on a target of another type, or whose steps need more than its target has, is refused when it is queued and again before it is prepared, with the names of those steps. External devices keep their own list of commands for now.
 

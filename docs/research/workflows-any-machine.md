@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-22. Steps 1 and 4 are built: a person can run a workflow that starts, stops or waits for one of their virtual machines, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-22. Steps 1 and 4 are built: a person can run a workflow that starts, stops or waits for one of their virtual machines, and a workflow in format v3 declares its machine type. Of step 2, schedules on virtual machines work in the orchestrator and its API; the console's form does not offer them yet. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
