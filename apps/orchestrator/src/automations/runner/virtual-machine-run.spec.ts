@@ -1,52 +1,14 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
-import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
-import { SerialQueue } from '../../common/serial-queue';
-import { orchestratorMigrations } from '../../database/migrations';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
-import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
-import { MetricsService } from '../../metrics/metrics.service';
-import {
-  type MachinePowerPort,
-  type MachineStatePort,
-  TargetOperationError,
-} from '../../workflow-targets/contracts/machine-ports';
-import type { VirtualMachineTarget } from '../../workflow-targets/contracts/workflow-targets.port';
-import { AutomationConditionService } from '../condition/automation-condition.service';
-import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
-import { Automation } from '../entities/automation.entity';
-import { AutomationRunEvent } from '../entities/automation-run-event.entity';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import {
   AutomationRun,
   AutomationRunStatus,
   AutomationRunTrigger,
 } from '../entities/automation-run.entity';
-import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
-import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
-import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
-import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
-import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service';
-import { androidWorkflowTargets } from '../testing/android-workflow-targets';
-import { commandRegistry } from '../testing/command-registry';
-import { storedDefinitionJson } from '../testing/stored-definition-json';
-import { AutomationRunExecutionService } from './automation-run-execution.service';
-import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
-import { AutomationRunnerService } from './automation-runner.service';
-import type { AutomationStepResult } from './automation-runner.types';
-import { AutomationStepExecutorService } from './automation-step-executor.service';
-
-const machine = {
-  kind: 'virtual-machine',
-  hostId: 'host-a',
-  uuid: 'a0000000-0000-4000-8000-000000000001',
-} as const satisfies VirtualMachineTarget;
-
-const step = (
-  uses: string,
-  fields: Partial<AutomationDefinitionStep> = {},
-): AutomationDefinitionStep =>
-  ({ id: uses.replace('.', '-'), uses, with: {}, ...fields }) as never;
+import {
+  machine,
+  openVirtualMachineRunWorld,
+  step,
+} from '../testing/virtual-machine-run-world';
 
 const pastWork = <T>() => {
   let settle!: (value: T) => void;
@@ -56,200 +18,11 @@ const pastWork = <T>() => {
   return { promise, settle };
 };
 
-/** The engine over a real database, with a scripted virtual machine as its target. */
-const openWorld = async () => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
-  const queue = new SerialQueue();
-  const runs = new AutomationRunsRepository(
-    db.getRepository(AutomationRun),
-    queue,
-  );
-  const metrics = new MetricsService();
-  const events = new AutomationRunEventBus(
-    new AutomationRunEventsRepository(
-      db.getRepository(AutomationRunEvent),
-      db,
-      metrics,
-      { readOwnedAttachmentId: async () => null },
-      queue,
-    ),
-    { publish: () => undefined },
-  );
-  const off = new Set<FeatureFlagKey>();
-  const features = {
-    isEnabled: (key: FeatureFlagKey) => !off.has(key),
-    assertEnabled: (key: FeatureFlagKey) => {
-      if (off.has(key)) throw new ConflictException(`${key} is turned off.`);
-    },
-  };
-  const power = {
-    start: jest.fn(async () => ({ alreadyRunning: false })),
-    shutdown: jest.fn(async () => undefined),
-    forceOff: jest.fn(async () => undefined),
-    restart: jest.fn(async () => undefined),
-  } satisfies MachinePowerPort;
-  const state = {
-    waitFor: jest.fn<Promise<void>, Parameters<MachineStatePort['waitFor']>>(
-      async () => undefined,
-    ),
-  };
-  const reauthorize = jest.fn<Promise<void>, [AbortSignal?, string?]>(
-    async () => undefined,
-  );
-  /** The account of the run no longer has the machine. */
-  const machineLost = { value: false };
-  const assertHeld = () => {
-    if (machineLost.value)
-      throw new NotFoundException('Virtual machine was not found.');
-  };
-  const targets = androidWorkflowTargets({}, features);
-  targets.register({
-    kind: 'virtual-machine',
-    noun: 'a virtual machine',
-    feature: 'feature.virtual-machines',
-    featureOffMessage: '',
-    admit: async ({ target }) => {
-      if (target.kind !== 'virtual-machine' || target.uuid !== machine.uuid)
-        throw new NotFoundException('Virtual machine was not found.');
-      return { targetKind: target.kind, targetHostId: target.hostId };
-    },
-    prepare: async ({ target }) => {
-      expect(target.kind).toBe('virtual-machine');
-      return {
-        grant: { canUseInternet: false },
-        binding: { targetProfileMode: null, targetProfileName: null },
-        conditionValues: () => {
-          assertHeld();
-          return { target: { name: 'web' } };
-        },
-        adapters: () => ({ power, state }),
-        reauthorize,
-        holdsDuring: () => true,
-        confirm: async () => assertHeld(),
-        use: async (_grant, _signal, operation) => {
-          features.assertEnabled('feature.virtual-machines');
-          assertHeld();
-          return operation({ power, state });
-        },
-      };
-    },
-  });
-  const commands = commandRegistry();
-  /** The workflow as it is stored now, which a queued run reads again. */
-  const saved = { workflow: new Automation() };
-  const egress = {
-    restoreRun: async () => true,
-    restorePending: async () => true,
-    assertRunRoutesAvailable: async () => undefined,
-  };
-  const ephemeral = { delete: () => undefined };
-  const execution = new AutomationRunExecutionService(
-    runs,
-    events,
-    {
-      resolve: async () => ({
-        entity: saved.workflow,
-        definition: readStoredAutomationDefinition(
-          saved.workflow.definitionJson,
-        ),
-        ephemeral: false,
-      }),
-    } as never,
-    new AutomationStepExecutorService(
-      commands,
-      {} as never,
-      new AutomationRunnerRecorderService(events),
-      new AutomationConditionService(),
-    ),
-    targets,
-    ephemeral as never,
-    metrics,
-    features as never,
-    egress as never,
-    {} as never,
-    commands,
-  );
-  const runner = new AutomationRunnerService(
-    runs,
-    events,
-    ephemeral as never,
-    execution,
-    metrics,
-    features as never,
-    commands,
-    {} as never,
-    new InstanceAdmissionService(),
-    egress as never,
-    targets,
-  );
-  const workflowOf = (
-    steps: AutomationDefinitionStep[],
-    type: WorkflowMachineType = 'virtual-machine',
-  ) =>
-    (saved.workflow = Object.assign(new Automation(), {
-      id: 'workflow',
-      ownerUserId: 'owner',
-      name: 'Nightly',
-      definitionJson: storedDefinitionJson({
-        spec: { inputs: [{ key: 'machine', type, required: true }], steps },
-      }),
-    }));
-  const finished = async (id: string) => {
-    for (;;) {
-      const run = await runs.findById(id);
-      if (run?.completedAt) return run;
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  };
-  return {
-    db,
-    runs,
-    runner,
-    off,
-    machineLost,
-    power,
-    state,
-    reauthorize,
-    finished,
-    edit: workflowOf,
-    start: (steps: AutomationDefinitionStep[], target = machine) =>
-      runner.enqueue(workflowOf(steps), AutomationRunTrigger.Manual, {
-        targetKind: target.kind,
-        targetHostId: target.hostId,
-        targetDeviceId: target.uuid,
-      }),
-    /** Requests a run as the controller does. */
-    request: new AutomationRunRequestsService(
-      runs,
-      runner,
-      new AutomationsDtoMapper({} as never),
-      {
-        getEntity: async () => workflowOf([step('machine.shutdown')]),
-      } as never,
-      { assertOwnerAccess: async () => null } as never,
-      {} as never,
-    ),
-    results: async (runId: string) =>
-      (
-        await db.query<{ resultJson: string }[]>(
-          'SELECT resultJson FROM automation_run_step_results WHERE runId = ? ORDER BY sequence',
-          [runId],
-        )
-      ).map(({ resultJson }) => JSON.parse(resultJson) as AutomationStepResult),
-  };
-};
-
 describe('a workflow run on a virtual machine', () => {
-  let world: Awaited<ReturnType<typeof openWorld>>;
+  let world: Awaited<ReturnType<typeof openVirtualMachineRunWorld>>;
 
   beforeEach(async () => {
-    world = await openWorld();
+    world = await openVirtualMachineRunWorld();
   });
 
   afterEach(async () => {
