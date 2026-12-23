@@ -41,7 +41,12 @@ export function listenerBindings(inputs: Declaration[], draft: BindingDraft, lis
       if (row.source !== 'saved' && saved) secretChanges[input.key] = null
     }
   }
-  return { mappings, values, ...(Object.keys(secretChanges).length ? { secretChanges } : {}) }
+  // Copied into plain objects: a Server Action does not receive one without a prototype.
+  return {
+    mappings: { ...mappings },
+    values: { ...values },
+    ...(Object.keys(secretChanges).length > 0 && { secretChanges: { ...secretChanges } })
+  }
 }
 
 /** A JSON Pointer is empty (the whole body) or starts with a slash. */

@@ -52,6 +52,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - With Android turned off, the **Runs** and **Firewall** pages open again, and the machines page and the shortcuts in the sidebar no longer report a device list that could not be loaded.
 - With Android turned off, **Schedules** no longer offers to create an Android device.
 - With workflows turned off, a webhook opens from **Webhooks** again.
+- Adding a webhook to a workflow, or changing the inputs of one, no longer fails with **Some values are not valid**.
 - With Docker turned off while its engine still runs, the firewall, OCR and AI provider pages open again, and **Health** no longer reports container links that could not be loaded.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
 - The overview, system health and service logs no longer fail when there is no container engine or it does not answer. They say what is missing instead of showing zeros or an empty log, and leave it out where Docker is turned off. Docker pages say that the engine is unavailable.
