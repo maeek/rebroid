@@ -64,6 +64,18 @@ export const containerInspect = ({
     },
   }) as unknown as Dockerode.ContainerInspectInfo;
 
+/** One frame of what a command prints, as the engine sends it. */
+export const outputFrame = (
+  stream: 'stdout' | 'stderr',
+  text: string | Buffer,
+) => {
+  const payload = Buffer.from(text);
+  const header = Buffer.alloc(8);
+  header[0] = stream === 'stderr' ? 2 : 1;
+  header.writeUInt32BE(payload.length, 4);
+  return Buffer.concat([header, payload]);
+};
+
 type Handler = (
   request: IncomingMessage,
   response: ServerResponse,
@@ -75,6 +87,14 @@ export const openFakeEngine = async () => {
   const socketPath = join(tmpdir(), `rebroid-${randomUUID().slice(0, 8)}.sock`);
   const containers: Dockerode.ContainerInspectInfo[] = [];
   const calls: string[] = [];
+  /** What was asked for with every command. */
+  const commands: Record<string, unknown>[] = [];
+  /** What the next commands print, and how they end. */
+  const program: {
+    prints: Buffer[];
+    exitCode: number | null;
+    ends: boolean;
+  } = { prints: [], exitCode: 0, ends: true };
   /** Takes over the requests whose `METHOD /path` it matches. */
   const overrides: { matches: RegExp; handle: Handler }[] = [];
   const find = (reference: string) =>
@@ -119,11 +139,29 @@ export const openFakeEngine = async () => {
       };
       if (url.pathname === '/containers/json')
         return answer(200, listed(url.searchParams.get('filters')));
+      if (/^\/exec\/\w+\/json$/.test(url.pathname))
+        return answer(200, {
+          Running: program.exitCode === null,
+          ExitCode: program.exitCode,
+        });
+      if (/^\/exec\/\w+\/start$/.test(url.pathname)) {
+        response.writeHead(200, {
+          'Content-Type': 'application/vnd.docker.raw-stream',
+        });
+        response.flushHeaders();
+        for (const chunk of program.prints) response.write(chunk);
+        if (program.ends) response.end();
+        return;
+      }
       const [, reference, action] =
         /^\/containers\/([^/]+)\/(\w+)$/.exec(url.pathname) ?? [];
       const container = reference && find(decodeURIComponent(reference));
       if (!container) return answer(404, { message: 'No such container' });
       if (action === 'json') return answer(200, container);
+      if (action === 'exec') {
+        commands.push(JSON.parse(body) as Record<string, unknown>);
+        return answer(201, { Id: `exec${commands.length}` });
+      }
       const on = action === 'start' || action === 'restart';
       if (!on && action !== 'stop' && action !== 'kill')
         return answer(404, { message: 'page not found' });
@@ -163,6 +201,8 @@ export const openFakeEngine = async () => {
     config,
     containers,
     calls,
+    commands,
+    program,
     /** The requests that change something. */
     changes: () => calls.filter((call) => call.startsWith('POST ')),
     socketPath,

@@ -8,6 +8,7 @@ import {
 } from '../../../common/operation-deadline';
 import {
   WorkloadContainerError,
+  type ContainerCommand,
   type DockerWorkloadContainersPort,
   type WorkloadContainerAction,
   type WorkloadContainerChangeOptions,
@@ -16,6 +17,7 @@ import {
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
+  commandRefusalOf,
   factsOfInspect,
   factsOfListed,
   protectionOf,
@@ -27,13 +29,16 @@ import {
   stateOfInspect,
   workloadContainerOf,
 } from '../utils/workload-container';
+import {
+  dockerStatusOf,
+  engineRefusal,
+  failureAfterSending,
+} from '../utils/workload-container-failure';
+import { runContainerCommand } from '../utils/run-container-command';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerRebroidIdentityService } from './docker-rebroid-identity.service';
 
 const checkTimeoutMs = 10_000;
-
-/** A proxy in front of the engine says these when it lost the engine's answer. */
-const lostAnswerStatuses = new Set([502, 504]);
 
 // Without `t` the engine takes the container's own stop time.
 const requests: Record<
@@ -47,17 +52,13 @@ const requests: Record<
     container.kill({ signal: 'SIGKILL', abortSignal }),
 };
 
-const statusOf = (error: unknown) =>
-  typeof error === 'object' &&
-  error !== null &&
-  'statusCode' in error &&
-  typeof error.statusCode === 'number'
-    ? error.statusCode
-    : undefined;
+const maxCommands = 16;
 
 @Injectable()
 export class DockerWorkloadContainersService implements DockerWorkloadContainersPort {
   private readonly logger = new Logger(DockerWorkloadContainersService.name);
+  /** Commands have places of their own, so a long one cannot hold up a device. */
+  private commands = 0;
 
   constructor(
     private readonly engine: DockerEngineService,
@@ -132,6 +133,45 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     );
   }
 
+  async run(
+    ref: WorkloadContainerRef,
+    command: ContainerCommand,
+    {
+      signal,
+      assertAllowed,
+      timeoutMs,
+    }: WorkloadContainerChangeOptions & { timeoutMs: number },
+  ) {
+    if (this.commands >= maxCommands)
+      throw new WorkloadContainerError('too-many');
+    this.commands += 1;
+    try {
+      signal?.throwIfAborted();
+      assertAllowed();
+      const inspect = await this.checked(ref, signal);
+      const state = stateOfInspect(inspect);
+      if (state !== 'running')
+        throw new WorkloadContainerError(
+          state === 'paused' ? 'paused' : 'not-running',
+        );
+      const refusal = commandRefusalOf(
+        inspect,
+        await this.identity(signal),
+        this.engine.localSocketPath,
+      );
+      if (refusal) throw new WorkloadContainerError('host-access');
+      return await runContainerCommand(
+        this.engine.streamDocker.getContainer(ref.id),
+        command,
+        { signal, assertAllowed, timeoutMs },
+      );
+    } catch (error) {
+      throw this.logged(error);
+    } finally {
+      this.commands -= 1;
+    }
+  }
+
   /** Sends one change. From here on it is waited for, and never sent again. */
   private async send(
     id: string,
@@ -145,12 +185,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
       return { changed: true };
     } catch (error) {
       if (this.engine.isDockerNotModified(error)) return { changed: false };
-      if (connectionNeverMade(error))
-        throw new WorkloadContainerError('engine-away', { cause: error });
-      const status = statusOf(error);
-      if (status === undefined || lostAnswerStatuses.has(status))
-        throw new WorkloadContainerError('uncertain', { cause: error });
-      throw this.refusal(error, status);
+      throw this.logged(failureAfterSending(error));
     }
   }
 
@@ -223,21 +258,18 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         this.engine.isTransientDockerTransportError(error)
       )
         throw new WorkloadContainerError('engine-away', { cause: error });
-      const status = statusOf(error);
+      const status = dockerStatusOf(error);
       if (status === undefined) throw error;
-      throw this.refusal(error, status);
+      throw this.logged(engineRefusal(error, status));
     }
   }
 
   /** The engine's own words can name paths and secrets, so they stay in the log. */
-  private refusal(error: unknown, status: number) {
-    this.logger.warn(
-      `The container engine refused: ${this.engine.errorMessage(error)}`,
-    );
-    return new WorkloadContainerError(
-      status === 404 ? 'not-found' : 'refused',
-      { cause: error },
-      status,
-    );
+  private logged(error: unknown) {
+    if (error instanceof WorkloadContainerError && error.status !== undefined)
+      this.logger.warn(
+        `The container engine refused: ${this.engine.errorMessage(error.cause)}`,
+      );
+    return error;
   }
 }

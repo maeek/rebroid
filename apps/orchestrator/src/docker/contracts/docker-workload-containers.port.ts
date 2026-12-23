@@ -33,12 +33,19 @@ export type WorkloadContainerFailure =
   | 'protected'
   /** Rebroid cannot tell which containers are its own. */
   | 'unidentified'
+  /** Commands would reach the host or Rebroid's data from this container. */
+  | 'host-access'
   | 'paused'
+  | 'not-running'
+  /** As many commands as Rebroid allows are running. */
+  | 'too-many'
   /** The engine answered that it will not. */
   | 'refused'
   | 'engine-away'
   /** The request was sent and its answer was lost, so it may have been carried out. */
-  | 'uncertain';
+  | 'uncertain'
+  /** The time limit of a command ended. The command itself may go on. */
+  | 'timeout';
 
 /** Why the engine or Rebroid did not do it. It holds no text for people. */
 export class WorkloadContainerError extends Error {
@@ -61,6 +68,22 @@ export interface WorkloadContainerChangeOptions {
   assertAllowed: () => void;
 }
 
+export interface ContainerCommand {
+  /** The program and its arguments, passed on as they are. */
+  command: readonly string[];
+  user?: string;
+  workingDirectory?: string;
+}
+
+export interface ContainerCommandOutput {
+  exitCode: number;
+  /** The newest part of what the command printed. Empty when it is not text. */
+  stdout: string;
+  stderr: string;
+  outputTruncated: boolean;
+  outputIsText: boolean;
+}
+
 /**
  * The containers workflows may use. Every method refuses a container that
  * belongs to Rebroid, and checks it itself, so a caller cannot leave it out.
@@ -79,4 +102,13 @@ export interface DockerWorkloadContainersPort {
     action: WorkloadContainerAction,
     options: WorkloadContainerChangeOptions,
   ): Promise<{ changed: boolean }>;
+  /**
+   * Runs a command to its end, whatever its exit code. The signal and the time
+   * limit only end the waiting: an engine cannot stop a command it started.
+   */
+  run(
+    ref: WorkloadContainerRef,
+    command: ContainerCommand,
+    options: WorkloadContainerChangeOptions & { timeoutMs: number },
+  ): Promise<ContainerCommandOutput>;
 }

@@ -1,0 +1,20 @@
+import { outputFrame } from '../../testing/fake-container-engine';
+import { CommandOutput, maxOutputBytes } from './command-output';
+
+it.each([1, 1_000, 60_000])(
+  'holds no more than it answers, in frames of %s bytes',
+  (size) => {
+    const output = new CommandOutput();
+    const frame = outputFrame('stdout', 'x'.repeat(size));
+    for (let sent = 0; sent < 200_000; sent += size) output.push(frame);
+
+    const chunks = Reflect.get(
+      Reflect.get(output, 'stdout') as object,
+      'chunks',
+    ) as Buffer[];
+    const held = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    expect(held).toBeGreaterThanOrEqual(maxOutputBytes);
+    expect(held).toBeLessThan(maxOutputBytes + Math.min(size, maxOutputBytes));
+    expect(output.result().stdout).toBe('x'.repeat(maxOutputBytes));
+  },
+);

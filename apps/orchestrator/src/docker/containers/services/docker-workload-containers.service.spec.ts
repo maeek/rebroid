@@ -7,6 +7,7 @@ import {
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
   openFakeEngine,
+  outputFrame,
   randomContainerId,
 } from '../../testing/fake-container-engine';
 import { answerLimitMs } from '../utils/workload-container';
@@ -401,6 +402,233 @@ describe('workload containers', () => {
         message: `Container operation ended with "${reason}".`,
       });
       expect(world.changes()).toHaveLength(1);
+    });
+  });
+
+  describe('running commands in them', () => {
+    const run = (
+      command: string[] = ['true'],
+      options: { signal?: AbortSignal; timeoutMs?: number } = {},
+    ) =>
+      world.port.run(
+        refOf(world.containers[0]),
+        { command },
+        {
+          timeoutMs: 5_000,
+          assertAllowed: world.assertAllowed,
+          ...options,
+        },
+      );
+    const never = () => undefined;
+    /** Waits until the engine was asked for something. */
+    const asked = async (call: RegExp) => {
+      while (!world.calls.some((made) => call.test(made)))
+        await new Promise((resolve) => setImmediate(resolve));
+    };
+
+    beforeEach(() => {
+      world.put();
+    });
+
+    it('passes the arguments on as they are, with no rights and no input', async () => {
+      const command = [
+        'sh',
+        '-c',
+        'echo "$(id)"; rm -rf "$1"',
+        '',
+        'a  b',
+        '$X',
+      ];
+      await world.port.run(
+        refOf(world.containers[0]),
+        { command, user: '1000:users', workingDirectory: '/srv/a b' },
+        { timeoutMs: 5_000, assertAllowed: world.assertAllowed },
+      );
+      await run();
+      const plain = {
+        Cmd: ['true'],
+        AttachStdin: false,
+        AttachStdout: true,
+        AttachStderr: true,
+        Tty: false,
+        Privileged: false,
+      };
+      expect(world.commands).toEqual([
+        { ...plain, Cmd: command, User: '1000:users', WorkingDir: '/srv/a b' },
+        plain,
+      ]);
+    });
+
+    it.each([0, 3])(
+      'answers the exit code %s with both outputs',
+      async (exitCode) => {
+        world.program.exitCode = exitCode;
+        const frames = Buffer.concat([
+          outputFrame('stdout', 'zażółć\n'),
+          outputFrame('stderr', 'warning'),
+          outputFrame('stdout', 'done'),
+        ]);
+        // Neither a frame nor a character has to arrive in one piece.
+        world.program.prints = [...frames].map((byte) => Buffer.from([byte]));
+
+        await expect(run()).resolves.toEqual({
+          exitCode,
+          stdout: 'zażółć\ndone',
+          stderr: 'warning',
+          outputTruncated: false,
+          outputIsText: true,
+        });
+      },
+    );
+
+    it('keeps only the newest part of a long output, cut at a character', async () => {
+      const line = 'ż'.repeat(500);
+      world.program.prints = [
+        ...Array.from({ length: 1_000 }, () => outputFrame('stdout', line)),
+        outputFrame('stdout', 'x'),
+        outputFrame('stderr', 'e'.repeat(100_000)),
+      ];
+      const { stdout, stderr, ...rest } = await run();
+      expect(rest).toEqual({
+        exitCode: 0,
+        outputTruncated: true,
+        outputIsText: true,
+      });
+      // One byte short of the limit, because the cut went through a character.
+      expect(Buffer.byteLength(stdout)).toBe(16 * 1024 - 1);
+      expect(stdout).toMatch(/^ż+x$/);
+      expect(stderr).toBe('e'.repeat(16 * 1024));
+    });
+
+    it.each([
+      ['a NUL byte', Buffer.from('a\0b')],
+      ['bytes that are not UTF-8', Buffer.from([0x61, 0xff, 0x62])],
+    ])('answers no output with %s in it', async (_case, bytes) => {
+      world.program.prints = [
+        outputFrame('stderr', bytes),
+        outputFrame('stdout', 'fine'),
+      ];
+      await expect(run()).resolves.toMatchObject({
+        exitCode: 0,
+        stdout: '',
+        stderr: '',
+        outputIsText: false,
+      });
+    });
+
+    it('does not take a missing exit code for success', async () => {
+      world.program.exitCode = null;
+      await expect(failure(run())).resolves.toBe('uncertain');
+      const looks = world.calls.filter((call) => call.startsWith('GET /exec/'));
+      expect(looks).toHaveLength(5);
+      expect(world.changes()).toHaveLength(2);
+    });
+
+    it('ends the waiting at the time limit', async () => {
+      Object.assign(world.program, {
+        prints: [outputFrame('stdout', 'working')],
+        ends: false,
+      });
+      await expect(
+        failure(run(['sleep', '9'], { timeoutMs: 50 })),
+      ).resolves.toBe('timeout');
+    });
+
+    it.each([
+      ['before the command is created', /GET .*\/json/, 0],
+      ['while it is created', /\/exec$/, 1],
+      ['while it starts', /\/start$/, 2],
+    ])(
+      'stops at once when it is cancelled %s',
+      async (_case, call, changes) => {
+        world.on(call, never);
+        const caller = new AbortController();
+        const pending = failure(run(['sleep', '9'], { signal: caller.signal }));
+        await asked(call);
+        caller.abort('cancelled');
+        await expect(pending).resolves.toBe('cancelled');
+        expect(world.changes()).toHaveLength(changes);
+      },
+    );
+
+    it('stops at once when it is cancelled while it runs', async () => {
+      world.program.ends = false;
+      const caller = new AbortController();
+      const pending = failure(run(['sleep', '9'], { signal: caller.signal }));
+      await asked(/\/start$/);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      caller.abort('cancelled');
+      await expect(pending).resolves.toBe('cancelled');
+    });
+
+    it('starts nothing that is no longer allowed once it was created', async () => {
+      world.assertAllowed
+        .mockImplementationOnce(() => undefined)
+        .mockImplementation(() => {
+          throw new Error('Docker is off.');
+        });
+      await expect(run()).rejects.toThrow('Docker is off.');
+      expect(world.changes()).toHaveLength(1);
+    });
+
+    it.each([
+      ['create', /\/exec$/, 'engine-away', 1],
+      ['start', /\/start$/, 'uncertain', 2],
+    ])('does not repeat a lost %s', async (_step, call, reason, changes) => {
+      world.on(call, (_request, response) => response.destroy());
+      await expect(failure(run())).resolves.toBe(reason);
+      expect(world.changes()).toHaveLength(changes);
+    });
+
+    it('does not know how a command ended when its output breaks off', async () => {
+      world.on(/\/start$/, (_request, response) => {
+        response.writeHead(200, { 'Content-Length': 100 });
+        response.write(outputFrame('stdout', 'half'));
+        setTimeout(() => response.destroy(), 20);
+      });
+      await expect(failure(run())).resolves.toBe('uncertain');
+    });
+
+    it.each([
+      ['a container that stopped meanwhile', /\/exec$/, 409, 'not-running'],
+      ['a program that is not there', /\/start$/, 400, 'refused'],
+    ])('tells %s apart', async (_case, call, status, reason) => {
+      world.on(call, (_request, response) =>
+        response.writeHead(status).end('{"message":"no"}'),
+      );
+      await expect(run()).rejects.toMatchObject({ reason, status });
+    });
+
+    it.each([
+      [{ state: { Running: false, Status: 'exited' } }, 'not-running'],
+      [{ state: { Paused: true } }, 'paused'],
+      [{ host: { Privileged: true } }, 'host-access'],
+      [{ labels: { 'com.rebroid.managed': 'true' } }, 'protected'],
+    ])('refuses %j', async (fields, reason) => {
+      world.put(fields);
+      await expect(failure(run())).resolves.toBe(reason);
+      expect(world.changes()).toEqual([]);
+    });
+
+    it('refuses the container that holds the socket of this engine', async () => {
+      world.put({
+        mounts: [{ Type: 'bind', Source: world.socketPath }],
+      });
+      await expect(failure(run())).resolves.toBe('host-access');
+    });
+
+    it('runs sixteen at once, and a place is free again when one ends', async () => {
+      world.program.ends = false;
+      const caller = new AbortController();
+      const running = Array.from({ length: 16 }, () =>
+        failure(run(['sleep', '9'], { signal: caller.signal })),
+      );
+      await expect(failure(run())).resolves.toBe('too-many');
+
+      caller.abort('cancelled');
+      await Promise.all(running);
+      world.program.ends = true;
+      await expect(run()).resolves.toMatchObject({ exitCode: 0 });
     });
   });
 
