@@ -72,7 +72,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     mutate: <T>(operation: () => Promise<T>) => operation(),
     isDockerNotFound: (error: { statusCode?: number }) =>
       error.statusCode === 404,
-    labels: () => ({}),
+    labels: (owner: unknown, component: string) => ({ owner, component }),
   } as unknown as DockerEngineService;
   const lifecycle = new DockerContainerLifecycleService(engine);
   const connectContainerToNetwork = jest.fn().mockResolvedValue(undefined);
@@ -288,6 +288,26 @@ describe('display sidecar discovery', () => {
         HostConfig: expect.objectContaining({
           Sysctls: { 'net.ipv4.ip_forward': '0' },
         }),
+      }),
+    );
+  });
+
+  it('labels a new sidecar as part of the platform', async () => {
+    const { service, listContainers, createContainer } = setup(
+      undefined,
+      true,
+      true,
+    );
+    listContainers.mockResolvedValue([]);
+
+    await service.ensureSidecarOnNetwork('app-network');
+
+    expect(createContainer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Labels: {
+          owner: { kind: 'platform', id: 'platform' },
+          component: 'display-sidecar',
+        },
       }),
     );
   });

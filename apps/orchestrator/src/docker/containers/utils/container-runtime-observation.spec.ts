@@ -64,6 +64,25 @@ describe('observeRuntimeContainer', () => {
     ).toBe(false);
   });
 
+  it('verifies a runtime of the named kind, and never one of another kind', () => {
+    const labelled = (kind: string) => {
+      const observed = inspect({});
+      observed.Config.Labels['com.rebroid.kind'] = kind;
+      return observed;
+    };
+    const workspace = { ...ref, kind: 'container-workspace' };
+    const verified = (
+      observed: ContainerInspectInfo,
+      owner: Parameters<typeof observeRuntimeContainer>[1],
+    ) => observeRuntimeContainer(observed, owner).identityVerified;
+
+    expect(verified(labelled('container-workspace'), workspace)).toBe(true);
+    expect(verified(labelled('container-workspace'), ref)).toBe(false);
+    expect(verified(labelled('android'), ref)).toBe(true);
+    expect(verified(labelled('android'), workspace)).toBe(false);
+    expect(verified(inspect({}), workspace)).toBe(false);
+  });
+
   it('classifies settled and unsettled phases', () => {
     expect(
       observeRuntimeContainer(

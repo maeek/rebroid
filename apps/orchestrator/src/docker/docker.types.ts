@@ -69,6 +69,8 @@ export interface PlatformContainer {
   labels: Record<string, string>;
   managed: boolean;
   orphaned: boolean;
+  /** The kind of machine it belongs to, from its labels. Not part of the API. */
+  kind: string | null;
   applicationId: string | null;
   component: string | null;
   ports: {
@@ -109,10 +111,13 @@ export interface PlatformImage {
   runtimeMetadataSource?: RuntimeImageMetadataSource | null;
 }
 
+/** A container beside an image, network or volume. An answer passes it on, so it has no kind. */
+export type RelatedContainer = Omit<PlatformContainer, 'kind'>;
+
 export interface PlatformImageDetails {
   image: PlatformImage;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformNetwork {
@@ -135,13 +140,13 @@ export interface PlatformNetwork {
 export interface PlatformVolumeDetails {
   volume: PlatformVolume;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformNetworkDetails {
   network: PlatformNetwork;
   inspect: unknown;
-  relatedContainers: PlatformContainer[];
+  relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformContainerDetails {
@@ -160,6 +165,7 @@ export interface PlatformContainerSummary {
     | 'state'
     | 'managed'
     | 'orphaned'
+    | 'kind'
     | 'applicationId'
     | 'component'
   >;
@@ -236,11 +242,13 @@ export interface PlatformVolume {
   createdAt: string | null;
   labels: Record<string, string>;
   managed: boolean;
-  /** Device the volume belongs to, from its Rebroid labels. */
+  /** The kind of machine the volume belongs to, from its labels. Not part of the API. */
+  kind: string | null;
+  /** Machine the volume belongs to, from its Rebroid labels. */
   applicationId: string | null;
   /** Device profile the volume stores, when it is not the default profile. */
   profile: string | null;
-  /** A Rebroid label names a device that no longer exists. */
+  /** A Rebroid label names a machine that no longer exists. */
   orphaned: boolean;
   /** Containers, running or not, that mount the volume. */
   containers: PlatformVolumeContainer[];

@@ -1,6 +1,7 @@
 import type { DockerMutation } from '../../contracts/docker-operation-options';
 import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-network-runtime.port';
 import { OperationDeadline } from '../../../common/operation-deadline';
+import type { ManagedOwner } from '../../contracts/resource-labels';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerErrorClassifier } from '../../engine/services/docker-error-classifier.service';
 import { DockerNetworkRuntimeService } from './docker-network-runtime.service';
@@ -30,9 +31,10 @@ const createEngine = () => {
     ),
     read: jest.fn((operation: () => Promise<unknown>) => operation()),
     mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
-    labels: jest.fn((applicationId: string, component: string) => ({
+    labels: jest.fn((owner: ManagedOwner, component: string) => ({
       'com.rebroid.managed': 'true',
-      'com.rebroid.application-id': applicationId,
+      'com.rebroid.application-id': owner.id,
+      'com.rebroid.kind': owner.kind,
       'com.rebroid.component': component,
       'com.rebroid.resource-prefix': 'rebroid',
     })),
@@ -486,7 +488,10 @@ describe('DockerNetworkRuntimeService', () => {
     ).resolves.toBe(probe);
     expect(engine.docker.createNetwork).toHaveBeenCalledTimes(1);
     expect(engine.docker.createNetwork).toHaveBeenCalledWith(
-      expect.objectContaining({ EnableIPv6: false }),
+      expect.objectContaining({
+        EnableIPv6: false,
+        Labels: { ...managedLabels('app-1'), 'com.rebroid.kind': 'android' },
+      }),
     );
     expect(probe.remove).not.toHaveBeenCalled();
   });
@@ -565,6 +570,51 @@ describe('DockerNetworkRuntimeService', () => {
         'rebroid-net-app-1',
       ),
     ).rejects.toThrow('not managed');
+  });
+
+  it('finds the subnet and fixed IP of the named kind, never of another kind', async () => {
+    const engine = createEngine();
+    const service = new DockerNetworkRuntimeService(engine);
+    const workspace = { kind: 'container-workspace', id: 'app-1' };
+    const inspect = jest.fn();
+    engine.docker.getNetwork.mockReturnValue({ inspect });
+    const networkOf = (labels: Record<string, string>) =>
+      inspect.mockResolvedValue({
+        Labels: { ...managedLabels('app-1'), ...labels },
+        IPAM: {
+          Config: [
+            {
+              Subnet: '10.213.0.0/28',
+              Gateway: '10.213.0.1',
+              IPRange: '10.213.0.8/29',
+            },
+          ],
+        },
+      });
+    const read = (owner: string | typeof workspace) =>
+      Promise.all([
+        service.getManagedIpv4Subnet(owner, 'network'),
+        service.getDeviceFixedIp(owner, 'network'),
+      ]);
+    const found = ['10.213.0.0/28', '10.213.0.2'];
+
+    networkOf({ 'com.rebroid.kind': 'container-workspace' });
+    await expect(read(workspace)).resolves.toEqual(found);
+    await expect(service.getManagedIpv4Subnet('app-1', 'net')).rejects.toThrow(
+      'Restricted startup requires a managed network',
+    );
+    await expect(service.getDeviceFixedIp('app-1', 'net')).rejects.toThrow(
+      'not managed',
+    );
+
+    networkOf({});
+    await expect(read('app-1')).resolves.toEqual(found);
+    await expect(
+      service.getManagedIpv4Subnet(workspace, 'net'),
+    ).rejects.toThrow('Restricted startup requires a managed network');
+    await expect(service.getDeviceFixedIp(workspace, 'net')).rejects.toThrow(
+      'not managed',
+    );
   });
 
   it('recreates stale managed internal networks when no containers are attached', async () => {

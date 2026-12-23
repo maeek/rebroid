@@ -97,6 +97,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       state,
       managed,
       orphaned,
+      kind,
       applicationId,
       component,
     } = platformContainerFromInspect(inspect);
@@ -108,6 +109,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
         state,
         managed,
         orphaned,
+        kind,
         applicationId,
         component,
       },

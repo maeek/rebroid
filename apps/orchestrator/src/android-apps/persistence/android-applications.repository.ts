@@ -23,7 +23,6 @@ import type {
   AndroidAppsImageReferencesPort,
 } from '../contracts/android-apps-image-references.port';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
-import type { AndroidAppsRuntimeInventoryPort } from '../contracts/android-apps-runtime-inventory.port';
 import type {
   NetworkPolicyTargetsPort,
   RestrictedRuntimePolicyTarget,
@@ -70,7 +69,6 @@ export class AndroidApplicationsRepository
   implements
     AndroidAppsApkReferencesPort,
     AndroidAppsImageReferencesPort,
-    AndroidAppsRuntimeInventoryPort,
     NetworkPolicyTargetsPort
 {
   constructor(

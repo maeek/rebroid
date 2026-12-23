@@ -13,6 +13,7 @@ import {
   parseDockerDeviceMappings,
   type DockerDeviceMapping,
 } from '../../contracts/docker-device-mapping';
+import { androidKind } from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
@@ -194,7 +195,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
             [`${spec.adbPort}/tcp`]: {},
           },
           Labels: {
-            ...this.engine.labels(spec.applicationId, 'runtime'),
+            ...this.engine.labels(
+              { kind: androidKind, id: spec.applicationId },
+              'runtime',
+            ),
             [redroidContainerProfileLabel]: spec.securityProfile,
           },
           HostConfig: hostConfig,

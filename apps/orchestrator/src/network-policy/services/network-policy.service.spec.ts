@@ -588,6 +588,10 @@ describe('runtimes that may not reach Rebroid', () => {
 
   const setup = (defaultAllowDestinations?: string[]) => {
     const agent = { apply: jest.fn().mockResolvedValue({ status: 'applied' }) };
+    const networks = {
+      getManagedIpv4Subnet: jest.fn().mockResolvedValue('10.1.0.0/28'),
+      getDeviceFixedIp: jest.fn().mockResolvedValue('10.1.0.2'),
+    };
     const service = new NetworkPolicyService(
       {
         get: (key: string) =>
@@ -601,8 +605,7 @@ describe('runtimes that may not reach Rebroid', () => {
       {
         getOrchestratorIp: async () => '10.1.0.3',
         getNetworkGateway: async () => '10.1.0.1',
-        getManagedIpv4Subnet: async () => '10.1.0.0/28',
-        getDeviceFixedIp: async () => '10.1.0.2',
+        ...networks,
       } as unknown as DockerNetworkRuntimePort,
       { getSidecarIp: async () => '10.1.0.4' } as unknown as DockerSidecarPort,
       agent as unknown as FirewallAgentClientService,
@@ -624,7 +627,7 @@ describe('runtimes that may not reach Rebroid', () => {
       } as unknown as DockerEgressNetworksPort,
       [],
     );
-    return { service, agent };
+    return { service, agent, networks };
   };
 
   it.each([
@@ -679,6 +682,33 @@ describe('runtimes that may not reach Rebroid', () => {
       }),
     );
   });
+
+  it.each([
+    ['container-workspace', 'container-workspace'],
+    [undefined, 'android'],
+  ])(
+    'guards the network of the machine of its own kind (%s)',
+    async (kind, expected) => {
+      const { service, networks } = setup();
+      const owner = { kind: expected, id: 'workspace-1' };
+
+      await service.guardStartup(workspace({ kind }));
+      await service.guardStartup(
+        workspace({
+          kind,
+          egressGatewayId: 'gateway-nl',
+          networkIp: '10.1.0.2',
+        }),
+      );
+
+      expect(networks.getManagedIpv4Subnet.mock.calls).toEqual([
+        [owner, 'network-1'],
+      ]);
+      expect(networks.getDeviceFixedIp.mock.calls).toEqual([
+        [owner, 'network-1'],
+      ]);
+    },
+  );
 
   it('blocks the host in the full policy installed before the start', async () => {
     const { service, agent } = setup();

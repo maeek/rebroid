@@ -1,6 +1,6 @@
 import { Inject, Module } from '@nestjs/common';
 import { AndroidAppsModule } from '../../android-apps/android-apps.module';
-import { AndroidAppsPersistenceModule } from '../../android-apps/persistence/android-apps-persistence.module';
+import { ManagedRuntimesModule } from '../../docker/contracts/managed-runtimes.module';
 import { DockerModule } from '../../docker/docker.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import {
@@ -18,7 +18,7 @@ import { DockerTerminalSessionService } from './services/docker-terminal-session
 @Module({
   imports: [
     DockerModule,
-    AndroidAppsPersistenceModule,
+    ManagedRuntimesModule,
     AndroidAppsModule,
     FeatureFlagsModule,
     RawRoutesModule,

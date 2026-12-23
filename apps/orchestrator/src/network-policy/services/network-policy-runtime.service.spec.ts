@@ -32,6 +32,26 @@ describe('NetworkPolicyRuntimeService', () => {
     );
   });
 
+  it("looks for a container of the machine's own kind", async () => {
+    const observe = jest.fn().mockResolvedValue(live);
+    const service = new NetworkPolicyRuntimeService({ observe });
+    const workspace = { ...app, kind: 'container-workspace' };
+    const ref = {
+      applicationId: 'app-1',
+      runtimeId: 'runtime-1',
+      networkName: 'app-net',
+      kind: 'container-workspace',
+    };
+
+    await service.getContainerIp(workspace);
+    await service.observeStartupRuntime({
+      ...workspace,
+      containerId: 'runtime-1',
+    });
+
+    expect(observe.mock.calls).toEqual([[ref], [ref]]);
+  });
+
   it('says when the runtime container is gone', async () => {
     await expect(
       serviceObserving(missingDeviceRuntime).getContainerIp(app),

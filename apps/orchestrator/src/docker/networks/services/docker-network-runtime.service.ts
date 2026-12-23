@@ -9,9 +9,19 @@ import type {
   DockerNetworkConnectObservation,
   DockerNetworkRuntimePort,
 } from '../../contracts/docker-network-runtime.port';
+import {
+  androidKind,
+  belongsTo,
+  resourceLabels,
+  type ManagedOwner,
+} from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { createPinnedNetwork } from '../utils/create-pinned-network';
 import { pinnedFixedIp } from '../utils/pinned-subnet';
+
+/** A plain id names an Android device. */
+const ownerOf = (owner: string | ManagedOwner): ManagedOwner =>
+  typeof owner === 'string' ? { kind: androidKind, id: owner } : owner;
 
 @Injectable()
 export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
@@ -94,13 +104,13 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
   }
 
   /**
-   * The device's fixed address on its app network, or null when the network
+   * The machine's fixed address on its app network, or null when the network
    * predates subnet pinning or does not exist.
    */
-  async getDeviceFixedIp(applicationId: string, networkName: string) {
+  async getDeviceFixedIp(owner: string | ManagedOwner, networkName: string) {
     const inspect = await this.inspectNetworkIfPresent(networkName);
     if (!inspect) return null;
-    if (!this.isManagedAppNetwork(inspect.Labels, applicationId)) {
+    if (!this.isManagedAppNetwork(inspect.Labels, owner)) {
       throw new Error(
         `Docker network ${networkName} is not managed by this application.`,
       );
@@ -117,13 +127,16 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
     return network.IPAM?.Config?.find((item) => item.Gateway)?.Gateway ?? null;
   }
 
-  async getManagedIpv4Subnet(applicationId: string, networkName: string) {
+  async getManagedIpv4Subnet(
+    owner: string | ManagedOwner,
+    networkName: string,
+  ) {
     const inspect = await this.inspectNetworkIfPresent(networkName);
     const [subnet] = inspect?.IPAM?.Config ?? [];
     const cidr = subnet?.Subnet ? normalizeIpv4Cidr(subnet.Subnet) : null;
     if (
       !inspect ||
-      !this.isManagedAppNetwork(inspect.Labels, applicationId) ||
+      !this.isManagedAppNetwork(inspect.Labels, owner) ||
       inspect.EnableIPv6 ||
       inspect.IPAM?.Config?.length !== 1 ||
       !cidr ||
@@ -428,7 +441,7 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
       {
         Name: networkName,
         Internal: false,
-        Labels: this.engine.labels(applicationId, 'network'),
+        Labels: this.engine.labels(ownerOf(applicationId), 'network'),
       },
       {
         fixedAddressFor: requireFixedIp
@@ -479,12 +492,11 @@ export class DockerNetworkRuntimeService implements DockerNetworkRuntimePort {
 
   private isManagedAppNetwork(
     labels: Record<string, string> | undefined,
-    applicationId: string,
+    owner: string | ManagedOwner,
   ) {
     return (
-      labels?.['com.rebroid.managed'] === 'true' &&
-      labels['com.rebroid.application-id'] === applicationId &&
-      labels['com.rebroid.component'] === 'network'
+      belongsTo(labels, ownerOf(owner)) &&
+      labels?.[resourceLabels.component] === 'network'
     );
   }
 }

@@ -17,6 +17,11 @@ import {
   DOCKER_CONTAINER_LIFECYCLE,
   type DockerContainerLifecyclePort,
 } from '../../../docker/contracts/docker-container-lifecycle.port';
+import {
+  androidKind,
+  isRuntimeOf,
+  managedOwnerOf,
+} from '../../../docker/contracts/resource-labels';
 import { DOCKER_FEATURE } from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import type { DockerTerminalIdentity } from './docker-terminal-authorization.service';
@@ -176,19 +181,20 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     const inspect = await this.containers.inspectContainer(containerId, {
       signal,
     });
-    const labels = inspect.Config.Labels ?? {};
+    const labels = inspect.Config.Labels;
+    const owner = managedOwnerOf(labels);
     if (
       inspect.Id !== containerId ||
       inspect.State.StartedAt !== startedAt ||
       !inspect.State.Running ||
       inspect.State.Paused ||
       inspect.State.Restarting ||
-      labels['com.rebroid.managed'] !== 'true' ||
-      labels['com.rebroid.component'] !== 'runtime'
+      owner?.kind !== androidKind ||
+      !isRuntimeOf(labels, owner)
     ) {
       return null;
     }
-    return labels['com.rebroid.application-id'] || null;
+    return owner.id;
   }
 }
 

@@ -86,7 +86,7 @@ export class DockerMaintenanceVolumesController {
   @Delete(':name')
   @ApiOperation({
     summary:
-      "Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured.",
+      "Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured.",
   })
   @ApiOkResponse({ type: DockerPlatformRemovalResponseDto })
   removeVolume(@Param('name') name: string) {

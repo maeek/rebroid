@@ -14,6 +14,11 @@ import {
   type ContainerCpuSample,
 } from '../../utils/docker-runtime.utils';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
+import {
+  androidKind,
+  belongsTo,
+  resourceLabels,
+} from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
@@ -113,8 +118,11 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
           this.engine.docker.createVolume({
             Name: volumeName,
             Labels: {
-              ...this.engine.labels(applicationId, 'volume'),
-              ...(profileName ? { 'com.rebroid.profile': profileName } : {}),
+              ...this.engine.labels(
+                { kind: androidKind, id: applicationId },
+                'volume',
+              ),
+              ...(profileName ? { [resourceLabels.profile]: profileName } : {}),
             },
           }),
         `Create volume ${volumeName}`,
@@ -328,11 +336,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
     );
     const volume = volumes.Volumes?.find((item) => item.Name === name);
     if (!volume) return undefined;
-    const owner = volume.Labels?.['com.rebroid.application-id'];
-    if (
-      volume.Labels?.['com.rebroid.managed'] !== 'true' ||
-      owner !== applicationId
-    ) {
+    if (!belongsTo(volume.Labels, { kind: androidKind, id: applicationId })) {
       throw new RequestRejectedError(
         'conflict',
         `Docker volume ${name} is not managed by this application. Remove or rename it before using this profile.`,

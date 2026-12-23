@@ -1,5 +1,6 @@
 import type Dockerode from 'dockerode';
 import type { DockerOperationOptions } from './docker-operation-options';
+import type { ManagedOwner } from './resource-labels';
 
 export interface DockerNetworkConnectObservation {
   requestId: string;
@@ -37,17 +38,22 @@ export interface DockerNetworkRuntimePort {
     networkName: string,
   ): Promise<string | null>;
   /**
-   * The fixed IPv4 address reserved for the device on its pinned app network:
+   * The fixed IPv4 address reserved for the machine on its pinned app network:
    * the first host after the gateway, outside the dynamic `IPRange`. Null for a
-   * legacy network created without a pinned subnet, or a missing network.
+   * legacy network created without a pinned subnet, or a missing network. A
+   * plain id names an Android device.
    */
   getDeviceFixedIp(
-    applicationId: string,
+    owner: string | ManagedOwner,
     networkName: string,
   ): Promise<string | null>;
   getNetworkGateway(networkName: string): Promise<string | null>;
+  /**
+   * The one IPv4 subnet of the machine's own network. Fails for a network of
+   * another machine. A plain id names an Android device.
+   */
   getManagedIpv4Subnet(
-    applicationId: string,
+    owner: string | ManagedOwner,
     networkName: string,
   ): Promise<string>;
   getOrchestratorIp(networkName: string): Promise<string | null>;

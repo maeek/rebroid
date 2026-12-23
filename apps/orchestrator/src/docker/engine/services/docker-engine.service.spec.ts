@@ -68,6 +68,18 @@ describe('DockerEngineService', () => {
     },
   );
 
+  it('labels a resource with its machine, kind and installation', () => {
+    expect(
+      createEngine().labels({ kind: 'android', id: 'app-1' }, 'runtime'),
+    ).toEqual({
+      'com.rebroid.managed': 'true',
+      'com.rebroid.application-id': 'app-1',
+      'com.rebroid.kind': 'android',
+      'com.rebroid.component': 'runtime',
+      'com.rebroid.resource-prefix': 'rebroid',
+    });
+  });
+
   it('limits concurrent Docker reads', async () => {
     const engine = createEngine();
     let active = 0;

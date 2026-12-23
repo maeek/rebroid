@@ -5,6 +5,7 @@ import type {
   DeviceRuntimePhase,
   DeviceRuntimeRef,
 } from '../../../device-runtime/contracts/device-runtime-observation.port';
+import { androidKind, isRuntimeOf } from '../../contracts/resource-labels';
 
 /** Interprets a runtime container's inspect result as a device observation. */
 export function observeRuntimeContainer(
@@ -12,16 +13,16 @@ export function observeRuntimeContainer(
   ref: DeviceRuntimeRef,
 ): DeviceRuntimeObservation {
   const state = inspect.State;
-  const labels = inspect.Config?.Labels;
   const address =
     inspect.NetworkSettings?.Networks?.[ref.networkName]?.IPAddress;
   return {
     exists: true,
     identityVerified:
       inspect.Id === ref.runtimeId &&
-      labels?.['com.rebroid.managed'] === 'true' &&
-      labels['com.rebroid.application-id'] === ref.applicationId &&
-      labels['com.rebroid.component'] === 'runtime',
+      isRuntimeOf(inspect.Config?.Labels, {
+        kind: ref.kind ?? androidKind,
+        id: ref.applicationId,
+      }),
     running: Boolean(state?.Running && !state.Restarting),
     phase: runtimePhase(state),
     paused: Boolean(state?.Paused),

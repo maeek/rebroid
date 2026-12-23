@@ -129,6 +129,39 @@ describe('DockerTerminalSessionService', () => {
     expect(session.close).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [
+      'another kind of machine',
+      {
+        'com.rebroid.managed': 'true',
+        'com.rebroid.application-id': 'app-1',
+        'com.rebroid.kind': 'container-workspace',
+        'com.rebroid.component': 'runtime',
+      },
+    ],
+    [
+      'an unmanaged container',
+      {
+        'com.rebroid.application-id': 'app-1',
+        'com.rebroid.component': 'runtime',
+      },
+    ],
+  ])('never opens %s as a device', async (_case, labels) => {
+    const session = setup();
+    session.inspectContainer.mockResolvedValue({
+      Id: target.containerId,
+      State: { StartedAt: target.startedAt, Running: true },
+      Config: { Labels: labels },
+    });
+    await session.connect();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1008,
+      'This managed runtime is no longer available.',
+    );
+    expect(session.withPlatformContainerTerminal).not.toHaveBeenCalled();
+    expect(session.open).not.toHaveBeenCalled();
+  });
+
   it('cancels stalled setup before opening a shell', async () => {
     const session = setup();
     session.inspectContainer.mockImplementation(

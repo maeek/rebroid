@@ -14,6 +14,40 @@ const container = (
   }) as unknown as Dockerode.ContainerInfo;
 
 describe('inventoryVolumesFromSummary', () => {
+  it.each([
+    ['a device from before the kind label', {}, 'android'],
+    [
+      'another kind of machine',
+      { 'com.rebroid.kind': 'container-workspace' },
+      'container-workspace',
+    ],
+    [
+      'a volume Rebroid does not manage',
+      { 'com.rebroid.managed': 'false' },
+      null,
+    ],
+  ])('reads the kind of %s', (_case, labels: Record<string, string>, kind) => {
+    const [volume] = inventoryVolumesFromSummary(
+      [
+        {
+          Name: 'data',
+          Driver: 'local',
+          Scope: 'local',
+          Mountpoint: '/data',
+          Labels: {
+            'com.rebroid.managed': 'true',
+            'com.rebroid.application-id': 'app-1',
+            ...labels,
+          },
+          Options: null,
+        },
+      ],
+      [],
+    );
+
+    expect(volume.kind).toBe(kind);
+  });
+
   it('lists the containers that mount a volume, leaving out the read-only size helper', () => {
     const [volume] = inventoryVolumesFromSummary(
       [

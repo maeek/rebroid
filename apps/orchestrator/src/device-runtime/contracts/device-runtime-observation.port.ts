@@ -2,9 +2,11 @@ import type { OperationDeadline } from '../../common/operation-deadline';
 
 export const DEVICE_RUNTIME_OBSERVATION = Symbol('DEVICE_RUNTIME_OBSERVATION');
 
-/** How a managed device's runtime is addressed by its backend. */
+/** How a managed machine's runtime is addressed by its backend. */
 export interface DeviceRuntimeRef {
   applicationId: string;
+  /** The kind of machine the runtime belongs to; absent means `android`. */
+  kind?: string;
   /** The backend's runtime id. Docker uses the full container id. */
   runtimeId: string;
   /** The device network the observed address belongs to. */
@@ -30,7 +32,7 @@ export interface DeviceRuntimeState {
 }
 
 export interface DeviceRuntimeObservation extends DeviceRuntimeState {
-  /** The runtime is the one Rebroid created for this device. */
+  /** The runtime is the one Rebroid created for this machine. */
   identityVerified: boolean;
   /** Started and not restarting. Paused runtimes count as running. */
   running: boolean;

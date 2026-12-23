@@ -1,5 +1,6 @@
 import Dockerode from 'dockerode';
-import { PlatformContainer } from '../docker.types';
+import { managedOwnerOf, resourceLabels } from '../contracts/resource-labels';
+import type { PlatformContainer, RelatedContainer } from '../docker.types';
 
 export const platformContainerFromInfo = (
   container: Dockerode.ContainerInfo,
@@ -14,10 +15,11 @@ export const platformContainerFromInfo = (
   state: container.State,
   status: container.Status,
   labels: container.Labels ?? {},
-  managed: container.Labels?.['com.rebroid.managed'] === 'true',
+  managed: container.Labels?.[resourceLabels.managed] === 'true',
   orphaned: false,
-  applicationId: container.Labels?.['com.rebroid.application-id'] ?? null,
-  component: container.Labels?.['com.rebroid.component'] ?? null,
+  kind: managedOwnerOf(container.Labels)?.kind ?? null,
+  applicationId: container.Labels?.[resourceLabels.reference] ?? null,
+  component: container.Labels?.[resourceLabels.component] ?? null,
   ports: (container.Ports ?? []).map((port) => ({
     privatePort: port.PrivatePort,
     publicPort: port.PublicPort ?? null,
@@ -44,10 +46,11 @@ export const platformContainerFromInspect = (
     state: inspect.State?.Status ?? 'unknown',
     status: inspect.State?.Status ?? 'unknown',
     labels,
-    managed: labels['com.rebroid.managed'] === 'true',
+    managed: labels[resourceLabels.managed] === 'true',
     orphaned: false,
-    applicationId: labels['com.rebroid.application-id'] ?? null,
-    component: labels['com.rebroid.component'] ?? null,
+    kind: managedOwnerOf(labels)?.kind ?? null,
+    applicationId: labels[resourceLabels.reference] ?? null,
+    component: labels[resourceLabels.component] ?? null,
     ports: Object.entries(inspect.NetworkSettings?.Ports ?? {}).flatMap(
       ([key, bindings]) => {
         const [privatePort, type] = key.split('/');
@@ -72,4 +75,11 @@ export const platformContainerFromInspect = (
     ),
     networks: Object.keys(inspect.NetworkSettings?.Networks ?? {}),
   };
+};
+
+export const relatedContainerFrom = (
+  container: PlatformContainer,
+): RelatedContainer => {
+  const { kind: _, ...related } = container;
+  return related;
 };

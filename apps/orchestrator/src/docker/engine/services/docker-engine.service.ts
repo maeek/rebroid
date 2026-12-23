@@ -16,6 +16,10 @@ import { EnginePageReads } from '../utils/engine-page-reads';
 import type { DockerEnginePort } from '../docker-engine.port';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 import type { EnginePageReadsPort } from '../../contracts/engine-page-reads.port';
+import {
+  resourceLabels,
+  type ManagedOwner,
+} from '../../contracts/resource-labels';
 import type {
   DockerMutation,
   DockerMutationOptions,
@@ -204,12 +208,13 @@ export class DockerEngineService
     }
   }
 
-  labels(applicationId: string, component: string) {
+  labels(owner: ManagedOwner, component: string) {
     return {
-      'com.rebroid.managed': 'true',
-      'com.rebroid.application-id': applicationId,
-      'com.rebroid.component': component,
-      'com.rebroid.resource-prefix': this.resourcePrefix,
+      [resourceLabels.managed]: 'true',
+      [resourceLabels.reference]: owner.id,
+      [resourceLabels.kind]: owner.kind,
+      [resourceLabels.component]: component,
+      [resourceLabels.prefix]: this.resourcePrefix,
     };
   }
 

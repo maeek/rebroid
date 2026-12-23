@@ -1,4 +1,5 @@
 import { SystemResourcesService } from '../../../system-resources/system-resources.service';
+import type { ManagedOwner } from '../../contracts/resource-labels';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerVolumeHolds } from '../../engine/utils/docker-volume-holds';
@@ -257,9 +258,10 @@ describe('Docker resource inventory and stats', () => {
       },
       read: <T>(operation: () => Promise<T>) => operation(),
       mutate: <T>(operation: () => Promise<T>) => operation(),
-      labels: (applicationId: string, component: string) => ({
+      labels: (owner: ManagedOwner, component: string) => ({
         'com.rebroid.managed': 'true',
-        'com.rebroid.application-id': applicationId,
+        'com.rebroid.application-id': owner.id,
+        'com.rebroid.kind': owner.kind,
         'com.rebroid.component': component,
       }),
     } as unknown as DockerEngineService;
@@ -274,6 +276,7 @@ describe('Docker resource inventory and stats', () => {
       Labels: {
         'com.rebroid.managed': 'true',
         'com.rebroid.application-id': 'app-1',
+        'com.rebroid.kind': 'android',
         'com.rebroid.component': 'volume',
         'com.rebroid.profile': 'Work',
       },
@@ -293,6 +296,10 @@ describe('Docker resource inventory and stats', () => {
     ).resolves.toEqual({ name: 'rebroid-data-app1-work' });
     await expect(
       resources.createVolume('app-2', 'rebroid-data-app1-work', 'Work'),
+    ).rejects.toThrow('is not managed by this application');
+    listed[0].Labels['com.rebroid.kind'] = 'container-workspace';
+    await expect(
+      resources.createVolume('app-1', 'rebroid-data-app1-work', 'Work'),
     ).rejects.toThrow('is not managed by this application');
     listed = [{ Name: 'rebroid-data-app1-work', Labels: {} }];
     await expect(

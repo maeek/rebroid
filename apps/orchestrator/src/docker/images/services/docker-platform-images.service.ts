@@ -3,6 +3,7 @@ import { RequestRejectedError } from '../../../common/errors/request-rejected.er
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformImage, PlatformImageDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { relatedContainerFrom } from '../../utils/platform-container.utils';
 import { platformImageFromInspect } from '../../utils/platform-image.utils';
 import { DockerImageRuntimeService } from './docker-image-runtime.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
@@ -68,12 +69,14 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
         : platformImageFromInspect(inspect),
       imageId,
     );
-    const relatedContainers = containers.filter(
-      (container) =>
-        container.imageId === listItem.id ||
-        container.imageId === inspect.Id ||
-        listItem.repoTags.includes(container.image),
-    );
+    const relatedContainers = containers
+      .filter(
+        (container) =>
+          container.imageId === listItem.id ||
+          container.imageId === inspect.Id ||
+          listItem.repoTags.includes(container.image),
+      )
+      .map(relatedContainerFrom);
 
     return {
       image: listItem,

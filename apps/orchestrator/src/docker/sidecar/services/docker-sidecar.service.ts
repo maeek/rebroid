@@ -34,6 +34,7 @@ import {
   type DockerSidecarShell,
   type DockerSidecarShellPort,
 } from '../../contracts/docker-sidecar-shell.port';
+import { platformKind } from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 
 /** How long a silent engine may hold a question about the sidecar's container. */
@@ -520,7 +521,10 @@ export class DockerSidecarService
         [`${this.displaySidecarPort}/tcp`]: {},
         [this.sidecarMediaPort()]: {},
       },
-      Labels: this.engine.labels('platform', 'display-sidecar'),
+      Labels: this.engine.labels(
+        { kind: platformKind, id: 'platform' },
+        'display-sidecar',
+      ),
       HostConfig: this.sidecarHostConfig(),
       NetworkingConfig: platformNetwork
         ? { EndpointsConfig: { [platformNetwork]: {} } }

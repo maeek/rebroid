@@ -22,6 +22,7 @@ import {
   DOCKER_NETWORK_RUNTIME,
   type DockerNetworkRuntimePort,
 } from '../../docker/contracts/docker-network-runtime.port';
+import { androidKind } from '../../docker/contracts/resource-labels';
 import {
   DOCKER_SIDECAR_NETWORK,
   type DockerSidecarNetworkPort,
@@ -69,6 +70,11 @@ type RuntimePolicyObservation =
     };
 
 const POLICY_CONCURRENCY = 4;
+
+const ownerOf = ({ kind = androidKind, id }: NetworkPolicyTarget) => ({
+  kind,
+  id,
+});
 
 /** Keeps a runtime that may not reach Rebroid from opening connections to the host. */
 const hostAccess = (app: NetworkPolicyTarget) =>
@@ -371,7 +377,7 @@ export class NetworkPolicyService {
     this.features.assertEnabled('feature.firewall');
     if (app.egressGatewayId && app.containerId && app.networkIp) {
       const fixedIp = await this.networks.getDeviceFixedIp(
-        app.id,
+        ownerOf(app),
         app.networkName,
       );
       if (fixedIp === app.networkIp) {
@@ -390,7 +396,7 @@ export class NetworkPolicyService {
 
   private async guardSubnet(app: NetworkPolicyTarget) {
     const subnet = await this.networks.getManagedIpv4Subnet(
-      app.id,
+      ownerOf(app),
       app.networkName,
     );
     const token = randomUUID();

@@ -11,6 +11,7 @@ import {
 import type { DockerContainerLifecyclePort } from '../../contracts/docker-container-lifecycle.port';
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import { androidKind, isRuntimeOf } from '../../contracts/resource-labels';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
@@ -315,11 +316,7 @@ export class DockerContainerLifecycleService
     applicationId: string,
     container: string,
   ) {
-    if (
-      labels?.['com.rebroid.managed'] !== 'true' ||
-      labels['com.rebroid.application-id'] !== applicationId ||
-      labels['com.rebroid.component'] !== 'runtime'
-    ) {
+    if (!isRuntimeOf(labels, { kind: androidKind, id: applicationId })) {
       throw new Error(
         `Docker container ${container} is not managed by this application.`,
       );

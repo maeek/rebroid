@@ -171,6 +171,7 @@ describe('Docker display inventory', () => {
         state: 'running',
         managed: true,
         orphaned: false,
+        kind: null,
         applicationId: null,
         component: null,
       },
@@ -225,9 +226,11 @@ describe('Docker display inventory', () => {
         status: container.Status,
       },
     ]);
-    await expect(
-      networks.getPlatformNetworkDetails(network.Id),
-    ).resolves.toMatchObject({ relatedContainers: [{ id: container.Id }] });
+    const { relatedContainers } = await networks.getPlatformNetworkDetails(
+      network.Id,
+    );
+    expect(relatedContainers).toMatchObject([{ id: container.Id }]);
+    expect(relatedContainers[0]).not.toHaveProperty('kind');
     inspectContainer.mockResolvedValueOnce({
       ...containerInspect,
       State: { Status: 'exited' },
@@ -459,6 +462,7 @@ describe('Docker display inventory', () => {
           'com.rebroid.profile': 'work',
         },
         managed: true,
+        kind: 'android',
         applicationId: 'app-1',
         profile: 'work',
         containers: [{ id: container.Id, name: 'app' }],
@@ -470,6 +474,7 @@ describe('Docker display inventory', () => {
         createdAt: null,
         labels: {},
         managed: false,
+        kind: null,
         applicationId: null,
         profile: null,
         containers: [],

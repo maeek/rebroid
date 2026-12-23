@@ -5,6 +5,7 @@ import { RequestRejectedError } from '../../../common/errors/request-rejected.er
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformNetwork, PlatformNetworkDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { relatedContainerFrom } from '../../utils/platform-container.utils';
 import { platformNetworkFromInspect } from '../../utils/platform-network.utils';
 import type { DockerPlatformNetworksPort } from '../../contracts/docker-platform-networks.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -145,11 +146,13 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
     return {
       network: listItem,
       inspect,
-      relatedContainers: containers.filter((container) =>
-        memberIds
-          ? memberIds.has(container.id)
-          : container.networks.includes(listItem.name),
-      ),
+      relatedContainers: containers
+        .filter((container) =>
+          memberIds
+            ? memberIds.has(container.id)
+            : container.networks.includes(listItem.name),
+        )
+        .map(relatedContainerFrom),
     };
   }
 

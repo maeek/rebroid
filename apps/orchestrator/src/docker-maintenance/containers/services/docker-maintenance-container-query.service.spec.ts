@@ -1,4 +1,3 @@
-import type { AndroidAppsRuntimeInventoryPort } from '../../../android-apps/contracts/android-apps-runtime-inventory.port';
 import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
 import type { PlatformContainer } from '../../../docker/docker.types';
 import { DockerMaintenanceContainerQueryService } from './docker-maintenance-container-query.service';
@@ -18,6 +17,7 @@ const container = (
   labels: {},
   managed: true,
   orphaned: false,
+  kind: 'android',
   applicationId: 'app-1',
   component: 'runtime',
   ports: [],
@@ -25,53 +25,129 @@ const container = (
   ...patch,
 });
 
+const ownerOf = (kind: string, ...existing: string[]) => ({
+  kind,
+  findExistingIds: jest.fn().mockResolvedValue(new Set(existing)),
+});
+
+const listing = (...containers: PlatformContainer[]) =>
+  ({
+    listPlatformContainers: jest.fn().mockResolvedValue(containers),
+  }) as unknown as DockerPlatformContainersPort;
+
 describe('DockerMaintenanceContainerQueryService', () => {
   it('marks managed containers without an application as orphaned', async () => {
-    const containers = {
-      listPlatformContainers: jest
-        .fn()
-        .mockResolvedValue([
-          container(),
-          container({ id: 'container-2', applicationId: 'app-2' }),
-        ]),
-    } as unknown as DockerPlatformContainersPort;
-    const applications = {
-      findExistingIds: jest.fn().mockResolvedValue(new Set(['app-2'])),
-    } as unknown as AndroidAppsRuntimeInventoryPort;
+    const devices = ownerOf('android', 'app-2');
     const service = new DockerMaintenanceContainerQueryService(
-      containers,
-      applications,
+      listing(
+        container(),
+        container({ id: 'container-2', applicationId: 'app-2' }),
+      ),
+      [devices],
     );
 
     await expect(service.listContainers()).resolves.toEqual([
       expect.objectContaining({ id: 'container-1', orphaned: true }),
       expect.objectContaining({ id: 'container-2', orphaned: false }),
     ]);
-    expect(applications.findExistingIds).toHaveBeenCalledWith([
-      'app-1',
-      'app-2',
-    ]);
+    expect(devices.findExistingIds).toHaveBeenCalledWith(['app-1', 'app-2']);
   });
 
   it('does not query applications for unmanaged containers', async () => {
-    const containers = {
-      listPlatformContainers: jest
-        .fn()
-        .mockResolvedValue([
-          container({ managed: false, applicationId: null }),
-        ]),
-    } as unknown as DockerPlatformContainersPort;
-    const applications = {
-      findExistingIds: jest.fn(),
-    } as unknown as AndroidAppsRuntimeInventoryPort;
+    const devices = ownerOf('android');
     const service = new DockerMaintenanceContainerQueryService(
-      containers,
-      applications,
+      listing(container({ managed: false, kind: null, applicationId: null })),
+      [devices],
     );
 
     await expect(service.listContainers()).resolves.toEqual([
       expect.objectContaining({ orphaned: false }),
     ]);
-    expect(applications.findExistingIds).not.toHaveBeenCalled();
+    expect(devices.findExistingIds).not.toHaveBeenCalled();
+  });
+
+  it('asks the owner of each kind once, only about its own machines', async () => {
+    const devices = ownerOf('android', 'app-1');
+    const workspaces = ownerOf('container-workspace', 'app-2');
+    const service = new DockerMaintenanceContainerQueryService(
+      listing(
+        container({ id: 'device' }),
+        container({ id: 'device-helper' }),
+        container({ id: 'gone-device', applicationId: 'app-2' }),
+        container({
+          id: 'workspace',
+          kind: 'container-workspace',
+          applicationId: 'app-2',
+        }),
+        container({
+          id: 'gone-workspace',
+          kind: 'container-workspace',
+          applicationId: 'app-1',
+        }),
+      ),
+      [devices, workspaces],
+    );
+
+    const rows = await service.listContainers();
+
+    expect(rows.filter(({ orphaned }) => orphaned).map(({ id }) => id)).toEqual(
+      ['gone-device', 'gone-workspace'],
+    );
+    expect(devices.findExistingIds.mock.calls).toEqual([[['app-1', 'app-2']]]);
+    expect(workspaces.findExistingIds.mock.calls).toEqual([
+      [['app-2', 'app-1']],
+    ]);
+  });
+
+  it('never marks a container whose kind has no owner', async () => {
+    const devices = ownerOf('android');
+    const service = new DockerMaintenanceContainerQueryService(
+      listing(
+        container({ kind: 'later-kind' }),
+        container({ kind: 'platform', applicationId: 'platform' }),
+      ),
+      [devices],
+    );
+
+    await expect(service.listContainers()).resolves.toEqual([
+      expect.objectContaining({ orphaned: false }),
+      expect.objectContaining({ orphaned: false }),
+    ]);
+    expect(devices.findExistingIds).not.toHaveBeenCalled();
+  });
+
+  it('marks the container of details and of a summary, without its kind', async () => {
+    const service = new DockerMaintenanceContainerQueryService(
+      {
+        getPlatformContainerDetails: async () => ({ container: container() }),
+        getPlatformContainerSummary: async () => ({
+          container: container(),
+          startedAt: null,
+        }),
+      } as unknown as DockerPlatformContainersPort,
+      [ownerOf('android')],
+    );
+
+    for (const answer of [
+      await service.getContainer('container-1'),
+      await service.getContainerSummary('container-1'),
+    ]) {
+      expect(answer.container.orphaned).toBe(true);
+      expect(answer.container).not.toHaveProperty('kind');
+    }
+  });
+
+  it('passes on a failed lookup', async () => {
+    const service = new DockerMaintenanceContainerQueryService(
+      listing(container()),
+      [
+        {
+          kind: 'android',
+          findExistingIds: () => Promise.reject(new Error('database is gone')),
+        },
+      ],
+    );
+
+    await expect(service.listContainers()).rejects.toThrow('database is gone');
   });
 });

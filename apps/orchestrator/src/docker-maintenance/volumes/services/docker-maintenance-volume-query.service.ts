@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
-  ANDROID_APPS_RUNTIME_INVENTORY,
-  type AndroidAppsRuntimeInventoryPort,
-} from '../../../android-apps/contracts/android-apps-runtime-inventory.port';
-import {
   DOCKER_PLATFORM_VOLUMES,
   type DockerPlatformVolumesPort,
 } from '../../../docker/contracts/docker-platform-volumes.port';
+import {
+  MANAGED_RUNTIMES,
+  findOrphans,
+  type ManagedRuntimeOwner,
+} from '../../../docker/contracts/managed-runtimes.port';
+import type { ManagedOwner } from '../../../docker/contracts/resource-labels';
 import type { PlatformVolume } from '../../../docker/docker.types';
 
 @Injectable()
@@ -15,8 +17,8 @@ export class DockerMaintenanceVolumeQueryService {
   constructor(
     @Inject(DOCKER_PLATFORM_VOLUMES)
     private readonly volumes: DockerPlatformVolumesPort,
-    @Inject(ANDROID_APPS_RUNTIME_INVENTORY)
-    private readonly applications: AndroidAppsRuntimeInventoryPort,
+    @Inject(MANAGED_RUNTIMES)
+    private readonly owners: ManagedRuntimeOwner[],
   ) {}
 
   async listVolumes() {
@@ -31,8 +33,8 @@ export class DockerMaintenanceVolumeQueryService {
 
   /**
    * Removes a volume and its data. Refuses one another Rebroid installation
-   * on the same engine owns, one that still holds an existing device's data,
-   * or one that a container mounts.
+   * on the same engine owns, one that holds the data of a machine that exists
+   * or whose kind nobody here knows, or one that a container mounts.
    */
   async removeVolume(volumeName: string) {
     const { volume } = await this.getVolume(volumeName);
@@ -45,7 +47,7 @@ export class DockerMaintenanceVolumeQueryService {
     if (volume.managed && volume.applicationId && !volume.orphaned) {
       throw new RequestRejectedError(
         'conflict',
-        'This volume holds data of an existing device. Remove the device, or delete this profile from the device, instead.',
+        'This volume holds data of an existing machine. Remove the machine, or delete this profile from the machine, instead.',
       );
     }
     if (volume.containers.length > 0) {
@@ -59,31 +61,25 @@ export class DockerMaintenanceVolumeQueryService {
   }
 
   /**
-   * Marks this installation's volumes whose device no longer exists. Another
-   * installation's devices are not in this database, so its volumes are never
-   * orphaned here.
+   * Marks this installation's volumes whose machine no longer exists. Another
+   * installation's machines are not in this database, so its volumes are never
+   * orphaned here. The kind stays out of the API.
    */
   private async withOrphans(volumes: PlatformVolume[]) {
-    const deviceId = (volume: PlatformVolume) =>
-      volume.managed &&
+    const machineOf = (volume: PlatformVolume): ManagedOwner | null =>
+      volume.kind &&
       volume.applicationId &&
       !this.volumes.belongsToOtherInstallation(volume)
-        ? volume.applicationId
+        ? { kind: volume.kind, id: volume.applicationId }
         : null;
-    const applicationIds = [
-      ...new Set(
-        volumes.flatMap((volume) => {
-          const id = deviceId(volume);
-          return id ? [id] : [];
-        }),
-      ),
-    ];
-    if (applicationIds.length === 0) return volumes;
-
-    const existing = await this.applications.findExistingIds(applicationIds);
+    const isOrphan = await findOrphans(
+      this.owners,
+      volumes.flatMap((volume) => machineOf(volume) ?? []),
+    );
     return volumes.map((volume) => {
-      const id = deviceId(volume);
-      return { ...volume, orphaned: id !== null && !existing.has(id) };
+      const machine = machineOf(volume);
+      const { kind: _, ...shown } = volume;
+      return { ...shown, orphaned: machine !== null && isOrphan(machine) };
     });
   }
 }

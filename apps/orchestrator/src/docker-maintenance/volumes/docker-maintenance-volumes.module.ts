@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AndroidAppsPersistenceModule } from '../../android-apps/persistence/android-apps-persistence.module';
+import { ManagedRuntimesModule } from '../../docker/contracts/managed-runtimes.module';
 import { DockerModule } from '../../docker/docker.module';
 import { ScheduledTaskActionsModule } from '../../scheduled-tasks/scheduled-task-actions.module';
 import { DockerMaintenanceVolumesController } from './controllers/docker-maintenance-volumes.controller';
@@ -7,11 +7,7 @@ import { DockerMaintenanceVolumesScheduledTaskActions } from './services/docker-
 import { DockerMaintenanceVolumeQueryService } from './services/docker-maintenance-volume-query.service';
 
 @Module({
-  imports: [
-    DockerModule,
-    AndroidAppsPersistenceModule,
-    ScheduledTaskActionsModule,
-  ],
+  imports: [DockerModule, ManagedRuntimesModule, ScheduledTaskActionsModule],
   controllers: [DockerMaintenanceVolumesController],
   providers: [
     DockerMaintenanceVolumeQueryService,

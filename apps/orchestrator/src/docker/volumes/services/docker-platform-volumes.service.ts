@@ -4,6 +4,7 @@ import { RequestRejectedError } from '../../../common/errors/request-rejected.er
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { relatedContainerFrom } from '../../utils/platform-container.utils';
 import { inventoryVolumesFromSummary } from '../../utils/platform-volume.utils';
 import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
 import type { DockerPlatformVolumesPort } from '../../contracts/docker-platform-volumes.port';
@@ -69,7 +70,9 @@ export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
     return {
       volume: { ...volume, orphaned: false, size },
       inspect,
-      relatedContainers: containers.filter(({ id }) => mountedBy.has(id)),
+      relatedContainers: containers
+        .filter(({ id }) => mountedBy.has(id))
+        .map(relatedContainerFrom),
     };
   }
 

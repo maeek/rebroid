@@ -1,21 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  ANDROID_APPS_RUNTIME_INVENTORY,
-  type AndroidAppsRuntimeInventoryPort,
-} from '../../../android-apps/contracts/android-apps-runtime-inventory.port';
-import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../../docker/contracts/docker-platform-containers.port';
+import {
+  MANAGED_RUNTIMES,
+  findOrphans,
+  type ManagedRuntimeOwner,
+} from '../../../docker/contracts/managed-runtimes.port';
+import type { ManagedOwner } from '../../../docker/contracts/resource-labels';
 import type { PlatformContainer } from '../../../docker/docker.types';
+
+const machineOf = ({
+  kind,
+  applicationId,
+}: Pick<PlatformContainer, 'applicationId' | 'kind'>): ManagedOwner | null =>
+  kind && applicationId ? { kind, id: applicationId } : null;
 
 @Injectable()
 export class DockerMaintenanceContainerQueryService {
   constructor(
     @Inject(DOCKER_PLATFORM_CONTAINERS)
     private readonly containers: DockerPlatformContainersPort,
-    @Inject(ANDROID_APPS_RUNTIME_INVENTORY)
-    private readonly applications: AndroidAppsRuntimeInventoryPort,
+    @Inject(MANAGED_RUNTIMES)
+    private readonly owners: ManagedRuntimeOwner[],
   ) {}
 
   async listContainers() {
@@ -34,29 +42,18 @@ export class DockerMaintenanceContainerQueryService {
     return { ...summary, container };
   }
 
+  /** Marks containers whose machine no longer exists. The kind stays out of the API. */
   private async markOrphaned<
-    T extends Pick<PlatformContainer, 'applicationId' | 'managed' | 'orphaned'>,
-  >(containers: T[]): Promise<T[]> {
-    const applicationIds = [
-      ...new Set(
-        containers.flatMap((container) =>
-          container.managed && container.applicationId
-            ? [container.applicationId]
-            : [],
-        ),
-      ),
-    ];
-    if (applicationIds.length === 0) {
-      return containers;
-    }
-
-    const existing = await this.applications.findExistingIds(applicationIds);
-    return containers.map((container) => ({
-      ...container,
-      orphaned:
-        container.managed &&
-        container.applicationId !== null &&
-        !existing.has(container.applicationId),
-    }));
+    T extends Pick<PlatformContainer, 'applicationId' | 'kind' | 'orphaned'>,
+  >(containers: T[]): Promise<Omit<T, 'kind'>[]> {
+    const isOrphan = await findOrphans(
+      this.owners,
+      containers.flatMap((container) => machineOf(container) ?? []),
+    );
+    return containers.map((container) => {
+      const machine = machineOf(container);
+      const { kind: _, ...shown } = container;
+      return { ...shown, orphaned: machine !== null && isOrphan(machine) };
+    });
   }
 }

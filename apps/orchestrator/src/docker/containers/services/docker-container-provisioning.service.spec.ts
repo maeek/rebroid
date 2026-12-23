@@ -65,6 +65,7 @@ describe('fixed device addresses', () => {
     createContainer: jest.Mock,
     existing?: { Id: string },
     inspect?: unknown,
+    labels: jest.Mock = jest.fn(() => ({})),
   ) =>
     new DockerContainerProvisioningService(
       {
@@ -73,7 +74,7 @@ describe('fixed device addresses', () => {
           getContainer: jest.fn((id: string) => ({ id })),
         },
         mutate: (operation: () => Promise<unknown>) => operation(),
-        labels: () => ({}),
+        labels,
         errorMessage: (error: Error) => error.message,
         isResourceAlreadyExists: () => false,
       } as never,
@@ -83,6 +84,29 @@ describe('fixed device addresses', () => {
         inspectContainer: jest.fn().mockResolvedValue(inspect),
       } as never,
     );
+
+  it('labels the container as the runtime of an Android device', async () => {
+    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const labels = jest.fn(() => ({ 'com.rebroid.kind': 'android' }));
+    await provisioner(
+      createContainer,
+      undefined,
+      undefined,
+      labels,
+    ).createApplicationContainer(spec);
+    expect(labels).toHaveBeenCalledWith(
+      { kind: 'android', id: 'app' },
+      'runtime',
+    );
+    expect(createContainer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        Labels: {
+          'com.rebroid.kind': 'android',
+          'com.rebroid.container-profile': 'privileged',
+        },
+      }),
+    );
+  });
 
   it('creates the device on its fixed IPv4 address with IPv6 off', async () => {
     const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
