@@ -120,7 +120,9 @@ export function AutomationEditorPage({
               label: schedule.name,
               paused: !schedule.enabled
             })),
-            ...starts.data.endpoints.map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
+            ...starts.data.endpoints
+              .filter(endpoint => endpoint.listeners.length > 0)
+              .map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
           ]
         : [],
     [starts]

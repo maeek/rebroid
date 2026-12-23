@@ -37,14 +37,17 @@ vi.mock('../steps/canvas/workflow-steps-editor', () => ({
     onChange,
     steps,
     commands,
-    onStepChange
+    onStepChange,
+    startChips = []
   }: {
     onChange: (steps: AutomationStepForm[]) => void
     steps: AutomationStepForm[]
     commands: AutomationCommand[]
     onStepChange: (index: number, step: AutomationStepForm) => void
+    startChips?: { label: string }[]
   }) => (
     <>
+      <p>{'Starts: ' + startChips.map(chip => chip.label).join(', ')}</p>
       <WorkflowInputSettings steps={steps} />
       {steps[0]?.kind === 'action' && commands.length > 0 && (
         <AutomationStepEditor
@@ -570,6 +573,11 @@ describe('changing the type', () => {
     expect(saveButton()).toBeEnabled()
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.getByText('Type: Android')).toBeVisible()
+  })
+
+  it('shows on the canvas only the webhooks that start this workflow', () => {
+    renderEditor(savedWorkflow, machineCommands, bothTypes, { starts })
+    expect(screen.getByText('Starts: Daily, Till')).toBeVisible()
   })
 
   it('says nothing about them on the way back to Android', async () => {
