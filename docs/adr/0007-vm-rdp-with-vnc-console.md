@@ -28,7 +28,11 @@ No port is opened on the host or the LAN. How the target is reached depends on t
 
 ## Guest credentials
 
-For a VM that Rebroid sets up, Rebroid may create a separate guest account for RDP with a random password. The password is sealed with the orchestrator keyring (ADR-0006). For every other VM, the user types the credentials each time and Rebroid stores none. IronRDP signs in from the browser, so the account's password reaches the browser of a user who may open the VM. The account must therefore be used for nothing else.
+Rebroid never creates an account in a guest. People sign in with an account that already exists there. (Changed on 2026-12-23. Before, Rebroid was to create a separate guest account for RDP.)
+
+At first the user types the user name and password for each connection, and they stay in the page. Saving them is planned. Saved credentials are sealed with the orchestrator keyring (ADR-0006), so neither the database nor a backup with a passphrase shows them. The orchestrator opens them for a connection. The web process can't, because it never holds the keyring: it only passes them to the browser of someone who may open that machine over RDP.
+
+IronRDP signs in from the browser, so a saved password still reaches that browser. Saving therefore protects the disk, not the password from the people who may use it. The recommendation is to keep saved credentials per person and machine, so that nobody gets the password of someone else.
 
 ## Automations use VNC
 

@@ -20,4 +20,4 @@ A missing keyring disables only what needs it; the rest keeps running. The keyri
 - Rotating an SSH key means generating a new one for that host. An agent makes its own key and Rebroid stores only its hash, so replacing it means a new enrolment command. Rotating the keyring stays manual.
 - A restore replaces only the keyring file Rebroid created. It leaves a file the operator named alone, and refuses to run when that file lacks a key of the backup's keyring.
 - The web console's MFA key stays separate, because the web process must never hold the orchestrator keyring.
-- Planned: the password of the guest account Rebroid creates for RDP is sealed the same way (ADR-0007).
+- Planned: credentials that people save for RDP are sealed the same way (ADR-0007).

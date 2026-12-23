@@ -447,7 +447,7 @@ Each phase leaves the app working. Nothing after phase 1 is committed until its 
 
 **Phase 3. Container workspaces.** Host stream process, the flag, a few curated images, limits, home volumes, isolated networks. Needs A and C, and an isolation gate: the section 5 restrictions are on, and tests show that a root workspace can't reach another workspace, the LAN, the stream process's socket or Rebroid's API. Then workflows on them, custom images and the KasmVNC engine.
 
-**Phase 4. RDP for VMs.** The RDCleanPath relay from the host's network, stall detection with the console as fallback, and a guest account for VMs Rebroid sets up. Rebroid may turn on an RDP server that is already in the guest; it installs none. Needs B.
+**Phase 4. RDP for VMs.** The RDCleanPath relay from the host's network, and stall detection with the console as fallback. People type the credentials at first; saving them, sealed with the orchestrator keyring, comes later. Rebroid may turn on an RDP server that is already in the guest; it installs none. Needs B.
 
 **Phase 5. Remote hosts.** The same through the agent, with one connection per video session. RDP can come first; workspaces need Docker on remote hosts, which part one of the agent leaves out.
 
@@ -505,7 +505,7 @@ The open ones carry the answer we recommend.
 3. **A second origin for workspaces.** *Decided on 2026-12-22: yes, a second port by default and a host name as an option. Ask for wildcard DNS only if the second origin fails.*
 4. **What happens on disconnect,** and one home folder per workspace or per user? *Recommended: keep running, stop after 60 idle minutes, one home folder per workspace.*
 5. **Custom images, `sudo` and the LAN:** who may use them? *Recommended: administrators only, all three off by default. Untrusted software goes into a VM; no gVisor for now.*
-6. **Guest passwords** for one-click RDP. *Decided on 2026-12-22: yes, a separate guest account with a sealed random password, only for VMs Rebroid sets up. Otherwise ask each time.*
+6. **Guest passwords** for one-click RDP. *Decided on 2026-12-23: Rebroid never creates an account in a guest. People type the credentials at first. Later they can save them, sealed with the orchestrator keyring. This replaces the decision of 2026-12-22 to create a separate guest account.*
 7. **Workflows or RDP first** on client Windows, if one locks out the other? *Recommended: workflows. Opening RDP then asks first.*
 8. **The name in the UI:** "Docker", "Containers" or "Workspaces"? The glossary avoids "workspace" as the umbrella word. *Recommended: "Containers" for the capability and the kind, "container workspace" in code and documents.*
 9. **Which hardware is the reference** for the targets, and is there a GPU host for tests? *Recommended: one ordinary Linux KVM host without a GPU as the reference, and one Intel or AMD GPU host, because rate control differs there.*
