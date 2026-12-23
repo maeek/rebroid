@@ -38,6 +38,17 @@ it('offers an administrator only their own machines, and names those of others',
   expect(machines.map(({ id }) => id)).toEqual([applicationPreview.id, 'mine', 'theirs'])
 })
 
+it('names a machine that a schedule kept after it lost its owner', async () => {
+  vi.mocked(readVisibleVirtualMachines, { partial: true, deep: true }).mockResolvedValue({
+    hosts: [{ hostId: 'lab', name: 'Lab host' }],
+    machines: [{ ...machine, uuid: 'unowned', displayName: 'Build server', ownerUserId: null }]
+  })
+  const { machines } = await loadScheduleMachines(administrator)
+  expect(machines).toContainEqual(
+    expect.objectContaining({ id: 'unowned', name: 'Build server', hostName: 'Lab host' })
+  )
+})
+
 it('keeps the devices and says so when the virtual machines cannot be read', async () => {
   vi.mocked(readVisibleVirtualMachines).mockResolvedValue(null)
   expect(await loadScheduleMachines(administrator)).toMatchObject({

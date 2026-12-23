@@ -1,7 +1,7 @@
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import {
   listExternalWorkflowDevices,
-  ownedVirtualMachines,
+  namedVirtualMachines,
   readVisibleVirtualMachines,
   runnableVirtualMachines
 } from '@/server/orchestrator/automations/workflow-device-options'
@@ -41,7 +41,7 @@ export const loadScheduleMachines = async (
     machines: [
       ...applications.map(({ id, name }) => ({ id, name, kind: 'managed' as const })),
       ...external.map(({ id, name }) => ({ id, name, kind: 'external' as const })),
-      ...(visible ? ownedVirtualMachines(visible) : [])
+      ...(visible ? namedVirtualMachines(visible) : [])
     ]
   }
 }

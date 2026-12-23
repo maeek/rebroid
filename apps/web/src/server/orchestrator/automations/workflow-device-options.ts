@@ -57,9 +57,9 @@ const toWorkflowMachine = (machine: VirtualMachineList['machines'][number], host
   icon: machine.icon ?? machine.osIcon
 })
 
-/** The virtual machines that a run or a schedule can name: every visible one with an owner. */
-export const ownedVirtualMachines = ({ hosts, machines }: VirtualMachineList): WorkflowMachine[] =>
-  machines.filter(machine => machine.ownerUserId !== null).map(machine => toWorkflowMachine(machine, hosts))
+/** The virtual machines that a run or a schedule can name. One that lost its owner is still what they have. */
+export const namedVirtualMachines = ({ hosts, machines }: VirtualMachineList): WorkflowMachine[] =>
+  machines.map(machine => toWorkflowMachine(machine, hosts))
 
 /** The virtual machines of the account to choose from and, for an administrator, those that nobody owns yet, last. */
 export const runnableVirtualMachines = (
@@ -80,7 +80,7 @@ const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<Workfl
   android: async user => (await listApplicationNames(user)).map(app => ({ ...app, kind: 'managed' })),
   external: async user =>
     (await listExternalWorkflowDevices(user)).map(({ id, name }) => ({ id, name, kind: 'external' })),
-  'virtual-machine': async user => ownedVirtualMachines((await readVisibleVirtualMachines(user)) ?? noMachines)
+  'virtual-machine': async user => namedVirtualMachines((await readVisibleVirtualMachines(user)) ?? noMachines)
 }
 
 /** Every machine that a run or a schedule of the account can name, by kind. Virtual machines that cannot be read are left out. */

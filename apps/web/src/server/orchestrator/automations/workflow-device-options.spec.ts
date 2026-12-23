@@ -44,16 +44,17 @@ const account = (isPlatformAdmin: boolean, view = true) =>
     typeof listWorkflowMachines
   >[0]
 
-it('names the virtual machines with an owner by host and UUID', async () => {
+it('names every virtual machine the account can see by host and UUID, also without an owner', async () => {
   vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
     hosts: [{ hostId: 'lab', name: 'Lab host' }],
     machines: [
       { ...machine, icon: null, osIcon: 'debian' },
-      { ...machine, uuid: 'unowned', ownerUserId: null }
+      { ...machine, uuid: 'unowned', displayName: 'Spare', icon: null, osIcon: null, ownerUserId: null }
     ]
   })
   expect(await listWorkflowMachines(account(true))).toEqual([
-    { kind: 'virtual-machine', hostId: 'lab', hostName: 'Lab host', id: 'uuid', name: 'Build server', icon: 'debian' }
+    { kind: 'virtual-machine', hostId: 'lab', hostName: 'Lab host', id: 'uuid', name: 'Build server', icon: 'debian' },
+    { kind: 'virtual-machine', hostId: 'lab', hostName: 'Lab host', id: 'unowned', name: 'Spare', icon: null }
   ])
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'all' })
   await listWorkflowMachines(account(false))
