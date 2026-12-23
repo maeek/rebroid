@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import { PinnedConsoleContext, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
+import { withIntl } from '@/test/intl-provider'
 import { VmDockedConsole } from './vm-docked-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -33,6 +35,20 @@ const page = (
 it('renders inline without a mini-player provider', () => {
   render(page)
   expect(screen.getByText('variant:inline')).toBeInTheDocument()
+})
+
+it('keeps the place of the console open in the page the server sends, and only there', () => {
+  const provided = (
+    <PinnedConsoleContext.Provider
+      value={{ pinnedId: undefined, registerConsole: vi.fn(), unregisterConsole: vi.fn(), restore: vi.fn() }}
+    >
+      {page}
+    </PinnedConsoleContext.Provider>
+  )
+  const Intl = withIntl('en')
+  expect(renderToString(<Intl>{provided}</Intl>)).toContain('console-player-skeleton')
+  render(<div data-testid='page'>{provided}</div>)
+  expect(screen.getByTestId('page').innerHTML).not.toContain('console-player-skeleton')
 })
 
 it('registers the console with its id, link and render slot, and drops it with the page', () => {

@@ -3,7 +3,8 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { consoleHeightStep, minConsoleHeight } from './console-preferences'
+import { minConsoleHeight } from './console-height'
+import { consoleHeightStep } from './console-preferences'
 
 /**
  * The drag handle on the player's bottom edge. It is a separator with pointer capture and keyboard control: arrows

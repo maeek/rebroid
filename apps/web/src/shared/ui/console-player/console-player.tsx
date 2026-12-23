@@ -20,14 +20,9 @@ import { useLingering } from '@/hooks/use-lingering'
 import { cn } from '@/lib/utils'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
+import { clampConsoleHeight, consoleHeightStyle, maxConsoleHeight } from './console-height'
 import { consoleMood } from './console-mood'
-import {
-  clampConsoleHeight,
-  heightForAspect,
-  maxConsoleHeight,
-  useConsoleHeight,
-  useConsoleScaling
-} from './console-preferences'
+import { heightForAspect, useConsoleHeight, useConsoleScaling } from './console-preferences'
 import {
   closureOffersReconnect,
   isAccessRefusal,
@@ -91,9 +86,6 @@ const bootingScreenMs = 20_000
 /** A started machine reads as stopped until the page hears of it. */
 const startLingersMs = 600
 
-/** The viewport height the player leaves for the page header. */
-const headerAllowance = 56
-
 const unavailableClosures: readonly ConsoleClosure[] = ['console_auth_unsupported', 'protocol_error', 'limit']
 
 const subscribeToViewport = (onChange: () => void) => {
@@ -104,8 +96,8 @@ const subscribeToViewport = (onChange: () => void) => {
 const useMaxConsoleHeight = () =>
   useSyncExternalStore(
     subscribeToViewport,
-    () => maxConsoleHeight(window.innerHeight, headerAllowance),
-    () => maxConsoleHeight(800, headerAllowance)
+    () => maxConsoleHeight(window.innerHeight),
+    () => maxConsoleHeight(800)
   )
 
 export type ConsolePlayerProps = {
@@ -406,7 +398,7 @@ export const ConsolePlayer = ({
         <div
           data-slot='console-frame'
           className={cn('relative min-h-0 bg-black', fills && 'flex-1')}
-          style={fills ? undefined : { height: shownHeight }}
+          style={fills ? undefined : consoleHeightStyle(height)}
         >
           {session && !shownBlock ? (
             <ConsoleScreen
