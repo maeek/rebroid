@@ -6,7 +6,7 @@ import { RunAutomationStepDto } from '../dto/automation-step-run.dto';
 import { AdHocStepRunsService } from '../services/ad-hoc-step-runs.service';
 import { automationsOperation } from './automations-operation';
 
-/** One workflow step tried on a running device from its Workflows tab. */
+/** One workflow step tried on a machine from its Workflows tab. */
 @ApiTags('automations')
 @RequiresFeature('feature.workflows')
 @Controller('automations/steps')

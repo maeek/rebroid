@@ -70,11 +70,7 @@ export class AutomationRunsController {
     @Query() query: ApplicationWorkflowScopeDto,
     @Param('runId', ParseUUIDPipe) runId: string,
   ) {
-    return this.history.getApplicationWorkflowRun(
-      query.ownerUserId,
-      query.targetDeviceId,
-      runId,
-    );
+    return this.history.getApplicationWorkflowRun(query, runId);
   }
 
   @Get(':runId')

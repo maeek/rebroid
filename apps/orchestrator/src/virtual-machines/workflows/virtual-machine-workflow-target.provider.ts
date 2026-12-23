@@ -119,6 +119,15 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     registry.register(this);
   }
 
+  async find(
+    target: VirtualMachineTarget,
+    ownerUserId: string,
+  ): Promise<VirtualMachineTarget> {
+    const ref = lowerCased(target);
+    this.assertUsable({ ref, ownerUserId, transient: false });
+    return { kind: this.kind, ...ref };
+  }
+
   async admit({
     target,
     ownerUserId,

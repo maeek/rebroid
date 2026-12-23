@@ -259,7 +259,7 @@ export class AutomationRunnerService
     );
   }
 
-  /** One step tried from a device's Workflows tab: a run without a stored workflow or run history entry. */
+  /** One step tried from a machine's Workflows tab: a run without a stored workflow or run history entry. */
   enqueueStepTrial(
     ownerUserId: string,
     definition: AutomationDefinition,

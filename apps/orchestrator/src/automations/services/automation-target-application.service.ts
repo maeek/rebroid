@@ -9,6 +9,7 @@ import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAppsAutomationPort,
 } from '../../android-apps/contracts/android-apps-automation.port';
+import { ownedDevice } from '../runner/owned-device';
 import { shortcutRuntimeKey } from '../runner/shortcut-runtime-key';
 
 @Injectable()
@@ -22,12 +23,7 @@ export class AutomationTargetApplicationService {
     if (!id) {
       throw new BadRequestException('targetDeviceId is required.');
     }
-    const app = await (this.apps.getAutomationDevice?.(id) ??
-      this.apps.get(id));
-    if (app.ownerUserId !== ownerUserId) {
-      throw new NotFoundException(`Device "${id}" was not found.`);
-    }
-    return app;
+    return ownedDevice(this.apps, ownerUserId, id);
   }
 
   async assertShortcutRuntime(

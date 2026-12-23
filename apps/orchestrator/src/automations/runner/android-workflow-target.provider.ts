@@ -22,6 +22,7 @@ import {
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { androidWorkflowTarget } from './android-workflow-target';
+import { ownedDevice } from './owned-device';
 import {
   AutomationRunnerTargetService,
   type AutomationTargetPreparationPhase,
@@ -50,6 +51,11 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
     private readonly features: FeatureFlagsService,
   ) {
     registry.register(this);
+  }
+
+  async find(target: DeviceTarget, ownerUserId: string) {
+    await ownedDevice(this.apps, ownerUserId, target.id);
+    return target;
   }
 
   async admit({

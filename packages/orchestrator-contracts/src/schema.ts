@@ -6361,7 +6361,24 @@ export interface components {
             /** @example user_123 */
             ownerUserId: string;
             /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
-            targetDeviceId: string;
+            targetDeviceId?: string;
+            /** @description The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only. */
+            target?: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
+            };
             /** Format: uuid */
             attachmentId?: string;
             /** @example android.tap */
@@ -13330,6 +13347,8 @@ export interface operations {
             query: {
                 ownerUserId: string;
                 targetDeviceId: string;
+                /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device. */
+                targetHostId?: string;
                 page?: number;
                 pageSize?: number;
                 q?: string;
@@ -13357,6 +13376,8 @@ export interface operations {
             query: {
                 ownerUserId: string;
                 targetDeviceId: string;
+                /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device. */
+                targetHostId?: string;
             };
             header?: never;
             path: {

@@ -5981,6 +5981,16 @@
             }
           },
           {
+            "name": "targetHostId",
+            "required": false,
+            "in": "query",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device.",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -6055,6 +6065,16 @@
             "required": true,
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetHostId",
+            "required": false,
+            "in": "query",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device.",
+            "schema": {
+              "maxLength": 64,
               "type": "string"
             }
           },
@@ -24098,6 +24118,83 @@
             "type": "string",
             "example": "98a530d6-a45d-466a-9cb4-c023067c4971"
           },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only."
+          },
           "attachmentId": {
             "type": "string",
             "format": "uuid"
@@ -24122,7 +24219,6 @@
         },
         "required": [
           "ownerUserId",
-          "targetDeviceId",
           "uses",
           "with"
         ]

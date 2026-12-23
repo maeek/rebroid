@@ -59,10 +59,15 @@ it('validates the app workflow history and run detail routes', async () => {
       (await app.inject({ url: `${path}/${runId}?${scope}` })).statusCode,
     ).toBe(200);
     expect(service.getApplicationWorkflowRun).toHaveBeenCalledWith(
-      'owner',
-      'app',
+      { ownerUserId: 'owner', targetDeviceId: 'app' },
       runId,
     );
+    await app.inject({ url: `${path}?${scope}&targetHostId=lab` });
+    expect(service.listApplicationWorkflowRuns).toHaveBeenLastCalledWith({
+      ownerUserId: 'owner',
+      targetDeviceId: 'app',
+      targetHostId: 'lab',
+    });
   } finally {
     await app.close();
   }

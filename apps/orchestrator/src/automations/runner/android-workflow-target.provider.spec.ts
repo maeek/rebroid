@@ -56,6 +56,17 @@ const createWorld = (apps: object) => {
 };
 
 describe('AndroidWorkflowTargetProvider', () => {
+  it('finds a device for its owner only', async () => {
+    const provider = androidWorkflowTargets({
+      getAutomationDevice: () => Promise.resolve(external),
+    }).providerOf('device');
+    const target = { kind: 'device', id: 'phone-1' } as const;
+    await expect(provider.find!(target, 'owner')).resolves.toEqual(target);
+    await expect(provider.find!(target, 'somebody')).rejects.toThrow(
+      'Device "phone-1" was not found.',
+    );
+  });
+
   it('describes each phase of starting a managed device', async () => {
     const stopped = { ...managed, status: AndroidApplicationStatus.Stopped };
     const { prepare, phases } = createWorld({

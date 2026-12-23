@@ -173,6 +173,12 @@ export interface WorkflowTargetProvider<
    * `admit` then checks the feature as well.
    */
   readonly authorizeBeforeAdmission?: { refused: string };
+  /**
+   * The target as runs store it, for something other than a run, such as its
+   * run history. Throws not found unless the account owns it. A kind without
+   * owners leaves this out.
+   */
+  find?(target: Target, ownerUserId: string): Promise<Target>;
   /** Throws when the owner's run cannot have this target, before the run is stored. */
   admit(request: AdmitTarget<Target>): Promise<AdmittedTarget>;
   prepare(request: PrepareTarget<Target>): Promise<PreparedTarget>;
