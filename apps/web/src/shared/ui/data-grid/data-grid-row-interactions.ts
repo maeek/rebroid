@@ -35,8 +35,11 @@ export const openTitleLink = (event: MouseEvent<HTMLTableRowElement>) => {
   if (links.length === 1) links[0].click()
 }
 
+/** Whether an event belongs to a control of the row, or to a dialog or list that one of them opened. */
 export const isNestedInteractiveTarget = (target: EventTarget | null, row: HTMLTableRowElement) => {
   if (!(target instanceof Element) || target === row) return false
+  // React passes on the events of what a row opens, although it is elsewhere in the document.
+  if (!row.contains(target)) return true
   const interactiveTarget = target.closest(interactiveRowTargetSelector)
   return interactiveTarget !== null && interactiveTarget !== row
 }
