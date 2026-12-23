@@ -59,9 +59,14 @@ const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
   )
 }
 
-const scheduledTargets = ({ targetDeviceIds, targetVirtualMachines }: AutomationGridRow): WorkflowTargetRef[] => [
+const scheduledTargets = ({
+  targetDeviceIds,
+  targetVirtualMachines,
+  targetContainers
+}: AutomationGridRow): WorkflowTargetRef[] => [
   ...targetDeviceIds.map(id => ({ kind: 'device' as const, id })),
-  ...targetVirtualMachines.map(({ hostId, uuid }) => ({ kind: 'virtual-machine' as const, hostId, uuid }))
+  ...targetVirtualMachines.map(({ hostId, uuid }) => ({ kind: 'virtual-machine' as const, hostId, uuid })),
+  ...targetContainers.map(({ name }) => ({ kind: 'container' as const, name }))
 ]
 
 export function AutomationsTable({

@@ -14,6 +14,7 @@ export interface AutomationRunTargetOptions {
   targetKind?: AutomationRunTargetKind;
   /** The libvirt host of a virtual machine, whose UUID is in `targetDeviceId`. */
   targetHostId?: string;
+  /** The attachment of an external device, or the id of the container named in `targetDeviceId`. */
   targetAttachmentId?: string | null;
   targetProfileMode?: string | null;
   targetProfileName?: string | null;

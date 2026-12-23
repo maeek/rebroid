@@ -4,6 +4,7 @@ import { DockerMaintenanceImagesModule } from './images/docker-maintenance-image
 import { DockerMaintenanceNetworksModule } from './networks/docker-maintenance-networks.module';
 import { DockerMaintenancePruneModule } from './prune/docker-maintenance-prune.module';
 import { DockerMaintenanceVolumesModule } from './volumes/docker-maintenance-volumes.module';
+import { DockerMaintenanceWorkflowsModule } from './workflows/docker-maintenance-workflows.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { DockerMaintenanceVolumesModule } from './volumes/docker-maintenance-vol
     DockerMaintenanceNetworksModule,
     DockerMaintenancePruneModule,
     DockerMaintenanceVolumesModule,
+    DockerMaintenanceWorkflowsModule,
   ],
 })
 export class DockerMaintenanceModule {}

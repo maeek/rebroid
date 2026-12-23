@@ -1,4 +1,3 @@
-import { ConflictException } from '@nestjs/common';
 import {
   awaitedMachineStates,
   type AwaitedMachineState,
@@ -8,6 +7,7 @@ import {
   type AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
+import { given } from './target-port';
 
 const minWaitMs = 1_000;
 const maxWaitMs = 1_800_000;
@@ -15,17 +15,11 @@ const defaultWaitMs = 300_000;
 
 const noInput = z.object({});
 
-/** The step executor hands a command every port it needs. */
-const given = <Port>(port: Port | undefined): Port => {
-  if (!port)
-    throw new ConflictException('This step is not available on this machine.');
-  return port;
-};
-
 const reached: Record<AwaitedMachineState, string> = {
   running: 'The machine is running.',
   'shut-off': 'The machine is shut off.',
   'guest-agent': 'The guest agent answers.',
+  healthy: 'The health check passes.',
 };
 
 /** Steps that switch the machine a workflow runs on, or wait for what it does. */

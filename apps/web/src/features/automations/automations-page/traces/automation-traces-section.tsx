@@ -55,7 +55,8 @@ const targetDetails: Record<
   managed: (t, run) =>
     t('profile', { name: run.targetProfileName ?? 'default', mode: run.targetProfileMode ?? 'persistent' }),
   external: t => t('externalAdb'),
-  'virtual-machine': t => t('virtualMachine')
+  'virtual-machine': t => t('virtualMachine'),
+  container: t => t('container')
 }
 
 const stepProgressLabel = (t: HistoryTranslator, run: AutomationRunHistoryRow) => {

@@ -32,15 +32,15 @@ export class AutomationTrigger {
   @Column()
   automationId!: string;
 
-  /** The id of a device, or the UUID of a virtual machine on `targetHostId`. */
+  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. */
   @Column()
   targetDeviceId!: string;
 
   /** Null for a device: whether it is managed or external is read when the trigger runs. */
   @Column({ type: 'varchar', nullable: true })
-  targetKind!: 'virtual-machine' | null;
+  targetKind!: 'virtual-machine' | 'container' | null;
 
-  /** The libvirt host of a virtual machine. Empty for a device. */
+  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
   @Column({ type: 'varchar', default: '' })
   targetHostId!: string;
 

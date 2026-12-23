@@ -46,7 +46,8 @@ export const requireSchedulableWorkflow = async (
 }
 
 const skipCode = ({ message, status }: OrchestratorRequestError) => {
-  if (message === machineUnavailable.hostAway) return 'upstream_unavailable'
+  if (message === machineUnavailable.hostAway || message === machineUnavailable.containerEngineAway)
+    return 'upstream_unavailable'
   if (status === 404) return 'not_found'
   return status === 400 ? 'validation' : 'conflict'
 }

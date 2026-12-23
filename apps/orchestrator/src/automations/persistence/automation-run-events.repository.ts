@@ -122,15 +122,23 @@ function transitionSources(status: RunTransition['status']) {
   }
 }
 
-/** Where a virtual machine is, so that a reader of the events can link it. */
-const targetData = (run: AutomationRun) =>
-  run.targetKind === 'virtual-machine'
-    ? {
-        targetKind: run.targetKind,
-        targetHostId: run.targetHostId,
-        targetDeviceId: run.targetDeviceId,
-      }
-    : {};
+/** Which virtual machine or container it is, so that a reader of the events can link it. */
+const targetData = ({
+  targetKind,
+  targetDeviceId,
+  targetHostId,
+  targetAttachmentId,
+}: AutomationRun) => {
+  if (targetKind === 'virtual-machine')
+    return { targetKind, targetHostId, targetDeviceId };
+  if (targetKind === 'container')
+    return {
+      targetKind,
+      targetDeviceId,
+      targetContainerId: targetAttachmentId,
+    };
+  return {};
+};
 
 function transitionEvent(
   patch: RunTransition,

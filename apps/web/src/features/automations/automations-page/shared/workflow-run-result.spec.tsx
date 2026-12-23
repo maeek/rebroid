@@ -1,5 +1,8 @@
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import en from '@/i18n/messages/en/automationTriggers.json'
+import pl from '@/i18n/messages/pl/automationTriggers.json'
 import { renderWithLocale } from '@/test/i18n'
 import { WorkflowRunResult } from './workflow-run-result'
 
@@ -69,4 +72,9 @@ describe('WorkflowRunResult', () => {
     expect(screen.getByText('Saved trigger inputs have changed. Start a new run.')).toBeVisible()
     expect(screen.queryByRole('link')).toBeNull()
   })
+})
+
+it('says why a tick was skipped in every language', () => {
+  for (const { skipReason } of [en, pl])
+    for (const reason of Object.keys(machineUnavailable)) expect(skipReason).toContain(`${reason} {`)
 })

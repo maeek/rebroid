@@ -11,6 +11,17 @@ export const machineUnavailable = {
   hostAway: "The host of the virtual machine is not connected.",
   virtualMachineBusy:
     "An automation run is already active for this virtual machine.",
+  dockerOff:
+    "Docker is turned off or not available, so containers cannot run workflows.",
+  containerEngineAway: "The container engine does not answer.",
+  containerLost: "There is no container with this name.",
+  containerProtected:
+    "This container belongs to Rebroid, so workflows cannot use it.",
+  containersUnidentified:
+    "Rebroid cannot tell which containers are its own, so workflows cannot use containers.",
+  containerBusy: "An automation run is already active for this container.",
+  containerNotAllowed:
+    "The owner of this workflow may not run it on containers. Only administrators can.",
 } as const;
 
 export const deviceBusy = (deviceId: string) =>
@@ -25,6 +36,7 @@ export const featureOffSkip = (message: string) =>
 const targets = [
   { kind: "device", noun: "a device" },
   { kind: "virtual-machine", noun: "a virtual machine" },
+  { kind: "container", noun: "a container" },
 ] as const;
 
 const reasons = new Map<string, keyof typeof machineUnavailable | "wrongType">([

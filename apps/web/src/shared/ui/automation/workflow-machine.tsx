@@ -8,6 +8,7 @@ import {
   workflowTargetId,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -23,7 +24,7 @@ type KindView<Machine> = {
 }
 
 const kindViews: {
-  [Kind in WorkflowMachine['kind']]: KindView<Extract<WorkflowMachineRef, { kind: Kind }> & { icon?: string | null }>
+  [Kind in WorkflowMachineRef['kind']]: KindView<Extract<WorkflowMachineRef, { kind: Kind }> & { icon?: string | null }>
 } = {
   managed: {
     href: ({ id }, runId) => (runId ? appResourceHref(id, 'workflows', { run: runId }) : appResourceHref(id)),
@@ -38,6 +39,10 @@ const kindViews: {
         compact
       />
     )
+  },
+  container: {
+    href: ({ id, containerId }) => pagePath('/admin/docker/containers/[id]', { id: containerId ?? id }),
+    artwork: null
   }
 }
 
@@ -50,7 +55,7 @@ export const workflowMachineArtwork = (machine: WorkflowMachineRef) => {
   return artwork ? () => artwork(machine) : undefined
 }
 
-type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId'>
+type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId' | 'targetContainerId'>
 
 /** Names and links the machine of a run, by its id once the account cannot see it. */
 export function RunMachineLink({

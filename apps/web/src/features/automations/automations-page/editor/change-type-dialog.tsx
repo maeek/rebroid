@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { workflowTargetKinds, type WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -12,8 +14,6 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
 import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 export type WorkflowStartCounts = {
   schedules: Record<WorkflowTargetKind, number>
@@ -44,7 +44,8 @@ const StoppedStarts = ({ type, starts }: { type: AvailableMachineType; starts: W
   const t = useTranslations('automationEditor.changeType')
   if (!starts) return <Notice>{t('startsUnknown', { type })}</Notice>
   const onDevices = type === 'android'
-  const schedules = starts.schedules[onDevices ? 'virtual-machine' : 'device']
+  const others = workflowTargetKinds.filter(kind => kind !== machineTypeTargets[type])
+  const schedules = others.reduce((count, kind) => count + starts.schedules[kind], 0)
   const listeners = onDevices ? 0 : starts.listeners
   if (!schedules && !listeners) return null
   return (

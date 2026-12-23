@@ -9,9 +9,14 @@ export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
 type AutomationTriggerType = 'schedule'
 export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
 
-/** A machine that workflows run on. The id of a virtual machine is its UUID on `hostId`. */
+/**
+ * A machine that workflows run on. The id of a virtual machine is its UUID on `hostId`. A container is known by its
+ * name, and `containerId` is the one that a run was bound to.
+ */
 export type WorkflowMachineRef =
-  { kind: 'managed' | 'external'; id: string } | { kind: 'virtual-machine'; hostId: string; id: string }
+  | { kind: 'managed' | 'external'; id: string }
+  | { kind: 'virtual-machine'; hostId: string; id: string }
+  | { kind: 'container'; id: string; containerId?: string }
 
 export type WorkflowMachine =
   | { kind: 'managed' | 'external'; id: string; name: string }
@@ -112,9 +117,11 @@ export interface AutomationRun {
   automationTriggerId: string | null
   ownerUserId: string
   targetDeviceId: string
-  targetKind: 'managed' | 'external' | 'virtual-machine'
+  targetKind: 'managed' | 'external' | 'virtual-machine' | 'container'
   /** The host of a virtual machine, whose UUID is in `targetDeviceId`. */
   targetHostId?: string
+  /** The container a run is bound to, whose name is in `targetDeviceId`. */
+  targetContainerId?: string
   targetAttachmentId?: string | null
   targetProfileMode: string | null
   targetProfileName: string | null

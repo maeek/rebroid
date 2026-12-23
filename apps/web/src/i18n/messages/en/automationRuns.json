@@ -115,6 +115,7 @@
     "emptyDescription": "Run this workflow to record its first execution.",
     "sectionLabel": "Workflow executions",
     "sectionDescription": "Select a run to inspect its steps and recorded events.",
-    "virtualMachine": "Virtual machine"
+    "virtualMachine": "Virtual machine",
+    "container": "Docker container"
   }
 }

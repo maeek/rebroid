@@ -23,10 +23,7 @@ import {
 } from '@nestjs/common';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import { featureOffSkip } from '@rebroid/core/automation/schedule-skips';
-import type {
-  VirtualMachineTargetRef,
-  WorkflowTargetRef,
-} from '@rebroid/core/automation/targets';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import {
   machineTypeOf,
   valueInputs,
@@ -49,7 +46,7 @@ import { AutomationTriggersRepository } from '../persistence/automation-triggers
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
-import { virtualMachineRunOptions } from '../runner/automation-target-request';
+import { machineRunOptions } from '../runner/automation-target-request';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import {
@@ -79,14 +76,13 @@ const bindingFor = (
 const stringifyTags = (value: unknown) =>
   JSON.stringify(normalizeAutomationTags(value, 'tags') ?? []);
 
-const assertNoDeviceOptions = ({
-  profileMode,
-  profileName,
-  triggerConfig,
-}: UpdateAutomationTriggerDto) => {
+const assertNoDeviceOptions = (
+  kind: Exclude<WorkflowTargetRef['kind'], 'device'>,
+  { profileMode, profileName, triggerConfig }: UpdateAutomationTriggerDto,
+) => {
   if (profileMode || profileName || triggerConfig?.startPolicy != null)
     throw new BadRequestException(
-      'A virtual machine takes no profile or startup options.',
+      `${kind === 'container' ? 'A container' : 'A virtual machine'} takes no profile or startup options.`,
     );
 };
 
@@ -95,8 +91,7 @@ const runTargetOptions = (
   { startPolicy }: ScheduleTriggerConfig,
 ): AutomationRunTargetOptions => {
   const target = triggerTargetOf(trigger);
-  if (target.kind === 'virtual-machine')
-    return virtualMachineRunOptions(target);
+  if (target.kind !== 'device') return machineRunOptions(target);
   return {
     targetDeviceId: target.id,
     targetProfileMode: trigger.profileMode,
@@ -199,9 +194,9 @@ export class AutomationTriggersService implements OnModuleInit {
       target.kind,
     );
     this.assertRunsOn(target, workflow);
-    if (target.kind === 'virtual-machine') {
-      assertNoDeviceOptions(dto);
-      await this.assertOwnMachine(ownerUserId, target, workflow);
+    if (target.kind !== 'device') {
+      assertNoDeviceOptions(target.kind, dto);
+      await this.assertUsableMachine(ownerUserId, target, workflow);
     }
     if (external)
       this.assertExternalConfiguration(
@@ -251,7 +246,7 @@ export class AutomationTriggersService implements OnModuleInit {
     const stored = triggerTargetOf(existing);
     const target = requestedTarget(dto) ?? stored;
     const isStored = isSameTarget(target, stored);
-    if (target.kind === 'virtual-machine') assertNoDeviceOptions(dto);
+    if (target.kind !== 'device') assertNoDeviceOptions(target.kind, dto);
     const external = await this.isExternalDevice(ownerUserId, target, isStored);
     const workflow = await this.workflowForUpdate(
       ownerUserId,
@@ -261,12 +256,13 @@ export class AutomationTriggersService implements OnModuleInit {
     );
     const automationId = dto.automationId ?? existing.automationId;
     // One that is already stored can still be renamed or turned off.
-    if (automationId !== existing.automationId || !isStored) {
+    const isPicked = !isStored || (target.kind === 'container' && target.id);
+    if (automationId !== existing.automationId || isPicked) {
       const scheduled =
         workflow ?? (await this.queries.getEntity(ownerUserId, automationId));
       this.assertRunsOn(target, scheduled);
-      if (target.kind === 'virtual-machine' && !isStored)
-        await this.assertOwnMachine(ownerUserId, target, scheduled);
+      if (target.kind !== 'device' && isPicked)
+        await this.assertUsableMachine(ownerUserId, target, scheduled);
     }
     // The patch is prepared inside the configuration transaction against the current row.
     const saved = await this.triggers.updateConfiguration(
@@ -358,15 +354,15 @@ export class AutomationTriggersService implements OnModuleInit {
           : dto.description?.trim() || null,
       automationId: dto.automationId,
       ...triggerTargetColumns(target),
-      ...(target.kind === 'virtual-machine'
-        ? { profileMode: null, profileName: null }
-        : {
+      ...(target.kind === 'device'
+        ? {
             profileMode: dto.profileMode,
             profileName:
               dto.profileName === undefined
                 ? undefined
                 : dto.profileName?.trim() || null,
-          }),
+          }
+        : { profileMode: null, profileName: null }),
       enabled: dto.enabled,
       tagsJson: dto.tags === undefined ? undefined : stringifyTags(dto.tags),
       triggerType: dto.triggerType,
@@ -464,9 +460,9 @@ export class AutomationTriggersService implements OnModuleInit {
   }
 
   /** Has the provider check the machine as it does for a run. */
-  private async assertOwnMachine(
+  private async assertUsableMachine(
     ownerUserId: string,
-    target: VirtualMachineTargetRef,
+    target: WorkflowTargetRef,
     { definitionJson }: Automation,
   ) {
     await this.runner.assertHasTarget({

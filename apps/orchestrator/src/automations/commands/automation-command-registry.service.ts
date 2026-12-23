@@ -17,6 +17,7 @@ import { createAndroidDeviceShellAutomationCommands } from './android-device-she
 import { createAndroidFileAutomationCommands } from './android-file-automation-commands';
 import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
+import { createContainerAutomationCommands } from './container-automation-commands';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
@@ -49,6 +50,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
       ...createAndroidInputAutomationCommands(),
       ...createAndroidFileAutomationCommands(),
       ...createMachineAutomationCommands(),
+      ...createContainerAutomationCommands(),
       ...this.networkCommands.list(),
       ...this.genericCommands.list(),
       ...this.aiCommands.list(),

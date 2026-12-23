@@ -13,7 +13,8 @@ export interface WorkflowAccount {
 /** What a workflow on this kind of target needs, whatever its steps do. */
 const targetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
   device: [],
-  'virtual-machine': ['virtual-machines:view']
+  'virtual-machine': ['virtual-machines:view'],
+  container: []
 }
 
 export const mayUseTargetKind = ({ permissions, isPlatformAdmin }: WorkflowAccount, kind: WorkflowTargetKind) =>

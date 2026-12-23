@@ -41,10 +41,7 @@ import {
   visitAutomationSteps,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
-import {
-  deviceBusy,
-  machineUnavailable,
-} from '@rebroid/core/automation/schedule-skips';
+import { deviceBusy } from '@rebroid/core/automation/schedule-skips';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
@@ -295,7 +292,8 @@ export class AutomationRunnerService
     try {
       const target = workflowTargetOf(targetDeviceId, options);
       const provider = this.targets.providerOf(target.kind);
-      this.features.assertEnabled(provider.feature);
+      if (!provider.authorizeBeforeAdmission)
+        this.features.assertEnabled(provider.feature);
       const admitted = await admitWorkflowTarget(
         provider,
         this.authorization,
@@ -358,13 +356,14 @@ export class AutomationRunnerService
         this.ephemeralAutomations.delete(runnable.entity.id);
       }
       if (error instanceof AutomationRunTargetConflictError) {
+        const { busyMessage } = this.targets.providerOf(
+          workflowTargetOf(targetDeviceId, options).kind,
+        );
         throw new ConflictException(
-          options.targetKind === 'virtual-machine'
-            ? errorBody(
-                'workflow_machine_busy',
-                machineUnavailable.virtualMachineBusy,
-                { statusCode: 409 },
-              )
+          busyMessage
+            ? errorBody('workflow_machine_busy', busyMessage, {
+                statusCode: 409,
+              })
             : deviceBusy(targetDeviceId),
         );
       }

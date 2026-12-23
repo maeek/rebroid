@@ -18,7 +18,8 @@ type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 
 const targetNouns: Record<WorkflowTargetKind, string> = {
   device: 'a device',
-  'virtual-machine': 'a virtual machine'
+  'virtual-machine': 'a virtual machine',
+  container: 'a container'
 }
 
 /** The kind of target a workflow runs on. Refuses a type that this release cannot run. */

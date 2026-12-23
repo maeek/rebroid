@@ -4,7 +4,7 @@ import {
   type MachineRef,
   type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
-import type { AwaitedMachineState } from '@rebroid/core/automation/target-capabilities';
+import type { awaitedStates } from '@rebroid/core/automation/target-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -19,7 +19,9 @@ const statesOf: Record<'running' | 'shut-off', readonly MachineState[]> = {
   'shut-off': ['shutoff', 'crashed'],
 };
 
-const labels: Record<AwaitedMachineState, string> = {
+type AwaitedState = (typeof awaitedStates)['virtual-machine'][number];
+
+const labels: Record<AwaitedState, string> = {
   running: 'the machine to run',
   'shut-off': 'the machine to be off',
   'guest-agent': 'the guest agent to answer',
@@ -40,7 +42,7 @@ interface MachineStateWait {
   model: Pick<InventoryReadModel, 'readFresh' | 'subscribe'>;
   insights: Pick<LibvirtMachineInsightsPort, 'guest'>;
   ref: MachineRef;
-  state: AwaitedMachineState;
+  state: AwaitedState;
   timeoutMs: number;
   signal?: AbortSignal;
   /** Throws when the run may no longer look at the machine. */

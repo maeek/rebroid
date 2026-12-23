@@ -153,13 +153,19 @@ export const machineRequests = (
   inputs: AutomationDefinition['spec']['inputs'],
 ) => machineInputs(inputs).map(({ key, type }) => ({ key, type }));
 
-/** The kind of machine a run is on, and the host of a virtual machine. */
+/** The kind of machine a run is on, with the host of a virtual machine or the id of a container. */
 export const targetKindOf = ({
   targetKind = 'managed',
   targetHostId,
-}: Pick<AutomationRunSummaryFields, 'targetKind' | 'targetHostId'>) => ({
+  targetAttachmentId,
+}: Pick<
+  AutomationRunSummaryFields,
+  'targetKind' | 'targetHostId' | 'targetAttachmentId'
+>) => ({
   targetKind,
   ...(targetKind === 'virtual-machine' && { targetHostId }),
+  ...(targetKind === 'container' &&
+    targetAttachmentId && { targetContainerId: targetAttachmentId }),
 });
 
 const toIso = (value: Date | string | null | undefined) =>

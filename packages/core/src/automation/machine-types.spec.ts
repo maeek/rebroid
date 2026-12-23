@@ -11,11 +11,11 @@ import {
 import { workflowTargetKinds } from "./target-capabilities";
 
 describe("workflow machine types", () => {
-  it("offers every kind of target once, and Docker not yet", () => {
+  it("offers every kind of target once, and containers not yet", () => {
     assert.deepEqual(availableMachineTypes, ["android", "virtual-machine"]);
     assert.deepEqual(
       availableMachineTypes.map((type) => machineTypeTargets[type]),
-      workflowTargetKinds,
+      workflowTargetKinds.filter((kind) => kind !== "container"),
     );
   });
 

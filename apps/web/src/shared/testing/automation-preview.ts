@@ -26,13 +26,14 @@ const previewSummary = {
   lastError: null,
   createdAt: '2026-11-07T10:00:00Z',
   updatedAt: '2026-11-07T10:00:00Z'
-} satisfies Omit<AutomationGridRow, 'stepCount' | 'targetDeviceIds' | 'targetVirtualMachines'>
+} satisfies Omit<AutomationGridRow, 'stepCount' | 'targetDeviceIds' | 'targetVirtualMachines' | 'targetContainers'>
 
 export const previewWorkflowGridRow: AutomationGridRow = {
   ...previewSummary,
   stepCount: 0,
   targetDeviceIds: [],
-  targetVirtualMachines: []
+  targetVirtualMachines: [],
+  targetContainers: []
 }
 
 export const previewWorkflow: Automation = {

@@ -7,7 +7,12 @@ import type { WorkflowMachine } from '@/shared/contracts/automation'
 it.each([
   [{ targetKind: 'managed' as const }, '/machines/android/one', '/machines/android/one/workflows?run=run'],
   [{ targetKind: 'external' as const }, '/machines/external/one', '/machines/external/one'],
-  [{ targetKind: 'virtual-machine' as const, targetHostId: 'lab' }, '/machines/vm/lab/one', '/machines/vm/lab/one']
+  [{ targetKind: 'virtual-machine' as const, targetHostId: 'lab' }, '/machines/vm/lab/one', '/machines/vm/lab/one'],
+  [
+    { targetKind: 'container' as const, targetContainerId: 'c1' },
+    '/admin/docker/containers/c1',
+    '/admin/docker/containers/c1'
+  ]
 ])('links the machine of a run by its kind', (kind, href, runHref) => {
   const run = { ...kind, targetDeviceId: 'one' }
   const machine = runMachine(run)
@@ -39,7 +44,11 @@ it('links the machine of a schedule, and only names one that is not among the ma
     />
   )
   expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/one')
-  for (const gone of [{ ...target, hostId: 'attic' }, { kind: 'device', id: 'one' } as const]) {
+  for (const gone of [
+    { ...target, hostId: 'attic' },
+    { kind: 'device', id: 'one' },
+    { kind: 'container', name: 'one' }
+  ] as const) {
     rerender(
       <TargetMachineLink
         target={gone}

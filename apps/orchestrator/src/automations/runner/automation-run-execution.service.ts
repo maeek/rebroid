@@ -199,14 +199,12 @@ export class AutomationRunExecutionService {
     const { definition } = runnable;
     const target = workflowTargetOf(queuedRun.targetDeviceId, {
       ...input.targetOptions,
-      ...(queuedRun.targetKind === 'virtual-machine' && {
-        targetKind: queuedRun.targetKind,
-        targetHostId: queuedRun.targetHostId,
-      }),
-      ...(queuedRun.targetKind === 'external' && {
-        targetKind: queuedRun.targetKind,
-        targetAttachmentId: queuedRun.targetAttachmentId,
-      }),
+      ...(queuedRun.targetKind &&
+        queuedRun.targetKind !== 'managed' && {
+          targetKind: queuedRun.targetKind,
+          targetHostId: queuedRun.targetHostId,
+          targetAttachmentId: queuedRun.targetAttachmentId,
+        }),
     });
     const provider = this.targets.providerOf(target.kind);
     // The workflow may have been edited since the run was queued.

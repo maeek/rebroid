@@ -5,6 +5,7 @@ import {
   WorkloadContainerError,
   type ContainerCommand,
   type ContainerCommandOutput,
+  type WorkloadContainerChangeOptions,
 } from '../../contracts/docker-workload-containers.port';
 import { CommandOutput } from './command-output';
 import { failureAfterSending } from './workload-container-failure';
@@ -20,8 +21,9 @@ export const runContainerCommand = async (
   {
     signal,
     assertAllowed,
+    onSent,
     timeoutMs,
-  }: { signal?: AbortSignal; assertAllowed: () => void; timeoutMs: number },
+  }: WorkloadContainerChangeOptions & { timeoutMs: number },
 ): Promise<ContainerCommandOutput> => {
   const exec = await container
     .exec({
@@ -44,6 +46,7 @@ export const runContainerCommand = async (
         : commandFailure(failure);
     });
   assertAllowed();
+  onSent?.();
 
   const limit = AbortSignal.timeout(timeoutMs);
   const waiting = anySignal(signal, limit);

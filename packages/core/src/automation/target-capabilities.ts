@@ -1,10 +1,13 @@
 import type { PermissionId } from "../access/permissions";
 import { visitAutomationSteps, type AutomationDefinition } from "./definition";
 
-export type WorkflowTargetKind = "device" | "virtual-machine";
+export type WorkflowTargetKind = "device" | "virtual-machine" | "container";
+
+/** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
+export const containerEngineHostId = "container-engine";
 
 export type TargetCapability =
-  "state" | "start" | "stop" | "restart" | "android";
+  "state" | "start" | "stop" | "restart" | "exec" | "android";
 
 /** What a workflow step can use on each kind of target. */
 export const targetCapabilities: Readonly<
@@ -12,6 +15,7 @@ export const targetCapabilities: Readonly<
 > = {
   device: ["android"],
   "virtual-machine": ["state", "start", "stop", "restart"],
+  container: ["state", "start", "stop", "restart", "exec"],
 };
 
 /**
@@ -31,15 +35,18 @@ export const targetCapabilityPermissions: Readonly<
     stop: "virtual-machines:stop",
     restart: "virtual-machines:restart",
   },
+  // `administratorOnlyTargets` guards containers: no permission stands for them.
+  container: {},
 };
 
 /**
  * The states a workflow can wait for on each kind. `guest-agent`: the agent
- * inside the guest answers.
+ * inside the guest answers. `healthy`: the health check of a container passes.
  */
 export const awaitedStates = {
   device: [],
   "virtual-machine": ["running", "shut-off", "guest-agent"],
+  container: ["running", "shut-off", "healthy"],
 } as const satisfies Record<WorkflowTargetKind, readonly string[]>;
 
 export type AwaitedMachineState =
@@ -51,14 +58,19 @@ export const awaitedMachineStates = [
 ];
 
 /** Whether machines of a kind can be in this state. */
-export const isAwaitedState = (kind: WorkflowTargetKind, state: unknown) =>
+export const isAwaitedState = <Kind extends WorkflowTargetKind>(
+  kind: Kind,
+  state: unknown,
+): state is (typeof awaitedStates)[Kind][number] =>
   awaitedStates[kind].some((awaited) => awaited === state);
 
 /**
  * Kinds only an administrator may use. Being an administrator is not a
  * permission, so no group can grant it.
  */
-export const administratorOnlyTargets: readonly WorkflowTargetKind[] = [];
+export const administratorOnlyTargets: readonly WorkflowTargetKind[] = [
+  "container",
+];
 
 /** What a command needs when it declares nothing. */
 export const undeclaredNeeds: readonly TargetCapability[] = ["android"];

@@ -50,6 +50,12 @@ export const normalizeCommandOutputs = (
   });
 };
 
+/**
+ * Runs a program in a container. It takes no value from outside the workflow:
+ * arguments can be read in the container's process list.
+ */
+export const containerCommandUses = "container.exec";
+
 export const actionInputBindingType = (
   uses: string,
   key: string,
@@ -58,6 +64,7 @@ export const actionInputBindingType = (
   if (!isRecord(property)) return undefined;
   if (uses === "ai.run" && key !== "prompt") return undefined;
   if (uses === "android.adbShell" && key === "command") return undefined;
+  if (uses === containerCommandUses) return undefined;
   const type = nullableValueType(property) ?? property.type;
   if (type === "integer") return "number";
   if (type === "number" || type === "boolean" || type === "string") {
@@ -82,7 +89,12 @@ export const acceptsWorkflowInput = (
   field: string,
   type: "text" | "secret",
 ) => {
-  if (uses === "ai.run" || uses === "android.adbShell") return false;
+  if (
+    uses === "ai.run" ||
+    uses === "android.adbShell" ||
+    uses === containerCommandUses
+  )
+    return false;
   if (uses === "android.viewerCommand" && field === "command") return false;
   if (type === "text") return true;
   return (

@@ -100,6 +100,7 @@ export class AutomationsRepository {
         .getRepository(AutomationTrigger)
         .createQueryBuilder('target')
         .select('target.automationId', 'automationId')
+        .addSelect('target.targetKind', 'kind')
         .addSelect('target.targetHostId', 'hostId')
         .addSelect('target.targetDeviceId', 'id')
         .where('target.ownerUserId = :ownerUserId', {
@@ -109,7 +110,7 @@ export class AutomationsRepository {
           ids: page.items.map(({ id }) => id),
         })
         .groupBy(
-          'target.automationId, target.targetHostId, target.targetDeviceId',
+          'target.automationId, target.targetKind, target.targetHostId, target.targetDeviceId',
         )
         .orderBy('MAX(target.updatedAt)', 'DESC')
         .getRawMany<GridTargetRow & { automationId: string }>();

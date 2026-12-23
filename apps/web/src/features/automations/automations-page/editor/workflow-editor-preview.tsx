@@ -144,7 +144,10 @@ export const WorkflowEditorPreview = ({
           changeType={{
             types: ['android', 'virtual-machine'],
             unsupportedOn: next => unsupportedStepsFor(next, form.steps, previewCommands),
-            starts: { schedules: { device: creating ? 0 : 1, 'virtual-machine': 0 }, listeners: creating ? 0 : 1 },
+            starts: {
+              schedules: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 },
+              listeners: creating ? 0 : 1
+            },
             onChange: history.changeMachineType
           }}
           changes={history.secretChanges}

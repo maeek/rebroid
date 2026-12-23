@@ -19,6 +19,7 @@ describe("schedule skips", () => {
     for (const message of [
       "This workflow is for virtual machines and cannot run on a device.",
       "This workflow is for Android and cannot run on a virtual machine.",
+      "This workflow is for Android and cannot run on a container.",
     ])
       assert.equal(scheduleSkipReason(message), "wrongType");
   });

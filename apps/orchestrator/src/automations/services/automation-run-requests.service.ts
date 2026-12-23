@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import type { ApiRunRequestDto } from '../dto/api-run.dto';
 import type { RunAutomationDto } from '../dto/automation-run.dto';
@@ -13,7 +13,7 @@ import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
-import { virtualMachineRunOptions } from '../runner/automation-target-request';
+import { machineRunOptions } from '../runner/automation-target-request';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
@@ -117,8 +117,8 @@ export class AutomationRunRequestsService {
     apiGrant: ApiRunGrant | undefined,
   ) {
     const target = requestedTarget(dto);
-    if (target?.kind === 'virtual-machine')
-      return virtualMachineOptions(target, dto, apiGrant);
+    if (target && target.kind !== 'device')
+      return machineOptions(target, dto, apiGrant);
     return this.deviceOptions(ownerUserId, target?.id, dto, apiGrant);
   }
 
@@ -170,18 +170,19 @@ export class AutomationRunRequestsService {
 }
 
 /** A virtual machine is found and checked by its provider when the run is queued. */
-const virtualMachineOptions = (
-  target: VirtualMachineTargetRef,
+const machineOptions = (
+  target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
   dto: RunAutomationDto,
   apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
+  const noun = target.kind === 'container' ? 'container' : 'virtual machine';
   if (apiGrant)
     throw new BadRequestException(
-      'API runs cannot use a virtual machine. Choose a device.',
+      `API runs cannot use a ${noun}. Choose a device.`,
     );
   if (dto.shortcutInvocation)
     throw new BadRequestException(
-      'Shortcuts cannot use a virtual machine. Choose a device.',
+      `Shortcuts cannot use a ${noun}. Choose a device.`,
     );
   if (
     dto.attachmentId !== undefined ||
@@ -191,7 +192,7 @@ const virtualMachineOptions = (
     dto.startPolicy === AutomationStartPolicy.StartIfNeeded
   )
     throw new BadRequestException(
-      'A virtual machine takes no attachment, profile or startup options.',
+      `A ${noun} takes no attachment, profile or startup options.`,
     );
-  return virtualMachineRunOptions(target);
+  return machineRunOptions(target);
 };

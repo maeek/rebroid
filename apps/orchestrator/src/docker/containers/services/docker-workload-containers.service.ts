@@ -109,7 +109,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
   change(
     ref: WorkloadContainerRef,
     action: WorkloadContainerAction,
-    { signal, assertAllowed }: WorkloadContainerChangeOptions,
+    { signal, assertAllowed, onSent }: WorkloadContainerChangeOptions,
   ) {
     return this.engine.mutate(
       async () => {
@@ -122,6 +122,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         if (action === 'start' && state === 'running')
           return { changed: false };
         if (!starts && state === 'off') return { changed: false };
+        onSent?.();
         return this.send(
           ref.id,
           action,
@@ -139,6 +140,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     {
       signal,
       assertAllowed,
+      onSent,
       timeoutMs,
     }: WorkloadContainerChangeOptions & { timeoutMs: number },
   ) {
@@ -163,7 +165,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
       return await runContainerCommand(
         this.engine.streamDocker.getContainer(ref.id),
         command,
-        { signal, assertAllowed, timeoutMs },
+        { signal, assertAllowed, onSent, timeoutMs },
       );
     } catch (error) {
       throw this.logged(error);

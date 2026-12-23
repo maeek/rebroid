@@ -21,6 +21,7 @@ import {
 } from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
 import {
   type MachinePowerPort,
+  requireAwaitedState,
   TargetOperationError,
 } from '../../workflow-targets/contracts/machine-ports';
 import {
@@ -29,6 +30,7 @@ import {
   type AdmittedTarget,
   type PreparedTarget,
   type PrepareTarget,
+  type TargetAdapters,
   type VirtualMachineTarget,
   type WorkflowTargetProvider,
   type WorkflowTargetsPort,
@@ -100,6 +102,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   readonly noun = 'a virtual machine';
   readonly feature = VIRTUAL_MACHINES_FEATURE;
   readonly featureOffMessage = machineUnavailable.virtualMachinesOff;
+  readonly busyMessage = machineUnavailable.virtualMachineBusy;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
@@ -195,7 +198,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     };
   }
 
-  private adaptersFor(machine: HeldMachine) {
+  private adaptersFor(machine: HeldMachine): TargetAdapters {
     const { ref } = machine;
     const power: MachinePowerPort = {
       start: async (signal) => {
@@ -218,15 +221,12 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     return {
       power,
       state: {
-        waitFor: (
-          state: Parameters<typeof waitForMachineState>[0]['state'],
-          options: { timeoutMs: number; signal?: AbortSignal },
-        ) =>
+        waitFor: async (state, options) =>
           waitForMachineState({
             model: this.model,
             insights: this.insights,
             ref,
-            state,
+            state: requireAwaitedState(this.kind, state),
             ...options,
             assertAllowed: () => this.assertUsable(machine),
             isGoneWhenOff: () => machine.transient,

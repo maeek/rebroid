@@ -56,18 +56,20 @@ const sortedStrings = (rows: { value: string }[]) =>
     .sort((left, right) => left.localeCompare(right));
 
 export interface GridTargetRow {
+  kind: AutomationTrigger['targetKind'];
   hostId: string;
   id: string;
 }
 
-/** Splits the targets of schedules by kind: only a virtual machine has a host. */
+/** Splits the targets of schedules by kind. */
 export const gridTargets = (rows: readonly GridTargetRow[]) => ({
-  targetDeviceIds: rows
-    .filter(({ hostId }) => hostId === deviceHostId)
-    .map(({ id }) => id),
+  targetDeviceIds: rows.filter(({ kind }) => kind === null).map(({ id }) => id),
   targetVirtualMachines: rows
-    .filter(({ hostId }) => hostId !== deviceHostId)
+    .filter(({ kind }) => kind === 'virtual-machine')
     .map(({ hostId, id }) => ({ hostId, uuid: id })),
+  targetContainers: rows
+    .filter(({ kind }) => kind === 'container')
+    .map(({ id }) => ({ name: id })),
 });
 
 export const readAutomationGridPage = async <T extends GridResource>(

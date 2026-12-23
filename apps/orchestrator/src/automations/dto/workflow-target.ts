@@ -22,7 +22,7 @@ export const IsWorkflowTarget = () =>
       validator: {
         validate: (value) => workflowTargetSchema.safeParse(value).success,
         defaultMessage: () =>
-          'target must name a device by its id, or a virtual machine by its hostId and uuid',
+          'target must name a device by its id, a virtual machine by its hostId and uuid, or a container by its name',
       },
     }),
   );

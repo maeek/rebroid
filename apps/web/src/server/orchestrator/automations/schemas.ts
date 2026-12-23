@@ -30,7 +30,7 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'running'])
 const runStatusSchema = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
 const runTriggerSchema = z.enum(['manual', 'api', 'schedule', 'webhook'])
-const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine'])
+const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine', 'container'])
 const machineInputsSchema = z.array(z.object({ key: z.string(), type: z.enum(workflowMachineTypes) })).min(1)
 const runEventTypeSchema = z.enum([
   'run.queued',
@@ -107,7 +107,8 @@ const automationGridRowSchema = contractObject<AutomationGridRow>()({
   updatedAt: z.string(),
   stepCount: z.number(),
   targetDeviceIds: z.array(z.string()),
-  targetVirtualMachines: z.array(z.object({ hostId: z.string(), uuid: z.string() }))
+  targetVirtualMachines: z.array(z.object({ hostId: z.string(), uuid: z.string() })),
+  targetContainers: z.array(z.object({ name: z.string() }))
 })
 
 export const automationsGridPageSchema = contractObject<AutomationsGridPage>()({
@@ -172,6 +173,7 @@ export const automationRunSchema = contractObject<AutomationRun>()({
   targetDeviceId: z.string(),
   targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
+  targetContainerId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
@@ -194,6 +196,7 @@ export const automationRunHistoryRowSchema = contractObject<AutomationRunHistory
   targetDeviceId: z.string(),
   targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
+  targetContainerId: z.string().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
   trigger: runTriggerSchema,
@@ -249,6 +252,7 @@ export const activeAutomationRunSchema = contractObject<OrchestratorApiSchemas['
   targetDeviceId: z.string(),
   targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
+  targetContainerId: z.string().optional(),
   status: z.enum(['queued', 'running']),
   createdAt: z.string(),
   workflowName: z.string().nullable()
@@ -315,6 +319,7 @@ export const applicationWorkflowRunSchema = contractObject<ApplicationWorkflowRu
   targetDeviceId: z.string(),
   targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
+  targetContainerId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),

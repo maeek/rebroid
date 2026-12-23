@@ -174,6 +174,8 @@ export class AutomationStepExecutorService {
     if ('uses' in step) {
       return this.executeActionStep(state, run, step, options);
     }
+    if (state.target.authorizesEveryStep)
+      await state.target.reauthorize?.(options.abortSignal);
     if (step.type === 'condition') {
       return this.executeConditionStep(state, run, step, options);
     }

@@ -14,10 +14,13 @@ import type {
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import type {} from '../../docker/contracts/container-commands.port';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 
 export interface AutomationCommandContext
-  extends AndroidWorkflowAdapters, Pick<TargetAdapters, 'power' | 'state'> {
+  extends
+    AndroidWorkflowAdapters,
+    Pick<TargetAdapters, 'power' | 'state' | 'commands'> {
   aiHarness?: AutomationAiHarnessService;
   runId?: string;
   ownerUserId?: string;

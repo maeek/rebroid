@@ -9,13 +9,15 @@ import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/share
 import type { FeatureCheck } from '@/shared/navigation/area'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
-type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId'>
+type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId' | 'targetContainerId'>
 
 /** The machine a run is on. */
-export const runMachine = ({ targetKind, targetDeviceId, targetHostId }: RunTarget): WorkflowMachineRef =>
-  targetKind === 'virtual-machine'
-    ? { kind: targetKind, hostId: targetHostId ?? '', id: targetDeviceId }
-    : { kind: targetKind, id: targetDeviceId }
+export const runMachine = (run: RunTarget): WorkflowMachineRef => {
+  const { targetKind: kind, targetDeviceId: id, targetHostId, targetContainerId } = run
+  if (kind === 'virtual-machine') return { kind, hostId: targetHostId ?? '', id }
+  if (kind === 'container') return { kind, id, containerId: targetContainerId }
+  return { kind, id }
+}
 
 /** One text per machine. A UUID is only unique on its host, so a virtual machine's names both. */
 export const workflowMachineKey = (machine: WorkflowMachineRef) =>
@@ -24,22 +26,28 @@ export const workflowMachineKey = (machine: WorkflowMachineRef) =>
     : `${machine.kind}:${machine.id}`
 
 /** The machine as schedules and run requests name it. */
-export const machineTarget = (machine: WorkflowMachineRef): WorkflowTargetRef =>
-  machine.kind === 'virtual-machine'
-    ? { kind: machine.kind, hostId: machine.hostId, uuid: machine.id }
-    : { kind: 'device', id: machine.id }
+export const machineTarget = (machine: WorkflowMachineRef): WorkflowTargetRef => {
+  const { kind, id } = machine
+  if (kind === 'virtual-machine') return { kind, hostId: machine.hostId, uuid: id }
+  if (kind === 'container') return { kind, name: id, ...(machine.containerId && { id: machine.containerId }) }
+  return { kind: 'device', id }
+}
+
+/** What names a target that is not among the machines an account can see. */
+export const workflowTargetId = (target: WorkflowTargetRef) => {
+  if (target.kind === 'virtual-machine') return target.uuid
+  return target.kind === 'container' ? target.name : target.id
+}
 
 /** One text per target. A schedule does not say whether its device is managed or external. */
 export const workflowTargetKey = (target: WorkflowTargetRef) =>
-  target.kind === 'virtual-machine' ? `${target.kind}:${target.hostId}:${target.uuid}` : `${target.kind}:${target.id}`
+  target.kind === 'virtual-machine'
+    ? `${target.kind}:${target.hostId}:${target.uuid}`
+    : `${target.kind}:${workflowTargetId(target)}`
 
 /** The machines by the target that a schedule names them with. */
 export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: readonly Machine[]) =>
   new Map(machines.map(machine => [workflowTargetKey(machineTarget(machine)), machine]))
-
-/** What names a target that is not among the machines an account can see. */
-export const workflowTargetId = (target: WorkflowTargetRef) =>
-  target.kind === 'virtual-machine' ? target.uuid : target.id
 
 /** Finds the machine of a run among those an account can see. */
 export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {

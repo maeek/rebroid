@@ -13,12 +13,24 @@ export const virtualMachineTargetSchema = z.strictObject({
   uuid: z.guid().toLowerCase(),
 });
 
+export const containerTargetSchema = z.strictObject({
+  kind: z.literal("container" satisfies WorkflowTargetKind),
+  name: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/),
+  /** The container a person picked. Refused when the name belongs to another one by now. */
+  id: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+
 /** The machine a workflow runs on, by its kind. For servers: browser code reads `target-capabilities`. */
 export const workflowTargetSchema = z.discriminatedUnion("kind", [
   deviceTarget,
   virtualMachineTargetSchema,
+  containerTargetSchema,
 ]);
 export type WorkflowTargetRef = z.output<typeof workflowTargetSchema>;
 export type VirtualMachineTargetRef = z.output<
   typeof virtualMachineTargetSchema
 >;
+export type ContainerTargetRef = z.output<typeof containerTargetSchema>;

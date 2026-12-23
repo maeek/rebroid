@@ -157,12 +157,12 @@ export class ListAutomationsGridQueryDto extends AutomationOwnerDto {
   @ApiPropertyOptional({ example: 'app-123' })
   @IsOptional()
   @IsString()
-  @MaxLength(120)
+  @MaxLength(255)
   targetDeviceId?: string;
 
   @ApiPropertyOptional({
     description:
-      'The libvirt host of the virtual machine whose UUID is in targetDeviceId.',
+      'The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names.',
   })
   @IsOptional()
   @IsString()
@@ -247,6 +247,12 @@ class ScheduledVirtualMachineDto {
   uuid!: string;
 }
 
+/** A container that a schedule runs on. */
+class ScheduledContainerDto {
+  @ApiProperty()
+  name!: string;
+}
+
 class AutomationGridRowDto extends AutomationSummaryDto {
   @ApiProperty({ type: 'integer', minimum: 0 })
   stepCount!: number;
@@ -256,6 +262,9 @@ class AutomationGridRowDto extends AutomationSummaryDto {
 
   @ApiProperty({ type: ScheduledVirtualMachineDto, isArray: true })
   targetVirtualMachines!: ScheduledVirtualMachineDto[];
+
+  @ApiProperty({ type: ScheduledContainerDto, isArray: true })
+  targetContainers!: ScheduledContainerDto[];
 }
 
 export class RunnableAutomationOptionDto {

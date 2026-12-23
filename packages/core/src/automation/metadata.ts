@@ -146,7 +146,7 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     key: "target.kind",
     label: "Machine kind",
     type: "string",
-    description: "device or virtual-machine.",
+    description: "device, virtual-machine or container.",
   },
   {
     key: "device.id",

@@ -1,4 +1,8 @@
-import type { AwaitedMachineState } from '@rebroid/core/automation/target-capabilities';
+import {
+  isAwaitedState,
+  type AwaitedMachineState,
+  type awaitedStates,
+} from '@rebroid/core/automation/target-capabilities';
 
 /** How work on a target ended when it did not succeed. */
 export type TargetFailureOutcome =
@@ -32,7 +36,7 @@ export class TargetOperationError extends Error {
 export interface MachinePowerPort {
   /** Does nothing on a machine that runs. */
   start(signal?: AbortSignal): Promise<{ alreadyRunning: boolean }>;
-  /** Asks the guest to shut down. Returns when the request was accepted, before the machine is off. */
+  /** Asks the guest to shut down. Returns when the request was accepted, before a virtual machine is off. */
   shutdown(signal?: AbortSignal): Promise<void>;
   forceOff(signal?: AbortSignal): Promise<void>;
   /** Asks the guest to restart. Returns when the request was accepted. */
@@ -46,3 +50,15 @@ export interface MachineStatePort {
     options: { timeoutMs: number; signal?: AbortSignal },
   ): Promise<void>;
 }
+
+/** A state from another step's result is only known here. Returns it when machines of the kind can have it. */
+export const requireAwaitedState = <Kind extends keyof typeof awaitedStates>(
+  kind: Kind,
+  state: AwaitedMachineState,
+): (typeof awaitedStates)[Kind][number] => {
+  if (isAwaitedState(kind, state)) return state;
+  throw new TargetOperationError(
+    `This machine cannot be waited for with the state "${state}".`,
+    'unsupported',
+  );
+};

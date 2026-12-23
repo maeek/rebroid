@@ -3,6 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
+import type {} from '../../docker/contracts/container-commands.port';
 import type { AutomationTargetExecutor } from '../commands/automation-command.types';
 import type {
   AutomationExecutionState,
@@ -17,6 +18,7 @@ const portOf = {
   start: 'power',
   stop: 'power',
   restart: 'power',
+  exec: 'commands',
   android: 'android',
 } as const satisfies Record<TargetCapability, keyof TargetAdapters>;
 
@@ -37,14 +39,14 @@ export const commandAdapters = (
   uses: string,
   needs: readonly TargetCapability[],
 ): Partial<AndroidWorkflowAdapters> &
-  Pick<TargetAdapters, 'power' | 'state'> => {
+  Pick<TargetAdapters, 'power' | 'state' | 'commands'> => {
   if (needs.includes('android')) return androidAdapters(adapters, uses);
   if (needs.some((need) => !adapters[portOf[need]]))
     throw new ConflictException(
       `Command "${uses}" is not available on this machine.`,
     );
-  const { android, power, state } = adapters;
-  return { ...android, power, state };
+  const { android, power, state, commands } = adapters;
+  return { ...android, power, state, commands };
 };
 
 export function createStepCommandDispatch(

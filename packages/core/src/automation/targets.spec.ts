@@ -22,10 +22,30 @@ describe("workflowTargetSchema", () => {
 
   it("refuses an unknown kind and a field of the other kind", () => {
     for (const target of [
-      { kind: "container", name: "db" },
+      { kind: "volume", name: "db" },
       { kind: "device", id: "d1", hostId: "local" },
       { kind: "virtual-machine", uuid },
       { kind: "virtual-machine", hostId: "local", uuid: "d1" },
+    ])
+      assert.equal(workflowTargetSchema.safeParse(target).success, false);
+  });
+
+  it("reads a container by its name, with the id a person picked", () => {
+    const id = "0a".repeat(32);
+    for (const target of [
+      { kind: "container", name: "shop-db-1" },
+      { kind: "container", name: "shop-db-1", id },
+    ])
+      assert.deepEqual(workflowTargetSchema.parse(target), target);
+    for (const target of [
+      { kind: "container" },
+      { kind: "container", name: "/db" },
+      { kind: "container", name: "web/db" },
+      { kind: "container", name: "-db" },
+      { kind: "container", name: "d".repeat(256) },
+      { kind: "container", name: "db", id: id.slice(1) },
+      { kind: "container", name: "db", id: id.toUpperCase() },
+      { kind: "container", name: "db", hostId: "local" },
     ])
       assert.equal(workflowTargetSchema.safeParse(target).success, false);
   });

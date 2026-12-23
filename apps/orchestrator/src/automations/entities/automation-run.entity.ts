@@ -23,7 +23,7 @@ export enum AutomationRunTrigger {
 }
 
 export type AutomationRunTargetKind =
-  'managed' | 'external' | 'virtual-machine';
+  'managed' | 'external' | 'virtual-machine' | 'container';
 
 @Entity({ name: 'automation_runs' })
 export class AutomationRun {
@@ -60,17 +60,18 @@ export class AutomationRun {
   @Column({ type: 'text' })
   ownerUserId!: string;
 
-  /** The id of a device, or the UUID of a virtual machine on `targetHostId`. */
+  /** The id of a device, the UUID of a virtual machine on `targetHostId`, or the name of a container. */
   @Column()
   targetDeviceId!: string;
 
-  /** The libvirt host of a virtual machine. Empty for a device. */
+  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
   @Column({ type: 'varchar', default: '' })
   targetHostId?: string;
 
   @Column({ type: 'varchar', default: 'managed' })
   targetKind?: AutomationRunTargetKind;
 
+  /** What admission verified: the attachment of an external device, or the id of a container. */
   @Column({ type: 'varchar', nullable: true })
   targetAttachmentId?: string | null;
 

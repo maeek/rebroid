@@ -30,12 +30,17 @@ import {
 } from './automation-request-target.dto';
 
 const targetKindProperty = {
-  enum: ['managed', 'external', 'virtual-machine'],
+  enum: ['managed', 'external', 'virtual-machine', 'container'],
 };
 const targetHostIdProperty = {
   type: String,
   description:
     'The libvirt host of a virtual machine, whose UUID is in targetDeviceId.',
+};
+const targetContainerIdProperty = {
+  type: String,
+  description:
+    'The id of the container the run is bound to, whose name is in targetDeviceId.',
 };
 
 export class RunAutomationDto extends AutomationRunTargetDto {
@@ -133,6 +138,9 @@ export class ActiveAutomationRunDto {
   @ApiPropertyOptional(targetHostIdProperty)
   targetHostId?: string;
 
+  @ApiPropertyOptional(targetContainerIdProperty)
+  targetContainerId?: string;
+
   @ApiProperty({
     enum: [AutomationRunStatus.Queued, AutomationRunStatus.Running],
   })
@@ -199,6 +207,9 @@ export class AutomationRunDto {
   @ApiPropertyOptional(targetHostIdProperty)
   targetHostId?: string;
 
+  @ApiPropertyOptional(targetContainerIdProperty)
+  targetContainerId?: string;
+
   @ApiPropertyOptional({ type: String, nullable: true })
   targetAttachmentId?: string | null;
 
@@ -253,6 +264,7 @@ export class AutomationRunHistoryRowDto extends PickType(AutomationRunDto, [
   'targetDeviceId',
   'targetKind',
   'targetHostId',
+  'targetContainerId',
   'targetProfileMode',
   'targetProfileName',
   'trigger',

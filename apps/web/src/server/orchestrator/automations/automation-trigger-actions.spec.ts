@@ -307,6 +307,7 @@ describe('on a virtual machine', () => {
 
   it.each([
     [machineUnavailable.hostAway, 409, 'conflict', 'hostAway', 'upstream_unavailable'],
+    [machineUnavailable.containerEngineAway, 409, 'conflict', 'containerEngineAway', 'upstream_unavailable'],
     [machineUnavailable.hostRemoved, 404, 'not_found', 'hostRemoved', 'not_found'],
     [machineUnavailable.virtualMachinesOff, 409, 'feature_disabled', 'virtualMachinesOff', 'conflict'],
     [machineUnavailable.virtualMachineBusy, 409, 'workflow_machine_busy', 'virtualMachineBusy', 'conflict']

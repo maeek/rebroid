@@ -115,6 +115,7 @@
     "emptyDescription": "Uruchom ten przepływ, aby zapisać jego pierwsze wykonanie.",
     "sectionLabel": "Wykonania przepływu",
     "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia.",
-    "virtualMachine": "Maszyna wirtualna"
+    "virtualMachine": "Maszyna wirtualna",
+    "container": "Kontener Dockera"
   }
 }

@@ -15,8 +15,9 @@ import {
   orchestratorSecretHeader,
 } from '@rebroid/core/access/headers';
 import type {
+  DeviceTarget,
   TargetAuthorizationRequest,
-  VirtualMachineTarget,
+  WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 
 export class AutomationAuthorizationError extends Error {
@@ -39,7 +40,7 @@ export class AutomationRunAuthorizationService {
     ownerUserId: string,
     definition: AutomationDefinition,
     /** A device by its id. */
-    target: string | VirtualMachineTarget,
+    target: string | Exclude<WorkflowTarget, DeviceTarget>,
     request: AutomationAuthorizationRequest,
     abortSignal?: AbortSignal,
   ) {

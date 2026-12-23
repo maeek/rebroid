@@ -4227,6 +4227,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/docker/workflow-containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the containers that workflows can run on.
+         * @description Containers that belong to Rebroid are left out.
+         */
+        get: operations["WorkflowContainersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scheduled-tasks/preview": {
         parameters: {
             query?: never;
@@ -6253,9 +6273,11 @@ export interface components {
             ownerUserId: string;
             targetDeviceId: string;
             /** @enum {string} */
-            targetKind: "managed" | "external" | "virtual-machine";
+            targetKind: "managed" | "external" | "virtual-machine" | "container";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
+            /** @description The id of the container the run is bound to, whose name is in targetDeviceId. */
+            targetContainerId?: string;
             targetAttachmentId?: string | null;
             targetProfileMode: string | null;
             targetProfileName: string | null;
@@ -6367,6 +6389,9 @@ export interface components {
             hostId: string;
             uuid: string;
         };
+        ScheduledContainerDto: {
+            name: string;
+        };
         AutomationGridRowDto: {
             id: string;
             ownerUserId: string;
@@ -6384,6 +6409,7 @@ export interface components {
             stepCount: number;
             targetDeviceIds: string[];
             targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
+            targetContainers: components["schemas"]["ScheduledContainerDto"][];
         };
         AutomationsGridFacetsDto: {
             tags: string[];
@@ -6459,9 +6485,11 @@ export interface components {
             automationId: string;
             targetDeviceId: string;
             /** @enum {string} */
-            targetKind: "managed" | "external" | "virtual-machine";
+            targetKind: "managed" | "external" | "virtual-machine" | "container";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
+            /** @description The id of the container the run is bound to, whose name is in targetDeviceId. */
+            targetContainerId?: string;
             /** @enum {string} */
             status: "queued" | "running";
             createdAt: string;
@@ -6494,9 +6522,11 @@ export interface components {
             ownerUserId: string;
             targetDeviceId: string;
             /** @enum {string} */
-            targetKind: "managed" | "external" | "virtual-machine";
+            targetKind: "managed" | "external" | "virtual-machine" | "container";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
+            /** @description The id of the container the run is bound to, whose name is in targetDeviceId. */
+            targetContainerId?: string;
             targetAttachmentId?: string | null;
             targetProfileMode: string | null;
             targetProfileName: string | null;
@@ -6537,7 +6567,7 @@ export interface components {
             q?: string;
             /** @example app-123 */
             targetDeviceId?: string;
-            /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+            /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names. */
             targetHostId?: string;
             /** @example updatedAt:desc,name:asc */
             sort?: string;
@@ -6557,9 +6587,11 @@ export interface components {
             automationId: string;
             targetDeviceId: string;
             /** @enum {string} */
-            targetKind: "managed" | "external" | "virtual-machine";
+            targetKind: "managed" | "external" | "virtual-machine" | "container";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
+            /** @description The id of the container the run is bound to, whose name is in targetDeviceId. */
+            targetContainerId?: string;
             targetProfileMode: string | null;
             targetProfileName: string | null;
             /** @enum {string} */
@@ -6592,7 +6624,7 @@ export interface components {
             name: string;
             description: string | null;
             automationId: string;
-            /** @description The id of a device, or the UUID of a virtual machine. */
+            /** @description The id of a device, the UUID of a virtual machine, or the name of a container. */
             targetDeviceId: string;
             target: {
                 /** @enum {string} */
@@ -6604,6 +6636,11 @@ export interface components {
                 hostId: string;
                 /** Format: uuid */
                 uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
             };
             profileMode: string | null;
             profileName: string | null;
@@ -6675,6 +6712,11 @@ export interface components {
                 hostId: string;
                 /** Format: uuid */
                 uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
             };
             /** @default true */
             enabled: boolean;
@@ -6723,6 +6765,11 @@ export interface components {
                 hostId: string;
                 /** Format: uuid */
                 uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
             };
             /** @default true */
             enabled: boolean;
@@ -6771,6 +6818,11 @@ export interface components {
                 hostId: string;
                 /** Format: uuid */
                 uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
             };
             /** Format: uuid */
             attachmentId?: string;
@@ -6821,6 +6873,11 @@ export interface components {
                 hostId: string;
                 /** Format: uuid */
                 uuid: string;
+            } | {
+                /** @enum {string} */
+                kind: "container";
+                name: string;
+                id?: string;
             };
             /** Format: uuid */
             attachmentId?: string;
@@ -9553,6 +9610,14 @@ export interface components {
                 [key: string]: unknown;
             };
             relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
+        };
+        WorkflowContainerDto: {
+            id: string;
+            name: string;
+            image: string;
+            /** @enum {string} */
+            state: "running" | "off" | "paused" | "restarting" | "other";
+            composeProject: string | null;
         };
         SchedulePreviewDto: {
             /** @example Europe/Warsaw */
@@ -13135,7 +13200,7 @@ export interface operations {
                 q?: string;
                 tag?: string;
                 targetDeviceId?: string;
-                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names. */
                 targetHostId?: string;
                 status?: "never_run" | "success" | "failed" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
@@ -13485,7 +13550,7 @@ export interface operations {
                 q?: string;
                 tag?: string;
                 targetDeviceId?: string;
-                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+                /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names. */
                 targetHostId?: string;
                 status?: "never_run" | "success" | "failed" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
@@ -17973,6 +18038,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPlatformRemovalResponseDto"];
+                };
+            };
+        };
+    };
+    WorkflowContainersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowContainerDto"][];
                 };
             };
         };

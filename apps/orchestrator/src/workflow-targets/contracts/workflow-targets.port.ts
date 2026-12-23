@@ -27,8 +27,16 @@ export interface VirtualMachineTarget {
   uuid: string;
 }
 
+/** A Docker container by its name. A run is bound to the id it had when the run was queued. */
+export interface ContainerTarget {
+  kind: 'container';
+  name: string;
+  id?: string;
+}
+
 /** What one run works on. Each kind keeps its own options in its branch. */
-export type WorkflowTarget = DeviceTarget | VirtualMachineTarget;
+export type WorkflowTarget =
+  DeviceTarget | VirtualMachineTarget | ContainerTarget;
 
 /**
  * What commands can use on a target. A port that only one kind has is added in
@@ -86,7 +94,8 @@ export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
 
 /** What a queued run stores about its target, besides the id. */
 export interface AdmittedTarget {
-  targetKind?: 'external' | 'virtual-machine';
+  targetKind?: 'external' | 'virtual-machine' | 'container';
+  /** What admission verified: the attachment of an external device, or the id of a container. */
   targetAttachmentId?: string;
   targetHostId?: string;
 }
@@ -126,6 +135,8 @@ export interface PreparedTarget {
   assertSupports?: (command: string) => void;
   /** Whether a command that does no work on the target still runs inside `use`, to notice a lost target. */
   holdsDuring?: (command: string) => boolean;
+  /** Authorizes the run also before steps without a command, such as a condition. */
+  readonly authorizesEveryStep?: boolean;
   /** Authorizes the run again. The engine calls it before each command that touches the target. */
   reauthorize?: (signal?: AbortSignal, command?: string) => Promise<void>;
   /** Checks that the target is still the one that was prepared, then runs the operation on it. */
@@ -150,13 +161,16 @@ export interface WorkflowTargetProvider<
   readonly kind: Target['kind'];
   /** What the kind is called in a message: "a device" or "a virtual machine". */
   readonly noun: string;
-  /** Checked before a run is queued. The provider checks it again before it works on a target. */
+  /** Checked before a run is queued, unless the kind authorizes first. The provider checks it again before it works on a target. */
   readonly feature: FeatureFlagKey;
   /** Why a schedule was skipped while the feature is off. */
   readonly featureOffMessage: string;
+  /** Why a run is refused while another one has the target. A device is named by its id instead. */
+  readonly busyMessage?: string;
   /**
    * Set by a kind whose targets may not even be looked up for everybody: the
    * account is authorized before `admit`, and gets this text when it is refused.
+   * `admit` then checks the feature as well.
    */
   readonly authorizeBeforeAdmission?: { refused: string };
   /** Throws when the owner's run cannot have this target, before the run is stored. */

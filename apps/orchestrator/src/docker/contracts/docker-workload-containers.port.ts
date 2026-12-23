@@ -66,6 +66,8 @@ export interface WorkloadContainerChangeOptions {
   signal?: AbortSignal;
   /** Asked when the change has its turn, before the container is checked again. */
   assertAllowed: () => void;
+  /** Called once, right before the request that changes the container or starts the command. */
+  onSent?: () => void;
 }
 
 export interface ContainerCommand {

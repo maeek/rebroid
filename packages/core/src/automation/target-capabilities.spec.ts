@@ -5,11 +5,13 @@ import type {
   AutomationDefinitionStep,
 } from "./definition";
 import {
+  administratorOnlyTargets,
   targetCapabilities,
   targetCapabilityPermissions,
   undeclaredNeeds,
   unsupportedSteps,
   type TargetCapability,
+  type WorkflowTargetKind,
 } from "./target-capabilities";
 
 const needs: Record<string, readonly TargetCapability[]> = {
@@ -67,6 +69,22 @@ describe("target capabilities", () => {
     ]);
     assert.equal(unsupportedSteps(definition, needsOf, "device").length, 4);
     assert.equal(unsupportedSteps(definition, needsOf, null).length, 4);
+  });
+
+  it("keeps the states of a kind to that kind", () => {
+    const wait = (state: string) =>
+      workflow([{ id: state, uses: "machine.waitForState", with: { state } }]);
+    const refuses = (kind: WorkflowTargetKind, state: string) =>
+      unsupportedSteps(wait(state), needsOf, kind).length === 1;
+    assert.equal(refuses("container", "guest-agent"), true);
+    assert.equal(refuses("virtual-machine", "healthy"), true);
+    assert.equal(refuses("container", "healthy"), false);
+    assert.equal(refuses("virtual-machine", "guest-agent"), false);
+  });
+
+  it("leaves containers to administrators, as no permission stands for them", () => {
+    assert.deepEqual(administratorOnlyTargets, ["container"]);
+    assert.deepEqual(targetCapabilityPermissions.container, {});
   });
 
   it("has a permission for everything a virtual machine offers", () => {

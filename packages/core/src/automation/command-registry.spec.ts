@@ -1,6 +1,8 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
+import { isSelectableAiCapability } from "./ai-run";
 import {
+  acceptsWorkflowInput,
   actionInputBindingType,
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
@@ -26,6 +28,25 @@ describe("automation command registry helpers", () => {
       }),
       undefined,
     );
+  });
+
+  it("takes no value from outside for a command in a container", () => {
+    for (const field of ["command", "user", "workingDirectory", "timeoutMs"]) {
+      for (const type of ["string", "number"])
+        assert.equal(
+          actionInputBindingType("container.exec", field, { type }),
+          undefined,
+        );
+      assert.equal(
+        acceptsWorkflowInput("container.exec", field, "text"),
+        false,
+      );
+      assert.equal(
+        acceptsWorkflowInput("container.exec", field, "secret"),
+        false,
+      );
+    }
+    assert.equal(isSelectableAiCapability("container.exec"), false);
   });
 
   it("normalizes outputs and preserves summary precedence", () => {

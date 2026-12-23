@@ -181,7 +181,8 @@ export class AutomationTriggerDto {
   automationId!: string;
 
   @ApiProperty({
-    description: 'The id of a device, or the UUID of a virtual machine.',
+    description:
+      'The id of a device, the UUID of a virtual machine, or the name of a container.',
   })
   targetDeviceId!: string;
 

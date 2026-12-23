@@ -1,5 +1,6 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
+import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type {
   TargetAuthorization,
   WorkflowTarget,
@@ -21,6 +22,12 @@ export const workflowTargetOf = (
       hostId: options.targetHostId ?? '',
       uuid: targetDeviceId,
     };
+  if (options.targetKind === 'container')
+    return {
+      kind: 'container',
+      name: targetDeviceId,
+      ...(options.targetAttachmentId && { id: options.targetAttachmentId }),
+    };
   return {
     kind: 'device',
     id: targetDeviceId,
@@ -34,16 +41,22 @@ export const workflowTargetOf = (
   };
 };
 
-/** Names a virtual machine in the options of a run. */
-export const virtualMachineRunOptions = ({
-  kind,
-  hostId,
-  uuid,
-}: VirtualMachineTargetRef): AutomationRunTargetOptions => ({
-  targetKind: kind,
-  targetHostId: hostId,
-  targetDeviceId: uuid,
-});
+/** Names a machine that is not a device in the options of a run. */
+export const machineRunOptions = (
+  target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
+): AutomationRunTargetOptions =>
+  target.kind === 'container'
+    ? {
+        targetKind: target.kind,
+        targetHostId: containerEngineHostId,
+        targetDeviceId: target.name,
+        ...(target.id && { targetAttachmentId: target.id }),
+      }
+    : {
+        targetKind: target.kind,
+        targetHostId: target.hostId,
+        targetDeviceId: target.uuid,
+      };
 
 /** Authorizes a run for its account, definition and target, and for the API token or webhook behind it. */
 export const targetAuthorizationOf = (

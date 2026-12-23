@@ -67,7 +67,11 @@ const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStart
   const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
   const onKind = (kind: WorkflowTargetKind) => schedules.filter(({ target }) => target.kind === kind).length
   return {
-    schedules: { device: onKind('device'), 'virtual-machine': onKind('virtual-machine') },
+    schedules: {
+      device: onKind('device'),
+      'virtual-machine': onKind('virtual-machine'),
+      container: onKind('container')
+    },
     listeners: endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
   }
 }

@@ -5766,7 +5766,7 @@
             "name": "targetHostId",
             "required": false,
             "in": "query",
-            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId.",
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names.",
             "schema": {
               "type": "string"
             }
@@ -6444,7 +6444,7 @@
             "name": "targetHostId",
             "required": false,
             "in": "query",
-            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId.",
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names.",
             "schema": {
               "type": "string"
             }
@@ -15877,6 +15877,32 @@
         ]
       }
     },
+    "/api/v1/platform/docker/workflow-containers": {
+      "get": {
+        "description": "Containers that belong to Rebroid are left out.",
+        "operationId": "WorkflowContainersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowContainerDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the containers that workflows can run on.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/scheduled-tasks/preview": {
       "get": {
         "operationId": "ScheduledTasksController_preview",
@@ -22639,12 +22665,17 @@
             "enum": [
               "managed",
               "external",
-              "virtual-machine"
+              "virtual-machine",
+              "container"
             ]
           },
           "targetHostId": {
             "type": "string",
             "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
+          },
+          "targetContainerId": {
+            "type": "string",
+            "description": "The id of the container the run is bound to, whose name is in targetDeviceId."
           },
           "targetAttachmentId": {
             "type": "string",
@@ -23027,6 +23058,17 @@
           "uuid"
         ]
       },
+      "ScheduledContainerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "AutomationGridRowDto": {
         "type": "object",
         "properties": {
@@ -23097,6 +23139,12 @@
             "items": {
               "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
             }
+          },
+          "targetContainers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledContainerDto"
+            }
           }
         },
         "required": [
@@ -23114,7 +23162,8 @@
           "updatedAt",
           "stepCount",
           "targetDeviceIds",
-          "targetVirtualMachines"
+          "targetVirtualMachines",
+          "targetContainers"
         ]
       },
       "AutomationsGridFacetsDto": {
@@ -23423,12 +23472,17 @@
             "enum": [
               "managed",
               "external",
-              "virtual-machine"
+              "virtual-machine",
+              "container"
             ]
           },
           "targetHostId": {
             "type": "string",
             "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
+          },
+          "targetContainerId": {
+            "type": "string",
+            "description": "The id of the container the run is bound to, whose name is in targetDeviceId."
           },
           "status": {
             "type": "string",
@@ -23563,12 +23617,17 @@
             "enum": [
               "managed",
               "external",
-              "virtual-machine"
+              "virtual-machine",
+              "container"
             ]
           },
           "targetHostId": {
             "type": "string",
             "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
+          },
+          "targetContainerId": {
+            "type": "string",
+            "description": "The id of the container the run is bound to, whose name is in targetDeviceId."
           },
           "targetAttachmentId": {
             "type": "string",
@@ -23724,7 +23783,7 @@
           },
           "targetHostId": {
             "type": "string",
-            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId."
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names."
           },
           "sort": {
             "type": "string",
@@ -23789,12 +23848,17 @@
             "enum": [
               "managed",
               "external",
-              "virtual-machine"
+              "virtual-machine",
+              "container"
             ]
           },
           "targetHostId": {
             "type": "string",
             "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
+          },
+          "targetContainerId": {
+            "type": "string",
+            "description": "The id of the container the run is bound to, whose name is in targetDeviceId."
           },
           "targetProfileMode": {
             "type": "string",
@@ -23932,7 +23996,7 @@
           },
           "targetDeviceId": {
             "type": "string",
-            "description": "The id of a device, or the UUID of a virtual machine."
+            "description": "The id of a device, the UUID of a virtual machine, or the name of a container."
           },
           "target": {
             "oneOf": [
@@ -23981,6 +24045,30 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
                 ],
                 "additionalProperties": false
               }
@@ -24245,6 +24333,30 @@
                   "uuid"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
               }
             ],
             "description": "The machine to run on, instead of targetDeviceId. The profile fields and startPolicy are for devices only."
@@ -24394,6 +24506,30 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
                 ],
                 "additionalProperties": false
               }
@@ -24548,6 +24684,30 @@
                   "uuid"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
               }
             ],
             "description": "The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only."
@@ -24691,6 +24851,30 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
                 ],
                 "additionalProperties": false
               }
@@ -35276,6 +35460,41 @@
           "volume",
           "inspect",
           "relatedContainers"
+        ]
+      },
+      "WorkflowContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "off",
+              "paused",
+              "restarting",
+              "other"
+            ]
+          },
+          "composeProject": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "state",
+          "composeProject"
         ]
       },
       "SchedulePreviewDto": {

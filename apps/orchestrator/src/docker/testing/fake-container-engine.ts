@@ -15,7 +15,7 @@ import { DockerEngineService } from '../engine/services/docker-engine.service';
 export const containerId = (seed: string) =>
   Buffer.from(seed).toString('hex').padEnd(64, '0').slice(0, 64);
 
-interface ContainerFields {
+export interface ContainerFields {
   id?: string;
   name?: string;
   labels?: Record<string, string>;
