@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useRouteSection } from '@/hooks/use-route-section'
-import { useInventoryRefresh } from '@/hooks/use-router-refresh'
+import { useInventoryRefresh, useRouterRefresh } from '@/hooks/use-router-refresh'
 import {
   useVirtualMachineActionRunner,
   type VirtualMachineActionRunner
@@ -61,6 +61,7 @@ import {
   MachineRecoverySection
 } from './machine-sections'
 import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
+import { useHostReturn } from './use-host-return'
 import { useLiveMachine } from './use-live-machine'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -502,9 +503,11 @@ export const MachinePageClient = ({
   </MachineFrame>
 )
 
-/** The page when the machine could not be read. */
-export const MachinePageFailure = ({ requestId }: { requestId?: string }) => {
+/** The page when the machine could not be read. It is read again when its host is back. */
+export const MachinePageFailure = ({ hostId, requestId }: { hostId: string; requestId?: string }) => {
   const t = useTranslations('virtualMachines.machine')
+  const { refresh } = useRouterRefresh()
+  useHostReturn(hostId, refresh)
   return (
     <StandardPage>
       <PageContent>

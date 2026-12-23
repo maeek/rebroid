@@ -582,7 +582,13 @@ describe('machine page for an administrator', () => {
   })
 
   it('shows the load failure when the machine could not be read', () => {
-    render(<MachinePageFailure requestId='req-3' />, { wrapper: QueryClientWrapper })
+    render(
+      <MachinePageFailure
+        hostId={previewDetail.machine.hostId}
+        requestId='req-3'
+      />,
+      { wrapper: QueryClientWrapper }
+    )
     expect(screen.getByRole('link', { name: 'Back to Machines' })).toHaveAttribute('href', '/machines')
   })
 })

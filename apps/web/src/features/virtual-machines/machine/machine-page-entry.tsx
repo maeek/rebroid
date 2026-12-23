@@ -55,7 +55,13 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
-  if (!read.ok) return <MachinePageFailure requestId={read.failure.requestId} />
+  if (!read.ok)
+    return (
+      <MachinePageFailure
+        hostId={hostId}
+        requestId={read.failure.requestId}
+      />
+    )
   return (
     <MachineFrame
       detail={read.data}
