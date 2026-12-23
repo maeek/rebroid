@@ -16,8 +16,9 @@ import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
 const triggerTarget = z.object({ id: automationId })
 
-const isPause = (patch: Partial<SaveAutomationTriggerInput>) =>
-  patch.enabled === false && Object.keys(patch).length === 1
+/** The form adds the revision it was opened with. */
+const isPause = ({ enabled, inputRevision: _, ...rest }: Partial<SaveAutomationTriggerInput>) =>
+  enabled === false && Object.keys(rest).length === 0
 
 export const createAutomationTriggerAction = async (request: SaveAutomationTriggerInput) =>
   runSafeAction(

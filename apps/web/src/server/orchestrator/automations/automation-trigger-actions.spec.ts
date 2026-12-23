@@ -306,7 +306,18 @@ describe('on a virtual machine', () => {
   it('pauses a schedule that the account may no longer run', async () => {
     signIn('automations:manage')
     await expect(updateAutomationTriggerAction('trigger', { enabled: false })).resolves.toMatchObject({ ok: true })
+    // The form sends the revision it was opened with.
+    await expect(updateAutomationTriggerAction('trigger', { inputRevision: 0, enabled: false })).resolves.toMatchObject(
+      { ok: true }
+    )
+    expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenLastCalledWith('owner', 'trigger', {
+      inputRevision: 0,
+      enabled: false
+    })
     expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
+    await expect(updateAutomationTriggerAction('trigger', { inputRevision: 0, enabled: true })).resolves.toMatchObject({
+      ok: false
+    })
   })
 })
 
