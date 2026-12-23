@@ -12,7 +12,6 @@ import { AndroidAppsViewerModule } from './viewer/android-apps-viewer.module';
 import { ANDROID_APPS_AUTOMATION } from './contracts/android-apps-automation.port';
 import { ANDROID_APPS_BACKUP } from './contracts/android-apps-backup.port';
 import { AndroidAppsBackupService } from './lifecycle/services/android-apps-backup.service';
-import { EXTERNAL_ATTACHMENT_RESERVATION } from './contracts/external-attachment-reservation.port';
 import { EXTERNAL_DEVICE_INVENTORY } from './contracts/external-device-inventory.port';
 import { ExternalAndroidDevicesService } from './external/devices/external-android-devices.service';
 import { ExternalAndroidDevicesModule } from './external/external-android-devices.module';
@@ -24,6 +23,9 @@ import { DockerModule } from '../docker/docker.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
+import { AndroidTargetPreparationService } from './workflows/android-target-preparation.service';
+import { AndroidWorkflowTargetProvider } from './workflows/android-workflow-target.provider';
 import { AndroidAppsPersistenceModule } from './persistence/android-apps-persistence.module';
 
 const androidAppsServiceProvider = {
@@ -49,6 +51,7 @@ const androidAppsAutomationProvider = {
     SecurityAuditContributionsModule,
     SettingsModule,
     AndroidAppsPersistenceModule,
+    WorkflowTargetsModule,
   ],
   controllers: [AndroidAppsController],
   providers: [
@@ -57,10 +60,6 @@ const androidAppsAutomationProvider = {
     androidAppsAutomationProvider,
     { provide: ANDROID_APPS_BACKUP, useExisting: AndroidAppsBackupService },
     {
-      provide: EXTERNAL_ATTACHMENT_RESERVATION,
-      useExisting: ExternalAndroidDevicesService,
-    },
-    {
       provide: EXTERNAL_DEVICE_INVENTORY,
       useExisting: ExternalAndroidDevicesService,
     },
@@ -68,13 +67,14 @@ const androidAppsAutomationProvider = {
     AndroidFeatureShutdownService,
     AndroidFeatureSupportService,
     AndroidSecurityAuditContribution,
+    AndroidTargetPreparationService,
+    AndroidWorkflowTargetProvider,
   ],
   exports: [
     AndroidAppsService,
     AndroidAppsFacadeService,
     ANDROID_APPS_AUTOMATION,
     ANDROID_APPS_BACKUP,
-    EXTERNAL_ATTACHMENT_RESERVATION,
     EXTERNAL_DEVICE_INVENTORY,
   ],
 })

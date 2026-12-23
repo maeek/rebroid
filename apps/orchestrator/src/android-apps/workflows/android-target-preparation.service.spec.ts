@@ -1,18 +1,18 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import type { DeviceTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
-import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { AndroidApplicationStatus } from '../contracts/android-application-status';
+import { ApplicationProfileMode } from '../contracts/application-profile-mode';
 import {
   AutomationRunStartPolicy,
   type AdmitAutomationTargetWork,
   type AutomationRunTargetOptions,
-} from './automation-runner-options';
+} from '../../automations/runner/automation-runner-options';
 import {
   targetAuthorizationOf,
   workflowTargetOf,
-} from './automation-target-request';
-import { AutomationRunnerTargetService } from './automation-runner-target.service';
+} from '../../automations/runner/automation-target-request';
+import { AndroidTargetPreparationService } from './android-target-preparation.service';
 
 const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
 const unsupportedDefinition = {
@@ -58,7 +58,7 @@ const createService = (apps: Record<string, unknown> = {}) => {
     ...apps,
   };
   const authorization = { assertAllowed: jest.fn().mockResolvedValue(grant) };
-  const service = new AutomationRunnerTargetService(
+  const service = new AndroidTargetPreparationService(
     port as never,
     { assertEnabled: () => undefined } as never,
   );
@@ -92,7 +92,7 @@ const prepare = (
   });
 };
 
-describe('AutomationRunnerTargetService', () => {
+describe('AndroidTargetPreparationService', () => {
   describe('external devices', () => {
     it('authorizes the verified attachment and captures the target', async () => {
       const { port, authorization, world } = createService({

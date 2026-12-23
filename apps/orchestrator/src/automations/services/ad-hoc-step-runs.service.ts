@@ -7,7 +7,10 @@ import { AutomationDefinitionService } from '../definition/automation-definition
 import { RunAutomationStepDto } from '../dto/automation-step-run.dto';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationRunStartPolicy } from '../runner/automation-runner-options';
-import { AutomationTargetApplicationService } from './automation-target-application.service';
+import {
+  AutomationTargetApplicationService,
+  matchesAttachment,
+} from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 /** Single workflow steps tried on a device that is already running, outside any stored workflow. */
@@ -25,11 +28,7 @@ export class AdHocStepRunsService {
       dto.ownerUserId,
       dto.targetDeviceId,
     );
-    if (
-      device?.kind === 'external'
-        ? !dto.attachmentId || dto.attachmentId !== device.attachmentId
-        : dto.attachmentId !== undefined
-    ) {
+    if (!matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'The verified device attachment has changed.',
       );
@@ -57,7 +56,7 @@ export class AdHocStepRunsService {
       {
         targetDeviceId: dto.targetDeviceId,
         targetAttachmentId: dto.attachmentId,
-        currentProfileOnly: device?.kind !== 'external',
+        currentProfileOnly: !device.attachment,
         startPolicy: AutomationRunStartPolicy.RequireRunning,
       },
     );

@@ -14,7 +14,7 @@ import { AutomationRunExecutionService } from './automation-run-execution.servic
 import { AutomationRunnerService } from './automation-runner.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { needsOf } from '../testing/command-registry';
-import { androidWorkflowTargets } from '../testing/android-workflow-targets';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 
 const queuedRun = {

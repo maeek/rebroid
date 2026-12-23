@@ -2,15 +2,15 @@ import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { setTimeout } from 'node:timers/promises';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
-import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
-import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { AndroidApplicationStatus } from '../contracts/android-application-status';
+import { ApplicationProfileMode } from '../contracts/application-profile-mode';
 import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAutomationApplication,
   type ManagedAutomationApplication,
   type AndroidAutomationTarget,
   type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
+} from '../contracts/android-apps-automation.port';
 import type {
   DeviceTarget,
   PrepareTarget,
@@ -57,8 +57,8 @@ type PrepareTargetInput = Omit<
 };
 
 @Injectable()
-export class AutomationRunnerTargetService {
-  private readonly logger = new Logger(AutomationRunnerTargetService.name);
+export class AndroidTargetPreparationService {
+  private readonly logger = new Logger(AndroidTargetPreparationService.name);
 
   constructor(
     @Inject(ANDROID_APPS_AUTOMATION)

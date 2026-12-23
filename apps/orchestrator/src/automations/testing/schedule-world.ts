@@ -47,7 +47,7 @@ export const openScheduleWorld = async () => {
       {
         assertOwnerAccess: async (_owner: string, id: string) => {
           if (id !== 'phone') throw new NotFoundException('No such device.');
-          return { id, kind: 'managed' };
+          return {};
         },
       } as never,
       world.runs,

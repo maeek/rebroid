@@ -1,6 +1,6 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
-import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { AndroidApplicationStatus } from '../contracts/android-application-status';
+import { ApplicationProfileMode } from '../contracts/application-profile-mode';
 import type {
   DeviceTarget,
   TargetPreparationPhase,

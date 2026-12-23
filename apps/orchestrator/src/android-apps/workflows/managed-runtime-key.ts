@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { ManagedAutomationTarget } from '../../android-apps/contracts/android-apps-automation.port';
+import type { ManagedAutomationTarget } from '../contracts/android-apps-automation.port';
 
-export const shortcutRuntimeKey = (target: ManagedAutomationTarget) =>
+export const managedRuntimeKey = (target: ManagedAutomationTarget) =>
   createHash('sha256')
     .update(
       JSON.stringify([

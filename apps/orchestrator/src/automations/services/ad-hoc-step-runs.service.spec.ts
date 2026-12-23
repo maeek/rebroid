@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { FoundTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationRunStartPolicy } from '../runner/automation-runner-options';
@@ -6,7 +7,7 @@ import { AdHocStepRunsService } from './ad-hoc-step-runs.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
-const setup = (device: { kind?: string; attachmentId?: string } | null) => {
+const setup = (device: FoundTarget) => {
   const runner = {
     enqueueStepTrial: jest.fn().mockResolvedValue({ id: 'run-1' }),
   };
@@ -26,7 +27,7 @@ const setup = (device: { kind?: string; attachmentId?: string } | null) => {
 
 describe('AdHocStepRunsService', () => {
   it('runs one validated step on the running device and its current profile', async () => {
-    const { service, runner, definitions } = setup({ kind: 'managed' });
+    const { service, runner, definitions } = setup({});
 
     await expect(
       service.run({
@@ -67,8 +68,7 @@ describe('AdHocStepRunsService', () => {
 
   it('requires the current attachment of an external device', async () => {
     const { service, runner } = setup({
-      kind: 'external',
-      attachmentId: 'attachment-2',
+      attachment: { id: 'attachment-2', connectsForRuns: false },
     });
 
     await expect(
@@ -84,7 +84,7 @@ describe('AdHocStepRunsService', () => {
   });
 
   it('starts nothing when the step does not validate', async () => {
-    const { service, runner, definitions } = setup({ kind: 'managed' });
+    const { service, runner, definitions } = setup({});
     definitions.normalize.mockImplementation(() => {
       throw new BadRequestException('Unknown command.');
     });

@@ -32,7 +32,6 @@ import {
   OPEN_MACHINE_LEDGER,
   type OpenMachineLedgerPort,
 } from '../../../open-machine-ledger/contracts/open-machine-ledger.port';
-import type { ExternalAttachmentReservationPort } from '../../contracts/external-attachment-reservation.port';
 import type { ExternalDeviceInventoryPort } from '../../contracts/external-device-inventory.port';
 import {
   disconnected,
@@ -81,9 +80,7 @@ const rethrowAlreadyRegistered = (error: unknown): never => {
  * Enrollment and connection of external devices. Connection operations hold the device's operation lock, and writes are bound to the current attempt.
  */
 @Injectable()
-export class ExternalAndroidDevicesService
-  implements ExternalAttachmentReservationPort, ExternalDeviceInventoryPort
-{
+export class ExternalAndroidDevicesService implements ExternalDeviceInventoryPort {
   constructor(
     private readonly devices: ExternalDevicesRepository,
     private readonly broker: ExternalAdbBrokerClient,
@@ -135,6 +132,7 @@ export class ExternalAndroidDevicesService
     }));
   }
 
+  /** The attachment as the transaction that reserves the device sees it. */
   readOwnedAttachmentId(
     transaction: EntityManager,
     deviceId: string,

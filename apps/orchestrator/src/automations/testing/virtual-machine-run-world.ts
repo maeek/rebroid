@@ -31,7 +31,7 @@ import { AutomationRunEventsRepository } from '../persistence/automation-run-eve
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
 import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service';
-import { androidWorkflowTargets } from './android-workflow-targets';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { commandRegistry } from './command-registry';
 import { storedDefinitionJson } from './stored-definition-json';
 import { AutomationRunExecutionService } from '../runner/automation-run-execution.service';
@@ -78,7 +78,7 @@ export const openVirtualMachineRunWorld = async () => {
       db.getRepository(AutomationRunEvent),
       db,
       metrics,
-      { readOwnedAttachmentId: async () => null },
+      androidWorkflowTargets(),
       queue,
     ),
     { publish: () => undefined },
@@ -252,7 +252,7 @@ export const openVirtualMachineRunWorld = async () => {
             ? saved.workflow
             : workflowOf([step('machine.shutdown')]),
       } as never,
-      { assertOwnerAccess: async () => null } as never,
+      { assertOwnerAccess: async () => ({}) } as never,
       {} as never,
     ),
     results: async (runId: string) =>

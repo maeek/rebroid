@@ -10,6 +10,7 @@ import {
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
+  type FoundTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
@@ -21,13 +22,9 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import { featureOffSkip } from '@rebroid/core/automation/schedule-skips';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
-import {
-  machineTypeOf,
-  valueInputs,
-} from '@rebroid/core/automation/workflow-inputs';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
   AutomationTriggersGridPageDto,
   CreateAutomationTriggerDto,
@@ -187,7 +184,7 @@ export class AutomationTriggersService implements OnModuleInit {
     const target = requestedTarget(dto);
     if (!target)
       throw new BadRequestException('target or targetDeviceId is required.');
-    const external = await this.isExternalDevice(ownerUserId, target);
+    const device = await this.findDevice(ownerUserId, target);
     const triggerConfig = this.triggerScheduler.normalizeConfig(
       dto.triggerType,
       dto.triggerConfig,
@@ -198,13 +195,14 @@ export class AutomationTriggersService implements OnModuleInit {
       assertNoDeviceOptions(target.kind, dto);
       await this.assertUsableMachine(ownerUserId, target, workflow);
     }
-    if (external)
-      this.assertExternalConfiguration(
-        workflow,
-        dto.profileMode,
-        dto.profileName,
-        triggerConfig,
-      );
+    this.assertDeviceTakes(
+      device,
+      target,
+      workflow,
+      dto.profileMode,
+      dto.profileName,
+      triggerConfig,
+    );
     const trigger = this.triggers.create({
       id: randomUUID(),
       ownerUserId,
@@ -247,12 +245,12 @@ export class AutomationTriggersService implements OnModuleInit {
     const target = requestedTarget(dto) ?? stored;
     const isStored = isSameTarget(target, stored);
     if (target.kind !== 'device') assertNoDeviceOptions(target.kind, dto);
-    const external = await this.isExternalDevice(ownerUserId, target, isStored);
+    const device = await this.findDevice(ownerUserId, target, isStored);
     const workflow = await this.workflowForUpdate(
       ownerUserId,
       existing,
       dto,
-      external,
+      device,
     );
     const automationId = dto.automationId ?? existing.automationId;
     // One that is already stored can still be renamed or turned off.
@@ -272,7 +270,7 @@ export class AutomationTriggersService implements OnModuleInit {
         this.configurationPatch(current, existing, dto, {
           target,
           workflow,
-          external,
+          device,
         }),
     );
     if (!saved)
@@ -282,15 +280,15 @@ export class AutomationTriggersService implements OnModuleInit {
     return this.mapper.trigger(saved, latestRuns.get(id));
   }
 
-  /** Loads the workflow when the update binds inputs or targets an external device. */
+  /** Loads the workflow when the update binds inputs or the device does not take every one. */
   private async workflowForUpdate(
     ownerUserId: string,
     existing: AutomationTrigger,
     dto: UpdateAutomationTriggerDto,
-    external: boolean,
+    device: FoundTarget | undefined,
   ) {
     if (
-      !external &&
+      !device?.refusalOf &&
       dto.automationId === undefined &&
       dto.secretChanges === undefined &&
       dto.triggerConfig?.inputs === undefined
@@ -309,11 +307,11 @@ export class AutomationTriggersService implements OnModuleInit {
     {
       target,
       workflow,
-      external,
+      device,
     }: {
       target: WorkflowTargetRef;
       workflow: Automation | undefined;
-      external: boolean;
+      device: FoundTarget | undefined;
     },
   ) {
     if (
@@ -336,8 +334,10 @@ export class AutomationTriggersService implements OnModuleInit {
           dto.secretChanges,
         )
       : (current.inputSecretsJson ?? '{}');
-    if (external && workflow) {
-      this.assertExternalConfiguration(
+    if (workflow) {
+      this.assertDeviceTakes(
+        device,
+        target,
         workflow,
         dto.profileMode === undefined ? current.profileMode : dto.profileMode,
         dto.profileName === undefined ? current.profileName : dto.profileName,
@@ -437,24 +437,23 @@ export class AutomationTriggersService implements OnModuleInit {
   }
 
   /**
-   * Whether the target is an external device. Throws for a device the owner
-   * does not have, unless the trigger already holds it: one whose device is gone
-   * can still be renamed, turned off or given another machine.
+   * Looks the target up when it is a device. Throws for one the owner does not
+   * have, unless the trigger already holds it: one whose device is gone can
+   * still be renamed, turned off or given another machine.
    */
-  private async isExternalDevice(
+  private async findDevice(
     ownerUserId: string,
     target: WorkflowTargetRef,
     isStored = false,
   ) {
-    if (target.kind !== 'device') return false;
+    if (target.kind !== 'device') return undefined;
     try {
-      const device = await this.targetApplications.assertOwnerAccess(
+      return await this.targetApplications.assertOwnerAccess(
         ownerUserId,
         target.id,
       );
-      return device?.kind === 'external';
     } catch (error) {
-      if (isStored && error instanceof NotFoundException) return false;
+      if (isStored && error instanceof NotFoundException) return undefined;
       throw error;
     }
   }
@@ -472,21 +471,26 @@ export class AutomationTriggersService implements OnModuleInit {
     });
   }
 
-  private assertExternalConfiguration(
-    workflow: Automation,
+  /** Refuses what this device cannot run although others can, such as a profile on a connected phone. */
+  private assertDeviceTakes(
+    device: FoundTarget | undefined,
+    target: WorkflowTargetRef,
+    { definitionJson }: Automation,
     profileMode: string | null | undefined,
     profileName: string | null | undefined,
-    config: ScheduleTriggerConfig | Record<string, unknown>,
+    { startPolicy }: ScheduleTriggerConfig | Record<string, unknown>,
   ) {
-    if (profileMode || profileName || config.startPolicy === 'start-if-needed')
-      throw new BadRequestException(
-        'External triggers use a verified connection without startup or profiles.',
-      );
-    const definition = readStoredAutomationDefinition(workflow.definitionJson);
-    // Only a stored trigger gets here with another type. It cannot run, but it can be renamed or turned off.
-    if (machineTypeOf(definition) !== 'android') return;
-    const issue = externalDefinitionIssue(definition);
-    if (issue) throw new BadRequestException(issue);
+    if (target.kind !== 'device') return;
+    const refusal = device?.refusalOf?.({
+      target: {
+        ...target,
+        profileMode,
+        profileName,
+        startIfNeeded: startPolicy === 'start-if-needed',
+      },
+      definition: readStoredAutomationDefinition(definitionJson),
+    });
+    if (refusal) throw new BadRequestException(refusal);
   }
 
   async remove(ownerUserId: string, id: string) {

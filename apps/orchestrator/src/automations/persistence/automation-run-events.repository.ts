@@ -29,9 +29,9 @@ import {
 } from './automation-write-queue';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
-  EXTERNAL_ATTACHMENT_RESERVATION,
-  type ExternalAttachmentReservationPort,
-} from '../../android-apps/contracts/external-attachment-reservation.port';
+  WORKFLOW_TARGETS,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationStepResult } from '../runner/automation-runner.types';
 
 const eventPageSize = 1_000;
@@ -173,8 +173,8 @@ export class AutomationRunEventsRepository {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly metrics: MetricsService,
-    @Inject(EXTERNAL_ATTACHMENT_RESERVATION)
-    private readonly attachments: ExternalAttachmentReservationPort,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
     @Inject(AUTOMATION_WRITE_QUEUE)
     private readonly queue: AutomationWriteQueue,
   ) {}
@@ -205,11 +205,9 @@ export class AutomationRunEventsRepository {
   ) {
     if (input.targetKind === 'external') {
       // Read the attachment under the same transaction as the device reservation.
-      const attachmentId = await this.attachments.readOwnedAttachmentId(
-        manager,
-        input.targetDeviceId,
-        input.ownerUserId,
-      );
+      const attachmentId = await this.targets
+        .providerOf('device')
+        .readAttachment?.(manager, input.targetDeviceId, input.ownerUserId);
       if (
         input.targetAttachmentId &&
         attachmentId !== input.targetAttachmentId

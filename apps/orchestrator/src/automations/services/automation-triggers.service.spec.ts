@@ -18,7 +18,7 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { WORKFLOW_TARGETS } from '../../workflow-targets/contracts/workflow-targets.port';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
-import { androidWorkflowTargets } from '../testing/android-workflow-targets';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
@@ -149,9 +149,12 @@ describe('trigger configuration', () => {
   });
 
   it('can still be renamed and turned off on a connected phone after its workflow changed its type', async () => {
-    assertOwnerAccess
-      .mockResolvedValueOnce({ kind: 'external' })
-      .mockResolvedValueOnce({ kind: 'external' });
+    const phone = await androidWorkflowTargets({
+      get: async () => ({ kind: 'external', ownerUserId: 'owner' }),
+    })
+      .providerOf('device')
+      .find?.({ kind: 'device', id: 'app' }, 'owner');
+    assertOwnerAccess.mockResolvedValueOnce(phone).mockResolvedValueOnce(phone);
     const { id } = await service.create(input);
     getEntity.mockResolvedValue({
       id: input.automationId,

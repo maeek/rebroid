@@ -3,15 +3,15 @@ import { externalAutomationCapability } from '@rebroid/core/automation/device-ca
 import type {
   AndroidAppsAutomationPort,
   AndroidAutomationApplication,
-} from '../../android-apps/contracts/android-apps-automation.port';
+} from '../contracts/android-apps-automation.port';
 import type {
   PreparedTarget,
   TargetAdapters,
   TargetBinding,
   TargetGrant,
 } from '../../workflow-targets/contracts/workflow-targets.port';
-import type { PreparedAutomationTarget } from './automation-runner-target.service';
-import { shortcutRuntimeKey } from './shortcut-runtime-key';
+import type { PreparedAutomationTarget } from './android-target-preparation.service';
+import { managedRuntimeKey } from './managed-runtime-key';
 
 export const deviceConditionValues = (app: AndroidAutomationApplication) => ({
   targetDeviceId: app.id,
@@ -59,7 +59,7 @@ export function androidWorkflowTarget(
         targetProfileMode: target.profileMode,
         targetProfileName: target.profileName || 'default',
       },
-      runtimeKey: shortcutRuntimeKey(target),
+      runtimeKey: managedRuntimeKey(target),
     };
   }
   const binding: TargetBinding = {

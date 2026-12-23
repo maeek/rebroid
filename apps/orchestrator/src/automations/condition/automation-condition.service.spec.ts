@@ -9,7 +9,7 @@ import type {
 } from '../../android-apps/contracts/android-apps-automation.port';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
-import { deviceConditionValues } from '../runner/android-workflow-target';
+import { deviceConditionValues } from '../../android-apps/workflows/android-workflow-target';
 import { AutomationConditionService } from './automation-condition.service';
 
 const service = new AutomationConditionService();

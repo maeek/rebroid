@@ -419,13 +419,36 @@ module.exports = {
       },
     },
     {
+      // The engine finds every machine through workflow-targets. Only the
+      // commands and egress routes that are Android's own use its contract.
+      name: "automations-engine-does-not-import-android",
+      severity: "error",
+      from: {
+        path: "^apps/orchestrator/src/automations/",
+        pathNot:
+          "^apps/orchestrator/src/automations/(?:commands|dto|egress)/|\\.spec\\.ts$|/testing/",
+      },
+      to: { path: "^apps/orchestrator/src/(?:android-apps|apk)/" },
+    },
+    {
       name: "automations-android-only-through-public-surface",
       severity: "error",
-      from: { path: "^apps/orchestrator/src/automations/" },
+      from: {
+        path: "^apps/orchestrator/src/automations/",
+        pathNot: "\\.spec\\.ts$|/testing/",
+      },
       to: {
         path: "^apps/orchestrator/src/android-apps/(?!contracts/|android-apps\\.module\\.ts$)",
-        dependencyTypesNot: ["type-only"],
       },
+    },
+    {
+      name: "android-does-not-import-the-workflow-engine",
+      severity: "error",
+      from: {
+        path: "^apps/orchestrator/src/android-apps/",
+        pathNot: "\\.spec\\.ts$|/testing/",
+      },
+      to: { path: "^apps/orchestrator/src/automations/" },
     },
     {
       name: "display-sidecar-shared-is-a-leaf",

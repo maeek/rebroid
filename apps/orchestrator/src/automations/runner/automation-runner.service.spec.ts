@@ -12,7 +12,7 @@ import { AutomationRunExecutionService } from './automation-run-execution.servic
 import { AutomationRunnerService } from './automation-runner.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { needsOf } from '../testing/command-registry';
-import { androidWorkflowTargets } from '../testing/android-workflow-targets';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const machine = { key: 'machine', type: 'android', required: true };
@@ -283,6 +283,7 @@ describe('AutomationRunnerService', () => {
         kind: 'Automation',
         metadata: { name: 'nested unsupported step' },
         spec: {
+          inputs: [{ key: 'machine', type: 'android', required: true }],
           steps: [
             {
               id: 'inspect',

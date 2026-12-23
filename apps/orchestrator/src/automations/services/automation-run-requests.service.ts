@@ -14,7 +14,10 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import { machineRunOptions } from '../runner/automation-target-request';
-import { AutomationTargetApplicationService } from './automation-target-application.service';
+import {
+  AutomationTargetApplicationService,
+  matchesAttachment,
+} from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { requestedTarget } from './requested-target';
@@ -132,7 +135,7 @@ export class AutomationRunRequestsService {
       ownerUserId,
       targetDeviceId,
     );
-    if (dto.useCurrentProfile && device?.kind === 'external') {
+    if (dto.useCurrentProfile && device.attachment) {
       throw new BadRequestException(
         'External devices do not support managed profiles.',
       );
@@ -140,15 +143,9 @@ export class AutomationRunRequestsService {
     // An API run may leave the attachment out when the owner lets workflows connect the device.
     const connectsForRun =
       apiGrant !== undefined &&
-      device?.kind === 'external' &&
-      device.unattendedConnect === true &&
+      device.attachment?.connectsForRuns === true &&
       dto.attachmentId === undefined;
-    if (
-      !connectsForRun &&
-      (device?.kind === 'external'
-        ? !dto.attachmentId || dto.attachmentId !== device.attachmentId
-        : dto.attachmentId !== undefined)
-    ) {
+    if (!connectsForRun && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'The verified device attachment has changed.',
       );

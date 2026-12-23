@@ -23,8 +23,7 @@ it('binds a manual external run to the verified attachment at queue admission', 
         provide: AutomationTargetApplicationService,
         useValue: {
           assertOwnerAccess: () => ({
-            kind: 'external',
-            attachmentId: 'current',
+            attachment: { id: 'current', connectsForRuns: false },
           }),
         },
       },
@@ -76,7 +75,7 @@ it('checks the input revision for new viewer and API runs and preserves accepted
       },
       {
         provide: AutomationTargetApplicationService,
-        useValue: { assertOwnerAccess: () => ({ kind: 'managed' }) },
+        useValue: { assertOwnerAccess: () => ({}) },
       },
     ],
   })

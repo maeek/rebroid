@@ -1,3 +1,4 @@
+import type { EntityManager } from 'typeorm';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import type { MachinePowerPort, MachineStatePort } from './machine-ports';
@@ -92,6 +93,23 @@ export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
   unattended?: boolean;
 }
 
+/** A target as its owner sees it, before anything asks for a run on it. */
+export interface FoundTarget {
+  /** A feature that this target needs besides the one of its kind. */
+  feature?: FeatureFlagKey;
+  /** Set by a machine that a run reaches over a verified connection. The run is bound to that one. */
+  attachment?: {
+    /** Null while the machine is offline. */
+    id: string | null;
+    /** A run may connect the machine itself. */
+    connectsForRuns: boolean;
+  };
+  /** Why this target cannot take such a run, although others of its kind can. */
+  refusalOf?: (
+    request: Pick<AdmitTarget, 'target' | 'definition'>,
+  ) => string | undefined;
+}
+
 /** What a queued run stores about its target, besides the id. */
 export interface AdmittedTarget {
   targetKind?: 'external' | 'virtual-machine' | 'container';
@@ -176,6 +194,20 @@ export interface WorkflowTargetProvider<
   /** Throws when the owner's run cannot have this target, before the run is stored. */
   admit(request: AdmitTarget<Target>): Promise<AdmittedTarget>;
   prepare(request: PrepareTarget<Target>): Promise<PreparedTarget>;
+  /** Looks a target up outside a run. Throws not found unless the account owns it. */
+  find?(target: Target, ownerUserId: string): Promise<FoundTarget>;
+  /** Reads the attachment to bind a run to, in the transaction that stores the run. */
+  readAttachment?(
+    transaction: EntityManager,
+    targetId: string,
+    ownerUserId: string,
+  ): Promise<string | null>;
+  /** Throws unless the machine still is in the run that a finished workflow stored as `runtimeKey`. */
+  assertSameRuntime?(
+    target: Target,
+    ownerUserId: string,
+    runtimeKey: string,
+  ): Promise<void>;
 }
 
 /**

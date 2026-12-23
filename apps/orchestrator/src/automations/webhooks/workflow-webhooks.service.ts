@@ -17,20 +17,19 @@ import {
   assertUnattendedWorkflow,
   workflowUsesAi,
 } from '../runner/automation-runner-policy';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import {
   machineUnavailable,
   scheduleSkipReason,
 } from '@rebroid/core/automation/schedule-skips';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
-import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
+  type FoundTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
@@ -116,12 +115,11 @@ type ListenerBinding =
 
 /** An offline remembered device connects when the run starts; it is authorized as a connection. */
 const webhookOperation = (
-  target: AndroidAutomationApplication,
-  listener: ListenerConfig,
+  { attachment }: FoundTarget,
+  startIfNeeded: boolean,
 ) => {
-  if (target.kind === 'external')
-    return target.attachmentId ? 'attach' : 'connect';
-  return listener.startPolicy === 'start-if-needed' ? 'start' : 'attach';
+  if (attachment) return attachment.id ? 'attach' : 'connect';
+  return startIfNeeded ? 'start' : 'attach';
 };
 
 @Injectable()
@@ -294,43 +292,42 @@ export class WorkflowWebhooksService {
     listener: ListenerConfig,
   ): Promise<AutomationRunTargetOptions> {
     this.runner.assertRunsOn('device', definition);
-    const target = await this.targets.assertOwnerAccess(
-      owner,
-      listener.targetDeviceId,
-    );
-    if (target.kind === 'external') {
-      this.features.assertEnabled('feature.external-devices');
-      if (
-        (!target.attachmentId && !target.unattendedConnect) ||
-        listener.startPolicy === 'start-if-needed' ||
-        listener.profileMode ||
-        listener.profileName ||
-        externalDefinitionIssue(definition)
-      )
-        throw new ConflictException(
-          'External device is unavailable for this workflow.',
-        );
-    }
-    await this.auth.assertAllowed(owner, definition, listener.targetDeviceId, {
+    const { targetDeviceId, profileMode, profileName } = listener;
+    const startIfNeeded = listener.startPolicy === 'start-if-needed';
+    const device = await this.targets.assertOwnerAccess(owner, targetDeviceId);
+    const { attachment } = device;
+    if (device.feature) this.features.assertEnabled(device.feature);
+    const target = {
+      kind: 'device',
+      id: targetDeviceId,
+      profileMode,
+      profileName,
+      startIfNeeded,
+    } as const;
+    if (
+      (attachment && !attachment.id && !attachment.connectsForRuns) ||
+      device.refusalOf?.({ target, definition })
+    )
+      throw new ConflictException(
+        'External device is unavailable for this workflow.',
+      );
+    await this.auth.assertAllowed(owner, definition, targetDeviceId, {
       webhook: true,
-      operation: webhookOperation(target, listener),
-      ...(target.kind === 'external' &&
-        target.attachmentId && { attachmentId: target.attachmentId }),
-      profileMode: listener.profileMode,
-      profileName: listener.profileName,
+      operation: webhookOperation(device, startIfNeeded),
+      ...(attachment?.id && { attachmentId: attachment.id }),
+      profileMode,
+      profileName,
     });
     return {
-      targetDeviceId: listener.targetDeviceId,
-      targetKind: target.kind ?? 'managed',
-      targetAttachmentId:
-        target.kind === 'external' ? target.attachmentId : undefined,
-      targetProfileMode: listener.profileMode,
-      targetProfileName: listener.profileName,
-      currentProfileOnly: !listener.profileMode && !listener.profileName,
-      startPolicy:
-        listener.startPolicy === 'start-if-needed'
-          ? AutomationRunStartPolicy.StartIfNeeded
-          : AutomationRunStartPolicy.RequireRunning,
+      targetDeviceId,
+      targetKind: attachment ? 'external' : 'managed',
+      targetAttachmentId: attachment?.id,
+      targetProfileMode: profileMode,
+      targetProfileName: profileName,
+      currentProfileOnly: !profileMode && !profileName,
+      startPolicy: startIfNeeded
+        ? AutomationRunStartPolicy.StartIfNeeded
+        : AutomationRunStartPolicy.RequireRunning,
     };
   }
 

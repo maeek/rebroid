@@ -1,5 +1,8 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
-import { shortcutRuntimeKey } from '../runner/shortcut-runtime-key';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
+import { managedRuntimeKey } from '../../android-apps/workflows/managed-runtime-key';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 
@@ -22,11 +25,13 @@ it('rejects a restarted Docker container for the same app, container ID and prof
     networkPolicyAllowInternet: false,
   };
   const captureAutomationTarget = jest.fn().mockResolvedValue(target);
-  const service = new AutomationTargetApplicationService({
-    get: jest.fn().mockResolvedValue(target),
-    captureAutomationTarget,
-  } as never);
-  const expected = shortcutRuntimeKey(target);
+  const service = new AutomationTargetApplicationService(
+    androidWorkflowTargets({
+      get: jest.fn().mockResolvedValue(target),
+      captureAutomationTarget,
+    }),
+  );
+  const expected = managedRuntimeKey(target);
   await expect(
     service.assertShortcutRuntime('owner', 'app', expected),
   ).resolves.toBeUndefined();
@@ -41,4 +46,40 @@ it('rejects a restarted Docker container for the same app, container ID and prof
     service.assertShortcutRuntime('another owner', 'app', expected),
   ).rejects.toThrow('not found');
   expect(captureAutomationTarget).toHaveBeenCalledTimes(2);
+});
+
+it('tells the engine what a connected phone needs of a run', async () => {
+  const phone = {
+    id: 'phone',
+    kind: 'external',
+    ownerUserId: 'owner',
+    attachmentId: null,
+    unattendedConnect: true,
+  };
+  const service = new AutomationTargetApplicationService(
+    androidWorkflowTargets({ getAutomationDevice: async () => phone }),
+  );
+  const device = await service.assertOwnerAccess('owner', 'phone');
+  expect(device).toMatchObject({
+    feature: 'feature.external-devices',
+    attachment: { id: null, connectsForRuns: true },
+  });
+  const refusal = (profileName?: string, uses = 'screen.tap') =>
+    device.refusalOf?.({
+      target: { kind: 'device', id: 'phone', profileName },
+      definition: readStoredAutomationDefinition(
+        storedDefinitionJson({
+          spec: {
+            inputs: [{ key: 'machine', type: 'android', required: true }],
+            steps: [{ id: 'step', uses, with: {} }],
+          },
+        }),
+      ),
+    });
+  expect(refusal()).toBeUndefined();
+  expect(refusal('work')).toMatch('do not accept startup or profile options');
+  expect(refusal(undefined, 'files.push')).toMatch('does not support');
+  await expect(service.assertOwnerAccess('other', 'phone')).rejects.toThrow(
+    'not found',
+  );
 });

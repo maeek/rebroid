@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AndroidAppsModule } from '../android-apps/android-apps.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { AutomationAiModule } from './ai/automation-ai.module';
@@ -27,7 +26,6 @@ import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.modu
 
 @Module({
   imports: [
-    AndroidAppsModule,
     FeatureFlagsModule,
     AutomationsPersistenceModule,
     AutomationCommandsModule,

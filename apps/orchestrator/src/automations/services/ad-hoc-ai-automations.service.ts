@@ -16,7 +16,10 @@ import { AutomationRunEventBus } from '../events/automation-run-event-bus.servic
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
-import { AutomationTargetApplicationService } from './automation-target-application.service';
+import {
+  AutomationTargetApplicationService,
+  matchesAttachment,
+} from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 /** Device-agent prompts that run without a stored workflow, and their per-target conversation. */
@@ -38,10 +41,7 @@ export class AdHocAiAutomationsService {
       dto.ownerUserId,
       dto.targetDeviceId,
     );
-    if (
-      device?.kind === 'external' &&
-      (!dto.attachmentId || dto.attachmentId !== device.attachmentId)
-    ) {
+    if (device.attachment && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'Open the verified attachment before sending a device-agent prompt.',
       );
@@ -86,17 +86,13 @@ export class AdHocAiAutomationsService {
       dto.ownerUserId,
       dto.targetDeviceId,
     );
-    const external = device?.kind === 'external';
-    if (external) this.features.assertEnabled('feature.external-devices');
-    if (
-      external &&
-      (!dto.attachmentId || dto.attachmentId !== device.attachmentId)
-    ) {
+    if (device.feature) this.features.assertEnabled(device.feature);
+    if (device.attachment && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'Open the verified attachment before requesting device-agent suggestions.',
       );
     }
-    return this.aiSuggestions.suggest(dto, external);
+    return this.aiSuggestions.suggest(dto, device.attachment !== undefined);
   }
 
   async listAdHocAiRuns(
@@ -153,10 +149,7 @@ export class AdHocAiAutomationsService {
       ownerUserId,
       targetDeviceId,
     );
-    if (
-      device?.kind === 'external' &&
-      (!attachmentId || attachmentId !== device.attachmentId)
-    )
+    if (device.attachment && !matchesAttachment(device, attachmentId))
       throw new ConflictException(
         'Select the current device attachment to clear its conversation.',
       );

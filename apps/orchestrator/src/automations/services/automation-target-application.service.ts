@@ -1,33 +1,41 @@
 import {
   BadRequestException,
-  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
-  ANDROID_APPS_AUTOMATION,
-  type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
-import { shortcutRuntimeKey } from '../runner/shortcut-runtime-key';
+  WORKFLOW_TARGETS,
+  type FoundTarget,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 
+/** Whether a request names the verified attachment of the machine, or none where there is none. */
+export const matchesAttachment = (
+  { attachment }: FoundTarget,
+  requested: string | undefined,
+) =>
+  attachment
+    ? Boolean(requested) && requested === attachment.id
+    : requested === undefined;
+
+/** Looks up the device that a request names by its id. */
 @Injectable()
 export class AutomationTargetApplicationService {
   constructor(
-    @Inject(ANDROID_APPS_AUTOMATION)
-    private readonly apps: AndroidAppsAutomationPort,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
   ) {}
 
   async assertOwnerAccess(ownerUserId: string, id?: string | null) {
     if (!id) {
       throw new BadRequestException('targetDeviceId is required.');
     }
-    const app = await (this.apps.getAutomationDevice?.(id) ??
-      this.apps.get(id));
-    if (app.ownerUserId !== ownerUserId) {
-      throw new NotFoundException(`Device "${id}" was not found.`);
-    }
-    return app;
+    const device = await this.targets
+      .providerOf('device')
+      .find?.({ kind: 'device', id }, ownerUserId);
+    if (!device) throw new NotFoundException(`Device "${id}" was not found.`);
+    return device;
   }
 
   async assertShortcutRuntime(
@@ -35,19 +43,8 @@ export class AutomationTargetApplicationService {
     id: string,
     expectedKey: string,
   ) {
-    const app = await this.assertOwnerAccess(ownerUserId, id);
-    if (app.kind === 'external')
-      throw new NotFoundException('Managed target not found.');
-    const target = await this.apps.captureAutomationTarget(
-      app,
-      AbortSignal.timeout(10_000),
-    );
-    if (
-      target.kind === 'external' ||
-      shortcutRuntimeKey(target) !== expectedKey
-    )
-      throw new ConflictException(
-        'The app runtime changed since the shortcut completed.',
-      );
+    await this.targets
+      .providerOf('device')
+      .assertSameRuntime?.({ kind: 'device', id }, ownerUserId, expectedKey);
   }
 }

@@ -46,8 +46,7 @@ it('pages and clears the selected attachment across interleaved conversation his
           provide: AutomationTargetApplicationService,
           useValue: {
             assertOwnerAccess: () => ({
-              kind: 'external',
-              attachmentId: 'current',
+              attachment: { id: 'current', connectsForRuns: false },
             }),
           },
         },

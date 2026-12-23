@@ -2,7 +2,7 @@ import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { assertTargetRuns } from '../runner/assert-target-runs';
 import { needsOf } from '../testing/command-registry';
-import { androidWorkflowTargets } from '../testing/android-workflow-targets';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
@@ -71,7 +71,7 @@ const fixture = async ({
     db.getRepository(AutomationRunEvent),
     db,
     {} as never,
-    { readOwnedAttachmentId: async () => null },
+    androidWorkflowTargets(),
     new SerialQueue(),
   );
   const runner = {
@@ -84,7 +84,7 @@ const fixture = async ({
   const service = new WorkflowWebhooksService(
     repo,
     workflows,
-    { assertOwnerAccess: async () => ({ kind: 'managed' }) } as never,
+    { assertOwnerAccess: async () => ({}) } as never,
     auth as never,
     features as never,
     writer,

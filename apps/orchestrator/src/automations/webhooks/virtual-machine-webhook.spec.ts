@@ -36,13 +36,13 @@ const open = async () => {
     db.getRepository(AutomationRunEvent),
     db,
     {} as never,
-    { readOwnedAttachmentId: async () => null },
+    world.targets,
     new SerialQueue(),
   );
   const service = new WorkflowWebhooksService(
     repo,
     new AutomationsRepository(db.getRepository(Automation)),
-    { assertOwnerAccess: async () => ({ kind: 'managed' }) } as never,
+    { assertOwnerAccess: async () => ({}) } as never,
     world.authorization as never,
     world.features as never,
     writer,

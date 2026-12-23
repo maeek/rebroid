@@ -5,7 +5,7 @@ import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 import { AutomationStepExecutorService } from './automation-step-executor.service';
 import type { AndroidAppsAutomationPort } from '../../android-apps/contracts/android-apps-automation.port';
-import { androidWorkflowTarget } from './android-workflow-target';
+import { androidWorkflowTarget } from '../../android-apps/workflows/android-workflow-target';
 import type { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationVisionCaptureService } from '../vision/automation-vision-capture.service';
 import { AutomationVisionFusionService } from '../vision/automation-vision-fusion.service';

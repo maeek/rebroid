@@ -13,7 +13,7 @@ import { AutomationsRepository } from './automations.repository';
 import { WorkflowWebhooksRepository } from './workflow-webhooks.repository';
 import { automationWriteQueueProvider } from './automation-write-queue';
 import { MetricsModule } from '../../metrics/metrics.module';
-import { AndroidAppsModule } from '../../android-apps/android-apps.module';
+import { WorkflowTargetsModule } from '../../workflow-targets/workflow-targets.module';
 import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-maintenance.port';
 import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
 
@@ -27,7 +27,7 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
       AutomationTrigger,
     ]),
     MetricsModule,
-    AndroidAppsModule,
+    WorkflowTargetsModule,
   ],
   providers: [
     automationWriteQueueProvider,

@@ -1,5 +1,6 @@
 import { orchestratorMigrations } from '../../database/migrations';
-import type { ExternalAttachmentReservationPort } from '../../android-apps/contracts/external-attachment-reservation.port';
+import type { ExternalAndroidDevicesService } from '../../android-apps/external/devices/external-android-devices.service';
+import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
@@ -74,7 +75,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
       events,
       database,
       {} as never,
-      { readOwnedAttachmentId: async () => null },
+      androidWorkflowTargets(),
       new SerialQueue(),
     );
     const history = await repository.listConversationEvents('owner', [
@@ -122,8 +123,8 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
   const attachments = {
     readOwnedAttachmentId: jest
       .fn<
-        ReturnType<ExternalAttachmentReservationPort['readOwnedAttachmentId']>,
-        Parameters<ExternalAttachmentReservationPort['readOwnedAttachmentId']>
+        ReturnType<ExternalAndroidDevicesService['readOwnedAttachmentId']>,
+        Parameters<ExternalAndroidDevicesService['readOwnedAttachmentId']>
       >()
       .mockResolvedValue(null),
   };
@@ -131,7 +132,7 @@ const createRunPersistence = async (status = AutomationRunStatus.Running) => {
     db.getRepository(AutomationRunEvent),
     db,
     new MetricsService(),
-    attachments,
+    androidWorkflowTargets({}, undefined, attachments),
     queue,
   );
   const run = await db.getRepository(AutomationRun).save({
