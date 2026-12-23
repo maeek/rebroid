@@ -182,6 +182,7 @@ const VmConsoleBody = ({
       onRefreshClipboard={refetchInfo}
       capabilities={abilities.console}
       automation={{ active: automationState.automation === 'active', viewerInput: automationState.viewerInput }}
+      icon={machine.icon ?? machine.osIcon ?? 'desktop'}
       keyboardLayout={consoleInfo.keyboardLayout}
       fullPageHref={fullPageHref}
       fill={fill}

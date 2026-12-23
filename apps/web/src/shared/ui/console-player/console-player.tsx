@@ -12,11 +12,15 @@ import {
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { Notice } from '@/components/ui/notice'
 import { PortalContainerContext } from '@/components/ui/portal-container'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useLingering } from '@/hooks/use-lingering'
 import { cn } from '@/lib/utils'
+import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
+import { consoleMood } from './console-mood'
 import {
   clampConsoleHeight,
   heightForAspect,
@@ -26,6 +30,7 @@ import {
 } from './console-preferences'
 import {
   closureOffersReconnect,
+  isAccessRefusal,
   type ConsoleAutomationState,
   type ConsoleBlockKind,
   type ConsoleClosure,
@@ -38,6 +43,7 @@ import { useConsoleConnection } from './use-console-connection'
 import type { ConsoleClipboardInfo } from './console-clipboard-panel'
 import type { ConsoleScreenHandle } from './console-screen'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
+import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import type { Route } from 'next'
 
 /** noVNC loads in the browser only, so it never reaches the server bundle. */
@@ -72,8 +78,18 @@ const StatePanel = ({ mini, ...props }: ComponentProps<typeof StateView> & { min
       actions={props.actions}
     />
   ) : (
-    <StateView {...props} />
+    <StateView
+      {...props}
+      icon={null}
+    />
   )
+
+/** How long a connected screen may stay black before it shows as it is: a guest that sleeps never draws. */
+const blackScreenMs = 700
+/** A machine that was just started takes longer to its first picture. */
+const bootingScreenMs = 20_000
+/** A started machine reads as stopped until the page hears of it. */
+const startLingersMs = 600
 
 /** The viewport height the player leaves for the page header. */
 const headerAllowance = 56
@@ -109,6 +125,8 @@ export type ConsolePlayerProps = {
   /** What the account may do, for the toolbar before a session says. */
   capabilities: { control: boolean; clipboard: boolean }
   automation?: ConsoleAutomationState
+  /** The machine's icon key. Its emblem keeps a person company while the machine is off or starts. */
+  icon?: string | null
   /** The guest's keyboard layout, for the text the on-screen keyboard types. */
   keyboardLayout?: VirtualMachineKeyboardLayout
   /** The full-page route; omit it on the full page itself. */
@@ -140,6 +158,7 @@ export const ConsolePlayer = ({
   onRefreshClipboard,
   capabilities,
   automation,
+  icon,
   keyboardLayout = 'us',
   fullPageHref,
   fill = false,
@@ -171,6 +190,10 @@ export const ConsolePlayer = ({
   const keyboard = useRef<HTMLInputElement>(null)
   /** The screen had the focus when its session ended, so the next one takes it back. */
   const refocus = useRef(false)
+  /** The last picture of a screen that went away, until the next one shows. */
+  const [held, setHeld] = useState<HeldPicture | null>(null)
+  /** The session whose screen showed its first picture. */
+  const [paintedSession, setPaintedSession] = useState<ConsoleSession | null>(null)
 
   useEffect(() => {
     const onChange = () => setFullscreenElement(document.fullscreenElement === root.current ? root.current : null)
@@ -217,7 +240,7 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind={shownBlock === 'stopped' ? 'not-applicable' : 'unavailable'}
-          title={t(`state.${shownBlock}.title`)}
+          title={t(`state.${starting ? 'starting' : shownBlock}.title`)}
           description={blockDetail}
           actions={shownBlock === 'session-limit' ? [retryAction, ...own] : own}
         />
@@ -260,11 +283,74 @@ export const ConsolePlayer = ({
     return null
   }
 
-  const statePanel = stateContent()
   const connecting = !shownBlock && (reconnecting !== null || phase.kind === 'minting' || phase.kind === 'connecting')
+  const starting = useLingering(
+    shownBlock === 'stopped' && (blockActions?.stopped?.some(action => action.pending) ?? false),
+    startLingersMs
+  )
+  const painted = session !== null && paintedSession === session
+  const mood = consoleMood({ block: shownBlock, phase, starting, painted })
+  /** From a machine that is off to the first picture after it started. */
+  const [booting, setBooting] = useState(false)
+  if (booting ? painted : mood === 'asleep') setBooting(!booting)
+  const waiting = booting && phase.kind === 'connected' && !shownBlock
+
+  const connectedSession = phase.kind === 'connected' ? phase.session : null
+  useEffect(() => {
+    if (!connectedSession || painted) return
+    const timer = window.setTimeout(
+      () => setPaintedSession(connectedSession),
+      booting ? bootingScreenMs : blackScreenMs
+    )
+    return () => window.clearTimeout(timer)
+  }, [connectedSession, painted, booting])
+
+  const connectingContent = () => {
+    if (waiting) {
+      return (
+        <StatePanel
+          mini={mini}
+          scope='grid'
+          kind='loading'
+          title={t('state.waiting.title')}
+          actions={[{ label: t('actions.showScreen'), onClick: () => setPaintedSession(session) }]}
+        />
+      )
+    }
+    if (!connecting) return null
+    return (
+      <StatePanel
+        mini={mini}
+        scope='grid'
+        kind='loading'
+        title={reconnecting ? t('state.reconnecting.title') : t('state.connecting.title')}
+        description={reconnecting?.closure ? t(`closed.${reconnecting.closure}`) : undefined}
+        actions={reconnecting ? [{ label: t('actions.reconnectNow'), onClick: connect }, cancelAction] : [cancelAction]}
+      />
+    )
+  }
+  // One name per thing the screen can say, so an attempt that moves on a step does not play a transition.
+  const stageState = () => {
+    if (shownBlock) return starting ? 'starting' : shownBlock
+    if (phase.kind === 'closed') return phase.closure
+    if (waiting) return 'waiting'
+    if (connecting) return reconnecting ? 'reconnecting' : 'connecting'
+    return phase.kind
+  }
+  const notices: { key: string; text: string }[] = []
+  if (automation?.active)
+    notices.push({ key: 'automation', text: inputBlocked ? t('automation.blocked') : t('automation.active') })
+  if (pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control)
+    notices.push({ key: 'pointer', text: t('relativePointer') })
+  if (untyped?.characters && untyped.session === session)
+    notices.push({ key: 'untyped', text: t('untyped', { characters: untyped.characters }) })
+
   const fills = fill || fullscreen || mini
   const phaseName = shownBlock ? 'blocked' : phase.kind
   const closure = phase.kind === 'closed' && !shownBlock ? phase.closure : null
+  /** Someone who may no longer see the console does not keep its last picture either. */
+  const withdrawn =
+    (closure !== null && !closureOffersReconnect(closure)) || (phase.kind === 'failed' && isAccessRefusal(phase.error))
   const reportClosure = useEffectEvent((value: ConsoleClosure | null) => onClosure?.(value))
   useEffect(() => reportClosure(closure), [closure])
 
@@ -306,24 +392,17 @@ export const ConsolePlayer = ({
             onPin={onPin}
           />
         )}
-        {automation?.active && !mini ? (
-          <Notice
-            className='rounded-none border-x-0'
-            description={inputBlocked ? t('automation.blocked') : t('automation.active')}
-          />
-        ) : null}
-        {pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control && !mini ? (
-          <Notice
-            className='rounded-none border-x-0'
-            description={t('relativePointer')}
-          />
-        ) : null}
-        {untyped?.characters && untyped.session === session && !mini ? (
-          <Notice
-            className='rounded-none border-x-0'
-            description={t('untyped', { characters: untyped.characters })}
-          />
-        ) : null}
+        {mini ? null : (
+          <DiffuseTransition state={notices.map(notice => notice.key).join(' ')}>
+            {notices.map(({ key, text }) => (
+              <Notice
+                key={key}
+                className='rounded-none border-x-0'
+                description={text}
+              />
+            ))}
+          </DiffuseTransition>
+        )}
         <div
           data-slot='console-frame'
           className={cn('relative min-h-0 bg-black', fills && 'flex-1')}
@@ -341,30 +420,29 @@ export const ConsolePlayer = ({
                 if (refocus.current && document.activeElement === document.body) screen.current?.focus()
                 refocus.current = false
               }}
-              onClosed={({ reason, focused }) => {
+              onPainted={picture => {
+                // It is there already when the person did not wait for it.
+                if (picture && !painted) setHeld(picture)
+                setPaintedSession(session)
+              }}
+              onClosed={({ reason, focused, picture }) => {
                 if (focused) refocus.current = true
+                if (picture) setHeld(picture)
                 closed(reason)
               }}
+              onTaken={setHeld}
               onClipboard={setReceived}
             />
           ) : null}
-          {connecting ? (
-            <div className='absolute inset-0 flex items-center justify-center bg-surface/90'>
-              <StatePanel
-                mini={mini}
-                scope='grid'
-                kind='loading'
-                title={reconnecting ? t('state.reconnecting.title') : t('state.connecting.title')}
-                description={reconnecting?.closure ? t(`closed.${reconnecting.closure}`) : undefined}
-                actions={
-                  reconnecting ? [{ label: t('actions.reconnectNow'), onClick: connect }, cancelAction] : [cancelAction]
-                }
-              />
-            </div>
-          ) : null}
-          {statePanel ? (
-            <div className='absolute inset-0 flex items-center justify-center bg-surface'>{statePanel}</div>
-          ) : null}
+          <ScreenStage
+            mood={mood}
+            state={stageState()}
+            picture={withdrawn ? null : held}
+            emblem={booting && !mini ? icon : null}
+            onOpened={() => setHeld(null)}
+          >
+            {stateContent() ?? connectingContent()}
+          </ScreenStage>
           <input
             ref={keyboard}
             aria-label={t('toolbar.keyboard')}

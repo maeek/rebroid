@@ -370,7 +370,9 @@
   --accent-foreground: 32 95% 29%;
 }
 
-.dark[data-accent='cyan'] {
+.dark[data-accent='cyan'],
+[data-accent='cyan'] .dark {
+  /* The second selector is a dark island in a page of either theme, such as a machine's screen. */
   --primary: 190 95% 58%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 190 95% 58%;
@@ -378,7 +380,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='blue'] {
+.dark[data-accent='blue'],
+[data-accent='blue'] .dark {
   --primary: var(--palette-blue-55);
   --primary-foreground: var(--palette-navy-950);
   --ring: var(--palette-blue-55);
@@ -386,7 +389,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='purple'] {
+.dark[data-accent='purple'],
+[data-accent='purple'] .dark {
   --primary: 262 92% 76%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 262 92% 76%;
@@ -394,7 +398,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='pink'] {
+.dark[data-accent='pink'],
+[data-accent='pink'] .dark {
   --primary: 330 88% 72%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 330 88% 72%;
@@ -402,7 +407,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='red'] {
+.dark[data-accent='red'],
+[data-accent='red'] .dark {
   --primary: 0 82% 70%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 0 82% 70%;
@@ -410,7 +416,8 @@
   --accent-foreground: var(--primary);
 }
 
-.dark[data-accent='amber'] {
+.dark[data-accent='amber'],
+[data-accent='amber'] .dark {
   --primary: 34 96% 58%;
   --primary-foreground: var(--palette-navy-950);
   --ring: 34 96% 58%;
@@ -599,6 +606,35 @@
   }
   to {
     clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y));
+  }
+}
+
+/*
+ * A machine's tile grows into the console of its page (ScreenMorph). The page under it stays usable meanwhile, and
+ * the two screens dissolve into each other instead of stretching.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.screen-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+
+::view-transition-old(.screen-morph),
+::view-transition-new(.screen-morph) {
+  block-size: 100%;
+  animation-duration: 220ms;
+  object-fit: cover;
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }
 

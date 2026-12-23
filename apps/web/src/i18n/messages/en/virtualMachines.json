@@ -1585,6 +1585,12 @@
       "session-limit": {
         "title": "Too many open consoles."
       },
+      "starting": {
+        "title": "Starting the virtual machine"
+      },
+      "waiting": {
+        "title": "Waiting for the first picture"
+      },
       "connecting": {
         "title": "Connecting to the console"
       },
@@ -1631,6 +1637,7 @@
       "reconnect": "Reconnect",
       "reconnectNow": "Reconnect now",
       "connect": "Connect",
+      "showScreen": "Show the screen",
       "cancel": "Cancel"
     },
     "page": {

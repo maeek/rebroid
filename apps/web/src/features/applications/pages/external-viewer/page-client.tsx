@@ -1,13 +1,7 @@
 'use client'
 
 import { useContext, useState, type ReactNode } from 'react'
-import {
-  IconDeviceDesktop,
-  IconDeviceMobile,
-  IconLayoutBoard,
-  IconPlugConnectedX,
-  type Icon
-} from '@tabler/icons-react'
+import { IconDeviceDesktop, IconDeviceMobile, IconLayoutBoard, type Icon } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -170,7 +164,6 @@ function ExternalViewerPlaceholder({
   connectionHref,
   retry,
   alert = Boolean(retry),
-  Icon = IconPlugConnectedX,
   choices
 }: {
   size: DisplayFrameSize
@@ -179,7 +172,6 @@ function ExternalViewerPlaceholder({
   connectionHref?: Route
   retry?: () => void
   alert?: boolean
-  Icon?: Icon
   choices?: ReactNode
 }) {
   const t = useTranslations('applications.externalViewer')
@@ -196,9 +188,7 @@ function ExternalViewerPlaceholder({
           placeholder={{
             title,
             description,
-            Icon,
-            toneClassName: 'text-foreground-muted',
-            showSpinner: false,
+            mood: alert ? 'lost' : 'adrift',
             showProgress: false
           }}
           actions={
@@ -250,7 +240,6 @@ function ExternalLiveScreen({
     return (
       <ExternalViewerPlaceholder
         size={size}
-        Icon={IconDeviceDesktop}
         title={t('chooseDisplay.title')}
         description={t('chooseDisplay.description')}
         choices={

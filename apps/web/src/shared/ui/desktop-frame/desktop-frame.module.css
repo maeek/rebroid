@@ -60,13 +60,30 @@
   isolation: isolate;
 }
 
+/* The light of the screen, which comes up when the machine starts and goes down when it stops. */
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, #3ecf8e 9%, #0c0d10);
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+.frame[data-state='live'] .screen::before {
+  opacity: 1;
+}
+
 .content {
   position: relative;
   z-index: 1;
   display: grid;
   place-items: center;
   color: #6b7079;
-  transition: opacity 200ms ease-out;
+  transition:
+    opacity 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .frame[data-state='idle'] .content {
@@ -170,6 +187,7 @@
 @media (prefers-reduced-motion: reduce) {
   .frame,
   .monitor,
+  .screen::before,
   .content {
     transition: none;
   }

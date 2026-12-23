@@ -108,6 +108,7 @@ export const VmMachinePreview = ({
         minimal || unowned ? undefined : (
           <ConsolePlayerPreview
             state={consoleStateFor(state)}
+            icon={previewDetail.machine.icon ?? previewDetail.machine.osIcon ?? 'desktop'}
             embedded
           />
         )
