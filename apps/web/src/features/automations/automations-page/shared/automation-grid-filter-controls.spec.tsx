@@ -5,7 +5,7 @@ import { AutomationGridFilterControls, automationGridFilterSummary } from './aut
 
 it('keeps a tag named all distinct from clearing the tag filter', async () => {
   const onUpdateGrid = vi.fn()
-  const props = { applications: [], tags: ['all'], onUpdateGrid }
+  const props = { machines: [], tags: ['all'], onUpdateGrid }
   const { rerender } = render(
     <AutomationGridFilterControls
       {...props}
@@ -32,4 +32,21 @@ it('keeps a tag named all distinct from clearing the tag filter', async () => {
   expect(onUpdateGrid).toHaveBeenLastCalledWith({ tag: undefined, page: 1 })
   const t = renderHook(() => useTranslations('automationWorkflows.filters')).result.current
   expect(automationGridFilterSummary(t, { ...props, gridQuery: { lastRun: 'all' } })).toEqual([])
+})
+
+it('names the filtered machine by its host and its UUID', () => {
+  const onUpdateGrid = vi.fn()
+  const t = renderHook(() => useTranslations('automationWorkflows.filters')).result.current
+  const machine = { kind: 'virtual-machine' as const, hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }
+  const target = (targetHostId?: string) =>
+    automationGridFilterSummary(t, {
+      machines: [machine],
+      gridQuery: { targetDeviceId: 'uuid', targetHostId },
+      onUpdateGrid
+    })[0]
+  expect(target('lab').value).toBe('Build server')
+  expect(target('attic').value).toBe('uuid')
+  expect(target().value).toBe('uuid')
+  target('lab').onRemove()
+  expect(onUpdateGrid).toHaveBeenCalledWith({ targetDeviceId: undefined, targetHostId: undefined, page: 1 })
 })

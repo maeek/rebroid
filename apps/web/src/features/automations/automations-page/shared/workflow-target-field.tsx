@@ -35,71 +35,73 @@ const isOfType = ({ kind }: WorkflowRunMachine, type: KnownType) => workflowMach
 export const canRunOnMachine = (machine: WorkflowRunMachine, type: KnownType) =>
   !machine.unowned && isOfType(machine, type)
 
+const machineRetry = (label: string, onRetry: () => void): NoticeRetry => ({
+  onRetry,
+  label,
+  variant: 'outline',
+  placement: 'body'
+})
+
+type MachineFieldProps = {
+  type: KnownType
+  /** The key of the chosen machine, or empty. */
+  value: string
+  onValueChange: (value: string) => void
+  /** Shown in place of the field when there are no machines of the type. */
+  empty: ReactNode
+}
+
 /**
- * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
- * when there are no machines, and otherwise the machines of the workflow's type grouped by kind. One without an owner
- * stays in the list, disabled, with the reason. When only the virtual machines could not be read, it says so.
+ * The machine field of runs and schedules: the machines of the workflow's type grouped by kind, or `empty`. One without
+ * an owner stays in the list, disabled, with the reason. When the virtual machines could not be read, it says so.
  */
-export function WorkflowTargetField({
-  options,
+export function WorkflowMachineField({
+  machines,
   type,
   value,
   onValueChange,
-  unavailable,
-  empty
-}: {
-  options: UseQueryResult<WorkflowRunTargets>
-  type: KnownType
-  value: string
-  onValueChange: (value: string) => void
-  unavailable?: ReactNode
-  empty: ReactNode
+  empty,
+  virtualMachinesFailed,
+  onRetry,
+  ...field
+}: MachineFieldProps & {
+  machines: readonly WorkflowRunMachine[]
+  virtualMachinesFailed: boolean
+  onRetry: () => void
+  field?: string
+  description?: ReactNode
+  error?: ReactNode
+  disabled?: boolean
 }) {
   const t = useTranslations('automationWorkflows')
-  const failureText = useFailureText()
-  const targets = (options.data?.targets ?? []).filter(machine => isOfType(machine, type))
-  const retry: NoticeRetry = {
-    onRetry: () => void options.refetch(),
-    label: t('targetField.retry'),
-    variant: 'outline',
-    placement: 'body'
-  }
-  if (options.error)
-    return (
-      <Notice
-        tone='warning'
-        title={t('targetField.loadFailed')}
-        description={failureText.message(options.error)}
-        retry={retry}
-      />
-    )
-  if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
-  if (unavailable) return unavailable
-  const virtualMachinesFailed =
-    options.data.virtualMachinesUnavailable && type === 'virtual-machine' ? (
+  const targets = machines.filter(machine => isOfType(machine, type))
+  const failed =
+    virtualMachinesFailed && type === 'virtual-machine' ? (
       <Notice
         tone='warning'
         title={t('targetField.virtualMachinesFailed')}
-        retry={retry}
+        retry={machineRetry(t('targetField.retry'), onRetry)}
       />
     ) : null
-  // The type of a handed-over draft is not known until it is read.
-  if (!targets.length) return virtualMachinesFailed ?? (type ? empty : null)
+  if (type && !targets.length) return failed ?? empty
 
   const groups: Record<MachineKindId, string> = {
     android: t('inventory.managed'),
     'virtual-machine': t('inventory.virtualMachines'),
     external: t('inventory.external')
   }
-  const description = (machine: WorkflowRunMachine) => {
+  const describe = (machine: WorkflowRunMachine) => {
     if (machine.unowned) return t('targetField.noOwner')
     return machine.description ?? machine.id
   }
   const kinds = Object.keys(machineKinds) as MachineKindId[]
   const unowned = targets.filter(machine => machine.unowned).length
+  const { disabled, ...formField } = field
   return (
     <div className='grid gap-2'>
       <FormField
+        {...formField}
+        className='wrap-anywhere'
         layout='vertical'
         label={t('targetField.label')}
         required
@@ -107,7 +109,8 @@ export function WorkflowTargetField({
         <SingleSelectCombobox
           value={value}
           onValueChange={onValueChange}
-          placeholder={t('targetField.placeholder')}
+          disabled={disabled || !type}
+          placeholder={type ? t('targetField.placeholder') : t('targetField.workflowFirst')}
           options={kinds.flatMap(kind =>
             targets
               .filter(machine => workflowMachineKinds[machine.kind].listed === kind)
@@ -115,14 +118,14 @@ export function WorkflowTargetField({
                 value: workflowMachineKey(machine),
                 Artwork: workflowMachineArtwork(machine),
                 label: machine.name,
-                description: description(machine),
+                description: describe(machine),
                 disabled: machine.unowned,
                 group: groups[kind]
               }))
           )}
         />
       </FormField>
-      {virtualMachinesFailed}
+      {failed}
       {unowned > 0 ? (
         <p className='text-sm text-foreground-muted'>
           {t.rich('targetField.unowned', {
@@ -132,5 +135,40 @@ export function WorkflowTargetField({
         </p>
       ) : null}
     </div>
+  )
+}
+
+/** The machine field of a run dialog, which reads its machines: the failure with a retry, a loading line, `unavailable` when set. */
+export function WorkflowTargetField({
+  options,
+  unavailable,
+  ...field
+}: MachineFieldProps & {
+  options: UseQueryResult<WorkflowRunTargets>
+  unavailable?: ReactNode
+}) {
+  const t = useTranslations('automationWorkflows')
+  const failureText = useFailureText()
+  const refetch = () => void options.refetch()
+  if (options.error)
+    return (
+      <Notice
+        tone='warning'
+        title={t('targetField.loadFailed')}
+        description={failureText.message(options.error)}
+        retry={machineRetry(t('targetField.retry'), refetch)}
+      />
+    )
+  if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
+  if (unavailable) return unavailable
+  // The type of a handed-over draft is not known until it is read.
+  if (!field.type) return null
+  return (
+    <WorkflowMachineField
+      {...field}
+      machines={options.data.targets}
+      virtualMachinesFailed={Boolean(options.data.virtualMachinesUnavailable)}
+      onRetry={refetch}
+    />
   )
 }

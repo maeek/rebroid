@@ -1,4 +1,5 @@
 {
+  "skipReason": "{reason, select, androidOff {Android był wyłączony.} virtualMachinesOff {Maszyny wirtualne były wyłączone.} virtualMachineLost {Maszyna wirtualna została usunięta lub nie należy już do Ciebie.} hostRemoved {Host maszyny wirtualnej został usunięty z Rebroid.} hostAway {Host maszyny wirtualnej nie był połączony.} virtualMachineBusy {Na maszynie wirtualnej trwało inne uruchomienie.} deviceLost {Urządzenie zostało usunięte lub nie należy już do Ciebie.} deviceBusy {Na urządzeniu trwało inne uruchomienie.} other {Przepływ jest dla innego typu maszyny.}}",
   "options": {
     "workflowSummary": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}} · {id}",
     "verifiedConnection": "Zweryfikowane połączenie",
@@ -10,7 +11,7 @@
     "untitledName": "Nowy harmonogram przepływu",
     "cannotCreate": "Nie można utworzyć harmonogramu",
     "missingWorkflow": "Wybierz dostępny przepływ, zanim go zaplanujesz.",
-    "missingDevice": "Dodaj własne urządzenie docelowe, zanim zaplanujesz ten przepływ.",
+    "missingMachine": "Dodaj własną maszynę, zanim zaplanujesz ten przepływ.",
     "updated": "Zaktualizowano harmonogram",
     "created": "Utworzono harmonogram",
     "saveFailed": "Nie udało się zapisać harmonogramu"
@@ -37,12 +38,11 @@
   "form": {
     "editTitle": "Edytuj harmonogram",
     "newTitle": "Nowy harmonogram",
-    "descriptionForWorkflow": "Uruchamiaj {workflow} na urządzeniu w ustalonych terminach.",
-    "description": "Wybierz przepływ, urządzenie docelowe i harmonogram.",
-    "deviceLegend": "Urządzenie",
+    "descriptionForWorkflow": "Uruchamiaj {workflow} w ustalonych terminach.",
+    "description": "Wybierz przepływ, maszynę i harmonogram.",
     "descriptionAndTags": "Opis i tagi",
     "detailsLegend": "Szczegóły harmonogramu",
-    "workflowLegend": "Przepływ i urządzenie",
+    "workflowLegend": "Przepływ i maszyna",
     "workflowLabel": "Przepływ",
     "workflowHint": "Szukaj po nazwie, opisie, identyfikatorze lub tagu.",
     "workflowMissing": "Ten przepływ nie jest już dostępny. Wybierz inny przepływ.",
@@ -56,10 +56,8 @@
   "fields": {
     "enabled": "Włączony",
     "enabledDescription": "Uruchamiaj automatycznie według tego harmonogramu.",
-    "target": "Urządzenie docelowe",
-    "targetHint": "Szukaj po nazwie, pakiecie, obrazie lub identyfikatorze.",
-    "targetMissing": "To urządzenie nie jest już dostępne. Wybierz inne urządzenie.",
-    "searchDevices": "Szukaj urządzeń",
+    "targetMissing": "Ta maszyna jest niedostępna. Wybierz inną maszynę.",
+    "targetWrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} other {maszynę wirtualną}} dla tego harmonogramu.",
     "externalNote": "W chwili uruchomienia harmonogramu urządzenie musi mieć zweryfikowane połączenie, chyba że pozwolisz przepływom je łączyć.",
     "startIfNeeded": "Uruchom aplikację w razie potrzeby",
     "startIfNeededOn": "Każde zaplanowane uruchomienie może włączyć tę aplikację, jeśli jest zatrzymana.",
@@ -83,17 +81,17 @@
     "newWorkflow": "Nowy przepływ",
     "createDevice": "Utwórz urządzenie wirtualne",
     "viewDevices": "Pokaż maszyny",
-    "description": "Wybierz przepływ, urządzenie i czas uruchomienia.",
-    "missingBoth": "Harmonogram wymaga przepływu i urządzenia docelowego.",
+    "description": "Wybierz przepływ, maszynę i czas uruchomienia.",
+    "missingBoth": "Harmonogram wymaga przepływu i maszyny.",
     "missingWorkflow": "Utwórz przepływ, zanim dodasz harmonogram.",
-    "missingDevice": "Wybierz własne urządzenie, aby uruchamiać na nim przepływ według harmonogramu."
+    "missingMachine": "Harmonogram wymaga maszyny, która należy do Ciebie."
   },
   "table": {
     "enableNamed": "Włącz {name}",
     "disableNamed": "Wyłącz {name}",
     "columns": {
       "name": "Nazwa",
-      "target": "Urządzenie docelowe",
+      "target": "Maszyna docelowa",
       "schedule": "Harmonogram",
       "nextRun": "Następne uruchomienie",
       "lastRun": "Ostatnie uruchomienie",
@@ -128,7 +126,7 @@
   },
   "page": {
     "itemPlural": "harmonogramy",
-    "description": "Automatycznie uruchamiaj przepływ na urządzeniu docelowym.",
+    "description": "Automatycznie uruchamiaj przepływ na swojej maszynie.",
     "newSchedule": "Nowy harmonogram",
     "deleteTitle": "Usunąć {name}?",
     "deleteTitleFallback": "Usunąć harmonogram?",

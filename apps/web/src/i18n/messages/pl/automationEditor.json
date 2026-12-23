@@ -158,16 +158,17 @@
     "remove": "Usuń dane wejściowe",
     "apply": "Zastosuj zmiany",
     "machineChip": "Maszyna: {type}",
-    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu."
+    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu i w harmonogramie."
   },
   "starts": {
     "loadFailed": "Nie udało się wczytać wyzwalaczy przepływu i ostatniego uruchomienia",
     "retry": "Ponów",
     "editScheduleNamed": "Edytuj harmonogram {name}",
     "paused": "Wstrzymany",
-    "scheduleDetails": "· {target} · {zone}",
+    "scheduleDetails": "· <target></target> · {zone}",
     "schedulerTime": "Czas harmonogramu",
     "nextRun": "Następne <time></time> (twój czas)",
+    "notStarted": "Ostatnie uruchomienie się nie rozpoczęło. {reason}",
     "scheduleActions": "Akcje harmonogramu {name}",
     "editSchedule": "Edytuj harmonogram",
     "pauseSchedule": "Wstrzymaj harmonogram",
@@ -226,7 +227,7 @@
   },
   "chooseType": {
     "title": "Na czym ma działać ten przepływ?",
-    "description": "Maszynę wybierasz przy uruchamianiu."
+    "description": "Maszynę wybierasz przy uruchamianiu i w każdym harmonogramie."
   },
   "changeType": {
     "title": "Zmień typ",

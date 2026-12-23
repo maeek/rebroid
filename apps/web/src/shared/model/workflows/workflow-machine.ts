@@ -34,6 +34,16 @@ export const machineTarget = (machine: WorkflowMachineRef): WorkflowTargetRef =>
 export const workflowTargetKey = (target: WorkflowTargetRef) =>
   target.kind === 'virtual-machine' ? `${target.kind}:${target.hostId}:${target.uuid}` : `${target.kind}:${target.id}`
 
+/** The machines by the target that a schedule names them with. */
+export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: readonly Machine[]) =>
+  new Map(machines.map(machine => [workflowTargetKey(machineTarget(machine)), machine]))
+
+/** The machine of a target that the account cannot see. It counts as a managed device, which has a page by its id. */
+export const targetMachine = (target: WorkflowTargetRef): WorkflowMachineRef =>
+  target.kind === 'virtual-machine'
+    ? { kind: target.kind, hostId: target.hostId, id: target.uuid }
+    : { kind: 'managed', id: target.id }
+
 /** Finds the machine of a run among those an account can see. */
 export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {
   const byKey = new Map(machines.map(machine => [workflowMachineKey(machine), machine]))
@@ -83,5 +93,5 @@ type TypedWorkflow = { machineInputs: readonly { type: WorkflowMachineType }[] }
 /** The type of machine a workflow is for. */
 export const workflowMachineType = ({ machineInputs }: TypedWorkflow) => machineInputs[0].type
 
-/** Schedules, webhooks, shortcuts and a device's own pages run workflows for Android only. */
+/** Webhooks, shortcuts and a device's own pages run workflows for Android only. */
 export const isAndroidWorkflow = (workflow: TypedWorkflow) => workflowMachineType(workflow) === 'android'

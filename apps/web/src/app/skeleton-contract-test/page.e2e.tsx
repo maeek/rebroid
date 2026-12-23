@@ -600,7 +600,7 @@ export default async function SkeletonContractPage({
     return (
       <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
         <AutomationsListPage
-          initialApplications={[
+          machines={[
             { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
             { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
           ]}

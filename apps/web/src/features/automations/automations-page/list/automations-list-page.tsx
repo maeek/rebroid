@@ -12,7 +12,7 @@ import { WorkflowHistoryRetentionControl } from './workflow-history-retention-co
 import type { AutomationsListPageProps } from '../editor/types'
 
 export function AutomationsListPage({
-  initialApplications,
+  machines,
   canRun,
   automationsPage,
   gridQuery,
@@ -33,7 +33,7 @@ export function AutomationsListPage({
     <AutomationsTable
       canRun={canRun}
       loading={loading}
-      applications={initialApplications}
+      machines={machines}
       automationsPage={automationsPage}
       gridQuery={gridQuery}
       machineTypes={machineTypes}

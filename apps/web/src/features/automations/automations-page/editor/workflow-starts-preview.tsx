@@ -8,6 +8,8 @@ import type { WorkflowStarts } from './types'
 const previewWorkflowStarts: WorkflowStarts = {
   schedules: [{ ...previewTrigger, nextRunAt: '2026-11-08T08:00:00Z' }],
   targets: [applicationPreview, { id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }],
+  virtualMachines: [],
+  machines: [{ kind: 'managed', id: applicationPreview.id, name: applicationPreview.name }],
   endpoints: [
     {
       id: 'release',

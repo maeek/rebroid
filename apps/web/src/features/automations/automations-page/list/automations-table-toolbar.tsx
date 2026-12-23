@@ -4,14 +4,17 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
+import {
+  AutomationGridFilterControls,
+  automationGridFilterSummary,
+  noTarget
+} from '../shared/automation-grid-filter-controls'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
-import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationsGridPage, AutomationsGridQuery } from '@/shared/contracts/automation'
+import type { AutomationsGridPage, AutomationsGridQuery, WorkflowMachine } from '@/shared/contracts/automation'
 
 export const AutomationsTableToolbar = ({
   renderPage,
-  applications,
+  machines,
   automationsPage,
   gridQuery,
   search,
@@ -24,7 +27,7 @@ export const AutomationsTableToolbar = ({
   children
 }: {
   renderPage: DataGridPageLayout
-  applications: ApplicationName[]
+  machines: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   search: string
@@ -58,12 +61,11 @@ export const AutomationsTableToolbar = ({
         onSubmit: onSearchSubmit
       }}
       filter={{
-        active: automationGridFilterSummary(tFilters, { applications, gridQuery, onUpdateGrid }),
-        onReset: () =>
-          onUpdateGrid({ tag: undefined, targetDeviceId: undefined, status: undefined, lastRun: undefined, page: 1 }),
+        active: automationGridFilterSummary(tFilters, { machines, gridQuery, onUpdateGrid }),
+        onReset: () => onUpdateGrid({ tag: undefined, ...noTarget, status: undefined, lastRun: undefined, page: 1 }),
         content: (
           <AutomationGridFilterControls
-            applications={applications}
+            machines={machines}
             gridQuery={gridQuery}
             onUpdateGrid={onUpdateGrid}
             tags={automationsPage.facets.tags}

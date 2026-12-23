@@ -1,0 +1,75 @@
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { createAutomationTriggerAction } from '@/server/orchestrator/automations/automation-trigger-actions'
+import { actionOk } from '@/shared/actions/action-result'
+import { previewWorkflow } from '@/shared/testing/automation-preview'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { previewTrigger } from '../triggers/automation-triggers-preview'
+import { WorkflowStartSection } from './workflow-starts'
+import type { WorkflowStarts } from './types'
+import type { AutomationTrigger } from '@/shared/contracts/automation'
+
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/automations/workflows/workflow',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/automation-trigger-actions', () => ({
+  createAutomationTriggerAction: vi.fn(),
+  deleteAutomationTriggerAction: vi.fn(),
+  runAutomationTriggerAction: vi.fn(),
+  updateAutomationTriggerAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
+  addWebhookListenerAction: vi.fn(),
+  createWebhookAction: vi.fn()
+}))
+
+const machine = {
+  kind: 'virtual-machine' as const,
+  hostId: 'lab',
+  hostName: 'Lab host',
+  id: 'uuid',
+  name: 'Build server',
+  icon: null
+}
+const target = { kind: 'virtual-machine' as const, hostId: 'lab', uuid: 'uuid' }
+const workflow = {
+  ...previewWorkflow,
+  inputRevision: 1,
+  machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
+}
+const schedule: AutomationTrigger = { ...previewTrigger, targetDeviceId: 'uuid', target }
+
+const section = (schedules: AutomationTrigger[]) => {
+  const starts = {
+    schedules,
+    targets: [],
+    machines: [machine],
+    virtualMachines: [{ ...machine, description: 'Lab host' }],
+    endpoints: [],
+    deliveries: [],
+    latest: null
+  } as unknown as WorkflowStarts
+  return render(
+    <WorkflowStartSection
+      workflow={workflow}
+      starts={actionOk(starts)}
+      canRun
+      dirty={false}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+it('names the virtual machine of a schedule and says why its last tick was skipped', () => {
+  const lastError = machineUnavailable.virtualMachineBusy
+  section([{ ...schedule, lastRunAt: '2026-11-08T09:00:00Z', lastStatus: 'failed', lastRunId: null, lastError }])
+  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
+  expect(screen.getByText('Last run did not start. Another run was active on the virtual machine.')).toBeVisible()
+})

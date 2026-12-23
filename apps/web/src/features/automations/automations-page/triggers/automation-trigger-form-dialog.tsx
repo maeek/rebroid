@@ -5,11 +5,11 @@ import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
-import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
-import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
+import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { canRunOnMachine } from '../shared/workflow-target-field'
 import {
   TriggerDescriptionFields,
   TriggerInputFields,
@@ -18,13 +18,13 @@ import {
   TriggerTargetFields
 } from './automation-trigger-form-fields'
 import { triggerWorkflowOption } from './automation-trigger-resource-options'
-import type { TriggerApplication } from './automation-trigger-resource-options'
-import type { TriggerFormState } from './automation-trigger-types'
+import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 export function AutomationTriggerFormDialog({
-  applications,
+  machines,
+  virtualMachinesFailed,
   automations,
   tagSuggestions,
   form,
@@ -32,17 +32,18 @@ export function AutomationTriggerFormDialog({
   open,
   onOpenChangeComplete,
   saving,
-  selectedApplication,
+  selectedMachine,
   onOpenChange,
   onSave,
   onUpdateForm,
   onUpdateWorkflow,
-  onUpdateTargetApplication,
+  onUpdateMachine,
   workflowFixed = false
 }: {
   /** Opened from a workflow: hide the workflow picker and use one column. */
   workflowFixed?: boolean
-  applications: TriggerApplication[]
+  machines: ScheduleMachine[]
+  virtualMachinesFailed: boolean
   automations: AutomationOption[]
   tagSuggestions: AutomationTag[]
   form: TriggerFormState | null
@@ -50,26 +51,35 @@ export function AutomationTriggerFormDialog({
   open: boolean
   onOpenChangeComplete: (open: boolean) => void
   saving: boolean
-  selectedApplication?: TriggerApplication
+  selectedMachine?: ScheduleMachine
   onOpenChange: (open: boolean) => void
   onSave: () => void
   onUpdateForm: (updater: (current: TriggerFormState) => TriggerFormState) => void
   onUpdateWorkflow: (automationId: string) => void
-  onUpdateTargetApplication: (targetDeviceId: string) => void
+  onUpdateMachine: (machineKey: string) => void
 }) {
   const t = useTranslations('automationTriggers.form')
   const tOptions = useTranslations('automationTriggers.options')
   const selectedWorkflow = automations.find(automation => automation.id === form?.automationId)
-  // One that is already stored can still be renamed or turned off after its workflow changed its type.
-  const storedTarget =
+  const runnable = Boolean(
+    selectedMachine && selectedWorkflow && canRunOnMachine(selectedMachine, workflowMachineType(selectedWorkflow))
+  )
+  // A saved schedule keeps its machine: it can be renamed or paused while that machine cannot run the workflow.
+  const isStored =
     Boolean(form?.id) &&
     form?.automationId === baseline?.automationId &&
-    form?.targetDeviceId === baseline?.targetDeviceId
-  const validTarget = Boolean(
-    selectedApplication && selectedWorkflow && (storedTarget || isAndroidWorkflow(selectedWorkflow))
-  )
+    fieldValuesEqual(form?.target, baseline?.target)
+  const validTarget = Boolean(selectedWorkflow) && (runnable || isStored)
   const fieldProps = { saving, onUpdateForm }
-  const targetProps = { ...fieldProps, baseline, applications, selectedApplication, onUpdateTargetApplication }
+  const targetProps = {
+    ...fieldProps,
+    baseline,
+    machines,
+    virtualMachinesFailed,
+    selectedMachine,
+    selectedWorkflow,
+    onUpdateMachine
+  }
   const inputProps = { selectedWorkflow, onUpdateForm }
   const descriptionProps = { ...fieldProps, tagSuggestions }
   return (
@@ -121,13 +131,12 @@ export function AutomationTriggerFormDialog({
                         {...fieldProps}
                       />
                     </div>
-                    <fieldset className='grid min-w-0 gap-4'>
-                      <legend className='mb-4 text-sm font-medium'>{t('deviceLegend')}</legend>
+                    <div className='grid min-w-0 gap-4'>
                       <TriggerTargetFields
                         form={form}
                         {...targetProps}
                       />
-                    </fieldset>
+                    </div>
                     <div className='grid min-w-0 gap-4 empty:hidden'>
                       <TriggerInputFields
                         form={form}
@@ -211,10 +220,9 @@ export function AutomationTriggerFormDialog({
                   </fieldset>
                 )}
               </div>
-              <DevicesOnlyNotice workflow={selectedWorkflow} />
-              {selectedWorkflow && validTarget && selectedApplication && form.enabled && (
+              {selectedWorkflow && runnable && selectedMachine && form.enabled && (
                 <p className='text-sm text-foreground-muted'>
-                  {t('summary', { workflow: selectedWorkflow.name, target: selectedApplication.name })}
+                  {t('summary', { workflow: selectedWorkflow.name, target: selectedMachine.name })}
                 </p>
               )}
               <DialogActions

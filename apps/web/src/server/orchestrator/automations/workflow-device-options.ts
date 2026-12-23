@@ -8,7 +8,7 @@ import { externalDeviceClient } from '../external-devices/client'
 import { externalDevicesConfigured } from '../external-devices/configured'
 import { readWhileOn } from '../features'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
-import type { WorkflowMachine } from '@/shared/contracts/automation'
+import type { WorkflowMachine, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 
 type VirtualMachineList = Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>
@@ -48,26 +48,41 @@ export const readVisibleVirtualMachines = async (user: WorkflowUser): Promise<Vi
   }
 }
 
+const toWorkflowMachine = (machine: VirtualMachineList['machines'][number], hosts: VirtualMachineList['hosts']) => ({
+  kind: 'virtual-machine' as const,
+  hostId: machine.hostId,
+  hostName: hosts.find(host => host.hostId === machine.hostId)?.name,
+  id: machine.uuid,
+  name: virtualMachineName(machine),
+  icon: machine.icon ?? machine.osIcon
+})
+
+/** The virtual machines that a run or a schedule can name: every visible one with an owner. */
+export const ownedVirtualMachines = ({ hosts, machines }: VirtualMachineList): WorkflowMachine[] =>
+  machines.filter(machine => machine.ownerUserId !== null).map(machine => toWorkflowMachine(machine, hosts))
+
+/** The virtual machines of the account to choose from and, for an administrator, those that nobody owns yet, last. */
+export const runnableVirtualMachines = (
+  user: Pick<WorkflowUser, 'ownerUserId' | 'isPlatformAdmin'>,
+  { hosts, machines }: VirtualMachineList
+): WorkflowRunMachine[] => {
+  const offer = (unowned: boolean) =>
+    machines
+      .filter(({ ownerUserId }) => ownerUserId === (unowned ? null : user.ownerUserId))
+      .map(machine => {
+        const named = toWorkflowMachine(machine, hosts)
+        return { ...named, description: named.hostName ?? named.hostId, ...(unowned && { unowned }) }
+      })
+  return [...offer(false), ...(user.isPlatformAdmin ? offer(true) : [])]
+}
+
 const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<WorkflowMachine[]>> = {
   android: async user => (await listApplicationNames(user)).map(app => ({ ...app, kind: 'managed' })),
   external: async user =>
     (await listExternalWorkflowDevices(user)).map(({ id, name }) => ({ id, name, kind: 'external' })),
-  'virtual-machine': async user =>
-    ((await readVisibleVirtualMachines(user)) ?? noMachines).machines
-      .filter(machine => machine.ownerUserId !== null)
-      .map(machine => ({
-        kind: 'virtual-machine',
-        hostId: machine.hostId,
-        id: machine.uuid,
-        name: virtualMachineName(machine),
-        icon: machine.icon ?? machine.osIcon
-      }))
+  'virtual-machine': async user => ownedVirtualMachines((await readVisibleVirtualMachines(user)) ?? noMachines)
 }
 
-/** The machines that schedules, webhooks and shortcuts run on. */
-export const listWorkflowDevices = async (user: WorkflowUser) =>
-  (await Promise.all([readMachines.android(user), readMachines.external(user)])).flat()
-
-/** Every machine that a run of the account can name, by kind. Virtual machines that cannot be read are left out. */
+/** Every machine that a run or a schedule of the account can name, by kind. Virtual machines that cannot be read are left out. */
 export const listWorkflowMachines = async (user: WorkflowUser) =>
   (await Promise.all(Object.values(readMachines).map(read => read(user)))).flat()

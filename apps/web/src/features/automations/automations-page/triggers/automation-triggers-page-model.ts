@@ -1,8 +1,9 @@
 import { cutText } from '@rebroid/core/text/cut-text'
+import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { cronToSchedule, defaultSchedule, scheduleToCron } from '@/shared/model/automation-schedule'
+import { machineTarget } from '@/shared/model/workflows/workflow-machine'
 import { appProfileMode, appProfileName, getScheduleCron, getStartPolicy } from './automation-trigger-utils'
-import type { TriggerApplication } from './automation-trigger-resource-options'
-import type { TriggerFormState } from './automation-trigger-types'
+import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationTrigger, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
@@ -17,20 +18,20 @@ export type ScheduleNaming = {
 export const defaultTriggerName = (
   naming: ScheduleNaming,
   automation: AutomationOption | undefined,
-  app: TriggerApplication | undefined
+  machine: ScheduleMachine | undefined
 ) => {
-  if (automation && app) {
-    return cutText(naming.named(automation.name, app.name), 120)
+  if (automation && machine) {
+    return cutText(naming.named(automation.name, machine.name), 120)
   }
 
   return naming.untitled
 }
 
 const targetStartPolicy = (
-  app: TriggerApplication | undefined,
+  machine: ScheduleMachine | undefined,
   previous?: TriggerFormState
 ): TriggerFormState['startPolicy'] => {
-  if (app && 'transport' in app) return 'require-running'
+  if (machine?.kind === 'external') return 'require-running'
   if (previous && !previous.external) return previous.startPolicy
   return 'start-if-needed'
 }
@@ -38,31 +39,31 @@ const targetStartPolicy = (
 export const newTriggerFormState = ({
   naming,
   automation,
-  app
+  machine
 }: {
   naming: ScheduleNaming
   automation: AutomationOption | undefined
-  app: TriggerApplication | undefined
+  machine: ScheduleMachine | undefined
 }): TriggerFormState => ({
-  name: defaultTriggerName(naming, automation, app),
+  name: defaultTriggerName(naming, automation, machine),
   description: '',
   automationId: automation?.id ?? '',
-  targetDeviceId: app?.id ?? '',
-  ...(app && 'transport' in app && { external: true }),
-  profileMode: appProfileMode(app),
-  profileName: appProfileName(app),
+  target: machine ? machineTarget(machine) : null,
+  ...(machine?.kind === 'external' && { external: true }),
+  profileMode: appProfileMode(machine?.app),
+  profileName: appProfileName(machine?.app),
   enabled: true,
   tags: [],
   schedule: defaultSchedule,
-  startPolicy: targetStartPolicy(app)
+  startPolicy: targetStartPolicy(machine)
 })
 
 export const editTriggerFormState = ({
   trigger,
-  app
+  machine
 }: {
   trigger: AutomationTrigger
-  app: TriggerApplication | undefined
+  machine: ScheduleMachine | undefined
 }): TriggerFormState => ({
   id: trigger.id,
   ...(trigger.triggerConfig.inputs !== null &&
@@ -78,72 +79,81 @@ export const editTriggerFormState = ({
   name: trigger.name,
   description: trigger.description ?? '',
   automationId: trigger.automationId,
-  targetDeviceId: trigger.targetDeviceId,
-  ...(app && 'transport' in app && { external: true }),
-  profileMode: (trigger.profileMode as ApplicationProfileMode | null) ?? appProfileMode(app),
-  profileName: trigger.profileName ?? appProfileName(app),
+  target: trigger.target,
+  ...(machine?.kind === 'external' && { external: true }),
+  profileMode: (trigger.profileMode as ApplicationProfileMode | null) ?? appProfileMode(machine?.app),
+  profileName: trigger.profileName ?? appProfileName(machine?.app),
   enabled: trigger.enabled,
   tags: trigger.tags,
   schedule: cronToSchedule(getScheduleCron(trigger)),
   startPolicy: getStartPolicy(trigger)
 })
 
-export const applyTriggerTargetApplication = (
+/** The form on another machine. A device brings its own profile and start option; a virtual machine has none. */
+export const applyTriggerMachine = (
   naming: ScheduleNaming,
   form: TriggerFormState,
-  targetDeviceId: string,
-  app: TriggerApplication | undefined,
+  machine: ScheduleMachine | undefined,
   workflow?: AutomationOption,
-  previousApp?: TriggerApplication
+  previous?: ScheduleMachine
 ): TriggerFormState => ({
   ...form,
   name:
-    !form.id && workflow && form.name === defaultTriggerName(naming, workflow, previousApp)
-      ? defaultTriggerName(naming, workflow, app)
+    !form.id && workflow && form.name === defaultTriggerName(naming, workflow, previous)
+      ? defaultTriggerName(naming, workflow, machine)
       : form.name,
-  targetDeviceId,
-  external: Boolean(app && 'transport' in app),
-  startPolicy: targetStartPolicy(app, form),
-  profileMode: appProfileMode(app),
-  profileName: appProfileName(app)
+  target: machine ? machineTarget(machine) : null,
+  external: machine?.kind === 'external',
+  startPolicy: targetStartPolicy(machine, form),
+  profileMode: appProfileMode(machine?.app),
+  profileName: appProfileName(machine?.app)
 })
 
+/** The form for another workflow, on `machine` when that is not the one it already has. */
 export const applyTriggerWorkflow = (
   naming: ScheduleNaming,
   form: TriggerFormState,
   workflow: AutomationOption | undefined,
   previousWorkflow: AutomationOption | undefined,
-  app: TriggerApplication | undefined
+  machine: ScheduleMachine | undefined,
+  previousMachine: ScheduleMachine | undefined
 ): TriggerFormState => ({
-  ...form,
+  ...(machine === previousMachine ? form : applyTriggerMachine(naming, form, machine)),
   automationId: workflow?.id ?? '',
   inputs: {},
   configuredSecrets: [],
   secretChanges: {},
   name:
-    !form.id && app && form.name === defaultTriggerName(naming, previousWorkflow, app)
-      ? defaultTriggerName(naming, workflow, app)
+    !form.id && form.name === defaultTriggerName(naming, previousWorkflow, previousMachine)
+      ? defaultTriggerName(naming, workflow, machine)
       : form.name
 })
 
-export const triggerFormSavePayload = (form: TriggerFormState) =>
-  ({
+/** What only a device takes. */
+const deviceOptions = (form: TriggerFormState) => ({
+  profileMode: form.external ? null : form.profileMode,
+  profileName: form.external ? null : form.profileName.trim() || 'default'
+})
+
+export const triggerFormSavePayload = (form: TriggerFormState) => {
+  const onDevice = form.target?.kind !== 'virtual-machine'
+  return {
     name: form.name.trim(),
     description: form.description.trim() || null,
     automationId: form.automationId,
-    targetDeviceId: form.targetDeviceId,
-    profileMode: form.external ? null : form.profileMode,
-    profileName: form.external ? null : form.profileName.trim() || 'default',
+    ...(form.target && { target: form.target }),
+    ...(onDevice && deviceOptions(form)),
     enabled: form.enabled,
     tags: form.tags,
-    triggerType: 'schedule',
+    triggerType: 'schedule' as const,
     ...(form.secretChanges && Object.keys(form.secretChanges).length > 0 && { secretChanges: form.secretChanges }),
     triggerConfig: {
       ...(form.inputs && { inputs: form.inputs }),
       cronExpression: scheduleToCron(form.schedule),
-      startPolicy: form.startPolicy
+      ...(onDevice && { startPolicy: form.startPolicy })
     }
-  }) satisfies SaveAutomationTriggerInput
+  } satisfies SaveAutomationTriggerInput
+}
 
 export const triggerFormUpdatePayload = (
   form: TriggerFormState,
@@ -157,7 +167,7 @@ export const triggerFormUpdatePayload = (
       inputs: next.triggerConfig.inputs ?? {}
     }),
     ...(cronExpression !== previous.triggerConfig.cronExpression && { cronExpression }),
-    ...(startPolicy !== previous.triggerConfig.startPolicy && { startPolicy })
+    ...(startPolicy && startPolicy !== previous.triggerConfig.startPolicy && { startPolicy })
   }
   return {
     ...(form.inputRevision !== undefined && { inputRevision: form.inputRevision }),
@@ -165,9 +175,11 @@ export const triggerFormUpdatePayload = (
     ...(next.name !== previous.name && { name: next.name }),
     ...(next.description !== previous.description && { description: next.description }),
     ...(next.automationId !== previous.automationId && { automationId: next.automationId }),
-    ...(next.targetDeviceId !== previous.targetDeviceId && { targetDeviceId: next.targetDeviceId }),
-    ...(next.profileMode !== previous.profileMode && { profileMode: next.profileMode }),
-    ...(next.profileName !== previous.profileName && { profileName: next.profileName }),
+    ...(form.target && !fieldValuesEqual(form.target, baseline.target) && { target: form.target }),
+    ...(next.profileMode !== undefined &&
+      next.profileMode !== previous.profileMode && { profileMode: next.profileMode }),
+    ...(next.profileName !== undefined &&
+      next.profileName !== previous.profileName && { profileName: next.profileName }),
     ...(next.enabled !== previous.enabled && { enabled: next.enabled }),
     ...(JSON.stringify(next.tags) !== JSON.stringify(previous.tags) && { tags: next.tags }),
     ...(Object.keys(triggerConfig).length > 0 && { triggerConfig })

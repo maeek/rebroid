@@ -2,10 +2,10 @@
   "filters": {
     "tag": "Tag",
     "allTags": "Wszystkie tagi",
-    "target": "Urządzenie docelowe",
-    "targetDevice": "Urządzenie docelowe",
-    "allTargets": "Wszystkie urządzenia",
-    "searchTargets": "Szukaj urządzeń",
+    "target": "Maszyna docelowa",
+    "targetMachine": "Maszyna docelowa",
+    "allTargets": "Wszystkie maszyny",
+    "searchTargets": "Szukaj maszyn",
     "state": "Stan",
     "enabled": "Włączone",
     "disabled": "Wyłączone",
@@ -53,6 +53,7 @@
     "loading": "Wczytywanie maszyn…",
     "label": "Maszyna",
     "placeholder": "Wybierz maszynę",
+    "workflowFirst": "Najpierw wybierz przepływ",
     "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} other {Brak dostępnych maszyn wirtualnych}}",
     "emptyDescription": "Przepływ działa na maszynie, której jesteś właścicielem.",
     "openMachines": "Otwórz Maszyny",
@@ -96,7 +97,7 @@
     "columns": {
       "workflow": "Przepływ",
       "type": "Typ",
-      "scheduledTargets": "Zaplanowane urządzenia",
+      "scheduledTargets": "Zaplanowane maszyny",
       "steps": "Kroki",
       "runStatus": "Stan uruchomienia",
       "lastRun": "Ostatnie uruchomienie"

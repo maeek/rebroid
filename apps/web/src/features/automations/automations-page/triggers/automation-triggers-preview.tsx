@@ -28,8 +28,9 @@ const applications = [applicationPreview, { ...applicationPreview, id: 'reports-
 export const AutomationTriggersPreview = ({ empty = false }: { empty?: boolean }) => (
   <AutomationTriggersPage
     canRun
-    initialApplications={applications}
+    machines={applications.map(({ id, name }) => ({ kind: 'managed', id, name }))}
     targetApps={applications}
+    virtualMachines={[]}
     initialAutomations={[
       {
         ...previewWorkflowOption,

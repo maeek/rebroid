@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconClock, IconDotsVertical, IconPlus, IconWebhook } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -15,7 +15,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
+import { isAndroidWorkflow, machinesByTarget } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
@@ -23,6 +25,7 @@ import { useDeliveryStatusLabel } from '../../pages/webhooks/editor-grids'
 import { RemoveListener } from '../../pages/webhooks/endpoint-actions'
 import { WebhookListenerDialog } from '../../pages/webhooks/listener-dialog'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from '../../pages/webhooks/webhook-status'
+import { useSkipReason } from '../shared/workflow-run-result'
 import { getScheduleCron } from '../triggers/automation-trigger-utils'
 import { AutomationTriggersPage, useInlineScheduleActions } from '../triggers/automation-triggers-page'
 import { AddTriggerDialog } from './webhook-trigger-dialog'
@@ -66,7 +69,8 @@ export function WorkflowStartSection({
   return (
     <AutomationTriggersPage
       targetApps={data.targets}
-      initialApplications={data.targets}
+      virtualMachines={data.virtualMachines}
+      machines={data.machines}
       initialAutomations={[option]}
       triggersPage={{
         items: data.schedules,
@@ -123,6 +127,8 @@ function WorkflowStartSummary({
   const deliveryStatusLabel = useDeliveryStatusLabel()
   const webhookStateLabel = useWebhookStateLabel()
   const { targets } = data
+  const skipReason = useSkipReason()
+  const machineByTarget = useMemo(() => machinesByTarget(data.machines), [data.machines])
   const targetName = (id: string) => targets.find(item => item.id === id)?.name ?? id
   const listenerProps = {
     workflows: [workflow],
@@ -132,95 +138,104 @@ function WorkflowStartSummary({
     canSwitchProfile: data.canSwitchProfile
   }
   const rows = [
-    ...data.schedules.map(schedule => (
-      <li
-        id={'schedule-' + schedule.id}
-        key={'schedule-' + schedule.id}
-        className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 py-2.5'
-      >
-        <IconClock
-          aria-hidden
-          className='mt-0.5 size-4 text-foreground-muted'
-        />
-        <div className='grid min-w-0 gap-0.5'>
-          <div className='flex min-w-0 flex-wrap items-baseline gap-x-2'>
-            <button
-              type='button'
-              className='min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:underline focus-visible:outline-none disabled:no-underline'
-              aria-label={t('editScheduleNamed', { name: schedule.name })}
-              disabled={actions.busy}
-              onClick={() => actions.edit(schedule)}
-            >
-              {schedule.name}
-            </button>
-            {!schedule.enabled && <span className='text-xs text-warning'>{t('paused')}</span>}
-          </div>
-          <div className='flex flex-wrap gap-x-1.5 text-xs text-foreground-muted'>
-            <ScheduleValue
-              expression={getScheduleCron(schedule)}
-              className='flex items-baseline gap-1'
-            />
-            <span>
-              {t('scheduleDetails', {
-                target: targetName(schedule.targetDeviceId),
-                zone: data.schedulerTimeZone ?? t('schedulerTime')
-              })}
-            </span>
-          </div>
-          {schedule.enabled && schedule.nextRunAt && (
-            <span className='text-xs text-foreground-muted'>
-              {t.rich('nextRun', {
-                time: () => (
-                  <DateTimeValue
-                    value={schedule.nextRunAt}
-                    compact
-                  />
-                )
-              })}
-            </span>
-          )}
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size='icon-sm'
-              variant='ghost'
-              aria-label={t('scheduleActions', { name: schedule.name })}
-              disabled={actions.busy}
-            >
-              <IconDotsVertical
-                aria-hidden
-                className='size-4'
+    ...data.schedules.map(schedule => {
+      const skipped = skipReason(schedule)
+      return (
+        <li
+          id={'schedule-' + schedule.id}
+          key={'schedule-' + schedule.id}
+          className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 py-2.5'
+        >
+          <IconClock
+            aria-hidden
+            className='mt-0.5 size-4 text-foreground-muted'
+          />
+          <div className='grid min-w-0 gap-0.5'>
+            <div className='flex min-w-0 flex-wrap items-baseline gap-x-2'>
+              <button
+                type='button'
+                className='min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:underline focus-visible:outline-none disabled:no-underline'
+                aria-label={t('editScheduleNamed', { name: schedule.name })}
+                disabled={actions.busy}
+                onClick={() => actions.edit(schedule)}
+              >
+                {schedule.name}
+              </button>
+              {!schedule.enabled && <span className='text-xs text-warning'>{t('paused')}</span>}
+            </div>
+            <div className='flex flex-wrap gap-x-1.5 text-xs text-foreground-muted'>
+              <ScheduleValue
+                expression={getScheduleCron(schedule)}
+                className='flex items-baseline gap-1'
               />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align='end'
-            className='min-w-44 p-2'
-          >
-            <DropdownMenuItem
-              className='px-3 py-2'
-              onSelect={() => actions.edit(schedule)}
+              <span>
+                {t.rich('scheduleDetails', {
+                  target: () => (
+                    <TargetMachineLink
+                      target={schedule.target}
+                      machines={machineByTarget}
+                    />
+                  ),
+                  zone: data.schedulerTimeZone ?? t('schedulerTime')
+                })}
+              </span>
+            </div>
+            {schedule.enabled && schedule.nextRunAt && (
+              <span className='text-xs text-foreground-muted'>
+                {t.rich('nextRun', {
+                  time: () => (
+                    <DateTimeValue
+                      value={schedule.nextRunAt}
+                      compact
+                    />
+                  )
+                })}
+              </span>
+            )}
+            {skipped && <span className='text-xs text-warning'>{t('notStarted', { reason: skipped })}</span>}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size='icon-sm'
+                variant='ghost'
+                aria-label={t('scheduleActions', { name: schedule.name })}
+                disabled={actions.busy}
+              >
+                <IconDotsVertical
+                  aria-hidden
+                  className='size-4'
+                />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align='end'
+              className='min-w-44 p-2'
             >
-              {t('editSchedule')}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className='px-3 py-2'
-              onSelect={() => void actions.toggle(schedule, !schedule.enabled)}
-            >
-              {schedule.enabled ? t('pauseSchedule') : t('resumeSchedule')}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className='px-3 py-2 text-danger'
-              onSelect={() => actions.remove(schedule)}
-            >
-              {t('removeSchedule')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </li>
-    )),
+              <DropdownMenuItem
+                className='px-3 py-2'
+                onSelect={() => actions.edit(schedule)}
+              >
+                {t('editSchedule')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className='px-3 py-2'
+                onSelect={() => void actions.toggle(schedule, !schedule.enabled)}
+              >
+                {schedule.enabled ? t('pauseSchedule') : t('resumeSchedule')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className='px-3 py-2 text-danger'
+                onSelect={() => actions.remove(schedule)}
+              >
+                {t('removeSchedule')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </li>
+      )
+    }),
     ...data.endpoints.flatMap(endpoint =>
       endpoint.listeners.map(listener => {
         const delivery = data.deliveries.find(item => item.outcomes.some(outcome => outcome.listenerId === listener.id))
@@ -319,7 +334,9 @@ function WorkflowStartSummary({
           {t('addTrigger')}
         </Button>
         {rows.length === 0 && (
-          <p className='col-span-full text-sm text-foreground-muted'>{canRun ? t('emptyWithWebhook') : t('empty')}</p>
+          <p className='col-span-full text-sm text-foreground-muted'>
+            {canRun && isAndroidWorkflow(workflow) ? t('emptyWithWebhook') : t('empty')}
+          </p>
         )}
       </div>
       <AddTriggerDialog

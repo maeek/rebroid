@@ -10,7 +10,7 @@ describe('scheduleEditorReducer', () => {
     form: newTriggerFormState({
       naming: { named: (workflow, target) => `${workflow} on ${target}`, untitled: 'New workflow schedule' },
       automation: undefined,
-      app: undefined
+      machine: undefined
     })
   })
 

@@ -1,7 +1,12 @@
+import type { TriggerApplication } from './automation-trigger-resource-options'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
-import type { AutomationStartPolicy } from '@/shared/contracts/automation'
+import type { AutomationStartPolicy, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { ScheduleDraft } from '@/shared/model/automation-schedule'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
+
+/** A machine to schedule on. A device has its profiles in `app`. */
+export type ScheduleMachine = WorkflowRunMachine & { app?: TriggerApplication }
 
 export type TriggerFormState = {
   inputRevision?: number
@@ -12,7 +17,7 @@ export type TriggerFormState = {
   name: string
   description: string
   automationId: string
-  targetDeviceId: string
+  target: WorkflowTargetRef | null
   external?: boolean
   profileMode: ApplicationProfileMode
   profileName: string

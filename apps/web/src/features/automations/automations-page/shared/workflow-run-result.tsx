@@ -1,11 +1,12 @@
 'use client'
 
+import { scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import type { AutomationLastStatus } from '@/shared/contracts/automation'
+import type { AutomationLastStatus, AutomationTrigger } from '@/shared/contracts/automation'
 
 const statusVariant = (status: AutomationLastStatus) => {
   if (status === 'success') return 'success'
@@ -20,6 +21,8 @@ type WorkflowRunResultProps = {
   workflowId: string
   runId?: string | null
   linkRun?: boolean
+  /** A tick of a schedule that was skipped has no run to open: say why instead. */
+  showSkipReason?: boolean
 }
 
 export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) => {
@@ -42,7 +45,7 @@ export const WorkflowRunDetailsLink = ({
   workflowId,
   runId,
   linkRun
-}: Omit<WorkflowRunResultProps, 'at'>) => {
+}: Omit<WorkflowRunResultProps, 'at' | 'showSkipReason'>) => {
   const t = useTranslations('automationWorkflows.runResult')
   const failed = status === 'failed'
   if (!(linkRun && runId) && !(failed && (runId || error))) return null
@@ -57,7 +60,21 @@ export const WorkflowRunDetailsLink = ({
   )
 }
 
-export const WorkflowRunResult = ({ at, ...run }: WorkflowRunResultProps) => (
+/** Why the last tick of a schedule started no run, in the active language. Null when it did. */
+export const useSkipReason = () => {
+  const t = useTranslations('automationTriggers')
+  return ({ lastRunId, lastError }: Pick<AutomationTrigger, 'lastRunId' | 'lastError'>) => {
+    if (lastRunId || !lastError) return null
+    const reason = scheduleSkipReason(lastError)
+    return reason ? t('skipReason', { reason }) : lastError
+  }
+}
+
+const SkipReason = (trigger: Parameters<ReturnType<typeof useSkipReason>>[0]) => (
+  <p className='text-xs text-foreground-muted wrap-anywhere'>{useSkipReason()(trigger)}</p>
+)
+
+export const WorkflowRunResult = ({ at, showSkipReason = false, ...run }: WorkflowRunResultProps) => (
   <div className='grid justify-items-start gap-1'>
     <WorkflowRunStatus status={run.status} />
     {run.status !== 'never_run' ? (
@@ -66,6 +83,13 @@ export const WorkflowRunResult = ({ at, ...run }: WorkflowRunResultProps) => (
         compact
       />
     ) : null}
-    <WorkflowRunDetailsLink {...run} />
+    {showSkipReason && run.error && !run.runId ? (
+      <SkipReason
+        lastRunId={run.runId}
+        lastError={run.error}
+      />
+    ) : (
+      <WorkflowRunDetailsLink {...run} />
+    )}
   </div>
 )

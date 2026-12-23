@@ -158,16 +158,17 @@
     "remove": "Remove input",
     "apply": "Apply changes",
     "machineChip": "Machine: {type}",
-    "machineChipTitle": "Machine input {key}. Chosen for every run."
+    "machineChipTitle": "Machine input {key}. Chosen for every run and schedule."
   },
   "starts": {
     "loadFailed": "Could not load workflow triggers and latest run",
     "retry": "Retry",
     "editScheduleNamed": "Edit schedule {name}",
     "paused": "Paused",
-    "scheduleDetails": "· {target} · {zone}",
+    "scheduleDetails": "· <target></target> · {zone}",
     "schedulerTime": "Scheduler time",
     "nextRun": "Next <time></time> (your time)",
+    "notStarted": "Last run did not start. {reason}",
     "scheduleActions": "Schedule actions for {name}",
     "editSchedule": "Edit schedule",
     "pauseSchedule": "Pause schedule",
@@ -226,7 +227,7 @@
   },
   "chooseType": {
     "title": "What does this workflow run on?",
-    "description": "You pick the machine when you run it."
+    "description": "You pick the machine for each run and schedule."
   },
   "changeType": {
     "title": "Change type",

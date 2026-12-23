@@ -7,9 +7,10 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { cn } from '@/lib/utils'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
-import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -18,8 +19,7 @@ import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
 import { WorkflowRunResult } from '../shared/workflow-run-result'
 import { getScheduleCron } from './automation-trigger-utils'
-import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationOption, AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
+import type { AutomationOption, AutomationRun, AutomationTrigger, WorkflowMachine } from '@/shared/contracts/automation'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 import type { StateViewAction } from '@/shared/ui/state-view'
@@ -28,25 +28,25 @@ import type { OnChangeFn, SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export function EmptySchedules({
-  missingApps,
+  missingMachines,
   missingWorkflows,
   canCreateApp
 }: {
-  missingApps: boolean
+  missingMachines: boolean
   missingWorkflows: boolean
   canCreateApp: boolean
 }) {
   const t = useTranslations('automationTriggers.empty')
   let action: StateViewAction | undefined
   if (missingWorkflows) action = { label: t('newWorkflow'), href: pagePath('/automations/workflows/new') }
-  else if (missingApps)
+  else if (missingMachines)
     action = canCreateApp
       ? { label: t('createDevice'), href: pagePath('/machines/new/android') }
       : { label: t('viewDevices'), href: pagePath('/machines') }
   let description = t('description')
-  if (missingApps && missingWorkflows) description = t('missingBoth')
+  if (missingMachines && missingWorkflows) description = t('missingBoth')
   else if (missingWorkflows) description = t('missingWorkflow')
-  else if (missingApps) description = t('missingDevice')
+  else if (missingMachines) description = t('missingMachine')
   return (
     <DataGridEmptyState
       headingLevel={2}
@@ -105,7 +105,7 @@ function TriggerTags({ tags }: { tags: AutomationTag[] }) {
 }
 
 export function AutomationTriggersTable({
-  applicationById,
+  machineByTarget,
   automationById,
   busyId,
   disabled = false,
@@ -127,7 +127,7 @@ export function AutomationTriggersTable({
   onToggleEnabled,
   toggleFeedback
 }: {
-  applicationById: Map<string, ApplicationName & { external?: boolean }>
+  machineByTarget: ReadonlyMap<string, WorkflowMachine>
   automationById: Map<string, AutomationOption>
   busyId: string | null
   disabled?: boolean
@@ -151,8 +151,16 @@ export function AutomationTriggersTable({
   onToggleEnabled: (trigger: AutomationTrigger, enabled: boolean) => Promise<void>
 }) {
   const t = useTranslations('automationTriggers.table')
-  const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(
-    () => [
+  const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(() => {
+    /** The host of a virtual machine, and how a device is used. */
+    const targetDetail = ({ target, profileName, profileMode }: AutomationTrigger) => {
+      const machine = machineByTarget.get(workflowTargetKey(target))
+      if (machine?.kind === 'virtual-machine') return machine.hostName ?? machine.hostId
+      if (target.kind === 'virtual-machine') return target.hostId
+      if (machine?.kind === 'external') return t('verifiedAttachmentRequired')
+      return t('profile', { name: profileName ?? 'default', mode: profileMode ?? 'persistent' })
+    }
+    return [
       {
         id: 'name',
         accessorFn: trigger => trigger.name,
@@ -207,26 +215,14 @@ export function AutomationTriggersTable({
         },
         cell: ({ row }) => {
           const trigger = row.original
-          const application = applicationById.get(trigger.targetDeviceId)
           return (
             <div className='grid gap-1 text-sm text-foreground-muted'>
-              <ResourceLink
-                href={workflowMachineHref({
-                  kind: application?.external ? 'external' : 'managed',
-                  id: trigger.targetDeviceId
-                })}
+              <TargetMachineLink
+                target={trigger.target}
+                machines={machineByTarget}
                 className='truncate'
-              >
-                {application?.name ?? trigger.targetDeviceId}
-              </ResourceLink>
-              <span className='truncate'>
-                {application?.external
-                  ? t('verifiedAttachmentRequired')
-                  : t('profile', {
-                      name: trigger.profileName ?? 'default',
-                      mode: trigger.profileMode ?? 'persistent'
-                    })}
-              </span>
+              />
+              <span className='truncate'>{targetDetail(trigger)}</span>
             </div>
           )
         }
@@ -303,6 +299,7 @@ export function AutomationTriggersTable({
               workflowId={trigger.automationId}
               runId={trigger.lastRunId}
               linkRun
+              showSkipReason
             />
           )
         }
@@ -315,9 +312,8 @@ export function AutomationTriggersTable({
         meta: { compactSlot: 'control', label: t('columns.enabled'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: TriggerEnabledCell
       }
-    ],
-    [applicationById, automationById, disabled, onEdit, t, triggerRuns]
-  )
+    ]
+  }, [machineByTarget, automationById, disabled, onEdit, t, triggerRuns])
 
   return (
     <TriggerSwitchContext.Provider value={{ busyId, disabled, toggleFeedback, onToggleEnabled }}>

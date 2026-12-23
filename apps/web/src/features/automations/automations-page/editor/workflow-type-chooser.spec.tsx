@@ -19,7 +19,7 @@ it('links each type to the editor for it', () => {
   expect(
     screen.getAllByRole('link', { name: /^(Android|Virtual machine)$/ }).map(link => link.getAttribute('href'))
   ).toEqual(['/automations/workflows/new?type=android', '/automations/workflows/new?type=virtual-machine'])
-  expect(screen.getByText('You pick the machine when you run it.')).toBeVisible()
+  expect(screen.getByText('You pick the machine for each run and schedule.')).toBeVisible()
 })
 
 it('loads as the cards only while the type has to be asked', () => {

@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
-import { listWorkflowDevices, listWorkflowMachines } from './workflow-device-options'
+import { listWorkflowMachines } from './workflow-device-options'
 
 vi.mock('../applications/application-gallery-query', () => ({ listApplicationNames: vi.fn() }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { availability: vi.fn(), list: vi.fn() } }))
@@ -18,7 +18,10 @@ beforeEach(() => {
   offFeatures.clear()
   vi.mocked(listApplicationNames).mockResolvedValue([])
   vi.mocked(externalDeviceClient.availability, { partial: true }).mockResolvedValue({ enabled: false })
-  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true }).mockResolvedValue({ machines: [] })
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true }).mockResolvedValue({
+    hosts: [],
+    machines: []
+  })
 })
 
 it('names the managed devices first, then the external devices the account owns', async () => {
@@ -41,20 +44,20 @@ const account = (isPlatformAdmin: boolean, view = true) =>
     typeof listWorkflowMachines
   >[0]
 
-it('names the virtual machines with an owner by host and UUID, and leaves them out of the devices', async () => {
+it('names the virtual machines with an owner by host and UUID', async () => {
   vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
+    hosts: [{ hostId: 'lab', name: 'Lab host' }],
     machines: [
       { ...machine, icon: null, osIcon: 'debian' },
       { ...machine, uuid: 'unowned', ownerUserId: null }
     ]
   })
   expect(await listWorkflowMachines(account(true))).toEqual([
-    { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: 'debian' }
+    { kind: 'virtual-machine', hostId: 'lab', hostName: 'Lab host', id: 'uuid', name: 'Build server', icon: 'debian' }
   ])
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'all' })
   await listWorkflowMachines(account(false))
   expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'owner' })
-  expect(await listWorkflowDevices(account(true))).toEqual([])
 })
 
 it('does not ask for virtual machines while they are off or the account may not see them', async () => {

@@ -62,7 +62,9 @@ it('sends visible names to the grid and profile options only for owned targets',
   const result = await loadAutomationTriggersPageData({})
   expect(result.ok).toBe(true)
   if (!result.ok) throw new Error(result.error.message)
-  expect(result.data.applications).toEqual([applicationPreview, other].map(({ id, name }) => ({ id, name })))
+  expect(result.data.machines).toEqual(
+    [applicationPreview, other].map(({ id, name }) => ({ kind: 'managed', id, name }))
+  )
   expect(result.data.targetApps).toEqual([
     {
       id: applicationPreview.id,

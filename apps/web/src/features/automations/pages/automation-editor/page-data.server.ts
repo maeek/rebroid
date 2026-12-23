@@ -1,22 +1,17 @@
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import {
   listPermittedAutomationCommands,
   requireAutomationUser
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadWorkflowTypes } from '@/server/orchestrator/automations/workflow-types'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
-import {
-  toTriggerApplication,
-  toTriggerExternalDevice
-} from '../../automations-page/triggers/automation-trigger-resource-options'
+import { loadScheduleMachines } from '../automation-triggers/schedule-machines.server'
 import type { WorkflowStarts } from '../../automations-page/editor/types'
 import type { Automation } from '@/shared/contracts/automation'
 
@@ -34,12 +29,11 @@ async function loadWorkflowStarts(
   workflow: Automation
 ): Promise<WorkflowStarts> {
   const owner = user.ownerUserId
-  const [schedules, endpoints, deliveries, apps, external, latestRows] = await Promise.all([
+  const [schedules, endpoints, deliveries, { targetApps, virtualMachines, machines }, latestRows] = await Promise.all([
     orchestratorAutomationsClient.listTriggers(owner),
     webhookClient.list(owner),
     webhookClient.workflowDeliveries(owner, workflow.id),
-    listVisibleApplications(),
-    listExternalWorkflowDevices(user),
+    loadScheduleMachines(user),
     orchestratorAutomationsClient.listRunHistory(owner, workflow.id, 1)
   ])
   const recent = latestRows[0]
@@ -64,10 +58,9 @@ async function loadWorkflowStarts(
       listeners: endpoint.listeners.filter(listener => listener.workflowId === workflow.id)
     })),
     deliveries,
-    targets: [
-      ...apps.filter(app => app.ownerUserId === owner).map(toTriggerApplication),
-      ...external.filter(device => device.transport !== 'usb' || user.isPlatformAdmin).map(toTriggerExternalDevice)
-    ],
+    targets: targetApps,
+    virtualMachines,
+    machines,
     latest: latest && {
       id: latest.id,
       trigger: latest.trigger,

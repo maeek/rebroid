@@ -2,11 +2,17 @@ import type { ReactNode } from 'react'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
-import { runMachine, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import {
+  runMachine,
+  targetMachine,
+  workflowMachineKey,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { Route } from 'next'
 
 type KindView<Machine> = {
@@ -60,6 +66,31 @@ export function RunMachineLink({
   return (
     <ResourceLink href={workflowMachineHref(machine)}>
       {machines.get(workflowMachineKey(machine))?.name ?? fallback ?? run.targetDeviceId}
+    </ResourceLink>
+  )
+}
+
+/** Names and links the machine of a schedule, by its id once the account cannot see it. */
+export function TargetMachineLink({
+  target,
+  machines,
+  className
+}: {
+  target: WorkflowTargetRef
+  /** By `workflowTargetKey`. */
+  machines: ReadonlyMap<string, WorkflowMachine>
+  className?: string
+}) {
+  const machine = machines.get(workflowTargetKey(target))
+  const ref = machine ?? targetMachine(target)
+  const name = machine?.name ?? ref.id
+  return (
+    <ResourceLink
+      href={workflowMachineHref(ref)}
+      className={className}
+      title={name}
+    >
+      {name}
     </ResourceLink>
   )
 }

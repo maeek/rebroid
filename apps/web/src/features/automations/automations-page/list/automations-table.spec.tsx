@@ -24,10 +24,15 @@ vi.mock('@/server/orchestrator/automations/automation-management-actions', () =>
 const rows = ['Backup', 'Cleanup'].map(name => ({ ...previewWorkflowGridRow, id: name.toLowerCase(), name }))
 const both: AvailableMachineType[] = ['android', 'virtual-machine']
 
+const machines = [
+  { kind: 'managed' as const, id: 'phone', name: 'Shop phone' },
+  { kind: 'virtual-machine' as const, hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }
+]
+
 const renderTable = (machineTypes: AvailableMachineType[], items = rows) =>
   render(
     <AutomationsTable
-      applications={[]}
+      machines={machines}
       automationsPage={{
         items,
         total: items.length,
@@ -114,4 +119,24 @@ it('shows the type once there is more than one to tell apart', () => {
   expect(types(both)).toEqual({ after: expect.stringMatching(/^Workflow/) as unknown, found: ['Android', 'Android'] })
   expect(types(['android'], [rows[0], machineRow])?.found).toEqual(['Android', 'Virtual machine'])
   expect(types(['virtual-machine'], [machineRow])).toBeNull()
+})
+
+it('names and links the devices and the virtual machines that a workflow is scheduled on', () => {
+  const scheduled = {
+    ...rows[0],
+    targetDeviceIds: ['phone', 'uuid'],
+    targetVirtualMachines: [
+      { hostId: 'lab', uuid: 'uuid' },
+      { hostId: 'attic', uuid: 'uuid' }
+    ]
+  }
+  renderTable(both, [scheduled])
+  const row = within(screen.getByRole('row', { name: /Backup/ }))
+  expect(row.getByRole('link', { name: 'Shop phone' })).toHaveAttribute('href', '/machines/android/phone')
+  expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
+  // A machine that is gone, and one with the same UUID on another host, keep their ids.
+  expect(row.getAllByRole('link', { name: 'uuid' }).map(link => link.getAttribute('href'))).toEqual([
+    '/machines/android/uuid',
+    '/machines/vm/attic/uuid'
+  ])
 })

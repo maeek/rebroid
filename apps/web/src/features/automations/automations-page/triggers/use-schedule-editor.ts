@@ -11,7 +11,14 @@ import {
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
-  applyTriggerTargetApplication,
+  machinesByTarget,
+  workflowMachineKey,
+  workflowMachineType,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
+import { canRunOnMachine } from '../shared/workflow-target-field'
+import {
+  applyTriggerMachine,
   applyTriggerWorkflow,
   editTriggerFormState,
   newTriggerFormState,
@@ -19,15 +26,16 @@ import {
   triggerFormUpdatePayload
 } from './automation-triggers-page-model'
 import { initialScheduleEditorState, scheduleEditorReducer } from './schedule-editor-state'
-import type { TriggerApplication } from './automation-trigger-resource-options'
+import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ScheduleNaming } from './automation-triggers-page-model'
 import type { AutomationOption, AutomationTrigger } from '@/shared/contracts/automation'
 
 type ScheduleLookups = {
   automations: readonly AutomationOption[]
-  targetApps: readonly TriggerApplication[]
+  machines: readonly ScheduleMachine[]
+  /** The virtual machines could not be read, so an account without devices may still have one. */
+  virtualMachinesFailed: boolean
   automationById: ReadonlyMap<string, AutomationOption>
-  targetById: ReadonlyMap<string, TriggerApplication>
 }
 
 /**
@@ -53,27 +61,33 @@ export function useScheduleEditor({
   )
   const failureText = useFailureText()
   const router = useRouter()
-  const { automations, targetApps, automationById, targetById } = lookups
+  const { automations, machines, virtualMachinesFailed, automationById } = lookups
+  const byTarget = useMemo(() => machinesByTarget(machines), [machines])
+  const machineOf = ({ target }: TriggerFormState) => (target ? byTarget.get(workflowTargetKey(target)) : undefined)
   const [state, dispatch] = useReducer(scheduleEditorReducer, initialScheduleEditorState)
   const [saving, setSaving] = useState(false)
   const { form, baseline } = state
-  const selectedApplication = form ? targetById.get(form.targetDeviceId) : undefined
-  const canCreate = automations.length > 0 && targetApps.length > 0
+  const selectedMachine = form ? machineOf(form) : undefined
+  const canCreate = automations.length > 0 && (machines.length > 0 || virtualMachinesFailed)
+  const onlyMachine = (workflow: AutomationOption | undefined) => {
+    if (!workflow) return undefined
+    const runnable = machines.filter(machine => canRunOnMachine(machine, workflowMachineType(workflow)))
+    return runnable.length === 1 ? runnable[0] : undefined
+  }
 
   const openCreate = (workflowId?: string) => {
     if (!canCreate || (workflowId && !automationById.has(workflowId))) {
       const missingWorkflow = !automations.length || (workflowId && !automationById.has(workflowId))
       toast({
         title: t('cannotCreate'),
-        description: missingWorkflow ? t('missingWorkflow') : t('missingDevice'),
+        description: missingWorkflow ? t('missingWorkflow') : t('missingMachine'),
         variant: 'warning'
       })
       return
     }
     const defaultWorkflowId = automations.length === 1 ? automations[0].id : ''
     const automation = automationById.get(workflowId ?? defaultWorkflowId)
-    const app = targetApps.length === 1 ? targetApps[0] : undefined
-    dispatch({ type: 'open', form: newTriggerFormState({ naming, automation, app }) })
+    dispatch({ type: 'open', form: newTriggerFormState({ naming, automation, machine: onlyMachine(automation) }) })
   }
 
   const openFromShortcut = useEffectEvent(() => {
@@ -91,40 +105,45 @@ export function useScheduleEditor({
   }, [createRequested, loading, saving, state.open])
 
   const openEdit = (trigger: AutomationTrigger) => {
-    dispatch({ type: 'open', form: editTriggerFormState({ trigger, app: targetById.get(trigger.targetDeviceId) }) })
+    const machine = byTarget.get(workflowTargetKey(trigger.target))
+    dispatch({ type: 'open', form: editTriggerFormState({ trigger, machine }) })
   }
 
-  const updateTargetApplication = (targetDeviceId: string) =>
+  const updateMachine = (machineKey: string) =>
     dispatch({
       type: 'update',
       update: current =>
-        applyTriggerTargetApplication(
+        applyTriggerMachine(
           naming,
           current,
-          targetDeviceId,
-          targetById.get(targetDeviceId),
+          machines.find(machine => workflowMachineKey(machine) === machineKey),
           automationById.get(current.automationId),
-          targetById.get(current.targetDeviceId)
+          machineOf(current)
         )
     })
 
   const updateWorkflow = (automationId: string) =>
     dispatch({
       type: 'update',
-      update: current =>
-        applyTriggerWorkflow(
+      update: current => {
+        const workflow = automationById.get(automationId)
+        const machine = machineOf(current)
+        const fits = machine && workflow && canRunOnMachine(machine, workflowMachineType(workflow))
+        return applyTriggerWorkflow(
           naming,
           current,
-          automationById.get(automationId),
+          workflow,
           automationById.get(current.automationId),
-          targetById.get(current.targetDeviceId)
+          fits ? machine : onlyMachine(workflow),
+          machine
         )
+      }
     })
 
   const save = async () => {
     if (!form || mutationPendingRef.current) return
     if (form.id && !baseline) return
-    if (!automationById.has(form.automationId) || !selectedApplication) return
+    if (!automationById.has(form.automationId) || !form.target) return
     mutationPendingRef.current = true
     setSaving(true)
     try {
@@ -153,10 +172,10 @@ export function useScheduleEditor({
     dispatch,
     saving,
     canCreate,
-    selectedApplication,
+    selectedMachine,
     openCreate,
     openEdit,
-    updateTargetApplication,
+    updateMachine,
     updateWorkflow,
     save,
     requestOpenChange: (open: boolean) => {

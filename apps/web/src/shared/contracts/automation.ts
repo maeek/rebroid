@@ -15,7 +15,7 @@ export type WorkflowMachineRef =
 
 export type WorkflowMachine =
   | { kind: 'managed' | 'external'; id: string; name: string }
-  | { kind: 'virtual-machine'; hostId: string; id: string; name: string; icon: string | null }
+  | { kind: 'virtual-machine'; hostId: string; hostName?: string; id: string; name: string; icon: string | null }
 
 export interface Automation {
   /** The machines to choose for each run, with their type. One for now. */
@@ -156,7 +156,7 @@ export interface RunOnVirtualMachineInput {
   inputs?: Record<string, string>
 }
 
-/** A machine in the picker of a manual or a test run. */
+/** A machine in the picker of a run or a schedule. */
 export type WorkflowRunMachine = WorkflowMachine & {
   description?: string
   /** Shown to administrators only: nobody can run a workflow on it until it has an owner. */

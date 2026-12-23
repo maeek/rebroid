@@ -1,6 +1,5 @@
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   Automation,
   AutomationCommand,
@@ -12,7 +11,8 @@ import type {
   AutomationsGridQuery,
   AutomationTriggersGridPage,
   AutomationTriggersGridQuery,
-  WorkflowMachine
+  WorkflowMachine,
+  WorkflowRunMachine
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
@@ -20,7 +20,8 @@ import type { AvailableMachineType } from '@/shared/model/workflows/workflow-mac
 
 export interface AutomationsListPageProps {
   loading?: boolean
-  initialApplications: WorkflowMachine[]
+  /** What the schedules of the listed workflows can name. */
+  machines: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   /** The types the account can give a workflow. */
@@ -41,7 +42,12 @@ export interface WorkflowStarts {
   schedules: AutomationTrigger[]
   endpoints: WebhookEndpoint[]
   deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
+  /** The devices to choose from, for a schedule or a webhook. */
   targets: TriggerApplication[]
+  /** The virtual machines to choose from, for a schedule. Null when they could not be read. */
+  virtualMachines: WorkflowRunMachine[] | null
+  /** What the schedules can name. */
+  machines: WorkflowMachine[]
   latest: WorkflowLastRun | null
   failedStep?: string
   schedulerTimeZone: string | null
@@ -65,10 +71,14 @@ export interface AutomationEditorPageProps {
 
 export interface AutomationTriggersPageProps {
   loading?: boolean
+  /** The devices to choose from. */
   targetApps: TriggerApplication[]
+  /** The virtual machines to choose from. Null when they could not be read. */
+  virtualMachines: WorkflowRunMachine[] | null
   canRun?: boolean
   canCreateApp?: boolean
-  initialApplications: Array<ApplicationName & { external?: boolean }>
+  /** What the listed schedules can name. */
+  machines: WorkflowMachine[]
   initialAutomations: AutomationOption[]
   triggersPage: AutomationTriggersGridPage
   gridQuery: AutomationTriggersGridQuery

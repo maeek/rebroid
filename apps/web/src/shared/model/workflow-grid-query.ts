@@ -19,6 +19,7 @@ export const workflowGridQueryFromSearchParams = (searchParams: WorkflowGridSear
     q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
     tag: firstSearchParamValue(searchParams.tag)?.trim() || undefined,
     targetDeviceId: firstSearchParamValue(searchParams.targetDeviceId)?.trim() || undefined,
+    targetHostId: firstSearchParamValue(searchParams.targetHostId)?.trim() || undefined,
     status: validatedSearchParam(searchParams.status, statuses),
     lastRun: validatedSearchParam(searchParams.lastRun, lastRuns),
     sort: firstSearchParamValue(searchParams.sort)?.trim() || undefined

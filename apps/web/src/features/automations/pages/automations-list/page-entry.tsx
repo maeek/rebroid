@@ -14,12 +14,12 @@ const AutomationsListPageContent = async ({ searchParams }: { searchParams?: Pro
         requestId={result.requestId}
       />
     )
-  const { applications, automationsPage, gridQuery, machineTypes, workflowHistoryRetention } = result.data
+  const { machines, automationsPage, gridQuery, machineTypes, workflowHistoryRetention } = result.data
 
   return (
     <AutomationsListPage
       canRun={result.data.canRun}
-      initialApplications={applications}
+      machines={machines}
       automationsPage={automationsPage}
       gridQuery={gridQuery}
       machineTypes={machineTypes}

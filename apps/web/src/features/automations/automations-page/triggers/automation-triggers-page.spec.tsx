@@ -1,3 +1,4 @@
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
 import { act, fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
@@ -16,7 +17,7 @@ import { previewWorkflowOption } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationTriggersPage } from './automation-triggers-page'
 import { AutomationTriggersPreview, previewTrigger } from './automation-triggers-preview'
-import type { AutomationRun } from '@/shared/contracts/automation'
+import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 
 const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeof renderBase>[1]) =>
   renderBase(ui, { wrapper: QueryClientWrapper, ...options })
@@ -45,9 +46,12 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
+const named = ({ id, name }: { id: string; name: string }) => ({ kind: 'managed' as const, id, name })
+
 const singleTargetPage = (
   <AutomationTriggersPage
-    initialApplications={[applicationPreview]}
+    machines={[named(applicationPreview)]}
+    virtualMachines={[]}
     targetApps={[applicationPreview]}
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
@@ -64,7 +68,8 @@ const singleTargetPage = (
 const twoSchedulesPage = (
   <AutomationTriggersPage
     canRun
-    initialApplications={[applicationPreview]}
+    machines={[named(applicationPreview)]}
+    virtualMachines={[]}
     targetApps={[applicationPreview]}
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
@@ -185,7 +190,8 @@ describe('Triggers editor workflow', () => {
   ])('offers the missing app prerequisite with create permission %s', (canCreateApp, label, href) => {
     render(
       <AutomationTriggersPage
-        initialApplications={[]}
+        machines={[]}
+        virtualMachines={[]}
         targetApps={[]}
         initialAutomations={[previewWorkflowOption]}
         canCreateApp={canCreateApp}
@@ -212,7 +218,7 @@ describe('Triggers editor workflow', () => {
     rerender(<AutomationTriggersPreview />)
     const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('')
-    expect(within(dialog).getByRole('combobox', { name: /Target device/ })).toHaveValue('')
+    expect(within(dialog).getByRole('combobox', { name: /^Machine/ })).toHaveValue('')
     expect(within(dialog).getByRole('button', { name: 'Create schedule' })).toBeDisabled()
     expect(window.location.search).toBe('?tag=nightly')
 
@@ -248,7 +254,7 @@ describe('Triggers editor workflow', () => {
         expect.objectContaining({
           name: 'Nightly check',
           description: 'Check stock overnight.',
-          targetDeviceId: applicationPreview.id,
+          target: { kind: 'device', id: applicationPreview.id },
           profileMode: 'persistent',
           profileName: 'default',
           enabled: true,
@@ -270,7 +276,7 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Reconcile warehouse/ }))
     expect(within(dialog).getByText(/Reconcile warehouse inventory/)).toBeVisible()
 
-    const app = within(dialog).getByRole('combobox', { name: /Target device/ })
+    const app = within(dialog).getByRole('combobox', { name: /^Machine/ })
     fireEvent.click(app)
     fireEvent.input(app, { target: { value: 'reports-app' } })
     fireEvent.click(await screen.findByRole('option', { name: /Reports worker/ }))
@@ -293,7 +299,7 @@ describe('Triggers editor workflow', () => {
       expect(createAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           automationId: 'warehouse-workflow',
-          targetDeviceId: 'reports-app',
+          target: { kind: 'device', id: 'reports-app' },
           tags: [
             { name: 'smoke', color: '#64748b' },
             { name: 'Release QA', color: '#64748b' }
@@ -320,7 +326,8 @@ describe('Triggers editor workflow', () => {
   it('blocks saving a trigger whose workflow is no longer available', async () => {
     render(
       <AutomationTriggersPage
-        initialApplications={[applicationPreview]}
+        machines={[named(applicationPreview)]}
+        virtualMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[]}
         triggersPage={{
@@ -343,12 +350,13 @@ describe('Triggers editor workflow', () => {
     expect(updateAutomationTriggerAction).not.toHaveBeenCalled()
   })
 
-  it('keeps a visible former target in the grid and requires an owned replacement to save', async () => {
+  it('keeps a former target in the grid and the form, and saves an owned replacement', async () => {
     const replacement = { ...applicationPreview, id: 'owned', name: 'Owned worker' }
     vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(
       <AutomationTriggersPage
-        initialApplications={[applicationPreview, replacement]}
+        machines={[named(applicationPreview), named(replacement)]}
+        virtualMachines={[]}
         targetApps={[replacement]}
         initialAutomations={[previewWorkflowOption]}
         triggersPage={{
@@ -364,61 +372,196 @@ describe('Triggers editor workflow', () => {
     expect(screen.getByRole('link', { name: applicationPreview.name })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Morning inventory' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
-    const target = dialog.getByRole('combobox', { name: /Target device/ })
-    expect(target).toHaveAccessibleDescription(/no longer available/)
+    const target = dialog.getByRole('combobox', { name: /^Machine/ })
+    expect(target).toHaveAccessibleDescription(/not available/)
     const save = dialog.getByRole('button', { name: 'Save changes' })
-    expect(save).toBeDisabled()
+    expect(save).toBeEnabled()
     fireEvent.click(target)
     fireEvent.input(target, { target: { value: 'Owned worker' } })
     fireEvent.click(await screen.findByRole('option', { name: /Owned worker/ }))
     fireEvent.click(save)
     await waitFor(() =>
       expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
-        targetDeviceId: 'owned'
+        target: { kind: 'device', id: 'owned' }
       })
     )
   })
 
-  it('keeps a schedule editable after its workflow changed to virtual machines, but not on another device', async () => {
-    const other = { ...applicationPreview, id: 'owned', name: 'Owned worker' }
-    vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
-    render(
+  describe('on virtual machines', () => {
+    const onMachines = {
+      ...previewWorkflowOption,
+      machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
+    }
+    const lab = {
+      kind: 'virtual-machine' as const,
+      hostId: 'lab',
+      hostName: 'Lab host',
+      id: 'uuid',
+      name: 'Build server',
+      icon: null
+    }
+    // The same UUID on another host is another machine.
+    const copy = { ...lab, hostId: 'attic', hostName: 'Attic host', name: 'Copied server' }
+    const choices = [lab, copy].map(machine => ({ ...machine, description: machine.hostName }))
+    const onLab = { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' } as const
+    const page = (props: Partial<Parameters<typeof AutomationTriggersPage>[0]>) => (
       <AutomationTriggersPage
-        initialApplications={[applicationPreview]}
-        targetApps={[applicationPreview, other]}
-        initialAutomations={[
-          { ...previewWorkflowOption, machineInputs: [{ key: 'machine', type: 'virtual-machine' }] }
-        ]}
+        machines={[named(applicationPreview), lab, copy]}
+        targetApps={[applicationPreview]}
+        virtualMachines={choices}
+        initialAutomations={[onMachines]}
         triggersPage={{
-          items: [previewTrigger],
-          total: 1,
+          items: [],
+          total: 0,
           page: 1,
           pageSize: 20,
           facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
         }}
         gridQuery={{}}
+        {...props}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
-    const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
-    expect(dialog.getByText('Schedules, webhooks and shortcuts run workflows on devices.')).toBeVisible()
-    const save = dialog.getByRole('button', { name: 'Save changes' })
-    const target = dialog.getByRole('combobox', { name: /Target device/ })
-    const choose = async (name: string) => {
-      fireEvent.click(target)
-      fireEvent.input(target, { target: { value: name } })
-      fireEvent.click(await screen.findByRole('option', { name: new RegExp(name) }))
+    const listed = (...items: AutomationTrigger[]) => ({
+      triggersPage: {
+        items,
+        total: items.length,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+      }
+    })
+    const nightly: AutomationTrigger = {
+      ...previewTrigger,
+      targetDeviceId: 'uuid',
+      target: onLab,
+      profileMode: null,
+      profileName: null,
+      triggerConfig: { cronExpression: '0 9 * * *' }
     }
-    await choose('Owned worker')
-    expect(save).toBeDisabled()
-    await choose(applicationPreview.name)
-    fireEvent.click(dialog.getByRole('switch', { name: /^Enabled/ }))
-    fireEvent.click(save)
-    await waitFor(() =>
-      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
-        enabled: !previewTrigger.enabled
-      })
-    )
+    const openForm = async (name: string, title: string) => {
+      fireEvent.click(screen.getByRole('button', { name }))
+      return within(await screen.findByRole('dialog', { name: title }))
+    }
+    const choose = async (field: HTMLElement, name: RegExp) => {
+      fireEvent.click(field)
+      fireEvent.click(await screen.findByRole('option', { name }))
+    }
+
+    it('requires a machine of the type and takes nothing of a device', async () => {
+      vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
+      render(page({}))
+      const dialog = await openForm('New schedule', 'New schedule')
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      const create = dialog.getByRole('button', { name: 'Create schedule' })
+      expect(create).toBeDisabled()
+      fireEvent.click(field)
+      expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual([
+        'Build serverLab host',
+        'Copied serverAttic host'
+      ])
+      fireEvent.click(screen.getByRole('option', { name: /^Copied server/ }))
+      expect(dialog.queryByRole('combobox', { name: 'Profile' })).toBeNull()
+      expect(dialog.queryByRole('switch', { name: 'Start app if needed' })).toBeNull()
+      expect(dialog.getByRole('textbox', { name: /Name/ })).toHaveValue('Daily inventory check on Copied server')
+      fireEvent.click(create)
+      await waitFor(() => expect(createAutomationTriggerAction).toHaveBeenCalledOnce())
+      const [saved] = vi.mocked(createAutomationTriggerAction).mock.calls[0]
+      expect(saved.target).toEqual({ ...onLab, hostId: 'attic' })
+      expect(saved.triggerConfig).toEqual({ cronExpression: '0 3 * * *' })
+      expect(Object.keys(saved)).not.toEqual(expect.arrayContaining(['profileMode']))
+    })
+
+    it('names and links the machine with its host, and only the machine of that host', () => {
+      render(page(listed(nightly)))
+      const row = within(screen.getByRole('row', { name: /Morning inventory/ }))
+      expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
+      expect(row.getByText('Lab host')).toBeVisible()
+      expect(row.queryByText(/persistent/)).toBeNull()
+    })
+
+    it('says why the last tick was skipped', () => {
+      const lastError = machineUnavailable.hostAway
+      const lastRunAt = '2026-11-08T09:00:00Z'
+      render(page(listed({ ...nightly, lastRunAt, lastStatus: 'failed', lastRunId: null, lastError })))
+      expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+      expect(screen.queryByRole('link', { name: 'Open run history' })).toBeNull()
+    })
+
+    it('asks for a machine of the new type after the workflow changed it, and keeps the schedule editable', async () => {
+      vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
+      render(page(listed(previewTrigger)))
+      let dialog = await openForm('Morning inventory', 'Edit schedule')
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      expect(field).toHaveValue('')
+      expect(field).toHaveAccessibleDescription(/now runs on virtual machines/)
+      fireEvent.click(dialog.getByRole('switch', { name: /^Enabled/ }))
+      fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() =>
+        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith(previewTrigger.id, { enabled: false })
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      dialog = await openForm('Morning inventory', 'Edit schedule')
+      await choose(dialog.getByRole('combobox', { name: /^Machine/ }), /^Build server/)
+      fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() =>
+        expect(updateAutomationTriggerAction).toHaveBeenLastCalledWith(previewTrigger.id, { target: onLab })
+      )
+    })
+
+    it('gives a device its profile and start option when the workflow is for Android again', async () => {
+      vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
+      render(page({ ...listed(nightly), initialAutomations: [previewWorkflowOption] }))
+      const dialog = await openForm('Morning inventory', 'Edit schedule')
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      expect(field).toHaveAccessibleDescription(/now runs on devices/)
+      await choose(field, new RegExp(`^${applicationPreview.name}`))
+      fireEvent.click(dialog.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() =>
+        expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
+          target: { kind: 'device', id: applicationPreview.id },
+          profileMode: 'persistent',
+          profileName: 'default',
+          triggerConfig: { startPolicy: 'start-if-needed' }
+        })
+      )
+    })
+
+    it('keeps the machine only while the chosen workflow can run on it', async () => {
+      const android = { ...previewWorkflowOption, id: 'android', name: 'Phone check' }
+      const other = { ...onMachines, id: 'other', name: 'Reboot server' }
+      render(page({ initialAutomations: [onMachines, android, other] }))
+      const dialog = await openForm('New schedule', 'New schedule')
+      const workflow = dialog.getByRole('combobox', { name: /Workflow/ })
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      expect(field).toBeDisabled()
+      await choose(workflow, /^Daily inventory check/)
+      await choose(field, /^Build server/)
+      await choose(workflow, /^Reboot server/)
+      expect(field).toHaveValue('Build server')
+      // The only device is chosen for a workflow that runs on devices.
+      await choose(workflow, /^Phone check/)
+      expect(dialog.getByRole('combobox', { name: /^Machine/ })).toHaveValue(applicationPreview.name)
+      expect(dialog.getByRole('textbox', { name: /Name/ })).toHaveValue(`Phone check on ${applicationPreview.name}`)
+    })
+
+    it('can be edited while the virtual machines cannot be read', async () => {
+      vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
+      render(page({ ...listed(nightly), virtualMachines: null }))
+      const dialog = await openForm('Morning inventory', 'Edit schedule')
+      expect(dialog.getByText('Could not load virtual machines')).toBeVisible()
+      expect(dialog.queryByText(/not available/)).toBeNull()
+      fireEvent.click(dialog.getByRole('button', { name: 'Retry' }))
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(dialog.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    })
+
+    it('filters by the machine and its host', async () => {
+      render(page(listed(nightly)))
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+      await choose(await screen.findByRole('combobox', { name: 'Target machine' }), /^Copied server/)
+      const { searchParams } = new URL(push.mock.lastCall![0], 'https://rebroid.test')
+      expect([searchParams.get('targetHostId'), searchParams.get('targetDeviceId')]).toEqual(['attic', 'uuid'])
+    })
   })
 
   it.each([true, false])('repairs obsolete overrides with current text inputs present: %s', async hasTextInput => {
@@ -433,7 +576,8 @@ describe('Triggers editor workflow', () => {
     vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(trigger))
     render(
       <AutomationTriggersPage
-        initialApplications={[applicationPreview]}
+        machines={[named(applicationPreview)]}
+        virtualMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[
           {
@@ -481,7 +625,8 @@ describe('Triggers editor workflow', () => {
     vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(trigger))
     render(
       <AutomationTriggersPage
-        initialApplications={[applicationPreview]}
+        machines={[named(applicationPreview)]}
+        virtualMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[previewWorkflowOption]}
         triggersPage={{
@@ -532,7 +677,7 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create schedule' }))
     expect(within(dialog).getByRole('button', { name: 'Creating…' })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
-    expect(within(dialog).getByRole('combobox', { name: /Target device/ })).toBeDisabled()
+    expect(within(dialog).getByRole('combobox', { name: /^Machine/ })).toBeDisabled()
     fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(dialog).toBeVisible()
     await act(async () => {

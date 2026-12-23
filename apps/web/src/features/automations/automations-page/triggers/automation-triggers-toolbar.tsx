@@ -7,15 +7,22 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { pagePath, withHash } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
+import {
+  AutomationGridFilterControls,
+  automationGridFilterSummary,
+  noTarget
+} from '../shared/automation-grid-filter-controls'
 import { allFilterValue } from '../shared/grid-query-utils'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
-import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationTriggersGridPage, AutomationTriggersGridQuery } from '@/shared/contracts/automation'
+import type {
+  AutomationTriggersGridPage,
+  AutomationTriggersGridQuery,
+  WorkflowMachine
+} from '@/shared/contracts/automation'
 
 export const AutomationTriggersToolbar = ({
   renderPage,
-  applications,
+  machines,
   tags,
   triggersPage,
   gridQuery,
@@ -33,7 +40,7 @@ export const AutomationTriggersToolbar = ({
   children
 }: {
   renderPage: DataGridPageLayout
-  applications: ApplicationName[]
+  machines: WorkflowMachine[]
   tags: string[]
   triggersPage: AutomationTriggersGridPage
   gridQuery: AutomationTriggersGridQuery
@@ -75,11 +82,11 @@ export const AutomationTriggersToolbar = ({
         onSubmit: onSearchSubmit
       }}
       filter={{
-        active: automationGridFilterSummary(tFilters, { applications, gridQuery, onUpdateGrid }),
+        active: automationGridFilterSummary(tFilters, { machines, gridQuery, onUpdateGrid }),
         onReset: () =>
           onUpdateGrid({
             tag: undefined,
-            targetDeviceId: undefined,
+            ...noTarget,
             enabled: undefined,
             status: undefined,
             lastRun: undefined,
@@ -87,7 +94,7 @@ export const AutomationTriggersToolbar = ({
           }),
         content: (
           <AutomationGridFilterControls
-            applications={applications}
+            machines={machines}
             gridQuery={gridQuery}
             onUpdateGrid={onUpdateGrid}
             tags={tags}

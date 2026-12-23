@@ -48,4 +48,25 @@ describe('WorkflowRunResult', () => {
     expect(screen.getByText('Błąd')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Pokaż błąd' })).toBeVisible()
   })
+
+  it('says why a schedule started no run, and shows an unknown reason as received', () => {
+    const skipped = (error: string) => (
+      <WorkflowRunResult
+        showSkipReason
+        status='failed'
+        at='2026-11-08T09:00:00Z'
+        error={error}
+        workflowId='example'
+        runId={null}
+      />
+    )
+    const { rerender } = renderWithLocale(
+      skipped('Skipped (feature_disabled): Virtual machines are turned off, so they cannot run workflows.'),
+      'pl'
+    )
+    expect(screen.getByText('Maszyny wirtualne były wyłączone.')).toBeVisible()
+    rerender(skipped('Saved trigger inputs have changed. Start a new run.'))
+    expect(screen.getByText('Saved trigger inputs have changed. Start a new run.')).toBeVisible()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
 })

@@ -16,13 +16,15 @@ export async function AutomationTriggersPageEntry({
         requestId={result.requestId}
       />
     )
-  const { applications, automations, gridQuery, triggersPage, targetApps, canRun, canCreateApp } = result.data
+  const { machines, automations, gridQuery, triggersPage, targetApps, virtualMachines, canRun, canCreateApp } =
+    result.data
 
   return (
     <AutomationTriggersPage
-      initialApplications={applications}
+      machines={machines}
       initialAutomations={automations}
       targetApps={targetApps}
+      virtualMachines={virtualMachines}
       canRun={canRun}
       canCreateApp={canCreateApp}
       triggersPage={triggersPage}

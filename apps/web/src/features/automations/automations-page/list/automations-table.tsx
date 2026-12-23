@@ -12,9 +12,14 @@ import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { workflowMachineType, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import {
+  machinesByTarget,
+  workflowMachineType,
+  workflowTargetKey,
+  type AvailableMachineType
+} from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
-import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -37,6 +42,7 @@ import type {
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
@@ -53,9 +59,14 @@ const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
   )
 }
 
+const scheduledTargets = ({ targetDeviceIds, targetVirtualMachines }: AutomationGridRow): WorkflowTargetRef[] => [
+  ...targetDeviceIds.map(id => ({ kind: 'device' as const, id })),
+  ...targetVirtualMachines.map(({ hostId, uuid }) => ({ kind: 'virtual-machine' as const, hostId, uuid }))
+]
+
 export function AutomationsTable({
   renderPage,
-  applications,
+  machines,
   canRun = false,
   automationsPage,
   gridQuery: committedQuery,
@@ -65,7 +76,7 @@ export function AutomationsTable({
   renderPage: DataGridPageLayout
   loading?: boolean
   canRun?: boolean
-  applications: WorkflowMachine[]
+  machines: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   machineTypes: readonly AvailableMachineType[]
@@ -99,7 +110,7 @@ export function AutomationsTable({
   }
   const deleting = useRef(false)
   const [busy, setBusy] = useState(false)
-  const targetsById = useMemo(() => new Map(applications.map(target => [target.id, target])), [applications])
+  const machineByTarget = useMemo(() => machinesByTarget(machines), [machines])
 
   const deleteMany = async (items: AutomationGridRow[]) => {
     if (deleting.current) return
@@ -180,35 +191,20 @@ export function AutomationsTable({
         enableSorting: false,
         meta: { label: t('columns.scheduledTargets'), skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
-          const targetIds = row.original.targetDeviceIds
+          const targets = scheduledTargets(row.original)
           return (
             <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
-              {targetIds.length === 0 ? (
+              {targets.length === 0 ? (
                 <span className='text-foreground-muted'>{t('noneScheduled')}</span>
               ) : (
-                targetIds.map(id => {
-                  const target = targetsById.get(id)
-                  if (!target)
-                    return (
-                      <span
-                        key={id}
-                        className='max-w-full truncate'
-                        title={id}
-                      >
-                        {id}
-                      </span>
-                    )
-                  return (
-                    <ResourceLink
-                      key={id}
-                      href={workflowMachineHref(target)}
-                      className='max-w-full truncate'
-                      title={target.name}
-                    >
-                      {target.name}
-                    </ResourceLink>
-                  )
-                })
+                targets.map(target => (
+                  <TargetMachineLink
+                    key={workflowTargetKey(target)}
+                    target={target}
+                    machines={machineByTarget}
+                    className='max-w-full truncate'
+                  />
+                ))
               )}
             </div>
           )
@@ -269,7 +265,7 @@ export function AutomationsTable({
         )
       }
     ]
-  }, [showType, t, targetsById, typeName])
+  }, [showType, t, machineByTarget, typeName])
 
   const { q, tag, status, targetDeviceId, lastRun } = committedQuery
   const filtered = Boolean(q || tag || status || targetDeviceId || (lastRun && lastRun !== 'all'))
@@ -279,7 +275,7 @@ export function AutomationsTable({
     <>
       <AutomationsTableToolbar
         renderPage={renderPage}
-        applications={applications}
+        machines={machines}
         automationsPage={automationsPage}
         gridQuery={grid.query}
         search={grid.search}

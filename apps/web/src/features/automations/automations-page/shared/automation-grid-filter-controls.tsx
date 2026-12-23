@@ -2,16 +2,17 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { machinesByTarget, targetMachine, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { DataGridFilterSelect, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { allFilterValue } from './grid-query-utils'
-import type { ApplicationName } from '@/shared/contracts/application'
-import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
+import type { AutomationTriggersGridQuery, WorkflowMachine } from '@/shared/contracts/automation'
 import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 export type AutomationFiltersTranslator = ReturnType<typeof useTranslations<'automationWorkflows.filters'>>
 
 type FilterProps = {
-  applications: ApplicationName[]
+  machines: WorkflowMachine[]
   gridQuery: AutomationTriggersGridQuery
   onUpdateGrid: (patch: Partial<AutomationTriggersGridQuery>) => void
 }
@@ -26,30 +27,40 @@ const lastResultLabel = (t: AutomationFiltersTranslator, value: string) => t('la
 const lastRunLabel = (t: AutomationFiltersTranslator, value: string | undefined) =>
   value ? t('lastRunValue', { value }) : ''
 
+/** The machine a list is filtered by. An id without a host is a device's. */
+const targetOf = ({ targetDeviceId, targetHostId }: AutomationTriggersGridQuery): WorkflowTargetRef | null => {
+  if (!targetDeviceId) return null
+  return targetHostId
+    ? { kind: 'virtual-machine', hostId: targetHostId, uuid: targetDeviceId }
+    : { kind: 'device', id: targetDeviceId }
+}
+
+export const noTarget = { targetDeviceId: undefined, targetHostId: undefined }
+
+const targetFilter = (machine: WorkflowMachine) => ({
+  targetDeviceId: machine.id,
+  targetHostId: machine.kind === 'virtual-machine' ? machine.hostId : undefined
+})
+
 export const automationGridFilterSummary = (
   t: AutomationFiltersTranslator,
-  { applications, gridQuery, onUpdateGrid }: FilterProps
+  { machines, gridQuery, onUpdateGrid }: FilterProps
 ) => {
   const entries: DataGridFilterEntry[] = []
-  const add = (
-    key: 'tag' | 'targetDeviceId' | 'enabled' | 'status' | 'lastRun',
-    label: string,
-    value = gridQuery[key]
-  ) => {
-    if (value)
-      entries.push({
-        id: key === 'targetDeviceId' ? 'target' : key,
-        label,
-        value,
-        onRemove: () => onUpdateGrid({ [key]: undefined, page: 1 })
-      })
+  const add = (key: 'tag' | 'enabled' | 'status' | 'lastRun', label: string, value = gridQuery[key]) => {
+    if (value) entries.push({ id: key, label, value, onRemove: () => onUpdateGrid({ [key]: undefined, page: 1 }) })
   }
   add('tag', t('tag'))
-  add(
-    'targetDeviceId',
-    t('target'),
-    applications.find(app => app.id === gridQuery.targetDeviceId)?.name ?? gridQuery.targetDeviceId
-  )
+  const target = targetOf(gridQuery)
+  if (target) {
+    const machine = machinesByTarget(machines).get(workflowTargetKey(target))
+    entries.push({
+      id: 'target',
+      label: t('target'),
+      value: machine?.name ?? targetMachine(target).id,
+      onRemove: () => onUpdateGrid({ ...noTarget, page: 1 })
+    })
+  }
   if (gridQuery.enabled) add('enabled', t('state'), gridQuery.enabled === 'true' ? t('enabled') : t('disabled'))
   if (gridQuery.status) add('status', t('status'), lastResultLabel(t, gridQuery.status))
   if (gridQuery.lastRun !== allFilterValue) add('lastRun', t('lastRun'), lastRunLabel(t, gridQuery.lastRun))
@@ -57,13 +68,15 @@ export const automationGridFilterSummary = (
 }
 
 export const AutomationGridFilterControls = ({
-  applications,
+  machines,
   gridQuery,
   onUpdateGrid,
   tags,
   children
 }: FilterProps & { tags: string[]; children?: ReactNode }) => {
   const t = useTranslations('automationWorkflows.filters')
+  const target = targetOf(gridQuery)
+  const byTarget = machinesByTarget(machines)
   return (
     <>
       <DataGridFilterSelect
@@ -76,17 +89,23 @@ export const AutomationGridFilterControls = ({
         options={dataGridFilterValueOptions(tags)}
       />
       <FormField
-        label={t('targetDevice')}
+        label={t('targetMachine')}
         layout='vertical'
       >
         <SingleSelectCombobox
-          value={gridQuery.targetDeviceId ?? allFilterValue}
-          onValueChange={nextValue =>
-            onUpdateGrid({ targetDeviceId: nextValue === allFilterValue ? undefined : nextValue, page: 1 })
-          }
+          value={target ? workflowTargetKey(target) : allFilterValue}
+          onValueChange={nextValue => {
+            const machine = byTarget.get(nextValue)
+            onUpdateGrid({ ...(machine ? targetFilter(machine) : noTarget), page: 1 })
+          }}
           options={[
             { value: allFilterValue, label: t('allTargets') },
-            ...applications.map(app => ({ value: app.id, label: app.name, description: app.id }))
+            ...Array.from(byTarget, ([value, machine]) => ({
+              value,
+              label: machine.name,
+              description: machine.kind === 'virtual-machine' ? (machine.hostName ?? machine.hostId) : machine.id,
+              keywords: [machine.id]
+            }))
           ]}
           placeholder={t('searchTargets')}
         />

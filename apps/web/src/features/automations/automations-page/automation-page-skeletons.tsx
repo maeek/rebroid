@@ -25,7 +25,7 @@ export const AutomationsListPageSkeleton = ({
 
   return (
     <AutomationsListPage
-      initialApplications={[]}
+      machines={[]}
       automationsPage={{
         items: [],
         total: 0,
@@ -47,7 +47,8 @@ export const AutomationTriggersPageSkeleton = () => {
   return (
     <AutomationTriggersPage
       targetApps={[]}
-      initialApplications={[]}
+      virtualMachines={[]}
+      machines={[]}
       initialAutomations={[]}
       triggersPage={{
         items: [],

@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -18,6 +19,7 @@ import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
 import { AutomationTriggersTable, EmptySchedules } from './automation-triggers-table'
 import { AutomationTriggersToolbar } from './automation-triggers-toolbar'
+import { scheduleMachines } from './schedule-machines'
 import { useScheduleEditor } from './use-schedule-editor'
 import { useScheduleMutations } from './use-schedule-mutations'
 import type { AutomationTriggersPageProps } from '../editor/types'
@@ -40,11 +42,12 @@ export function useInlineScheduleActions() {
 
 export function AutomationTriggersPage({
   inline,
-  initialApplications,
+  machines,
   initialAutomations,
   triggersPage,
   gridQuery: committedQuery,
   targetApps,
+  virtualMachines,
   canRun = false,
   canCreateApp = false,
   loading = false
@@ -72,11 +75,13 @@ export function AutomationTriggersPage({
     () => new Map(initialAutomations.map(automation => [automation.id, automation])),
     [initialAutomations]
   )
-  const applicationById = useMemo(
-    () => new Map(initialApplications.map(application => [application.id, application])),
-    [initialApplications]
+  const machineByTarget = useMemo(() => machinesByTarget(machines), [machines])
+  const tOptions = useTranslations('automationTriggers.options')
+  const virtualMachinesFailed = virtualMachines === null
+  const choices = useMemo(
+    () => scheduleMachines(tOptions, targetApps, virtualMachines ?? []),
+    [tOptions, targetApps, virtualMachines]
   )
-  const targetById = useMemo(() => new Map(targetApps.map(app => [app.id, app])), [targetApps])
   const tagSuggestions = useMemo(
     () =>
       buildAutomationTagCatalog(triggersPage.facets.tags, [
@@ -86,7 +91,7 @@ export function AutomationTriggersPage({
     [triggersPage.facets.tags, triggersPage.items, initialAutomations]
   )
   const editor = useScheduleEditor({
-    lookups: { automations: initialAutomations, targetApps, automationById, targetById },
+    lookups: { automations: initialAutomations, machines: choices, virtualMachinesFailed, automationById },
     createRequested,
     loading,
     mutationPendingRef
@@ -116,7 +121,7 @@ export function AutomationTriggersPage({
         </InlineScheduleContext.Provider>
       ) : (
         <AutomationTriggersToolbar
-          applications={initialApplications}
+          machines={machines}
           tags={triggersPage.facets.tags}
           gridQuery={grid.query}
           search={grid.search}
@@ -159,7 +164,7 @@ export function AutomationTriggersPage({
         >
           {empty ? (
             <EmptySchedules
-              missingApps={targetApps.length === 0}
+              missingMachines={choices.length === 0 && !virtualMachinesFailed}
               missingWorkflows={initialAutomations.length === 0}
               canCreateApp={canCreateApp}
             />
@@ -167,7 +172,7 @@ export function AutomationTriggersPage({
             <>
               <AutomationTriggersTable
                 loading={loading}
-                applicationById={applicationById}
+                machineByTarget={machineByTarget}
                 automationById={automationById}
                 busyId={busyId}
                 disabled={busy}
@@ -242,15 +247,16 @@ export function AutomationTriggersPage({
         onOpenChangeComplete={open => {
           if (!open) editor.dispatch({ type: 'closed' })
         }}
-        applications={targetApps}
+        machines={choices}
+        virtualMachinesFailed={virtualMachinesFailed}
         automations={initialAutomations}
         form={form}
         saving={editor.saving}
-        selectedApplication={editor.selectedApplication}
+        selectedMachine={editor.selectedMachine}
         onOpenChange={editor.requestOpenChange}
         onSave={() => void editor.save()}
         onUpdateForm={update => editor.dispatch({ type: 'update', update })}
-        onUpdateTargetApplication={editor.updateTargetApplication}
+        onUpdateMachine={editor.updateMachine}
       />
     </>
   )
