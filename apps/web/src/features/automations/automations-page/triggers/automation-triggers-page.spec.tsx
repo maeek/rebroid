@@ -620,7 +620,7 @@ describe('Triggers editor workflow', () => {
       return within(await screen.findByRole('dialog', { name: title }))
     }
 
-    it('names the container, not the one that has the name today, and takes nothing of a device', async () => {
+    it('names the container and the one that was picked, and takes nothing of a device', async () => {
       vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
       render(page({}))
       const dialog = await openForm('New schedule', 'New schedule')
@@ -632,8 +632,7 @@ describe('Triggers editor workflow', () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Create schedule' }))
       await waitFor(() => expect(createAutomationTriggerAction).toHaveBeenCalledOnce())
       const [created] = vi.mocked(createAutomationTriggerAction).mock.calls[0]
-      expect(created).toMatchObject({ target: { kind: 'container', name: 'db' } })
-      expect(created).not.toHaveProperty('target.id')
+      expect(created).toMatchObject({ target: { kind: 'container', name: 'db', id: 'c1' } })
     })
 
     it('keeps a stored name that no container has now', async () => {

@@ -27,10 +27,6 @@ export const defaultTriggerName = (
   return naming.untitled
 }
 
-/** A schedule names its container, so one that replaces it under that name is used from then on. */
-const scheduleTarget = (machine: ScheduleMachine): TriggerFormState['target'] =>
-  machine.kind === 'container' ? { kind: machine.kind, name: machine.id } : machineTarget(machine)
-
 const targetStartPolicy = (
   machine: ScheduleMachine | undefined,
   previous?: TriggerFormState
@@ -52,7 +48,7 @@ export const newTriggerFormState = ({
   name: defaultTriggerName(naming, automation, machine),
   description: '',
   automationId: automation?.id ?? '',
-  target: machine ? scheduleTarget(machine) : null,
+  target: machine ? machineTarget(machine) : null,
   ...(machine?.kind === 'external' && { external: true }),
   profileMode: appProfileMode(machine?.app),
   profileName: appProfileName(machine?.app),
@@ -106,7 +102,7 @@ export const applyTriggerMachine = (
     !form.id && workflow && form.name === defaultTriggerName(naming, workflow, previous)
       ? defaultTriggerName(naming, workflow, machine)
       : form.name,
-  target: machine ? scheduleTarget(machine) : null,
+  target: machine ? machineTarget(machine) : null,
   external: machine?.kind === 'external',
   startPolicy: targetStartPolicy(machine, form),
   profileMode: appProfileMode(machine?.app),
