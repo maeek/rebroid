@@ -29,7 +29,7 @@ import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabil
 
 type CurrentAutomationUser = Pick<
   Awaited<ReturnType<typeof getCurrentUserContext>>,
-  'permissions' | 'isPlatformAdmin' | 'tokenId'
+  'permissions' | 'isPlatformAdmin' | 'tokenId' | 'scopes'
 >
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>

@@ -43,6 +43,19 @@ describe('personal token controls', () => {
       expiryDays: 30
     })
   })
+  it('says what the scope for virtual machines adds to the others', async () => {
+    render(
+      <AccountApiTokens
+        tokens={[]}
+        scopes={['runs:start', 'virtual-machines:use']}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Generate token' }))
+    const scope = await screen.findByRole('checkbox', { name: 'virtual-machines:use' })
+    expect(screen.queryByText(/also apply to workflows/)).toBeNull()
+    fireEvent.click(scope)
+    expect(screen.getByText(/also apply to workflows for your virtual machines/)).toBeVisible()
+  })
   it('keeps owner revocation available when issuance permission is removed', async () => {
     vi.mocked(revokeApiTokenAction).mockResolvedValue(actionOk(true))
     render(

@@ -10,6 +10,9 @@ export const apiTokenScopes = [
   'runs:cancel',
   'webhooks:read',
   'webhooks:write',
+  'virtual-machines:read',
+  // Alone it allows nothing: the other scopes of the token then also apply to workflows for virtual machines.
+  'virtual-machines:use',
   'apks:read',
   'apks:write',
   'users:read',

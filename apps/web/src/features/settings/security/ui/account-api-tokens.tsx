@@ -176,6 +176,9 @@ function GenerateTokenDialog({
               {selected.includes('users:manage-admins') && (
                 <p className='mt-2 text-sm text-foreground-muted'>{t('manageAdminsHint')}</p>
               )}
+              {selected.includes('virtual-machines:use') && (
+                <p className='mt-2 text-sm text-foreground-muted'>{t('virtualMachinesHint')}</p>
+              )}
             </fieldset>
             <FormField
               label={t('expiry')}

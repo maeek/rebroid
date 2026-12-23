@@ -13,6 +13,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
@@ -34,13 +35,20 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 }
 
 /** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
-type ActingAccount = WorkflowAccount & { tokenId?: string }
+type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
+
+/** An older token has no such scope, however much else it may do: a person has to make a new one for virtual machines. */
+const assertTokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) => {
+  if (tokenId === undefined || kind !== 'virtual-machine' || scopes?.includes('virtual-machines:use')) return
+  throw new PublicActionError('This token needs the scope virtual-machines:use.', { code: 'forbidden', status: 403 })
+}
 
 /**
- * Checks the account itself for a kind that only administrators may use, before any step is looked at: a workflow
- * without commands needs it too.
+ * Checks the account itself, and the token it acts with, for a kind of machine. It comes before any step is looked at:
+ * a workflow without commands needs it too.
  */
 export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
+  assertTokenMayUseKind(account, kind)
   if (!administratorOnlyTargets.includes(kind)) return
   if (!mayUseTargetKind(account, kind)) {
     throw new PublicActionError('Only administrators can use workflows for Docker containers.', {

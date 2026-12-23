@@ -1,0 +1,182 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { issueApiToken } from '@/server/auth/api-tokens'
+import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
+import { resetDatabaseForTests } from '@/server/persistence/database'
+import { apiTokenScopes, type ApiTokenScope } from '@/shared/contracts/api-token'
+import { completeTestAdministratorSetup } from '@/test/test-administrator'
+import { dispatchPublicRequest } from './dispatch'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+
+const workflowId = '24cf9868-73dd-470b-bcd3-7ccd0a4ad7a9'
+const androidWorkflowId = '3e1f43c5-0f0c-4bb9-b0c2-6f2b4a1f2f10'
+const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' } as const
+
+const definitionFor = (type: WorkflowMachineType) => ({
+  metadata: { name: 'Nightly' },
+  spec: {
+    inputs: [{ key: 'machine', type, required: true }],
+    steps: [{ id: 'start', uses: type === 'android' ? 'android.key' : 'machine.start', with: {} }]
+  }
+})
+const workflowFor = (id: string, type: WorkflowMachineType) => ({
+  id,
+  ownerUserId: 'admin',
+  name: 'Nightly',
+  description: null,
+  tags: [],
+  definition: definitionFor(type),
+  yaml: '',
+  machineInputs: [{ key: 'machine', type }],
+  lastRunAt: null,
+  lastRunId: null,
+  lastStatus: 'never_run',
+  lastError: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z'
+})
+const schedule = {
+  id: 'schedule',
+  ownerUserId: 'admin',
+  name: 'Nightly',
+  description: null,
+  automationId: workflowId,
+  target,
+  targetDeviceId: target.uuid,
+  profileMode: null,
+  profileName: null,
+  enabled: true,
+  tags: [],
+  triggerType: 'schedule',
+  triggerConfig: { cronExpression: '0 2 * * *' },
+  lastRunAt: null,
+  nextRunAt: null,
+  lastStatus: 'never_run',
+  lastError: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z'
+}
+const commands = [
+  { uses: 'machine.start', needs: ['start'] },
+  { uses: 'android.key', needs: ['android'] }
+].map(command => ({
+  ...command,
+  label: '',
+  description: '',
+  requiredPermissions: ['automations:run'],
+  administratorOnly: false,
+  inputSchema: {},
+  outputs: [],
+  editor: {}
+}))
+
+const olderScopes = apiTokenScopes.filter(scope => !scope.startsWith('virtual-machines:'))
+
+describe('the public API and virtual machines', () => {
+  let directory: string
+  let answers: Record<string, unknown>
+  let changes: { path: string; body: unknown }[]
+  let tokenFor: (scopes: readonly ApiTokenScope[]) => string
+
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'rebroid-public-vm-'))
+    vi.stubEnv('WEB_DATABASE_PATH', join(directory, 'web.sqlite'))
+    vi.stubEnv('INITIAL_ADMIN_PASSWORD', 'initial-admin-password')
+    clearFeatureManifest()
+    changes = []
+    answers = {
+      'GET /automations/commands': commands,
+      [`GET /automations/${workflowId}`]: workflowFor(workflowId, 'virtual-machine'),
+      [`GET /automations/${androidWorkflowId}`]: workflowFor(androidWorkflowId, 'android'),
+      [`DELETE /automations/${workflowId}`]: workflowFor(workflowId, 'virtual-machine'),
+      [`PATCH /automations/${workflowId}`]: workflowFor(workflowId, 'virtual-machine'),
+      'POST /automations': workflowFor(workflowId, 'virtual-machine'),
+      'POST /automations/validate-yaml': {
+        valid: true,
+        definition: definitionFor('virtual-machine'),
+        yaml: 'kind: Workflow',
+        errors: []
+      },
+      'GET /automations/triggers/schedule': schedule,
+      'PATCH /automations/triggers/schedule': schedule,
+      'DELETE /automations/triggers/schedule': schedule,
+      'POST /automations/triggers': schedule
+    }
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const path = `${init.method ?? 'GET'} ${new URL(url).pathname.replace('/api/v1', '')}`
+      if (!(path in answers)) return Response.json({ message: `No answer for ${path}.` }, { status: 500 })
+      if (init.method && init.method !== 'GET' && !path.endsWith('/validate-yaml'))
+        changes.push({ path, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined })
+      const answer = answers[path]
+      return answer instanceof Response ? answer.clone() : Response.json(answer)
+    })
+    const { identity } = await completeTestAdministratorSetup()
+    tokenFor = scopes => issueApiToken(identity, { name: 'token', scopes: [...scopes], expiryDays: 7 }).credential
+  })
+
+  afterEach(async () => {
+    resetDatabaseForTests()
+    clearFeatureManifest()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    await rm(directory, { force: true, recursive: true })
+  })
+
+  const send = async (credential: string, method: string, path: string, body?: unknown) => {
+    const response = await dispatchPublicRequest(
+      new Request('https://rebroid.test/api/public/v1' + path, {
+        method,
+        headers: { authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+        ...(body !== undefined && { body: JSON.stringify(body) })
+      }),
+      path.split('?')[0].slice(1).split('/')
+    )
+    return { status: response.status, body: (await response.json()) as { error?: { message: string } } }
+  }
+
+  /** What only a token with `virtual-machines:use` may do. */
+  const uses: [string, string, string, unknown?][] = [
+    ['validate a workflow', 'POST', '/workflows/validate', { yaml: 'kind: Workflow' }],
+    ['create a workflow', 'POST', '/workflows', { yaml: 'kind: Workflow' }],
+    ['save a workflow', 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' }],
+    ['rename a schedule', 'PATCH', '/schedules/schedule', { name: 'Other' }],
+    ['resume a schedule', 'PATCH', '/schedules/schedule', { enabled: true }]
+  ]
+
+  it.each(uses)('refuses an older token to %s, however broad it is', async (_, method, path, body) => {
+    const refused = await send(tokenFor(olderScopes), method, path, body)
+    expect(refused).toMatchObject({
+      status: 403,
+      body: { error: { message: 'This token needs the scope virtual-machines:use.' } }
+    })
+    expect(changes).toEqual([])
+    expect((await send(tokenFor([...olderScopes, 'virtual-machines:use']), method, path, body)).status).toBeLessThan(
+      300
+    )
+  })
+
+  it('lets an older token stop and remove what is there', async () => {
+    const credential = tokenFor(olderScopes)
+    expect((await send(credential, 'PATCH', '/schedules/schedule', { enabled: false })).status).toBe(200)
+    expect((await send(credential, 'DELETE', '/schedules/schedule')).status).toBe(200)
+    expect((await send(credential, 'DELETE', `/workflows/${workflowId}`)).status).toBe(200)
+    answers['POST /automations/validate-yaml'] = {
+      valid: true,
+      definition: definitionFor('android'),
+      yaml: 'kind: Workflow',
+      errors: []
+    }
+    expect((await send(credential, 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' })).status).toBe(200)
+    expect(changes).toHaveLength(4)
+  })
+
+  it('needs the scope of the operation besides', async () => {
+    const credential = tokenFor(['virtual-machines:use', 'virtual-machines:read'])
+    for (const [, method, path, body] of uses) expect((await send(credential, method, path, body)).status).toBe(403)
+    expect(changes).toEqual([])
+  })
+})

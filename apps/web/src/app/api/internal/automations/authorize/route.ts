@@ -16,7 +16,11 @@ export const POST = async (request: Request) => {
   const input = executionAuthorizationInput.safeParse(await request.json().catch(() => null))
   if (!input.success) return new Response(null, { status: 400, headers: { 'x-request-id': requestId } })
   try {
-    if (input.data.apiTokenId) reauthorizeApiToken(input.data.ownerUserId, input.data.apiTokenId, 'runs:start')
+    const { ownerUserId, apiTokenId, target } = input.data
+    if (apiTokenId) {
+      reauthorizeApiToken(ownerUserId, apiTokenId, 'runs:start')
+      if (target?.kind === 'virtual-machine') reauthorizeApiToken(ownerUserId, apiTokenId, 'virtual-machines:use')
+    }
     const {
       maxOpenApps,
       maxSessionSeconds = null,

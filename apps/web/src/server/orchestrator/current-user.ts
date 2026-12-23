@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 const getBrowserUserContext = cache(async (response?: 'api') => {
   const user = response ? await getCurrentUser(response) : await getCurrentUser()
@@ -20,6 +21,8 @@ const getBrowserUserContext = cache(async (response?: 'api') => {
 type OperationActor = Awaited<ReturnType<typeof getBrowserUserContext>> & {
   /** The API token that a request came with. Never set for a browser session. */
   tokenId?: string
+  /** What that token may do. The dispatcher checked the scope of the operation, but not what a machine needs besides. */
+  scopes?: readonly ApiTokenScope[]
 }
 const operationActor = new AsyncLocalStorage<OperationActor>()
 
