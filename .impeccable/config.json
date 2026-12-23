@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-11-25T12:36:23.741Z",
         "reason": "Codex review: the device is hidden only while decoding to prevent partial image paint. createViewerUi sets data-decoded on success, restoring full opacity."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/src/components/ui/kbd.tsx"
+        ],
+        "createdAt": "2026-12-23T22:37:19.620Z",
+        "reason": "Agent decision: the thicker lower edge draws a key cap, as the comment in kbd.tsx and DESIGN.md (Console player) describe"
       }
     ]
   }
