@@ -11,9 +11,11 @@ import type {
 } from '@rebroid/core/firewall/policy';
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
-import type {
-  NetworkPolicyTarget,
-  RestrictedRuntimePolicyTarget,
+import {
+  NETWORK_POLICY_TARGETS,
+  type NetworkPolicyTarget,
+  type NetworkPolicyTargetsPort,
+  type RestrictedRuntimePolicyTarget,
 } from '../contracts/network-policy-targets.port';
 import { getErrorMessage } from '../../common/error-message';
 import {
@@ -43,7 +45,11 @@ import {
   normalizeIpv4Cidr,
   parseAllowCidrs,
 } from '@rebroid/core/firewall/policy';
-import { extractHostname, uniqueStrings } from '../utils/network-policy.utils';
+import {
+  extractHostname,
+  readPolicyTargets,
+  uniqueStrings,
+} from '../utils/network-policy.utils';
 import { requiresFirewallPolicy } from '../contracts/firewall-policy-requirement';
 import {
   FirewallAgentClientService,
@@ -63,6 +69,10 @@ type RuntimePolicyObservation =
     };
 
 const POLICY_CONCURRENCY = 4;
+
+/** Keeps a runtime that may not reach Rebroid from opening connections to the host. */
+const hostAccess = (app: NetworkPolicyTarget) =>
+  app.reachesRebroid === false ? { blockHost: true as const } : {};
 
 /**
  * How a device reaches the internet. `blocked` is a routed device whose route
@@ -112,6 +122,8 @@ export class NetworkPolicyService {
     private readonly gateways: EgressGatewaysPort,
     @Inject(DOCKER_EGRESS_NETWORKS)
     private readonly egressNetworks: DockerEgressNetworksPort,
+    @Inject(NETWORK_POLICY_TARGETS)
+    private readonly sources: NetworkPolicyTargetsPort[],
   ) {}
 
   async apply(
@@ -199,13 +211,18 @@ export class NetworkPolicyService {
     }
   }
 
-  async reconcile(apps: NetworkPolicyTarget[], startedAt: number) {
+  /**
+   * Sends the policies of every kind of machine as one complete snapshot; the
+   * agent removes the rules of everything else. `startedAt` must be taken
+   * before this call, so that a change made meanwhile wins.
+   */
+  async reconcile(startedAt: number) {
     if (!this.features.isEnabled('feature.firewall')) return;
-    const targets = apps.filter(
-      (app): app is RestrictedRuntimePolicyTarget =>
-        Boolean(app.containerId) && requiresFirewallPolicy(app),
+    const targets = await readPolicyTargets(this.sources);
+    const result = await this.reconcileRestrictedRuntimes(
+      targets.map(({ target }) => target),
+      startedAt,
     );
-    const result = await this.reconcileRestrictedRuntimes(targets, startedAt);
     if (result.superseded) throw new FirewallReconciliationSupersededError();
     if (!result.complete) {
       throw new ServiceUnavailableException(
@@ -384,6 +401,7 @@ export class NetworkPolicyService {
       allowCidrs: [],
       generation: Date.now(),
       startup: true,
+      ...hostAccess(app),
     });
     if (result.status !== 'applied') {
       throw new Error(
@@ -457,6 +475,7 @@ export class NetworkPolicyService {
       containerIp,
       generation,
       revision: app.networkPolicyRevision,
+      ...hostAccess(app),
     };
     if (route.kind === 'blocked') {
       // Only Rebroid's own destinations: never the internet without the gateway.
@@ -556,6 +575,16 @@ export class NetworkPolicyService {
     app: NetworkPolicyTarget,
   ): Promise<AllowedDestinations> {
     const customCidrs = parseAllowCidrs(app.networkPolicyAllowCidrs);
+    if (app.reachesRebroid === false) {
+      // The configured defaults are for devices and may name Rebroid or the whole internet.
+      return {
+        cidrs: uniqueStrings(customCidrs),
+        defaultCidrs: [],
+        customCidrs,
+        defaultCidrsCount: 0,
+        unresolvedDefaults: [],
+      };
+    }
     const defaultDestinations = await this.resolveDefaultDestinations(app);
     const sidecarIp = await this.sidecar.getSidecarIp(app.networkName);
     const sidecarCidrs = sidecarIp ? [`${sidecarIp}/32`] : [];

@@ -148,15 +148,16 @@ export class AndroidAppsNetworkPolicyService {
   }
 
   /**
-   * Sends a complete snapshot of the stored inventory. When the agent already
-   * holds a newer snapshot, reads the inventory again and retries once.
+   * Sends a complete snapshot of the stored inventory of every kind of machine
+   * and counts the devices in it. When the agent already holds a newer
+   * snapshot, reads the inventory again and retries once.
    */
   async reconcileNetworkPolicies() {
     for (let attempt = 1; ; attempt += 1) {
       const startedAt = Date.now();
-      const apps = await this.queries.listStored({});
+      const apps = await this.queries.listStoredEntities({});
       try {
-        await this.networkPolicy.reconcile(apps, startedAt);
+        await this.networkPolicy.reconcile(startedAt);
         return { reconciled: apps.length };
       } catch (error) {
         if (

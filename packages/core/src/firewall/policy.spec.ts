@@ -112,6 +112,39 @@ describe("firewall policy core", () => {
     );
   });
 
+  it("keeps the host block only when it is set, also for a startup policy", () => {
+    const base = {
+      containerId: "abc123",
+      containerIp: "172.18.0.2",
+      allowCidrs: ["172.18.0.1/32"],
+      generation: 1,
+    };
+    const startup = {
+      containerId: "token",
+      containerIp: "172.18.0.0/28",
+      allowCidrs: [],
+      generation: 1,
+      startup: true,
+    };
+    for (const body of [base, startup]) {
+      assert.equal(
+        validatePolicy("app-1", { ...body, blockHost: true }).blockHost,
+        true,
+      );
+      assert.equal("blockHost" in validatePolicy("app-1", body), false);
+      assert.equal(
+        "blockHost" in validatePolicy("app-1", { ...body, blockHost: false }),
+        false,
+      );
+      for (const blockHost of ["yes", 1, null]) {
+        assert.throws(
+          () => validatePolicy("app-1", { ...body, blockHost }),
+          /Invalid policy flags/,
+        );
+      }
+    }
+  });
+
   it("validates authoritative policy lists", () => {
     assert.throws(() => validatePolicies({}), /Invalid policy list/);
     const policies = validatePolicies({

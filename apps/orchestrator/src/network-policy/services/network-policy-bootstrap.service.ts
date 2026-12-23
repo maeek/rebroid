@@ -11,6 +11,7 @@ import {
   type NetworkPolicyTargetsPort,
   type RestrictedRuntimePolicyTarget,
 } from '../contracts/network-policy-targets.port';
+import { readPolicyTargets } from '../utils/network-policy.utils';
 import { getErrorMessage } from '../../common/error-message';
 import { NetworkPolicyService } from './network-policy.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
@@ -20,6 +21,12 @@ import {
 } from '../../docker/contracts/docker-container-lifecycle.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
+/** A target, and the source to read it from again. */
+interface SourcedTarget {
+  source: NetworkPolicyTargetsPort;
+  target: RestrictedRuntimePolicyTarget;
+}
+
 @Injectable()
 export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
   private readonly logger = new Logger(NetworkPolicyBootstrapService.name);
@@ -27,7 +34,7 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
   constructor(
     private readonly config: ConfigService,
     @Inject(NETWORK_POLICY_TARGETS)
-    private readonly applications: NetworkPolicyTargetsPort,
+    private readonly sources: NetworkPolicyTargetsPort[],
     private readonly policies: NetworkPolicyService,
     private readonly runtimes: NetworkPolicyRuntimeService,
     @Inject(DOCKER_CONTAINER_LIFECYCLE)
@@ -47,18 +54,19 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
       return;
     }
 
-    let unverified: RestrictedRuntimePolicyTarget[] = [];
+    let unverified: SourcedTarget[] = [];
     for (let attempt = 1; attempt <= 30; attempt += 1) {
       try {
         const startedAt = Date.now();
-        const applications =
-          await this.applications.findRestrictedRuntimePolicyTargets();
+        const targets = await readPolicyTargets(this.sources);
         const result = await this.policies.restoreAtStartup(
-          applications,
+          targets.map(({ target }) => target),
           startedAt,
         );
         if (result.complete) return;
-        unverified = result.unverified;
+        unverified = targets.filter(({ target }) =>
+          result.unverified.includes(target),
+        );
         this.logger.warn(
           `Firewall policy restore attempt ${attempt} is incomplete.`,
         );
@@ -82,18 +90,17 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
   }
 
   private async stopApplicationsWithUnverifiedPolicies(
-    unverified: RestrictedRuntimePolicyTarget[],
+    unverified: SourcedTarget[],
   ) {
     if (!unverified.length || !this.features.isEnabled('feature.firewall'))
       return;
-    for (const previous of unverified) {
+    for (const { source, target: previous } of unverified) {
       try {
         const runtime = await this.runtimes.observeStartupRuntime(previous);
         if (runtime.state !== 'live') continue;
-        const [app] =
-          await this.applications.findRestrictedRuntimePolicyTargets([
-            previous.id,
-          ]);
+        const [app] = await source.findRestrictedRuntimePolicyTargets([
+          previous.id,
+        ]);
         if (
           !app ||
           app.id !== previous.id ||

@@ -106,13 +106,23 @@ function observationFrom(
   };
 }
 
+function sourceOf(
+  ...apps: RestrictedRuntimePolicyTarget[]
+): NetworkPolicyTargetsPort {
+  return {
+    findRestrictedRuntimePolicyTargets: jest.fn().mockResolvedValue(apps),
+  };
+}
+
 function setup(...apps: RestrictedRuntimePolicyTarget[]) {
+  const inventory = sourceOf(...apps);
+  return { inventory, ...setupSources(inventory) };
+}
+
+function setupSources(...sources: NetworkPolicyTargetsPort[]) {
   const config = new ConfigService({
     app: { networkPolicy: { bootstrap: true, defaultAllowDestinations: [] } },
   });
-  const inventory: NetworkPolicyTargetsPort = {
-    findRestrictedRuntimePolicyTargets: jest.fn().mockResolvedValue(apps),
-  };
   const containers = {
     inspectContainer: jest.fn(),
     stopContainer: jest.fn().mockResolvedValue(undefined),
@@ -138,16 +148,17 @@ function setup(...apps: RestrictedRuntimePolicyTarget[]) {
     features,
     {} as EgressGatewaysPort,
     {} as DockerEgressNetworksPort,
+    sources,
   );
   const bootstrap = new NetworkPolicyBootstrapService(
     config,
-    inventory,
+    sources,
     policies,
     runtimes,
     containerPort,
     features,
   );
-  return { bootstrap, inventory, containers, agent };
+  return { bootstrap, containers, agent };
 }
 
 describe('Firewall policy startup recovery', () => {
@@ -303,4 +314,82 @@ describe('Firewall policy startup recovery', () => {
       expect(agent.remove).not.toHaveBeenCalled();
     },
   );
+
+  it('restores the runtimes of every source in one snapshot', async () => {
+    const device = target('device');
+    const workspace = target('workspace');
+    const { bootstrap, containers, agent } = setupSources(
+      sourceOf(device),
+      sourceOf(workspace),
+    );
+    containers.inspectContainer.mockImplementation(async (id: string) =>
+      inspection(id === device.containerId ? device : workspace, running),
+    );
+
+    await bootstrap.onApplicationBootstrap();
+
+    expect(agent.reconcile).toHaveBeenCalledTimes(1);
+    expect(agent.reconcile).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ applicationId: device.id }),
+        expect.objectContaining({ applicationId: workspace.id }),
+      ],
+      expect.any(Number),
+    );
+  });
+
+  it('retries without sending anything while one source cannot be read', async () => {
+    const device = target('device');
+    const workspace = target('workspace');
+    const failing = sourceOf(workspace);
+    const { bootstrap, containers, agent } = setupSources(
+      sourceOf(device),
+      failing,
+    );
+    jest
+      .mocked(failing.findRestrictedRuntimePolicyTargets)
+      .mockImplementationOnce(async () => {
+        throw new Error('database is locked');
+      })
+      .mockImplementationOnce(async () => {
+        expect(agent.reconcile).not.toHaveBeenCalled();
+        expect(agent.apply).not.toHaveBeenCalled();
+        return [workspace];
+      });
+    containers.inspectContainer.mockImplementation(async (id: string) =>
+      inspection(id === device.containerId ? device : workspace, running),
+    );
+
+    await bootstrap.onApplicationBootstrap();
+
+    expect(failing.findRestrictedRuntimePolicyTargets).toHaveBeenCalledTimes(2);
+    expect(agent.reconcile).toHaveBeenCalledTimes(1);
+    expect(agent.reconcile.mock.calls[0][0]).toHaveLength(2);
+    expect(containers.stopContainer).not.toHaveBeenCalled();
+  });
+
+  it('reads an unverified runtime again from its own source only', async () => {
+    const workspace = target('workspace');
+    const devices = sourceOf(target('device'));
+    const workspaces = sourceOf(workspace);
+    const { bootstrap, containers } = setupSources(devices, workspaces);
+    containers.inspectContainer.mockImplementation(async (id: string) => {
+      // The device is confirmed gone; the workspace runs without an address.
+      if (id === workspace.containerId)
+        return inspection(workspace, running, '');
+      throw notFound;
+    });
+
+    await bootstrap.onApplicationBootstrap();
+
+    expect(workspaces.findRestrictedRuntimePolicyTargets).toHaveBeenCalledWith([
+      workspace.id,
+    ]);
+    const deviceReads = jest.mocked(devices.findRestrictedRuntimePolicyTargets)
+      .mock.calls;
+    expect(deviceReads.every((ids) => ids.length === 0)).toBe(true);
+    expect(containers.stopContainer.mock.calls).toEqual([
+      [workspace.containerId],
+    ]);
+  });
 });

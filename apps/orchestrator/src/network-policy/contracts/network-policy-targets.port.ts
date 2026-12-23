@@ -1,27 +1,38 @@
-/** Bound by the module whose runtimes the firewall protects. */
+/**
+ * A list the modules whose runtimes the firewall protects add their targets to
+ * when they are constructed.
+ */
 export const NETWORK_POLICY_TARGETS = Symbol('NETWORK_POLICY_TARGETS');
 
 export interface NetworkPolicyTarget {
   id: string;
+  /** The kind of machine the runtime belongs to; absent means `android`. */
+  kind?: string;
   containerId: string | null;
   networkName: string;
   networkPolicyEnabled: boolean;
   networkPolicyAllowCidrs: string;
   networkPolicyAllowInternet: boolean;
   networkPolicyRevision: number;
-  /** The egress gateway the device's internet traffic goes through; null is Direct. */
+  /** The egress gateway the machine's internet traffic goes through; null is Direct. */
   egressGatewayId: string | null;
   /** The fixed IPv4 address the runtime container was created with, when its network is pinned. */
   networkIp?: string | null;
+  /**
+   * Whether the runtime may open connections to Rebroid and to the host's own
+   * addresses; absent means it may. Only a restricted or routed runtime has a
+   * policy that can refuse them.
+   */
+  reachesRebroid?: boolean;
 }
 
-/** A device with a container whose firewall policy is enforced: restricted, routed or both. */
+/** A machine with a container whose firewall policy is enforced: restricted, routed or both. */
 export interface RestrictedRuntimePolicyTarget extends NetworkPolicyTarget {
   containerId: string;
 }
 
 export interface NetworkPolicyTargetsPort {
-  /** Devices with a container that are restricted or routed through an egress gateway. */
+  /** Machines with a container that are restricted or routed through an egress gateway. */
   findRestrictedRuntimePolicyTargets(
     applicationIds?: string[],
   ): Promise<RestrictedRuntimePolicyTarget[]>;

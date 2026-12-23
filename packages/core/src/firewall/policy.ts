@@ -21,6 +21,11 @@ export interface FirewallPolicy {
    * blocked except for `allowCidrs` and DNS.
    */
   allowInternet?: true;
+  /**
+   * The container may not open connections to the host's own addresses. Replies
+   * to connections the host opened still pass.
+   */
+  blockHost?: true;
   generation: number;
   revision?: number;
   startup?: true;
@@ -254,7 +259,8 @@ export const validatePolicy = (
     (enabled !== undefined && typeof enabled !== "boolean") ||
     (body.startup !== undefined && typeof body.startup !== "boolean") ||
     (body.allowInternet !== undefined &&
-      typeof body.allowInternet !== "boolean")
+      typeof body.allowInternet !== "boolean") ||
+    (body.blockHost !== undefined && typeof body.blockHost !== "boolean")
   ) {
     throw new InvalidFirewallPolicyError("Invalid policy flags.");
   }
@@ -312,6 +318,7 @@ export const validatePolicy = (
     enabled: enabled !== false,
     allowCidrs: [...allowCidrs],
     ...(allowInternet ? { allowInternet: true } : {}),
+    ...(body.blockHost === true ? { blockHost: true } : {}),
     generation,
     ...(revision !== undefined ? { revision } : {}),
     ...(startup ? { startup: true } : {}),

@@ -45,7 +45,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 - Keep transport translation in controllers, persistence in repositories, and pure policy independent of either. Use the owning module's folder conventions and co-locate focused tests.
 - Modules consume each other's contracts, facades or module exports, never each other's tables. Declare capability interfaces independently of their adapters and bind implementations to tokens.
 - Android is `android-apps` and `apk`. Docker is `docker` and `docker-maintenance`. Virtual machines are `virtual-machines` → `libvirt` → `host-agents`, in that direction only. Device code and virtual machine code never import each other.
-- Platform code does not name a machine kind. A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `OPEN_MACHINE_LEDGER` or `WORKFLOW_TARGETS`. Do not edit `main.ts` or the platform service for it.
+- Platform code does not name a machine kind. A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` or `WORKFLOW_TARGETS`. Do not edit `main.ts` or the platform service for it.
 - Docker callers use `docker/contracts` and `DockerModule`. Device code observes runtimes and runs guest commands through `device-runtime/contracts`. Automations use `ANDROID_APPS_AUTOMATION`. Only `@rebroid/libvirt-adapter` handles libvirt XML and RPC; everything else uses its contracts.
 
 ### Web
