@@ -1,4 +1,6 @@
+import { asRecord } from '../common/object-record';
 import { defaultAiProviders, MASKED_API_KEY } from './ai-provider-defaults';
+import { readStoredKey, type StoredAiProvider } from './ai-provider-keys';
 import { normalizeDefaultModel } from './ai-provider-default-model';
 import {
   nullableInteger,
@@ -35,16 +37,20 @@ const thinkingModes = [
   'provider-default',
 ] as const satisfies readonly AutomationAiThinkingMode[];
 
-export const normalizeAiProviders = (value: unknown) => {
+/** The providers of the settings file, whose keys stay as they are stored. */
+export const normalizeAiProviders = (value: unknown): StoredAiProvider[] => {
   if (!Array.isArray(value)) {
     return defaultAiProviders();
   }
   const seen = new Set<string>();
-  const providers: AutomationAiProvider[] = [];
+  const providers: StoredAiProvider[] = [];
   for (const rawProvider of value) {
-    let normalized: AutomationAiProvider;
+    let normalized: StoredAiProvider;
     try {
-      normalized = normalizeAiProvider(rawProvider);
+      normalized = {
+        ...normalizeAiProvider(rawProvider),
+        apiKey: readStoredKey(asRecord(rawProvider)?.apiKey),
+      };
     } catch {
       continue;
     }
@@ -57,9 +63,10 @@ export const normalizeAiProviders = (value: unknown) => {
   return providers;
 };
 
+/** A provider with its key in plain form. A sealed key is dropped. */
 export const normalizeAiProvider = (
   rawProvider: unknown,
-  fallback?: AutomationAiProvider,
+  fallback?: Omit<AutomationAiProvider, 'apiKey'>,
 ): AutomationAiProvider => {
   if (
     !rawProvider ||
@@ -250,17 +257,7 @@ const normalizedNullableEnum = <T extends string>(
   return allowed.includes(normalized as T) ? (normalized as T) : null;
 };
 
-export const resolveUpdatedApiKey = (
-  current: string | null | undefined,
-  next: string | null | undefined,
-) => {
-  if (next === undefined || next === MASKED_API_KEY) {
-    return current ?? null;
-  }
-  return text(next) || null;
-};
-
-export const maskProvider = (provider: AutomationAiProvider) => ({
+export const maskProvider = (provider: StoredAiProvider) => ({
   ...provider,
   apiKey: provider.apiKey ? MASKED_API_KEY : null,
 });

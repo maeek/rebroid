@@ -32,6 +32,7 @@ import { BackupArchiveBuilder } from './backup-archive-builder.service';
 import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobService, type BackupJobView } from './backup-job.service';
 import { BackupSourcesService } from './backup-sources.service';
+import { setWorkflowKeyring } from '../../../database/workflow-keyring';
 
 const PASSPHRASE = 'correct horse battery';
 const WORKFLOW_KEY = 'ab'.repeat(32);
@@ -121,12 +122,10 @@ function snapshotRequest(databasePath: string) {
 
 let directory: string;
 let dataSource: DataSource;
-let previousKeys: string | undefined;
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'rebroid-backup-jobs-'));
-  previousKeys = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = WORKFLOW_KEY;
+  setWorkflowKeyring(WORKFLOW_KEY);
   dataSource = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: join(directory, 'orchestrator.sqlite'),
@@ -141,9 +140,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await dataSource.destroy();
-  if (previousKeys === undefined)
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeys;
+  setWorkflowKeyring(null);
   await rm(directory, { recursive: true, force: true });
 });
 

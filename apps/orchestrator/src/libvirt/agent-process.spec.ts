@@ -29,6 +29,7 @@ import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import type { LibvirtHostsService } from './hosts/libvirt-hosts.service';
 import { LibvirtModule } from './libvirt.module';
 import { startCable } from './testing/agent-loopback';
+import { setWorkflowKeyring } from '../database/workflow-keyring';
 
 const AGENT = resolve(__dirname, '../../../host-agent/dist/index.js');
 
@@ -203,7 +204,7 @@ describe('the built agent process', () => {
       );
     }
     Logger.overrideLogger(false);
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
+    setWorkflowKeyring('a'.repeat(64));
     directory = await mkdtemp(join(tmpdir(), 'rebroid-'));
     port = await freePort();
     cleanups = [];

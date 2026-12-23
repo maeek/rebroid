@@ -6,14 +6,14 @@ import { Automation } from '../entities/automation.entity';
 import { hashWebhookValue } from '../webhooks/workflow-webhook';
 import { WorkflowWebhooksRepository } from './workflow-webhooks.repository';
 import type { ListenerWrite } from './workflow-webhook-records';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
-const previousKeyring = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
 let db: SerializedSqliteDataSource;
 let repo: WorkflowWebhooksRepository;
 let workflow: Automation;
 
 beforeEach(async () => {
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '03'.repeat(32);
+  setWorkflowKeyring('03'.repeat(32));
   db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -32,9 +32,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await db.destroy();
-  if (previousKeyring === undefined)
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeyring;
+  setWorkflowKeyring(null);
 });
 
 const listenerWrite = (listenerId = 'listener-1'): ListenerWrite => ({

@@ -109,7 +109,9 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"
 
-export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-/app/workflow-secrets/input-keys}"
-
+# A restore replaces the keyring at the default path, but never a file the
+# operator named. Set always, so .env cannot change what the default is.
+export WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE=/app/workflow-secrets/input-keys
+export WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE="${WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE:-$WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE}"
 
 exec "$@"

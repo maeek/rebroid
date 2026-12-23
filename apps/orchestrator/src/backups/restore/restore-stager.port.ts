@@ -66,6 +66,7 @@ export type RestoreRefusalCode =
   | 'wrong_passphrase'
   | 'passphrase_required'
   | 'environment_keys'
+  | 'keyring_mismatch'
   | 'backup_newer'
   | 'insufficient_space'
   | 'preparer_failed';

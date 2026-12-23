@@ -101,6 +101,13 @@ describe('restorePreflightFailure', () => {
     expect(restorePreflightFailure(t, undefined).title).toBe('Could not check the backup')
   })
 
+  it('explains a keyring file that lacks the keys of the backup', () => {
+    const failure = restorePreflightFailure(t, { code: 'keyring_mismatch', message: 'The keyring file /srv/keys' })
+    expect(failure.title).toBe('The keyring does not match')
+    expect(failure.description).toContain('WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE')
+    expect(failure.description).not.toContain('/srv/keys')
+  })
+
   it('shows the authored explanation for keys set in the environment', () => {
     const message = 'This host sets MFA_ENCRYPTION_KEY in its environment. Remove it and restart before restoring.'
     expect(restorePreflightFailure(t, { code: 'environment_keys', message }).description).toBe(message)

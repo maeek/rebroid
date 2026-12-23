@@ -3,8 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
 import { providerStreamLimits } from '../ai-provider/ai-provider-stream';
 import { AiProviderModelDownloadService } from './ai-provider-model-download.service';
+import { setWorkflowKeyring } from '../database/workflow-keyring';
 import { normalizeAiProvider } from './ai-provider-normalization';
-import { OrchestratorSettingsStore } from './orchestrator-settings-store';
+import {
+  OrchestratorSettingsStore,
+  type StoredOrchestratorSettings,
+} from './orchestrator-settings-store';
 
 const setup = (response: Response, apiKey: string | null = null) => {
   global.fetch = jest.fn().mockResolvedValue(response);
@@ -24,7 +28,11 @@ const setup = (response: Response, apiKey: string | null = null) => {
 
 describe('AiProviderModelDownloadService', () => {
   const originalFetch = global.fetch;
+  beforeEach(() => {
+    setWorkflowKeyring('a'.repeat(64));
+  });
   afterEach(() => {
+    setWorkflowKeyring(null);
     global.fetch = originalFetch;
   });
 
@@ -115,7 +123,7 @@ describe('AiProviderModelDownloadService', () => {
         },
       }),
     );
-    let settings = {
+    let settings: StoredOrchestratorSettings = {
       ...store.defaults(),
       aiProviders: [
         normalizeAiProvider({

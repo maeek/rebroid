@@ -73,7 +73,7 @@ export class BackupSourcesService {
     );
   }
 
-  /** The workflow keyring in use (environment or keyring file) and the external ADB key files. */
+  /** The workflow keyring in use and the external ADB key files. */
   async secrets(): Promise<Omit<BackupSecretsPayload, 'mfaKey'>> {
     const keys = workflowEncryptionKeys();
     const keysDir = this.config.get<string>('app.backups.externalAdbKeysDir');

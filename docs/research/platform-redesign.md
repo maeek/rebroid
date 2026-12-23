@@ -129,10 +129,8 @@ Ideas that fit and can be built. None is started or scheduled. S, M and L are sm
 
 **Security and operations**
 
-- **Seal AI provider keys and keep the keyring out of web** (M). The keys are plain text in the settings file and in backups, and web inherits the orchestrator's environment. Specified in [secrets at rest](issues/secrets-at-rest/spec.md).
 - **Fail CI on known vulnerabilities** (S). Only Dependabot looks for them today. Add a check of the dependencies and the images.
 - **Safer releases** (S). Refuse to publish a release without its database fixtures, and compare all entities with the migrated schema; the check covers a few today. Add a backup archive of 1.0 as a fixture.
-- **Close a race with egress gateways** (S). Turning the feature off while a device with a gateway is being created can slip through. The create needs the same guard as a route change (`runWithStableFlags`).
 - **Guide for running Rebroid inside a KVM guest** (S). It keeps the privileged Android containers in one machine. Needs one try first.
 - **Sign-in with LDAP or OpenID Connect** (L). For shared installations. The [spec](issues/external-auth/spec.md) has five open questions for the owner.
 - **Scheduled backups with retention** (M). Backups are started by hand. An unattended one has no passphrase or needs a stored, sealed one. Restoring a single device could follow.

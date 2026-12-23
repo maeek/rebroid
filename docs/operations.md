@@ -111,7 +111,9 @@ After a restore:
 - If the backup included the external ADB key and you restored from the console or the setup screen, restart the broker so it uses the restored key: `docker compose restart external-adb`.
 - The replaced state is kept in a `pre-restore-<time>` folder in the backups volume, and replaced device data in volumes labelled `com.rebroid.component=pre-restore`. Delete them once you no longer need them.
 
-The restore refuses to run when `deploy/.env` sets `WORKFLOW_INPUT_ENCRYPTION_KEYS` or `MFA_ENCRYPTION_KEY`, because the backup brings its own keys. Remove them first.
+The restore refuses to run when `deploy/.env` sets `MFA_ENCRYPTION_KEY`, because the backup brings its own key. Remove it first.
+
+The backup also brings its keyring, which replaces the one Rebroid created. If you use [your own keyring file](configuration.md#keyring), the restore leaves it as it is, and refuses to run unless it holds every key of the backup's keyring. Add the missing keys to your file, or remove `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE` from `deploy/.env` to use the keyring of the backup.
 
 **From the console.** Under **Administration → System → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
 
@@ -136,7 +138,7 @@ Without the backup feature, stop the stack and every device, and copy these volu
 | ------------------------ | ------------------------------------------------------------ |
 | `web-data`               | Accounts, sessions, MFA key, device icons, TLS certificate.  |
 | `orchestrator-data`      | Devices, workflows, run history, settings.                   |
-| `orchestrator-keys`      | Keyring for workflow secrets, webhook URLs and VM hosts.     |
+| `orchestrator-keys`      | [Keyring](#keyring) for the secrets in `orchestrator-data`.  |
 | `orchestrator-uploads`   | Uploaded APKs.                                               |
 | `shared-secrets`         | Internal service secrets.                                    |
 | `firewall-agent-secrets` | The firewall agent's copy of its service secret.             |
@@ -188,11 +190,13 @@ While Android turns off, its row reads **Turning off…**. Rebroid lets each dev
 
 With Docker off, Docker pages, container image pulls, image builds and Docker operation limits are unavailable. Maintenance tasks that clean up Docker or measure volumes are hidden and do not run; they return with Docker. With Android off, device pages, the device viewer, Android defaults and workflows that target devices are unavailable. Schedules on devices are skipped and say that Android was turned off.
 
-## Workflow secret keys
+## Keyring
 
-Secret workflow inputs, webhook URLs and the keys for virtual machine hosts are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. If you lose it, encrypted values cannot be recovered, so back it up with the orchestrator database.
+Secret workflow inputs, webhook URLs, the keys for virtual machine hosts and the API keys of AI providers are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. To use a file of your own, see [Keyring](configuration.md#keyring) in the configuration guide. If you lose the keyring, encrypted values cannot be recovered, so back it up with the orchestrator database.
 
-To rotate, add a new random 32-byte key (64 hex digits) at the start of the comma-separated keyring, keep the old keys, and restart the orchestrator. New values use the first key. Remove an old key only after every value encrypted with it has been replaced and backups that need it have expired.
+Without its keyring, Rebroid starts but cannot use what is encrypted. AI providers with an API key are unavailable too. It does not create a new keyring while encrypted values exist.
+
+To rotate, add a new random 32-byte key (64 hex digits) at the start of the comma-separated keyring, keep the old keys, and restart the orchestrator. New values use the first key. Remove an old key only after every value encrypted with it has been replaced and backups that need it have expired. To encrypt the API key of an AI provider with the new key, enter it again.
 
 ## External ADB key rotation
 
@@ -254,7 +258,7 @@ docker logs --tail 50 rebroid-host-agent
 | `Rebroid refused the connection` with `not-ready`                       | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                          |
 | `Rebroid refused the connection` with `other-host`                      | The command ran on another machine than the SSH host it was made for. Run it on that host.                                         |
 
-If the page says that Rebroid cannot accept agent connections, its [keyring](#workflow-secret-keys) is missing. The `rebroid` logs have the details.
+If the page says that Rebroid cannot accept agent connections, its [keyring](#keyring) is missing. The `rebroid` logs have the details.
 
 ### Move Rebroid to another address
 
@@ -273,11 +277,12 @@ With Compose, run `docker compose down -v` in the folder of its `compose.yaml` i
 
 ### If the keyring is lost or a backup leaks
 
-The keys Rebroid uses to prove itself to agents are sealed with the [keyring](#workflow-secret-keys). Someone who has both the database and the keyring, for example from a backup without a passphrase, can pose as Rebroid to your hosts if they also control the address the agents use. In both cases:
+The keys Rebroid uses to prove itself to agents are sealed with the [keyring](#keyring). Someone who has both the database and the keyring, for example from a backup without a passphrase, can pose as Rebroid to your hosts if they also control the address the agents use. In both cases:
 
-1. Set a new keyring without the old key and restart Rebroid. Workflow secrets sealed with the old key are lost and must be entered again.
+1. Set a new keyring without the old key and restart Rebroid. Workflow secrets and the API keys of AI providers sealed with the old key are lost and must be entered again.
 2. Create a new command for every host with an agent, and run it there. Until then an agent still trusts the old keys, so stop it if you cannot do this at once.
 3. Generate a new key for every SSH host on its page.
+4. If a backup leaked, replace the API keys of AI providers at the provider.
 
 ## Google Play images
 
@@ -299,6 +304,6 @@ If a device with a Google Play image shows a black home screen or fails to start
 ## AI providers
 
 1. Enable **AI** under **Administration → System → Features**.
-2. Open **AI providers** and add a provider: OpenAI with an API key, Ollama, or any OpenAI-compatible endpoint. The URL must be reachable from the orchestrator container.
+2. Open **AI providers** and add a provider: OpenAI with an API key, Ollama, or any OpenAI-compatible endpoint. The URL must be reachable from the orchestrator container. API keys are stored encrypted with the [keyring](#keyring).
 3. Pick a model and assign it a role: **Device control** for the device agent, **Planning** for workflow drafts, and optionally **Screen understanding** for image interpretation.
 4. Run the provider diagnostic. Device control needs a model with structured output or tool calling; screen understanding needs a vision model.

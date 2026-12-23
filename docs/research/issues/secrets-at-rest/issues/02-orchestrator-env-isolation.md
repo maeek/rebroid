@@ -1,6 +1,6 @@
 # Keep orchestrator secrets out of the web process
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: none
 

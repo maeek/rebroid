@@ -29,6 +29,7 @@ import { AutomationTriggerSchedulerService } from './automation-trigger-schedule
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { AutomationTriggersService } from './automation-triggers.service';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 describe('trigger configuration', () => {
   let database: SerializedSqliteDataSource;
@@ -252,8 +253,7 @@ describe('trigger configuration', () => {
   });
 
   it('keeps saved secrets write-only through reads, unrelated changes, stale writes and rotation', async () => {
-    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    setWorkflowKeyring('44'.repeat(32));
     try {
       const definitionJson = storedDefinitionJson({
         spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
@@ -311,17 +311,12 @@ describe('trigger configuration', () => {
         'have changed',
       );
     } finally {
-      if (originalKey === undefined)
-        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+      setWorkflowKeyring(null);
     }
   });
 
   it('preserves a rotated credential when another caller retargets a schedule without its current revision', async () => {
-    const env = jest.replaceProperty(process, 'env', {
-      ...process.env,
-      WORKFLOW_INPUT_ENCRYPTION_KEYS: '55'.repeat(32),
-    });
+    setWorkflowKeyring('55'.repeat(32));
     try {
       const source = {
         id: input.automationId,
@@ -377,13 +372,12 @@ describe('trigger configuration', () => {
         configuredSecrets: [],
       });
     } finally {
-      env.restore();
+      setWorkflowKeyring(null);
     }
   });
 
   it('repairs obsolete managed-schedule secrets explicitly and preserves other credentials', async () => {
-    const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
+    setWorkflowKeyring('44'.repeat(32));
     try {
       const setKeys = (keys: string[]) =>
         getEntity.mockResolvedValue({
@@ -441,9 +435,7 @@ describe('trigger configuration', () => {
         inputs: { keep: 'kept-value' },
       });
     } finally {
-      if (originalKey === undefined)
-        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = originalKey;
+      setWorkflowKeyring(null);
     }
   });
 

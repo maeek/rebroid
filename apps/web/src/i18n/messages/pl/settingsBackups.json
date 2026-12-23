@@ -232,6 +232,10 @@
       },
       "environmentKeys": {
         "title": "Klucze są ustawione w środowisku"
+      },
+      "keyringMismatch": {
+        "title": "Pęk kluczy nie pasuje",
+        "description": "Ta instancja używa własnego pliku z pękiem kluczy, w którym nie ma kluczy tej kopii zapasowej. Dodaj je do pliku wskazanego w WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE albo usuń tę zmienną, aby przywracanie użyło pęku kluczy z kopii."
       }
     },
     "phase": {

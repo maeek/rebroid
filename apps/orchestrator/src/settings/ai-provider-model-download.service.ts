@@ -11,6 +11,7 @@ import {
   text,
 } from './ai-provider-settings';
 import { replaceAiProvider, requireAiProvider } from './ai-provider-catalog';
+import { openAiProvider } from './ai-provider-keys';
 import {
   aiProviderErrorMessage,
   providerDiagnosticMessage,
@@ -60,6 +61,7 @@ export class AiProviderModelDownloadService {
       return { ...existing.job };
     }
 
+    const { apiKey } = openAiProvider(provider);
     const now = new Date().toISOString();
     const job: AutomationAiProviderModelDownloadDto = {
       id: randomUUID(),
@@ -78,7 +80,7 @@ export class AiProviderModelDownloadService {
     const download = { endpoint, job };
     this.active.set(job.id, download);
     const acknowledgement = { ...job };
-    void this.runDownload(download, provider.apiKey ?? null);
+    void this.runDownload(download, apiKey ?? null);
     return acknowledgement;
   }
 

@@ -1,13 +1,14 @@
 import { utils } from 'ssh2';
 import { HostPrivateKeys } from './host-private-keys';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 describe('HostPrivateKeys', () => {
   beforeEach(() => {
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'c'.repeat(64);
+    setWorkflowKeyring('c'.repeat(64));
   });
 
   afterEach(() => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
   });
 
   it('generates a key the SSH transport accepts, sealed under the host id', async () => {
@@ -28,12 +29,12 @@ describe('HostPrivateKeys', () => {
 
     expect(keys.open('host-2', sealed)).toBeNull();
     expect(keys.open('host-1', '{"nonsense":1}')).toBeNull();
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'd'.repeat(64);
+    setWorkflowKeyring('d'.repeat(64));
     expect(keys.open('host-1', sealed)).toBeNull();
   });
 
   it('answers 503 without a keyring', () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     expect(() => new HostPrivateKeys().generate('host-1')).toThrow(
       expect.objectContaining({ status: 503 }),
     );

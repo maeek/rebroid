@@ -232,6 +232,10 @@
       },
       "environmentKeys": {
         "title": "Keys are set in the environment"
+      },
+      "keyringMismatch": {
+        "title": "The keyring does not match",
+        "description": "This instance uses its own keyring file, which does not hold the keys of this backup. Add them to the file named in WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE, or unset that variable so that the restore brings the backup's keyring."
       }
     },
     "phase": {

@@ -48,6 +48,7 @@ describe('measureReplacedStateSpace', () => {
         runtimeSnapshotsDir: join(root, 'data/runtime-snapshots'),
       },
       workflowKeyringPath: null,
+      operatorKeyringPath: null,
       externalAdbKeysDir: null,
     };
     for (const dir of ['backups', 'uploads', 'web-data/device-icons', 'data'])

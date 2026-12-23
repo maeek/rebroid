@@ -11,6 +11,14 @@ const optionalNumber = (minimum: number, maximum: number) =>
   z.coerce.number().min(minimum).max(maximum).optional();
 
 export const orchestratorEnvironmentSchema = z.object({
+  // Every process in the container inherits the environment, web included.
+  WORKFLOW_INPUT_ENCRYPTION_KEYS: z
+    .string()
+    .refine((value) => value.trim() === '', {
+      message:
+        'is not supported. Put the keyring in a file and name it with WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
+    })
+    .optional(),
   WEB_INTERNAL_URL: z.url({ protocol: /^https?$/ }).optional(),
   EXTERNAL_ADB_BROKER_URL: z.url({ protocol: /^https?$/ }).optional(),
   EXTERNAL_ADB_BROKER_SECRET: z.string().trim().min(32).optional(),

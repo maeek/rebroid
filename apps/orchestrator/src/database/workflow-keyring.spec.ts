@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { orchestratorMigrations } from './migrations';
 import {
   loadWorkflowKeyring,
+  setWorkflowKeyring,
+  workflowEncryptionKeys,
   WorkflowKeyringUnavailable,
 } from './workflow-keyring';
 
@@ -13,6 +15,7 @@ describe('workflow keyring provisioning', () => {
   let db: DataSource;
   let directory: string;
   let file: string;
+  let settingsFile: string;
   const saved = { ...process.env };
 
   beforeEach(async () => {
@@ -24,12 +27,15 @@ describe('workflow keyring provisioning', () => {
     }).initialize();
     directory = await mkdtemp(join(tmpdir(), 'keyring-'));
     file = join(directory, 'input-keys');
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    settingsFile = join(directory, 'settings.json');
+    setWorkflowKeyring(null);
+    process.env.SETTINGS_PATH = settingsFile;
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = file;
   });
 
   afterEach(async () => {
     process.env = { ...saved };
+    setWorkflowKeyring(null);
     await db.destroy();
     await rm(directory, { recursive: true, force: true });
   });
@@ -57,7 +63,24 @@ describe('workflow keyring provisioning', () => {
     expect(existsSync(file)).toBe(false);
   });
 
+  it.each([
+    ['holds a sealed AI key', '{"aiProviders":[{"apiKey":{"data":"x"}}]}'],
+    ['is damaged', '{'],
+  ])(
+    'does not create a new keyring while the settings file %s',
+    async (_case, content) => {
+      await writeFile(settingsFile, content);
+
+      await expect(loadWorkflowKeyring(db.manager)).rejects.toBeInstanceOf(
+        WorkflowKeyringUnavailable,
+      );
+      expect(existsSync(file)).toBe(false);
+      expect(workflowEncryptionKeys()).toBeNull();
+    },
+  );
+
   it('creates the keyring when nothing is sealed', async () => {
+    await writeFile(settingsFile, '{"aiProviders":[{"apiKey":"plain"}]}');
     await db.query(
       `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
     );
@@ -65,5 +88,6 @@ describe('workflow keyring provisioning', () => {
     await loadWorkflowKeyring(db.manager);
 
     expect(existsSync(file)).toBe(true);
+    expect(workflowEncryptionKeys()).toHaveLength(1);
   });
 });

@@ -24,6 +24,7 @@ import {
   type ListenerPatch,
   type NewListener,
 } from './workflow-webhook';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 const onOtherHost = { ...machine, hostId: 'host-b' };
 const container = { kind: 'container', name: 'web' } as const;
@@ -107,17 +108,14 @@ const open = async () => {
 };
 
 describe('webhooks on virtual machines', () => {
-  const keyring = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
   let world: Awaited<ReturnType<typeof open>>;
   beforeEach(async () => {
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '02'.repeat(32);
+    setWorkflowKeyring('02'.repeat(32));
     world = await open();
   });
   afterEach(async () => {
     await world.db.destroy();
-    if (keyring === undefined)
-      delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = keyring;
+    setWorkflowKeyring(null);
   });
 
   it('runs the workflow on the machine of the listener, as its owner, and no other step repeats it', async () => {

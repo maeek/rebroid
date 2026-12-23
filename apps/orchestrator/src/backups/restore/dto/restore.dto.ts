@@ -57,7 +57,7 @@ export class StartRestorePreflightDto {
 export class RestorePreflightErrorDto {
   @ApiProperty({
     description:
-      'archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal.',
+      'archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, keyring_mismatch, backup_newer, insufficient_space, preparer_failed or internal.',
   })
   code!: string;
 

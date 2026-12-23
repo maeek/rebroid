@@ -5,6 +5,7 @@ import {
   textInputOverrides,
   workflowInputDeclarations,
 } from './workflow-inputs';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 const workflow = {
   id: 'workflow',
@@ -27,14 +28,11 @@ const notAnInput =
   '"machine" is the machine of the run. Send it as target or targetDeviceId, not in inputs.';
 
 describe('workflow input binding', () => {
-  const original = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
   beforeEach(() => {
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '11'.repeat(32);
+    setWorkflowKeyring('11'.repeat(32));
   });
   afterEach(() => {
-    if (original === undefined)
-      delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = original;
+    setWorkflowKeyring(null);
   });
 
   it('preserves omitted secrets across edits and key rotation and separates owner and binding identities', () => {
@@ -49,10 +47,7 @@ describe('workflow input binding', () => {
     expect(patchWorkflowSecrets(saved, definition, undefined)).toBe(
       saved.inputSecretsJson,
     );
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = [
-      '22'.repeat(32),
-      '11'.repeat(32),
-    ].join(',');
+    setWorkflowKeyring(['22'.repeat(32), '11'.repeat(32)].join(','));
     expect(resolveWorkflowInputs(saved, definition)).toEqual({
       marker: value,
       title: 'Default',
@@ -75,7 +70,7 @@ describe('workflow input binding', () => {
         marker: 'changed',
       }),
     };
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '22'.repeat(32);
+    setWorkflowKeyring('22'.repeat(32));
     expect(resolveWorkflowInputs(replaced, definition).marker).toBe('changed');
     expect(() => resolveWorkflowInputs(saved, definition)).toThrow(
       'key is unavailable',

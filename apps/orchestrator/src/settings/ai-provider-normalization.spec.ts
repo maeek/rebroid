@@ -1,9 +1,7 @@
 import {
-  MASKED_API_KEY,
   normalizeAiModel,
   normalizeAiProvider,
   normalizeDefaultModel,
-  resolveUpdatedApiKey,
 } from './ai-provider-settings';
 import { parseProviderRemoteModels } from './ai-provider-remote-models';
 
@@ -55,13 +53,6 @@ describe('AI provider normalization', () => {
     expect(
       normalizeDefaultModel(models).map((model) => model.defaultFor),
     ).toEqual([[], ['controller', 'planner', 'vision'], []]);
-  });
-
-  it('preserves masked API keys during updates', () => {
-    expect(resolveUpdatedApiKey('stored', undefined)).toBe('stored');
-    expect(resolveUpdatedApiKey('stored', MASKED_API_KEY)).toBe('stored');
-    expect(resolveUpdatedApiKey('stored', ' next ')).toBe('next');
-    expect(resolveUpdatedApiKey('stored', '')).toBeNull();
   });
 
   it('parses OpenAI-compatible remote model discovery', () => {

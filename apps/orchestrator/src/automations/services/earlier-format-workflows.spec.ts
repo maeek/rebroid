@@ -18,6 +18,7 @@ import { commandRegistry } from '../testing/command-registry';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { AutomationsService } from './automations.service';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 const machine = { key: 'machine', type: 'android', required: true };
 const releases = join(__dirname, '../../../test/fixtures/releases');
@@ -161,7 +162,6 @@ const saved = JSON.stringify({
 });
 
 describe('saving a workflow that is stored in format v2', () => {
-  const keyring = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
   let world: World;
   const id = 'workflow';
   const update = (fields: object) =>
@@ -195,14 +195,12 @@ describe('saving a workflow that is stored in format v2', () => {
     });
 
   beforeEach(async () => {
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '03'.repeat(32);
+    setWorkflowKeyring('03'.repeat(32));
     world = await openWorld(':memory:');
   });
   afterEach(async () => {
     await world.db.destroy();
-    if (keyring === undefined)
-      delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = keyring;
+    setWorkflowKeyring(null);
   });
 
   it('keeps the text and its webhook listeners when nothing or only a secret changed, however the client writes it', async () => {

@@ -14,7 +14,7 @@ const supervisor = fileURLToPath(new URL('./supervisor.mjs', import.meta.url));
 // Roles run until SIGTERM; health probes pass; the restore exits with
 // FAKE_RESTORE_EXIT after removing the marker, as the real one does.
 const fakeApp = `#!/usr/bin/env node
-import { appendFileSync, fstatSync, rmSync } from 'node:fs';
+import { appendFileSync, fstatSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const [command, ...args] = process.argv.slice(2);
 const log = (line) => appendFileSync(process.env.FAKE_LOG, line + '\\n');
@@ -28,6 +28,8 @@ if (command === 'edge' && process.env.FAKE_EDGE_LOGS) {
   else throw new Error('nginx cannot reopen a socket as /dev/stdout');
   process.stderr.write('2026/12/14 22:25:16 [error] 23#23: upstream unavailable\\n');
 }
+if (process.env.FAKE_ENV_DIR)
+  writeFileSync(join(process.env.FAKE_ENV_DIR, command + '.env.json'), JSON.stringify(process.env));
 log([command, ...args].join(' ') + ' supervisor=' + process.env.REBROID_SUPERVISOR_PID);
 if (process.env.FAKE_OUTPUT_ROLE === command) {
   process.stdout.write('plain ' + command + '\\n');
@@ -114,6 +116,37 @@ test('starts the roles in order without a pending restore', async () => {
   const current = await waitFor((calls) => calls.includes('edge'));
 
   assert.deepEqual(current, ['orchestrator', 'web', 'edge']);
+});
+
+test('keeps the variables of the orchestrator from web and nginx', async () => {
+  await writeMarker();
+  const orchestratorOnly = {
+    WORKFLOW_INPUT_ENCRYPTION_KEYS: 'keyring',
+    WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE: '/run/keyring',
+    FIREWALL_AGENT_SHARED_SECRET: 'firewall',
+  };
+  const shared = {
+    ORCHESTRATOR_SHARED_SECRET: 'shared',
+    EXTERNAL_ADB_BROKER_SECRET: 'broker',
+  };
+  startSupervisor({ ...orchestratorOnly, ...shared, FAKE_ENV_DIR: directory });
+
+  await waitFor((calls) => calls.includes('edge'));
+
+  const environmentOf = async (role) =>
+    JSON.parse(await readFile(join(directory, `${role}.env.json`), 'utf8'));
+  for (const role of ['web', 'edge']) {
+    const environment = await environmentOf(role);
+    for (const variable of Object.keys(orchestratorOnly))
+      assert.equal(variable in environment, false, `${role} has ${variable}`);
+    for (const [variable, value] of Object.entries(shared))
+      assert.equal(environment[variable], value);
+  }
+  for (const role of ['restore', 'orchestrator']) {
+    const environment = await environmentOf(role);
+    for (const [variable, value] of Object.entries(orchestratorOnly))
+      assert.equal(environment[variable], value);
+  }
 });
 
 test('runs a pending restore before any role and tells the roles its PID', async () => {

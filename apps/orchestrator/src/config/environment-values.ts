@@ -1,3 +1,10 @@
+import { resolve } from 'node:path';
+
+/** The settings file. The keyring looks at it before the configuration is available to it. */
+export const orchestratorSettingsPath = (
+  env: Record<string, string | undefined>,
+) => resolve(env.SETTINGS_PATH ?? './data/orchestrator-settings.json');
+
 export const environmentBoolean = (
   value: string | undefined,
   fallback: boolean,

@@ -98,6 +98,7 @@
     "feature_revision_conflict": "Ustawienia funkcji zmieniły się od czasu ich wczytania. Wczytaj je ponownie i spróbuj jeszcze raz.",
     "usage_selection_empty": "Wybierz co najmniej jedną opcję.",
     "usage_setup_completed": "Wybór zastosowania został już zapisany. Funkcje zmienisz na stronie Funkcje w Administracji.",
+    "ai_key_unavailable": "Pęk kluczy szyfrowania jest niedostępny lub został zmieniony, więc kluczy dostawców AI nie można odczytać ani zapisać. Sprawdź pęk kluczy orkiestratora albo wpisz klucz API ponownie.",
     "workflow_inputs_changed": "Sprawdź bieżące dane wejściowe przepływu pracy i podaj ich inputRevision przed uruchomieniem nowego przebiegu.",
     "workflow_machine_busy": "Z tej maszyny korzysta inne uruchomienie przepływu.",
     "webhook_workflow_changed": "Przepływ pracy został zmieniony. Wczytaj go ponownie i sprawdź dane wejściowe przed zapisaniem nasłuchiwacza.",

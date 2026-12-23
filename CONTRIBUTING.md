@@ -221,7 +221,7 @@ When you change something a backup holds:
 - Keep a reader in `archive/manifest.ts` for every released `formatVersion`. A new shape needs a new version.
 - Add a new state file to `archive/state-items.ts`. The names there are archive paths, so never rename one.
 - Clear a new table that holds host-local or running state in `staged-preparer.ts` (web) or `orchestrator-staged-preparer.ts`.
-- Count newly sealed data in `provisionFile` (`database/workflow-keyring.ts`), so that a missing keyring is never replaced while sealed values exist.
+- Count newly sealed data in `provisionFile` (`database/workflow-keyring.ts`), whether it is in the database or, like the keys of AI providers, in the settings file, so that a missing keyring is never replaced while sealed values exist.
 - Admit long work through `INSTANCE_ADMISSION`, or a restore can start in the middle of it.
 - Write a new restore step to the journal before it changes anything, and make its undo work when the step never happened.
 

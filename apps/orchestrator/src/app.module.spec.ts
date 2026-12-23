@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { once } from 'node:events';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +19,8 @@ import {
   createFastifyAdapter,
 } from './platform/http-platform';
 import { registerRawRoutes } from './raw-routes/register-raw-routes';
+import { setWorkflowKeyring } from './database/workflow-keyring';
+import { AiProviderSettingsService } from './settings/ai-provider-settings.service';
 import type { ScheduledTaskDto } from './scheduled-tasks/dto/scheduled-task.dto';
 
 const envKeys = [
@@ -34,7 +36,6 @@ const envKeys = [
   'RUNTIME_LOGS_DIR',
   'SETTINGS_PATH',
   'UPLOADS_DIR',
-  'WORKFLOW_INPUT_ENCRYPTION_KEYS',
   'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
 ] as const;
 
@@ -612,7 +613,7 @@ describe('AppModule', () => {
   });
 
   it('stays healthy while a missing keyring blocks webhook secret operations', async () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     const keyFile = join(temporaryDirectory, 'missing-keyring');
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = keyFile;
     const database = await new DataSource({
@@ -661,7 +662,51 @@ describe('AppModule', () => {
     });
     expect(create.statusCode).toBe(503);
     expect(create.json()).toMatchObject({ code: 'webhook_key_unavailable' });
+    await expect(
+      app.get(AiProviderSettingsService).checkProviderHealth('local-ollama'),
+    ).rejects.toMatchObject({ response: { code: 'ai_key_unavailable' } });
     await expect(stat(keyFile)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('seals the plain AI provider keys of an earlier release when it starts', async () => {
+    setWorkflowKeyring(null);
+    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = join(
+      temporaryDirectory,
+      'input-keys',
+    );
+    const settingsPath = process.env.SETTINGS_PATH!;
+    await writeFile(
+      settingsPath,
+      JSON.stringify({
+        formatVersion: 1,
+        aiProviders: [
+          {
+            id: 'primary',
+            label: 'Primary',
+            kind: 'openai-compatible',
+            baseUrl: 'https://example.test/v1',
+            apiKey: 'plain-test-key',
+            enabled: true,
+            models: [],
+          },
+        ],
+      }),
+    );
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+
+    const settings = await readFile(settingsPath, 'utf8');
+    expect(settings).not.toContain('plain-test-key');
+    expect(JSON.parse(settings)).toMatchObject({
+      formatVersion: 2,
+      aiProviders: [{ id: 'primary', apiKey: { data: expect.any(String) } }],
+    });
   });
 
   it('preserves stored workflow results when recovering an interrupted run', async () => {

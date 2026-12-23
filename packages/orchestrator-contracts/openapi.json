@@ -34632,7 +34632,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal."
+            "description": "archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, keyring_mismatch, backup_newer, insufficient_space, preparer_failed or internal."
           },
           "message": {
             "type": "string"
@@ -37508,6 +37508,7 @@
               "unknown_feature",
               "usage_selection_empty",
               "usage_setup_completed",
+              "ai_key_unavailable",
               "workflow_inputs_changed",
               "workflow_machine_busy",
               "webhook_workflow_changed",

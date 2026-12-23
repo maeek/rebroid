@@ -11,6 +11,7 @@ import { HostKeyPins } from './host-key-pins';
 import { HostPrivateKeys } from './host-private-keys';
 import { LibvirtHostsService } from './libvirt-hosts.service';
 import { sshAddressOf, sshHostKeys } from './ssh-host-keys';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 const KEYRING = 'a'.repeat(64);
 const OTHER_KEYRING = 'b'.repeat(64);
@@ -91,12 +92,12 @@ beforeEach(() => {
   jest.useFakeTimers({
     doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
   });
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = KEYRING;
+  setWorkflowKeyring(KEYRING);
 });
 
 afterEach(() => {
   jest.useRealTimers();
-  delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+  setWorkflowKeyring(null);
 });
 
 describe('SSH hosts', () => {
@@ -384,8 +385,8 @@ describe('SSH hosts', () => {
     sshd.authorized.add(created.publicKey);
     await settle();
 
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = OTHER_KEYRING;
+    setWorkflowKeyring(null);
+    setWorkflowKeyring(OTHER_KEYRING);
     sshd.drop();
     await jest.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)).toMatchObject({
@@ -393,7 +394,7 @@ describe('SSH hosts', () => {
       reason: { code: 'key_unavailable' },
     });
 
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     await expect(create(service, hostInput)).rejects.toMatchObject({
       status: 503,
     });
@@ -402,7 +403,7 @@ describe('SSH hosts', () => {
     });
     expect(service.list()).toHaveLength(1);
 
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = KEYRING;
+    setWorkflowKeyring(KEYRING);
     await jest.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)?.state).toBe('connected');
     await service.onModuleDestroy();

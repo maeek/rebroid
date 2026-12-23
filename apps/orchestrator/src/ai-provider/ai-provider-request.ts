@@ -60,7 +60,9 @@ export const providerProtocol = (
 ): AutomationAiProviderProtocol =>
   provider.protocol ?? 'openai-chat-completions';
 
-export const isOfficialOpenAiProvider = (provider: AutomationAiProvider) =>
+export const isOfficialOpenAiProvider = (
+  provider: Omit<AutomationAiProvider, 'apiKey'>,
+) =>
   provider.kind === 'openai' &&
   providerProtocol(provider) === 'openai-chat-completions' &&
   /^https:\/\/api\.openai\.com(?:\/v1)?\/*$/.test(provider.baseUrl);

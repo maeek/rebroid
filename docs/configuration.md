@@ -202,4 +202,27 @@ The default language is an instance setting, not a variable. An administrator se
 
 ## Generated secrets
 
-Do not set these yourself. On first start the orchestrator generates the shared service secret and, when `external-adb` is installed, the broker secret in the `shared-secrets` volume, plus the workflow keyring in `orchestrator-keys`. Web generates its session secret and MFA key in `web-data`. Back these volumes up together. To rotate keys, see [Workflow secret keys](operations.md#workflow-secret-keys) and [External ADB key rotation](operations.md#external-adb-key-rotation).
+Do not set these yourself. On first start the orchestrator generates the shared service secret and, when `external-adb` is installed, the broker secret in the `shared-secrets` volume, plus the [keyring](#keyring) in `orchestrator-keys`. Web generates its session secret and MFA key in `web-data`. Back these volumes up together. To rotate keys, see [Keyring](operations.md#keyring) and [External ADB key rotation](operations.md#external-adb-key-rotation).
+
+### Keyring
+
+The keyring encrypts the secrets the orchestrator stores: secret workflow inputs, webhook URLs, the keys for virtual machine hosts and the API keys of AI providers. Rebroid creates it at `/app/workflow-secrets/input-keys`.
+
+To manage the file yourself, write one or more keys of 64 hex digits to it, separated by commas. Mount it in `deploy/compose.override.yaml`:
+
+```yaml
+services:
+  rebroid:
+    volumes:
+      - /srv/rebroid/keyring:/run/rebroid-keyring:ro
+```
+
+Then name it in `deploy/.env`:
+
+```bash
+WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE=/run/rebroid-keyring
+```
+
+If Rebroid already has data, start your file with the keys it uses now. A [restore](operations.md#restore-a-backup) never changes your file.
+
+The keys are read only from a file. Rebroid does not start while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set.

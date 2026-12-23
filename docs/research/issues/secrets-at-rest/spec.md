@@ -1,17 +1,17 @@
 # Orchestrator secrets at rest
 
-Status: ready-for-agent
+Status: resolved
 
 Decision: [ADR-0006](../../../adr/0006-stored-credentials-sealed-with-orchestrator-keyring.md).
 
 ## Problem Statement
 
-ADR-0006 makes the orchestrator keyring the one mechanism for credentials the orchestrator stores. Two existing gaps don't follow it:
+ADR-0006 makes the orchestrator keyring the one mechanism for credentials the orchestrator stores. Two gaps did not follow it:
 
 - **AI provider API keys** are stored in plaintext in the orchestrator settings file, which backups include.
 - **Values in `deploy/.env`** reach the web process, because `env_file`, the supervisor and `su-exec` all pass the environment through. That includes a keyring in `WORKFLOW_INPUT_ENCRYPTION_KEYS`. The web process must never hold the orchestrator keyring.
 
-Part of this is built: the keyring is read from the file in `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`, by default on its own volume, and a restore refuses to run while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set. The variable still works, and wins over the file.
+Both are closed. The problem and the decisions below describe the state before this work.
 
 ## Solution
 
@@ -25,7 +25,7 @@ Part of this is built: the keyring is read from the file in `WORKFLOW_INPUT_ENCR
   - Seal each key under the context `['ai-provider', <provider id>, 'api-key']`.
   - The settings file keeps only the sealed value.
   - Migrating existing plaintext keys is a one-time settings-format step: format 2 in `settings/settings-file-format.ts`, which is at 1. A plaintext key is sealed and rewritten on the first start that has a keyring.
-  - With no keyring, AI features answer as unavailable, and the rest of the app stays healthy.
+  - With no keyring, AI providers that have a key answer as unavailable. Providers without one and the rest of the app keep working.
   - The keyring provisioning guard (`provisionFile` in `database/workflow-keyring.ts`) also counts sealed AI keys. It reads the database today, and these keys are in the settings file.
 - **Environment for the web process.** The supervisor drops a fixed list of orchestrator-only variables before starting web. The list includes `WORKFLOW_INPUT_ENCRYPTION_KEYS`, its `_FILE` variant and `FIREWALL_AGENT_SHARED_SECRET`. Web itself needs `ORCHESTRATOR_SHARED_SECRET` and `EXTERNAL_ADB_BROKER_SECRET`, so they stay. A test asserts that web's environment contains none of the listed ones.
 - **Operator-supplied keyring.**

@@ -37,13 +37,13 @@ import {
   defaultAiProviders,
   normalizeAiProviders,
 } from './ai-provider-settings';
+import type { StoredAiProvider } from './ai-provider-keys';
 import {
   OcrServiceSettingsDto,
   OptionalServiceSettingsDto,
   OptionalServicesSettingsDto,
   OrchestratorSettingsDto,
 } from './dto/orchestrator-settings.dto';
-import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 import type {
   FeatureFlagSettingsStorage,
   FeatureSettingsSection,
@@ -56,7 +56,7 @@ import type {
 import { isRecord } from '../common/object-record';
 
 export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
-  aiProviders: AutomationAiProvider[];
+  aiProviders: StoredAiProvider[];
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;

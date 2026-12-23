@@ -22,6 +22,7 @@ const authored = {
   unknown_format: 'unknownFormat',
   checksum_mismatch: 'checksumMismatch',
   insufficient_space: 'insufficientSpace',
+  keyring_mismatch: 'keyringMismatch',
   preparer_failed: 'preparerFailed'
 } as const
 

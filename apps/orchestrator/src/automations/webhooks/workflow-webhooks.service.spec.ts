@@ -28,15 +28,13 @@ import { AutomationRunEventsRepository } from '../persistence/automation-run-eve
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { WorkflowWebhooksService } from './workflow-webhooks.service';
 import { mapDeliveryInputs, webhookSettingsSchema } from './workflow-webhook';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
-const previousKeyring = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
 beforeEach(() => {
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '02'.repeat(32);
+  setWorkflowKeyring('02'.repeat(32));
 });
 afterEach(() => {
-  if (previousKeyring === undefined)
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previousKeyring;
+  setWorkflowKeyring(null);
 });
 
 const fixture = async ({
@@ -384,12 +382,14 @@ it('provisions on demand, preserves missing or invalid keyrings protecting encry
   const keyfile = join(temp, 'workflow-secrets', 'input-keys');
   const previousFile = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
   const previousMode = process.env.NODE_ENV;
+  const previousSettings = process.env.SETTINGS_PATH;
   const unavailable = {
     status: 503,
     response: { code: 'webhook_key_unavailable' },
   };
   try {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
+    process.env.SETTINGS_PATH = join(temp, 'settings.json');
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
     process.env.NODE_ENV = 'production';
     await expect(repo.rotate('owner', endpoint.id)).rejects.toMatchObject(
@@ -432,6 +432,8 @@ it('provisions on demand, preserves missing or invalid keyrings protecting encry
     else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE = previousFile;
     if (previousMode === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousMode;
+    if (previousSettings === undefined) delete process.env.SETTINGS_PATH;
+    else process.env.SETTINGS_PATH = previousSettings;
     await db.destroy();
     await rm(temp, { recursive: true, force: true });
   }
@@ -706,8 +708,7 @@ it('rechecks the actor, isolates denied listeners, and fences a changed workflow
 it('preserves untouched saved secrets, checks edit revisions, and keeps plaintext out of listener projections', async () => {
   const { db, repo, workflow, endpoint, service, capability, runner } =
     await fixture();
-  const previous = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '01'.repeat(32);
+  setWorkflowKeyring('01'.repeat(32));
   try {
     const definition = JSON.parse(workflow.definitionJson) as {
       spec: { inputs: unknown[] };
@@ -776,9 +777,7 @@ it('preserves untouched saved secrets, checks edit revisions, and keeps plaintex
       (await repo.deliveries('owner', endpoint.id))[0].outcomes[0].status,
     ).toBe('invalid_inputs');
   } finally {
-    if (previous === undefined)
-      delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-    else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previous;
+    setWorkflowKeyring(null);
     await db.destroy();
   }
 });

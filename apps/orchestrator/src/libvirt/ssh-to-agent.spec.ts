@@ -28,6 +28,7 @@ import { LibvirtHostsService } from './hosts/libvirt-hosts.service';
 import { sshAddressOf, sshHostKeys } from './hosts/ssh-host-keys';
 import { LibvirtHost } from './persistence/libvirt-host.entity';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
+import { setWorkflowKeyring } from '../database/workflow-keyring';
 
 const HOST_KEY = `SHA256:${'B'.repeat(43)}`;
 const silent = {
@@ -52,7 +53,7 @@ describe('from SSH to an agent', () => {
 
   beforeEach(async () => {
     Logger.overrideLogger(false);
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
+    setWorkflowKeyring('a'.repeat(64));
     running = [];
     module = await Test.createTestingModule({
       imports: [

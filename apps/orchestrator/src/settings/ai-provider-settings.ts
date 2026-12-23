@@ -6,7 +6,6 @@ import {
   normalizeAiModel as normalizeAiModelCore,
   normalizeAiProvider as normalizeAiProviderCore,
   normalizeAiProviders,
-  resolveUpdatedApiKey,
 } from './ai-provider-normalization';
 import { text } from './ai-provider-values';
 import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
@@ -25,7 +24,7 @@ const asBadRequest = <T>(operation: () => T): T => {
 
 const normalizeAiProvider = (
   rawProvider: unknown,
-  fallback?: AutomationAiProvider,
+  fallback?: Omit<AutomationAiProvider, 'apiKey'>,
 ) => asBadRequest(() => normalizeAiProviderCore(rawProvider, fallback));
 
 const normalizeAiModel = (rawModel: unknown) =>
@@ -39,6 +38,5 @@ export {
   normalizeAiProvider,
   normalizeAiProviders,
   normalizeDefaultModel,
-  resolveUpdatedApiKey,
   text,
 };

@@ -101,6 +101,9 @@ const featureErrorCodes = [
   'usage_setup_completed',
 ] as const;
 
+/** AI providers and their sealed API keys. */
+const aiProviderErrorCodes = ['ai_key_unavailable'] as const;
+
 /** Workflows, webhooks and their keys. */
 const workflowErrorCodes = [
   'workflow_inputs_changed',
@@ -147,6 +150,7 @@ export const orchestratorErrorCodes = [
   ...platformErrorCodes,
   ...externalDeviceErrorCodes,
   ...featureErrorCodes,
+  ...aiProviderErrorCodes,
   ...workflowErrorCodes,
   ...backupErrorCodes,
   ...egressGatewayErrorCodes,

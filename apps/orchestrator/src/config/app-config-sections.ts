@@ -229,6 +229,8 @@ const imageWebRestoreCli =
 
 const imageWebDataDir = '/app/web-data';
 
+const developmentKeyringFile = './data/workflow-secrets/input-keys';
+
 const backupsSection = (env: Environment) => {
   const externalAdbKeysDir = env.EXTERNAL_ADB_KEYS_DIR?.trim();
   const defaultWebRestoreCli = existsSync(imageWebRestoreCli)
@@ -237,6 +239,14 @@ const backupsSection = (env: Environment) => {
   const webDataDir = existsSync(imageWebDataDir)
     ? imageWebDataDir
     : '../web/data';
+  // The image's entrypoint always sets both, so they differ only when the operator named a file.
+  const defaultKeyringPath = resolve(
+    env.WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE?.trim() ||
+      developmentKeyringFile,
+  );
+  const workflowKeyringPath = resolve(
+    env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE?.trim() || defaultKeyringPath,
+  );
   return {
     dir: resolve(env.BACKUPS_DIR?.trim() || './data/backups'),
     // Empty: the external ADB key cannot be backed up or restored.
@@ -258,9 +268,8 @@ const backupsSection = (env: Environment) => {
           join(webDataDir, 'mfa-encryption-key'),
       ),
     },
-    workflowKeyringPath: resolve(
-      env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE?.trim() ||
-        './data/workflow-secrets/input-keys',
-    ),
+    workflowKeyringPath,
+    /** The operator keeps the keyring in a file of their own, which a restore must not replace. */
+    operatorKeyring: workflowKeyringPath !== defaultKeyringPath,
   };
 };

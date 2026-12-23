@@ -433,6 +433,7 @@ describe('appConfig', () => {
       'WEB_DEVICE_ICONS_PATH',
       'MFA_ENCRYPTION_KEY_FILE',
       'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
+      'WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE',
     ] as const;
     const previous = Object.fromEntries(
       keys.map((key) => [key, process.env[key]]),
@@ -447,6 +448,7 @@ describe('appConfig', () => {
             mfaKeyPath: resolve('../web/data/mfa-encryption-key'),
           },
           workflowKeyringPath: resolve('./data/workflow-secrets/input-keys'),
+          operatorKeyring: false,
         },
       });
       process.env.WEB_DATABASE_PATH = '/srv/web/web.sqlite';
@@ -461,13 +463,33 @@ describe('appConfig', () => {
             mfaKeyPath: '/srv/web/mfa',
           },
           workflowKeyringPath: '/srv/keys/input-keys',
+          operatorKeyring: true,
         },
       });
+      // The image's entrypoint names the default file in both variables.
+      process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_DEFAULT_FILE =
+        '/srv/keys/input-keys';
+      expect(load()).toMatchObject({ backups: { operatorKeyring: false } });
     } finally {
       for (const key of keys) {
         if (previous[key] === undefined) delete process.env[key];
         else process.env[key] = previous[key];
       }
+    }
+  });
+
+  it('refuses a keyring in the environment and names the file variable, not the keys', () => {
+    const previous = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    try {
+      process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'ab'.repeat(32);
+      expect(() => load()).toThrow('WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE');
+      expect(() => load()).not.toThrow('abab');
+      process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '';
+      expect(() => load()).not.toThrow();
+    } finally {
+      if (previous === undefined)
+        delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+      else process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = previous;
     }
   });
 });

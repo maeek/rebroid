@@ -78,6 +78,8 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   usage_setup_completed: 'The usage setup is already done. Change features on the Features page in Administration.',
   feature_dependency_conflict: fallback,
   unknown_feature: fallback,
+  ai_key_unavailable:
+    'The encryption keyring is unavailable or was replaced, so AI provider keys cannot be read or stored. Check the orchestrator keyring, or enter the API key again.',
   workflow_inputs_changed:
     'Review the current workflow inputs and supply their inputRevision before starting a new run.',
   workflow_machine_busy: 'Another workflow run is using this machine.',

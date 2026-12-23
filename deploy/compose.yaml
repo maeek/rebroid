@@ -58,6 +58,8 @@ services:
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data
+      # The keyring that seals stored secrets. To use a file of your own, mount
+      # it and name it in .env. See docs/configuration.md#keyring.
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
       - web-data:/app/web-data

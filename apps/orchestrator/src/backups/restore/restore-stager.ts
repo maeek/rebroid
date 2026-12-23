@@ -16,6 +16,7 @@ import { basename, dirname, join, relative, sep } from 'node:path';
 import { getErrorMessage } from '../../common/error-message';
 import { isMissingFileError } from '../../common/errno';
 import { knownOrchestratorMigrationNames } from '../../database/migrations';
+import { parseWorkflowKeyring } from '../../database/workflow-keyring';
 import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
@@ -42,6 +43,7 @@ import {
 } from '../archive/state-items';
 import { prepareStagedOrchestratorDatabase } from './orchestrator-staged-preparer';
 import { stagingSpaceNeeded } from './preflight/restore-space';
+import { operatorKeyringPath } from './restore-layout';
 import {
   writeRestoreStaging,
   type RestoreStagingRecord,
@@ -58,12 +60,6 @@ import {
   stagedWebSummarySchema,
   webSupportedVersionSchema,
 } from './web-restore-cli';
-
-/** Keys an operator may manage in the environment; a restore cannot replace them. */
-const ENVIRONMENT_KEY_VARIABLES = [
-  'WORKFLOW_INPUT_ENCRYPTION_KEYS',
-  'MFA_ENCRYPTION_KEY',
-] as const;
 
 const MAX_SECRETS_BYTES = 4 * 1024 * 1024;
 
@@ -104,6 +100,10 @@ export class RestoreStager implements RestoreStagerPort {
       request.onPhase?.('opening_secrets');
       const secrets = await openSecrets(reader, manifest, request.passphrase);
       refuseEnvironmentKeys();
+      await refuseKeyringMismatch(
+        operatorKeyringPath(this.config),
+        secrets.workflowKeyring,
+      );
       request.onPhase?.('checking_compatibility');
       await this.refuseIncompatible(manifest, signal);
       await refuseWithoutSpace(request.stagingDir, manifest);
@@ -334,16 +334,38 @@ async function openSecrets(
 
 /** Step 3; the offline restore checks again, since the host may have changed since staging. */
 export function refuseEnvironmentKeys() {
-  const set = ENVIRONMENT_KEY_VARIABLES.filter((name) =>
-    process.env[name]?.trim(),
-  );
-  if (set.length)
+  if (process.env.MFA_ENCRYPTION_KEY?.trim())
     throw new RestoreRefusedError(
       'environment_keys',
-      `This host sets ${set.join(' and ')} in its environment. A restore brings back the backup's own keys, which the environment would override. Remove ${set.length > 1 ? 'them' : 'it'} and restart before restoring.`,
-      { variables: set },
+      "This host sets MFA_ENCRYPTION_KEY in its environment. A restore brings back the backup's own key, which the environment would override. Remove it and restart before restoring.",
+      { variables: ['MFA_ENCRYPTION_KEY'] },
     );
 }
+
+/**
+ * An operator's own keyring file stays in place, so it must already hold every
+ * key the backup's values may be sealed with. Checked again offline, like the
+ * environment.
+ */
+export async function refuseKeyringMismatch(
+  operatorFile: string | null,
+  backupKeyring: string | undefined,
+) {
+  if (!operatorFile || !backupKeyring) return;
+  const held = await readFile(operatorFile, 'utf8').then(
+    (content) => normalizedKeys(content),
+    () => null,
+  );
+  const needed = normalizedKeys(backupKeyring);
+  if (held && needed?.every((key) => held.includes(key))) return;
+  throw new RestoreRefusedError(
+    'keyring_mismatch',
+    `The keyring file ${operatorFile}, set with WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE, does not hold the keys of this backup, so its secrets could not be opened. Add them to the file, or unset the variable so that the restore brings its own keyring.`,
+  );
+}
+
+const normalizedKeys = (keyring: string) =>
+  parseWorkflowKeyring(keyring)?.map((key) => key.toLowerCase()) ?? null;
 
 async function refuseWithoutSpace(
   stagingDir: string,

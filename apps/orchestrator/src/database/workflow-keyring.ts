@@ -3,6 +3,8 @@ import { link, mkdir, open, readFile, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { EntityManager } from 'typeorm';
 import { hasErrnoCode, isMissingFileError } from '../common/errno';
+import { orchestratorSettingsPath } from '../config/environment-values';
+import { hasSealedAiProviderKey } from '../settings/settings-file-format';
 
 export class WorkflowKeyringUnavailable extends Error {
   constructor() {
@@ -13,26 +15,42 @@ export class WorkflowKeyringUnavailable extends Error {
 const workflowKeyPattern = /^[a-fA-F0-9]{64}$/;
 
 /** Splits a comma-separated keyring, or returns null unless every key is 64 hex characters. */
-function parseWorkflowKeyring(value: string) {
+export function parseWorkflowKeyring(value: string) {
   const keys = value.split(',').map((key) => key.trim());
   return keys.every((key) => workflowKeyPattern.test(key)) ? keys : null;
 }
 
 /** Keys read from the keyring file by the last successful load. */
-let fileKeyring: readonly string[] | null = null;
+let keyring: readonly string[] | null = null;
 
 /**
- * The workflow encryption keys as hex strings, first key sealing new values:
- * `WORKFLOW_INPUT_ENCRYPTION_KEYS` when set, otherwise the loaded keyring file.
- * Returns null when no valid keyring is available.
+ * The orchestrator's encryption keys as hex strings, first key sealing new
+ * values. Returns null while no valid keyring is loaded.
  */
 export function workflowEncryptionKeys(): readonly string[] | null {
-  const configured = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
-  return configured ? parseWorkflowKeyring(configured) : fileKeyring;
+  return keyring;
+}
+
+/** Takes the text of a keyring file into use, or drops the keyring. Returns the keys, null when they are invalid. */
+export function setWorkflowKeyring(value: string | null) {
+  keyring = value === null ? null : parseWorkflowKeyring(value);
+  return keyring;
+}
+
+/** An unreadable or damaged settings file throws: it may hold sealed keys. */
+async function settingsHoldSealedKeys() {
+  try {
+    return hasSealedAiProviderKey(
+      await readFile(orchestratorSettingsPath(process.env), 'utf8'),
+    );
+  } catch (error) {
+    if (isMissingFileError(error)) return false;
+    throw error;
+  }
 }
 
 async function provisionFile(file: string, manager: EntityManager) {
-  // A replacement key would strand existing encrypted workflow, webhook, SSH host or agent authority data.
+  // A replacement key would strand existing encrypted workflow, webhook, SSH host, agent authority or AI provider data.
   const [stored] = await manager.query<{ encrypted: number }[]>(
     `SELECT EXISTS(SELECT 1 FROM workflow_webhooks WHERE sealedCapability IS NOT NULL)
          OR EXISTS(SELECT 1 FROM automations WHERE inputSecretsJson <> '{}')
@@ -41,7 +59,8 @@ async function provisionFile(file: string, manager: EntityManager) {
          OR EXISTS(SELECT 1 FROM libvirt_hosts WHERE sealedPrivateKey IS NOT NULL)
          OR EXISTS(SELECT 1 FROM agent_authority) AS encrypted`,
   );
-  if (stored.encrypted) throw new WorkflowKeyringUnavailable();
+  if (stored.encrypted || (await settingsHoldSealedKeys()))
+    throw new WorkflowKeyringUnavailable();
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
   const temporary = file + '.' + randomUUID();
   const handle = await open(temporary, 'wx', 0o600);
@@ -59,13 +78,12 @@ async function provisionFile(file: string, manager: EntityManager) {
 }
 
 /**
- * Loads the keyring file once. The environment keyring takes precedence, and a
- * missing file is provisioned only while no encrypted data exists.
+ * Loads the keyring file once. A missing file is provisioned only while no
+ * encrypted data exists.
  */
 export async function loadWorkflowKeyring(manager: EntityManager) {
-  if (process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS) return;
   // Keys held since startup stay valid even if the file later becomes unreadable.
-  if (fileKeyring) return;
+  if (keyring) return;
   const file =
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE ||
     (process.env.NODE_ENV === 'development'
@@ -81,9 +99,7 @@ export async function loadWorkflowKeyring(manager: EntityManager) {
       await provisionFile(file, manager);
       keys = await readFile(file, 'utf8');
     }
-    const parsed = parseWorkflowKeyring(keys);
-    if (!parsed) throw new WorkflowKeyringUnavailable();
-    fileKeyring = parsed;
+    if (!setWorkflowKeyring(keys)) throw new WorkflowKeyringUnavailable();
   } catch {
     throw new WorkflowKeyringUnavailable();
   }

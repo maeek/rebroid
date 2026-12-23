@@ -20,6 +20,7 @@ import { AgentAuthority } from './persistence/agent-authority.entity';
 import { HostAgent } from './persistence/host-agent.entity';
 import { HostAgentsRepository } from './persistence/host-agents.repository';
 import { serveHostAgents } from './testing/serve-host-agents';
+import { setWorkflowKeyring } from '../database/workflow-keyring';
 
 const until = async (holds: () => boolean | Promise<boolean>) => {
   const deadline = Date.now() + 10_000;
@@ -106,7 +107,7 @@ describe('HostAgentsService', () => {
   };
 
   beforeEach(async () => {
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
+    setWorkflowKeyring('a'.repeat(64));
     agents = [];
     db = await new DataSource({
       type: 'better-sqlite3',
@@ -222,7 +223,7 @@ describe('HostAgentsService', () => {
   });
 
   it('answers 503 for a token without a keyring and changes nothing', async () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
 
     await expect(
@@ -242,11 +243,11 @@ describe('HostAgentsService', () => {
     await service.onModuleDestroy();
     const authority = await db.query('SELECT * FROM agent_authority');
 
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    setWorkflowKeyring(null);
     await boot();
     expect(accept('far').seen).toEqual(['link-unavailable']);
 
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
+    setWorkflowKeyring('a'.repeat(64));
     await service.issueToken('near', rebroid.address);
     expect(await db.query('SELECT * FROM agent_authority')).toEqual(authority);
     await until(() => service.connectedAgent('far') !== null);
@@ -296,7 +297,7 @@ describe('HostAgentsService', () => {
     await service.onModuleDestroy();
     const hosts = await db.query('SELECT id FROM libvirt_hosts ORDER BY id');
 
-    process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'b'.repeat(64);
+    setWorkflowKeyring('b'.repeat(64));
     await boot();
     const far = accept('far');
     const near = accept('near');

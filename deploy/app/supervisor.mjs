@@ -104,12 +104,31 @@ const stop = async () => {
   process.exit(exitCode);
 };
 
+// Read only by the orchestrator, which a restore stands in for. deploy/.env may
+// set them, and web must never hold the keyring. Web and nginx's workers run as
+// one user, so nginx gets none either.
+const orchestratorOnlyVariables = [
+  'WORKFLOW_INPUT_ENCRYPTION_KEYS',
+  'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
+  'FIREWALL_AGENT_SHARED_SECRET',
+];
+
+const environmentFor = (name) => {
+  if (name !== 'web' && name !== 'edge') return process.env;
+  const environment = { ...process.env };
+  for (const variable of orchestratorOnlyVariables) delete environment[variable];
+  return environment;
+};
+
 /** Spawns `rebroid-app <args>`; resolves with its exit code. Only roles stop the container when they exit. */
 const run = (name, args, { role }) => {
   // nginx reopens /dev/stdout for its already tagged access log. Linux
   // cannot reopen the socket Node creates for 'pipe' (ENXIO).
   const stdout = name === 'edge' ? 'inherit' : 'pipe';
-  const child = spawn(app, args, { stdio: ['inherit', stdout, 'pipe'] });
+  const child = spawn(app, args, {
+    env: environmentFor(name),
+    stdio: ['inherit', stdout, 'pipe'],
+  });
   if (child.stdout) forward(child.stdout, name, 'stdout');
   forward(child.stderr, name, 'stderr');
   children.set(name, child);

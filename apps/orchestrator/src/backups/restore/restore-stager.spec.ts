@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,6 +33,7 @@ describe('RestoreStager', () => {
   let directory: string;
   let archivePath: string;
   let stagingDir: string;
+  let keyring: { operatorKeyring: boolean; workflowKeyringPath: string };
   const missingImages = new Set<string>();
   const images = {
     imageExists: (image: string) => Promise.resolve(!missingImages.has(image)),
@@ -42,7 +43,7 @@ describe('RestoreStager', () => {
       new ConfigService({
         app: {
           docker: { resourcePrefix: 'restored' },
-          backups: { webRestoreCli: WEB_RESTORE_CLI },
+          backups: { webRestoreCli: WEB_RESTORE_CLI, ...keyring },
         },
       }),
       images,
@@ -76,12 +77,11 @@ describe('RestoreStager', () => {
     archivePath = join(directory, 'rebroid-backup-20261201T100000Z.zip');
     stagingDir = join(directory, 'staging');
     missingImages.clear();
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
+    keyring = { operatorKeyring: false, workflowKeyringPath: '' };
     delete process.env.MFA_ENCRYPTION_KEY;
   });
 
   afterEach(async () => {
-    delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     delete process.env.MFA_ENCRYPTION_KEY;
     await rm(directory, { recursive: true, force: true });
   });
@@ -304,18 +304,54 @@ describe('RestoreStager', () => {
     expect(error.code).toBe('checksum_mismatch');
   });
 
-  it.each(['WORKFLOW_INPUT_ENCRYPTION_KEYS', 'MFA_ENCRYPTION_KEY'])(
-    'refuses when the host sets %s in its environment',
-    async (key) => {
-      process.env[key] = 'managed-by-the-operator';
+  it('refuses when the host sets MFA_ENCRYPTION_KEY in its environment', async () => {
+    process.env.MFA_ENCRYPTION_KEY = 'managed-by-the-operator';
 
-      const error = await refusal(stage());
+    const error = await refusal(stage());
 
-      expect(error.code).toBe('environment_keys');
-      expect(error.message).toContain(key);
-      expect(existsSync(stagingDir)).toBe(false);
-    },
-  );
+    expect(error.code).toBe('environment_keys');
+    expect(error.message).toContain('MFA_ENCRYPTION_KEY');
+    expect(existsSync(stagingDir)).toBe(false);
+  });
+
+  it("refuses when an operator's keyring file lacks a key of the backup", async () => {
+    keyring = {
+      operatorKeyring: true,
+      workflowKeyringPath: join(directory, 'operator-keyring'),
+    };
+
+    const missing = await refusal(stage());
+    expect(missing.code).toBe('keyring_mismatch');
+    expect(missing.message).toContain('WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE');
+
+    await writeFile(keyring.workflowKeyringPath, 'cd'.repeat(32));
+    const other = await refusal(stage());
+    expect(other.code).toBe('keyring_mismatch');
+    expect(other.message).not.toContain(TEST_WORKFLOW_KEYRING);
+    expect(existsSync(stagingDir)).toBe(false);
+
+    await writeFile(
+      keyring.workflowKeyringPath,
+      `${'cd'.repeat(32)},${TEST_WORKFLOW_KEYRING}\n`,
+    );
+    await expect(stage()).resolves.toMatchObject({ stagingDir });
+  });
+
+  it('takes the settings of an earlier release, whose AI provider keys are plain', async () => {
+    const settings = JSON.stringify({
+      formatVersion: 1,
+      aiProviders: [{ id: 'openai', apiKey: 'sk-test' }],
+    });
+
+    await stage({ settings });
+
+    expect(
+      await readFile(
+        join(stagingDir, 'staged/orchestrator/orchestrator-settings.json'),
+        'utf8',
+      ),
+    ).toBe(settings);
+  });
 
   it('refuses a backup with a newer web schema and names the version to update to', async () => {
     const error = await refusal(

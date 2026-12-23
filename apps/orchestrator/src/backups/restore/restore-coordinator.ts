@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { Transform } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
@@ -15,7 +15,12 @@ import { writeHashedUpload } from '../../common/write-hashed-upload';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import type { BackupManifest } from '../archive/manifest';
-import { STAGED_ROOT, stagedPath, stateItems } from '../archive/state-items';
+import {
+  STAGED_ROOT,
+  STATE_ITEMS,
+  stagedPath,
+  stateItems,
+} from '../archive/state-items';
 import { compactTimestamp, isBackupFileName } from '../files/backup-file-names';
 import type { RestoreLayout } from './restore-layout';
 import {
@@ -30,7 +35,11 @@ import {
   type RestoreStagingRecord,
 } from './restore-files';
 import type { RestoreStagerPort } from './restore-stager.port';
-import { checksumTree, refuseEnvironmentKeys } from './restore-stager';
+import {
+  checksumTree,
+  refuseEnvironmentKeys,
+  refuseKeyringMismatch,
+} from './restore-stager';
 import {
   readRestoreJournal,
   removeRestoreJournal,
@@ -93,6 +102,12 @@ const markerSchema = z.object({
 });
 
 class StateChangedError extends Error {}
+
+/** The backup's keyring; undefined when the backup was made without one. */
+const stagedKeyring = async (stagingDir: string) => {
+  const path = join(stagingDir, stagedPath(STATE_ITEMS.workflowKeyring));
+  return (await pathExists(path)) ? readFile(path, 'utf8') : undefined;
+};
 
 /**
  * Steps 7–11 of a restore, run offline while neither web nor the
@@ -233,6 +248,10 @@ export class RestoreCoordinator {
       signal.throwIfAborted();
       refuseEnvironmentKeys();
       await this.checkStagedFiles(staging);
+      await refuseKeyringMismatch(
+        this.layout.operatorKeyringPath,
+        await stagedKeyring(staging.stagingDir),
+      );
       reader = await this.openArchive(request.archivePath, staging);
     } catch (error) {
       return this.finish(

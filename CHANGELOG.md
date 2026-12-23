@@ -8,6 +8,14 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 - The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
 - Workflows have a new format, `rebroid.io/automation/v3`. Saved workflows, schedules, webhooks, shortcuts and API clients that send v2 keep working. The API now returns v3: `kind` is `Workflow`, a required input names the machine type, and some steps have new names, such as `flow.wait` for `android.wait` and `screen.tap` for `android.tapNormalized`. Check scripts that read workflows from the API. Earlier releases cannot import v3 files.
+- Rebroid no longer starts while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set in `deploy/.env`. The keyring is read only from a file. If you set the variable, stop the stack and write its keys to the default file from `deploy/`:
+
+  ```bash
+  docker compose run --rm --no-deps --entrypoint sh rebroid -c 'umask 077; set -C; printf %s "$WORKFLOW_INPUT_ENCRYPTION_KEYS" > /app/workflow-secrets/input-keys'
+  ```
+
+  Then remove the variable and start the stack. If the command says that the file exists, use [your own keyring file](docs/configuration.md#keyring) instead.
+- The API keys of AI providers are encrypted on the first start. Backups made before this release, and the state that an earlier restore kept in `pre-restore-<time>` folders, still hold them in plain text.
 
 ### Added
 
@@ -21,6 +29,8 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Changed
 
+- The API keys of AI providers are stored encrypted with the orchestrator's keyring, also in backups. Without the keyring, providers with an API key are unavailable and the rest keeps working.
+- A restore no longer replaces a keyring file you named in `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE`. It refuses to run unless that file holds the keys of the backup. See [Restore a backup](docs/operations.md#restore-a-backup).
 - Pages have one name in the sidebar, breadcrumbs, heading, search and browser tab. Among others, **Feature management** is now **Features**, **System health** is **Health**, **Service logs** is **Logs** and **Run history** is **Runs**. **All triggers** is split into **Schedules** and **Webhooks**.
 - The sidebar has a **Registry** heading with **APKs** and **Machine templates**, each on its own page. While Android is off, **APKs** is hidden there, and search leaves APKs out.
 - **Overview** offers virtual machines where the account may add them.
@@ -50,6 +60,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Fixed
 
+- The web process no longer receives the variables in `deploy/.env` that only the orchestrator uses, such as the location of the keyring.
 - Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
 - A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
 - Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
@@ -69,6 +80,9 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The audit log records disabling a webhook as such. It used to say that the webhook was enabled.
 - When starting, stopping or deleting an Android device fails, the device list shows its current state at once instead of at the next refresh.
 - A canceled run is shown as **Canceled** in the lists of workflows and schedules, not as **Failed**, and has its own value in the **Last result** filter.
+- When the container engine is there but does not answer, lists and shared pages say so at once instead of each waiting several seconds. They fill again within seconds after the engine answers.
+- An Android device created with an egress gateway while egress gateways or the firewall are being turned off is now refused. It could be created with a gateway that no longer worked.
+- On phones, the schedule form and the other dialogs of workflows and webhooks open as a drawer at the bottom.
 
 ## v0.8.0 - 2026-12-16
 

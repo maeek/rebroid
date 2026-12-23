@@ -60,6 +60,8 @@ export interface TestBackupVolume {
 export interface TestBackupOptions {
   options?: Partial<BackupOptions>;
   secrets?: BackupSecretsPayload;
+  /** Content of the orchestrator's settings file. */
+  settings?: string;
   volumes?: TestBackupVolume[];
   apks?: Buffer[];
   webSchemaVersion?: number;
@@ -109,7 +111,7 @@ export async function writeTestBackup(
   entries.push(
     await add(
       'orchestrator/orchestrator-settings.json',
-      Buffer.from('{"restored":true}\n'),
+      Buffer.from(request.settings ?? '{"restored":true}\n'),
     ),
   );
   entries.push(

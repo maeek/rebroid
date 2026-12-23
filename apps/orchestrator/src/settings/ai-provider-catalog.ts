@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
+import type { StoredAiProvider } from './ai-provider-keys';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 
 export function requireAiProvider(
@@ -15,7 +15,7 @@ export function requireAiProvider(
 export function replaceAiProvider(
   settings: StoredOrchestratorSettings,
   id: string,
-  update: (provider: AutomationAiProvider) => AutomationAiProvider,
+  update: (provider: StoredAiProvider) => StoredAiProvider,
 ) {
   const current = requireAiProvider(settings, id);
   const next = update(current);
