@@ -112,6 +112,7 @@ test('schedules a workflow for virtual machines on one of them', async ({ page }
   await page.goto('/skeleton-contract-test?editor=triggers&state=virtual-machines')
   const row = page.getByRole('row', { name: /Nightly restart/ })
   await expect(row.getByRole('link', { name: 'Build server', exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(row.getByText('Skipped', { exact: true })).toBeVisible()
   await expect(row.getByText('The host of the virtual machine was not connected.')).toBeVisible()
   await page.getByRole('button', { name: 'New schedule', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'New schedule', exact: true })

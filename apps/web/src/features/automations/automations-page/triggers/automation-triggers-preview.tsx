@@ -46,6 +46,7 @@ const machineTrigger: AutomationTrigger = {
   profileName: null,
   triggerConfig: { cronExpression: '0 3 * * *' },
   lastRunAt: '2026-11-07T03:00:00Z',
+  lastSkippedAt: '2026-11-07T03:00:00Z',
   lastStatus: 'failed',
   lastError: machineUnavailable.hostAway
 }
