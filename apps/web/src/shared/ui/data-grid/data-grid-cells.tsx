@@ -37,7 +37,9 @@ export function DataGridTime({
         {'—'}
       </span>
     )
-  const relative = now === null ? undefined : format.relativeTime(date, now)
+  // The clock moves once a minute, so what has just happened can be later than it.
+  const isJustNow = now !== null && date.getTime() > now && date.getTime() - now < 60_000
+  const relative = now === null ? undefined : format.relativeTime(date, isJustNow ? date.getTime() : now)
   return (
     <time
       dateTime={typeof value === 'string' ? value : date.toISOString()}
