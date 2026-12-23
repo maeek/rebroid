@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { named, request } from "../contracts/schema";
+import { named, openEnum, request } from "../contracts/schema";
 import { machineIconKeys } from "../machines/icons";
 import { hostReadStatusSchema, inventoryWarningSchema } from "./common";
 import {
@@ -68,13 +68,6 @@ const stateReasons = [
   "panicked",
 ] as const;
 
-/** The document lists the reasons. A reader takes any, so that a new one does not fail the whole list. */
-const stateReasonSchema = z
-  .string()
-  .meta({ enum: [...stateReasons] }) as z.ZodType<
-  (typeof stateReasons)[number]
->;
-
 export const machineSummarySchema = named("MachineSummaryDto", {
   hostId: z.string(),
   uuid: z.string().meta({
@@ -83,7 +76,7 @@ export const machineSummarySchema = named("MachineSummaryDto", {
   }),
   name: z.string(),
   state: z.enum(machineStates),
-  stateReason: stateReasonSchema,
+  stateReason: openEnum(stateReasons),
   vcpus: z.number().nullable(),
   memoryBytes: z.number().nullable(),
   firmware: named("MachineFirmwareDto", {

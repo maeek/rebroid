@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   discardPendingDefinitionSchema,
+  machineDefinitionSchema,
   updateMachineDefinitionSchema,
 } from "./definition";
-import { accepted, type Change } from "./testing/bodies";
+import { accepted, changed, type Change } from "./testing/bodies";
 
 const expectedRevision = "a".repeat(64);
 const change = {
@@ -104,5 +105,37 @@ test("discarding pending changes names the revision that was read", () => {
       ["more", 1],
     ]),
     ["expectedRevision"],
+  );
+});
+
+test("a definition is read with the fields of its devices as they are", () => {
+  const definition = {
+    tuning: { "cpu.mode": "x".repeat(20_000) },
+    revision: "any",
+    resources: { vcpus: null, memoryMiB: null },
+    devices: [
+      {
+        id: "disk:vda",
+        kind: "disk",
+        summary: "",
+        fields: { target: "vda", port: 1, readOnly: false, file: null },
+        xml: "<disk/>",
+      },
+    ],
+    persistent: false,
+    running: true,
+  };
+  assert.deepEqual(
+    machineDefinitionSchema.parse(changed(definition, ["devices.0.more", 1])),
+    definition,
+  );
+  assert.deepEqual(
+    accepted(machineDefinitionSchema, definition, [
+      ["tuning", undefined],
+      ["resources.vcpus", undefined],
+      ["devices.0.kind", "newer"],
+      ["devices.0.fields.target", ["vda"]],
+    ]),
+    ["tuning"],
   );
 });

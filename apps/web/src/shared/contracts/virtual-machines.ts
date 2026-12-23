@@ -6,7 +6,12 @@ import type {
   ConsoleSetupResponse,
   MachineConsoleInfo
 } from '@rebroid/core/virtual-machines/console'
-import type { UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition'
+import type {
+  MachineDefinition,
+  MachineDefinitionUpdateResponse,
+  MachineHostDevice,
+  UpdateMachineDefinition
+} from '@rebroid/core/virtual-machines/definition'
 import type {
   CreatedHost,
   CreateHost,
@@ -40,9 +45,19 @@ import type {
   UpdateNetworkConfig
 } from '@rebroid/core/virtual-machines/networks'
 import type {
+  CreateMachine,
   CreateMachineFromTemplate,
   CreateMachineResponse,
-  DeleteMachine
+  CreationOptions,
+  DeleteMachine,
+  DeleteMachineResponse,
+  MachineRecipe,
+  MachineTemplate,
+  MachineTemplateList,
+  MachineXmlPreview,
+  OsPreset,
+  RemovalPlan,
+  SaveMachineTemplate
 } from '@rebroid/core/virtual-machines/provisioning'
 import type {
   MachineCompatibility,
@@ -93,11 +108,11 @@ export type VirtualMachinePulses = PulsesResponse
 export type VirtualMachinePulse = Omit<VirtualMachinePulses['hosts'][number], 'hostId'>
 export type VirtualMachinePulsesRequest = PulsesRequest
 /** A machine's stored definition for the hardware editor: resources, devices and the revision to send back. */
-export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinitionDto']
+export type VirtualMachineDefinition = MachineDefinition
 /** @public */
-export type VirtualMachineDefinitionDevice = OrchestratorApiSchemas['MachineDefinitionDeviceDto']
+export type VirtualMachineDefinitionDevice = VirtualMachineDefinition['devices'][number]
 /** What an applied definition change returns: the definition read again, and when it takes effect. */
-export type VirtualMachineDefinitionUpdate = OrchestratorApiSchemas['MachineDefinitionUpdateResponseDto']
+export type VirtualMachineDefinitionUpdate = MachineDefinitionUpdateResponse
 export type VirtualMachineDefinitionChange = UpdateMachineDefinition
 /** @public */
 export type VirtualMachineDefinitionOperation = VirtualMachineDefinitionChange['devices'][number]
@@ -223,22 +238,22 @@ export type VirtualMachineConsoleSession = {
 export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) =>
   `/virtual-machines/transfer/volumes?${new URLSearchParams({ host: hostId, pool: poolUuid, name }).toString()}`
 
-export type MachineHostDevice = OrchestratorApiSchemas['MachineHostDeviceDto']
+export type { MachineHostDevice }
 
 /** What a new machine is made of: its system preset, hardware, disk, installation image and network. */
-export type VirtualMachineRecipe = OrchestratorApiSchemas['MachineRecipeDto']
+export type VirtualMachineRecipe = MachineRecipe
 export type VirtualMachineOsPresetId = VirtualMachineRecipe['osPreset']
-export type VirtualMachineOsPreset = OrchestratorApiSchemas['OsPresetDto']
+export type VirtualMachineOsPreset = OsPreset
 /** What a host offers a new machine: its limits, the presets, running pools with their volumes, and networks. */
-export type VirtualMachineCreationOptions = OrchestratorApiSchemas['CreationOptionsDto']
-export type VirtualMachineCreateInput = OrchestratorApiSchemas['CreateMachineDto']
+export type VirtualMachineCreationOptions = CreationOptions
+export type VirtualMachineCreateInput = CreateMachine & { recipe: VirtualMachineRecipe }
 export type VirtualMachineCreateFromTemplateInput = CreateMachineFromTemplate
-export type VirtualMachineXmlPreview = OrchestratorApiSchemas['MachineXmlPreviewDto']
-export type VirtualMachineTemplate = OrchestratorApiSchemas['MachineTemplateDto']
-export type VirtualMachineTemplateList = OrchestratorApiSchemas['MachineTemplateListDto']
-export type VirtualMachineTemplateInput = OrchestratorApiSchemas['SaveMachineTemplateDto']
+export type VirtualMachineXmlPreview = MachineXmlPreview
+export type VirtualMachineTemplate = MachineTemplate
+export type VirtualMachineTemplateList = MachineTemplateList
+export type VirtualMachineTemplateInput = SaveMachineTemplate & { recipe: VirtualMachineRecipe }
 /** A machine's disks, the volumes behind them, and which of those the caller may delete with it. */
-export type VirtualMachineRemovalPlan = OrchestratorApiSchemas['RemovalPlanDto']
+export type VirtualMachineRemovalPlan = RemovalPlan
 export type VirtualMachineRemovalDisk = VirtualMachineRemovalPlan['disks'][number]
 export type VirtualMachineDeleteInput = DeleteMachine
-export type VirtualMachineDeleteResult = OrchestratorApiSchemas['DeleteMachineResponseDto']
+export type VirtualMachineDeleteResult = DeleteMachineResponse

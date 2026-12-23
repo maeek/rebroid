@@ -6,13 +6,13 @@ import {
   ApiOperation,
 } from '@nestjs/swagger';
 import {
+  type MachineTemplate,
+  type MachineTemplateList,
+  machineTemplateListSchema,
+  machineTemplateSchema,
   type SaveMachineTemplate,
   saveMachineTemplateSchema,
 } from '@rebroid/core/virtual-machines/provisioning';
-import {
-  MachineTemplateDto,
-  MachineTemplateListDto,
-} from '../dto/machine-provisioning.dto';
 import {
   MachineTemplatesService,
   type TemplateView,
@@ -21,7 +21,7 @@ import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
-const templateDto = (view: TemplateView): MachineTemplateDto => ({
+const templateDto = (view: TemplateView): MachineTemplate => ({
   ...view,
   createdAt: view.createdAt.toISOString(),
   updatedAt: view.updatedAt.toISOString(),
@@ -37,18 +37,15 @@ export class MachineTemplatesController {
     summary:
       'The templates the caller can use: every template for the `all` scope, enabled ones otherwise. Only the `all` scope gets recipes.',
   })
-  @ApiOkResponse({ type: MachineTemplateListDto })
-  list(@CallerParam() caller: Caller): MachineTemplateListDto {
+  @ApiOkResponse({ standardSchema: machineTemplateListSchema })
+  list(@CallerParam() caller: Caller): MachineTemplateList {
     return { templates: this.templates.list(caller).map(templateDto) };
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One template the caller can use.' })
-  @ApiOkResponse({ type: MachineTemplateDto })
-  get(
-    @CallerParam() caller: Caller,
-    @Param('id') id: string,
-  ): MachineTemplateDto {
+  @ApiOkResponse({ standardSchema: machineTemplateSchema })
+  get(@CallerParam() caller: Caller, @Param('id') id: string): MachineTemplate {
     return templateDto(this.templates.get(caller, id));
   }
 
@@ -58,11 +55,11 @@ export class MachineTemplatesController {
     summary:
       'Adds a template. Forbidden outside the `all` scope; 400 for a recipe a template cannot keep.',
   })
-  @ApiCreatedResponse({ type: MachineTemplateDto })
+  @ApiCreatedResponse({ standardSchema: machineTemplateSchema })
   async create(
     @CallerParam() caller: Caller,
     @Body({ schema: saveMachineTemplateSchema }) dto: SaveMachineTemplate,
-  ): Promise<MachineTemplateDto> {
+  ): Promise<MachineTemplate> {
     return templateDto(await this.templates.create(caller, dto));
   }
 
@@ -71,12 +68,12 @@ export class MachineTemplatesController {
     summary:
       'Replaces a template. Machines already made from it keep their hardware. Forbidden outside the `all` scope.',
   })
-  @ApiOkResponse({ type: MachineTemplateDto })
+  @ApiOkResponse({ standardSchema: machineTemplateSchema })
   async update(
     @CallerParam() caller: Caller,
     @Param('id') id: string,
     @Body({ schema: saveMachineTemplateSchema }) dto: SaveMachineTemplate,
-  ): Promise<MachineTemplateDto> {
+  ): Promise<MachineTemplate> {
     return templateDto(await this.templates.update(caller, id, dto));
   }
 

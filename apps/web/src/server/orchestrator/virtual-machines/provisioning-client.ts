@@ -1,17 +1,17 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
-import { createMachineResponseSchema } from '@rebroid/core/virtual-machines/provisioning'
+import {
+  createMachineResponseSchema,
+  creationOptionsSchema,
+  deleteMachineResponseSchema,
+  machineTemplateListSchema,
+  machineTemplateSchema,
+  machineXmlPreviewSchema,
+  removalPlanSchema
+} from '@rebroid/core/virtual-machines/provisioning'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
-import {
-  creationOptionsSchema,
-  deleteResultSchema,
-  machineTemplateListSchema,
-  machineTemplateSchema,
-  removalPlanSchema,
-  xmlPreviewSchema
-} from './provisioning-schemas'
 import type {
   VirtualMachineCreateFromTemplateInput,
   VirtualMachineCreateInput,
@@ -40,7 +40,7 @@ export const machineProvisioningClient = {
   },
 
   previewXml(caller: VirtualMachineCaller, hostId: string, name: string, recipe: VirtualMachineRecipe) {
-    return jsonRequest(`${hostPath(hostId)}/machines/preview`, 'POST', { name, recipe }, xmlPreviewSchema, {
+    return jsonRequest(`${hostPath(hostId)}/machines/preview`, 'POST', { name, recipe }, machineXmlPreviewSchema, {
       headers: headers(caller)
     })
   },
@@ -99,7 +99,7 @@ export const machineProvisioningClient = {
 
   /** Deletes the machine, then the volumes named. Volume failures come back in the result, not as an error. */
   deleteMachine(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineDeleteInput) {
-    return jsonRequest(`${machinePath(hostId, uuid)}/delete`, 'POST', input, deleteResultSchema, {
+    return jsonRequest(`${machinePath(hostId, uuid)}/delete`, 'POST', input, deleteMachineResponseSchema, {
       headers: headers(caller),
       timeoutMs: createTimeoutMs
     })

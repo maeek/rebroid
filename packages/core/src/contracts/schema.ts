@@ -6,6 +6,17 @@ type Shape = z.ZodRawShape;
 export const named = <S extends Shape>(id: string, shape: S) =>
   z.object(shape).meta({ id });
 
+/**
+ * Text of which the document lists the known values. A reader takes any, so
+ * that a new value does not fail the whole answer.
+ */
+export const openEnum = <const Value extends string>(
+  values: readonly Value[],
+): z.ZodType<Value> => {
+  const text: z.ZodType = z.string().meta({ enum: [...values] });
+  return text as z.ZodType<Value>;
+};
+
 /** A request body or a part of one: unknown fields are refused. */
 export const request = <S extends Shape>(id: string, shape: S) =>
   z.strictObject(shape).meta({ id });

@@ -27223,16 +27223,55 @@
         ],
         "additionalProperties": false
       },
+      "MachineDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "tuning": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "revision": {
+            "type": "string",
+            "description": "A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/MachineDefinitionResourcesDto"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDefinitionDeviceDto"
+            }
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "False for a transient machine, which has no stored definition to edit."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether the machine runs now."
+          }
+        },
+        "required": [
+          "revision",
+          "resources",
+          "devices",
+          "persistent",
+          "running"
+        ]
+      },
       "MachineDefinitionResourcesDto": {
         "type": "object",
         "properties": {
           "vcpus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memoryMiB": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           }
         },
         "required": [
@@ -27290,7 +27329,8 @@
           "fields": {
             "type": "object",
             "additionalProperties": {
-              "oneOf": [
+              "nullable": true,
+              "anyOf": [
                 {
                   "type": "string"
                 },
@@ -27300,8 +27340,7 @@
                 {
                   "type": "boolean"
                 }
-              ],
-              "nullable": true
+              ]
             },
             "description": "The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`, and I/O limits per second `totalBytesSec`, `readBytesSec`, `writeBytesSec`, `totalIopsSec`, `readIopsSec`, `writeIopsSec` (null: no limit; a total limit excludes the read and write limits of its measure; administrators only). Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only."
           },
@@ -27316,45 +27355,6 @@
           "summary",
           "fields",
           "xml"
-        ]
-      },
-      "MachineDefinitionDto": {
-        "type": "object",
-        "properties": {
-          "tuning": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "revision": {
-            "type": "string",
-            "description": "A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it."
-          },
-          "resources": {
-            "$ref": "#/components/schemas/MachineDefinitionResourcesDto"
-          },
-          "devices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineDefinitionDeviceDto"
-            }
-          },
-          "persistent": {
-            "type": "boolean",
-            "description": "False for a transient machine, which has no stored definition to edit."
-          },
-          "running": {
-            "type": "boolean",
-            "description": "Whether the machine runs now."
-          }
-        },
-        "required": [
-          "revision",
-          "resources",
-          "devices",
-          "persistent",
-          "running"
         ]
       },
       "MachineHostDeviceDto": {
@@ -32186,19 +32186,49 @@
         ],
         "additionalProperties": false
       },
-      "FirmwareSupportDto": {
+      "CreationOptionsDto": {
         "type": "object",
         "properties": {
-          "uefi": {
-            "type": "boolean"
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
           },
-          "secureBoot": {
-            "type": "boolean"
+          "capabilities": {
+            "$ref": "#/components/schemas/ProvisioningCapabilitiesDto"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OsPresetDto"
+            }
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoragePoolDto"
+            },
+            "description": "The running pools."
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeDto"
+            },
+            "description": "The volumes of the running pools."
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDto"
+            }
           }
         },
         "required": [
-          "uefi",
-          "secureBoot"
+          "host",
+          "capabilities",
+          "presets",
+          "pools",
+          "volumes",
+          "networks"
         ]
       },
       "ProvisioningCapabilitiesDto": {
@@ -32208,8 +32238,8 @@
             "type": "string"
           },
           "machineType": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "virtType": {
             "type": "string",
@@ -32225,8 +32255,8 @@
             "type": "number"
           },
           "maxVcpus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "firmware": {
             "$ref": "#/components/schemas/FirmwareSupportDto"
@@ -32284,6 +32314,74 @@
           "videoModels",
           "cpuModes",
           "sound"
+        ]
+      },
+      "FirmwareSupportDto": {
+        "type": "object",
+        "properties": {
+          "uefi": {
+            "type": "boolean"
+          },
+          "secureBoot": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "uefi",
+          "secureBoot"
+        ]
+      },
+      "OsPresetDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "ubuntu",
+              "debian",
+              "fedora",
+              "rhel",
+              "arch",
+              "opensuse",
+              "linux",
+              "windows-11",
+              "windows-10",
+              "windows-server",
+              "freebsd",
+              "other"
+            ]
+          },
+          "osId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "linux",
+              "windows",
+              "bsd",
+              "other"
+            ]
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/OsPresetHardwareDto"
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/OsPresetMinimumDto"
+          }
+        },
+        "required": [
+          "id",
+          "osId",
+          "icon",
+          "family",
+          "defaults",
+          "minimum"
         ]
       },
       "OsPresetHardwareDto": {
@@ -32379,104 +32477,6 @@
         "required": [
           "memoryMib",
           "diskGib"
-        ]
-      },
-      "OsPresetDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "enum": [
-              "ubuntu",
-              "debian",
-              "fedora",
-              "rhel",
-              "arch",
-              "opensuse",
-              "linux",
-              "windows-11",
-              "windows-10",
-              "windows-server",
-              "freebsd",
-              "other"
-            ]
-          },
-          "osId": {
-            "type": "string",
-            "nullable": true
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true
-          },
-          "family": {
-            "type": "string",
-            "enum": [
-              "linux",
-              "windows",
-              "bsd",
-              "other"
-            ]
-          },
-          "defaults": {
-            "$ref": "#/components/schemas/OsPresetHardwareDto"
-          },
-          "minimum": {
-            "$ref": "#/components/schemas/OsPresetMinimumDto"
-          }
-        },
-        "required": [
-          "id",
-          "osId",
-          "icon",
-          "family",
-          "defaults",
-          "minimum"
-        ]
-      },
-      "CreationOptionsDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "capabilities": {
-            "$ref": "#/components/schemas/ProvisioningCapabilitiesDto"
-          },
-          "presets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OsPresetDto"
-            }
-          },
-          "pools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StoragePoolDto"
-            },
-            "description": "The running pools."
-          },
-          "volumes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VolumeDto"
-            },
-            "description": "The volumes of the running pools."
-          },
-          "networks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkDto"
-            }
-          }
-        },
-        "required": [
-          "host",
-          "capabilities",
-          "presets",
-          "pools",
-          "volumes",
-          "networks"
         ]
       },
       "PreviewMachineXmlDto": {
@@ -32604,6 +32604,70 @@
         ],
         "additionalProperties": false
       },
+      "RemovalPlanDto": {
+        "type": "object",
+        "properties": {
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovalPlanDiskDto"
+            }
+          }
+        },
+        "required": [
+          "disks"
+        ]
+      },
+      "RemovalPlanDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "volume": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemovalVolumeDto"
+              }
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sharedWith": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deletable": {
+            "type": "boolean"
+          },
+          "suggested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "volume",
+          "source",
+          "sharedWith",
+          "deletable",
+          "suggested"
+        ]
+      },
       "RemovalVolumeDto": {
         "type": "object",
         "properties": {
@@ -32630,71 +32694,6 @@
           "name",
           "capacityBytes",
           "path"
-        ]
-      },
-      "RemovalPlanDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "device": {
-            "type": "string",
-            "enum": [
-              "disk",
-              "cdrom",
-              "floppy",
-              "lun"
-            ]
-          },
-          "volume": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RemovalVolumeDto"
-              }
-            ]
-          },
-          "source": {
-            "type": "string",
-            "nullable": true
-          },
-          "sharedWith": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "deletable": {
-            "type": "boolean"
-          },
-          "suggested": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "target",
-          "device",
-          "volume",
-          "source",
-          "sharedWith",
-          "deletable",
-          "suggested"
-        ]
-      },
-      "RemovalPlanDto": {
-        "type": "object",
-        "properties": {
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RemovalPlanDiskDto"
-            }
-          }
-        },
-        "required": [
-          "disks"
         ]
       },
       "DeleteMachineDto": {
@@ -32739,6 +32738,31 @@
         ],
         "additionalProperties": false
       },
+      "DeleteMachineResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeRefDto"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedVolumeDto"
+            }
+          }
+        },
+        "required": [
+          "host",
+          "deleted",
+          "failed"
+        ]
+      },
       "VolumeRefDto": {
         "type": "object",
         "properties": {
@@ -32775,114 +32799,138 @@
           "reason"
         ]
       },
-      "DeleteMachineResponseDto": {
+      "MachineTemplateListDto": {
         "type": "object",
         "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "deleted": {
+          "templates": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/VolumeRefDto"
-            }
-          },
-          "failed": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FailedVolumeDto"
+              "$ref": "#/components/schemas/MachineTemplateDto"
             }
           }
         },
         "required": [
-          "host",
-          "deleted",
-          "failed"
+          "templates"
         ]
       },
-      "RecipeDiskDto": {
+      "MachineTemplateDto": {
         "type": "object",
         "properties": {
-          "kind": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxPerUser": {
+            "nullable": true,
+            "type": "number"
+          },
+          "ownedByCaller": {
+            "type": "number",
+            "description": "How many machines from the template the caller owns."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TemplateSummaryDto"
+          },
+          "recipe": {
+            "nullable": true,
+            "description": "For administrators only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineRecipeDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "hostId",
+          "enabled",
+          "maxPerUser",
+          "ownedByCaller",
+          "summary",
+          "recipe",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "TemplateSummaryDto": {
+        "type": "object",
+        "properties": {
+          "osPreset": {
+            "type": "string",
+            "enum": [
+              "ubuntu",
+              "debian",
+              "fedora",
+              "rhel",
+              "arch",
+              "opensuse",
+              "linux",
+              "windows-11",
+              "windows-10",
+              "windows-server",
+              "freebsd",
+              "other"
+            ]
+          },
+          "vcpus": {
+            "type": "number"
+          },
+          "memoryMib": {
+            "type": "number"
+          },
+          "diskBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "diskSource": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "new",
               "clone",
               "existing"
-            ],
-            "description": "`new`: an empty volume; `clone`: from another volume, copied or as a thin overlay (`linked`); `existing`: a volume as it is (not in templates)."
-          },
-          "poolUuid": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The pool the disk lives in."
-          },
-          "sizeBytes": {
-            "type": "number",
-            "nullable": true,
-            "description": "For `new`, and to grow a `clone`."
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "qcow2",
-              "raw"
-            ],
-            "description": "For `new`."
-          },
-          "from": {
-            "description": "For `clone`: the volume to clone.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VolumeRefDto"
-              }
             ]
           },
-          "mode": {
+          "firmware": {
             "type": "string",
             "enum": [
-              "copy",
-              "linked"
-            ],
-            "description": "For `clone`."
+              "bios",
+              "uefi",
+              "uefi-secure"
+            ]
           },
-          "volume": {
-            "type": "string",
-            "description": "For `existing`: the volume to use."
+          "hasInstallImage": {
+            "type": "boolean"
           }
         },
         "required": [
-          "kind",
-          "poolUuid"
-        ]
-      },
-      "RecipeNetworkDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "network",
-              "bridge"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "mac": {
-            "type": "string",
-            "nullable": true,
-            "description": "The card’s MAC address; libvirt picks one when unset."
-          },
-          "fixedIp": {
-            "type": "string",
-            "nullable": true,
-            "description": "An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates."
-          }
-        },
-        "required": [
-          "kind",
-          "name"
+          "osPreset",
+          "vcpus",
+          "memoryMib",
+          "diskBytes",
+          "diskSource",
+          "firmware",
+          "hasInstallImage"
         ]
       },
       "MachineRecipeDto": {
@@ -32972,7 +33020,6 @@
           },
           "disk": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecipeDiskDto"
@@ -32981,7 +33028,6 @@
           },
           "cdrom": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/VolumeRefDto"
@@ -32990,7 +33036,6 @@
           },
           "network": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecipeNetworkDto"
@@ -33021,138 +33066,89 @@
           "autostart"
         ]
       },
-      "TemplateSummaryDto": {
+      "RecipeDiskDto": {
         "type": "object",
         "properties": {
-          "osPreset": {
+          "kind": {
             "type": "string",
-            "enum": [
-              "ubuntu",
-              "debian",
-              "fedora",
-              "rhel",
-              "arch",
-              "opensuse",
-              "linux",
-              "windows-11",
-              "windows-10",
-              "windows-server",
-              "freebsd",
-              "other"
-            ]
-          },
-          "vcpus": {
-            "type": "number"
-          },
-          "memoryMib": {
-            "type": "number"
-          },
-          "diskBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "diskSource": {
-            "type": "string",
-            "nullable": true,
             "enum": [
               "new",
               "clone",
               "existing"
-            ]
+            ],
+            "description": "`new`: an empty volume; `clone`: from another volume, copied or as a thin overlay (`linked`); `existing`: a volume as it is (not in templates)."
           },
-          "firmware": {
+          "poolUuid": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The pool the disk lives in."
+          },
+          "sizeBytes": {
+            "description": "For `new`, and to grow a `clone`.",
+            "nullable": true,
+            "type": "number"
+          },
+          "format": {
+            "description": "For `new`.",
             "type": "string",
             "enum": [
-              "bios",
-              "uefi",
-              "uefi-secure"
+              "qcow2",
+              "raw"
             ]
           },
-          "hasInstallImage": {
-            "type": "boolean"
+          "from": {
+            "description": "For `clone`: the volume to clone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeRefDto"
+              }
+            ]
+          },
+          "mode": {
+            "description": "For `clone`.",
+            "type": "string",
+            "enum": [
+              "copy",
+              "linked"
+            ]
+          },
+          "volume": {
+            "description": "For `existing`: the volume to use.",
+            "type": "string"
           }
         },
         "required": [
-          "osPreset",
-          "vcpus",
-          "memoryMib",
-          "diskBytes",
-          "diskSource",
-          "firmware",
-          "hasInstallImage"
+          "kind",
+          "poolUuid"
         ]
       },
-      "MachineTemplateDto": {
+      "RecipeNetworkDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
+          "kind": {
+            "type": "string",
+            "enum": [
+              "network",
+              "bridge"
+            ]
           },
           "name": {
             "type": "string"
           },
-          "description": {
-            "type": "string"
-          },
-          "hostId": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "maxPerUser": {
-            "type": "number",
-            "nullable": true
-          },
-          "ownedByCaller": {
-            "type": "number",
-            "description": "How many machines from the template the caller owns."
-          },
-          "summary": {
-            "$ref": "#/components/schemas/TemplateSummaryDto"
-          },
-          "recipe": {
+          "mac": {
+            "description": "The card’s MAC address; libvirt picks one when unset.",
             "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineRecipeDto"
-              }
-            ],
-            "description": "For administrators only."
-          },
-          "createdAt": {
             "type": "string"
           },
-          "updatedAt": {
+          "fixedIp": {
+            "description": "An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates.",
+            "nullable": true,
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "name",
-          "description",
-          "hostId",
-          "enabled",
-          "maxPerUser",
-          "ownedByCaller",
-          "summary",
-          "recipe",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "MachineTemplateListDto": {
-        "type": "object",
-        "properties": {
-          "templates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineTemplateDto"
-            }
-          }
-        },
-        "required": [
-          "templates"
+          "kind",
+          "name"
         ]
       },
       "SaveMachineTemplateDto": {

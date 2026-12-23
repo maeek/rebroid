@@ -3,18 +3,22 @@ import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
   type DiscardPendingDefinition,
   discardPendingDefinitionSchema,
+  type MachineDefinition,
+  type MachineDefinitionPreview,
+  machineDefinitionPreviewSchema,
+  machineDefinitionSchema,
+  type MachineDefinitionUpdateResponse,
+  machineDefinitionUpdateResponseSchema,
+  type MachineHostDevice,
+  machineHostDeviceListSchema,
   type UpdateMachineDefinition,
   updateMachineDefinitionSchema,
 } from '@rebroid/core/virtual-machines/definition';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
-  MachineDefinitionDto,
-  MachineDefinitionPreviewDto,
-  MachineHostDeviceDto,
   machineDefinitionChange,
   machineDefinitionDto,
-  MachineDefinitionUpdateResponseDto,
   machineDefinitionUpdateDto,
 } from '../dto/machine-definition.dto';
 import { userContext } from '../lifecycle/machine-actions';
@@ -35,32 +39,32 @@ export class MachineDefinitionController {
     summary:
       'A machine’s stored definition for the hardware editor: CPU and memory, and devices with XML. Owners see disks, interfaces and graphics only. Never includes console passwords. Not found when the machine is outside the caller’s scope.',
   })
-  @ApiOkResponse({ type: MachineDefinitionDto })
+  @ApiOkResponse({ standardSchema: machineDefinitionSchema })
   async get(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineDefinitionDto> {
+  ): Promise<MachineDefinition> {
     return machineDefinitionDto(await this.definitions.read(caller, ref));
   }
 
   @Get('host-devices')
-  @ApiOkResponse({ type: [MachineHostDeviceDto] })
+  @ApiOkResponse({ standardSchema: machineHostDeviceListSchema })
   async hostDevices(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineHostDeviceDto[]> {
+  ): Promise<MachineHostDevice[]> {
     return this.definitions.hostDevices(caller, ref);
   }
 
   @Post('preview')
   @HttpCode(200)
-  @ApiOkResponse({ type: MachineDefinitionPreviewDto })
+  @ApiOkResponse({ standardSchema: machineDefinitionPreviewSchema })
   async preview(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: updateMachineDefinitionSchema })
     dto: UpdateMachineDefinition,
-  ): Promise<MachineDefinitionPreviewDto> {
+  ): Promise<MachineDefinitionPreview> {
     const result = await this.definitions.preview(
       caller,
       ref,
@@ -77,13 +81,13 @@ export class MachineDefinitionController {
     summary:
       'Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change the resources of a machine they own, a disk’s bus, a network interface’s model and a display’s type, and may remove those devices: every other part comes back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.',
   })
-  @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
+  @ApiOkResponse({ standardSchema: machineDefinitionUpdateResponseSchema })
   async patch(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: updateMachineDefinitionSchema })
     dto: UpdateMachineDefinition,
-  ): Promise<MachineDefinitionUpdateResponseDto> {
+  ): Promise<MachineDefinitionUpdateResponse> {
     return machineDefinitionUpdateDto(
       await this.definitions.edit(
         userContext(caller),
@@ -99,13 +103,13 @@ export class MachineDefinitionController {
     summary:
       'Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration; for an owner-scoped caller, 403 `pending_reserved_hardware` when a waiting change is one that only administrators make.',
   })
-  @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
+  @ApiOkResponse({ standardSchema: machineDefinitionUpdateResponseSchema })
   async discardPending(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: discardPendingDefinitionSchema })
     dto: DiscardPendingDefinition,
-  ): Promise<MachineDefinitionUpdateResponseDto> {
+  ): Promise<MachineDefinitionUpdateResponse> {
     return machineDefinitionUpdateDto(
       await this.definitions.discardPending(
         userContext(caller),

@@ -6,6 +6,12 @@ import {
   machineConsoleInfoSchema
 } from '@rebroid/core/virtual-machines/console'
 import {
+  machineDefinitionPreviewSchema,
+  machineDefinitionSchema,
+  machineDefinitionUpdateResponseSchema,
+  machineHostDeviceListSchema
+} from '@rebroid/core/virtual-machines/definition'
+import {
   createdHostSchema,
   hostAgentCommandSchema,
   hostEnrolmentSchema,
@@ -52,12 +58,6 @@ import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-d
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, jsonRequestVoid, OrchestratorRequestError, request, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
-import {
-  machineDefinitionPreviewSchema,
-  machineDefinitionSchema,
-  machineDefinitionUpdateSchema,
-  machineHostDevicesSchema
-} from './schemas'
 import type {
   VirtualMachinePulsesRequest,
   CreateStoragePoolInput,
@@ -142,7 +142,7 @@ export const orchestratorVirtualMachinesClient = {
   getHostDevices(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(
       `${machinePath(hostId, uuid)}/definition/host-devices`,
-      machineHostDevicesSchema,
+      machineHostDeviceListSchema,
       scoped(caller)
     )
   },
@@ -223,7 +223,7 @@ export const orchestratorVirtualMachinesClient = {
         `${machinePath(hostId, uuid)}/definition`,
         'PATCH',
         change,
-        machineDefinitionUpdateSchema,
+        machineDefinitionUpdateResponseSchema,
         { headers: virtualMachineCallerHeaders(caller) }
       )
     } catch (error) {
@@ -244,7 +244,7 @@ export const orchestratorVirtualMachinesClient = {
         `${machinePath(hostId, uuid)}/definition/pending/discard`,
         'POST',
         { expectedRevision },
-        machineDefinitionUpdateSchema,
+        machineDefinitionUpdateResponseSchema,
         { headers: virtualMachineCallerHeaders(caller) }
       )
     } catch (error) {

@@ -4,10 +4,11 @@ import {
   createMachineFromTemplateSchema,
   createMachineSchema,
   deleteMachineSchema,
+  machineTemplateSchema,
   previewMachineXmlSchema,
   saveMachineTemplateSchema,
 } from "./provisioning";
-import { accepted, type Change } from "./testing/bodies";
+import { accepted, changed, type Change } from "./testing/bodies";
 
 const text = (length: number) => "x".repeat(length);
 const wrongNames: Change[] = [
@@ -171,5 +172,60 @@ test("a deletion names up to 64 volumes by pool and name", () => {
       ["more", 1],
     ]),
     ["volumes", "volumes", "volumes.0.volume"],
+  );
+});
+
+test("a template is read with or without its recipe", () => {
+  const template = {
+    id: "t",
+    name: text(100),
+    description: "",
+    hostId: "h",
+    enabled: true,
+    maxPerUser: null,
+    ownedByCaller: 0,
+    summary: {
+      osPreset: "other",
+      vcpus: 1,
+      memoryMib: 1,
+      diskBytes: null,
+      diskSource: null,
+      firmware: "bios",
+      hasInstallImage: false,
+    },
+    recipe: {
+      osPreset: "other",
+      vcpus: 1,
+      memoryMib: 1,
+      firmware: "bios",
+      tpm: false,
+      cpuMode: "host-model",
+      diskBus: "sata",
+      nicModel: "e1000e",
+      video: "vga",
+      sound: false,
+      guestAgent: false,
+      clock: "utc",
+      hyperv: false,
+      disk: { kind: "new", poolUuid: "p", sizeBytes: 1, format: "newer" },
+      cdrom: null,
+      network: { kind: "bridge", name: "br:0", mac: null },
+      autostart: false,
+    },
+    createdAt: "t",
+    updatedAt: "t",
+  };
+  assert.deepEqual(
+    machineTemplateSchema.parse(changed(template, ["recipe.disk.more", 1])),
+    template,
+  );
+  assert.deepEqual(
+    accepted(machineTemplateSchema, template, [
+      ["recipe", null],
+      ["recipe", undefined],
+      ["recipe.cdrom", undefined],
+      ["recipe.disk.kind", "newer"],
+    ]),
+    ["recipe"],
   );
 });

@@ -11,10 +11,18 @@ import {
   type CreateMachineResponse,
   createMachineResponseSchema,
   createMachineSchema,
+  type CreationOptions,
+  creationOptionsSchema,
   type DeleteMachine,
+  type DeleteMachineResponse,
+  deleteMachineResponseSchema,
   deleteMachineSchema,
+  type MachineXmlPreview,
+  machineXmlPreviewSchema,
   type PreviewMachineXml,
   previewMachineXmlSchema,
+  type RemovalPlan,
+  removalPlanSchema,
 } from '@rebroid/core/virtual-machines/provisioning';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
@@ -23,12 +31,6 @@ import {
   storagePoolDto,
   volumeDto,
 } from '../dto/host-inventory.dto';
-import {
-  CreationOptionsDto,
-  DeleteMachineResponseDto,
-  MachineXmlPreviewDto,
-  RemovalPlanDto,
-} from '../dto/machine-provisioning.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
@@ -58,11 +60,11 @@ export class MachineProvisioningController {
     summary:
       'What the host offers a new machine: its capabilities, the OS presets, running pools with their volumes, and networks. Forbidden outside the `all` scope.',
   })
-  @ApiOkResponse({ type: CreationOptionsDto })
+  @ApiOkResponse({ standardSchema: creationOptionsSchema })
   async creationOptions(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-  ): Promise<CreationOptionsDto> {
+  ): Promise<CreationOptions> {
     const options = await this.provisioning.creationOptions(caller, hostId);
     return {
       host: hostReadStatusDto(options.host),
@@ -80,12 +82,12 @@ export class MachineProvisioningController {
     summary:
       'The domain XML a recipe makes, to read or edit before creating. Forbidden outside the `all` scope; 400 for a recipe that cannot become a machine.',
   })
-  @ApiOkResponse({ type: MachineXmlPreviewDto })
+  @ApiOkResponse({ standardSchema: machineXmlPreviewSchema })
   async preview(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
     @Body({ schema: previewMachineXmlSchema }) dto: PreviewMachineXml,
-  ): Promise<MachineXmlPreviewDto> {
+  ): Promise<MachineXmlPreview> {
     return {
       xml: await this.provisioning.previewXml(caller, hostId, dto),
     };
@@ -149,11 +151,11 @@ export class MachineProvisioningController {
     summary:
       'The machine’s disks and the volumes behind them, with which the caller may delete along with it. Not found when the machine is outside the caller’s scope.',
   })
-  @ApiOkResponse({ type: RemovalPlanDto })
+  @ApiOkResponse({ standardSchema: removalPlanSchema })
   async removalPlan(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<RemovalPlanDto> {
+  ): Promise<RemovalPlan> {
     return {
       disks: await this.provisioning.removalPlan(caller, {
         hostId: ref.hostId,
@@ -168,12 +170,12 @@ export class MachineProvisioningController {
     summary:
       'Deletes a machine with its snapshot metadata, then the volumes asked for. Not found when the machine is outside the caller’s scope; 409 when it runs and `forceOff` is false; 403 for a volume the caller may not delete.',
   })
-  @ApiOkResponse({ type: DeleteMachineResponseDto })
+  @ApiOkResponse({ standardSchema: deleteMachineResponseSchema })
   async remove(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: deleteMachineSchema }) dto: DeleteMachine,
-  ): Promise<DeleteMachineResponseDto> {
+  ): Promise<DeleteMachineResponse> {
     const { host, report } = await this.provisioning.remove(
       userContext(caller),
       ref,

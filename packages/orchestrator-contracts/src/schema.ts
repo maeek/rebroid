@@ -7517,6 +7517,19 @@ export interface components {
             /** @description Whether libvirt starts the machine when its host starts. */
             enabled: boolean;
         };
+        MachineDefinitionDto: {
+            tuning?: {
+                [key: string]: string;
+            };
+            /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
+            revision: string;
+            resources: components["schemas"]["MachineDefinitionResourcesDto"];
+            devices: components["schemas"]["MachineDefinitionDeviceDto"][];
+            /** @description False for a transient machine, which has no stored definition to edit. */
+            persistent: boolean;
+            /** @description Whether the machine runs now. */
+            running: boolean;
+        };
         MachineDefinitionResourcesDto: {
             vcpus: number | null;
             memoryMiB: number | null;
@@ -7534,19 +7547,6 @@ export interface components {
             };
             /** @description The device’s own XML fragment, without a console password. */
             xml: string;
-        };
-        MachineDefinitionDto: {
-            tuning?: {
-                [key: string]: string;
-            };
-            /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
-            revision: string;
-            resources: components["schemas"]["MachineDefinitionResourcesDto"];
-            devices: components["schemas"]["MachineDefinitionDeviceDto"][];
-            /** @description False for a transient machine, which has no stored definition to edit. */
-            persistent: boolean;
-            /** @description Whether the machine runs now. */
-            running: boolean;
         };
         MachineHostDeviceDto: {
             name: string;
@@ -8740,9 +8740,15 @@ export interface components {
             /** @description Whether the pool is started once defined. */
             start: boolean;
         };
-        FirmwareSupportDto: {
-            uefi: boolean;
-            secureBoot: boolean;
+        CreationOptionsDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            capabilities: components["schemas"]["ProvisioningCapabilitiesDto"];
+            presets: components["schemas"]["OsPresetDto"][];
+            /** @description The running pools. */
+            pools: components["schemas"]["StoragePoolDto"][];
+            /** @description The volumes of the running pools. */
+            volumes: components["schemas"]["VolumeDto"][];
+            networks: components["schemas"]["NetworkDto"][];
         };
         ProvisioningCapabilitiesDto: {
             arch: string;
@@ -8758,6 +8764,20 @@ export interface components {
             videoModels: ("virtio" | "qxl" | "vga" | "bochs")[];
             cpuModes: ("host-passthrough" | "host-model")[];
             sound: boolean;
+        };
+        FirmwareSupportDto: {
+            uefi: boolean;
+            secureBoot: boolean;
+        };
+        OsPresetDto: {
+            /** @enum {string} */
+            id: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            osId: string | null;
+            icon: string | null;
+            /** @enum {string} */
+            family: "linux" | "windows" | "bsd" | "other";
+            defaults: components["schemas"]["OsPresetHardwareDto"];
+            minimum: components["schemas"]["OsPresetMinimumDto"];
         };
         OsPresetHardwareDto: {
             vcpus: number;
@@ -8781,26 +8801,6 @@ export interface components {
         OsPresetMinimumDto: {
             memoryMib: number;
             diskGib: number;
-        };
-        OsPresetDto: {
-            /** @enum {string} */
-            id: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
-            osId: string | null;
-            icon: string | null;
-            /** @enum {string} */
-            family: "linux" | "windows" | "bsd" | "other";
-            defaults: components["schemas"]["OsPresetHardwareDto"];
-            minimum: components["schemas"]["OsPresetMinimumDto"];
-        };
-        CreationOptionsDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            capabilities: components["schemas"]["ProvisioningCapabilitiesDto"];
-            presets: components["schemas"]["OsPresetDto"][];
-            /** @description The running pools. */
-            pools: components["schemas"]["StoragePoolDto"][];
-            /** @description The volumes of the running pools. */
-            volumes: components["schemas"]["VolumeDto"][];
-            networks: components["schemas"]["NetworkDto"][];
         };
         PreviewMachineXmlDto: {
             /** @example web-01 */
@@ -8836,13 +8836,8 @@ export interface components {
             /** @description Whether to start the machine once it is created. */
             start: boolean;
         };
-        RemovalVolumeDto: {
-            /** Format: uuid */
-            poolUuid: string;
-            poolName: string;
-            name: string;
-            capacityBytes: number;
-            path: string;
+        RemovalPlanDto: {
+            disks: components["schemas"]["RemovalPlanDiskDto"][];
         };
         RemovalPlanDiskDto: {
             target: string;
@@ -8854,8 +8849,13 @@ export interface components {
             deletable: boolean;
             suggested: boolean;
         };
-        RemovalPlanDto: {
-            disks: components["schemas"]["RemovalPlanDiskDto"][];
+        RemovalVolumeDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            poolName: string;
+            name: string;
+            capacityBytes: number;
+            path: string;
         };
         DeleteMachineDto: {
             /** @description Volumes to delete once the machine is gone. */
@@ -8868,6 +8868,11 @@ export interface components {
             poolUuid: string;
             volume: string;
         };
+        DeleteMachineResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            deleted: components["schemas"]["VolumeRefDto"][];
+            failed: components["schemas"]["FailedVolumeDto"][];
+        };
         VolumeRefDto: {
             /** Format: uuid */
             poolUuid: string;
@@ -8879,10 +8884,61 @@ export interface components {
             volume: string;
             reason: string;
         };
-        DeleteMachineResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            deleted: components["schemas"]["VolumeRefDto"][];
-            failed: components["schemas"]["FailedVolumeDto"][];
+        MachineTemplateListDto: {
+            templates: components["schemas"]["MachineTemplateDto"][];
+        };
+        MachineTemplateDto: {
+            id: string;
+            name: string;
+            description: string;
+            hostId: string;
+            enabled: boolean;
+            maxPerUser: number | null;
+            /** @description How many machines from the template the caller owns. */
+            ownedByCaller: number;
+            summary: components["schemas"]["TemplateSummaryDto"];
+            /** @description For administrators only. */
+            recipe: components["schemas"]["MachineRecipeDto"] | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        TemplateSummaryDto: {
+            /** @enum {string} */
+            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            vcpus: number;
+            memoryMib: number;
+            diskBytes: number | null;
+            /** @enum {string|null} */
+            diskSource: "new" | "clone" | "existing" | null;
+            /** @enum {string} */
+            firmware: "bios" | "uefi" | "uefi-secure";
+            hasInstallImage: boolean;
+        };
+        MachineRecipeDto: {
+            /** @enum {string} */
+            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            vcpus: number;
+            memoryMib: number;
+            /** @enum {string} */
+            firmware: "bios" | "uefi" | "uefi-secure";
+            tpm: boolean;
+            /** @enum {string} */
+            cpuMode: "host-passthrough" | "host-model";
+            /** @enum {string} */
+            diskBus: "virtio" | "sata" | "scsi";
+            /** @enum {string} */
+            nicModel: "virtio" | "e1000e" | "rtl8139";
+            /** @enum {string} */
+            video: "virtio" | "qxl" | "vga" | "bochs";
+            sound: boolean;
+            guestAgent: boolean;
+            /** @enum {string} */
+            clock: "utc" | "localtime";
+            hyperv: boolean;
+            disk: components["schemas"]["RecipeDiskDto"] | null;
+            cdrom: components["schemas"]["VolumeRefDto"] | null;
+            network: components["schemas"]["RecipeNetworkDto"] | null;
+            autostart: boolean;
         };
         RecipeDiskDto: {
             /**
@@ -8920,62 +8976,6 @@ export interface components {
             mac?: string | null;
             /** @description An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates. */
             fixedIp?: string | null;
-        };
-        MachineRecipeDto: {
-            /** @enum {string} */
-            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
-            vcpus: number;
-            memoryMib: number;
-            /** @enum {string} */
-            firmware: "bios" | "uefi" | "uefi-secure";
-            tpm: boolean;
-            /** @enum {string} */
-            cpuMode: "host-passthrough" | "host-model";
-            /** @enum {string} */
-            diskBus: "virtio" | "sata" | "scsi";
-            /** @enum {string} */
-            nicModel: "virtio" | "e1000e" | "rtl8139";
-            /** @enum {string} */
-            video: "virtio" | "qxl" | "vga" | "bochs";
-            sound: boolean;
-            guestAgent: boolean;
-            /** @enum {string} */
-            clock: "utc" | "localtime";
-            hyperv: boolean;
-            disk: components["schemas"]["RecipeDiskDto"] | null;
-            cdrom: components["schemas"]["VolumeRefDto"] | null;
-            network: components["schemas"]["RecipeNetworkDto"] | null;
-            autostart: boolean;
-        };
-        TemplateSummaryDto: {
-            /** @enum {string} */
-            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
-            vcpus: number;
-            memoryMib: number;
-            diskBytes: number | null;
-            /** @enum {string|null} */
-            diskSource: "new" | "clone" | "existing" | null;
-            /** @enum {string} */
-            firmware: "bios" | "uefi" | "uefi-secure";
-            hasInstallImage: boolean;
-        };
-        MachineTemplateDto: {
-            id: string;
-            name: string;
-            description: string;
-            hostId: string;
-            enabled: boolean;
-            maxPerUser: number | null;
-            /** @description How many machines from the template the caller owns. */
-            ownedByCaller: number;
-            summary: components["schemas"]["TemplateSummaryDto"];
-            /** @description For administrators only. */
-            recipe: components["schemas"]["MachineRecipeDto"] | null;
-            createdAt: string;
-            updatedAt: string;
-        };
-        MachineTemplateListDto: {
-            templates: components["schemas"]["MachineTemplateDto"][];
         };
         SaveMachineTemplateDto: {
             name: string;
