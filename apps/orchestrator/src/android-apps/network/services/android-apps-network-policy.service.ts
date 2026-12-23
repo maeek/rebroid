@@ -14,7 +14,7 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { UpdateNetworkPolicyDto } from '../dto/update-network-policy.dto';
+import type { UpdateAndroidDeviceNetworkPolicy } from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsRuntimeNetworkService } from './android-apps-runtime-network.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidAutomationCidrChange } from '../../contracts/android-apps-automation.port';
@@ -39,7 +39,7 @@ export class AndroidAppsNetworkPolicyService {
 
   updateNetworkPolicy(
     id: string,
-    dto: UpdateNetworkPolicyDto,
+    dto: UpdateAndroidDeviceNetworkPolicy,
     canUseInternet: boolean,
   ) {
     return this.policyGate.run(id, () =>
@@ -71,7 +71,9 @@ export class AndroidAppsNetworkPolicyService {
 
   private async saveAndApplyPolicy(
     id: string,
-    resolveUpdate: (app: AndroidApplication) => UpdateNetworkPolicyDto,
+    resolveUpdate: (
+      app: AndroidApplication,
+    ) => UpdateAndroidDeviceNetworkPolicy,
     canUseInternet: boolean,
   ) {
     const app = await this.reconciler.reconcileById(id);

@@ -17,9 +17,13 @@ import {
   type UploadedApkReference,
 } from '../../../apk/contracts/apk-catalog.port';
 import { SettingsService } from '../../../settings/settings.service';
-import { CloneAndroidApplicationDto } from '../../common/dto/clone-android-application.dto';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import type {
+  CloneAndroidDevice,
+  CreateAndroidDevice,
+  SwitchAndroidDeviceProfile,
+  UpdateAndroidDevice,
+  UpdateAndroidDeviceApk,
+} from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
@@ -33,8 +37,6 @@ import { AndroidApplicationFactory } from './android-application.factory';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
 import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
-import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
-import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   assertApplicationImageAccess,
@@ -112,7 +114,7 @@ export class AndroidAppsConfigurationService {
   }
 
   async create(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     maxOpenApps?: number,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
@@ -169,7 +171,7 @@ export class AndroidAppsConfigurationService {
   }
 
   private async provision(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     settings: ApplicationSettings,
     containerImage: string,
     uploadedApk: UploadedApkReference | null,
@@ -214,7 +216,7 @@ export class AndroidAppsConfigurationService {
 
   async clone(
     id: string,
-    dto: CloneAndroidApplicationDto,
+    dto: CloneAndroidDevice,
     maxOpenApps?: number,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
@@ -263,7 +265,7 @@ export class AndroidAppsConfigurationService {
 
   async update(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess: ApplicationImageAccess = 'admin',
   ) {
     const { ownerUserId } = await this.queries.getStored(id);
@@ -304,7 +306,7 @@ export class AndroidAppsConfigurationService {
 
   private async updateConfiguration(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess: ApplicationImageAccess,
   ) {
     const stored = await this.queries.getStored(id);
@@ -385,7 +387,7 @@ export class AndroidAppsConfigurationService {
     );
   }
 
-  async switchProfile(id: string, dto: SwitchApplicationProfileDto) {
+  async switchProfile(id: string, dto: SwitchAndroidDeviceProfile) {
     const app = await this.getAppForProfileChange(id);
     if (this.backgroundJobs.hasWork(id)) {
       throw new ConflictException(
@@ -409,7 +411,7 @@ export class AndroidAppsConfigurationService {
     return this.queries.decorate(app);
   }
 
-  async updateApk(id: string, dto: UpdateAndroidApplicationApkDto) {
+  async updateApk(id: string, dto: UpdateAndroidDeviceApk) {
     const current = await this.reconciler.reconcileById(id);
     assertMutableApplication(current);
     const app = await this.apks.withReference(

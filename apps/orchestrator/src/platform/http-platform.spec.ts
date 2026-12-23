@@ -14,10 +14,13 @@ import { Test } from '@nestjs/testing';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
+import {
+  createAndroidDeviceSchema,
+  type CreateAndroidDevice,
+} from '@rebroid/core/contracts/android-devices';
 import { markEngineUnavailable } from '../common/errors/engine-unavailable';
 import { errorBody } from '../common/errors/error-body';
 import { RequestRejectedError } from '../common/errors/request-rejected.error';
-import { CreateAndroidApplicationDto } from '../android-apps/common/dto/create-android-application.dto';
 import { MetricsController } from '../metrics/metrics.controller';
 import { MetricsService } from '../metrics/metrics.service';
 import { SecurityModule } from '../security/security.module';
@@ -108,7 +111,9 @@ class SmokeController {
   }
 
   @Post('validate-app')
-  validateApp(@Body() dto: CreateAndroidApplicationDto) {
+  validateApp(
+    @Body({ schema: createAndroidDeviceSchema }) dto: CreateAndroidDevice,
+  ) {
     return dto;
   }
 }

@@ -10,21 +10,29 @@ import {
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiHeader,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  androidDeviceCommandResultSchema,
+  androidDeviceEgressRouteSchema,
+  networkPolicyReconciliationSchema,
+  updateAndroidDeviceEgressRouteSchema,
+  updateAndroidDeviceNetworkPolicySchema,
+  type AndroidDeviceEgressRoute,
+  type NetworkPolicyReconciliation,
+  type UpdateAndroidDeviceEgressRoute,
+  type UpdateAndroidDeviceNetworkPolicy,
+} from '@rebroid/core/contracts/android-devices';
 import { ApplicationCommandResultDto } from '../../common/dto/application-command-result.dto';
-import { UpdateNetworkPolicyDto } from '../dto/update-network-policy.dto';
 import { AndroidAppsNetworkPolicyService } from '../services/android-apps-network-policy.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 import { allowBroadEgressHeader } from '@rebroid/core/access/headers';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
-import {
-  DeviceEgressRouteDto,
-  UpdateEgressRouteDto,
-} from '../dto/update-egress-route.dto';
+import { DeviceEgressRouteDto } from '../dto/update-egress-route.dto';
 import { AndroidAppsEgressRouteService } from '../services/android-apps-egress-route.service';
 
 @ApiTags('network-policies')
@@ -42,7 +50,8 @@ export class AndroidAppsNetworkController {
     summary:
       'Rebuild firewall agent rules from stored applications and prune stale rules.',
   })
-  reconcileNetworkPolicies() {
+  @ApiCreatedResponse({ standardSchema: networkPolicyReconciliationSchema })
+  reconcileNetworkPolicies(): Promise<NetworkPolicyReconciliation> {
     return this.network.reconcileNetworkPolicies();
   }
 
@@ -58,10 +67,11 @@ export class AndroidAppsNetworkController {
   @ApiOperation({
     summary: 'Update and reconcile the app container egress allowlist.',
   })
-  @ApiOkResponse({ type: ApplicationCommandResultDto })
+  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async updateNetworkPolicy(
     @Param('id') id: string,
-    @Body() dto: UpdateNetworkPolicyDto,
+    @Body({ schema: updateAndroidDeviceNetworkPolicySchema })
+    dto: UpdateAndroidDeviceNetworkPolicy,
     @Headers(allowBroadEgressHeader) allowBroadEgress?: string,
   ) {
     return ApplicationCommandResultDto.fromEntity(
@@ -79,7 +89,7 @@ export class AndroidAppsNetworkController {
     summary:
       'Re-apply the stored network policy without restarting the container.',
   })
-  @ApiOkResponse({ type: ApplicationCommandResultDto })
+  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async applyNetworkPolicy(@Param('id') id: string) {
     return ApplicationCommandResultDto.fromEntity(
       await this.network.applyNetworkPolicy(id),
@@ -93,7 +103,7 @@ export class AndroidAppsNetworkController {
     description:
       'The web service checks the egress gateway permissions. The orchestrator checks that both the Firewall and Egress gateways features are on when assigning a gateway.',
   })
-  @ApiOkResponse({ type: DeviceEgressRouteDto })
+  @ApiOkResponse({ standardSchema: androidDeviceEgressRouteSchema })
   @ApiBadRequestResponse({ description: 'The gateway does not exist.' })
   @ApiConflictResponse({
     description:
@@ -101,8 +111,9 @@ export class AndroidAppsNetworkController {
   })
   async setEgressRoute(
     @Param('id') id: string,
-    @Body() dto: UpdateEgressRouteDto,
-  ): Promise<DeviceEgressRouteDto> {
+    @Body({ schema: updateAndroidDeviceEgressRouteSchema })
+    dto: UpdateAndroidDeviceEgressRoute,
+  ): Promise<AndroidDeviceEgressRoute> {
     const app = await this.egressRoutes.setEgressRoute(id, dto.gatewayId);
     const [routed] = await this.queries.withEgressRoutes([app]);
     return DeviceEgressRouteDto.fromEntity(this.queries.decorate(routed));

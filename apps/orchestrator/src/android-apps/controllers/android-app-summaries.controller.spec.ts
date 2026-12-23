@@ -1,9 +1,9 @@
-import { ValidationPipe } from '@nestjs/common';
 import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -23,6 +23,12 @@ describe('application summary query', () => {
   const getStored = jest.fn<Promise<AndroidApplication>, [string]>();
   const findViewerRuntime = jest.fn<Promise<AndroidApplication>, [string]>();
   const create = jest.fn<Promise<AndroidApplication>, [unknown]>();
+  const remove = jest.fn(async (id: string) => ({
+    id,
+    deleted: false,
+    cleanupQueued: true,
+    removedData: true,
+  }));
   const gatewayState = { current: 'connected' };
   const describeGateways = jest.fn(
     async (ids: string[]) =>
@@ -41,7 +47,7 @@ describe('application summary query', () => {
     const module = await Test.createTestingModule({
       controllers: [AndroidAppsController],
       providers: [
-        { provide: AndroidAppsLifecycleService, useValue: { create } },
+        { provide: AndroidAppsLifecycleService, useValue: { create, remove } },
         {
           provide: AndroidAppsQueryService,
           useValue: Object.assign(
@@ -63,13 +69,7 @@ describe('application summary query', () => {
     server = module.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(new HttpValidationPipe());
     await server.init();
   });
 
@@ -104,6 +104,23 @@ describe('application summary query', () => {
       'admin',
     );
   });
+
+  it.each([
+    ['', true],
+    ['?removeData=true', true],
+    ['?removeData=false', false],
+    ['?removeData=yes', false],
+  ])(
+    'reads the data choice of a removal from %j',
+    async (query, removeData) => {
+      const response = await server.inject({
+        method: 'DELETE',
+        url: `/devices/device-id${query}`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(remove).toHaveBeenLastCalledWith('device-id', { removeData });
+    },
+  );
 
   it('projects a running viewer target from its stored record', async () => {
     const device: AndroidApplication = Object.assign(new AndroidApplication(), {

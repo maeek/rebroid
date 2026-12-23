@@ -2,7 +2,7 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { getErrorMessage } from '../../../common/error-message';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
-import { RemoveAndroidApplicationDto } from '../../common/dto/remove-android-application.dto';
+import type { RemoveAndroidDeviceQuery } from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import {
@@ -36,7 +36,7 @@ export class AndroidAppsRemovalService {
     private readonly transitions: AndroidAppsLifecycleTransitionService,
   ) {}
 
-  async request(id: string, query: RemoveAndroidApplicationDto) {
+  async request(id: string, query: Partial<RemoveAndroidDeviceQuery>) {
     const app = await this.queries.getStored(id);
     await this.transitions.assertNoRecreation(id);
     const removeData = query.removeData ?? true;

@@ -1,13 +1,15 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { CloneAndroidApplicationDto } from '../../common/dto/clone-android-application.dto';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
-import { RemoveAndroidApplicationDto } from '../../common/dto/remove-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../../common/dto/update-android-application.dto';
+import type {
+  CloneAndroidDevice,
+  CreateAndroidDevice,
+  RemoveAndroidDeviceQuery,
+  StartAndroidDevice,
+  SwitchAndroidDeviceProfile,
+  UpdateAndroidDevice,
+  UpdateAndroidDeviceApk,
+} from '@rebroid/core/contracts/android-devices';
 import type { InactivityCandidate } from '../../common/utils/android-apps-inactivity.utils';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
-import { StartAndroidApplicationDto } from '../dto/start-android-application.dto';
-import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
-import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import type { ApplicationImageAccess } from '../utils/application-image-access';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
@@ -37,7 +39,7 @@ export class AndroidAppsLifecycleService {
   }
 
   create(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
@@ -48,7 +50,7 @@ export class AndroidAppsLifecycleService {
 
   clone(
     id: string,
-    dto: CloneAndroidApplicationDto,
+    dto: CloneAndroidDevice,
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
@@ -59,7 +61,7 @@ export class AndroidAppsLifecycleService {
 
   update(
     id: string,
-    dto: UpdateAndroidApplicationDto,
+    dto: UpdateAndroidDevice,
     imageAccess?: ApplicationImageAccess,
   ) {
     return this.admitCommand('device_change', id, () =>
@@ -67,7 +69,7 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  switchProfile(id: string, dto: SwitchApplicationProfileDto) {
+  switchProfile(id: string, dto: SwitchAndroidDeviceProfile) {
     return this.admitRuntimeCommand('device_change', id, () =>
       this.configuration.switchProfile(id, dto),
     );
@@ -79,11 +81,7 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  start(
-    id: string,
-    dto: StartAndroidApplicationDto = {},
-    maxOpenApps?: number,
-  ) {
+  start(id: string, dto: StartAndroidDevice = {}, maxOpenApps?: number) {
     return this.admitRuntimeCommand('device_start', id, () =>
       this.power.start(id, dto, maxOpenApps),
     );
@@ -125,13 +123,13 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  updateApk(id: string, dto: UpdateAndroidApplicationApkDto) {
+  updateApk(id: string, dto: UpdateAndroidDeviceApk) {
     return this.admitCommand('device_change', id, () =>
       this.configuration.updateApk(id, dto),
     );
   }
 
-  remove(id: string, query: RemoveAndroidApplicationDto) {
+  remove(id: string, query: RemoveAndroidDeviceQuery) {
     return this.admitRuntimeCommand('device_change', id, () =>
       this.removal.request(id, query),
     );

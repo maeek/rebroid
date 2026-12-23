@@ -1,10 +1,10 @@
-import { ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { HttpValidationPipe } from '../../../common/http-validation.pipe';
 import { FeatureFlagsGuard } from '../../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,
@@ -114,9 +114,7 @@ describe('application network policy', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({ transform: true, whitelist: true }),
-    );
+    server.useGlobalPipes(new HttpValidationPipe());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

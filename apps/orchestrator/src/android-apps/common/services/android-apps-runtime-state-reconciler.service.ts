@@ -12,7 +12,7 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { ListAndroidApplicationsDto } from '../dto/list-android-applications.dto';
+import type { ListAndroidDevicesQuery } from '@rebroid/core/contracts/android-devices';
 import { assertRunningApplication } from '../utils/running-application';
 import { shouldReconcileContainerState } from '../utils/android-apps-state.utils';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
@@ -78,7 +78,7 @@ export class AndroidAppsRuntimeStateReconciler {
     return this.reconcileOneWithResult(await this.queries.getStored(id));
   }
 
-  async reconcileManyWithResults(query: ListAndroidApplicationsDto) {
+  async reconcileManyWithResults(query: ListAndroidDevicesQuery) {
     const apps = await this.queries.listStoredEntities(query);
     return mapWithConcurrency(apps, MAX_RECONCILIATION_CONCURRENCY, (app) =>
       this.reconcileOneWithResult(app),

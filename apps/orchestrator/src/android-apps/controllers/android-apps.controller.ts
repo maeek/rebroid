@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
-  ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -20,28 +19,41 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  androidDeviceCommandResultSchema,
+  androidDeviceDetailRefreshSchema,
+  androidDeviceGalleryRowSchema,
+  androidDeviceNavigationRowSchema,
+  androidDeviceRemovalSchema,
+  androidDeviceSchema,
+  androidDeviceSummarySchema,
+  cloneAndroidDeviceSchema,
+  createManagedAndroidDeviceSchema,
+  defaultImagePlayServicesSchema,
+  listAndroidDeviceNavigationSchema,
+  listAndroidDevicesQuerySchema,
+  listAndroidDeviceSummariesQuerySchema,
+  removeAndroidDeviceQuerySchema,
+  updateAndroidDeviceSchema,
+  type AndroidDeviceRemoval,
+  type CloneAndroidDevice,
+  type CreateManagedAndroidDevice,
+  type DefaultImagePlayServices,
+  type ListAndroidDeviceNavigation,
+  type ListAndroidDevicesQuery,
+  type ListAndroidDeviceSummariesQuery,
+  type RemoveAndroidDeviceQuery,
+  type UpdateAndroidDevice,
+} from '@rebroid/core/contracts/android-devices';
+import { z } from 'zod';
 import { ApplicationCommandResultDto } from '../common/dto/application-command-result.dto';
 import {
   AndroidApplicationGalleryRowDto,
   AndroidApplicationNavigationRowDto,
 } from '../common/dto/android-application-catalog-row.dto';
-import { ListAndroidApplicationNavigationDto } from '../common/dto/list-android-application-navigation.dto';
-import {
-  AndroidApplicationDetailRefreshDto,
-  AndroidApplicationResponseDto,
-} from '../common/dto/android-application-response.dto';
+import { AndroidApplicationResponseDto } from '../common/dto/android-application-response.dto';
 import { AndroidDeviceViewerTargetDto } from '../common/dto/android-application-viewer-runtime.dto';
 import { AndroidApplicationSummaryResponseDto } from '../common/dto/android-application-summary-response.dto';
-import { CloneAndroidApplicationDto } from '../common/dto/clone-android-application.dto';
-import {
-  CreateManagedAndroidDeviceDto,
-  DefaultImagePlayServicesDto,
-} from '../common/dto/create-android-application.dto';
-import { DeleteAndroidApplicationResponseDto } from '../common/dto/delete-android-application-response.dto';
-import { ListAndroidApplicationSummariesDto } from '../common/dto/list-android-application-summaries.dto';
-import { ListAndroidApplicationsDto } from '../common/dto/list-android-applications.dto';
-import { RemoveAndroidApplicationDto } from '../common/dto/remove-android-application.dto';
-import { UpdateAndroidApplicationDto } from '../common/dto/update-android-application.dto';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import {
@@ -65,8 +77,8 @@ export class AndroidAppsController {
   @ApiOperation({
     summary: 'Check Google Play services on the configured default app image.',
   })
-  @ApiOkResponse({ type: DefaultImagePlayServicesDto })
-  defaultImagePlayServices(): Promise<DefaultImagePlayServicesDto> {
+  @ApiOkResponse({ standardSchema: defaultImagePlayServicesSchema })
+  defaultImagePlayServices(): Promise<DefaultImagePlayServices> {
     return this.lifecycle.defaultImagePlayServices();
   }
 
@@ -76,7 +88,7 @@ export class AndroidAppsController {
   @ApiOperation({
     summary: 'Provision a managed Android device.',
   })
-  @ApiCreatedResponse({ type: ApplicationCommandResultDto })
+  @ApiCreatedResponse({ standardSchema: androidDeviceCommandResultSchema })
   @ApiBadRequestResponse({
     description: 'The request contains invalid fields.',
     schema: {
@@ -123,9 +135,9 @@ export class AndroidAppsController {
       },
     },
   })
-  @ApiBody({ type: CreateManagedAndroidDeviceDto })
   async create(
-    @Body() dto: CreateManagedAndroidDeviceDto,
+    @Body({ schema: createManagedAndroidDeviceSchema })
+    dto: CreateManagedAndroidDevice,
     @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
@@ -141,10 +153,10 @@ export class AndroidAppsController {
     summary:
       'Create a separate owner-scoped application from an existing app definition.',
   })
-  @ApiCreatedResponse({ type: ApplicationCommandResultDto })
+  @ApiCreatedResponse({ standardSchema: androidDeviceCommandResultSchema })
   async clone(
     @Param('id') id: string,
-    @Body() dto: CloneAndroidApplicationDto,
+    @Body({ schema: cloneAndroidDeviceSchema }) dto: CloneAndroidDevice,
     @OpenMachineQuota() maxOpenApps?: number,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
@@ -154,16 +166,22 @@ export class AndroidAppsController {
   }
 
   @Get()
-  @ApiOkResponse({ type: AndroidApplicationResponseDto, isArray: true })
-  async list(@Query() query: ListAndroidApplicationsDto) {
+  @ApiOkResponse({ standardSchema: z.array(androidDeviceSchema) })
+  async list(
+    @Query({ schema: listAndroidDevicesQuerySchema })
+    query: ListAndroidDevicesQuery,
+  ) {
     return (await this.queries.listStored(query)).map((app) =>
       AndroidApplicationResponseDto.fromEntity(app),
     );
   }
 
   @Get('gallery')
-  @ApiOkResponse({ type: AndroidApplicationGalleryRowDto, isArray: true })
-  async listGallery(@Query() query: ListAndroidApplicationsDto) {
+  @ApiOkResponse({ standardSchema: z.array(androidDeviceGalleryRowSchema) })
+  async listGallery(
+    @Query({ schema: listAndroidDevicesQuerySchema })
+    query: ListAndroidDevicesQuery,
+  ) {
     return (await this.queries.listGallery(query)).map((app) =>
       AndroidApplicationGalleryRowDto.fromEntity(app),
     );
@@ -171,8 +189,11 @@ export class AndroidAppsController {
 
   @Post('navigation')
   @HttpCode(200)
-  @ApiOkResponse({ type: AndroidApplicationNavigationRowDto, isArray: true })
-  async listNavigation(@Body() query: ListAndroidApplicationNavigationDto) {
+  @ApiOkResponse({ standardSchema: z.array(androidDeviceNavigationRowSchema) })
+  async listNavigation(
+    @Body({ schema: listAndroidDeviceNavigationSchema })
+    query: ListAndroidDeviceNavigation,
+  ) {
     return (await this.queries.listNavigation(query)).map((app) =>
       AndroidApplicationNavigationRowDto.fromEntity(app),
     );
@@ -183,8 +204,11 @@ export class AndroidAppsController {
     summary:
       'List lightweight app state for navigation and polling without Docker reconciliation.',
   })
-  @ApiOkResponse({ type: AndroidApplicationSummaryResponseDto, isArray: true })
-  async listSummaries(@Query() query: ListAndroidApplicationSummariesDto) {
+  @ApiOkResponse({ standardSchema: z.array(androidDeviceSummarySchema) })
+  async listSummaries(
+    @Query({ schema: listAndroidDeviceSummariesQuerySchema })
+    query: ListAndroidDeviceSummariesQuery,
+  ) {
     return (await this.queries.listSummaries(query)).map((app) =>
       AndroidApplicationSummaryResponseDto.fromEntity(app),
     );
@@ -202,23 +226,23 @@ export class AndroidAppsController {
 
   @Get(':id/detail')
   @ApiQuery({ name: 'revision', type: String, required: false })
-  @ApiOkResponse({ type: AndroidApplicationDetailRefreshDto })
+  @ApiOkResponse({ standardSchema: androidDeviceDetailRefreshSchema })
   refreshDetail(@Param('id') id: string, @Query('revision') known?: string) {
     return this.queries.refreshDetail(id, known);
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: AndroidApplicationResponseDto })
+  @ApiOkResponse({ standardSchema: androidDeviceSchema })
   get(@Param('id') id: string) {
     return this.queries.getDetail(id);
   }
 
   @Patch(':id')
   @ApiImageAccess()
-  @ApiOkResponse({ type: ApplicationCommandResultDto })
+  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
   async update(
     @Param('id') id: string,
-    @Body() dto: UpdateAndroidApplicationDto,
+    @Body({ schema: updateAndroidDeviceSchema }) dto: UpdateAndroidDevice,
     @ImageAccess() imageAccess?: ApplicationImageAccess,
   ) {
     return ApplicationCommandResultDto.fromEntity(
@@ -227,8 +251,12 @@ export class AndroidAppsController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: DeleteAndroidApplicationResponseDto })
-  remove(@Param('id') id: string, @Query() query: RemoveAndroidApplicationDto) {
+  @ApiOkResponse({ standardSchema: androidDeviceRemovalSchema })
+  remove(
+    @Param('id') id: string,
+    @Query({ schema: removeAndroidDeviceQuerySchema })
+    query: RemoveAndroidDeviceQuery,
+  ): Promise<AndroidDeviceRemoval> {
     return this.lifecycle.remove(id, query);
   }
 }

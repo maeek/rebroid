@@ -9,7 +9,7 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { CreateAndroidApplicationDto } from '../../common/dto/create-android-application.dto';
+import type { CreateAndroidDevice } from '@rebroid/core/contracts/android-devices';
 import { rememberSavedProfile } from '../../common/utils/android-apps-profile-history.utils';
 import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime';
 import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime';
@@ -25,7 +25,7 @@ export class AndroidApplicationFactory {
   ) {}
 
   initialFields(
-    dto: CreateAndroidApplicationDto,
+    dto: CreateAndroidDevice,
     settings: ApplicationSettings,
     containerImage: string,
     runtimeKind: RuntimeImageKind,

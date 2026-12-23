@@ -1,53 +1,11 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ManagedAndroidDeviceDto } from './managed-android-device.dto';
-import { AndroidApplication } from '../../android-application.entity';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../contracts/android-application-status';
-import {
-  AndroidApplicationStatusDetail,
-  AndroidEgressRoute,
-} from '../../android-application.entity';
+import type { AndroidDeviceSummary } from '@rebroid/core/contracts/android-devices';
+import type { AndroidApplication } from '../../android-application.entity';
+import { managedAndroidDevice } from './managed-android-device.dto';
 
-export class AndroidApplicationSummaryResponseDto extends ManagedAndroidDeviceDto {
-  @ApiProperty()
-  id!: string;
-
-  @ApiProperty()
-  name!: string;
-
-  @ApiProperty({ type: String, nullable: true })
-  ownerUserId!: string | null;
-
-  @ApiProperty({ enum: AndroidApplicationStatus })
-  currentStatus!: AndroidApplicationStatus;
-
-  @ApiProperty({ enum: AndroidApplicationLifecycleStage })
-  lifecycleStage!: AndroidApplicationLifecycleStage;
-
-  @ApiProperty({
-    type: () => AndroidApplicationStatusDetail,
-    nullable: true,
-  })
-  detail!: AndroidApplicationStatusDetail | null;
-
-  @ApiProperty({ type: String, nullable: true })
-  apkPackageName!: string | null;
-
-  @ApiPropertyOptional({
-    type: () => AndroidEgressRoute,
-    nullable: true,
-    description:
-      'The egress gateway the device reaches the internet through, with its state. Null is Direct.',
-  })
-  egressRoute?: AndroidEgressRoute | null;
-
-  static fromEntity(
-    app: AndroidApplication,
-  ): AndroidApplicationSummaryResponseDto {
+export const AndroidApplicationSummaryResponseDto = {
+  fromEntity(app: AndroidApplication): AndroidDeviceSummary {
     return {
-      ...ManagedAndroidDeviceDto.describe(app.kind),
+      ...managedAndroidDevice(app.kind),
       id: app.id,
       name: app.name,
       ownerUserId: app.ownerUserId,
@@ -57,5 +15,5 @@ export class AndroidApplicationSummaryResponseDto extends ManagedAndroidDeviceDt
       apkPackageName: app.apkPackageName,
       egressRoute: app.egressRoute ?? null,
     };
-  }
-}
+  },
+};

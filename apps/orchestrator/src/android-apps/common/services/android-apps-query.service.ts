@@ -12,9 +12,11 @@ import {
   AndroidApplicationDetailStateDto,
   AndroidApplicationResponseDto,
 } from '../dto/android-application-response.dto';
-import { ListAndroidApplicationSummariesDto } from '../dto/list-android-application-summaries.dto';
-import { ListAndroidApplicationNavigationDto } from '../dto/list-android-application-navigation.dto';
-import { ListAndroidApplicationsDto } from '../dto/list-android-applications.dto';
+import type {
+  ListAndroidDeviceNavigation,
+  ListAndroidDeviceSummariesQuery,
+  ListAndroidDevicesQuery,
+} from '@rebroid/core/contracts/android-devices';
 import { androidAppDetailRevision } from '../utils/android-app-detail-revision';
 import {
   isRuntimeInactive,
@@ -39,7 +41,7 @@ export class AndroidAppsQueryService {
     private readonly gateways: Pick<EgressGatewaysPort, 'describeGateways'>,
   ) {}
 
-  async listStored(query: ListAndroidApplicationsDto) {
+  async listStored(query: ListAndroidDevicesQuery) {
     const apps = await this.withEgressRoutes(
       await this.listStoredEntities(query),
     );
@@ -69,7 +71,7 @@ export class AndroidAppsQueryService {
     return apps;
   }
 
-  async listGallery(query: ListAndroidApplicationsDto) {
+  async listGallery(query: ListAndroidDevicesQuery) {
     const apps = await this.withEgressRoutes(
       await this.applications.findForGallery(query),
     );
@@ -89,7 +91,7 @@ export class AndroidAppsQueryService {
     );
   }
 
-  async listNavigation(query: ListAndroidApplicationNavigationDto) {
+  async listNavigation(query: ListAndroidDeviceNavigation) {
     const { runningLimit } = query;
     if (!runningLimit) return this.applications.findForNavigation(query);
 
@@ -126,7 +128,7 @@ export class AndroidAppsQueryService {
     return running.concat(recent.filter(({ id }) => !preferredIds.has(id)));
   }
 
-  async listSummaries(query: ListAndroidApplicationSummariesDto) {
+  async listSummaries(query: ListAndroidDeviceSummariesQuery) {
     const apps = await this.withEgressRoutes(
       await this.applications.findForSummaries(query),
     );
@@ -136,7 +138,7 @@ export class AndroidAppsQueryService {
     });
   }
 
-  listStoredEntities(query: ListAndroidApplicationsDto) {
+  listStoredEntities(query: ListAndroidDevicesQuery) {
     return this.applications.findForList(query);
   }
 

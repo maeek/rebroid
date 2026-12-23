@@ -1,4 +1,3 @@
-import { ApiProperty } from '@nestjs/swagger';
 import {
   managedAndroidDeviceKind,
   type ManagedAndroidDeviceKind,
@@ -15,194 +14,27 @@ import {
   viewerTransport,
   type ViewerTransport,
 } from '@rebroid/core/android/viewer-control';
+import type {
+  AndroidDeviceFailure,
+  AndroidDeviceStatusDetail,
+  AndroidImagePullProgress,
+} from '@rebroid/core/contracts/android-devices';
+import type {
+  EgressRoute,
+  NetworkPolicyResult,
+} from '@rebroid/core/contracts/shared-answers';
 import { ApplicationProfileMode } from './contracts/application-profile-mode';
-import {
-  egressGatewayStates,
-  type EgressGatewayState,
-} from '../egress-gateways/contracts/egress-gateways.port';
-import {
-  applicationFailureCodes,
-  applicationFailureOperations,
-  type ApplicationFailureCode,
-  type ApplicationFailureOperation,
-} from './contracts/application-failure';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from './contracts/android-application-status';
 
-export class AndroidImagePullProgress {
-  @ApiProperty({ example: 'Downloading' })
-  status!: string;
-
-  @ApiProperty({ example: '120.5 MB' })
-  current!: string;
-
-  @ApiProperty({ example: '512 MB' })
-  total!: string;
-
-  @ApiProperty({
-    type: String,
-    example: 'sha256:abc123',
-    nullable: true,
-  })
-  layerId!: string | null;
-
-  @ApiProperty({ example: 23.5 })
-  percent!: number;
-}
-
-export class AndroidApplicationFailureCause {
-  @ApiProperty({ enum: applicationFailureCodes })
-  code!: ApplicationFailureCode;
-
-  @ApiProperty({ enum: applicationFailureOperations })
-  operation!: ApplicationFailureOperation;
-
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    description: 'Raw engine or runtime detail. Diagnose access only.',
-  })
-  technical!: string | null;
-
-  @ApiProperty({ example: '2026-05-15T20:40:00.000Z' })
-  occurredAt!: string;
-}
-
-export class AndroidApplicationFailure {
-  @ApiProperty({ enum: applicationFailureCodes })
-  code!: ApplicationFailureCode;
-
-  @ApiProperty({ enum: applicationFailureOperations })
-  operation!: ApplicationFailureOperation;
-
-  @ApiProperty({
-    enum: AndroidApplicationLifecycleStage,
-    nullable: true,
-    description: 'The lifecycle stage the operation had reached.',
-  })
-  stage!: AndroidApplicationLifecycleStage | null;
-
-  @ApiProperty({
-    description: 'Whether repeating the operation can succeed unchanged.',
-  })
-  retryable!: boolean;
-
-  @ApiProperty({
-    type: String,
-    nullable: true,
-    description: 'Raw engine or runtime detail. Diagnose access only.',
-  })
-  technical!: string | null;
-
-  @ApiProperty({ type: Number, nullable: true })
-  exitCode!: number | null;
-
-  @ApiProperty({ example: '2026-05-15T20:40:00.000Z' })
-  occurredAt!: string;
-
-  @ApiProperty({ type: () => AndroidApplicationFailureCause, nullable: true })
-  cause!: AndroidApplicationFailureCause | null;
-}
-
-/** The egress gateway a device's internet traffic goes through, with the gateway's current state. */
-export class AndroidEgressRoute {
-  @ApiProperty()
-  gatewayId!: string;
-
-  @ApiProperty({ example: 'Netherlands VPN' })
-  gatewayName!: string;
-
-  @ApiProperty({ enum: egressGatewayStates })
-  state!: EgressGatewayState;
-}
-
-export class AndroidNetworkPolicyResult {
-  @ApiProperty({ enum: ['applied', 'skipped', 'error'] })
-  status!: 'applied' | 'skipped' | 'error';
-
-  @ApiProperty({
-    enum: [
-      'applied',
-      'apply_failed',
-      'container_ip_unavailable',
-      'container_not_created',
-      'agent_unavailable',
-      'unsupported_host',
-      'policy_disabled',
-      'unknown',
-    ],
-  })
-  code!:
-    | 'applied'
-    | 'apply_failed'
-    | 'container_ip_unavailable'
-    | 'container_not_created'
-    | 'agent_unavailable'
-    | 'unsupported_host'
-    | 'policy_disabled'
-    | 'unknown';
-
-  @ApiProperty()
-  message!: string;
-
-  @ApiProperty({ type: String, nullable: true })
-  hint!: string | null;
-}
-
-export class AndroidApplicationStatusDetail {
-  @ApiProperty({
-    enum: [
-      'queued',
-      'image_checking',
-      'image_pulling',
-      'volume_creating',
-      'network_creating',
-      'orchestrator_network_connecting',
-      'container_creating',
-      'container_starting',
-      'android_booting',
-      'apk_installing',
-      'ready',
-      'stopping',
-      'stopped',
-      'stopped_recreate_required',
-      'removing',
-      'removed',
-      'error',
-      'unknown',
-    ],
-  })
-  code!:
-    | 'queued'
-    | 'image_checking'
-    | 'image_pulling'
-    | 'volume_creating'
-    | 'network_creating'
-    | 'orchestrator_network_connecting'
-    | 'container_creating'
-    | 'container_starting'
-    | 'android_booting'
-    | 'apk_installing'
-    | 'ready'
-    | 'stopping'
-    | 'stopped'
-    | 'stopped_recreate_required'
-    | 'removing'
-    | 'removed'
-    | 'error'
-    | 'unknown';
-
-  @ApiProperty()
-  title!: string;
-
-  @ApiProperty({ type: String, nullable: true })
-  description!: string | null;
-
-  @ApiProperty({ enum: ['neutral', 'progress', 'success', 'warning', 'error'] })
-  tone!: 'neutral' | 'progress' | 'success' | 'warning' | 'error';
-}
+export type {
+  AndroidDeviceFailure as AndroidApplicationFailure,
+  AndroidDeviceStatusDetail as AndroidApplicationStatusDetail,
+  AndroidImagePullProgress,
+} from '@rebroid/core/contracts/android-devices';
+export type { NetworkPolicyResult as AndroidNetworkPolicyResult } from '@rebroid/core/contracts/shared-answers';
 
 @Entity({ name: 'android_devices' })
 export class AndroidApplication {
@@ -227,7 +59,7 @@ export class AndroidApplication {
   @Column({ type: 'text', nullable: true })
   statusMessage!: string | null;
 
-  statusDetail!: AndroidApplicationStatusDetail | null;
+  statusDetail!: AndroidDeviceStatusDetail | null;
 
   @Column()
   containerImage!: string;
@@ -296,7 +128,7 @@ export class AndroidApplication {
   @Column({ type: 'text', nullable: true })
   networkPolicyMessage!: string | null;
 
-  networkPolicyResult!: AndroidNetworkPolicyResult | null;
+  networkPolicyResult!: NetworkPolicyResult | null;
 
   @Column({ type: 'datetime', nullable: true })
   networkPolicyAppliedAt!: Date | null;
@@ -306,7 +138,7 @@ export class AndroidApplication {
   egressGatewayId!: string | null;
 
   /** Read model: the route with its gateway's name and state, set by the query service. */
-  egressRoute?: AndroidEgressRoute | null;
+  egressRoute?: EgressRoute | null;
 
   /** The device's fixed IPv4 address on its per-app network, when that network is pinned. */
   @Column({ type: 'text', nullable: true })
@@ -349,7 +181,7 @@ export class AndroidApplication {
   provisioningCompletedAt!: Date | null;
 
   @Column({ type: 'simple-json', nullable: true })
-  failure!: AndroidApplicationFailure | null;
+  failure!: AndroidDeviceFailure | null;
 
   imagePullProgress!: AndroidImagePullProgress | null;
 

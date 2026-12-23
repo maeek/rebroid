@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { AndroidApplication } from '../android-application.entity';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
-import { StartAndroidApplicationDto } from '../lifecycle/dto/start-android-application.dto';
+import type { StartAndroidDevice } from '@rebroid/core/contracts/android-devices';
 import { AndroidAppsNetworkPolicyService } from '../network/services/android-apps-network-policy.service';
 import { AndroidAppsEgressRouteService } from '../network/services/android-apps-egress-route.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
@@ -171,7 +171,7 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
 
   start(
     id: string,
-    dto: StartAndroidApplicationDto = {},
+    dto: StartAndroidDevice = {},
     maxOpenApps?: number,
   ): Promise<AndroidApplication> {
     return this.lifecycle.start(id, dto, maxOpenApps);
