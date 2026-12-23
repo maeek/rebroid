@@ -1,6 +1,11 @@
 import { cutText } from '@rebroid/core/text/cut-text'
 import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
-import { isDevice, machineTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import {
+  isDevice,
+  machineTarget,
+  workflowMachineKinds,
+  workflowMachineType
+} from '@/shared/model/workflows/workflow-machine'
 import type { WorkflowMachineRef, WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
 import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -57,14 +62,15 @@ export function shortcutDraftReducer(draft: ShortcutDraft, action: ShortcutDraft
   if (action.type === 'edit') return { ...draft, ...action.fields, dirty: true }
   const previous = action.workflows.find(item => item.id === draft.workflow)
   const selected = action.workflows.find(item => item.id === action.id)
-  const sameType = previous && selected && workflowMachineType(previous) === workflowMachineType(selected)
+  const type = selected && workflowMachineType(selected)
+  const fits = draft.machine && workflowMachineKinds[draft.machine.kind].type === type
   const keepName = draft.name && draft.name !== previous?.name
   return {
     ...draft,
     workflow: action.id,
     settings: action.id === draft.workflow ? draft.settings : undefined,
     name: keepName ? draft.name : cutText(selected?.name ?? '', 60),
-    machine: sameType ? draft.machine : undefined,
+    machine: fits ? draft.machine : undefined,
     dirty: true
   }
 }

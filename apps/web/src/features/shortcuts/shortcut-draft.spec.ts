@@ -28,6 +28,13 @@ describe('shortcutDraftReducer', () => {
     expect(shortcutDraftReducer(draft, { type: 'select-workflow', id: 'c', workflows }).machine).toBeUndefined()
   })
 
+  it('keeps a machine that fits when the saved workflow is gone', () => {
+    const machine = { kind: 'managed' as const, id: 'app' }
+    const draft = { ...initialShortcutDraft(), workflow: 'deleted', machine }
+    expect(shortcutDraftReducer(draft, { type: 'select-workflow', id: 'b', workflows }).machine).toBe(machine)
+    expect(shortcutDraftReducer(draft, { type: 'select-workflow', id: 'c', workflows }).machine).toBeUndefined()
+  })
+
   it('does not end a cut name in half an emoji', () => {
     const long = [workflow('a', `${'x'.repeat(59)}\u{1f680}`)]
     const draft = shortcutDraftReducer(initialShortcutDraft(), { type: 'select-workflow', id: 'a', workflows: long })
