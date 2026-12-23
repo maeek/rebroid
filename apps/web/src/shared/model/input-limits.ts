@@ -1,8 +1,4 @@
-/** Length of a device, workflow, schedule, maintenance task or image recipe name. */
-export const displayNameLength = { min: 2, max: 120 } as const
-
-/** Length of a schedule or maintenance task cron expression. */
-export const cronExpressionLength = { min: 5, max: 120 } as const
+export { cronExpressionLength, displayNameLength } from '@rebroid/core/text/input-limits'
 
 /** A SHA-256 digest in hexadecimal, either case. */
 export const sha256HexPattern = /^[a-fA-F0-9]{64}$/

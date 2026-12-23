@@ -620,7 +620,7 @@ describe('open application admission', () => {
 
 describe('AndroidAppsLifecycleTransitionService', () => {
   const createService = () => {
-    const app = Object.assign(new AndroidApplication(), {
+    const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app-1',
       status: AndroidApplicationStatus.Stopped,
       lifecycleStage: AndroidApplicationLifecycleStage.Stopped,

@@ -104,7 +104,7 @@ type ConfigurationPatch = Partial<
     >
 >;
 
-const openStatuses = [
+const openStatuses: readonly AndroidApplicationStatus[] = [
   AndroidApplicationStatus.Provisioning,
   AndroidApplicationStatus.Running,
 ];

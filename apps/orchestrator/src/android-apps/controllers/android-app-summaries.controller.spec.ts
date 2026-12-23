@@ -106,7 +106,7 @@ describe('application summary query', () => {
   });
 
   it('projects a running viewer target from its stored record', async () => {
-    const device = Object.assign(new AndroidApplication(), {
+    const device: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'device-id',
       ownerUserId: 'owner',
       status: AndroidApplicationStatus.Running,
@@ -180,7 +180,7 @@ describe('application summary query', () => {
   });
 
   it('returns only lifecycle state until the application configuration changes', async () => {
-    const app = Object.assign(new AndroidApplication(), {
+    const app: AndroidApplication = Object.assign(new AndroidApplication(), {
       id: 'app-id',
       name: 'Original name',
       ownerUserId: 'owner',
