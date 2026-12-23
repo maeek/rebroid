@@ -124,6 +124,7 @@ test('keeps the variables of the orchestrator from web and nginx', async () => {
     WORKFLOW_INPUT_ENCRYPTION_KEYS: 'keyring',
     WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE: '/run/keyring',
     FIREWALL_AGENT_SHARED_SECRET: 'firewall',
+    STREAM_RELAY_SHARED_SECRET: 'relay',
   };
   const shared = {
     ORCHESTRATOR_SHARED_SECRET: 'shared',

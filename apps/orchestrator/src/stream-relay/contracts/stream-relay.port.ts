@@ -1,0 +1,80 @@
+import type { Duplex, Readable } from 'node:stream';
+import type { WebSocket } from 'ws';
+
+export const STREAM_RELAY = Symbol('STREAM_RELAY');
+
+/** Why the relay did not do what it was asked. */
+export type StreamRelayErrorCode =
+  /** This deployment has no relay. */
+  | 'not_installed'
+  /** The address is not one the relay connects to. */
+  | 'target_refused'
+  | 'target_unreachable'
+  /** The target did not answer in time. */
+  | 'timeout'
+  /** The relay has no place for another stream. */
+  | 'busy'
+  /** The workspace refused the request, or the relay refused its content. */
+  | 'upstream_refused'
+  /** The relay itself does not answer, or does not serve this orchestrator. */
+  | 'unavailable';
+
+/** Names neither an address nor a token. */
+export class StreamRelayError extends Error {
+  constructor(
+    readonly code: StreamRelayErrorCode,
+    options?: ErrorOptions,
+  ) {
+    super(`The stream relay failed: ${code}.`, options);
+    this.name = 'StreamRelayError';
+  }
+}
+
+export type StreamRelayHealth = 'ok' | 'unavailable' | 'not-installed';
+
+export interface WorkspaceStreamTarget {
+  address: string;
+  masterToken: string;
+}
+
+/** The session tokens of a workspace, and what each may do there. */
+export type WorkspaceTokens = Record<string, { role: 'controller' | 'viewer' }>;
+
+/**
+ * Reaches virtual machines and container workspaces, whose networks the
+ * orchestrator is not part of. Except for `health`, every call fails with a
+ * `StreamRelayError` or with the reason of its signal, which counts until the
+ * call has settled. The caller owns what it is given and closes it.
+ */
+export interface StreamRelayPort {
+  readonly installed: boolean;
+  health(signal?: AbortSignal): Promise<StreamRelayHealth>;
+  /** A connection to the RDP port of a guest at a literal IP address. */
+  openRdp(address: string, signal?: AbortSignal): Promise<Duplex>;
+  /** Replaces all session tokens the workspace accepts. */
+  setWorkspaceTokens(
+    target: WorkspaceStreamTarget,
+    tokens: WorkspaceTokens,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /**
+   * The workspace's stream, open and paused, so that no message is lost.
+   * Listen to it, then call `resume()`.
+   */
+  openWorkspaceStream(
+    address: string,
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<WebSocket>;
+  /**
+   * Streams `body` to the percent-encoded `path` in the workspace. The call
+   * also fails with the error of `body`, and never destroys it.
+   */
+  uploadToWorkspace(
+    address: string,
+    token: string,
+    path: string,
+    body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void>;
+}

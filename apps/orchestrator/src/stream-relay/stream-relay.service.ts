@@ -1,0 +1,202 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { OutgoingHttpHeaders } from 'node:http';
+import type { Duplex, Readable } from 'node:stream';
+import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
+import { WebSocket } from 'ws';
+import { z } from 'zod';
+import { parseJsonBody } from '../common/bounded-json-response';
+import {
+  StreamRelayError,
+  type StreamRelayHealth,
+  type StreamRelayPort,
+  type WorkspaceStreamTarget,
+  type WorkspaceTokens,
+} from './contracts/stream-relay.port';
+import { askRelay, relayAnswerOf, type RelayAnswer } from './relay-request';
+import { waitForRelay } from './wait-for-relay';
+
+const HEALTH_TIMEOUT_MS = 2_000;
+/** Longer than the relay itself waits for a target: 5 s to connect and 10 s for an answer. */
+const ANSWER_TIMEOUT_MS = 20_000;
+const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+
+const targetAddressHeader = 'x-target-address';
+const sessionTokenHeader = 'x-session-token';
+const uploadPathHeader = 'x-upload-path';
+
+const refusalSchema = z.object({
+  code: z.enum([
+    'target_refused',
+    'target_unreachable',
+    'timeout',
+    'busy',
+    'upstream_refused',
+  ]),
+});
+
+interface RelayCall {
+  method: string;
+  path: string;
+  headers?: OutgoingHttpHeaders;
+  body?: string | Readable;
+  answerWithinMs?: number;
+  signal?: AbortSignal;
+}
+
+/** The orchestrator's end of the stream relay's Unix socket. */
+@Injectable()
+export class StreamRelayService implements StreamRelayPort {
+  private readonly logger = new Logger(StreamRelayService.name);
+  private readonly socketPath: string;
+
+  constructor(private readonly config: ConfigService) {
+    this.socketPath = config.getOrThrow<string>('app.streamRelay.socketPath');
+  }
+
+  get installed() {
+    return this.socketPath !== '';
+  }
+
+  async health(signal?: AbortSignal): Promise<StreamRelayHealth> {
+    if (!this.installed) return 'not-installed';
+    try {
+      await this.call({
+        method: 'GET',
+        path: '/v1/health',
+        answerWithinMs: HEALTH_TIMEOUT_MS,
+        signal,
+      });
+      return 'ok';
+    } catch {
+      signal?.throwIfAborted();
+      return 'unavailable';
+    }
+  }
+
+  async openRdp(address: string, signal?: AbortSignal): Promise<Duplex> {
+    const { socket } = await this.call({
+      method: 'GET',
+      path: `/v1/guests/rdp?${new URLSearchParams({ address })}`,
+      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
+      signal,
+    });
+    if (!socket) throw new StreamRelayError('unavailable');
+    return socket;
+  }
+
+  async setWorkspaceTokens(
+    { address, masterToken }: WorkspaceStreamTarget,
+    tokens: WorkspaceTokens,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.call({
+      method: 'PUT',
+      path: '/v1/workspaces/tokens',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address, masterToken, tokens }),
+      signal,
+    });
+  }
+
+  async openWorkspaceStream(
+    address: string,
+    token: string,
+    signal?: AbortSignal,
+  ): Promise<WebSocket> {
+    this.assertInstalled();
+    return waitForRelay(signal, ({ resolve, fail, answerWithin }) => {
+      const stream = new WebSocket(
+        `ws+unix:${this.socketPath}:/v1/workspaces/stream`,
+        {
+          followRedirects: false,
+          headers: this.authorized({
+            [targetAddressHeader]: address,
+            [sessionTokenHeader]: token,
+          }),
+          maxPayload: MAX_MESSAGE_BYTES,
+          perMessageDeflate: false,
+        },
+      );
+      const unavailable = (cause: unknown) =>
+        fail(new StreamRelayError('unavailable', { cause }));
+      // Stays once the stream is open: `close` follows every error.
+      stream.on('error', unavailable);
+      stream.once('unexpected-response', (_request, response) => {
+        relayAnswerOf(response)
+          .then((answer) => fail(this.refusalOf(answer)))
+          .catch(unavailable);
+      });
+      stream.once('open', () => {
+        stream.pause();
+        resolve(stream);
+      });
+      answerWithin(ANSWER_TIMEOUT_MS);
+      return () => stream.terminate();
+    });
+  }
+
+  async uploadToWorkspace(
+    address: string,
+    token: string,
+    path: string,
+    body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.call({
+      method: 'POST',
+      path: '/v1/workspaces/upload',
+      headers: {
+        [targetAddressHeader]: address,
+        [sessionTokenHeader]: token,
+        [uploadPathHeader]: path,
+      },
+      body,
+      signal,
+    });
+  }
+
+  private async call({
+    headers,
+    answerWithinMs = ANSWER_TIMEOUT_MS,
+    ...request
+  }: RelayCall): Promise<RelayAnswer> {
+    this.assertInstalled();
+    const answer = await askRelay({
+      ...request,
+      socketPath: this.socketPath,
+      headers: this.authorized(headers),
+      answerWithinMs,
+    });
+    if (answer.socket || (answer.status >= 200 && answer.status < 300))
+      return answer;
+    throw this.refusalOf(answer);
+  }
+
+  private assertInstalled() {
+    if (!this.installed) throw new StreamRelayError('not_installed');
+  }
+
+  private authorized(headers: OutgoingHttpHeaders = {}) {
+    return {
+      ...headers,
+      [streamRelaySecretHeader]: this.config.getOrThrow<string>(
+        'app.streamRelay.sharedSecret',
+      ),
+    };
+  }
+
+  private refusalOf({ status, text }: RelayAnswer) {
+    try {
+      return new StreamRelayError(parseJsonBody(text, refusalSchema).code);
+    } catch {
+      // Without a code, the relay did not get as far as the target.
+      this.logger.warn(`The stream relay answered a request with ${status}.`);
+      // It read the request and found its content invalid or too large.
+      const refusedContent = status === 400 || status === 413;
+      return new StreamRelayError(
+        refusedContent ? 'upstream_refused' : 'unavailable',
+      );
+    }
+  }
+}

@@ -44,7 +44,7 @@ const contribution = (
   overrides: Partial<HealthContribution> = {},
 ): HealthContribution => ({
   key: 'test-backend',
-  feature: 'feature.ocr',
+  features: ['feature.ocr'],
   unavailableMessage: 'Test backend is unavailable.',
   probe,
   ...overrides,
@@ -78,10 +78,14 @@ it('reports every entry under its key in full and summary readings without chang
   }
 });
 
-it('hides the contribution and skips its probe while the flag is off', async () => {
+it('hides the contribution and skips its probe while all its flags are off', async () => {
   const { diagnostics, registry, toggle } = setup();
   const probe = jest.fn().mockResolvedValue({ one: healthy });
-  registry.register(contribution(probe, { feature: 'feature.firewall' }));
+  registry.register(
+    contribution(probe, {
+      features: ['feature.firewall', 'feature.virtual-machines'],
+    }),
+  );
 
   expect((await diagnostics.read(true)).services).not.toHaveProperty(
     'test-backend',
@@ -92,7 +96,12 @@ it('hides the contribution and skips its probe while the flag is off', async () 
   expect((await diagnostics.read(true)).services).toHaveProperty(
     'test-backend',
   );
+  toggle('feature.virtual-machines', true);
   toggle('feature.firewall', false);
+  expect((await diagnostics.read(true)).services).toHaveProperty(
+    'test-backend',
+  );
+  toggle('feature.virtual-machines', false);
   expect((await diagnostics.read(true)).services).not.toHaveProperty(
     'test-backend',
   );

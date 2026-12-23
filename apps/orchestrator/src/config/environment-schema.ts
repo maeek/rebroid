@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
 import { isConsoleSocketDirList } from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfiles } from './redroid-container-profile';
+import { parseWorkspaceSubnets } from './workspace-subnets';
 
 const optionalInteger = (minimum: number, maximum: number) =>
   z.coerce.number().int().min(minimum).max(maximum).optional();
@@ -80,6 +81,20 @@ export const orchestratorEnvironmentSchema = z.object({
   VM_CONSOLE_MAX_HOURS: optionalInteger(1, 596),
   VM_CONSOLE_MAX_AUTOMATION: optionalInteger(1, 1_000),
   VM_CONSOLE_KEY_PACING_MS: optionalInteger(0, 1_000),
+  STREAM_RELAY_SOCKET: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isAbsolute(value), {
+      message: 'must be an absolute path',
+    })
+    .optional(),
+  CONTAINER_WORKSPACE_SUBNETS: z
+    .string()
+    .refine((value) => value.trim() === '' || parseWorkspaceSubnets(value), {
+      message:
+        'must be private IPv4 ranges from /16 to /24, separated by commas',
+    })
+    .optional(),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

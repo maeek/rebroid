@@ -39,7 +39,7 @@ export class VirtualMachinesHealthContribution
   onModuleInit() {
     this.unregister = this.registry.register({
       key: 'libvirt',
-      feature: VIRTUAL_MACHINES_FEATURE,
+      features: [VIRTUAL_MACHINES_FEATURE],
       unavailableMessage: 'Virtual machine hosts are unavailable.',
       probe: async () =>
         hostHealthEntries(this.hosts.list(), (hostId) =>

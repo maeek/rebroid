@@ -105,6 +105,14 @@ if [ -z "${ORCHESTRATOR_SHARED_SECRET:-}" ]; then
     echo "Could not publish the firewall agent secret to $firewall_secret_dir" >&2
     exit 1
   fi
+  # The stream relay is optional too. It runs as user and group 10001 and
+  # mounts only this directory.
+  stream_relay_secret_dir="${STREAM_RELAY_SECRET_DIR:-/app/stream-relay-secrets}"
+  if [ -n "${STREAM_RELAY_SOCKET:-}" ] && [ -d "$stream_relay_secret_dir" ] \
+    && ! publish_group_readable_copy "$secret_file" "$stream_relay_secret_dir/rebroid-shared-secret" 10001; then
+    echo "Could not publish the stream relay secret to $stream_relay_secret_dir" >&2
+    exit 1
+  fi
   export ORCHESTRATOR_SHARED_SECRET="$(cat "$secret_file")"
 fi
 export FIREWALL_AGENT_SHARED_SECRET="${FIREWALL_AGENT_SHARED_SECRET:-$ORCHESTRATOR_SHARED_SECRET}"

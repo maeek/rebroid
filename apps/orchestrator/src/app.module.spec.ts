@@ -35,6 +35,7 @@ const envKeys = [
   'REBROID_SUPERVISOR_PID',
   'RUNTIME_LOGS_DIR',
   'SETTINGS_PATH',
+  'STREAM_RELAY_SOCKET',
   'UPLOADS_DIR',
   'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
 ] as const;
@@ -76,6 +77,8 @@ describe('AppModule', () => {
     process.env.DOCKER_SOCKET_PATH = join(temporaryDirectory, 'docker.sock');
     delete process.env.DOCKER_HOST;
     delete process.env.REBROID_SUPERVISOR_PID;
+    // Nothing listens there either.
+    process.env.STREAM_RELAY_SOCKET = join(temporaryDirectory, 'relay.sock');
     engine = await listenAsContainerEngine(process.env.DOCKER_SOCKET_PATH);
   });
 
@@ -305,7 +308,11 @@ describe('AppModule', () => {
     expect((await get('/api/v1/diagnostics')).json()).toMatchObject({
       ok: true,
       docker: false,
-      services: { docker: { ok: false, status: 'disabled' } },
+      services: {
+        docker: { ok: false, status: 'disabled' },
+        // A silent relay does not make the deployment unhealthy.
+        'stream-relay': { 'stream-relay': { ok: false, status: 'unhealthy' } },
+      },
     });
     expect(
       (await get('/api/v1/scheduled-tasks/actions'))

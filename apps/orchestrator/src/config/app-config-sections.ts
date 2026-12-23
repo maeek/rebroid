@@ -10,6 +10,7 @@ import {
   defaultConsoleSocketDir,
 } from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
+import { parseWorkspaceSubnets } from './workspace-subnets';
 
 type Environment = NodeJS.ProcessEnv;
 
@@ -27,6 +28,7 @@ export const buildAppConfigSections = (
     socketPath: env.FIREWALL_AGENT_SOCKET?.trim() || '',
     sharedSecret: env.FIREWALL_AGENT_SHARED_SECRET || sharedSecret || '',
   },
+  streamRelay: streamRelaySection(env, sharedSecret),
   networkPolicy: networkPolicySection(env),
   container: {
     image: env.CONTAINER_IMAGE ?? 'redroid/redroid:14.0.0-latest',
@@ -66,6 +68,19 @@ const dockerSection = (env: Environment, resourcePrefix: string) => ({
   maxConcurrentLongOperations: environmentNumber(
     env.DOCKER_MAX_CONCURRENT_LONG_OPERATIONS,
     4,
+  ),
+});
+
+const streamRelaySection = (
+  env: Environment,
+  sharedSecret: string | undefined,
+) => ({
+  // No default: compose.yaml names the socket only when the relay is installed.
+  socketPath: env.STREAM_RELAY_SOCKET?.trim() || '',
+  sharedSecret: env.STREAM_RELAY_SHARED_SECRET?.trim() || sharedSecret || '',
+  // Where container workspaces get their networks from. The relay is given the same ranges.
+  workspaceSubnets: parseWorkspaceSubnets(
+    env.CONTAINER_WORKSPACE_SUBNETS?.trim() || '10.213.0.0/16',
   ),
 });
 

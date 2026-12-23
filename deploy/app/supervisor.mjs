@@ -111,6 +111,7 @@ const orchestratorOnlyVariables = [
   'WORKFLOW_INPUT_ENCRYPTION_KEYS',
   'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
   'FIREWALL_AGENT_SHARED_SECRET',
+  'STREAM_RELAY_SHARED_SECRET',
 ];
 
 const environmentFor = (name) => {

@@ -147,6 +147,82 @@ describe('appConfig', () => {
     });
   });
 
+  describe('stream relay', () => {
+    const keys = [
+      'STREAM_RELAY_SOCKET',
+      'STREAM_RELAY_SHARED_SECRET',
+      'ORCHESTRATOR_SHARED_SECRET',
+      'CONTAINER_WORKSPACE_SUBNETS',
+    ] as const;
+    const previous = keys.map((key) => process.env[key]);
+    beforeEach(() => {
+      for (const key of keys) delete process.env[key];
+    });
+    afterEach(() => {
+      keys.forEach((key, index) => {
+        if (previous[index] === undefined) delete process.env[key];
+        else process.env[key] = previous[index];
+      });
+    });
+
+    it('is not installed by default and takes the shared secret', () => {
+      process.env.ORCHESTRATOR_SHARED_SECRET = 'shared';
+      expect(load()).toHaveProperty('streamRelay', {
+        socketPath: '',
+        sharedSecret: 'shared',
+        workspaceSubnets: ['10.213.0.0/16'],
+      });
+    });
+
+    it('takes its socket and a secret of its own', () => {
+      process.env.ORCHESTRATOR_SHARED_SECRET = 'shared';
+      process.env.STREAM_RELAY_SOCKET = ' /run/rebroid-stream/relay.sock ';
+      process.env.STREAM_RELAY_SHARED_SECRET = 'relay';
+      expect(load()).toMatchObject({
+        streamRelay: {
+          socketPath: '/run/rebroid-stream/relay.sock',
+          sharedSecret: 'relay',
+        },
+      });
+    });
+
+    it('refuses a socket that is not an absolute path', () => {
+      process.env.STREAM_RELAY_SOCKET = 'relay.sock';
+      expect(() => load()).toThrow('must be an absolute path');
+    });
+
+    it.each([
+      ['', ['10.213.0.0/16']],
+      ['10.99.0.0/16', ['10.99.0.0/16']],
+      [
+        ' 172.31.9.7/20, 192.168.40.0/24 ',
+        ['172.31.0.0/20', '192.168.40.0/24'],
+      ],
+      ['10.1.255.255/17', ['10.1.128.0/17']],
+    ])('reads the workspace ranges %j', (value, workspaceSubnets) => {
+      process.env.CONTAINER_WORKSPACE_SUBNETS = value;
+      expect(load()).toMatchObject({ streamRelay: { workspaceSubnets } });
+    });
+
+    it.each([
+      '10.0.0.0/15',
+      '10.0.0.0/25',
+      '10.0.0.0',
+      '172.15.0.0/16',
+      '172.32.0.0/16',
+      '192.169.0.0/16',
+      '8.8.0.0/16',
+      '127.0.0.0/16',
+      'fd00::/16',
+      'workspaces',
+      '10.213.0.0/16,',
+      '10.213.0.0/16,8.8.0.0/16',
+    ])('refuses the workspace ranges %j', (value) => {
+      process.env.CONTAINER_WORKSPACE_SUBNETS = value;
+      expect(() => load()).toThrow('private IPv4 ranges from /16 to /24');
+    });
+  });
+
   describe('host agents', () => {
     const previous = process.env.REBROID_VERSION;
     afterEach(() => {
