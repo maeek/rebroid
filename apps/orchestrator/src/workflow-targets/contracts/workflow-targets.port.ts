@@ -1,6 +1,10 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
-import type { MachinePowerPort, MachineStatePort } from './machine-ports';
+import type {
+  MachinePowerPort,
+  MachineSnapshotPort,
+  MachineStatePort,
+} from './machine-ports';
 
 export const WORKFLOW_TARGETS = Symbol('WORKFLOW_TARGETS');
 
@@ -45,6 +49,7 @@ export type WorkflowTarget =
 export interface TargetAdapters {
   power?: MachinePowerPort;
   state?: MachineStatePort;
+  snapshots?: MachineSnapshotPort;
 }
 
 /** What the account may do on the target, from the last authorization. */

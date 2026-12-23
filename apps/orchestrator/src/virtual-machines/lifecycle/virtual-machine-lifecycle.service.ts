@@ -129,7 +129,8 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     });
   }
 
-  private async readAfterChange(ref: MachineRef, signal?: AbortSignal) {
+  /** The machine after a change that the host carried out. Fails with a `MachineUnreadError`. */
+  async readAfterChange(ref: MachineRef, signal?: AbortSignal) {
     try {
       return await this.model.readFresh(ref, signal);
     } catch (error) {

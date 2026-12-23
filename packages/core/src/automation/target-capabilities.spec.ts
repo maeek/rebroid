@@ -86,6 +86,17 @@ describe("target capabilities", () => {
     assert.deepEqual(targetCapabilityPermissions.container, {});
   });
 
+  it("offers snapshots of virtual machines only", () => {
+    const kinds = Object.entries(targetCapabilities)
+      .filter(([, capabilities]) => capabilities.includes("snapshots"))
+      .map(([kind]) => kind);
+    assert.deepEqual(kinds, ["virtual-machine"]);
+    assert.equal(
+      targetCapabilityPermissions["virtual-machine"].snapshots,
+      "virtual-machines:manage-snapshots",
+    );
+  });
+
   it("has a permission for everything a virtual machine offers", () => {
     for (const capability of targetCapabilities["virtual-machine"])
       assert.ok(targetCapabilityPermissions["virtual-machine"][capability]);

@@ -7,14 +7,14 @@ export type WorkflowTargetKind = "device" | "virtual-machine" | "container";
 export const containerEngineHostId = "container-engine";
 
 export type TargetCapability =
-  "state" | "start" | "stop" | "restart" | "exec" | "android";
+  "state" | "start" | "stop" | "restart" | "snapshots" | "exec" | "android";
 
 /** What a workflow step can use on each kind of target. */
 export const targetCapabilities: Readonly<
   Record<WorkflowTargetKind, readonly TargetCapability[]>
 > = {
   device: ["android"],
-  "virtual-machine": ["state", "start", "stop", "restart"],
+  "virtual-machine": ["state", "start", "stop", "restart", "snapshots"],
   container: ["state", "start", "stop", "restart", "exec"],
 };
 
@@ -34,6 +34,7 @@ export const targetCapabilityPermissions: Readonly<
     start: "virtual-machines:start",
     stop: "virtual-machines:stop",
     restart: "virtual-machines:restart",
+    snapshots: "virtual-machines:manage-snapshots",
   },
   // `administratorOnlyTargets` guards containers: no permission stands for them.
   container: {},

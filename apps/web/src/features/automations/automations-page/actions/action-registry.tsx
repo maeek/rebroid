@@ -40,6 +40,7 @@ import {
   shutdownMachineAction,
   startMachineAction
 } from './machine/power.action'
+import { createSnapshotAction, revertSnapshotAction } from './machine/snapshot.action'
 import { waitForMachineStateAction } from './machine/wait-for-state.action'
 import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
@@ -99,6 +100,8 @@ const actionDefinitions = [
   shutdownMachineAction,
   restartMachineAction,
   forceOffMachineAction,
+  createSnapshotAction,
+  revertSnapshotAction,
   runContainerCommandAction,
   aiRunAction
 ] satisfies AutomationActionDefinition[]

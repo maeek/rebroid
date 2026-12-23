@@ -2,6 +2,11 @@ import {
   awaitedMachineStates,
   type AwaitedMachineState,
 } from '@rebroid/core/automation/target-capabilities';
+import {
+  libvirtNamePattern,
+  snapshotDescriptionMaxLength,
+  snapshotNameMaxLength,
+} from '@rebroid/core/virtual-machines/limits';
 import { z } from 'zod';
 import {
   type AutomationCommandDefinition,
@@ -14,6 +19,14 @@ const maxWaitMs = 1_800_000;
 const defaultWaitMs = 300_000;
 
 const noInput = z.object({});
+
+const snapshotName = z
+  .string()
+  .max(snapshotNameMaxLength)
+  .regex(
+    libvirtNamePattern,
+    'A snapshot name has letters, digits, dots, dashes and underscores, and starts with a letter or digit.',
+  );
 
 const reached: Record<AwaitedMachineState, string> = {
   running: 'The machine is running.',
@@ -120,6 +133,47 @@ export const createMachineAutomationCommands =
           signal: abortSignal,
         });
         return { summary: reached[state] };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.createSnapshot',
+      label: 'Take snapshot',
+      description:
+        'Takes a snapshot of the disks of the machine, and of its memory while it runs. Fails when the machine has a snapshot with this name.',
+      requiredPermissions: ['automations:run'],
+      needs: ['snapshots'],
+      editor: { category: 'Snapshots' },
+      schema: z.object({
+        name: snapshotName.describe('The name of the new snapshot.'),
+        description: z
+          .string()
+          .trim()
+          .max(snapshotDescriptionMaxLength)
+          .optional()
+          .describe('What the machine is like at this point.'),
+      }),
+      execute: async ({ name, description }, { snapshots, abortSignal }) => {
+        await given(snapshots).create(
+          { name, description: description || undefined },
+          abortSignal,
+        );
+        return { summary: `Took the snapshot "${name}".` };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.revertSnapshot',
+      label: 'Revert to snapshot',
+      description:
+        'Returns the machine to a snapshot and discards its current state: everything written to its disks since then is lost, and its memory too. The snapshot decides whether the machine runs afterwards.',
+      requiredPermissions: ['automations:run'],
+      needs: ['snapshots'],
+      editor: { category: 'Snapshots' },
+      schema: z.object({
+        name: snapshotName.describe('The name of the snapshot to return to.'),
+      }),
+      execute: async ({ name }, { snapshots, abortSignal }) => {
+        await given(snapshots).revert(name, abortSignal);
+        return { summary: `Reverted to the snapshot "${name}".` };
       },
     }),
   ];

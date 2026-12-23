@@ -32,6 +32,7 @@ const world = (state = 'running') => {
     delete: jest.fn(async () => undefined),
   } satisfies LibvirtMachineSnapshotsPort;
   const actions: string[] = [];
+  const fresh = { host: { state: 'connected' }, machine: { ...ref, state } };
   const lifecycle = {
     runExclusive: jest.fn(
       async (
@@ -50,8 +51,8 @@ const world = (state = 'running') => {
         await call();
       },
     ),
+    readAfterChange: async () => fresh,
   } as unknown as VirtualMachineLifecycleService;
-  const fresh = { host: { state: 'connected' }, machine: { ...ref, state } };
   const model = {
     isVisible: () => true,
     readFresh: jest.fn(async () => fresh),

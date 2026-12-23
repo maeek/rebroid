@@ -58,7 +58,9 @@
       "waitForState": "Czekaj na stan maszyny",
       "shutdown": "Zamknij system maszyny",
       "restart": "Uruchom maszynę ponownie",
-      "forceOff": "Wymuś wyłączenie maszyny"
+      "forceOff": "Wymuś wyłączenie maszyny",
+      "createSnapshot": "Utwórz migawkę",
+      "revertSnapshot": "Przywróć migawkę"
     },
     "screen": {
       "tap": "Dotknij względnej pozycji",
@@ -128,7 +130,9 @@
       "waitForState": "Czeka, aż maszyna będzie uruchomiona, wyłączona albo odpowie jej agent gościa.",
       "shutdown": "Prosi system gościa o zamknięcie i nie czeka, aż maszyna się wyłączy.",
       "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
-      "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa."
+      "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa.",
+      "createSnapshot": "Tworzy migawkę dysków oraz pamięci, jeśli maszyna działa. Kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
+      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan."
     },
     "screen": {
       "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
@@ -157,7 +161,8 @@
     "ai": "AI",
     "debugging": "Debugowanie",
     "power": "Zasilanie",
-    "container": "Kontener"
+    "container": "Kontener",
+    "snapshots": "Migawki"
   },
   "operator": {
     "equals": "jest równe",

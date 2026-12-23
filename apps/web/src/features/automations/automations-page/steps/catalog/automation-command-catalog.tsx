@@ -3,6 +3,7 @@ import {
   IconAlertTriangle,
   IconArrowBackUp,
   IconBug,
+  IconCameraPlus,
   IconCheck,
   IconClick,
   IconClock,
@@ -17,6 +18,7 @@ import {
   IconNetwork,
   IconPlayerPlay,
   IconPower,
+  IconRestore,
   IconRotateClockwise,
   IconRoute,
   IconSearch,
@@ -35,6 +37,7 @@ import type { AutomationStepForm } from '../../editor/builder-utils'
 
 const commandIcons = {
   alert: IconAlertTriangle,
+  camera: IconCameraPlus,
   check: IconCheck,
   click: IconClick,
   clock: IconClock,
@@ -50,6 +53,7 @@ const commandIcons = {
   network: IconNetwork,
   play: IconPlayerPlay,
   power: IconPower,
+  restore: IconRestore,
   rotate: IconRotateClockwise,
   route: IconRoute,
   screenshot: IconScreenshot,

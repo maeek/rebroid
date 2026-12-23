@@ -5,6 +5,7 @@ import type { MessageKeys, Messages, NestedKeyOf, useTranslations } from 'next-i
 export type AutomationActionCategory =
   | 'Device'
   | 'Power'
+  | 'Snapshots'
   | 'Container'
   | 'Touch'
   | 'Text'
@@ -18,6 +19,7 @@ export type AutomationActionCategory =
 
 export type AutomationActionIconKey =
   | 'alert'
+  | 'camera'
   | 'check'
   | 'click'
   | 'clock'
@@ -34,6 +36,7 @@ export type AutomationActionIconKey =
   | 'play'
   | 'power'
   | 'route'
+  | 'restore'
   | 'rotate'
   | 'screenshot'
   | 'search'

@@ -317,5 +317,16 @@
     "workingDirectoryDescription": "When empty, the working directory of the container.",
     "absolutePath": "Enter an absolute path beginning with /.",
     "timeLimit": "Time limit"
+  },
+  "snapshot": {
+    "name": "Snapshot name",
+    "createNameDescription": "The step fails when the machine already has a snapshot with this name.",
+    "revertNameDescription": "The step fails when the machine has no snapshot with this name.",
+    "invalidName": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+    "description": "Description",
+    "revertTitle": "Reverting discards the current state",
+    "revertWarning": "Everything written to the disks of the machine since the snapshot is lost, and what is in its memory. The run does not ask for confirmation. The snapshot decides whether the machine runs afterwards.",
+    "summaryEmpty": "Enter a snapshot name",
+    "revertSummary": "{name}, discards the current state"
   }
 }

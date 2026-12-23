@@ -9,6 +9,7 @@ import {
 } from '../entities/automation-run.entity';
 import type { AutomationRunTargetOptions } from './automation-runner-options';
 import { machineRunOptions } from './automation-target-request';
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import {
   machine,
   openVirtualMachineRunWorld,
@@ -162,6 +163,73 @@ describe('a workflow run on a virtual machine', () => {
       status: AutomationRunStatus.Success,
     });
     expect(world.power.forceOff).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with snapshots', () => {
+    const steps = [
+      step('machine.createSnapshot', {
+        with: { name: { $input: 'release' } },
+      } as never),
+      step('machine.revertSnapshot', { with: { name: 'base' } } as never),
+    ];
+    const enqueue = async (release: string) =>
+      world.runner.enqueue(
+        Object.assign(world.edit(steps), {
+          definitionJson: storedDefinitionJson({
+            spec: {
+              inputs: [
+                { key: 'machine', type: 'virtual-machine', required: true },
+                { key: 'release', type: 'text', required: true },
+              ],
+              steps,
+            },
+          }),
+        }),
+        AutomationRunTrigger.Manual,
+        {
+          targetKind: machine.kind,
+          targetHostId: machine.hostId,
+          targetDeviceId: machine.uuid,
+          inputs: { release },
+        },
+      );
+
+    it('names one by an input of the workflow, and authorizes each step', async () => {
+      const { id } = await enqueue('v1.2');
+      expect(await world.finished(id)).toMatchObject({
+        status: AutomationRunStatus.Success,
+      });
+      expect(world.snapshots.create).toHaveBeenCalledWith(
+        { name: 'v1.2', description: undefined },
+        expect.any(AbortSignal),
+      );
+      expect(world.snapshots.revert).toHaveBeenCalledWith(
+        'base',
+        expect.any(AbortSignal),
+      );
+      expect(
+        world.reauthorize.mock.calls.map(([, command]) => command),
+      ).toEqual(['machine.createSnapshot', 'machine.revertSnapshot']);
+    });
+
+    it('refuses an input that is no name for a snapshot before the run is queued', async () => {
+      await expect(enqueue('v 1/2')).rejects.toThrow(
+        'The inputs for workflow step "machine-createSnapshot" are invalid.',
+      );
+      expect(world.snapshots.create).not.toHaveBeenCalled();
+    });
+
+    it('does not repeat a revert without an answer', async () => {
+      world.snapshots.revert.mockRejectedValue(
+        new TargetOperationError('The revert may have run.', 'uncertain'),
+      );
+      const { id } = await enqueue('v1.2');
+      expect(await world.finished(id)).toMatchObject({
+        status: AutomationRunStatus.Failed,
+        error: 'The revert may have run.',
+      });
+      expect(world.snapshots.revert).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('cancels a wait, and only then gives the machine to the next run', async () => {

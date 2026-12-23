@@ -18,6 +18,7 @@ const portOf = {
   start: 'power',
   stop: 'power',
   restart: 'power',
+  snapshots: 'snapshots',
   exec: 'commands',
   android: 'android',
 } as const satisfies Record<TargetCapability, keyof TargetAdapters>;
@@ -39,14 +40,14 @@ export const commandAdapters = (
   uses: string,
   needs: readonly TargetCapability[],
 ): Partial<AndroidWorkflowAdapters> &
-  Pick<TargetAdapters, 'power' | 'state' | 'commands'> => {
+  Pick<TargetAdapters, 'power' | 'state' | 'snapshots' | 'commands'> => {
   if (needs.includes('android')) return androidAdapters(adapters, uses);
   if (needs.some((need) => !adapters[portOf[need]]))
     throw new ConflictException(
       `Command "${uses}" is not available on this machine.`,
     );
-  const { android, power, state, commands } = adapters;
-  return { ...android, power, state, commands };
+  const { android, power, state, snapshots, commands } = adapters;
+  return { ...android, power, state, snapshots, commands };
 };
 
 export function createStepCommandDispatch(

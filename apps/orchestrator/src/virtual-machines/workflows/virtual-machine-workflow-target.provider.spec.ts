@@ -1,7 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import {
+  type DefinitionDifference,
   LibvirtAdapterError,
+  type LibvirtMachineSnapshotsPort,
   type MachineRef,
+  type MachineSnapshot,
 } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
@@ -20,6 +23,7 @@ import {
   lifecycleMachines as machines,
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
+import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { lookIntervalMs } from './machine-state-wait';
 import { VirtualMachineWorkflowTargetProvider } from './virtual-machine-workflow-target.provider';
 
@@ -40,6 +44,24 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   };
   const openDeviceLimit = jest.fn<Promise<number | undefined>, unknown[]>();
   const authorize = jest.fn();
+  const base: MachineSnapshot = {
+    name: 'base',
+    description: null,
+    createdAtMs: 1,
+    state: 'shutoff',
+    parent: null,
+    current: true,
+    memory: 'none',
+    disks: [],
+  };
+  /** What the host answers about snapshots. The in-memory libvirt has none. */
+  const snapshotPort = {
+    list: jest.fn<Promise<MachineSnapshot[]>, unknown[]>(),
+    create: jest.fn<Promise<MachineSnapshot>, unknown[]>(),
+    definitionChanges: jest.fn<Promise<DefinitionDifference[]>, unknown[]>(),
+    revert: jest.fn<Promise<void>, unknown[]>(),
+    delete: jest.fn<Promise<void>, unknown[]>(),
+  } satisfies LibvirtMachineSnapshotsPort;
   const authorization: TargetAuthorization = {
     authorize,
     assertWebhookGrant: () => Promise.resolve(),
@@ -53,6 +75,10 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     recorded.length = 0;
     openDeviceLimit.mockReset().mockResolvedValue(undefined);
     authorize.mockReset().mockResolvedValue({ canUseInternet: false });
+    snapshotPort.list.mockReset().mockResolvedValue([base]);
+    snapshotPort.create.mockReset().mockResolvedValue(base);
+    snapshotPort.definitionChanges.mockReset().mockResolvedValue([]);
+    snapshotPort.revert.mockReset().mockResolvedValue(undefined);
     fake = new InMemoryLibvirt([
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
@@ -72,6 +98,12 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
             throw new ConflictException(`${key} is off.`);
         },
       } as never,
+      new MachineSnapshotsService(
+        snapshotPort,
+        world.lifecycle,
+        world.model,
+        world.claims,
+      ),
     );
   });
 
@@ -595,6 +627,147 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       release();
       await step;
       await expect(stateOf(machines.web)).resolves.toBe('shutoff');
+    });
+  });
+
+  describe('snapshots', () => {
+    const live = {
+      ...base,
+      name: 'live',
+      state: 'running',
+      memory: 'internal',
+    } as const;
+
+    it('takes and reverts to one as the workflow of the owner', async () => {
+      const target = await prepare(machines.web);
+      await use(target, ({ snapshots }) =>
+        snapshots!.create({ name: 'next', description: 'Before the update' }),
+      );
+      await use(target, ({ snapshots }) => snapshots!.revert('base'));
+
+      expect(snapshotPort.create).toHaveBeenCalledWith(
+        machines.web,
+        { name: 'next', description: 'Before the update' },
+        undefined,
+      );
+      expect(snapshotPort.revert).toHaveBeenCalledTimes(1);
+      const actor = {
+        userId: 'alice',
+        workflow: { name: 'Nightly', runId: 'run-1' },
+      };
+      expect(recorded).toMatchObject([
+        { action: 'snapshot-create', actor },
+        { action: 'snapshot-revert', actor },
+      ]);
+    });
+
+    it('refuses a name that the machine has', async () => {
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.create({ name: 'base' })),
+      ).rejects.toMatchObject({ response: { code: 'snapshot_exists' } });
+      expect(snapshotPort.create).not.toHaveBeenCalled();
+    });
+
+    it('says that the snapshot to return to was not found', async () => {
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.revert('gone')),
+      ).rejects.toMatchObject({
+        outcome: 'not_found',
+        message:
+          'Reverting to the snapshot "gone" failed: the virtual machine or the snapshot was not found on its host.',
+      });
+    });
+
+    it('keeps the hardware that only administrators set', async () => {
+      snapshotPort.definitionChanges.mockResolvedValue([
+        { scope: 'setting', name: 'memtune' },
+      ]);
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.revert('base')),
+      ).rejects.toMatchObject({
+        response: { code: 'snapshot_reserved_hardware' },
+      });
+      expect(snapshotPort.revert).not.toHaveBeenCalled();
+    });
+
+    it('counts a stopped machine that comes back running against the limit of its owner', async () => {
+      snapshotPort.list.mockResolvedValue([live]);
+      const target = await prepare(machines.db);
+      const revert = () =>
+        use(target, ({ snapshots }) => snapshots!.revert('live'));
+      // One slot is taken by a-web, which runs.
+      openDeviceLimit.mockResolvedValue(1);
+      await expect(revert()).rejects.toMatchObject({
+        response: { code: 'open_machine_quota_exceeded' },
+      });
+      expect(snapshotPort.revert).not.toHaveBeenCalled();
+
+      openDeviceLimit.mockResolvedValue(2);
+      await revert();
+      expect(openDeviceLimit).toHaveBeenLastCalledWith('alice');
+      expect(snapshotPort.revert).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['create', 'revert'] as const)(
+      'says that a lost %s may have run, and does not repeat it',
+      async (call) => {
+        snapshotPort[call].mockRejectedValue(connectionLost);
+        const target = await prepare(machines.web);
+        await expect(
+          use(target, ({ snapshots }) =>
+            call === 'create'
+              ? snapshots!.create({ name: 'next' })
+              : snapshots!.revert('base'),
+          ),
+        ).rejects.toMatchObject({
+          outcome: 'uncertain',
+          message: expect.stringContaining('may have run'),
+        });
+        await jest.advanceTimersByTimeAsync(minuteMs);
+        expect(snapshotPort[call]).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('does not say that a change may have run when only the read before it was lost', async () => {
+      snapshotPort.list.mockRejectedValue(connectionLost);
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.revert('base')),
+      ).rejects.toMatchObject({ outcome: 'failed' });
+    });
+
+    it('succeeds with a revert that ran, although the machine cannot be read after it', async () => {
+      snapshotPort.revert.mockImplementation(async () => {
+        fake.failNext('getMachine', new LibvirtAdapterError('HostUnavailable'));
+      });
+      const target = await prepare(machines.web);
+      await expect(
+        use(target, ({ snapshots }) => snapshots!.revert('base')),
+      ).resolves.toBeUndefined();
+    });
+
+    it('sends no revert when the run is canceled while it still reads the machine', async () => {
+      const run = new AbortController();
+      let answer!: (snapshots: MachineSnapshot[]) => void;
+      snapshotPort.list.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const target = await prepare(machines.web);
+      const settled = use(target, ({ snapshots }) =>
+        snapshots!.revert('base', run.signal),
+      ).catch((error: Error) => error.message);
+      await world.flush();
+      run.abort(new Error('canceled'));
+      await expect(settled).resolves.toBe('canceled');
+
+      answer([base]);
+      await world.flush();
+      expect(snapshotPort.revert).not.toHaveBeenCalled();
     });
   });
 

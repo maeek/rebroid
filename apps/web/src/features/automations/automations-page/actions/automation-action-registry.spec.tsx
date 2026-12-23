@@ -62,6 +62,8 @@ const knownV1Uses = [
   'machine.shutdown',
   'machine.restart',
   'machine.forceOff',
+  'machine.createSnapshot',
+  'machine.revertSnapshot',
   'container.exec'
 ]
 

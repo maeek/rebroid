@@ -20,7 +20,7 @@ import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-t
 export interface AutomationCommandContext
   extends
     AndroidWorkflowAdapters,
-    Pick<TargetAdapters, 'power' | 'state' | 'commands'> {
+    Pick<TargetAdapters, 'power' | 'state' | 'snapshots' | 'commands'> {
   aiHarness?: AutomationAiHarnessService;
   runId?: string;
   ownerUserId?: string;

@@ -85,6 +85,11 @@ export interface MachineActionContext {
    * may set `maxOpenMachines` to the limit of that moment.
    */
   assertStillAllowed?: () => Promise<void>;
+  /**
+   * Called when a snapshot is about to be taken or reverted to, after the reads
+   * that come first. What it throws keeps the change from being sent.
+   */
+  beforeSnapshotChange?: () => void;
 }
 
 /** A user acting for themselves: the caller is the actor. */

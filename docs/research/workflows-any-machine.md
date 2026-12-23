@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1 to 4 and 11 are built: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1 to 4, 6, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for or takes and reverts to snapshots of one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -293,7 +293,13 @@ Measured on 2026-12-23 on an Apple silicon Mac that was busy with other work: a 
 - Being an administrator is checked before each step and after a command. API tokens cannot create, change or run these workflows.
 - Webhooks and API tokens stay refused (decision 9).
 
-**12. Snapshots as steps** (small, after 1). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules.
+**12. Snapshots as steps** (small, after 1; built). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules. As built:
+
+- A step acts as the owner of the machine, so the hardware rules apply also when an administrator starts the run.
+- Every revert reads the owner's open-machine limit. The service applies it when the snapshot brings a stopped machine back running.
+- Both read the machine before they change it. A lost answer is "may have run" only after the change was sent; a run canceled before that sends nothing.
+- A revert that ran succeeds also when the machine cannot be read after it.
+- A name can come from a workflow input or an earlier step. There is no value for the date or the run, so a schedule with a fixed name fails from its second run on, as the name is taken.
 
 Workspaces are not a step. When they exist, they register a provider that offers `screen`, `pointer`, `text` and the rest through the host stream process. The runner, editor and picker do not change.
 

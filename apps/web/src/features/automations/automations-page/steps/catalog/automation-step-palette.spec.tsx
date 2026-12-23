@@ -37,6 +37,17 @@ it('groups the power steps, and leaves them out of a workflow for another type o
   expect(groups(commands, 'android').flatMap(({ items }) => items.map(({ choice }) => choice))).toContain('debug.log')
 })
 
+it('offers the snapshot steps to workflows for virtual machines only', () => {
+  const commands = [command('machine.revertSnapshot', ['snapshots']), command('machine.createSnapshot', ['snapshots'])]
+  const snapshots = (type: WorkflowMachineType) =>
+    groups(commands, type)
+      .find(({ group }) => group === 'Snapshots')
+      ?.items.map(({ label }) => label)
+  expect(snapshots('virtual-machine')).toEqual(['Take snapshot', 'Revert to snapshot'])
+  expect(snapshots('docker')).toBeUndefined()
+  expect(snapshots('android')).toBeUndefined()
+})
+
 it('says what a step does to a container, and falls back to the general text', () => {
   const commands = [command('machine.shutdown'), command('debug.log')]
   const descriptions = (type: WorkflowMachineType) =>

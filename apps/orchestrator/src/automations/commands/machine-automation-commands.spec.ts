@@ -17,8 +17,18 @@ describe('machine commands', () => {
       'machine.forceOff': ['stop'],
       'machine.restart': ['restart'],
       'machine.waitForState': ['state'],
+      'machine.createSnapshot': ['snapshots'],
+      'machine.revertSnapshot': ['snapshots'],
     });
   });
+
+  it.each(['', '-first', 'before update', '../base', 'n'.repeat(65)])(
+    'refuses the snapshot name "%s", as the machine page does',
+    (name) => {
+      for (const uses of ['machine.createSnapshot', 'machine.revertSnapshot'])
+        expect(() => registry.normalizeInput(uses, { name })).toThrow();
+    },
+  );
 
   it('waits for a running machine for five minutes unless the step says otherwise', () => {
     expect(registry.normalizeInput('machine.waitForState', {})).toEqual({

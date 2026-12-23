@@ -317,5 +317,16 @@
     "workingDirectoryDescription": "Puste pole oznacza katalog roboczy kontenera.",
     "absolutePath": "Wpisz ścieżkę bezwzględną zaczynającą się od /.",
     "timeLimit": "Limit czasu"
+  },
+  "snapshot": {
+    "name": "Nazwa migawki",
+    "createNameDescription": "Krok kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
+    "revertNameDescription": "Krok kończy się błędem, gdy maszyna nie ma migawki o tej nazwie.",
+    "invalidName": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+    "description": "Opis",
+    "revertTitle": "Przywrócenie odrzuca bieżący stan",
+    "revertWarning": "Wszystko, co zapisano na dyskach maszyny od czasu migawki, oraz zawartość jej pamięci zostanie utracone. Przepływ nie pyta o potwierdzenie. Migawka decyduje, czy maszyna będzie potem działać.",
+    "summaryEmpty": "Podaj nazwę migawki",
+    "revertSummary": "{name}, odrzuca bieżący stan"
   }
 }

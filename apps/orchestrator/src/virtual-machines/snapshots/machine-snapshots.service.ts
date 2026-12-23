@@ -78,6 +78,7 @@ export class MachineSnapshotsService {
             ),
           );
         }
+        context.beforeSnapshotChange?.();
         return this.snapshots.create(machine, request, signal);
       },
     );
@@ -87,6 +88,7 @@ export class MachineSnapshotsService {
    * Returns the machine as it is after the revert. A snapshot brings back the
    * machine's definition too, so for an owner it is refused with 403
    * `snapshot_reserved_hardware` when that changes what only administrators set.
+   * Fails with a `MachineUnreadError` when only the read after it failed.
    */
   async revert(
     context: MachineActionContext,
@@ -106,7 +108,10 @@ export class MachineSnapshotsService {
         if (context.caller.scope !== 'all') {
           await this.assertOwnerMayRevert(machine, name, signal);
         }
-        const revert = () => this.snapshots.revert(machine, name, signal);
+        const revert = async () => {
+          context.beforeSnapshotChange?.();
+          await this.snapshots.revert(machine, name, signal);
+        };
         const { machine: before } = await this.model.readFresh(machine, signal);
         // A snapshot with memory brings the machine back running, so reverting a stopped one opens it.
         if (target.memory !== 'none' && offStates.has(before.state)) {
@@ -114,7 +119,7 @@ export class MachineSnapshotsService {
         } else {
           await revert();
         }
-        const result = await this.model.readFresh(machine, signal);
+        const result = await this.lifecycle.readAfterChange(machine, signal);
         await this.claims.observe(result.machine);
         return result;
       },

@@ -11,6 +11,7 @@ import { InstanceAdmissionService } from '../../instance-admission/instance-admi
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   type MachinePowerPort,
+  type MachineSnapshotPort,
   type MachineStatePort,
 } from '../../workflow-targets/contracts/machine-ports';
 import type {
@@ -102,6 +103,14 @@ export const openVirtualMachineRunWorld = async () => {
       async () => undefined,
     ),
   };
+  const snapshots = {
+    create: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['create']>>(
+      async () => undefined,
+    ),
+    revert: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['revert']>>(
+      async () => undefined,
+    ),
+  };
   const reauthorize = jest.fn<Promise<void>, [AbortSignal?, string?]>(
     async () => undefined,
   );
@@ -136,14 +145,14 @@ export const openVirtualMachineRunWorld = async () => {
           assertHeld();
           return { target: { name: 'web' } };
         },
-        adapters: () => ({ power, state }),
+        adapters: () => ({ power, state, snapshots }),
         reauthorize,
         holdsDuring: () => true,
         confirm: async () => assertHeld(),
         use: async (_grant, _signal, operation) => {
           features.assertEnabled('feature.virtual-machines');
           assertHeld();
-          return operation({ power, state });
+          return operation({ power, state, snapshots });
         },
       };
     },
@@ -231,6 +240,7 @@ export const openVirtualMachineRunWorld = async () => {
     machineLost,
     power,
     state,
+    snapshots,
     reauthorize,
     authorization,
     finished,
