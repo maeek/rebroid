@@ -1,5 +1,11 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import {
+  consoleSessionSchema,
+  consoleSettingsSchema,
+  consoleSetupResponseSchema,
+  machineConsoleInfoSchema
+} from '@rebroid/core/virtual-machines/console'
+import {
   createdHostSchema,
   hostAgentCommandSchema,
   hostEnrolmentSchema,
@@ -27,6 +33,14 @@ import {
   networkListSchema,
   networkXmlResponseSchema
 } from '@rebroid/core/virtual-machines/networks'
+import {
+  machineCompatibilitySchema,
+  machineGuestInfoSchema,
+  machineHealthSchema,
+  machinePendingChangesSchema,
+  machineStatsResponseSchema,
+  pulsesResponseSchema
+} from '@rebroid/core/virtual-machines/stats'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
@@ -34,20 +48,10 @@ import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, jsonRequestVoid, OrchestratorRequestError, request, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
-  consoleSessionMintSchema,
-  consoleSettingsSchema,
-  consoleSetupResultSchema,
-  machineCompatibilitySchema,
-  machineConsoleInfoSchema,
   machineDefinitionPreviewSchema,
   machineDefinitionSchema,
   machineDefinitionUpdateSchema,
-  machineGuestInfoSchema,
-  machineHealthSchema,
   machineHostDevicesSchema,
-  machinePendingChangesSchema,
-  machinePulsesSchema,
-  machineStatsReadSchema,
   storagePoolActionResponseSchema,
   storagePoolListSchema,
   volumeListSchema
@@ -103,11 +107,11 @@ export const orchestratorVirtualMachinesClient = {
 
   /** Recent CPU and memory of machines and hosts; the orchestrator leaves out what the caller may not see. */
   getPulses(caller: VirtualMachineCaller, input: VirtualMachinePulsesRequest) {
-    return jsonRequest('/virtual-machines/pulses', 'POST', input, machinePulsesSchema, scoped(caller))
+    return jsonRequest('/virtual-machines/pulses', 'POST', input, pulsesResponseSchema, scoped(caller))
   },
 
   getMachineStats(caller: VirtualMachineCaller, hostId: string, uuid: string) {
-    return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsReadSchema, scoped(caller))
+    return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsResponseSchema, scoped(caller))
   },
 
   /** What a running machine gets at its next start. */
@@ -492,13 +496,13 @@ export const orchestratorVirtualMachinesClient = {
       `${machinePath(hostId, uuid)}/console/sessions`,
       'POST',
       { capabilities },
-      consoleSessionMintSchema,
+      consoleSessionSchema,
       { headers: virtualMachineCallerHeaders(caller) }
     )
   },
 
   setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {
-    return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResultSchema, {
+    return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResponseSchema, {
       method: 'POST',
       headers: virtualMachineCallerHeaders(caller)
     })

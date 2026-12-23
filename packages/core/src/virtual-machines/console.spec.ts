@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  consoleSessionSchema,
   createConsoleSessionSchema,
+  machineConsoleInfoSchema,
   revokeConsoleSessionsSchema,
   updateConsoleSettingsSchema,
 } from "./console";
 import { keyboardLayouts } from "./limits";
-import { accepted, type Change } from "./testing/bodies";
+import { accepted, type Change, changed } from "./testing/bodies";
 
 test("console settings hold a keyboard layout Rebroid knows", () => {
   assert.deepEqual(
@@ -55,5 +57,33 @@ test("a revocation names 1 to 256 accounts", () => {
       ["more", 1],
     ]),
     ["ownerUserIds", "ownerUserIds.0"],
+  );
+});
+
+test("a console answer drops what it does not know", () => {
+  const info = {
+    vnc: { state: "ready", reason: null, hasPassword: true },
+    pointer: "tablet",
+    clipboard: { state: "agent-disconnected", reason: null },
+    keyboardLayout: "ch-de",
+    automation: { automation: "idle", viewerInput: "allow" },
+  };
+  assert.deepEqual(
+    machineConsoleInfoSchema.parse(changed(info, ["vnc.password", "x"])),
+    info,
+  );
+  const session = {
+    sessionId: "s",
+    path: "/console/vm/sessions/s",
+    expiresAt: "2026-12-23T00:00:00.000Z",
+    capabilities: { control: true, clipboard: false },
+    clipboard: "unavailable",
+    pointer: "relative-only",
+    resizable: "unknown",
+  };
+  // The same field list refuses unknown fields only when it is sent.
+  assert.deepEqual(
+    consoleSessionSchema.parse(changed(session, ["capabilities.more", 1])),
+    session,
   );
 });

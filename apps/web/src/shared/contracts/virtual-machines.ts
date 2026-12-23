@@ -1,4 +1,11 @@
 import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
+import type {
+  ConsoleAutomation,
+  ConsoleSession,
+  ConsoleSettings,
+  ConsoleSetupResponse,
+  MachineConsoleInfo
+} from '@rebroid/core/virtual-machines/console'
 import type { UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition'
 import type {
   CreatedHost,
@@ -37,7 +44,15 @@ import type {
   CreateMachineResponse,
   DeleteMachine
 } from '@rebroid/core/virtual-machines/provisioning'
-import type { PulsesRequest } from '@rebroid/core/virtual-machines/stats'
+import type {
+  MachineCompatibility,
+  MachineGuestInfo,
+  MachineHealth,
+  MachinePendingChanges,
+  MachineStatsResponse,
+  PulsesRequest,
+  PulsesResponse
+} from '@rebroid/core/virtual-machines/stats'
 import type {
   BeginBackup,
   CreateCheckpoint,
@@ -53,7 +68,7 @@ export type VirtualMachineList = MachineList
 /** The hardware a machine lists: only for accounts that may view backend details. */
 type VirtualMachineHardware = Pick<MachineDetail, 'disks' | 'interfaces' | 'graphics'>
 type VirtualMachineDetail = Omit<MachineDetail, keyof VirtualMachineHardware> & Partial<VirtualMachineHardware>
-export type VirtualMachineConsoleInfo = OrchestratorApiSchemas['MachineConsoleInfoDto']
+export type VirtualMachineConsoleInfo = MachineConsoleInfo
 
 /** What the machine page reads: the machine, its host's freshness and its console setup. */
 export type VirtualMachineDetailRead = {
@@ -63,10 +78,10 @@ export type VirtualMachineDetailRead = {
 }
 export type VirtualMachineXml = MachineXmlResponse
 /** One sample of a machine's cumulative libvirt counters; `stats` is null while the machine is not running. */
-export type VirtualMachineStatsRead = OrchestratorApiSchemas['MachineStatsResponseDto']
+export type VirtualMachineStatsRead = MachineStatsResponse
 export type VirtualMachineStatsSample = NonNullable<VirtualMachineStatsRead['stats']>
-export type VirtualMachinePulses = OrchestratorApiSchemas['PulsesResponseDto']
-export type VirtualMachinePulse = Omit<OrchestratorApiSchemas['HostPulseDto'], 'hostId'>
+export type VirtualMachinePulses = PulsesResponse
+export type VirtualMachinePulse = Omit<VirtualMachinePulses['hosts'][number], 'hostId'>
 export type VirtualMachinePulsesRequest = PulsesRequest
 /** A machine's stored definition for the hardware editor: resources, devices and the revision to send back. */
 export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinitionDto']
@@ -95,15 +110,15 @@ export type VirtualMachineDefinitionErrorCode =
   | 'rejected'
 
 /** What a running machine gets at its next start; empty for a machine that is off. */
-export type VirtualMachinePendingChanges = OrchestratorApiSchemas['MachinePendingChangesDto']
+export type VirtualMachinePendingChanges = MachinePendingChanges
 export type VirtualMachinePendingChange = VirtualMachinePendingChanges['changes'][number]
 /** What the host supports for the machine, with the machine's own settings checked against it. */
-export type VirtualMachineCompatibility = OrchestratorApiSchemas['MachineCompatibilityDto']
+export type VirtualMachineCompatibility = MachineCompatibility
 export type VirtualMachineSupportStatus = VirtualMachineCompatibility['checks'][number]['status']
 /** Disk capacity and errors, guest memory and hypervisor messages. */
-export type VirtualMachineHealth = OrchestratorApiSchemas['MachineHealthDto']
+export type VirtualMachineHealth = MachineHealth
 /** What the guest agent reports, read on demand. */
-export type VirtualMachineGuestInfo = OrchestratorApiSchemas['MachineGuestInfoDto']
+export type VirtualMachineGuestInfo = MachineGuestInfo
 
 export type VirtualMachineSnapshot = MachineSnapshot
 /** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
@@ -169,8 +184,8 @@ export type VirtualMachineActionResponse = MachineActionResponse
 /** A created machine read again; `incomplete` names the steps after creating it that failed (autostart). */
 export type VirtualMachineCreateResponse = CreateMachineResponse
 export type VirtualMachineAnnotation = MachineAnnotation
-export type VirtualMachineConsoleSetupResult = OrchestratorApiSchemas['ConsoleSetupResponseDto']
-export type VirtualMachineConsoleSettings = OrchestratorApiSchemas['ConsoleSettingsDto']
+export type VirtualMachineConsoleSetupResult = ConsoleSetupResponse
+export type VirtualMachineConsoleSettings = ConsoleSettings
 export type VirtualMachineKeyboardLayout = VirtualMachineConsoleSettings['keyboardLayout']
 export type VirtualMachineMetadataInput = UpdateMachineMetadata
 
@@ -178,10 +193,10 @@ export type VirtualMachineMetadataInput = UpdateMachineMetadata
 export type VirtualMachineLifecycleAction = 'start' | 'shutdown' | 'force-off' | 'reboot' | 'reset' | 'pause' | 'resume'
 
 export type VirtualMachineStreamEvent = OrchestratorApiSchemas['VirtualMachineStreamEventDto']
-export type ConsoleAutomation = OrchestratorApiSchemas['ConsoleAutomationDto']
+export type { ConsoleAutomation }
 
 /** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */
-export type VirtualMachineConsoleSessionMint = OrchestratorApiSchemas['ConsoleSessionDto']
+export type VirtualMachineConsoleSessionMint = ConsoleSession
 
 /**
  * What the BFF hands the browser to open a console: an absolute `wss://` URL that carries the session id, and what the

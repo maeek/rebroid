@@ -1,15 +1,14 @@
 import { Body, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type ConsoleSession,
+  consoleSessionSchema,
   type CreateConsoleSession,
   createConsoleSessionSchema,
 } from '@rebroid/core/virtual-machines/console';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
-import {
-  consoleSessionDto,
-  ConsoleSessionDto,
-} from '../dto/console-session.dto';
+import { consoleSessionDto } from '../dto/console-session.dto';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
 import { MachineRefParam } from '../scope/host-object-ref.decorator';
@@ -27,12 +26,12 @@ export class VmConsoleSessionsController {
     summary:
       'Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding.',
   })
-  @ApiCreatedResponse({ type: ConsoleSessionDto })
+  @ApiCreatedResponse({ standardSchema: consoleSessionSchema })
   async create(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: createConsoleSessionSchema }) dto: CreateConsoleSession,
-  ): Promise<ConsoleSessionDto> {
+  ): Promise<ConsoleSession> {
     return consoleSessionDto(
       await this.sessions.mint(caller, ref, dto.capabilities),
     );

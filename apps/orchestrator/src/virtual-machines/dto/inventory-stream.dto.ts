@@ -1,8 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { ConsoleAutomation } from '@rebroid/core/virtual-machines/console';
 import type { MachineSummary } from '@rebroid/core/virtual-machines/machines';
-import { ConsoleAutomationDto } from './vm-console.dto';
 import { HostReadStatusDto } from './host-read-status.dto';
 
+const consoleAutomation = {
+  $ref: '#/components/schemas/ConsoleAutomationDto',
+};
 const machineSummary = { $ref: '#/components/schemas/MachineSummaryDto' };
 
 export const streamEventKinds = [
@@ -18,7 +21,7 @@ export const streamEventKinds = [
 export class VirtualMachineConsoleStateDto {
   @ApiProperty() hostId!: string;
   @ApiProperty() uuid!: string;
-  @ApiProperty({ type: ConsoleAutomationDto }) console!: ConsoleAutomationDto;
+  @ApiProperty({ allOf: [consoleAutomation] }) console!: ConsoleAutomation;
 }
 
 /**
@@ -55,8 +58,8 @@ export class VirtualMachineStreamEventDto {
   })
   consoles?: VirtualMachineConsoleStateDto[];
 
-  @ApiPropertyOptional({ type: ConsoleAutomationDto })
-  console?: ConsoleAutomationDto;
+  @ApiPropertyOptional({ allOf: [consoleAutomation] })
+  console?: ConsoleAutomation;
 
   @ApiPropertyOptional() hostId?: string;
   @ApiPropertyOptional() uuid?: string;

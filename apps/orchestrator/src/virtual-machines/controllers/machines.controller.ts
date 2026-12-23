@@ -17,16 +17,16 @@ import {
   updateMachineMetadataSchema,
 } from '@rebroid/core/virtual-machines/metadata';
 import {
+  type MachineStatsResponse,
+  machineStatsResponseSchema,
   type PulsesRequest,
   pulsesRequestSchema,
+  type PulsesResponse,
+  pulsesResponseSchema,
 } from '@rebroid/core/virtual-machines/stats';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { machineAnnotationDto } from '../dto/machine-metadata.dto';
-import {
-  MachineStatsResponseDto,
-  machineStatsDto,
-} from '../dto/machine-stats.dto';
-import { PulsesResponseDto } from '../dto/pulses.dto';
+import { machineStatsDto } from '../dto/machine-stats.dto';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
@@ -109,11 +109,11 @@ export class MachinesController {
     summary:
       'One sample of a machine’s live statistics (CPU time, memory, disk and network counters) from libvirt. The stats are null while the machine is not running.',
   })
-  @ApiOkResponse({ type: MachineStatsResponseDto })
+  @ApiOkResponse({ standardSchema: machineStatsResponseSchema })
   async stats(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineStatsResponseDto> {
+  ): Promise<MachineStatsResponse> {
     const { host, stats } = await this.model.getMachineStats(caller, ref);
     this.pulseHistory.recordMachine(ref.hostId, ref.uuid, stats);
     return {
@@ -128,11 +128,11 @@ export class MachinesController {
     summary:
       'The last two minutes of CPU and memory of up to 60 machines and 20 hosts, from samples Rebroid keeps while they are watched. Reading never calls libvirt itself, except the first read of a host. Leaves out machines the caller may not see, and hosts unless the caller sees every machine.',
   })
-  @ApiOkResponse({ type: PulsesResponseDto })
+  @ApiOkResponse({ standardSchema: pulsesResponseSchema })
   pulses(
     @CallerParam() caller: Caller,
     @Body({ schema: pulsesRequestSchema }) body: PulsesRequest,
-  ): Promise<PulsesResponseDto> {
+  ): Promise<PulsesResponse> {
     return this.pulseHistory.read(caller, body);
   }
 

@@ -25993,31 +25993,6 @@
           "refreshedAt"
         ]
       },
-      "ConsoleAutomationDto": {
-        "type": "object",
-        "properties": {
-          "automation": {
-            "type": "string",
-            "enum": [
-              "idle",
-              "active"
-            ],
-            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
-          },
-          "viewerInput": {
-            "type": "string",
-            "enum": [
-              "allow",
-              "block"
-            ],
-            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
-          }
-        },
-        "required": [
-          "automation",
-          "viewerInput"
-        ]
-      },
       "VirtualMachineConsoleStateDto": {
         "type": "object",
         "properties": {
@@ -26028,7 +26003,11 @@
             "type": "string"
           },
           "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleAutomationDto"
+              }
+            ]
           }
         },
         "required": [
@@ -26081,7 +26060,11 @@
             }
           },
           "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleAutomationDto"
+              }
+            ]
           },
           "hostId": {
             "type": "string"
@@ -26710,102 +26693,25 @@
           "xml"
         ]
       },
-      "MachineMemoryStatsDto": {
+      "MachineStatsResponseDto": {
         "type": "object",
         "properties": {
-          "currentBytes": {
-            "type": "number",
-            "nullable": true
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
           },
-          "maximumBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "availableBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "usedBytes": {
-            "type": "number",
+          "stats": {
             "nullable": true,
-            "description": "In use by the guest; null without a guest balloon driver."
-          },
-          "residentBytes": {
-            "type": "number",
-            "nullable": true,
-            "description": "Resident memory of the hypervisor process on the host."
+            "description": "One sample of cumulative counters; null while the machine is not running.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineStatsDto"
+              }
+            ]
           }
         },
         "required": [
-          "currentBytes",
-          "maximumBytes",
-          "availableBytes",
-          "usedBytes",
-          "residentBytes"
-        ]
-      },
-      "MachineDiskStatsDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string",
-            "description": "The disk’s target device, for example `vda`."
-          },
-          "readBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "writeBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "readRequests": {
-            "type": "number",
-            "nullable": true
-          },
-          "writeRequests": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "target",
-          "readBytes",
-          "writeBytes",
-          "readRequests",
-          "writeRequests"
-        ]
-      },
-      "MachineInterfaceStatsDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string",
-            "description": "The host device that carries the interface."
-          },
-          "receivedBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "sentBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "receivedPackets": {
-            "type": "number",
-            "nullable": true
-          },
-          "sentPackets": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "target",
-          "receivedBytes",
-          "sentBytes",
-          "receivedPackets",
-          "sentPackets"
+          "host",
+          "stats"
         ]
       },
       "MachineStatsDto": {
@@ -26816,13 +26722,13 @@
             "description": "When the sample was taken, in epoch milliseconds."
           },
           "cpuTimeNs": {
-            "type": "number",
             "nullable": true,
-            "description": "Cumulative CPU time of all virtual CPUs, in nanoseconds."
+            "description": "Cumulative CPU time of all virtual CPUs, in nanoseconds.",
+            "type": "number"
           },
           "vcpus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memory": {
             "$ref": "#/components/schemas/MachineMemoryStatsDto"
@@ -26849,26 +26755,102 @@
           "interfaces"
         ]
       },
-      "MachineStatsResponseDto": {
+      "MachineMemoryStatsDto": {
         "type": "object",
         "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "stats": {
+          "currentBytes": {
             "nullable": true,
-            "description": "One sample of cumulative counters; null while the machine is not running.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineStatsDto"
-              }
-            ]
+            "type": "number"
+          },
+          "maximumBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "availableBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "usedBytes": {
+            "nullable": true,
+            "description": "In use by the guest; null without a guest balloon driver.",
+            "type": "number"
+          },
+          "residentBytes": {
+            "nullable": true,
+            "description": "Resident memory of the hypervisor process on the host.",
+            "type": "number"
           }
         },
         "required": [
-          "host",
-          "stats"
+          "currentBytes",
+          "maximumBytes",
+          "availableBytes",
+          "usedBytes",
+          "residentBytes"
+        ]
+      },
+      "MachineDiskStatsDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The disk’s target device, for example `vda`."
+          },
+          "readBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "writeBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "readRequests": {
+            "nullable": true,
+            "type": "number"
+          },
+          "writeRequests": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "readBytes",
+          "writeBytes",
+          "readRequests",
+          "writeRequests"
+        ]
+      },
+      "MachineInterfaceStatsDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The host device that carries the interface."
+          },
+          "receivedBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "sentBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "receivedPackets": {
+            "nullable": true,
+            "type": "number"
+          },
+          "sentPackets": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "receivedBytes",
+          "sentBytes",
+          "receivedPackets",
+          "sentPackets"
         ]
       },
       "PulsesRequestDto": {
@@ -26937,127 +26919,6 @@
         ],
         "additionalProperties": false
       },
-      "PulseHistoryDto": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "description": "When each point was sampled, epoch milliseconds, oldest first.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "cpu": {
-            "description": "Share of CPU busy over each interval, 0 to 1.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "memory": {
-            "type": "array",
-            "items": {
-              "type": "number",
-              "nullable": true
-            },
-            "description": "Share of memory in use, 0 to 1; null where unknown."
-          }
-        },
-        "required": [
-          "at",
-          "cpu",
-          "memory"
-        ]
-      },
-      "MachinePulseDto": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "number",
-            "nullable": true,
-            "description": "When the newest point was sampled; null without one in the last two minutes."
-          },
-          "cpu": {
-            "type": "number",
-            "nullable": true,
-            "description": "Share of CPU busy, 0 to 1."
-          },
-          "memory": {
-            "type": "number",
-            "nullable": true,
-            "description": "Share of memory in use, 0 to 1."
-          },
-          "memoryUsedBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "memoryTotalBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "history": {
-            "$ref": "#/components/schemas/PulseHistoryDto"
-          },
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "at",
-          "cpu",
-          "memory",
-          "memoryUsedBytes",
-          "memoryTotalBytes",
-          "hostId",
-          "uuid"
-        ]
-      },
-      "HostPulseDto": {
-        "type": "object",
-        "properties": {
-          "at": {
-            "type": "number",
-            "nullable": true,
-            "description": "When the newest point was sampled; null without one in the last two minutes."
-          },
-          "cpu": {
-            "type": "number",
-            "nullable": true,
-            "description": "Share of CPU busy, 0 to 1."
-          },
-          "memory": {
-            "type": "number",
-            "nullable": true,
-            "description": "Share of memory in use, 0 to 1."
-          },
-          "memoryUsedBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "memoryTotalBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "history": {
-            "$ref": "#/components/schemas/PulseHistoryDto"
-          },
-          "hostId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "cpu",
-          "memory",
-          "memoryUsedBytes",
-          "memoryTotalBytes",
-          "hostId"
-        ]
-      },
       "PulsesResponseDto": {
         "type": "object",
         "properties": {
@@ -27077,6 +26938,135 @@
         "required": [
           "machines",
           "hosts"
+        ]
+      },
+      "MachinePulseDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "nullable": true,
+            "description": "When the newest point was sampled; null without one in the last two minutes.",
+            "type": "number"
+          },
+          "cpu": {
+            "nullable": true,
+            "description": "Share of CPU busy, 0 to 1.",
+            "type": "number"
+          },
+          "memory": {
+            "nullable": true,
+            "description": "Share of memory in use, 0 to 1.",
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryTotalBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "history": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PulseHistoryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "at",
+          "cpu",
+          "memory",
+          "memoryUsedBytes",
+          "memoryTotalBytes"
+        ]
+      },
+      "PulseHistoryDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "When each point was sampled, epoch milliseconds, oldest first."
+          },
+          "cpu": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Share of CPU busy over each interval, 0 to 1."
+          },
+          "memory": {
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            },
+            "description": "Share of memory in use, 0 to 1; null where unknown."
+          }
+        },
+        "required": [
+          "at",
+          "cpu",
+          "memory"
+        ]
+      },
+      "HostPulseDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "at": {
+            "nullable": true,
+            "description": "When the newest point was sampled; null without one in the last two minutes.",
+            "type": "number"
+          },
+          "cpu": {
+            "nullable": true,
+            "description": "Share of CPU busy, 0 to 1.",
+            "type": "number"
+          },
+          "memory": {
+            "nullable": true,
+            "description": "Share of memory in use, 0 to 1.",
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryTotalBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "history": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PulseHistoryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostId",
+          "at",
+          "cpu",
+          "memory",
+          "memoryUsedBytes",
+          "memoryTotalBytes"
         ]
       },
       "UpdateMachineMetadataDto": {
@@ -27609,28 +27599,33 @@
         ],
         "additionalProperties": false
       },
-      "PendingFieldChangeDto": {
+      "MachinePendingChangesDto": {
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string",
-            "description": "A stable name such as `vcpus` or `model`."
-          },
           "running": {
-            "type": "string",
-            "nullable": true,
-            "description": "The running value."
+            "type": "boolean",
+            "description": "Whether the machine runs. A machine that is off has nothing pending."
           },
-          "next": {
-            "type": "string",
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingChangeDto"
+            }
+          },
+          "xml": {
             "nullable": true,
-            "description": "The value at the next start."
+            "description": "The XML the machine runs with and its stored definition, for administrators of a running machine; null otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PendingXmlDto"
+              }
+            ]
           }
         },
         "required": [
-          "name",
           "running",
-          "next"
+          "changes",
+          "xml"
         ]
       },
       "PendingChangeDto": {
@@ -27648,6 +27643,7 @@
             "description": "A device’s hardware editor id (`disk:<target>`, `interface:<mac>`, `<kind>:<index>`) or `setting:<area>`."
           },
           "kind": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "disk",
@@ -27681,23 +27677,22 @@
               "iommu",
               "pstore",
               "lease"
-            ],
-            "nullable": true
+            ]
           },
           "summary": {
-            "type": "string",
             "nullable": true,
-            "description": "One line that names a device."
+            "description": "One line that names a device.",
+            "type": "string"
           },
           "area": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "processor",
               "memory",
               "boot",
               "platform"
-            ],
-            "nullable": true
+            ]
           },
           "change": {
             "type": "string",
@@ -27724,6 +27719,30 @@
           "fields"
         ]
       },
+      "PendingFieldChangeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A stable name such as `vcpus` or `model`."
+          },
+          "running": {
+            "nullable": true,
+            "description": "The running value.",
+            "type": "string"
+          },
+          "next": {
+            "nullable": true,
+            "description": "The value at the next start.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "running",
+          "next"
+        ]
+      },
       "PendingXmlDto": {
         "type": "object",
         "properties": {
@@ -27739,54 +27758,84 @@
           "next"
         ]
       },
-      "MachinePendingChangesDto": {
+      "MachineCompatibilityDto": {
         "type": "object",
         "properties": {
-          "running": {
-            "type": "boolean",
-            "description": "Whether the machine runs. A machine that is off has nothing pending."
+          "target": {
+            "$ref": "#/components/schemas/CompatibilityTargetDto"
           },
-          "changes": {
+          "maxVcpus": {
+            "nullable": true,
+            "type": "number"
+          },
+          "cpuModes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PendingChangeDto"
+              "$ref": "#/components/schemas/CompatibilityCpuModeDto"
             }
           },
-          "xml": {
+          "firmware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secureBoot": {
             "nullable": true,
-            "description": "The XML the machine runs with and its stored definition, for administrators of a running machine; null otherwise.",
+            "type": "boolean"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityFeatureDto"
+            }
+          },
+          "options": {
             "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PendingXmlDto"
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
               }
-            ]
+            },
+            "description": "Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityCheckDto"
+            }
           }
         },
         "required": [
-          "running",
-          "changes",
-          "xml"
+          "target",
+          "maxVcpus",
+          "cpuModes",
+          "firmware",
+          "secureBoot",
+          "features",
+          "options",
+          "checks"
         ]
       },
       "CompatibilityTargetDto": {
         "type": "object",
         "properties": {
           "emulator": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "arch": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "machine": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "virtType": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -27806,9 +27855,9 @@
             "type": "boolean"
           },
           "model": {
-            "type": "string",
             "nullable": true,
-            "description": "For `host-model`: the CPU model it stands for on this host."
+            "description": "For `host-model`: the CPU model it stands for on this host.",
+            "type": "string"
           }
         },
         "required": [
@@ -27867,64 +27916,45 @@
           "status"
         ]
       },
-      "MachineCompatibilityDto": {
+      "MachineHealthDto": {
         "type": "object",
         "properties": {
-          "target": {
-            "$ref": "#/components/schemas/CompatibilityTargetDto"
+          "running": {
+            "type": "boolean"
           },
-          "maxVcpus": {
-            "type": "number",
-            "nullable": true
-          },
-          "cpuModes": {
+          "disks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CompatibilityCpuModeDto"
+              "$ref": "#/components/schemas/MachineDiskHealthDto"
             }
           },
-          "firmware": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "secureBoot": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "features": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CompatibilityFeatureDto"
-            }
-          },
-          "options": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
+          "memory": {
+            "nullable": true,
+            "description": "Null while the machine is not running.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineMemoryHealthDto"
               }
-            },
-            "description": "Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown."
+            ]
           },
-          "checks": {
+          "messages": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CompatibilityCheckDto"
-            }
+              "$ref": "#/components/schemas/MachineHealthMessageDto"
+            },
+            "description": "Empty for owner-scoped callers."
+          },
+          "pendingChanges": {
+            "type": "number",
+            "description": "How many changes the stored definition holds for the next start."
           }
         },
         "required": [
-          "target",
-          "maxVcpus",
-          "cpuModes",
-          "firmware",
-          "secureBoot",
-          "features",
-          "options",
-          "checks"
+          "running",
+          "disks",
+          "memory",
+          "messages",
+          "pendingChanges"
         ]
       },
       "MachineDiskHealthDto": {
@@ -27937,19 +27967,19 @@
             "type": "string"
           },
           "capacityBytes": {
-            "type": "number",
             "nullable": true,
-            "description": "The size the guest sees."
+            "description": "The size the guest sees.",
+            "type": "number"
           },
           "allocationBytes": {
-            "type": "number",
             "nullable": true,
-            "description": "Bytes the image holds."
+            "description": "Bytes the image holds.",
+            "type": "number"
           },
           "physicalBytes": {
-            "type": "number",
             "nullable": true,
-            "description": "Bytes the image takes on the host’s storage."
+            "description": "Bytes the image takes on the host’s storage.",
+            "type": "number"
           },
           "error": {
             "type": "string",
@@ -27973,45 +28003,45 @@
         "type": "object",
         "properties": {
           "actualBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "availableBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "unusedBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "usableBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "diskCachesBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "swapInBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "swapOutBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "majorFaults": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "residentBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "updatedAtMs": {
-            "type": "number",
             "nullable": true,
-            "description": "When the guest last updated its figures, in epoch ms."
+            "description": "When the guest last updated its figures, in epoch ms.",
+            "type": "number"
           }
         },
         "required": [
@@ -28047,70 +28077,85 @@
           "text"
         ]
       },
-      "MachineHealthDto": {
+      "MachineGuestInfoDto": {
         "type": "object",
         "properties": {
           "running": {
             "type": "boolean"
           },
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineDiskHealthDto"
-            }
+          "agent": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unavailable"
+            ]
           },
-          "memory": {
+          "hostname": {
             "nullable": true,
-            "description": "Null while the machine is not running.",
-            "type": "object",
+            "type": "string"
+          },
+          "os": {
+            "nullable": true,
             "allOf": [
               {
-                "$ref": "#/components/schemas/MachineMemoryHealthDto"
+                "$ref": "#/components/schemas/GuestOsDto"
               }
             ]
           },
-          "messages": {
-            "description": "Empty for owner-scoped callers.",
+          "timezone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "filesystems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MachineHealthMessageDto"
+              "$ref": "#/components/schemas/GuestFilesystemDto"
             }
           },
-          "pendingChanges": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestAddressReportDto"
+            }
+          },
+          "readAtMs": {
             "type": "number",
-            "description": "How many changes the stored definition holds for the next start."
+            "description": "When the orchestrator read it, in epoch ms."
           }
         },
         "required": [
           "running",
-          "disks",
-          "memory",
-          "messages",
-          "pendingChanges"
+          "agent",
+          "hostname",
+          "os",
+          "timezone",
+          "filesystems",
+          "addresses",
+          "readAtMs"
         ]
       },
       "GuestOsDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "name": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "version": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "kernel": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "machine": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -28134,19 +28179,19 @@
             "type": "string"
           },
           "totalBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "usedBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "disks": {
-            "description": "The machine’s disk targets.",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The machine’s disk targets."
           }
         },
         "required": [
@@ -28156,52 +28201,6 @@
           "totalBytes",
           "usedBytes",
           "disks"
-        ]
-      },
-      "GuestAddressDto": {
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": "string"
-          },
-          "prefix": {
-            "type": "number"
-          },
-          "family": {
-            "type": "string",
-            "enum": [
-              "ipv4",
-              "ipv6"
-            ]
-          }
-        },
-        "required": [
-          "address",
-          "prefix",
-          "family"
-        ]
-      },
-      "GuestInterfaceDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "mac": {
-            "type": "string",
-            "nullable": true
-          },
-          "addresses": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GuestAddressDto"
-            }
-          }
-        },
-        "required": [
-          "name",
-          "mac",
-          "addresses"
         ]
       },
       "GuestAddressReportDto": {
@@ -28235,62 +28234,50 @@
           "interfaces"
         ]
       },
-      "MachineGuestInfoDto": {
+      "GuestInterfaceDto": {
         "type": "object",
         "properties": {
-          "running": {
-            "type": "boolean"
+          "name": {
+            "type": "string"
           },
-          "agent": {
-            "type": "string",
-            "enum": [
-              "connected",
-              "unavailable"
-            ]
-          },
-          "hostname": {
-            "type": "string",
-            "nullable": true
-          },
-          "os": {
+          "mac": {
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/GuestOsDto"
-              }
-            ]
-          },
-          "timezone": {
-            "type": "string",
-            "nullable": true
-          },
-          "filesystems": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GuestFilesystemDto"
-            }
+            "type": "string"
           },
           "addresses": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/GuestAddressReportDto"
+              "$ref": "#/components/schemas/GuestAddressDto"
             }
-          },
-          "readAtMs": {
-            "type": "number",
-            "description": "When the orchestrator read it, in epoch ms."
           }
         },
         "required": [
-          "running",
-          "agent",
-          "hostname",
-          "os",
-          "timezone",
-          "filesystems",
-          "addresses",
-          "readAtMs"
+          "name",
+          "mac",
+          "addresses"
+        ]
+      },
+      "GuestAddressDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "number"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          }
+        },
+        "required": [
+          "address",
+          "prefix",
+          "family"
         ]
       },
       "MachineSnapshotDto": {
@@ -28384,70 +28371,6 @@
         ],
         "additionalProperties": false
       },
-      "ConsoleVncDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "restart-required",
-              "setup-required",
-              "unreachable"
-            ],
-            "description": "`ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`."
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "no-vnc",
-              "tcp-listen",
-              "not-shared",
-              "outside-mounts"
-            ],
-            "nullable": true,
-            "description": "Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise."
-          },
-          "hasPassword": {
-            "type": "boolean",
-            "nullable": true,
-            "description": "Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned."
-          }
-        },
-        "required": [
-          "state",
-          "reason",
-          "hasPassword"
-        ]
-      },
-      "ConsoleClipboardDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "agent-connected",
-              "agent-disconnected",
-              "unavailable"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "no-channel",
-              "spice-agent-channel",
-              "host-too-old",
-              "copypaste-off"
-            ],
-            "nullable": true,
-            "description": "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise."
-          }
-        },
-        "required": [
-          "state",
-          "reason"
-        ]
-      },
       "MachineConsoleInfoDto": {
         "type": "object",
         "properties": {
@@ -28495,6 +28418,95 @@
           "clipboard",
           "keyboardLayout",
           "automation"
+        ]
+      },
+      "ConsoleVncDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "restart-required",
+              "setup-required",
+              "unreachable"
+            ],
+            "description": "`ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise.",
+            "type": "string",
+            "enum": [
+              "no-vnc",
+              "tcp-listen",
+              "not-shared",
+              "outside-mounts"
+            ]
+          },
+          "hasPassword": {
+            "nullable": true,
+            "description": "Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "hasPassword"
+        ]
+      },
+      "ConsoleClipboardDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "agent-connected",
+              "agent-disconnected",
+              "unavailable"
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.",
+            "type": "string",
+            "enum": [
+              "no-channel",
+              "spice-agent-channel",
+              "host-too-old",
+              "copypaste-off"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ]
+      },
+      "ConsoleAutomationDto": {
+        "type": "object",
+        "properties": {
+          "automation": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "active"
+            ],
+            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
+          },
+          "viewerInput": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+          }
+        },
+        "required": [
+          "automation",
+          "viewerInput"
         ]
       },
       "ConsoleSetupResponseDto": {
@@ -31987,23 +31999,6 @@
         ],
         "additionalProperties": false
       },
-      "ConsoleCapabilitiesDto": {
-        "type": "object",
-        "properties": {
-          "control": {
-            "type": "boolean",
-            "description": "Send keyboard and pointer input."
-          },
-          "clipboard": {
-            "type": "boolean",
-            "description": "Share the clipboard with the machine."
-          }
-        },
-        "required": [
-          "control",
-          "clipboard"
-        ]
-      },
       "ConsoleSessionDto": {
         "type": "object",
         "properties": {
@@ -32063,6 +32058,23 @@
           "resizable"
         ]
       },
+      "ConsoleCapabilitiesDto": {
+        "type": "object",
+        "properties": {
+          "control": {
+            "type": "boolean",
+            "description": "Send keyboard and pointer input."
+          },
+          "clipboard": {
+            "type": "boolean",
+            "description": "Share the clipboard with the machine."
+          }
+        },
+        "required": [
+          "control",
+          "clipboard"
+        ]
+      },
       "RevokeConsoleSessionsDto": {
         "type": "object",
         "properties": {
@@ -32089,7 +32101,6 @@
         "properties": {
           "revoked": {
             "type": "number",
-            "minimum": 0,
             "description": "Consoles closed and unopened sessions forgotten."
           }
         },

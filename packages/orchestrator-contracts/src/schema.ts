@@ -7228,18 +7228,6 @@ export interface components {
              */
             refreshedAt: string | null;
         };
-        ConsoleAutomationDto: {
-            /**
-             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
-             * @enum {string}
-             */
-            automation: "idle" | "active";
-            /**
-             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
-             * @enum {string}
-             */
-            viewerInput: "allow" | "block";
-        };
         VirtualMachineConsoleStateDto: {
             hostId: string;
             uuid: string;
@@ -7398,6 +7386,21 @@ export interface components {
             /** @description The domain XML without secrets such as console passwords. */
             xml: string;
         };
+        MachineStatsResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description One sample of cumulative counters; null while the machine is not running. */
+            stats: components["schemas"]["MachineStatsDto"] | null;
+        };
+        MachineStatsDto: {
+            /** @description When the sample was taken, in epoch milliseconds. */
+            sampledAtMs: number;
+            /** @description Cumulative CPU time of all virtual CPUs, in nanoseconds. */
+            cpuTimeNs: number | null;
+            vcpus: number | null;
+            memory: components["schemas"]["MachineMemoryStatsDto"];
+            disks: components["schemas"]["MachineDiskStatsDto"][];
+            interfaces: components["schemas"]["MachineInterfaceStatsDto"][];
+        };
         MachineMemoryStatsDto: {
             currentBytes: number | null;
             maximumBytes: number | null;
@@ -7423,21 +7426,6 @@ export interface components {
             receivedPackets: number | null;
             sentPackets: number | null;
         };
-        MachineStatsDto: {
-            /** @description When the sample was taken, in epoch milliseconds. */
-            sampledAtMs: number;
-            /** @description Cumulative CPU time of all virtual CPUs, in nanoseconds. */
-            cpuTimeNs: number | null;
-            vcpus: number | null;
-            memory: components["schemas"]["MachineMemoryStatsDto"];
-            disks: components["schemas"]["MachineDiskStatsDto"][];
-            interfaces: components["schemas"]["MachineInterfaceStatsDto"][];
-        };
-        MachineStatsResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            /** @description One sample of cumulative counters; null while the machine is not running. */
-            stats: components["schemas"]["MachineStatsDto"] | null;
-        };
         PulsesRequestDto: {
             machines: components["schemas"]["PulseMachineRefDto"][];
             /** @description Hosts, for callers that see every machine; left out for others. */
@@ -7455,6 +7443,24 @@ export interface components {
             /** @description Also send the stored points, for a chart with nothing drawn yet. */
             history?: boolean;
         };
+        PulsesResponseDto: {
+            machines: components["schemas"]["MachinePulseDto"][];
+            hosts: components["schemas"]["HostPulseDto"][];
+        };
+        MachinePulseDto: {
+            hostId: string;
+            /** Format: uuid */
+            uuid: string;
+            /** @description When the newest point was sampled; null without one in the last two minutes. */
+            at: number | null;
+            /** @description Share of CPU busy, 0 to 1. */
+            cpu: number | null;
+            /** @description Share of memory in use, 0 to 1. */
+            memory: number | null;
+            memoryUsedBytes: number | null;
+            memoryTotalBytes: number | null;
+            history?: components["schemas"]["PulseHistoryDto"];
+        };
         PulseHistoryDto: {
             /** @description When each point was sampled, epoch milliseconds, oldest first. */
             at: number[];
@@ -7463,21 +7469,8 @@ export interface components {
             /** @description Share of memory in use, 0 to 1; null where unknown. */
             memory: (number | null)[];
         };
-        MachinePulseDto: {
-            /** @description When the newest point was sampled; null without one in the last two minutes. */
-            at: number | null;
-            /** @description Share of CPU busy, 0 to 1. */
-            cpu: number | null;
-            /** @description Share of memory in use, 0 to 1. */
-            memory: number | null;
-            memoryUsedBytes: number | null;
-            memoryTotalBytes: number | null;
-            history?: components["schemas"]["PulseHistoryDto"];
-            hostId: string;
-            /** Format: uuid */
-            uuid: string;
-        };
         HostPulseDto: {
+            hostId: string;
             /** @description When the newest point was sampled; null without one in the last two minutes. */
             at: number | null;
             /** @description Share of CPU busy, 0 to 1. */
@@ -7487,11 +7480,6 @@ export interface components {
             memoryUsedBytes: number | null;
             memoryTotalBytes: number | null;
             history?: components["schemas"]["PulseHistoryDto"];
-            hostId: string;
-        };
-        PulsesResponseDto: {
-            machines: components["schemas"]["MachinePulseDto"][];
-            hosts: components["schemas"]["HostPulseDto"][];
         };
         UpdateMachineMetadataDto: {
             /** @description Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
@@ -7625,13 +7613,12 @@ export interface components {
             /** @description The `revision` of the stored definition the caller read. */
             expectedRevision: string;
         };
-        PendingFieldChangeDto: {
-            /** @description A stable name such as `vcpus` or `model`. */
-            name: string;
-            /** @description The running value. */
-            running: string | null;
-            /** @description The value at the next start. */
-            next: string | null;
+        MachinePendingChangesDto: {
+            /** @description Whether the machine runs. A machine that is off has nothing pending. */
+            running: boolean;
+            changes: components["schemas"]["PendingChangeDto"][];
+            /** @description The XML the machine runs with and its stored definition, for administrators of a running machine; null otherwise. */
+            xml: components["schemas"]["PendingXmlDto"] | null;
         };
         PendingChangeDto: {
             /** @enum {string} */
@@ -7648,16 +7635,30 @@ export interface components {
             change: "added" | "removed" | "changed";
             fields: components["schemas"]["PendingFieldChangeDto"][];
         };
+        PendingFieldChangeDto: {
+            /** @description A stable name such as `vcpus` or `model`. */
+            name: string;
+            /** @description The running value. */
+            running: string | null;
+            /** @description The value at the next start. */
+            next: string | null;
+        };
         PendingXmlDto: {
             running: string;
             next: string;
         };
-        MachinePendingChangesDto: {
-            /** @description Whether the machine runs. A machine that is off has nothing pending. */
-            running: boolean;
-            changes: components["schemas"]["PendingChangeDto"][];
-            /** @description The XML the machine runs with and its stored definition, for administrators of a running machine; null otherwise. */
-            xml: components["schemas"]["PendingXmlDto"] | null;
+        MachineCompatibilityDto: {
+            target: components["schemas"]["CompatibilityTargetDto"];
+            maxVcpus: number | null;
+            cpuModes: components["schemas"]["CompatibilityCpuModeDto"][];
+            firmware: string[];
+            secureBoot: boolean | null;
+            features: components["schemas"]["CompatibilityFeatureDto"][];
+            /** @description Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown. */
+            options: {
+                [key: string]: string[];
+            };
+            checks: components["schemas"]["CompatibilityCheckDto"][];
         };
         CompatibilityTargetDto: {
             emulator: string | null;
@@ -7685,18 +7686,15 @@ export interface components {
             /** @enum {string} */
             status: "supported" | "unsupported" | "unknown";
         };
-        MachineCompatibilityDto: {
-            target: components["schemas"]["CompatibilityTargetDto"];
-            maxVcpus: number | null;
-            cpuModes: components["schemas"]["CompatibilityCpuModeDto"][];
-            firmware: string[];
-            secureBoot: boolean | null;
-            features: components["schemas"]["CompatibilityFeatureDto"][];
-            /** @description Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown. */
-            options: {
-                [key: string]: string[];
-            };
-            checks: components["schemas"]["CompatibilityCheckDto"][];
+        MachineHealthDto: {
+            running: boolean;
+            disks: components["schemas"]["MachineDiskHealthDto"][];
+            /** @description Null while the machine is not running. */
+            memory: components["schemas"]["MachineMemoryHealthDto"] | null;
+            /** @description Empty for owner-scoped callers. */
+            messages: components["schemas"]["MachineHealthMessageDto"][];
+            /** @description How many changes the stored definition holds for the next start. */
+            pendingChanges: number;
         };
         MachineDiskHealthDto: {
             target: string;
@@ -7728,15 +7726,17 @@ export interface components {
             kind: "tainting" | "deprecation" | "io-error";
             text: string;
         };
-        MachineHealthDto: {
+        MachineGuestInfoDto: {
             running: boolean;
-            disks: components["schemas"]["MachineDiskHealthDto"][];
-            /** @description Null while the machine is not running. */
-            memory: components["schemas"]["MachineMemoryHealthDto"] | null;
-            /** @description Empty for owner-scoped callers. */
-            messages: components["schemas"]["MachineHealthMessageDto"][];
-            /** @description How many changes the stored definition holds for the next start. */
-            pendingChanges: number;
+            /** @enum {string} */
+            agent: "connected" | "unavailable";
+            hostname: string | null;
+            os: components["schemas"]["GuestOsDto"] | null;
+            timezone: string | null;
+            filesystems: components["schemas"]["GuestFilesystemDto"][];
+            addresses: components["schemas"]["GuestAddressReportDto"][];
+            /** @description When the orchestrator read it, in epoch ms. */
+            readAtMs: number;
         };
         GuestOsDto: {
             id: string | null;
@@ -7754,17 +7754,6 @@ export interface components {
             /** @description The machine’s disk targets. */
             disks: string[];
         };
-        GuestAddressDto: {
-            address: string;
-            prefix: number;
-            /** @enum {string} */
-            family: "ipv4" | "ipv6";
-        };
-        GuestInterfaceDto: {
-            name: string;
-            mac: string | null;
-            addresses: components["schemas"]["GuestAddressDto"][];
-        };
         GuestAddressReportDto: {
             /** @enum {string} */
             source: "agent" | "lease" | "arp";
@@ -7772,17 +7761,16 @@ export interface components {
             status: "ok" | "unavailable";
             interfaces: components["schemas"]["GuestInterfaceDto"][];
         };
-        MachineGuestInfoDto: {
-            running: boolean;
+        GuestInterfaceDto: {
+            name: string;
+            mac: string | null;
+            addresses: components["schemas"]["GuestAddressDto"][];
+        };
+        GuestAddressDto: {
+            address: string;
+            prefix: number;
             /** @enum {string} */
-            agent: "connected" | "unavailable";
-            hostname: string | null;
-            os: components["schemas"]["GuestOsDto"] | null;
-            timezone: string | null;
-            filesystems: components["schemas"]["GuestFilesystemDto"][];
-            addresses: components["schemas"]["GuestAddressReportDto"][];
-            /** @description When the orchestrator read it, in epoch ms. */
-            readAtMs: number;
+            family: "ipv4" | "ipv6";
         };
         MachineSnapshotDto: {
             name: string;
@@ -7807,6 +7795,22 @@ export interface components {
             name: string;
             description?: string;
         };
+        MachineConsoleInfoDto: {
+            vnc: components["schemas"]["ConsoleVncDto"];
+            /**
+             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
+             * @enum {string}
+             */
+            pointer: "tablet" | "relative-only";
+            clipboard: components["schemas"]["ConsoleClipboardDto"];
+            /**
+             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
+            automation: components["schemas"]["ConsoleAutomationDto"];
+        };
         ConsoleVncDto: {
             /**
              * @description `ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`.
@@ -7830,21 +7834,17 @@ export interface components {
              */
             reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
         };
-        MachineConsoleInfoDto: {
-            vnc: components["schemas"]["ConsoleVncDto"];
+        ConsoleAutomationDto: {
             /**
-             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
              * @enum {string}
              */
-            pointer: "tablet" | "relative-only";
-            clipboard: components["schemas"]["ConsoleClipboardDto"];
+            automation: "idle" | "active";
             /**
-             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
              * @enum {string}
              */
-            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
-            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
-            automation: components["schemas"]["ConsoleAutomationDto"];
+            viewerInput: "allow" | "block";
         };
         ConsoleSetupResponseDto: {
             /**
@@ -8663,12 +8663,6 @@ export interface components {
             /** @description Share the clipboard with the machine. */
             clipboard: boolean;
         };
-        ConsoleCapabilitiesDto: {
-            /** @description Send keyboard and pointer input. */
-            control: boolean;
-            /** @description Share the clipboard with the machine. */
-            clipboard: boolean;
-        };
         ConsoleSessionDto: {
             /** Format: uuid */
             sessionId: string;
@@ -8696,6 +8690,12 @@ export interface components {
              * @enum {string}
              */
             resizable: "unknown";
+        };
+        ConsoleCapabilitiesDto: {
+            /** @description Send keyboard and pointer input. */
+            control: boolean;
+            /** @description Share the clipboard with the machine. */
+            clipboard: boolean;
         };
         RevokeConsoleSessionsDto: {
             /** @description Accounts whose open consoles close and whose unopened sessions and mints in flight are refused. */
