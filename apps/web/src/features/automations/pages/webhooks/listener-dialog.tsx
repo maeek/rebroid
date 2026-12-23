@@ -70,7 +70,7 @@ export const WebhookListenerDialog = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const device = target.device ?? targets.find(item => item.id === listener?.targetDeviceId)
-  const mayAdd = Boolean(target.device && workflow && isAndroidWorkflow(workflow))
+  const runsOnDevices = Boolean(workflow && isAndroidWorkflow(workflow))
   function changeOpen(next: boolean) {
     if (pending) return
     if (next) {
@@ -193,7 +193,7 @@ export const WebhookListenerDialog = ({
               />
             </>
           )}
-          {!listener && <DevicesOnlyNotice workflow={workflow} />}
+          <DevicesOnlyNotice workflow={workflow} />
           {workflow && (
             <ListenerInputs
               workflow={workflow}
@@ -217,7 +217,9 @@ export const WebhookListenerDialog = ({
             onCancel={() => changeOpen(false)}
             pending={pending}
             pendingLabel={t('saving')}
-            disabled={!endpointId || workflow?.inputRevision === undefined || !(listener || mayAdd)}
+            disabled={
+              !endpointId || workflow?.inputRevision === undefined || !runsOnDevices || !(listener || target.device)
+            }
             submitLabel={listener ? t('save') : t('add')}
           />
         </form>

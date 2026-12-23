@@ -140,3 +140,20 @@ it('says why a new listener cannot use a workflow for virtual machines', async (
   fireEvent.click(await screen.findByRole('option', { name: /^Shop phone/ }))
   expect(dialog.getByRole('button', { name: 'Add listener' })).toBeDisabled()
 })
+
+it('says why the inputs of a listener cannot be saved after its workflow changed to virtual machines', async () => {
+  render(
+    <WebhookListenerDialog
+      endpointId='endpoint'
+      workflows={[{ ...workflow, machineInputs: [{ key: 'machine', type: 'virtual-machine' }], inputRevision: 5 }]}
+      targets={[]}
+      canStart={false}
+      canSwitchProfile={false}
+      listener={listener}
+    />
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Edit bindings' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByText('This workflow runs on virtual machines only')).toBeVisible()
+  expect(dialog.getByRole('button', { name: 'Save bindings' })).toBeDisabled()
+})
