@@ -210,6 +210,25 @@ describe('Triggers editor workflow', () => {
     expect(screen.queryByRole('link', { name: 'New workflow' })).toBeNull()
   })
 
+  it.each([
+    [{}, 'View containers', '/admin/docker/containers'],
+    [{ docker: 'dockerOff' as const }, 'View machines', '/machines']
+  ])('leads to the containers when only those can be scheduled and they can be opened: %j', (missing, label, href) => {
+    render(
+      <AutomationTriggersPage
+        machines={[]}
+        hostedMachines={[]}
+        targetApps={[]}
+        missing={missing}
+        initialAutomations={[{ ...previewWorkflowOption, machineInputs: [{ key: 'machine', type: 'docker' }] }]}
+        gridQuery={{}}
+        triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+      />
+    )
+    expect(screen.getByText('There is no machine to schedule a workflow on.')).toBeVisible()
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href)
+  })
+
   it('opens and consumes the sidebar shortcut while keeping other URL parameters', async () => {
     const { rerender } = render(<AutomationTriggersPreview />)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -550,7 +569,7 @@ describe('Triggers editor workflow', () => {
 
     it('can be edited while the virtual machines cannot be read', async () => {
       vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
-      render(page({ ...listed(nightly), hostedMachines: [], unreadTypes: ['virtual-machine'] }))
+      render(page({ ...listed(nightly), hostedMachines: [], missing: { 'virtual-machine': 'failed' } }))
       const dialog = await openForm('Morning inventory', 'Edit schedule')
       expect(dialog.getByText('Could not load virtual machines')).toBeVisible()
       expect(dialog.queryByText(/not available/)).toBeNull()

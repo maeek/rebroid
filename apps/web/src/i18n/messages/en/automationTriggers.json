@@ -11,7 +11,7 @@
     "untitledName": "New workflow schedule",
     "cannotCreate": "Cannot create schedule",
     "missingWorkflow": "Choose an available workflow before scheduling it.",
-    "missingMachine": "Add a machine you own before scheduling this workflow.",
+    "missingMachine": "There is no machine to schedule a workflow on.",
     "updated": "Schedule updated",
     "created": "Schedule created",
     "saveFailed": "Could not save schedule"
@@ -83,10 +83,11 @@
     "newWorkflow": "New workflow",
     "createDevice": "Create virtual device",
     "viewDevices": "View machines",
+    "viewContainers": "View containers",
     "description": "Choose a workflow, a machine and a time to run it.",
     "missingBoth": "A schedule needs a workflow and a machine.",
     "missingWorkflow": "Create a workflow before adding a schedule.",
-    "missingMachine": "A schedule needs a machine you own."
+    "missingMachine": "There is no machine to schedule a workflow on."
   },
   "table": {
     "enableNamed": "Enable {name}",

@@ -11,7 +11,7 @@
     "untitledName": "Nowy harmonogram przepływu",
     "cannotCreate": "Nie można utworzyć harmonogramu",
     "missingWorkflow": "Wybierz dostępny przepływ, zanim go zaplanujesz.",
-    "missingMachine": "Dodaj własną maszynę, zanim zaplanujesz ten przepływ.",
+    "missingMachine": "Nie ma maszyny, na której można zaplanować przepływ.",
     "updated": "Zaktualizowano harmonogram",
     "created": "Utworzono harmonogram",
     "saveFailed": "Nie udało się zapisać harmonogramu"
@@ -83,10 +83,11 @@
     "newWorkflow": "Nowy przepływ",
     "createDevice": "Utwórz urządzenie wirtualne",
     "viewDevices": "Pokaż maszyny",
+    "viewContainers": "Pokaż kontenery",
     "description": "Wybierz przepływ, maszynę i czas uruchomienia.",
     "missingBoth": "Harmonogram wymaga przepływu i maszyny.",
     "missingWorkflow": "Utwórz przepływ, zanim dodasz harmonogram.",
-    "missingMachine": "Harmonogram wymaga maszyny, która należy do Ciebie."
+    "missingMachine": "Nie ma maszyny, na której można zaplanować przepływ."
   },
   "table": {
     "enableNamed": "Włącz {name}",

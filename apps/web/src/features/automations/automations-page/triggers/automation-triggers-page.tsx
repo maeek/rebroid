@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { hasUnread } from '@/shared/model/workflows/missing-machines'
-import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
+import { machinesByTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -24,7 +24,7 @@ import { scheduleMachines } from './schedule-machines'
 import { useScheduleEditor } from './use-schedule-editor'
 import { useScheduleMutations } from './use-schedule-mutations'
 import type { AutomationTriggersPageProps } from '../editor/types'
-import type { AutomationTrigger, MissingMachines } from '@/shared/contracts/automation'
+import type { AutomationOption, AutomationTrigger, MissingMachines } from '@/shared/contracts/automation'
 
 type InlineScheduleActions = {
   create: () => void
@@ -35,6 +35,8 @@ type InlineScheduleActions = {
 }
 
 const nothingMissing: MissingMachines = {}
+
+const isForContainers = (workflow: AutomationOption) => workflowMachineType(workflow) === 'docker'
 
 const InlineScheduleContext = createContext<InlineScheduleActions | null>(null)
 export function useInlineScheduleActions() {
@@ -169,6 +171,7 @@ export function AutomationTriggersPage({
             <EmptySchedules
               missingMachines={choices.length === 0 && !hasUnread(missing)}
               missingWorkflows={initialAutomations.length === 0}
+              containersOnly={!missing.docker && initialAutomations.every(isForContainers)}
               canCreateApp={canCreateApp}
             />
           ) : (

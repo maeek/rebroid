@@ -30,15 +30,20 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 export function EmptySchedules({
   missingMachines,
   missingWorkflows,
+  containersOnly,
   canCreateApp
 }: {
   missingMachines: boolean
   missingWorkflows: boolean
+  /** Every workflow runs on containers, which are not on the Machines page. */
+  containersOnly: boolean
   canCreateApp: boolean
 }) {
   const t = useTranslations('automationTriggers.empty')
   let action: StateViewAction | undefined
   if (missingWorkflows) action = { label: t('newWorkflow'), href: pagePath('/automations/workflows/new') }
+  else if (missingMachines && containersOnly)
+    action = { label: t('viewContainers'), href: pagePath('/admin/docker/containers') }
   else if (missingMachines)
     action = canCreateApp
       ? { label: t('createDevice'), href: pagePath('/machines/new/android') }
