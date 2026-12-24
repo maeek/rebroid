@@ -28,7 +28,10 @@ const container = { hostId: 'local', id: 'container' }
 describe('container section loading', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getContainer.mockResolvedValue({ container: { names: ['runtime'], shortId: 'container' }, relatedNetworks: [] })
+    getContainer.mockResolvedValue({
+      container: { names: ['runtime'], shortId: 'container', labels: {} },
+      relatedNetworks: []
+    })
     getSummary.mockResolvedValue({ container: { id: 'container', names: ['runtime'] }, startedAt: '2026-11-25' })
     getLogs.mockResolvedValue(actionOk({ output: 'ready' }))
     getEgress.mockResolvedValue(null)
@@ -44,7 +47,7 @@ describe('container section loading', () => {
 
   it('loads the attached networks for the overview diagram and drops one that fails', async () => {
     getContainer.mockResolvedValueOnce({
-      container: { names: ['runtime'] },
+      container: { names: ['runtime'], labels: {} },
       relatedNetworks: [{ id: 'net-1' }, { id: 'net-2' }]
     })
     getNetwork.mockImplementation(async ({ id }: { id: string }) => {
@@ -58,7 +61,10 @@ describe('container section loading', () => {
   })
 
   it("loads the device's outbound policy for the overview and leaves it out when it fails", async () => {
-    getContainer.mockResolvedValue({ container: { names: ['runtime'], applicationId: 'app-1' }, relatedNetworks: [] })
+    getContainer.mockResolvedValue({
+      container: { names: ['runtime'], applicationId: 'app-1', labels: {} },
+      relatedNetworks: []
+    })
     getEgress.mockResolvedValueOnce({ id: 'app-1' })
 
     await expect(loadRuntimeContainerDetailPageData(container)).resolves.toMatchObject({ egress: { id: 'app-1' } })
@@ -99,7 +105,7 @@ describe('container section loading', () => {
   it('reads everything from the host of the container and no policy of a device here', async () => {
     const remote = { hostId: '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90', id: 'container' }
     getContainer.mockResolvedValueOnce({
-      container: { names: ['runtime'], applicationId: 'app-1' },
+      container: { names: ['runtime'], applicationId: 'app-1', labels: {} },
       relatedNetworks: [{ id: 'net-1' }]
     })
     getNetwork.mockResolvedValue({ network: { id: 'net-1' } })

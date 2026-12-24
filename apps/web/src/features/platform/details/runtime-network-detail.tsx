@@ -23,6 +23,7 @@ import {
   platformResourceViewPage,
   type PlatformResourceView
 } from '@/shared/model/platform/platform-resource-view'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -196,7 +197,7 @@ const NetworkOverview = ({
                   {
                     label: t('fields.device'),
                     value: (
-                      <ResourceLink href={pagePath('/machines/android/[slug]', { slug: applicationId })}>
+                      <ResourceLink href={resourceMachineHref(network.labels, applicationId)}>
                         {relatedContainers.find(container => container.applicationId === applicationId)
                           ?.applicationName ?? applicationId}
                       </ResourceLink>

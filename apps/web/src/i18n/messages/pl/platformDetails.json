@@ -80,13 +80,13 @@
     "notRunning": {
       "neverStarted": "Utworzony, ale nigdy nie uruchomiony",
       "stateTitle": "Stan kontenera: {state}",
-      "deviceDescription": "Uruchom go z jego urządzenia, aby zobaczyć zasoby na żywo i otworzyć terminal.",
+      "deviceDescription": "Uruchom go ze strony jego maszyny, aby zobaczyć zasoby na żywo i otworzyć terminal.",
       "description": "Zasoby na żywo i terminal są dostępne, gdy kontener działa.",
       "viewLogs": "Pokaż logi",
-      "openDevice": "Otwórz urządzenie"
+      "openDevice": "Otwórz maszynę"
     },
     "header": {
-      "startFromDevice": "Uruchom z urządzenia",
+      "startFromDevice": "Uruchom ze strony maszyny",
       "moreActions": "Więcej akcji kontenera",
       "managed": "zarządzany",
       "uptime": "działa od {uptime}"
@@ -118,7 +118,7 @@
         "title": "Środowisko uruchomieniowe",
         "cpuLimit": "CPU: {cpus}",
         "memoryLimit": "pamięć: {memory}",
-        "device": "Urządzenie",
+        "device": "Maszyna",
         "component": "Komponent",
         "image": "Obraz",
         "imageMissing": "{image} (nie ma go już lokalnie)",
@@ -221,7 +221,7 @@
     "done": "Odłączono {container} od sieci {network}",
     "errorTitle": "Nie udało się odłączyć kontenera",
     "openEgressGateways": "Otwórz bramy wyjściowe",
-    "openDevice": "Otwórz urządzenie",
+    "openDevice": "Otwórz maszynę",
     "blocked": {
       "networkMode": "Kontenery w sieci {network} używają jej jako trybu sieci, więc Docker nie może ich odłączyć. Zamiast tego utwórz kontener ponownie z inną siecią.",
       "egressNetwork": "Brama wyjściowa używa tej sieci do obsługi ruchu urządzeń. Usuń bramę, aby usunąć sieć.",
@@ -292,7 +292,7 @@
     "allowed": "Dozwolony"
   },
   "fields": {
-    "device": "Urządzenie",
+    "device": "Maszyna",
     "created": "Utworzono"
   },
   "resource": {
@@ -353,6 +353,7 @@
     "noReference": "Brak tagu i skrótu z rejestru",
     "size": "Rozmiar",
     "sizeValue": "{size} · wirtualnie {virtual} · współdzielone {shared}",
+    "sizeValueUnshared": "{size} · wirtualnie {virtual}",
     "platform": "Platforma",
     "layers": "Warstwy",
     "id": "ID obrazu",
@@ -411,14 +412,14 @@
   "volume": {
     "badges": {
       "managed": "zarządzany",
-      "removedDevice": "usunięte urządzenie"
+      "removedDevice": "usunięta maszyna"
     },
     "removeError": "Nie udało się usunąć woluminu",
     "removed": "Wolumin usunięty",
     "removeBlocked": "Nie można usunąć: {reason}",
     "removeConfirm": "Usuń wolumin",
     "removeDescription": "Jego dane zostaną usunięte z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.",
-    "removedDevice": "Usunięte urządzenie · dane zachowane",
+    "removedDevice": "Usunięta maszyna · dane zachowane",
     "profile": "Profil",
     "defaultProfile": "Profil domyślny",
     "panel": "Wolumin",
@@ -427,7 +428,7 @@
     "notReported": "Nie zgłoszono",
     "mountedBy": "Montowany przez",
     "noContainers": "Żaden kontener nie montuje tego woluminu.",
-    "deviceRemounts": "Jego urządzenie zamontuje go ponownie przy starcie.",
+    "deviceRemounts": "Jego maszyna zamontuje go ponownie przy starcie.",
     "sizeNotMeasured": "Rozmiar niezmierzony",
     "mountingCount": "{count, plural, one {montuje go # kontener} few {montują go # kontenery} many {montuje go # kontenerów} other {montuje go # kontenera}}",
     "size": {
@@ -457,7 +458,7 @@
     "columns": {
       "container": "Kontener",
       "state": "Stan",
-      "application": "Aplikacja",
+      "application": "Maszyna",
       "image": "Obraz",
       "address": "Adres"
     },
@@ -499,7 +500,7 @@
     "label": "Terminal",
     "copied": "Skopiowano zaznaczenie",
     "copyFailed": "Nie udało się skopiować zaznaczenia",
-    "startFromDevice": "Uruchom z urządzenia",
+    "startFromDevice": "Uruchom ze strony maszyny",
     "selectFirst": "Najpierw zaznacz tekst w terminalu",
     "phoneHint": "Terminal działa najlepiej z fizyczną klawiaturą. Szybkie polecenia poniżej wpisują za ciebie typowe sprawdzenia.",
     "session": "Sesja terminala",
@@ -517,7 +518,7 @@
     "disconnect": "Rozłącz",
     "terminalFor": "Terminal kontenera {name}",
     "containerTerminal": "Terminal kontenera",
-    "connectPrompt": "Otwórz powłokę na tym urządzeniu jako <user></user>. Sesja kończy się, gdy kontener się zatrzyma.",
+    "connectPrompt": "Otwórz powłokę w tym kontenerze jako <user></user>. Sesja kończy się, gdy kontener się zatrzyma.",
     "connect": "Połącz",
     "quickCommands": "Szybkie polecenia",
     "shortcutsApple": "⌘C kopiuj · ⌘V wklej",

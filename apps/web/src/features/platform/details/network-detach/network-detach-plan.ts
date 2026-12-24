@@ -1,5 +1,6 @@
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
 import type { PlatformContainer, PlatformNetwork } from '@/shared/contracts/platform'
 import type { Route } from 'next'
@@ -61,12 +62,14 @@ const rebroidRefusal = (
     }
   }
   if (container.managed && container.applicationId) {
+    const deviceReason = container.applicationName
+      ? t('blocked.device', { device: container.applicationName })
+      : t('blocked.unnamedDevice')
     return {
       kind: 'blocked',
-      reason: container.applicationName
-        ? t('blocked.device', { device: container.applicationName })
-        : t('blocked.unnamedDevice'),
-      link: { label: t('openDevice'), href: pagePath('/machines/android/[slug]', { slug: container.applicationId }) }
+      // A container workspace has no network settings to change instead.
+      reason: isWorkspaceResource(container.labels) ? t('blocked.managedContainer') : deviceReason,
+      link: { label: t('openDevice'), href: resourceMachineHref(container.labels, container.applicationId) }
     }
   }
   if (container.managed) {

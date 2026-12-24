@@ -95,6 +95,31 @@ describe('runtime resource header actions', () => {
     expect(removePlatformImageAction).not.toHaveBeenCalled()
   })
 
+  it('leaves the shared size out while Docker has not worked it out', () => {
+    const { rerender } = render(<RuntimeImageDetail details={imageDetails} />)
+    const panel = screen.getByRole('region', { name: 'Image' })
+    expect(panel).toHaveTextContent(/virtual .+ · .+ shared/)
+    rerender(
+      <RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, sharedSizeBytes: -1 } }} />
+    )
+    expect(panel).toHaveTextContent(/virtual /)
+    expect(panel).not.toHaveTextContent(/shared|NaN/)
+  })
+
+  it.each([
+    ['container-workspace', '/machines/containers/one'],
+    ['android', '/machines/android/one']
+  ])('links the network of a machine of kind %s to its page', (kind, href) => {
+    const labels = { 'com.rebroid.application-id': 'one', 'com.rebroid.kind': kind }
+    render(
+      <RuntimeNetworkDetail
+        hostId='local'
+        details={{ ...networkDetails, network: { ...networkDetails.network, labels } }}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'one' })).toHaveAttribute('href', href)
+  })
+
   it('reports pending and failed pulls and follows the tag after a confirmed retry', async () => {
     const reference = 'registry.example:5000/team/runtime:v1'
     const pull = Promise.withResolvers<Awaited<ReturnType<typeof pullPlatformImageAction>>>()
@@ -108,7 +133,7 @@ describe('runtime resource header actions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
     expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference, 'local')
-    const pending = screen.getByRole('button', { name: 'Submitting pull request…' })
+    const pending = screen.getByRole('button', { name: 'Requesting download…' })
     expect(pending).toHaveAttribute('aria-busy', 'true')
     expect(pending).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()

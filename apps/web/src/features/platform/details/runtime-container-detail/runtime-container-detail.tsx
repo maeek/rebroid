@@ -7,7 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { pagePath } from '@/shared/navigation/path'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { useMarkIdentity } from '@/shared/ui/document-identity'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
@@ -70,9 +70,7 @@ const NotRunningNotice = ({ hostId, details }: { hostId: string; details: Platfo
               variant='secondary'
               size='sm'
             >
-              <Link href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
-                {t('openDevice')}
-              </Link>
+              <Link href={resourceMachineHref(container.labels, container.applicationId)}>{t('openDevice')}</Link>
             </Button>
           ) : null}
         </>

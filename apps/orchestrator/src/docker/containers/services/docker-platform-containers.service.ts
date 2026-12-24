@@ -135,6 +135,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       kind,
       applicationId,
       component,
+      labels,
     } = container;
     return {
       container: {
@@ -147,6 +148,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
         kind,
         applicationId,
         component,
+        labels,
       },
       startedAt,
     };

@@ -10,6 +10,7 @@ import { ContainerStateStatus } from '@/features/platform/components/runtime-con
 import { imageHref } from '@/features/platform/components/runtime-images-section-model'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -102,6 +103,7 @@ export const RelatedContainersGrid = ({
                     <ApplicationReference
                       id={container.applicationId}
                       name={container.applicationName}
+                      href={resourceMachineHref(container.labels, container.applicationId)}
                     />
                   )
                 }

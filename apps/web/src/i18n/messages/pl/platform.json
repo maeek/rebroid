@@ -54,7 +54,7 @@
     "details": "Szczegóły",
     "removing": "Usuwanie…",
     "none": "brak",
-    "openApplication": "Otwórz aplikację"
+    "openApplication": "Otwórz maszynę"
   },
   "remove": {
     "image": {
@@ -96,8 +96,8 @@
       "description": "Zawęź zasoby Dockera według cyklu życia i powiązań z innymi zasobami.",
       "state": "Stan",
       "anyState": "Dowolny stan",
-      "application": "Aplikacja",
-      "anyApplication": "Dowolna aplikacja",
+      "application": "Maszyna",
+      "anyApplication": "Dowolna maszyna",
       "image": "Obraz",
       "anyImage": "Dowolny obraz",
       "network": "Sieć",
@@ -144,10 +144,10 @@
     },
     "volumes": {
       "title": "Filtruj woluminy",
-      "description": "Zawęź woluminy według sterownika, urządzenia i montujących je kontenerów.",
-      "device": "Urządzenie",
-      "anyDevice": "Dowolne urządzenie",
-      "deviceStatus": "Stan urządzenia",
+      "description": "Zawęź woluminy według sterownika, maszyny i montujących je kontenerów.",
+      "device": "Maszyna",
+      "anyDevice": "Dowolna maszyna",
+      "deviceStatus": "Stan maszyny",
       "anyStatus": "Dowolny stan",
       "removed": "Usunięte",
       "driver": "Sterownik",
@@ -198,7 +198,7 @@
       "container": "Kontener",
       "state": "Stan",
       "image": "Obraz",
-      "application": "Aplikacja",
+      "application": "Maszyna",
       "networks": "Sieci"
     },
     "copyId": "Kopiuj identyfikator kontenera",
@@ -212,7 +212,7 @@
     "startContainer": "Uruchom kontener",
     "stopContainer": "Zatrzymaj kontener",
     "logs": "Logi",
-    "startFromDevice": "Uruchom z urządzenia",
+    "startFromDevice": "Uruchom ze strony maszyny",
     "confirm": {
       "stopTitle": "Zatrzymać „{name}”?",
       "removeTitle": "Usunąć „{name}”?",
@@ -315,7 +315,7 @@
   "volumes": {
     "columns": {
       "volume": "Wolumin",
-      "device": "Urządzenie",
+      "device": "Maszyna",
       "size": "Rozmiar",
       "mountedBy": "Montowany przez",
       "driver": "Sterownik",
@@ -324,10 +324,10 @@
     "untracked": "Nieśledzony",
     "profile": "Profil {name}",
     "defaultProfile": "Profil domyślny",
-    "removedDevice": "Usunięte urządzenie",
-    "dataKeptFrom": "Dane zachowane z urządzenia {id} po jego usunięciu.",
+    "removedDevice": "Usunięta maszyna",
+    "dataKeptFrom": "Dane zachowane z maszyny {id} po jej usunięciu.",
     "profileDataKept": "{profile} · dane zachowane",
-    "openDevice": "Otwórz urządzenie",
+    "openDevice": "Otwórz maszynę",
     "size": {
       "measured": "Zmierzono",
       "updating": "Aktualizacja ·",
@@ -344,7 +344,7 @@
       "failedReasonFallback": "Narzędzie pomiaru nie mogło odczytać tego woluminu."
     },
     "blocker": {
-      "deviceData": "Zawiera dane istniejącego urządzenia. Zamiast tego usuń urządzenie lub jego profil.",
+      "deviceData": "Zawiera dane istniejącej maszyny. Zamiast tego usuń maszynę lub jej profil.",
       "mounted": "{count, plural, one {Montuje go kontener.} few {Montują go # kontenery.} many {Montuje go # kontenerów.} other {Montuje go # kontenera.}} Najpierw je usuń."
     },
     "measure": {
@@ -376,14 +376,14 @@
       "measureShownHint": "Zmierz widoczne tutaj woluminy"
     },
     "orphans": {
-      "title": "{count, plural, one {# wolumin należy do usuniętego urządzenia} few {# woluminy należą do usuniętych urządzeń} many {# woluminów należy do usuniętych urządzeń} other {# woluminu należy do usuniętych urządzeń}}",
+      "title": "{count, plural, one {# wolumin należy do usuniętej maszyny} few {# woluminy należą do usuniętych maszyn} many {# woluminów należy do usuniętych maszyn} other {# woluminu należy do usuniętych maszyn}}",
       "filteredDescription": "Ich dane zostały zachowane{hasSize, select, true { ({size})} other {}}. Zaznacz niepotrzebne i wybierz <strong>Usuń zaznaczone</strong> albo zmień <link>ustawienia domyślne Androida</link>, aby usuwać dane razem z urządzeniami.",
       "description": "Ich dane zostały zachowane{hasSize, select, true { ({size})} other {}}. Przejrzyj je, aby zwolnić miejsce.",
       "showAll": "Pokaż wszystkie woluminy",
       "showOnly": "Pokaż tylko te"
     },
-    "removeBlocked": "Zaznaczone woluminy są używane lub zawierają dane istniejących urządzeń",
-    "removeDescription": "{count, plural, one {Jego dane zostaną usunięte} other {Ich dane zostaną usunięte}} z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.{kept, plural, =0 {} one { # zaznaczony wolumin jest używany lub zawiera dane istniejącego urządzenia, więc zostaje.} few { # zaznaczone woluminy są używane lub zawierają dane istniejących urządzeń, więc zostają.} many { # zaznaczonych woluminów jest używanych lub zawiera dane istniejących urządzeń, więc zostają.} other { # zaznaczonego woluminu jest używane lub zawiera dane istniejących urządzeń, więc zostają.}}"
+    "removeBlocked": "Zaznaczone woluminy są używane lub zawierają dane istniejących maszyn",
+    "removeDescription": "{count, plural, one {Jego dane zostaną usunięte} other {Ich dane zostaną usunięte}} z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.{kept, plural, =0 {} one { # zaznaczony wolumin jest używany lub zawiera dane istniejącej maszyny, więc zostaje.} few { # zaznaczone woluminy są używane lub zawierają dane istniejących maszyn, więc zostają.} many { # zaznaczonych woluminów jest używanych lub zawiera dane istniejących maszyn, więc zostają.} other { # zaznaczonego woluminu jest używane lub zawiera dane istniejących maszyn, więc zostają.}}"
   },
   "overview": {
     "title": "Przegląd",

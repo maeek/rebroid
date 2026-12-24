@@ -63,6 +63,7 @@ const containerHeaderFields = {
   orphaned: z.boolean(),
   applicationId: z.string().nullable(),
   component: z.string().nullable(),
+  labels: labelsField,
 };
 
 export const dockerContainerSchema = named("DockerPlatformContainerDto", {
@@ -72,7 +73,6 @@ export const dockerContainerSchema = named("DockerPlatformContainerDto", {
   command: z.string(),
   createdAt: isoDateTimeField,
   status: z.string(),
-  labels: labelsField,
   ports: z.array(containerPortSchema),
   networks: z.array(z.string()),
 });

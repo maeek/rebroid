@@ -37,7 +37,7 @@ describe('RuntimeImagePullForm', () => {
     fireEvent.change(image, { target: { value: 'alpine:3' } })
     fireEvent.click(submit)
 
-    expect(screen.getByRole('button', { name: 'Submitting pull request…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Requesting download…' })).toBeDisabled()
     expect(image).toBeDisabled()
     expect(pullPlatformImageAction).toHaveBeenCalledWith('docker-hub', 'alpine:3', 'local')
     expect(onPulled).not.toHaveBeenCalled()

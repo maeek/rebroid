@@ -80,13 +80,13 @@
     "notRunning": {
       "neverStarted": "Created but never started",
       "stateTitle": "Container is {state}",
-      "deviceDescription": "Start it from its device to see live resources and open a terminal.",
+      "deviceDescription": "Start it from its machine page to see live resources and open a terminal.",
       "description": "Live resources and the terminal are available while it runs.",
       "viewLogs": "View logs",
-      "openDevice": "Open device"
+      "openDevice": "Open machine"
     },
     "header": {
-      "startFromDevice": "Start from device",
+      "startFromDevice": "Start from machine page",
       "moreActions": "More container actions",
       "managed": "managed",
       "uptime": "up {uptime}"
@@ -118,7 +118,7 @@
         "title": "Runtime",
         "cpuLimit": "{cpus} CPUs",
         "memoryLimit": "{memory} memory",
-        "device": "Device",
+        "device": "Machine",
         "component": "Component",
         "image": "Image",
         "imageMissing": "{image} (no longer present locally)",
@@ -221,7 +221,7 @@
     "done": "Detached {container} from {network}",
     "errorTitle": "Could not detach the container",
     "openEgressGateways": "Open egress gateways",
-    "openDevice": "Open device",
+    "openDevice": "Open machine",
     "blocked": {
       "networkMode": "Containers on the {network} network use it as their network mode, so Docker cannot detach them. Recreate the container with another network instead.",
       "egressNetwork": "An egress gateway uses this network for device traffic. Delete the gateway to remove the network.",
@@ -292,7 +292,7 @@
     "allowed": "Allowed"
   },
   "fields": {
-    "device": "Device",
+    "device": "Machine",
     "created": "Created"
   },
   "resource": {
@@ -353,6 +353,7 @@
     "noReference": "No registry tag or digest",
     "size": "Size",
     "sizeValue": "{size} · virtual {virtual} · {shared} shared",
+    "sizeValueUnshared": "{size} · virtual {virtual}",
     "platform": "Platform",
     "layers": "Layers",
     "id": "Image ID",
@@ -411,14 +412,14 @@
   "volume": {
     "badges": {
       "managed": "managed",
-      "removedDevice": "removed device"
+      "removedDevice": "removed machine"
     },
     "removeError": "Could not remove volume",
     "removed": "Volume removed",
     "removeBlocked": "Can't remove: {reason}",
     "removeConfirm": "Remove volume",
     "removeDescription": "Its data is deleted from Docker and can't be recovered, except from a backup.",
-    "removedDevice": "Removed device · data kept",
+    "removedDevice": "Removed machine · data kept",
     "profile": "Profile",
     "defaultProfile": "Default profile",
     "panel": "Volume",
@@ -427,7 +428,7 @@
     "notReported": "Not reported",
     "mountedBy": "Mounted by",
     "noContainers": "No container mounts this volume.",
-    "deviceRemounts": "Its device mounts it again when the device starts.",
+    "deviceRemounts": "Its machine mounts it again when the machine starts.",
     "sizeNotMeasured": "Size not measured",
     "mountingCount": "{count, plural, one {# container mounting it} other {# containers mounting it}}",
     "size": {
@@ -457,7 +458,7 @@
     "columns": {
       "container": "Container",
       "state": "State",
-      "application": "Application",
+      "application": "Machine",
       "image": "Image",
       "address": "Address"
     },
@@ -499,7 +500,7 @@
     "label": "Terminal",
     "copied": "Copied selection",
     "copyFailed": "Could not copy the selection",
-    "startFromDevice": "Start from device",
+    "startFromDevice": "Start from machine page",
     "selectFirst": "Select text in the terminal first",
     "phoneHint": "The terminal works best with a hardware keyboard. Quick commands below type common checks for you.",
     "session": "Terminal session",
@@ -517,7 +518,7 @@
     "disconnect": "Disconnect",
     "terminalFor": "Terminal for {name}",
     "containerTerminal": "Container terminal",
-    "connectPrompt": "Open a shell in this device as <user></user>. The session ends when the container stops.",
+    "connectPrompt": "Open a shell in this container as <user></user>. The session ends when the container stops.",
     "connect": "Connect",
     "quickCommands": "Quick commands",
     "shortcutsApple": "⌘C copy · ⌘V paste",

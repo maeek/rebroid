@@ -177,13 +177,28 @@ describe('container resource details', () => {
     details.container.applicationId = 'device-id'
     try {
       page()
-      expect(screen.getByRole('link', { name: 'Start from device' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Start from machine page' })).toHaveAttribute(
         'href',
         '/machines/android/device-id'
       )
       expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
     } finally {
       details.container.applicationId = null
+    }
+  })
+
+  it('sends a stopped workspace container to the page of its workspace', () => {
+    details.container.applicationId = 'workspace-id'
+    Object.assign(details.container.labels, { 'com.rebroid.kind': 'container-workspace' })
+    try {
+      page()
+      expect(screen.getByRole('link', { name: 'Start from machine page' })).toHaveAttribute(
+        'href',
+        '/machines/containers/workspace-id'
+      )
+    } finally {
+      details.container.applicationId = null
+      Reflect.deleteProperty(details.container.labels, 'com.rebroid.kind')
     }
   })
 

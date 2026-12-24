@@ -30,7 +30,7 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { pagePath } from '@/shared/navigation/path'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
 import { terminalFontSizes, useContainerTerminal, type TerminalStatus } from './use-container-terminal'
@@ -84,7 +84,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
       unavailable={unavailable}
       deviceHref={
         container.applicationId && !isContainerRunning(container)
-          ? pagePath('/machines/android/[slug]', { slug: container.applicationId })
+          ? resourceMachineHref(container.labels, container.applicationId)
           : undefined
       }
     />

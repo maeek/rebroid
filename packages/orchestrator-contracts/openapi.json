@@ -38336,6 +38336,12 @@
             "nullable": true,
             "type": "string"
           },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "image": {
             "type": "string"
           },
@@ -38351,12 +38357,6 @@
           },
           "status": {
             "type": "string"
-          },
-          "labels": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
           },
           "ports": {
             "type": "array",
@@ -38380,12 +38380,12 @@
           "orphaned",
           "applicationId",
           "component",
+          "labels",
           "image",
           "imageId",
           "command",
           "createdAt",
           "status",
-          "labels",
           "ports",
           "networks"
         ]
@@ -38696,6 +38696,12 @@
           "component": {
             "nullable": true,
             "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -38706,7 +38712,8 @@
           "managed",
           "orphaned",
           "applicationId",
-          "component"
+          "component",
+          "labels"
         ]
       },
       "DockerPlatformContainerLogDto": {

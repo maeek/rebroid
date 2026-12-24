@@ -9971,15 +9971,15 @@ export interface components {
             orphaned: boolean;
             applicationId: string | null;
             component: string | null;
+            labels: {
+                [key: string]: string;
+            };
             image: string;
             imageId: string;
             command: string;
             /** Format: date-time */
             createdAt: string;
             status: string;
-            labels: {
-                [key: string]: string;
-            };
             ports: components["schemas"]["DockerPlatformContainerPortDto"][];
             networks: string[];
         };
@@ -10059,6 +10059,9 @@ export interface components {
             orphaned: boolean;
             applicationId: string | null;
             component: string | null;
+            labels: {
+                [key: string]: string;
+            };
         };
         DockerPlatformContainerLogDto: {
             /** @enum {string} */

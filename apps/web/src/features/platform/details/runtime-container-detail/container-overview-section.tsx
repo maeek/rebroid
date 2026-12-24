@@ -10,7 +10,7 @@ import { CappedCodeBlock } from '@/features/platform/details/runtime-container-d
 import { useFormatters } from '@/lib/use-formatters'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { pagePath } from '@/shared/navigation/path'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -113,7 +113,7 @@ const RuntimePanel = ({
           {
             label: t('runtime.device'),
             value: (
-              <ResourceLink href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
+              <ResourceLink href={resourceMachineHref(container.labels, container.applicationId)}>
                 {container.applicationName || container.applicationId}
               </ResourceLink>
             )

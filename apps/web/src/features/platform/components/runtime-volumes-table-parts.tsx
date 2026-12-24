@@ -6,7 +6,7 @@ import { isSupportedLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
-import { pagePath } from '@/shared/navigation/path'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { createDockerHostColumn } from './docker-host-column'
@@ -68,7 +68,7 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   return (
     <div className='grid min-w-0 gap-1'>
       <ResourceLink
-        href={pagePath('/machines/android/[slug]', { slug: volume.applicationId })}
+        href={resourceMachineHref(volume.labels, volume.applicationId)}
         title={volume.applicationId}
         className='whitespace-normal break-words font-medium'
       >

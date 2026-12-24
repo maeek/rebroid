@@ -116,6 +116,7 @@ export class RemoteDockerQueryService {
         orphaned,
         applicationId,
         component: container.component,
+        labels: container.labels,
       },
       startedAt,
     };

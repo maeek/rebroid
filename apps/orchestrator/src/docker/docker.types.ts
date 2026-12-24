@@ -108,6 +108,7 @@ export interface PlatformContainerSummary {
     | 'kind'
     | 'applicationId'
     | 'component'
+    | 'labels'
   >;
   startedAt: string | null;
 }

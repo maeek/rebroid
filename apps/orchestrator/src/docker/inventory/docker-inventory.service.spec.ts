@@ -172,6 +172,7 @@ describe('Docker display inventory', () => {
         kind: null,
         applicationId: null,
         component: null,
+        labels: container.Labels,
       },
       startedAt,
     });

@@ -54,7 +54,7 @@
     "details": "Details",
     "removing": "Removing…",
     "none": "none",
-    "openApplication": "Open application"
+    "openApplication": "Open machine"
   },
   "remove": {
     "image": {
@@ -96,8 +96,8 @@
       "description": "Narrow the Docker inventory by lifecycle and resource relationships.",
       "state": "State",
       "anyState": "Any state",
-      "application": "Application",
-      "anyApplication": "Any application",
+      "application": "Machine",
+      "anyApplication": "Any machine",
       "image": "Image",
       "anyImage": "Any image",
       "network": "Network",
@@ -144,10 +144,10 @@
     },
     "volumes": {
       "title": "Filter volumes",
-      "description": "Narrow volumes by driver, device and the containers that mount them.",
-      "device": "Device",
-      "anyDevice": "Any device",
-      "deviceStatus": "Device status",
+      "description": "Narrow volumes by driver, machine and the containers that mount them.",
+      "device": "Machine",
+      "anyDevice": "Any machine",
+      "deviceStatus": "Machine status",
       "anyStatus": "Any status",
       "removed": "Removed",
       "driver": "Driver",
@@ -198,7 +198,7 @@
       "container": "Container",
       "state": "State",
       "image": "Image",
-      "application": "Application",
+      "application": "Machine",
       "networks": "Networks"
     },
     "copyId": "Copy container ID",
@@ -212,7 +212,7 @@
     "startContainer": "Start container",
     "stopContainer": "Stop container",
     "logs": "Logs",
-    "startFromDevice": "Start from device",
+    "startFromDevice": "Start from machine page",
     "confirm": {
       "stopTitle": "Stop “{name}”?",
       "removeTitle": "Remove “{name}”?",
@@ -284,7 +284,7 @@
     "customPlaceholder": "ghcr.io/owner/image:tag",
     "submit": "Pull image",
     "pulled": "Image pulled",
-    "submitting": "Submitting pull request…",
+    "submitting": "Requesting download…",
     "phase": {
       "queued": "Waiting for Docker…",
       "contacting-registry": "Contacting registry…",
@@ -315,7 +315,7 @@
   "volumes": {
     "columns": {
       "volume": "Volume",
-      "device": "Device",
+      "device": "Machine",
       "size": "Size",
       "mountedBy": "Mounted by",
       "driver": "Driver",
@@ -324,10 +324,10 @@
     "untracked": "Untracked",
     "profile": "Profile {name}",
     "defaultProfile": "Default profile",
-    "removedDevice": "Removed device",
-    "dataKeptFrom": "Data kept from device {id} after it was removed.",
+    "removedDevice": "Removed machine",
+    "dataKeptFrom": "Data kept from machine {id} after it was removed.",
     "profileDataKept": "{profile} · data kept",
-    "openDevice": "Open device",
+    "openDevice": "Open machine",
     "size": {
       "measured": "Measured",
       "updating": "Updating ·",
@@ -344,7 +344,7 @@
       "failedReasonFallback": "The size helper could not read this volume."
     },
     "blocker": {
-      "deviceData": "It holds data of an existing device. Remove the device or its profile instead.",
+      "deviceData": "It holds data of an existing machine. Remove the machine or its profile instead.",
       "mounted": "{count, plural, one {A container mounts it.} other {# containers mount it.}} Remove them first."
     },
     "measure": {
@@ -376,14 +376,14 @@
       "measureShownHint": "Measure the volumes shown here"
     },
     "orphans": {
-      "title": "{count, plural, one {# volume belongs to a removed device} other {# volumes belong to removed devices}}",
+      "title": "{count, plural, one {# volume belongs to a removed machine} other {# volumes belong to removed machines}}",
       "filteredDescription": "Their data was kept{hasSize, select, true { ({size})} other {}}. Select the ones you don't need and choose <strong>Remove selected</strong>, or change <link>Android defaults</link> to delete data with devices.",
       "description": "Their data was kept{hasSize, select, true { ({size})} other {}}. Review them to free space.",
       "showAll": "Show all volumes",
       "showOnly": "Show only these"
     },
-    "removeBlocked": "The selected volumes are in use or hold data of existing devices",
-    "removeDescription": "{count, plural, one {Its data is deleted} other {Their data is deleted}} from Docker and can't be recovered, except from a backup.{kept, plural, =0 {} one { # selected volume is in use or holds data of an existing device, and stays.} other { # selected volumes are in use or hold data of existing devices, and stay.}}"
+    "removeBlocked": "The selected volumes are in use or hold data of existing machines",
+    "removeDescription": "{count, plural, one {Its data is deleted} other {Their data is deleted}} from Docker and can't be recovered, except from a backup.{kept, plural, =0 {} one { # selected volume is in use or holds data of an existing machine, and stays.} other { # selected volumes are in use or hold data of existing machines, and stay.}}"
   },
   "overview": {
     "title": "Overview",

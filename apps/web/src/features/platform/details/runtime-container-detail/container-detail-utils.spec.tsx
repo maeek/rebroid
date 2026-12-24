@@ -23,10 +23,12 @@ describe('orchestrator container detail utilities', () => {
   })
 
   it('restarts only running device runtimes', () => {
-    const runtime = { state: 'running', component: 'runtime', applicationId: 'device-id' }
+    const runtime = { state: 'running', component: 'runtime', applicationId: 'device-id', labels: {} }
     expect(canRestartThroughDevice(runtime)).toBe(true)
     expect(canRestartThroughDevice({ ...runtime, state: 'exited' })).toBe(false)
     expect(canRestartThroughDevice({ ...runtime, applicationId: null })).toBe(false)
     expect(canRestartThroughDevice({ ...runtime, component: 'display-sidecar' })).toBe(false)
+    const labels = { 'com.rebroid.kind': 'container-workspace' }
+    expect(canRestartThroughDevice({ ...runtime, labels })).toBe(false)
   })
 })

@@ -109,7 +109,7 @@ describe('runtime volumes section model', () => {
 
   it('removes only volumes no container mounts and no existing device owns', () => {
     const base = { managed: true, applicationId: 'app-1', orphaned: false, containers: [] }
-    expect(volumeRemovalBlocker(t, base)).toContain('existing device')
+    expect(volumeRemovalBlocker(t, base)).toContain('existing machine')
     expect(volumeRemovalBlocker(t, { ...base, orphaned: true })).toBeNull()
     expect(volumeRemovalBlocker(t, { ...base, managed: false, applicationId: null })).toBeNull()
     expect(volumeRemovalBlocker(t, { ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toBe(
@@ -127,10 +127,15 @@ describe('runtime volumes section model', () => {
     expect(volumeNameBatches([])).toEqual([])
   })
 
+  it('links the home folder of a container workspace to its page', () => {
+    const labels = { 'com.rebroid.kind': 'container-workspace' }
+    expect(volumeDeviceHref({ applicationId: 'one', labels, orphaned: false })).toBe('/machines/containers/one')
+  })
+
   it('links a volume to its device only while the device exists', () => {
-    expect(volumeDeviceHref({ applicationId: 'app 1', orphaned: false })).toBe('/machines/android/app%201')
-    expect(volumeDeviceHref({ applicationId: 'app-1', orphaned: true })).toBeUndefined()
-    expect(volumeDeviceHref({ applicationId: null, orphaned: false })).toBeUndefined()
+    expect(volumeDeviceHref({ applicationId: 'app 1', labels: {}, orphaned: false })).toBe('/machines/android/app%201')
+    expect(volumeDeviceHref({ applicationId: 'app-1', labels: {}, orphaned: true })).toBeUndefined()
+    expect(volumeDeviceHref({ applicationId: null, labels: {}, orphaned: false })).toBeUndefined()
   })
 
   it('reports how many sizes are left and the share done since the most seen waiting', () => {

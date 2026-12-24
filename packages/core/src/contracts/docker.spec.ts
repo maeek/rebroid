@@ -34,6 +34,7 @@ const header = {
   orphaned: false,
   applicationId: "6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10",
   component: "android-app",
+  labels: { "com.rebroid.managed": "true" },
 };
 const port = { privatePort: 5555, publicPort: null, type: "tcp", ip: null };
 const container = {
@@ -43,7 +44,6 @@ const container = {
   command: "/init qemu=1",
   createdAt: at,
   status: "Up 5 minutes",
-  labels: { "com.rebroid.managed": "true" },
   ports: [port, { ...port, publicPort: 8080, ip: "127.0.0.1" }],
   networks: ["rebroid-app-pixel-9"],
 };
@@ -148,6 +148,12 @@ test("a value that only a newer Docker knows does not fail an answer", () => {
   ]);
   accepts(dockerVolumeSchema, [
     { ...volume, driver: "acme/driver", scope: "region" },
+  ]);
+});
+
+test("the summary of a container carries its labels", () => {
+  refuses(dockerContainerSummarySchema, [
+    { container: { ...header, labels: undefined }, startedAt: null },
   ]);
 });
 

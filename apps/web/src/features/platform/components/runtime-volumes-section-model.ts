@@ -1,5 +1,6 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformTranslator } from './platform-translator'
@@ -116,11 +117,9 @@ export const volumeNameBatches = (names: readonly string[]) => {
   return batches
 }
 
-/** The device that owns the volume, while it still exists. */
-export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
-  volume.applicationId && !volume.orphaned
-    ? pagePath('/machines/android/[slug]', { slug: volume.applicationId })
-    : undefined
+/** The machine that owns the volume, while it still exists. */
+export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'labels' | 'orphaned'>) =>
+  volume.applicationId && !volume.orphaned ? resourceMachineHref(volume.labels, volume.applicationId) : undefined
 
 /** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
 export const volumeMeasurementProgress = (t: PlatformTranslator, left: number, peak: number) => {

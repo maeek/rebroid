@@ -16,10 +16,10 @@ const expectNoHorizontalScroll = async (page: Page) =>
 test('volumes of removed devices are explained once, with a way to list only them', async ({ page }) => {
   await openVolumes(page, 'normal')
 
-  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
+  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed machines' })
   await expect(notice).toContainText('(3.74 GB)')
   await expect(notice.getByRole('button', { name: 'Show only these' })).toBeVisible()
-  await expect(grid(page).getByText('Removed device')).toHaveCount(2)
+  await expect(grid(page).getByText('Removed machine')).toHaveCount(2)
   // The raw device ID stays out of the row; it is in the badge's tooltip.
   await expect(grid(page).getByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toHaveCount(0)
   await expect(grid(page).getByText("Couldn't measure again")).toBeVisible()
@@ -38,9 +38,9 @@ test('volumes of removed devices are explained once, with a way to list only the
 test('a removed-device filter lists only their volumes and offers the way back', async ({ page }) => {
   await openVolumes(page, 'removed')
 
-  await expect(grid(page).getByText('Removed device')).toHaveCount(2)
+  await expect(grid(page).getByText('Removed machine')).toHaveCount(2)
   await expect(grid(page).getByRole('link', { name: 'Pixel 8 test' })).toHaveCount(0)
-  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
+  const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed machines' })
   await expect(notice).toContainText('choose Remove selected')
   await expect(notice.getByRole('link', { name: 'Android defaults' })).toHaveAttribute(
     'href',
@@ -111,7 +111,7 @@ test('without a helper image the page says why sizes are missing and what to cha
 test('an empty volume list says so', async ({ page }) => {
   await openVolumes(page, 'empty')
 
-  await expect(page.getByRole('status').filter({ hasText: 'removed devices' })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'removed machines' })).toHaveCount(0)
   await expect(page.getByText('No Rebroid-managed volumes')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Show all Docker resources' })).toBeVisible()
 })

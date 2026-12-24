@@ -223,9 +223,9 @@ describe('RuntimeVolumesSection', () => {
       />
     )
 
-    const notice = statusWith('1 volume belongs to a removed device')
+    const notice = statusWith('1 volume belongs to a removed machine')
     expect(notice).toHaveTextContent('(5.00 GB)')
-    expect(screen.getByText('Removed device')).toBeVisible()
+    expect(screen.getByText('Removed machine')).toBeVisible()
     expect(screen.queryByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only these' }))
@@ -411,7 +411,7 @@ describe('RuntimeVolumesSection', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Remove “rebroid-data-gone”?')
-    expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing devices, and stay.')
+    expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing machines, and stay.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
 
     await waitFor(() =>

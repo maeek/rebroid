@@ -10,6 +10,7 @@ import {
 import { loadDeviceEgressPolicy } from '@/server/orchestrator/platform/device-egress-policy'
 import { getPlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { isWorkspaceResource } from '@/shared/model/platform/resource-machine'
 import { readDockerHostName } from '../docker-host-name.server'
 import type { DockerResourceRef, PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 import type { ContainerResourceView } from '@/shared/model/container-resource-href'
@@ -33,7 +34,7 @@ const loadContainerView = async (container: DockerResourceRef, view: ContainerRe
     const [networks, egress] = await Promise.all([
       loadAttachedNetworks(container.hostId, details),
       // The diagram leaves the policy out when it cannot be read; the rest of the page does not depend on it.
-      isLocalDockerHost(container.hostId)
+      isLocalDockerHost(container.hostId) && !isWorkspaceResource(details.container.labels)
         ? loadDeviceEgressPolicy(details.container.applicationId).catch(() => null)
         : null
     ])

@@ -20,7 +20,7 @@ import { ContainerStateBadge } from '@/features/platform/components/runtime-cont
 import { useFormatters } from '@/lib/use-formatters'
 import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { pagePath } from '@/shared/navigation/path'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
@@ -80,7 +80,7 @@ const ContainerPowerAction = ({
         asChild
         variant='secondary'
       >
-        <Link href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
+        <Link href={resourceMachineHref(container.labels, container.applicationId)}>
           <IconDeviceMobile className='size-4' />
           {t('startFromDevice')}
         </Link>

@@ -72,7 +72,7 @@ describe('planNetworkDetach', () => {
           container: { ...container, managed: true, applicationId: 'app 1', applicationName: 'Pixel' }
         })
       )
-    ).toMatchObject({ kind: 'blocked', link: { label: 'Open device', href: '/machines/android/app%201' } })
+    ).toMatchObject({ kind: 'blocked', link: { label: 'Open machine', href: '/machines/android/app%201' } })
   })
 
   it('sends egress networks to the egress gateways page', () => {
@@ -84,6 +84,16 @@ describe('planNetworkDetach', () => {
         })
       )
     ).toMatchObject({ kind: 'blocked', link: { href: '/admin/networking/egress-gateways' } })
+  })
+
+  it('refuses the container of a workspace without naming settings it lacks', () => {
+    const labels = { 'com.rebroid.kind': 'container-workspace' }
+    const workspace = { ...container, labels, managed: true, applicationId: 'one' }
+    expect(planNetworkDetach(t, target({ container: workspace }))).toEqual({
+      kind: 'blocked',
+      reason: 'Rebroid manages this container and its networks, so it cannot be detached here.',
+      link: { label: 'Open machine', href: '/machines/containers/one' }
+    })
   })
 
   it('allows a stray container on a device network', () => {

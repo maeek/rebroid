@@ -22,8 +22,8 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
+import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
-import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -301,7 +301,7 @@ export const RuntimeContainersSection = ({
                       {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
-                  {row.original.applicationId && !row.original.orphaned ? (
+                  {row.original.applicationId && !row.original.orphaned && !isWorkspaceResource(row.original.labels) ? (
                     <ContextMenuItem asChild>
                       <Link href={appResourceHref(row.original.applicationId, 'diagnostics')}>
                         <IconTerminal2 className='size-4' />
@@ -311,7 +311,7 @@ export const RuntimeContainersSection = ({
                   ) : null}
                   {!isContainerRunning(row.original) && row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={pagePath('/machines/android/[slug]', { slug: row.original.applicationId })}>
+                      <Link href={resourceMachineHref(row.original.labels, row.original.applicationId)}>
                         <IconDeviceMobile className='size-4' />
                         {t('containers.startFromDevice')}
                       </Link>

@@ -60,7 +60,7 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid(['Container', 'State', 'Image', 'Application', 'Networks'])
+    expectLoadingGrid(['Container', 'State', 'Image', 'Machine', 'Networks'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
@@ -77,7 +77,7 @@ describe('runtime inventory loading geometry', () => {
     render(<RuntimeVolumesPageLoading />)
 
     expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
-    for (const heading of ['Volume', 'Device', 'Size', 'Mounted by', 'Driver', 'Created']) {
+    for (const heading of ['Volume', 'Machine', 'Size', 'Mounted by', 'Driver', 'Created']) {
       expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
     }
     expect(screen.queryByRole('checkbox')).toBeNull()

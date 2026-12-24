@@ -255,10 +255,11 @@ const ImageOverview = ({ details, path }: { details: ImageOnHost; path: Route })
             },
             {
               label: tImage('size'),
-              value: tImage('sizeValue', {
+              value: tImage(image.sharedSizeBytes < 0 ? 'sizeValueUnshared' : 'sizeValue', {
                 size: formatters.bytes(image.sizeBytes),
                 virtual: formatters.bytes(image.virtualSizeBytes),
-                shared: formatters.bytes(image.sharedSizeBytes)
+                // Docker answers -1 when it did not work it out.
+                shared: formatters.bytes(Math.max(image.sharedSizeBytes, 0))
               })
             },
             { label: t('fields.created'), value: formatters.dateTime(image.createdAt) },

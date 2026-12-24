@@ -7,6 +7,7 @@ import { Visible } from '@/components/ui/visible'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { cn } from '@/lib/utils'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
+import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { createDockerHostColumn } from './docker-host-column'
@@ -170,6 +171,7 @@ export const createContainerColumns = (
         <ApplicationReference
           id={row.original.applicationId}
           name={row.original.applicationName}
+          href={resourceMachineHref(row.original.labels, row.original.applicationId)}
         />
       ) : (
         <span className='text-sm text-foreground-muted'>{t('containers.unmanaged')}</span>
