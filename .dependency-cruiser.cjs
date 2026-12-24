@@ -343,7 +343,7 @@ module.exports = {
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/virtual-machines/|web/src/shared/ui/console-player/(?:console-text|[^/]+\\.test-support)\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/virtual-machines|benchmarks)/|web/src/shared/ui/console-player/(?:console-text|[^/]+\\.test-support)\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },
@@ -459,7 +459,7 @@ module.exports = {
       name: "agent-protocol-consumers",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/(?:docker|host-agents|libvirt)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|libvirt)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
       },
       to: {
         path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",

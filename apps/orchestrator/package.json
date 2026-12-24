@@ -5,6 +5,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {
+    "benchmark:streams": "TS_NODE_PROJECT=benchmarks/stream-load/tsconfig.json node --expose-gc --conditions=@rebroid/source -r ts-node/register/transpile-only benchmarks/stream-load/main.ts",
     "build": "nest build",
     "dev": "./dev.sh",
     "format": "prettier --write \"src/**/*.ts\"",
@@ -13,13 +14,13 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
-    "lint": "oxlint src test",
-    "lint:fix": "oxlint --fix src test",
+    "lint": "oxlint src test benchmarks/stream-load",
+    "lint:fix": "oxlint --fix src test benchmarks/stream-load",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:unit": "pnpm test --testPathIgnorePatterns=app.module.spec.ts",
     "test:integration": "pnpm test app.module.spec.ts --runInBand",
     "test:coverage": "pnpm test --coverage --coverageReporters=text-summary",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p benchmarks/stream-load"
   },
   "dependencies": {
     "@fastify/helmet": "catalog:",
