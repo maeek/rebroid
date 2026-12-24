@@ -11,4 +11,39 @@ export {
   type EngineOperationClass,
 } from './engine/engine-observer';
 export { LocalEngine, type LocalEngineOptions } from './engine/local-engine';
+export { ownContainerIdFromMounts } from './engine/own-container-id';
+export { EngineEvents, type EngineTopic } from './inventory/engine-events';
+export {
+  EngineInventory,
+  type EngineInventorySource,
+} from './inventory/engine-inventory';
+export {
+  localEngineSource,
+  openEngineEvents,
+} from './inventory/local-engine-source';
 export { useEngineLog } from './log';
+export {
+  decodeDockerLogEntries,
+  decodeDockerLogStream,
+} from './logs/docker-log-stream';
+export {
+  EngineLogTooLargeError,
+  openEngineLogs,
+  readBoundedLogs,
+  readNewestLogs,
+  type EngineLogOptions,
+} from './logs/engine-logs';
+export {
+  calculateContainerCpuUsagePercent,
+  calculateContainerMemoryUsageBytes,
+  calculateContainerNetworkUsageBytes,
+  type ContainerCpuSample,
+} from './mapping/container-usage';
+export { managedImageTag } from './mapping/docker-names';
+export { platformContainerFromInspect } from './mapping/platform-container';
+export { platformImageFromInspect } from './mapping/platform-image';
+export { platformNetworkFromInspect } from './mapping/platform-network';
+export {
+  inventoryVolumesFromSummary,
+  volumeSizeHelperComponent,
+} from './mapping/platform-volume';

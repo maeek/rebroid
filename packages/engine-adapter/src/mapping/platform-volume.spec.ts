@@ -1,5 +1,5 @@
 import type Dockerode from 'dockerode';
-import { inventoryVolumesFromSummary } from './platform-volume.utils';
+import { inventoryVolumesFromSummary } from './platform-volume';
 
 const container = (
   id: string,

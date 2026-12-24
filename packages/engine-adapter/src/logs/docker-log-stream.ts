@@ -1,4 +1,4 @@
-import type { ContainerLogEntry } from '../../docker.types';
+import type { ContainerLogEntry } from '../contracts/platform';
 
 const frameHeaderBytes = 8;
 

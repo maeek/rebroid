@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
+import { platformNetworkFromInspect } from '@rebroid/engine-adapter';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformNetwork, PlatformNetworkDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { relatedContainerFrom } from '../../utils/platform-container.utils';
-import { platformNetworkFromInspect } from '../../utils/platform-network.utils';
 import type { DockerPlatformNetworksPort } from '../../contracts/docker-platform-networks.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {

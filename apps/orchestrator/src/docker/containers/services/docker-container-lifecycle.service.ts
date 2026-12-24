@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { addAbortSignal, Readable } from 'node:stream';
-import { setTimeout as delay } from 'node:timers/promises';
-import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   decodeDockerLogEntries,
   decodeDockerLogStream,
-  DockerLogEntryDecoder,
-  NewestLogEntries,
-} from '../utils/docker-log-stream';
+  EngineLogTooLargeError,
+  openEngineLogs,
+  readBoundedLogs,
+  readNewestLogs,
+} from '@rebroid/engine-adapter';
+import { setTimeout as delay } from 'node:timers/promises';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import type { DockerContainerLifecyclePort } from '../../contracts/docker-container-lifecycle.port';
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
@@ -116,60 +117,14 @@ export class DockerContainerLifecycleService
     }: { tail: number; maxBytes: number; since?: number },
   ) {
     return this.engine.read(async () => {
-      const signal = AbortSignal.timeout(10_000);
-      const stream = await this.openLogStream(
+      const stream = await openEngineLogs(
+        this.engine,
         containerId,
         { tail, since, timestamps: true },
-        signal,
+        AbortSignal.timeout(10_000),
       );
-      const decoder = new DockerLogEntryDecoder(true);
-      const kept = new NewestLogEntries(maxBytes);
-      for await (const chunk of stream as AsyncIterable<Buffer>) {
-        kept.add(decoder.push(chunk));
-      }
-      kept.add(decoder.end());
-      return kept.entries();
+      return readNewestLogs(stream, maxBytes);
     }, `Read newest logs for container ${containerId}`);
-  }
-
-  private openLogStream(
-    containerId: string,
-    {
-      tail,
-      since,
-      timestamps,
-    }: { tail: number; since?: number; timestamps: boolean },
-    signal: AbortSignal,
-  ) {
-    return new Promise<Readable>((resolve, reject) => {
-      // Dockerode buffers the entire response for non-following logs.
-      this.engine.docker.modem.dial(
-        {
-          path: `/containers/${encodeURIComponent(containerId)}/logs?`,
-          method: 'GET',
-          options: {
-            stdout: true,
-            stderr: true,
-            timestamps,
-            tail,
-            ...(since === undefined ? {} : { since }),
-          },
-          isStream: true,
-          abortSignal: signal,
-          statusCodes: {
-            200: true,
-            404: 'no such container',
-            500: 'server error',
-          },
-        },
-        (error, response) => {
-          if (error) reject(error);
-          else if (response instanceof Readable)
-            resolve(addAbortSignal(signal, response));
-          else reject(new Error('Expected a Docker log stream.'));
-        },
-      );
-    });
   }
 
   private readBoundedContainerLogs<T>(
@@ -190,24 +145,21 @@ export class DockerContainerLifecycleService
           options && readSignal
             ? AbortSignal.any([timeout, readSignal])
             : timeout;
-        const stream = await this.openLogStream(
+        const stream = await openEngineLogs(
+          this.engine,
           containerId,
           { tail, since, timestamps },
           signal,
         );
-        const chunks: Buffer[] = [];
-        let size = 0;
-        for await (const chunk of stream as AsyncIterable<Buffer>) {
-          size += chunk.length;
-          if (size > maxBytes) {
-            throw new RequestRejectedError(
-              'too_large',
-              'The container log tail exceeds the read limit.',
-            );
-          }
-          chunks.push(chunk);
+        try {
+          return decode(await readBoundedLogs(stream, maxBytes));
+        } catch (error) {
+          if (!(error instanceof EngineLogTooLargeError)) throw error;
+          throw new RequestRejectedError(
+            'too_large',
+            'The container log tail exceeds the read limit.',
+          );
         }
-        return decode(Buffer.concat(chunks, size));
       },
       `Read bounded logs for container ${containerId}`,
       options,

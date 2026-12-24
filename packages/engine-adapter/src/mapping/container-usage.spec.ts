@@ -2,9 +2,9 @@ import {
   calculateContainerCpuUsagePercent,
   calculateContainerMemoryUsageBytes,
   calculateContainerNetworkUsageBytes,
-} from './docker-runtime.utils';
+} from './container-usage';
 
-describe('docker runtime utilities', () => {
+describe('container usage from Docker stats', () => {
   it('calculates cpu usage percent from docker stats deltas', () => {
     expect(
       calculateContainerCpuUsagePercent({

@@ -1,6 +1,7 @@
-import Dockerode from 'dockerode';
-import { PlatformImage } from '../docker.types';
-import { isManagedImageTag, shortDockerId } from '../docker.utils';
+import type Dockerode from 'dockerode';
+import type { PlatformImage } from '../contracts/platform';
+import { resourceLabels } from '../contracts/resource-labels';
+import { isManagedImageTag, shortDockerId } from './docker-names';
 
 export const platformImageFromSummary = (
   image: Dockerode.ImageInfo,
@@ -18,7 +19,7 @@ export const platformImageFromSummary = (
   createdAt: new Date((image.Created ?? 0) * 1000).toISOString(),
   labels: image.Labels ?? {},
   managed:
-    image.Labels?.['com.rebroid.managed'] === 'true' ||
+    image.Labels?.[resourceLabels.managed] === 'true' ||
     image.RepoTags?.some(isManagedImageTag) === true,
   containers: image.Containers ?? 0,
 });
@@ -45,7 +46,7 @@ export const platformImageFromInspect = (
     createdAt: new Date(inspect.Created).toISOString(),
     labels: inspect.Config?.Labels ?? {},
     managed:
-      inspect.Config?.Labels?.['com.rebroid.managed'] === 'true' ||
+      inspect.Config?.Labels?.[resourceLabels.managed] === 'true' ||
       inspect.RepoTags?.some(isManagedImageTag) === true,
     containers: -1,
   };

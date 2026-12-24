@@ -1,12 +1,12 @@
 import type Dockerode from 'dockerode';
+import type {
+  InventoryVolume,
+  PlatformVolumeContainer,
+} from '../contracts/platform';
 import { managedOwnerOf, resourceLabels } from '../contracts/resource-labels';
-import type { PlatformVolume, PlatformVolumeContainer } from '../docker.types';
 
 /** Labels the short-lived, read-only container that measures volume sizes. */
 export const volumeSizeHelperComponent = 'volume-size-worker';
-
-/** A volume as Docker lists it, before size estimates and owner checks. */
-export type InventoryVolume = Omit<PlatformVolume, 'size' | 'orphaned'>;
 
 // Docker lists CreatedAt, but the published types omit it.
 type VolumeSummary = Dockerode.VolumeInspectInfo & { CreatedAt?: string };

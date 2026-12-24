@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { managedImageTag } from '@rebroid/engine-adapter';
 import type { Readable } from 'node:stream';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { managedImageTag } from '../../docker.utils';
 import type {
   DockerImageBuildRequest,
   DockerImageRuntimePort,

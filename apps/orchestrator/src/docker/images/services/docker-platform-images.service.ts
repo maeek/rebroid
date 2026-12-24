@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { platformImageFromInspect } from '@rebroid/engine-adapter';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { PlatformImage, PlatformImageDetails } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { relatedContainerFrom } from '../../utils/platform-container.utils';
-import { platformImageFromInspect } from '../../utils/platform-image.utils';
 import { DockerImageRuntimeService } from './docker-image-runtime.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
 import type { DockerPlatformImagesPort } from '../../contracts/docker-platform-images.port';

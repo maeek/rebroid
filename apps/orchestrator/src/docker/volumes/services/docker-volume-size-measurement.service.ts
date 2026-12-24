@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
+import { volumeSizeHelperComponent } from '@rebroid/engine-adapter';
 import { randomUUID } from 'node:crypto';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
-import { volumeSizeHelperComponent } from '../../utils/platform-volume.utils';
 import { DockerHelperImageService } from './docker-helper-image.service';
 
 /** Bounds waiting for the Docker queue, then creating and starting the helper. */

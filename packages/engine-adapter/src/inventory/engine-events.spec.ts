@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream';
-import { DockerInventoryEvents } from './docker-inventory-events';
+import { EngineEvents } from './engine-events';
 
 const flush = async () => {
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
@@ -14,13 +14,13 @@ function setup() {
     return Promise.resolve(stream);
   });
   const logger = { log: jest.fn(), warn: jest.fn() };
-  const events = new DockerInventoryEvents(open, logger);
+  const events = new EngineEvents(open, logger);
   const send = (event: object) =>
     streams.at(-1)?.write(`${JSON.stringify(event)}\n`);
   return { events, open, streams, logger, send };
 }
 
-describe(DockerInventoryEvents.name, () => {
+describe(EngineEvents.name, () => {
   afterEach(() => jest.useRealTimers());
 
   it('reports no version until subscribed and changes it only for relevant events', async () => {

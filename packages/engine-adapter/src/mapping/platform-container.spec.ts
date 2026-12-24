@@ -2,7 +2,7 @@ import type Dockerode from 'dockerode';
 import {
   platformContainerFromInfo,
   platformContainerFromInspect,
-} from './platform-container.utils';
+} from './platform-container';
 
 const device = {
   'com.rebroid.managed': 'true',

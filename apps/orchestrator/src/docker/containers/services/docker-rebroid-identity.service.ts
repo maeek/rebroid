@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ownContainerIdFromMounts } from '@rebroid/engine-adapter';
 import { existsSync, readFileSync } from 'node:fs';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -7,7 +8,6 @@ import {
   rebroidContainerOf,
   type RebroidIdentity,
 } from '../../utils/protected-container';
-import { ownContainerIdFromMounts } from '../utils/own-container-id';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 
 /** What the orchestrator can tell about the place it runs in. */

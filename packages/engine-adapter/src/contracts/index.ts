@@ -13,4 +13,22 @@ export {
   OperationDeadline,
   OperationDeadlineExceededError,
 } from './operation-deadline';
-export { resourceLabels, type ManagedOwner } from './resource-labels';
+export type {
+  ContainerLogEntry,
+  ContainerResourceUsage,
+  InventoryVolume,
+  ManagedContainerSummary,
+  PlatformContainer,
+  PlatformImage,
+  PlatformNetwork,
+  PlatformVolumeContainer,
+} from './platform';
+export {
+  androidKind,
+  belongsTo,
+  isRuntimeOf,
+  managedOwnerOf,
+  platformKind,
+  resourceLabels,
+  type ManagedOwner,
+} from './resource-labels';

@@ -1,6 +1,7 @@
-import Dockerode from 'dockerode';
-import { PlatformNetwork } from '../docker.types';
-import { isString } from '../docker.utils';
+import type Dockerode from 'dockerode';
+import type { PlatformNetwork } from '../contracts/platform';
+import { resourceLabels } from '../contracts/resource-labels';
+import { isString } from './docker-names';
 
 export const platformNetworkFromSummary = (
   network: Dockerode.NetworkInspectInfo,
@@ -19,7 +20,7 @@ export const platformNetworkFromSummary = (
     attachable: Boolean(network.Attachable),
     ingress: Boolean(network.Ingress),
     labels: network.Labels ?? {},
-    managed: network.Labels?.['com.rebroid.managed'] === 'true',
+    managed: network.Labels?.[resourceLabels.managed] === 'true',
     containers,
     subnets: ipamConfig.map((item) => item.Subnet).filter(isString),
     gateways: ipamConfig.map((item) => item.Gateway).filter(isString),
@@ -41,7 +42,7 @@ export const platformNetworkFromInspect = (
     attachable: Boolean(inspect.Attachable),
     ingress: Boolean(inspect.Ingress),
     labels: inspect.Labels ?? {},
-    managed: inspect.Labels?.['com.rebroid.managed'] === 'true',
+    managed: inspect.Labels?.[resourceLabels.managed] === 'true',
     containers: Object.keys(inspect.Containers ?? {}),
     subnets: ipamConfig.map((item) => item.Subnet).filter(isString),
     gateways: ipamConfig.map((item) => item.Gateway).filter(isString),

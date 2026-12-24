@@ -1,8 +1,8 @@
 import { StringDecoder } from 'node:string_decoder';
 
-export type DockerInventoryTopic = 'container' | 'image' | 'network' | 'volume';
+export type EngineTopic = 'container' | 'image' | 'network' | 'volume';
 
-export const dockerInventoryTopics: readonly DockerInventoryTopic[] = [
+export const engineTopics: readonly EngineTopic[] = [
   'container',
   'image',
   'network',
@@ -40,10 +40,10 @@ type Logger = {
  * so a missed event is possible. Every (re)subscription starts a new epoch that
  * invalidates all earlier reads, and callers bound how long a watched read lives.
  */
-export class DockerInventoryEvents {
+export class EngineEvents {
   private epoch = 0;
   private watching = false;
-  private readonly generations: Record<DockerInventoryTopic, number> = {
+  private readonly generations: Record<EngineTopic, number> = {
     container: 0,
     image: 0,
     network: 0,
@@ -70,7 +70,7 @@ export class DockerInventoryEvents {
    * an event for one of them arrives or the subscription restarts, and is null
    * while not subscribed, when callers fall back to time-based expiry.
    */
-  version(topics: readonly DockerInventoryTopic[]) {
+  version(topics: readonly EngineTopic[]) {
     if (!this.watching) return null;
     return [this.epoch, ...topics.map((topic) => this.generations[topic])].join(
       ':',
@@ -175,7 +175,7 @@ export class DockerInventoryEvents {
   }
 
   private invalidateAll() {
-    for (const topic of dockerInventoryTopics) this.generations[topic] += 1;
+    for (const topic of engineTopics) this.generations[topic] += 1;
   }
 
   private setWatching(watching: boolean) {

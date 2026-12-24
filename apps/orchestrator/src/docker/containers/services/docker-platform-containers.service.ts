@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { platformContainerFromInspect } from '@rebroid/engine-adapter';
 import {
   RequestRejectedError,
   isRequestRejection,
@@ -11,7 +12,6 @@ import {
   PlatformContainerLog,
   PlatformContainerSummary,
 } from '../../docker.types';
-import { platformContainerFromInspect } from '../../utils/platform-container.utils';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerResourceRuntimeService } from '../../resources/services/docker-resource-runtime.service';

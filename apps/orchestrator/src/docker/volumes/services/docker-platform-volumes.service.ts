@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { inventoryVolumesFromSummary } from '@rebroid/engine-adapter';
 import { getErrorMessage } from '../../../common/error-message';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { relatedContainerFrom } from '../../utils/platform-container.utils';
-import { inventoryVolumesFromSummary } from '../../utils/platform-volume.utils';
 import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
 import type { DockerPlatformVolumesPort } from '../../contracts/docker-platform-volumes.port';
 import type { PlatformVolume, PlatformVolumeDetails } from '../../docker.types';

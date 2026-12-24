@@ -1,4 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import {
+  calculateContainerCpuUsagePercent,
+  calculateContainerMemoryUsageBytes,
+  calculateContainerNetworkUsageBytes,
+  type ContainerCpuSample,
+} from '@rebroid/engine-adapter';
 import { waitForOperation } from '../../../common/wait-for-operation';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
@@ -7,12 +13,6 @@ import {
   ManagedContainerSummary,
 } from '../../docker.types';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
-import {
-  calculateContainerCpuUsagePercent,
-  calculateContainerMemoryUsageBytes,
-  calculateContainerNetworkUsageBytes,
-  type ContainerCpuSample,
-} from '../../utils/docker-runtime.utils';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
 import {
   androidKind,
