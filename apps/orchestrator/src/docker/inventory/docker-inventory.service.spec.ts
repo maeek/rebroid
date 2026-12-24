@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream';
 import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
 import { DockerPlatformContainersService } from '../containers/services/docker-platform-containers.service';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
+import { createLocalEnginePorts } from '../hosts/local-engine-ports';
 import { DockerPlatformImagesService } from '../images/services/docker-platform-images.service';
 import { DockerPlatformNetworksService } from '../networks/services/docker-platform-networks.service';
 import { DockerInventoryService } from './docker-inventory.service';
@@ -107,24 +108,21 @@ function fixture() {
       }),
     ),
   };
+  const ports = createLocalEnginePorts(engine, inventory, {} as ConfigService);
   const containers = new DockerPlatformContainersService(
     engine,
+    ports,
     lifecycle,
     {} as never,
-    inventory,
     metadata as never,
+    [],
   );
   const images = new DockerPlatformImagesService(
     engine,
-    {} as never,
+    ports,
     metadata as never,
-    inventory,
   );
-  const networks = new DockerPlatformNetworksService(
-    engine,
-    inventory,
-    {} as ConfigService,
-  );
+  const networks = new DockerPlatformNetworksService(engine, ports);
   return {
     engine,
     inventory,

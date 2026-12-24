@@ -40,10 +40,17 @@ export {
   type ContainerCpuSample,
 } from './mapping/container-usage';
 export { managedImageTag } from './mapping/docker-names';
-export { platformContainerFromInspect } from './mapping/platform-container';
-export { platformImageFromInspect } from './mapping/platform-image';
-export { platformNetworkFromInspect } from './mapping/platform-network';
+export { volumeSizeHelperComponent } from './mapping/platform-volume';
+export { engineOperations } from './operations/engine-operations';
 export {
-  inventoryVolumesFromSummary,
-  volumeSizeHelperComponent,
-} from './mapping/platform-volume';
+  buildPorts,
+  hostIdOf,
+  portMethodOf,
+  wireNameOf,
+  type PortMethod,
+} from './operations/port-methods';
+export type { EngineGuard } from './platform/engine-guard';
+export {
+  localEnginePorts,
+  type LocalEnginePortsOptions,
+} from './platform/local-engine-ports';

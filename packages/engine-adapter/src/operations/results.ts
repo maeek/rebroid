@@ -1,0 +1,162 @@
+import { schemaOf } from '@rebroid/agent-protocol';
+import { z } from 'zod';
+import {
+  imagePullPhases,
+  type ContainerChangeTarget,
+  type EngineImagePull,
+  type EngineInfo,
+  type EngineInspect,
+  type NetworkDetachment,
+} from '../contracts/engine-ports';
+import type {
+  ContainerResourceUsage,
+  InventoryVolume,
+  PlatformContainer,
+  PlatformImage,
+  PlatformNetwork,
+} from '../contracts/platform';
+
+// What the orchestrator accepts from an agent. Unknown properties are dropped,
+// so a newer agent may send more. The link limits the size of a whole answer.
+
+const text = z.string();
+const maybeText = text.nullable();
+const number = z.number();
+const maybeNumber = number.nullable();
+const flag = z.boolean();
+const texts = z.array(text);
+const labels = z.record(text, text);
+
+/** The answer of an operation that has none. */
+export const nothing = z.void();
+
+const inspect = schemaOf<EngineInspect>()(z.record(text, z.unknown()));
+
+export const container = schemaOf<PlatformContainer>()(
+  z.object({
+    id: text,
+    shortId: text,
+    names: texts,
+    image: text,
+    imageId: text,
+    command: text,
+    createdAt: text,
+    state: text,
+    status: text,
+    labels,
+    managed: flag,
+    orphaned: flag,
+    kind: maybeText,
+    applicationId: maybeText,
+    component: maybeText,
+    ports: z.array(
+      z.object({
+        privatePort: number,
+        publicPort: maybeNumber,
+        type: text,
+        ip: maybeText,
+      }),
+    ),
+    networks: texts,
+  }),
+);
+export const containerDetails = z.object({ container, inspect });
+export const containerSummary = z.object({ container, startedAt: maybeText });
+
+export const changeTarget = schemaOf<ContainerChangeTarget>()(
+  z.object({
+    id: text,
+    kind: maybeText,
+    applicationId: maybeText,
+    refusal: maybeText,
+  }),
+);
+
+export const containerStats = schemaOf<ContainerResourceUsage>()(
+  z.object({
+    cpuUsagePercent: number,
+    memoryUsageBytes: number,
+    memoryLimitBytes: maybeNumber,
+    networkRxBytes: number,
+    networkTxBytes: number,
+    collectedAt: text,
+  }),
+);
+
+export const image = schemaOf<PlatformImage>()(
+  z.object({
+    id: text,
+    shortId: text,
+    repoTags: texts,
+    repoDigests: texts,
+    sizeBytes: number,
+    sharedSizeBytes: number,
+    virtualSizeBytes: number,
+    createdAt: text,
+    labels,
+    managed: flag,
+    containers: number,
+  }),
+);
+export const imageDetails = z.object({ image, inspect });
+
+export const startedPull = z.object({ id: text });
+export const imagePull = schemaOf<EngineImagePull>()(
+  z.object({
+    id: text,
+    image: text,
+    phase: z.enum(imagePullPhases),
+    message: maybeText,
+  }),
+);
+
+export const network = schemaOf<PlatformNetwork>()(
+  z.object({
+    id: text,
+    shortId: text,
+    name: text,
+    driver: text,
+    scope: text,
+    createdAt: maybeText,
+    internal: flag,
+    attachable: flag,
+    ingress: flag,
+    labels,
+    managed: flag,
+    containers: texts,
+    subnets: texts,
+    gateways: texts,
+  }),
+);
+export const networkDetails = z.object({ network, inspect });
+export const networkDetachment = schemaOf<NetworkDetachment>()(
+  z.object({ networkId: text, containerId: text }),
+);
+
+export const volume = schemaOf<InventoryVolume>()(
+  z.object({
+    name: text,
+    driver: text,
+    scope: text,
+    createdAt: maybeText,
+    labels,
+    managed: flag,
+    kind: maybeText,
+    applicationId: maybeText,
+    profile: maybeText,
+    containers: z.array(z.object({ id: text, name: text })),
+  }),
+);
+export const volumeDetails = z.object({ volume, inspect });
+
+export const engineInfo = schemaOf<EngineInfo>()(
+  z.object({
+    name: text,
+    serverVersion: maybeText,
+    operatingSystem: maybeText,
+    architecture: maybeText,
+    kernelVersion: maybeText,
+    cpus: maybeNumber,
+    memoryBytes: maybeNumber,
+  }),
+);

@@ -1,0 +1,32 @@
+import { schemaOf } from '@rebroid/agent-protocol';
+import { z } from 'zod';
+import type { ContainerLogRequest, EngineRef } from '../contracts/engine-ports';
+
+// What an agent accepts from the orchestrator. Dockerode puts ids and image
+// names into the paths of its requests without encoding them. These patterns
+// are all that keeps a caller from reaching other parts of the engine's API.
+
+/** Of a container, network, volume or pull: its id or its name. */
+export const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/);
+/** Of an image: its id, or a name with a registry, tag or digest. */
+export const imageReference = z
+  .string()
+  .regex(/^(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9_./:@-]{0,511}$/);
+
+export const hostId = z.string().min(1).max(255);
+
+export const ref = schemaOf<EngineRef>()(z.strictObject({ hostId, id }));
+export const imageRef = schemaOf<EngineRef>()(
+  z.strictObject({ hostId, id: imageReference }),
+);
+
+export const removal = schemaOf<{ force: boolean }>()(
+  z.strictObject({ force: z.boolean() }),
+);
+
+export const logRequest = schemaOf<ContainerLogRequest>()(
+  z.strictObject({
+    tail: z.number().int().min(1).max(10_000),
+    sinceSeconds: z.number().int().min(1).max(31_536_000).nullable(),
+  }),
+);

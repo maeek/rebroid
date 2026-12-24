@@ -1,10 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { inventoryVolumesFromSummary } from '@rebroid/engine-adapter';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  LOCAL_ENGINE_HOST,
+  type EnginePorts,
+} from '@rebroid/engine-adapter/contracts';
 import { getErrorMessage } from '../../../common/error-message';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
-import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { fromLocalEngine } from '../../hosts/engine-errors';
+import { LOCAL_ENGINE_PORTS, localRef } from '../../hosts/local-engine-ports';
 import { relatedContainerFrom } from '../../utils/platform-container.utils';
 import { DockerVolumeSizeCacheService } from './docker-volume-size-cache.service';
 import type { DockerPlatformVolumesPort } from '../../contracts/docker-platform-volumes.port';
@@ -16,13 +20,13 @@ export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
 
   constructor(
     private readonly engine: DockerEngineService,
-    private readonly inventory: DockerInventoryService,
+    @Inject(LOCAL_ENGINE_PORTS) private readonly ports: EnginePorts,
     private readonly sizes: DockerVolumeSizeCacheService,
   ) {}
 
   async listPlatformVolumes(): Promise<PlatformVolume[]> {
     const volumes = await this.engine.readForPage(() =>
-      this.inventory.listVolumes(),
+      fromLocalEngine(this.ports.volumes.list(LOCAL_ENGINE_HOST)),
     );
     const sizes = await this.sizes.getCachedVolumeSizes(
       volumes.map(({ name }) => name),
@@ -37,34 +41,12 @@ export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
   async getPlatformVolumeDetails(
     volumeName: string,
   ): Promise<PlatformVolumeDetails> {
-    const [inspect, mounting, containers] = await Promise.all([
-      this.engine
-        .read(
-          (signal) =>
-            this.engine.docker.getVolume(volumeName).inspect({
-              abortSignal: signal,
-            }),
-          `Inspect platform volume ${volumeName}`,
-        )
-        .catch((error: unknown) => {
-          if (!this.engine.isDockerNotFound(error)) throw error;
-          throw new RequestRejectedError(
-            'not_found',
-            'This volume no longer exists.',
-          );
-        }),
-      this.engine.read(
-        (signal) =>
-          this.engine.docker.listContainers({
-            all: true,
-            abortSignal: signal,
-            filters: { volume: [volumeName] },
-          }),
-        `List containers mounting volume ${volumeName}`,
-      ),
-      this.inventory.listContainers(),
-    ]);
-    const [volume] = inventoryVolumesFromSummary([inspect], mounting);
+    const [{ volume, inspect }, containers] = await fromLocalEngine(
+      Promise.all([
+        this.ports.volumes.inspect(localRef(volumeName)),
+        this.ports.containers.list(LOCAL_ENGINE_HOST),
+      ]),
+    );
     const [size] = await this.sizes.getCachedVolumeSizes([volume.name]);
     const mountedBy = new Set(volume.containers.map(({ id }) => id));
     return {

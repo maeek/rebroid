@@ -1,3 +1,4 @@
+import { fakeEnginePorts, fakeId } from '@rebroid/engine-adapter/testing';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerPlatformVolumesService } from './docker-platform-volumes.service';
 
@@ -154,5 +155,31 @@ describe('DockerPlatformVolumesService.belongsToOtherInstallation', () => {
     expect(service.belongsToOtherInstallation({ managed, labels })).toBe(
       expected,
     );
+  });
+});
+
+describe('DockerPlatformVolumesService.getPlatformVolumeDetails', () => {
+  const details = (name: string) => {
+    const { ports } = fakeEnginePorts();
+    const sizes = { getCachedVolumeSizes: async () => [null] };
+    return new DockerPlatformVolumesService(
+      {} as never,
+      ports,
+      sizes as never,
+    ).getPlatformVolumeDetails(name);
+  };
+
+  it('joins a volume with its size and the containers that mount it', async () => {
+    await expect(details('data')).resolves.toMatchObject({
+      volume: { name: 'data', orphaned: false, size: null },
+      inspect: { Name: 'data' },
+      relatedContainers: [{ id: fakeId('db') }],
+    });
+  });
+
+  it('answers not found for a missing volume', async () => {
+    await expect(details('gone')).rejects.toMatchObject({
+      rejection: 'not_found',
+    });
   });
 });

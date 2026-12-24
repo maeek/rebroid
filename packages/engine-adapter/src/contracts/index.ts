@@ -6,6 +6,24 @@ export type {
   DockerOperationOptions,
 } from './docker-operation-options';
 export {
+  EngineError,
+  engineErrorKinds,
+  mayHaveRun,
+  type EngineErrorKind,
+} from './engine-error';
+export {
+  LOCAL_ENGINE_HOST,
+  type ContainerChangeTarget,
+  type ContainerLogRequest,
+  type EngineImagePull,
+  type EngineInfo,
+  type EngineInspect,
+  type EnginePorts,
+  type EngineRef,
+  type NetworkDetachment,
+  type OpenedContainerLogs,
+} from './engine-ports';
+export {
   isEngineUnavailable,
   markEngineUnavailable,
 } from './engine-unavailable';

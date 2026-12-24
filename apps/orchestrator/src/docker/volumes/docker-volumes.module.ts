@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DockerEngineModule } from '../engine/docker-engine.module';
+import { LocalEnginePortsModule } from '../hosts/local-engine-ports';
 import { DockerInventoryModule } from '../inventory/docker-inventory.module';
 import { DockerResourcesModule } from '../resources/docker-resources.module';
 import { DockerVolumeArchiveModule } from './docker-volume-archive.module';
@@ -17,6 +18,7 @@ import { DOCKER_VOLUME_SIZES } from '../contracts/docker-volume-sizes.port';
     DockerInventoryModule,
     DockerResourcesModule,
     DockerVolumeArchiveModule,
+    LocalEnginePortsModule,
     TypeOrmModule.forFeature([DockerVolumeSize]),
   ],
   providers: [

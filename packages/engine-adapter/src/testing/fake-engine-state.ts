@@ -1,0 +1,324 @@
+import type Dockerode from 'dockerode';
+import { managedOwnerOf, resourceLabels } from '../contracts/resource-labels';
+
+/** 64 hexadecimal digits, the same for the same seed. */
+export const fakeId = (seed: string) =>
+  Buffer.from(seed).toString('hex').padEnd(64, '0').slice(0, 64);
+
+const createdAt = '2026-01-01T00:00:00.000Z';
+
+export interface FakeContainerFields {
+  name: string;
+  id?: string;
+  image?: string;
+  imageId?: string;
+  running?: boolean;
+  hostname?: string;
+  labels?: Record<string, string>;
+  /** The names of its volumes. */
+  volumes?: string[];
+}
+
+export const fakeContainer = ({
+  name,
+  id = fakeId(name),
+  image = 'postgres:17',
+  imageId = `sha256:${fakeId(image)}`,
+  running = true,
+  hostname = id.slice(0, 12),
+  labels = {},
+  volumes = [],
+}: FakeContainerFields) =>
+  ({
+    Id: id,
+    Name: `/${name}`,
+    Created: createdAt,
+    Path: 'serve',
+    Args: ['--all'],
+    Image: imageId,
+    State: {
+      Status: running ? 'running' : 'exited',
+      Running: running,
+      StartedAt: createdAt,
+    },
+    Config: { Hostname: hostname, Image: image, Labels: labels },
+    HostConfig: { NetworkMode: 'bridge' },
+    Mounts: volumes.map((volume) => ({ Type: 'volume', Name: volume })),
+    NetworkSettings: {
+      Ports: { '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: '15432' }] },
+      Networks: {} as Record<string, { NetworkID: string }>,
+    },
+  }) as unknown as Dockerode.ContainerInspectInfo;
+
+export const fakeImage = (
+  tag: string,
+  labels: Record<string, string> = {},
+  id = `sha256:${fakeId(tag)}`,
+) =>
+  ({
+    Id: id,
+    RepoTags: [tag],
+    RepoDigests: [`${tag.split(':')[0]}@sha256:${fakeId(`digest of ${tag}`)}`],
+    Created: createdAt,
+    Size: 1_000,
+    Config: { Labels: labels },
+  }) as unknown as Dockerode.ImageInspectInfo;
+
+export const fakeNetwork = (
+  name: string,
+  labels: Record<string, string> = {},
+  id = fakeId(`network ${name}`),
+) =>
+  ({
+    Id: id,
+    Name: name,
+    Created: createdAt,
+    Scope: 'local',
+    Driver: 'bridge',
+    Internal: false,
+    Attachable: false,
+    Ingress: false,
+    IPAM: { Config: [{ Subnet: '172.20.0.0/16', Gateway: '172.20.0.1' }] },
+    Containers: {},
+    Labels: labels,
+  }) as unknown as Dockerode.NetworkInspectInfo;
+
+export const fakeVolume = (name: string, labels: Record<string, string> = {}) =>
+  ({
+    Name: name,
+    Driver: 'local',
+    Mountpoint: `/var/lib/docker/volumes/${name}/_data`,
+    CreatedAt: createdAt,
+    Scope: 'local',
+    Labels: labels,
+    Options: null,
+  }) as unknown as Dockerode.VolumeInspectInfo;
+
+/** An answer of the engine that is not a success. */
+export class FakeEngineAnswer extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const noSuch = (what: string) => new FakeEngineAnswer(404, `No such ${what}`);
+
+/** What the engine of a test has, and what its changes do to it. */
+export class FakeEngineState {
+  containers: Dockerode.ContainerInspectInfo[] = [];
+  images: Dockerode.ImageInspectInfo[] = [];
+  networks: Dockerode.NetworkInspectInfo[] = [];
+  volumes: Dockerode.VolumeInspectInfo[] = [];
+  /** Lines of every container's log, without their times. */
+  logLines = ['first', 'second', 'third'];
+  info: Record<string, unknown> = {
+    Name: 'engine-host',
+    ServerVersion: '29.1.0',
+    OperatingSystem: 'Ubuntu 26.04 LTS',
+    Architecture: 'x86_64',
+    KernelVersion: '7.0.0',
+    NCPU: 8,
+    MemTotal: 16_000_000_000,
+  };
+
+  attach(
+    network: Dockerode.NetworkInspectInfo,
+    container: Dockerode.ContainerInspectInfo,
+  ) {
+    network.Containers = {
+      ...network.Containers,
+      [container.Id]: { Name: container.Name.slice(1) },
+    } as unknown as Dockerode.NetworkInspectInfo['Containers'];
+    container.NetworkSettings.Networks[network.Name] = {
+      NetworkID: network.Id,
+    } as Dockerode.ContainerInspectInfo['NetworkSettings']['Networks'][string];
+  }
+
+  /** By its id, its name or the start of its id, as the engine does. */
+  container(reference: string) {
+    const found =
+      this.containers.find(({ Id }) => Id === reference) ??
+      this.containers.find(({ Name }) => Name === `/${reference}`) ??
+      this.containers.find(({ Id }) => Id.startsWith(reference));
+    if (!found) throw noSuch(`container: ${reference}`);
+    return found;
+  }
+
+  image(reference: string) {
+    const found = this.images.find(
+      ({ Id, RepoTags, RepoDigests }) =>
+        Id === reference ||
+        RepoTags.includes(reference) ||
+        RepoDigests.includes(reference),
+    );
+    if (!found) throw noSuch(`image: ${reference}`);
+    return found;
+  }
+
+  network(reference: string) {
+    const found =
+      this.networks.find(({ Id }) => Id === reference) ??
+      this.networks.find(({ Name }) => Name === reference) ??
+      this.networks.find(({ Id }) => Id.startsWith(reference));
+    if (!found) throw noSuch(`network: ${reference}`);
+    return found;
+  }
+
+  volume(name: string) {
+    const found = this.volumes.find(({ Name }) => Name === name);
+    if (!found) throw noSuch(`volume: ${name}`);
+    return found;
+  }
+
+  containersMounting(volume: string) {
+    return this.containers.filter(({ Mounts }) =>
+      Mounts.some(({ Name }) => Name === volume),
+    );
+  }
+
+  start(reference: string) {
+    const { State } = this.container(reference);
+    if (State.Running) throw new FakeEngineAnswer(304, 'already started');
+    Object.assign(State, { Running: true, Status: 'running' });
+  }
+
+  stop(reference: string) {
+    const { State } = this.container(reference);
+    if (!State.Running) throw new FakeEngineAnswer(304, 'already stopped');
+    Object.assign(State, { Running: false, Status: 'exited' });
+  }
+
+  removeContainer(reference: string, force: boolean) {
+    const container = this.container(reference);
+    if (container.State.Running && !force)
+      throw new FakeEngineAnswer(409, 'container is running');
+    this.containers = this.containers.filter((one) => one !== container);
+    for (const network of this.networks)
+      delete network.Containers?.[container.Id];
+  }
+
+  removeImage(reference: string, force: boolean) {
+    const image = this.image(reference);
+    if (!force && this.containers.some(({ Image }) => Image === image.Id))
+      throw new FakeEngineAnswer(409, 'image is being used by a container');
+    this.images = this.images.filter((one) => one !== image);
+  }
+
+  removeNetwork(reference: string) {
+    const network = this.network(reference);
+    if (Object.keys(network.Containers ?? {}).length > 0)
+      throw new FakeEngineAnswer(403, 'network has active endpoints');
+    this.networks = this.networks.filter((one) => one !== network);
+  }
+
+  detach(networkReference: string, containerReference: string) {
+    const network = this.network(networkReference);
+    const container = this.container(containerReference);
+    if (!network.Containers?.[container.Id])
+      throw new FakeEngineAnswer(
+        500,
+        `container ${container.Id} is not connected to network ${network.Name}`,
+      );
+    delete network.Containers[container.Id];
+    delete container.NetworkSettings.Networks[network.Name];
+  }
+
+  removeVolume(name: string) {
+    const volume = this.volume(name);
+    if (this.containersMounting(name).length > 0)
+      throw new FakeEngineAnswer(409, 'volume is in use');
+    this.volumes = this.volumes.filter((one) => one !== volume);
+  }
+
+  /** How the engine lists the containers, which differs from how it inspects one. */
+  containerRows(containers = this.containers) {
+    return containers.map((container) => ({
+      Id: container.Id,
+      Names: [container.Name],
+      Image: container.Config.Image,
+      ImageID: container.Image,
+      Command: [container.Path, ...container.Args].join(' '),
+      Created: Date.parse(container.Created) / 1000,
+      Ports: [
+        {
+          PrivatePort: 5432,
+          PublicPort: 15432,
+          Type: 'tcp',
+          IP: '127.0.0.1',
+        },
+      ],
+      Labels: container.Config.Labels,
+      State: container.State.Status,
+      Status: container.State.Status,
+      Mounts: container.Mounts,
+      NetworkSettings: { Networks: container.NetworkSettings.Networks },
+    })) as unknown as Dockerode.ContainerInfo[];
+  }
+
+  imageRows() {
+    return this.images.map((image) => ({
+      ...image,
+      Created: Date.parse(image.Created) / 1000,
+      Labels: image.Config.Labels,
+      SharedSize: -1,
+      Containers: -1,
+    })) as unknown as Dockerode.ImageInfo[];
+  }
+}
+
+const labelsOf = (kind: string, id: string) => ({
+  [resourceLabels.managed]: 'true',
+  [resourceLabels.kind]: kind,
+  [resourceLabels.reference]: id,
+});
+
+/**
+ * What the contract suite expects to find: the container `db` runs on the
+ * network `lab` with the volume `data` and the image `postgres:17`. The
+ * container `web`, the network `empty`, the volume `old` and the image
+ * `nginx:1` are free. Everything called `guarded` is refused by
+ * `fakeEngineGuard`.
+ */
+export const seededEngineState = () => {
+  const state = new FakeEngineState();
+  const machine = labelsOf('lab-machine', 'm1');
+  const guarded = labelsOf('guarded', 'g1');
+  const db = fakeContainer({ name: 'db', volumes: ['data'] });
+  state.containers = [
+    db,
+    fakeContainer({ name: 'web', image: 'web:1', running: false }),
+    fakeContainer({ name: 'machine', image: 'web:1', labels: machine }),
+    fakeContainer({ name: 'guarded', image: 'web:1', labels: guarded }),
+  ];
+  state.images = [
+    fakeImage('postgres:17'),
+    fakeImage('nginx:1'),
+    fakeImage('guarded:1', guarded),
+  ];
+  state.networks = [
+    fakeNetwork('lab'),
+    fakeNetwork('empty'),
+    fakeNetwork('guarded', guarded),
+  ];
+  state.volumes = [
+    fakeVolume('data'),
+    fakeVolume('old'),
+    fakeVolume('guarded', guarded),
+  ];
+  state.attach(state.network('lab'), db);
+  state.attach(state.network('lab'), state.container('guarded'));
+  return state;
+};
+
+export const guardedRefusal = 'This belongs to a guard.';
+
+/** Refuses the changes of everything labelled `guarded`. */
+export const fakeEngineGuard = {
+  container: () => null,
+  networkDetach: () => null,
+  labelled: (labels: Readonly<Record<string, string>>) =>
+    managedOwnerOf(labels)?.kind === 'guarded' ? guardedRefusal : null,
+};

@@ -1,49 +1,37 @@
+import type { ConfigService } from '@nestjs/config';
+import { DockerErrorClassifier } from '@rebroid/engine-adapter';
+import { markEngineUnavailable } from '@rebroid/engine-adapter/contracts';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { createLocalEnginePorts } from '../../hosts/local-engine-ports';
 import { DockerPlatformImagesService } from './docker-platform-images.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
-import { DockerImageRuntimeService } from './docker-image-runtime.service';
 
 type DockerLikeError = Error & { statusCode?: number; code?: string };
 
 const dockerError = (message: string, options: Partial<DockerLikeError> = {}) =>
   Object.assign(new Error(message), options);
 
-const createService = (
-  removeImage: (image: string, force: boolean) => Promise<unknown>,
-) => {
-  const engine = {
-    errorMessage: (error: unknown) =>
-      error instanceof Error ? error.message : 'Unknown Docker error',
-    isDockerNotFound: (error: unknown) =>
-      typeof error === 'object' &&
-      error !== null &&
-      'statusCode' in error &&
-      error.statusCode === 404,
-    isDockerConflict: (error: unknown) =>
-      typeof error === 'object' &&
-      error !== null &&
-      'statusCode' in error &&
-      error.statusCode === 409,
-    isDockerForbidden: (error: unknown) =>
-      typeof error === 'object' &&
-      error !== null &&
-      'statusCode' in error &&
-      error.statusCode === 403,
-    isTransientDockerTransportError: (error: unknown) =>
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      ['ECONNRESET', 'EPIPE', 'ETIMEDOUT'].includes(String(error.code)),
-  } satisfies Partial<DockerEngineService>;
-  const images = { removeImage } satisfies Partial<DockerImageRuntimeService>;
-  const metadata = {} satisfies Partial<DockerImageRuntimeMetadataService>;
+const createService = (removeImage: () => Promise<unknown>) => {
+  const engine = Object.assign(new DockerErrorClassifier(), {
+    docker: {
+      getImage: () => ({
+        inspect: async () => ({ Id: 'sha256:image-1', Config: {} }),
+        remove: removeImage,
+      }),
+    },
+    read: (operation: () => Promise<unknown>) => operation(),
+    mutate: (operation: () => Promise<unknown>) => operation(),
+  }) as unknown as DockerEngineService;
 
   return new DockerPlatformImagesService(
-    engine as DockerEngineService,
-    images as DockerImageRuntimeService,
-    metadata as DockerImageRuntimeMetadataService,
-    {} as DockerInventoryService,
+    engine,
+    createLocalEnginePorts(
+      engine,
+      {} as DockerInventoryService,
+      {} as ConfigService,
+    ),
+    {} as DockerImageRuntimeMetadataService,
   );
 };
 
@@ -90,9 +78,12 @@ describe('DockerPlatformImagesService', () => {
       };
       const service = new DockerPlatformImagesService(
         engine as never,
-        {} as never,
+        createLocalEnginePorts(
+          engine as never,
+          new DockerInventoryService(engine as never),
+          {} as never,
+        ),
         metadata as never,
-        new DockerInventoryService(engine as never),
       );
 
       const details = await service.getPlatformImageDetails(
@@ -155,6 +146,20 @@ describe('DockerPlatformImagesService', () => {
           dockerError('socket hang up', { code: 'ECONNRESET' }),
         ),
     );
+
+    await expect(service.removePlatformImage('image')).rejects.toMatchObject({
+      rejection: 'unavailable',
+      message:
+        'Docker is not reachable. Check the Docker service and try again.',
+    });
+  });
+
+  it('says that the engine is unreachable when it is, not that the image is in use', async () => {
+    const remove = jest.fn();
+    const service = createService(remove);
+    const silent = new Error('Operation deadline exceeded.');
+    markEngineUnavailable(silent);
+    remove.mockRejectedValue(silent);
 
     await expect(service.removePlatformImage('image')).rejects.toMatchObject({
       rejection: 'unavailable',

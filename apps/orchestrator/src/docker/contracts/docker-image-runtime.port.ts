@@ -40,8 +40,4 @@ export interface DockerImageRuntimePort {
     options?: DockerImagePullOptions,
   ): Promise<void>;
   buildImage(request: DockerImageBuildRequest): Promise<void>;
-  removeImage(
-    image: string,
-    force?: boolean,
-  ): Promise<Dockerode.ImageRemoveInfo[]>;
 }

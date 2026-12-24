@@ -1,0 +1,258 @@
+import { Duplex, Readable } from 'node:stream';
+import { EngineError } from '../contracts/engine-error';
+import {
+  LOCAL_ENGINE_HOST,
+  type EngineImagePull,
+  type EngineInspect,
+  type EnginePorts,
+} from '../contracts/engine-ports';
+import { managedOwnerOf } from '../contracts/resource-labels';
+import {
+  platformContainerFromInfo,
+  platformContainerFromInspect,
+} from '../mapping/platform-container';
+import {
+  platformImageFromInspect,
+  platformImageFromSummary,
+} from '../mapping/platform-image';
+import {
+  platformNetworkFromInspect,
+  platformNetworkFromSummary,
+} from '../mapping/platform-network';
+import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
+import type { EngineGuard } from '../platform/engine-guard';
+import { logFrame } from './fake-engine';
+import {
+  FakeEngineAnswer,
+  fakeEngineGuard,
+  fakeId,
+  fakeImage,
+  seededEngineState,
+  type FakeEngineState,
+} from './fake-engine-state';
+
+/** A copy of plain data, as a link would make it. */
+const asInspect = (value: object) =>
+  JSON.parse(JSON.stringify(value)) as EngineInspect;
+
+const kindOf = (statusCode: number) => {
+  if (statusCode === 404) return 'not-found';
+  return statusCode === 500 ? 'failed' : 'conflict';
+};
+
+export interface FakeEnginePortsOptions {
+  hostId?: string;
+  state?: FakeEngineState;
+  guard?: Pick<EngineGuard, 'labelled'>;
+}
+
+/** The ports of one host in memory, for tests of what is built on them. */
+export const fakeEnginePorts = ({
+  hostId: ownHostId = LOCAL_ENGINE_HOST,
+  state = seededEngineState(),
+  guard = fakeEngineGuard,
+}: FakeEnginePortsOptions = {}) => {
+  /** Every call as `<port>.<method>`, with its arguments. */
+  const calls: { method: string; args: unknown[] }[] = [];
+  const failures = new Map<string, unknown>();
+  const pulls = new Map<string, EngineImagePull>();
+
+  /** Runs `answer` as a method of the ports: recorded, for this host only. */
+  const method =
+    <Args extends unknown[], Result>(
+      name: string,
+      answer: (...args: Args) => Result,
+    ) =>
+    async (...args: Args): Promise<Awaited<Result>> => {
+      const used = args.filter((arg) => !(arg instanceof AbortSignal));
+      calls.push({ method: name, args: used });
+      for (const arg of args)
+        if (arg instanceof AbortSignal) arg.throwIfAborted();
+      const [first] = args as unknown as [string | { hostId: string }];
+      if ((typeof first === 'string' ? first : first.hostId) !== ownHostId)
+        throw new EngineError('not-found', 'This host does not exist.');
+      if (failures.has(name)) throw failures.get(name);
+      try {
+        return await answer(...args);
+      } catch (error) {
+        if (!(error instanceof FakeEngineAnswer)) throw error;
+        // There was nothing left to do.
+        if (error.statusCode === 304) return undefined as Awaited<Result>;
+        throw new EngineError(kindOf(error.statusCode));
+      }
+    };
+
+  const refusalOf = (labels: Record<string, string> | undefined) =>
+    guard.labelled(labels ?? {});
+  const refuse = (labels: Record<string, string> | undefined) => {
+    const refusal = refusalOf(labels);
+    if (refusal !== null) throw new EngineError('refused', refusal);
+  };
+  const changeableContainer = (id: string) => {
+    const container = state.container(id);
+    refuse(container.Config.Labels);
+    return container.Id;
+  };
+
+  const ports: EnginePorts = {
+    containers: {
+      list: method('containers.list', () =>
+        state.containerRows().map(platformContainerFromInfo),
+      ),
+      inspect: method('containers.inspect', ({ id }) => {
+        const inspect = state.container(id);
+        return {
+          container: platformContainerFromInspect(inspect),
+          inspect: asInspect(inspect),
+        };
+      }),
+      summary: method('containers.summary', ({ id }) => {
+        const inspect = state.container(id);
+        return {
+          container: platformContainerFromInspect(inspect),
+          startedAt: inspect.State.StartedAt,
+        };
+      }),
+      changeTarget: method('containers.changeTarget', ({ id }) => {
+        const { Id, Config } = state.container(id);
+        const owner = managedOwnerOf(Config.Labels);
+        return {
+          id: Id,
+          kind: owner?.kind ?? null,
+          applicationId: owner?.id ?? null,
+          refusal: refusalOf(Config.Labels),
+        };
+      }),
+      stats: method('containers.stats', ({ id }) => {
+        state.container(id);
+        return {
+          cpuUsagePercent: 20,
+          memoryUsageBytes: 4_000,
+          memoryLimitBytes: 10_000,
+          networkRxBytes: 7,
+          networkTxBytes: 9,
+          collectedAt: new Date().toISOString(),
+        };
+      }),
+      openLogs: method('containers.openLogs', ({ id }, { tail }) => {
+        state.container(id);
+        const frames = state.logLines
+          .slice(-tail)
+          .map((line) =>
+            logFrame('stdout', `2026-01-01T00:00:00.000000000Z ${line}\n`),
+          );
+        return {
+          stream: Duplex.from(Readable.from(frames, { objectMode: false })),
+          transport: 'local',
+        };
+      }),
+      start: method('containers.start', ({ id }) =>
+        state.start(changeableContainer(id)),
+      ),
+      stop: method('containers.stop', ({ id }) =>
+        state.stop(changeableContainer(id)),
+      ),
+      remove: method('containers.remove', ({ id }, { force }) =>
+        state.removeContainer(changeableContainer(id), force),
+      ),
+    },
+
+    images: {
+      list: method('images.list', () =>
+        state.imageRows().map(platformImageFromSummary),
+      ),
+      inspect: method('images.inspect', ({ id }) => {
+        const inspect = state.image(id);
+        return {
+          image: platformImageFromInspect(inspect),
+          inspect: asInspect(inspect),
+        };
+      }),
+      remove: method('images.remove', ({ id }, { force }) => {
+        const image = state.image(id);
+        refuse(image.Config.Labels);
+        state.removeImage(image.Id, force);
+      }),
+      startPull: method(
+        'images.startPull',
+        (_hostId: string, image: string) => {
+          const id = fakeId(`pull ${pulls.size}`);
+          state.images.push(fakeImage(image));
+          pulls.set(id, { id, image, phase: 'pulled', message: null });
+          return { id };
+        },
+      ),
+      pullProgress: method('images.pullProgress', ({ id }) => {
+        const pull = pulls.get(id);
+        if (!pull) throw new EngineError('not-found');
+        return { ...pull };
+      }),
+    },
+
+    networks: {
+      list: method('networks.list', () =>
+        state.networks.map(platformNetworkFromSummary),
+      ),
+      inspect: method('networks.inspect', ({ id }) => {
+        const inspect = state.network(id);
+        return {
+          network: platformNetworkFromInspect(inspect),
+          inspect: asInspect(inspect),
+        };
+      }),
+      remove: method('networks.remove', ({ id }) => {
+        const network = state.network(id);
+        refuse(network.Labels);
+        state.removeNetwork(network.Id);
+      }),
+      detach: method('networks.detach', ({ id }, containerId) => {
+        const network = state.network(id);
+        const container = state.container(containerId);
+        if (!network.Containers?.[container.Id])
+          throw new EngineError('conflict');
+        refuse(network.Labels);
+        refuse(container.Config.Labels);
+        state.detach(network.Id, container.Id);
+        return { networkId: network.Id, containerId: container.Id };
+      }),
+    },
+
+    volumes: {
+      list: method('volumes.list', () =>
+        inventoryVolumesFromSummary(state.volumes, state.containerRows()),
+      ),
+      inspect: method('volumes.inspect', ({ id }) => {
+        const inspect = state.volume(id);
+        const [volume] = inventoryVolumesFromSummary(
+          [inspect],
+          state.containerRows(),
+        );
+        return { volume, inspect: asInspect(inspect) };
+      }),
+      remove: method('volumes.remove', ({ id }) => {
+        refuse(state.volume(id).Labels);
+        state.removeVolume(id);
+      }),
+    },
+
+    system: {
+      info: method('system.info', () => ({
+        name: state.info.Name as string,
+        serverVersion: state.info.ServerVersion as string,
+        operatingSystem: state.info.OperatingSystem as string,
+        architecture: state.info.Architecture as string,
+        kernelVersion: state.info.KernelVersion as string,
+        cpus: state.info.NCPU as number,
+        memoryBytes: state.info.MemTotal as number,
+      })),
+    },
+  };
+
+  return {
+    ports,
+    state,
+    calls,
+    /** Makes a method, such as `containers.stop`, fail from now on. */
+    fail: (name: string, error: unknown) => failures.set(name, error),
+  };
+};

@@ -1,4 +1,11 @@
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { EngineError, type EngineRef } from '@rebroid/engine-adapter/contracts';
+import {
+  fakeContainer,
+  fakeEnginePorts,
+  fakeId,
+} from '@rebroid/engine-adapter/testing';
+import type { ManagedRuntimeOwner } from '../../contracts/managed-runtimes.port';
 import { DockerPlatformContainersService } from './docker-platform-containers.service';
 
 const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
@@ -8,10 +15,11 @@ it('caps log reads by line count and bytes', async () => {
   const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
+    {} as never,
     { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
-    {} as never,
+    [],
   );
 
   await expect(
@@ -29,10 +37,11 @@ it('limits a log read to a recent window on the host clock', async () => {
   const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
+    {} as never,
     { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
-    {} as never,
+    [],
   );
   await docker.getPlatformContainerLogs('container', 100, 3600);
   jest.useRealTimers();
@@ -55,10 +64,11 @@ it('reads a shorter tail when the requested tail exceeds the byte limit', async 
     .mockResolvedValueOnce(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
+    {} as never,
     { getBoundedContainerLogEntries } as never,
     {} as never,
     {} as never,
-    {} as never,
+    [],
   );
 
   await expect(
@@ -84,23 +94,24 @@ it.each(['stop', 'remove'] as const)(
     const stopContainer = jest.fn();
     const removeContainer = jest.fn();
     const docker = new DockerPlatformContainersService(
-      { orchestratorHostname: 'orchestrator' } as never,
+      {} as never,
       {
-        stopContainer,
-        removeContainer,
-        inspectContainer: async () => ({
-          Id: 'full-container-id',
-          Config: {
-            Labels: {
-              'com.rebroid.managed': 'true',
-              'com.rebroid.application-id': 'app',
-            },
-          },
-        }),
+        containers: {
+          changeTarget: async () => ({
+            id: 'full-container-id',
+            kind: 'android',
+            applicationId: 'app',
+            refusal: null,
+          }),
+          stop: async ({ id }: EngineRef) => stopContainer(id),
+          remove: async ({ id }: EngineRef, options: object) =>
+            removeContainer(id, options),
+        },
       } as never,
       {} as never,
       {} as never,
       {} as never,
+      [],
     );
     const entered = deferred();
     const release = deferred();
@@ -135,37 +146,53 @@ it.each(['stop', 'remove'] as const)(
   },
 );
 
-describe('startPlatformContainer', () => {
-  const createService = (labels: Record<string, string>) => {
-    const startContainer = jest.fn();
-    const docker = new DockerPlatformContainersService(
-      { orchestratorHostname: 'orchestrator' } as never,
-      {
-        startContainer,
-        inspectContainer: async () => ({
-          Id: 'full-container-id',
-          Config: { Labels: labels },
-        }),
-      } as never,
-      {} as never,
-      {} as never,
-      {} as never,
-    );
-    return { docker, startContainer };
-  };
+const createService = (
+  labels: Record<string, string> = {},
+  runtimes: ManagedRuntimeOwner[] = [],
+) => {
+  const fake = fakeEnginePorts();
+  const target = fakeContainer({ name: 'alias', running: false, labels });
+  fake.state.containers.push(target);
+  const docker = new DockerPlatformContainersService(
+    { readForPage: (read: () => Promise<unknown>) => read() } as never,
+    fake.ports,
+    {} as never,
+    {} as never,
+    {} as never,
+    runtimes,
+  );
+  /** The changes that were sent, with the ids they were sent for. */
+  const changes = () =>
+    fake.calls
+      .filter(({ method }) => /\.(start|stop|remove)$/.test(method))
+      .map(({ method, args: [ref] }) => [method, (ref as EngineRef).id]);
+  return { docker, fake, target, changes };
+};
 
+const ownedBy = (kind: string, id = 'm1') => ({
+  'com.rebroid.managed': 'true',
+  'com.rebroid.kind': kind,
+  'com.rebroid.application-id': id,
+});
+
+const ownerOf = (kind: string, ...existing: string[]) => ({
+  kind,
+  findExistingIds: jest.fn(async () => new Set(existing)),
+});
+
+describe('startPlatformContainer', () => {
   it('starts a platform container by its inspected ID', async () => {
-    const { docker, startContainer } = createService({});
+    const { docker, changes } = createService();
 
     await expect(docker.startPlatformContainer('alias')).resolves.toEqual({
       id: 'alias',
       started: true,
     });
-    expect(startContainer).toHaveBeenCalledWith('full-container-id');
+    expect(changes()).toEqual([['containers.start', fakeId('alias')]]);
   });
 
   it('refuses device containers, which start through their device', async () => {
-    const { docker, startContainer } = createService({
+    const { docker, changes } = createService({
       'com.rebroid.managed': 'true',
       'com.rebroid.application-id': 'app',
     });
@@ -176,6 +203,131 @@ describe('startPlatformContainer', () => {
         'Start device containers from their device',
       ),
     });
-    expect(startContainer).not.toHaveBeenCalled();
+    expect(changes()).toEqual([]);
+  });
+
+  it.each([
+    ['of another machine', 'lab-machine', /belongs to a machine/],
+    ['of Rebroid itself', 'platform', /Rebroid manages this container/],
+  ])('refuses a container %s without naming devices', async (_, kind, text) => {
+    const { docker, changes } = createService(ownedBy(kind), [
+      ownerOf('lab-machine', 'm1'),
+    ]);
+
+    await expect(docker.startPlatformContainer('alias')).rejects.toMatchObject({
+      rejection: 'conflict',
+      message: expect.stringMatching(text),
+    });
+    expect(changes()).toEqual([]);
+  });
+});
+
+describe('a container of another kind of machine', () => {
+  const change = (
+    docker: DockerPlatformContainersService,
+    action: string,
+    admit: jest.Mock,
+  ) =>
+    action === 'stop'
+      ? docker.stopPlatformContainer('alias', admit)
+      : docker.removePlatformContainer('alias', true, admit);
+  const admitAll = () =>
+    jest.fn((_target: unknown, operation: () => Promise<void>) => operation());
+
+  it.each(['stop', 'remove'])(
+    'is not changed by a platform %s while its machine exists',
+    async (action) => {
+      const owner = ownerOf('lab-machine', 'm1');
+      const { docker, changes } = createService(ownedBy('lab-machine'), [
+        ownerOf('android', 'm1'),
+        owner,
+      ]);
+      const admit = admitAll();
+
+      await expect(change(docker, action, admit)).rejects.toMatchObject({
+        rejection: 'conflict',
+        message: expect.stringMatching(/belongs to a machine/),
+      });
+      expect(owner.findExistingIds).toHaveBeenCalledWith(['m1']);
+      expect(admit).not.toHaveBeenCalled();
+      expect(changes()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['whose machine is gone', 'lab-machine'],
+    ['that nobody owns', 'platform'],
+  ])('is changed on its own %s', async (_, kind) => {
+    const { docker, changes } = createService(ownedBy(kind), [
+      ownerOf('lab-machine'),
+    ]);
+    const admit = admitAll();
+
+    await change(docker, 'remove', admit);
+    expect(admit).toHaveBeenCalledWith(
+      { id: fakeId('alias'), applicationId: null },
+      expect.any(Function),
+    );
+    expect(changes()).toEqual([['containers.remove', fakeId('alias')]]);
+  });
+});
+
+it.each([
+  ['lab-machine', ['TOKEN=(hidden)', 'EMPTY=(hidden)']],
+  ['android', ['TOKEN=a=b', 'EMPTY=']],
+  ['platform', ['TOKEN=a=b', 'EMPTY=']],
+])(
+  'shows the environment of a container of kind %s as %j',
+  async (kind, shown) => {
+    const { docker, fake, target } = createService(ownedBy(kind));
+    fake.state.images = [];
+    target.Config.Env = ['TOKEN=a=b', 'EMPTY='];
+
+    const { inspect } = await docker.getPlatformContainerDetails('alias');
+    expect(inspect).toMatchObject({
+      Id: target.Id,
+      Config: { Image: 'postgres:17', Env: shown },
+    });
+  },
+);
+
+it('answers with the reason for a refusal before anything is admitted', async () => {
+  const { docker } = createService();
+  const admit = jest.fn();
+
+  await expect(
+    docker.stopPlatformContainer('guarded', admit),
+  ).rejects.toMatchObject({
+    rejection: 'conflict',
+    message: 'This belongs to a guard.',
+  });
+  expect(admit).not.toHaveBeenCalled();
+});
+
+it('is content when an admitted container is gone already', async () => {
+  const { docker, fake } = createService();
+  const admit = jest.fn((_target: unknown, operation: () => Promise<void>) => {
+    fake.state.removeContainer('alias', true);
+    return operation();
+  });
+
+  await expect(
+    docker.removePlatformContainer('alias', false, admit),
+  ).resolves.toEqual({ id: 'alias', removed: true });
+});
+
+it('passes a failure of the engine on as it is', async () => {
+  const { docker, fake } = createService();
+  const cause = new Error('driver failed');
+  fake.fail(
+    'containers.start',
+    new EngineError('failed', undefined, { cause }),
+  );
+
+  await expect(docker.startPlatformContainer('alias')).rejects.toBe(cause);
+  await expect(
+    docker.getPlatformContainerDetails('gone'),
+  ).rejects.toMatchObject({
+    rejection: 'not_found',
   });
 });

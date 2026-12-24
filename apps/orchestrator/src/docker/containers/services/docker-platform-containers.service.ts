@@ -1,5 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { platformContainerFromInspect } from '@rebroid/engine-adapter';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  LOCAL_ENGINE_HOST,
+  EngineError,
+  type ContainerChangeTarget,
+  type EngineInspect,
+  type EnginePorts,
+} from '@rebroid/engine-adapter/contracts';
+import type Dockerode from 'dockerode';
 import {
   RequestRejectedError,
   isRequestRejection,
@@ -12,7 +19,8 @@ import {
   PlatformContainerLog,
   PlatformContainerSummary,
 } from '../../docker.types';
-import { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { fromLocalEngine, localEngineFailure } from '../../hosts/engine-errors';
+import { LOCAL_ENGINE_PORTS, localRef } from '../../hosts/local-engine-ports';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerResourceRuntimeService } from '../../resources/services/docker-resource-runtime.service';
 import { DockerImageRuntimeMetadataService } from '../../images/services/docker-image-runtime-metadata.service';
@@ -20,6 +28,11 @@ import type {
   AdmitPlatformContainerChange,
   DockerPlatformContainersPort,
 } from '../../contracts/docker-platform-containers.port';
+import {
+  MANAGED_RUNTIMES,
+  type ManagedRuntimeOwner,
+} from '../../contracts/managed-runtimes.port';
+import { androidKind, platformKind } from '../../contracts/resource-labels';
 
 const maxPlatformLogLines = 1_000;
 const maxPlatformLogBytes = 2 * 1024 * 1024;
@@ -28,44 +41,64 @@ const fallbackPlatformLogLines = 20;
 const maxServiceContainerLogLines = 10_000;
 const maxServiceContainerLogBytes = 8 * 1024 * 1024;
 
+/**
+ * Hides the values of the environment of a machine other than an Android
+ * device. They may hold secrets that no answer shows.
+ */
+const withoutSecrets = (
+  inspect: EngineInspect,
+  kind: string | null,
+): EngineInspect => {
+  if (kind === null || kind === androidKind || kind === platformKind)
+    return inspect;
+  const { Config } = inspect as unknown as Dockerode.ContainerInspectInfo;
+  const Env = (Config?.Env ?? []).map(
+    (entry) => `${entry.split('=', 1)[0]}=(hidden)`,
+  );
+  return { ...inspect, Config: { ...Config, Env } };
+};
+
 @Injectable()
 export class DockerPlatformContainersService implements DockerPlatformContainersPort {
   constructor(
     private readonly engine: DockerEngineService,
+    @Inject(LOCAL_ENGINE_PORTS) private readonly ports: EnginePorts,
     private readonly lifecycle: DockerContainerLifecycleService,
     private readonly resources: DockerResourceRuntimeService,
-    private readonly inventory: DockerInventoryService,
     private readonly imageMetadata: DockerImageRuntimeMetadataService,
+    @Inject(MANAGED_RUNTIMES)
+    private readonly runtimes: readonly ManagedRuntimeOwner[],
   ) {}
 
   listPlatformContainers(): Promise<PlatformContainer[]> {
-    return this.engine.readForPage(() => this.inventory.listContainers());
+    return this.engine.readForPage(() =>
+      fromLocalEngine(this.ports.containers.list(LOCAL_ENGINE_HOST)),
+    );
   }
 
   async getPlatformContainerDetails(
     containerId: string,
   ): Promise<PlatformContainerDetails> {
-    const container = this.engine.docker.getContainer(containerId);
-    const inspect = await this.engine.read(
-      () => container.inspect(),
-      `Inspect platform container ${containerId}`,
+    const { container: live, inspect } = await fromLocalEngine(
+      this.ports.containers.inspect(localRef(containerId)),
     );
-    const [containers, images, networks] = await Promise.all([
-      this.inventory.listContainers(),
-      this.inventory.listImages(),
-      this.inventory.listNetworks(),
-    ]);
-    const live = platformContainerFromInspect(inspect);
+    const [containers, images, networks] = await fromLocalEngine(
+      Promise.all([
+        this.ports.containers.list(LOCAL_ENGINE_HOST),
+        this.ports.images.list(LOCAL_ENGINE_HOST),
+        this.ports.networks.list(LOCAL_ENGINE_HOST),
+      ]),
+    );
     const listItem = containers.find((item) => item.id === live.id);
     const inventoryImage =
-      images.find((image) => image.id === inspect.Image) ??
+      images.find((image) => image.id === live.imageId) ??
       images.find((image) => image.repoTags.includes(live.image));
     const relatedImage = inventoryImage
       ? await this.imageMetadata.enrichPlatformImage(inventoryImage, live.image)
       : null;
-    const connectedNetworks = new Map(
-      Object.entries(inspect.NetworkSettings?.Networks ?? {}),
-    );
+    const { NetworkSettings: settings } =
+      inspect as unknown as Dockerode.ContainerInspectInfo;
+    const connectedNetworks = new Map(Object.entries(settings?.Networks ?? {}));
 
     return {
       container: {
@@ -74,7 +107,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
         status: listItem?.state === live.state ? listItem.status : live.status,
         networks: live.networks,
       },
-      inspect,
+      inspect: withoutSecrets(inspect, live.kind),
       relatedImage,
       relatedNetworks: networks.filter((network) => {
         const connected = connectedNetworks.get(network.name);
@@ -89,7 +122,9 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
   async getPlatformContainerSummary(
     containerId: string,
   ): Promise<PlatformContainerSummary> {
-    const inspect = await this.lifecycle.inspectContainer(containerId);
+    const { container, startedAt } = await fromLocalEngine(
+      this.ports.containers.summary(localRef(containerId)),
+    );
     const {
       id,
       shortId,
@@ -100,7 +135,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       kind,
       applicationId,
       component,
-    } = platformContainerFromInspect(inspect);
+    } = container;
     return {
       container: {
         id,
@@ -113,7 +148,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
         applicationId,
         component,
       },
-      startedAt: inspect.State?.StartedAt || null,
+      startedAt,
     };
   }
 
@@ -173,13 +208,19 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
 
   async startPlatformContainer(containerId: string) {
     const target = await this.resolvePlatformChangeTarget(containerId);
-    if (target.applicationId) {
+    if (target.kind === androidKind) {
       throw new RequestRejectedError(
         'conflict',
         'Start device containers from their device so startup checks and policy apply.',
       );
     }
-    await this.lifecycle.startContainer(target.id);
+    if (target.kind !== null) {
+      throw new RequestRejectedError(
+        'conflict',
+        'Rebroid manages this container, so it cannot be started here.',
+      );
+    }
+    await fromLocalEngine(this.ports.containers.start(localRef(target.id)));
     return { id: containerId, started: true };
   }
 
@@ -188,7 +229,9 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     admit: AdmitPlatformContainerChange,
   ) {
     const target = await this.resolvePlatformChangeTarget(containerId);
-    await admit(target, () => this.lifecycle.stopContainer(target.id));
+    await admit(this.admittedTarget(target), () =>
+      this.untilGone(this.ports.containers.stop(localRef(target.id))),
+    );
     return { id: containerId, stopped: true };
   }
 
@@ -198,31 +241,52 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     admit: AdmitPlatformContainerChange,
   ) {
     const target = await this.resolvePlatformChangeTarget(containerId);
-    await admit(target, () =>
-      this.lifecycle.removeContainer(target.id, { force }),
+    await admit(this.admittedTarget(target), () =>
+      this.untilGone(
+        this.ports.containers.remove(localRef(target.id), { force }),
+      ),
     );
     return { id: containerId, removed: true };
   }
 
+  /**
+   * Finds the container a change is for. One of a machine of another kind than
+   * Android is changed through that machine, for as long as it exists.
+   */
   private async resolvePlatformChangeTarget(containerId: string) {
-    const inspect = await this.lifecycle.inspectContainer(containerId);
-    const hostname = this.engine.orchestratorHostname;
-    if (
-      inspect.Id.startsWith(hostname) ||
-      inspect.Config?.Hostname === hostname
-    ) {
+    const target = await fromLocalEngine(
+      this.ports.containers.changeTarget(localRef(containerId)),
+    );
+    if (target.refusal !== null)
+      throw new RequestRejectedError('conflict', target.refusal);
+    if (target.kind !== androidKind && (await this.hasMachine(target))) {
       throw new RequestRejectedError(
         'conflict',
-        'The orchestrator container cannot change its own state.',
+        'This container belongs to a machine in Rebroid. Start, stop or remove the machine instead.',
       );
     }
-    const labels = inspect.Config?.Labels;
-    return {
-      id: inspect.Id,
-      applicationId:
-        labels?.['com.rebroid.managed'] === 'true'
-          ? labels['com.rebroid.application-id'] || null
-          : null,
-    };
+    return target;
+  }
+
+  /** A kind without an owner, such as Rebroid's own services, has no machines. */
+  private async hasMachine({ kind, applicationId }: ContainerChangeTarget) {
+    const owner = this.runtimes.find((runtime) => runtime.kind === kind);
+    if (!owner || applicationId === null) return false;
+    return (await owner.findExistingIds([applicationId])).has(applicationId);
+  }
+
+  /** Only a device takes part in a change of its containers. */
+  private admittedTarget({ id, kind, applicationId }: ContainerChangeTarget) {
+    return { id, applicationId: kind === androidKind ? applicationId : null };
+  }
+
+  /** A container that is gone by the time it is changed is what was asked for. */
+  private async untilGone(change: Promise<void>) {
+    try {
+      await change;
+    } catch (error) {
+      if (error instanceof EngineError && error.kind === 'not-found') return;
+      throw localEngineFailure(error);
+    }
   }
 }

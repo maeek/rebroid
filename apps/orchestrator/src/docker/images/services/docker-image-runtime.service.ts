@@ -211,12 +211,4 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
       { resources: [dockerResource.image(inspect.Id)] },
     );
   }
-
-  async removeImage(image: string, force = false) {
-    return this.engine.mutate(
-      () => this.engine.docker.getImage(image).remove({ force }),
-      `Remove image ${image}`,
-      { resources: [dockerResource.image(image)] },
-    );
-  }
 }

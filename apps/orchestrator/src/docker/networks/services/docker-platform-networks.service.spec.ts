@@ -2,7 +2,9 @@ import type { ConfigService } from '@nestjs/config';
 import { isRequestRejection } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
+import { fakeEnginePorts } from '@rebroid/engine-adapter/testing';
 import type { DockerInventoryService } from '../../inventory/docker-inventory.service';
+import { createLocalEnginePorts } from '../../hosts/local-engine-ports';
 import { DockerPlatformNetworksService } from './docker-platform-networks.service';
 
 const networkId = 'n'.repeat(64);
@@ -80,8 +82,7 @@ const setup = ({
   } as unknown as ConfigService;
   const service = new DockerPlatformNetworksService(
     engine,
-    {} as DockerInventoryService,
-    config,
+    createLocalEnginePorts(engine, {} as DockerInventoryService, config),
   );
   return { service, engine, network };
 };
@@ -195,5 +196,28 @@ describe('DockerPlatformNetworksService.detachPlatformNetworkContainer', () => {
     expect((error as Error).message).toBe(
       'Docker refused to detach jellyfin from media.',
     );
+  });
+});
+
+describe('DockerPlatformNetworksService.removePlatformNetwork', () => {
+  const service = () => {
+    const { ports } = fakeEnginePorts();
+    return new DockerPlatformNetworksService({} as DockerEngineService, ports);
+  };
+
+  it('answers with the network it was asked for', async () => {
+    await expect(service().removePlatformNetwork('empty')).resolves.toEqual({
+      id: 'empty',
+      removed: true,
+    });
+  });
+
+  it.each([
+    ['in use', 'lab', 'conflict'],
+    ['that is gone', 'gone', 'not_found'],
+  ])('refuses a network %s', async (_, network, rejection) => {
+    await expect(
+      service().removePlatformNetwork(network),
+    ).rejects.toMatchObject({ rejection });
   });
 });
