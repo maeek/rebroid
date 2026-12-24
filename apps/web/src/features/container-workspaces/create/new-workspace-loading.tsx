@@ -1,23 +1,35 @@
 'use client'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { NewWorkspaceHeader } from './new-workspace-header'
+import { imageGridClassName } from './new-workspace-page'
 
 export const NewWorkspaceLoading = () => (
   <StandardPage>
     <NewWorkspaceHeader />
     <PageContent>
-      <div className={createPageClassName}>
-        <div className={createPageGridClassName}>
-          <div className='grid gap-5'>
-            <Skeleton className='h-36 rounded-panel' />
-            <Skeleton className='h-36 rounded-panel' />
-            <Skeleton className='h-44 rounded-panel' />
+      <div
+        aria-hidden
+        className='grid gap-6'
+      >
+        <Skeleton className='h-9 rounded-control sm:max-w-md' />
+        {[7, 6].map(cards => (
+          <div
+            key={cards}
+            className='grid gap-3'
+          >
+            <Skeleton className='h-5 w-28' />
+            <div className={imageGridClassName}>
+              {Array.from({ length: cards }, (_, index) => (
+                <Skeleton
+                  key={index}
+                  className='h-20 rounded-panel'
+                />
+              ))}
+            </div>
           </div>
-          <Skeleton className='h-72 rounded-panel max-lg:hidden @max-[60rem]/create:hidden' />
-        </div>
+        ))}
       </div>
     </PageContent>
   </StandardPage>

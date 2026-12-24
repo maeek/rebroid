@@ -9871,6 +9871,8 @@ export interface components {
             id: string;
             /** @example Chromium */
             name: string;
+            /** @enum {string} */
+            category: "browsers" | "desktops" | "office" | "communication" | "media" | "development" | "tools";
             digest: string;
             /**
              * Format: date
@@ -9878,6 +9880,8 @@ export interface components {
              */
             pinnedOn: string;
             selkiesVersion: string;
+            /** @description About what the first start of the image downloads, in MB. */
+            downloadMb: number;
             defaults: components["schemas"]["ContainerWorkspaceSizeDto"];
         };
         ContainerWorkspaceSizeDto: {

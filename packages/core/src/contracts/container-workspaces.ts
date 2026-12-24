@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
-import { workspaceSizeRange } from "./container-workspace-values";
+import {
+  workspaceImageCategories,
+  workspaceSizeRange,
+} from "./container-workspace-values";
 import { displayNameField, isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
@@ -97,11 +100,15 @@ export type ContainerWorkspaces = z.output<typeof containerWorkspacesSchema>;
 const catalogImageSchema = named("ContainerWorkspaceCatalogImageDto", {
   id: z.string().meta({ example: "browser" }),
   name: z.string().meta({ example: "Chromium" }),
+  category: openEnum(workspaceImageCategories),
   digest: z.string(),
   pinnedOn: z.iso.date().meta({
     description: "The day Rebroid chose this digest.",
   }),
   selkiesVersion: z.string(),
+  downloadMb: z.number().meta({
+    description: "About what the first start of the image downloads, in MB.",
+  }),
   defaults: named("ContainerWorkspaceSizeDto", {
     memoryMb: z.number(),
     cpus: z.number(),

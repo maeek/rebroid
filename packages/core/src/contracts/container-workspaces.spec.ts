@@ -113,9 +113,11 @@ test("the catalog names each image by digest, with its size", () => {
       {
         id: "browser",
         name: "Chromium",
+        category: "browsers",
         digest: "sha256:0f5e",
         pinnedOn: "2026-12-22",
         selkiesVersion: "2.3.1",
+        downloadMb: 725,
         defaults: { memoryMb: 2048, cpus: 2 },
       },
     ],

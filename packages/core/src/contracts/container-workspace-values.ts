@@ -6,6 +6,59 @@ export const workspaceSizeRange = {
   cpus: { min: 0.5, max: 256 },
 } as const;
 
+/** How the console groups the images, in this order. */
+export const workspaceImageCategories = [
+  "browsers",
+  "desktops",
+  "office",
+  "communication",
+  "media",
+  "development",
+  "tools",
+] as const;
+export type WorkspaceImageCategory = (typeof workspaceImageCategories)[number];
+
+/** The apps and desktops of this release. The console has a sentence and a glyph for each. */
+export const workspaceImageIds = [
+  "firefox",
+  "browser",
+  "chrome",
+  "brave",
+  "librewolf",
+  "zen",
+  "ungoogled-chromium",
+  "desktop",
+  "ubuntu-kde",
+  "ubuntu-mate",
+  "fedora-xfce",
+  "arch-xfce",
+  "alpine-xfce",
+  "libreoffice",
+  "obsidian",
+  "calibre",
+  "zotero",
+  "thunderbird",
+  "telegram",
+  "signal",
+  "webcord",
+  "gimp",
+  "inkscape",
+  "rawtherapee",
+  "blender",
+  "kdenlive",
+  "vlc",
+  "vscode",
+  "vscodium",
+  "github-desktop",
+  "yaak",
+  "kicad",
+  "filezilla",
+  "doublecommander",
+  "keepassxc",
+  "orcaslicer",
+] as const;
+export type WorkspaceImageId = (typeof workspaceImageIds)[number];
+
 /** Why a stream ended. The last line of its `session` answer is one of these. */
 export const workspaceStreamEndReasons = [
   /** The workspace stopped, was deleted or started again. */

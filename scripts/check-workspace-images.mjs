@@ -2,20 +2,17 @@
 // Compares the container images Rebroid offers, which are pinned by digest, with their registry:
 // whether the pinned image is still there, whether its tag has a newer one, and which Selkies
 // version each of them has, where the image configuration says so. Fails when an image is gone or
-// has another Selkies version than the pinned web client. It pulls no image and changes nothing.
-import { appendFileSync, readFileSync } from "node:fs";
+// has another Selkies version than the pinned web client. It pulls no image. With --write it pins
+// the newest image of every tag that has the client's Selkies version; without it, it changes nothing.
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 
 const root = join(import.meta.dirname, "..");
 const catalogPath =
   "apps/orchestrator/src/container-workspaces/catalog/workspace-images.ts";
 const dockerfilePath = "deploy/app/Dockerfile";
 
-/** The tag whose image is pinned. The catalog has only the digest. */
-const tags = {
-  "linuxserver/chromium": "latest",
-  "linuxserver/webtop": "debian-xfce",
-};
 const platform = { os: "linux", architecture: "amd64" };
 const manifestTypes = [
   "application/vnd.oci.image.index.v1+json",
@@ -37,21 +34,30 @@ const readClientVersion = () => {
   return version;
 };
 
+const entryPattern =
+  /repository: '([^']+)',\s*tag: '([^']+)',\s*digest:\s*'(sha256:[0-9a-f]{64})',\s*pinnedOn: '([^']+)',\s*selkiesVersion: '[^']+',\s*downloadMb: (\d+)/g;
+
 const readPinnedImages = () => {
-  const images = [
-    ...read(catalogPath).matchAll(
-      /repository: '([^']+)',\s*digest:\s*'(sha256:[0-9a-f]{64})'/g,
-    ),
-  ].map(([, repository, digest]) => ({ repository, digest }));
-  if (images.length === 0)
-    throw new Error(`No pinned images in ${catalogPath}.`);
-  for (const { repository } of images)
-    if (!tags[repository])
-      throw new Error(`Add the tag of ${repository} to this script.`);
+  const catalog = read(catalogPath);
+  const images = [...catalog.matchAll(entryPattern)].map(
+    ([entry, repository, tag, digest, pinnedOn, downloadMb]) => ({
+      entry,
+      repository,
+      tag,
+      digest,
+      pinnedOn,
+      downloadMb,
+    }),
+  );
+  if (
+    images.length === 0 ||
+    images.length !== catalog.match(/^ {4}repository: /gm)?.length
+  )
+    throw new Error(`Cannot read every pinned image in ${catalogPath}.`);
   return images;
 };
 
-const request = async (url, headers = {}) => {
+const requestOnce = async (url, headers) => {
   const response = await fetch(url, {
     headers,
     signal: AbortSignal.timeout(30_000),
@@ -60,6 +66,16 @@ const request = async (url, headers = {}) => {
   throw new Error(
     `${new URL(url).host} answered ${response.status} for ${new URL(url).pathname}.`,
   );
+};
+
+const request = async (url, headers = {}) => {
+  for (const seconds of [2, 10])
+    try {
+      return await requestOnce(url, headers);
+    } catch {
+      await setTimeout(seconds * 1000);
+    }
+  return requestOnce(url, headers);
 };
 
 /** Reads one repository of Docker Hub without an account. */
@@ -83,8 +99,8 @@ const openRepository = async (repository) => {
       content: await response.json(),
     };
   };
-  /** The image configuration of the platform Rebroid runs on. */
-  const configuration = async ({ content }) => {
+  /** The configuration and download size of the image for the platform Rebroid runs on. */
+  const inspect = async ({ content }) => {
     let image = content;
     if (content.manifests) {
       const entry = content.manifests.find(
@@ -102,9 +118,13 @@ const openRepository = async (repository) => {
     const response = await get(`blobs/${image.config.digest}`, "*/*");
     if (response.status === 404)
       throw new Error(`${repository} has no image configuration.`);
-    return response.json();
+    const bytes = image.layers.reduce((sum, { size }) => sum + size, 0);
+    return {
+      selkiesVersion: selkiesVersionOf(await response.json()),
+      downloadMb: Math.round(bytes / 1e6),
+    };
   };
-  return { manifest, configuration };
+  return { manifest, inspect };
 };
 
 /** From a variable, a label or a build step that names a Selkies release. Not every image has one. */
@@ -124,40 +144,66 @@ const selkiesVersionOf = ({ config = {}, history = [] }) => {
   return unknown;
 };
 
-const checkImage = async ({ repository, digest }, clientVersion) => {
-  const tag = tags[repository];
-  const { manifest, configuration } = await openRepository(repository);
-  const versionOf = async (found) =>
-    selkiesVersionOf(await configuration(found));
+const checkImage = async (image, clientVersion) => {
+  const { repository, tag, digest } = image;
+  const { manifest, inspect } = await openRepository(repository);
   const [pinned, current] = [await manifest(digest), await manifest(tag)];
+  const missing = { selkiesVersion: unknown };
+  const pinnedImage = pinned ? await inspect(pinned) : missing;
+  const newer = current !== null && current.digest !== digest;
+  let currentImage = current ? pinnedImage : missing;
+  if (newer) currentImage = await inspect(current);
+  const pinnedVersion = pinnedImage.selkiesVersion;
+  const currentVersion = currentImage.selkiesVersion;
 
   const problems = [];
   if (!pinned)
     problems.push(
-      `${repository}: the registry no longer has the pinned image ${digest}.`,
+      `${repository}:${tag}: the registry no longer has the pinned image ${digest}.`,
     );
   if (!current) problems.push(`${repository}: the registry has no tag ${tag}.`);
-  const pinnedVersion = pinned ? await versionOf(pinned) : unknown;
-  const currentVersion = current ? await versionOf(current) : unknown;
   for (const [name, version] of [
     ["the pinned image", pinnedVersion],
     [`the image of ${tag}`, currentVersion],
   ])
     if (version !== unknown && version !== clientVersion)
       problems.push(
-        `${repository}: ${name} has Selkies ${version}, and the web client is ${clientVersion}.`,
+        `${repository}:${tag}: ${name} has Selkies ${version}, and the web client is ${clientVersion}.`,
       );
 
   const row = {
     Image: `${repository}:${tag}`,
     Pinned: digest.slice(0, 19),
     "In the registry": current?.digest?.slice(0, 19) ?? "none",
-    Newer: current && current.digest !== digest ? "yes" : "no",
+    Newer: newer ? "yes" : "no",
     "Selkies, pinned": pinnedVersion,
     "Selkies, registry": currentVersion,
     "Selkies, client": clientVersion,
   };
-  return { row, problems };
+  const update =
+    newer && currentVersion === clientVersion
+      ? { ...image, digest: current.digest, ...currentImage }
+      : null;
+  return { row, problems, update };
+};
+
+/** Pins the newer images in the catalog. */
+const writeUpdates = (updates) => {
+  let catalog = read(catalogPath);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const { entry, digest, downloadMb, selkiesVersion } of updates)
+    catalog = catalog.replace(
+      entry,
+      entry
+        .replace(/sha256:[0-9a-f]{64}/, digest)
+        .replace(/pinnedOn: '[^']+'/, `pinnedOn: '${today}'`)
+        .replace(
+          /selkiesVersion: '[^']+'/,
+          `selkiesVersion: '${selkiesVersion}'`,
+        )
+        .replace(/downloadMb: \d+/, `downloadMb: ${downloadMb}`),
+    );
+  writeFileSync(join(root, catalogPath), catalog);
 };
 
 const markdownTable = (rows) => {
@@ -173,7 +219,31 @@ const markdownTable = (rows) => {
 const clientVersion = readClientVersion();
 const results = [];
 for (const image of readPinnedImages())
-  results.push(await checkImage(image, clientVersion));
+  try {
+    results.push(await checkImage(image, clientVersion));
+  } catch (error) {
+    const name = `${image.repository}:${image.tag}`;
+    results.push({
+      row: {
+        Image: name,
+        Pinned: image.digest.slice(0, 19),
+        "In the registry": unknown,
+        Newer: unknown,
+        "Selkies, pinned": unknown,
+        "Selkies, registry": unknown,
+        "Selkies, client": clientVersion,
+      },
+      problems: [`${name}: ${error.message}`],
+      update: null,
+    });
+  }
+if (process.argv.includes("--write")) {
+  const updates = results.flatMap(({ update }) => update ?? []);
+  writeUpdates(updates);
+  // What was wrong with a replaced image is settled.
+  for (const result of results) if (result.update) result.problems = [];
+  console.log(`Pinned ${updates.length} newer images.`);
+}
 
 const table = markdownTable(results.map(({ row }) => row));
 const problems = results.flatMap((result) => result.problems);

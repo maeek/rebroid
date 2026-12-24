@@ -11,14 +11,42 @@
     "unknown": "Nieznany"
   },
   "images": {
-    "browser": {
-      "title": "Przeglądarka",
-      "description": "Chromium, bez pulpitu wokół."
-    },
-    "desktop": {
-      "title": "Pulpit",
-      "description": "Debian z pulpitem Xfce."
-    }
+    "firefox": "Przeglądarka internetowa Mozilli",
+    "browser": "Otwarta przeglądarka, na której powstaje Chrome",
+    "chrome": "Przeglądarka internetowa Google",
+    "brave": "Przeglądarka blokująca reklamy i śledzenie",
+    "librewolf": "Firefox z ostrzejszymi ustawieniami prywatności",
+    "zen": "Przeglądarka oparta na Firefoksie, z kartami w pionie",
+    "ungoogled-chromium": "Chromium bez usług Google",
+    "desktop": "Debian Linux z lekkim pulpitem Xfce",
+    "ubuntu-kde": "Ubuntu Linux z pulpitem KDE Plasma",
+    "ubuntu-mate": "Ubuntu Linux z klasycznym pulpitem MATE",
+    "fedora-xfce": "Fedora Linux z lekkim pulpitem Xfce",
+    "arch-xfce": "Arch Linux z lekkim pulpitem Xfce",
+    "alpine-xfce": "Alpine Linux z lekkim pulpitem Xfce",
+    "libreoffice": "Dokumenty, arkusze i prezentacje",
+    "obsidian": "Powiązane notatki w plikach Markdown",
+    "calibre": "Biblioteka i konwerter e-booków",
+    "zotero": "Zbieranie i cytowanie źródeł",
+    "thunderbird": "Poczta, kalendarz i kontakty",
+    "telegram": "Komunikator Telegram",
+    "signal": "Prywatny komunikator, połączony z telefonem",
+    "webcord": "Klient Discorda",
+    "gimp": "Edytor zdjęć i obrazów",
+    "inkscape": "Edytor grafiki wektorowej",
+    "rawtherapee": "Wywoływanie zdjęć RAW",
+    "blender": "Modelowanie, animacja i renderowanie 3D",
+    "kdenlive": "Edytor wideo",
+    "vlc": "Odtwarzacz wideo i muzyki",
+    "vscode": "Edytor kodu Microsoftu",
+    "vscodium": "VS Code bez marki i telemetrii Microsoftu",
+    "github-desktop": "Praca z repozytoriami Git bez terminala",
+    "yaak": "Klient do testowania API",
+    "kicad": "Projektowanie układów i płytek drukowanych",
+    "filezilla": "Przesyłanie plików przez FTP i SFTP",
+    "doublecommander": "Menedżer plików z dwoma panelami",
+    "keepassxc": "Menedżer haseł w zaszyfrowanym pliku",
+    "orcaslicer": "Przygotowuje modele do druku 3D"
   },
   "actions": {
     "open": "Otwórz",
@@ -45,17 +73,40 @@
     "layers": "Warstwy: {done, number} z {total, number}"
   },
   "create": {
-    "description": "Przeglądarka lub pulpit działające w kontenerze. Ich ekran otwiera się w tej konsoli.",
+    "description": "Wybierz aplikację albo cały pulpit Linuksa. Działa w kontenerze na serwerze, a używasz jej z tej konsoli.",
+    "search": "Szukaj aplikacji i pulpitów",
+    "noMatch": "Żadna aplikacja ani pulpit nie pasuje do „{search}”.",
+    "groups": {
+      "browsers": "Przeglądarki",
+      "desktops": "Pulpity",
+      "office": "Biuro i notatki",
+      "communication": "Poczta i czat",
+      "media": "Obraz, wideo i 3D",
+      "development": "Programowanie",
+      "tools": "Pliki i narzędzia",
+      "other": "Inne"
+    },
     "name": "Nazwa",
-    "namePlaceholder": "Przeglądarka do badań",
-    "imageTitle": "Obraz",
+    "nameTooShort": "Wpisz co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
+    "options": "Opcje",
     "size": {
-      "title": "Rozmiar",
+      "value": "{memory} · {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+      "invalid": "Popraw rozmiar",
       "description": "Uruchomione kontenery Twojego konta mają łącznie do {memory} pamięci i {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
       "memory": "Pamięć",
       "cpus": "Procesory",
       "outOfRange": "Wpisz liczbę od {min} do {max}."
     },
+    "startNow": "Uruchom po utworzeniu",
+    "facts": {
+      "download": "Pierwsze uruchomienie pobiera około {size} MB.",
+      "home": "Pliki w folderze domowym zostają po zatrzymaniu.",
+      "idle": "Zatrzymuje się, gdy przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}} nikt go nie ogląda."
+    },
+    "start": "Uruchom",
+    "starting": "Uruchamianie…",
+    "create": "Utwórz kontener",
+    "creating": "Tworzenie…",
     "firewallMissing": {
       "title": "Kontenerów nie można teraz uruchomić",
       "description": "Usługa zapory jest niedostępna, a Rebroid uruchamia kontenery tylko za nią. Kontener można mimo to utworzyć."
@@ -64,23 +115,10 @@
       "title": "Ekranów kontenerów nie można pokazać",
       "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni."
     },
-    "noImages": "Nie ma dostępnych obrazów.",
+    "noImages": "Brak dostępnych aplikacji.",
     "loadFailed": {
-      "title": "Nie udało się wczytać obrazów kontenerów",
-      "description": "Nie udało się odczytać obrazów i limitów z orkiestratora."
-    },
-    "summary": {
-      "title": "Nowy kontener",
-      "image": "Obraz",
-      "size": "Rozmiar",
-      "sizeValue": "{memory} · {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
-      "start": "Uruchom po utworzeniu",
-      "download": "Pierwsze uruchomienie obrazu pobiera 700–900 MB.",
-      "nameMissing": "Wpisz nazwę",
-      "sizeInvalid": "Popraw rozmiar",
-      "create": "Utwórz kontener",
-      "createShort": "Utwórz",
-      "creating": "Tworzenie…"
+      "title": "Nie udało się wczytać aplikacji",
+      "description": "Nie udało się odczytać aplikacji i limitów z orkiestratora."
     }
   },
   "page": {

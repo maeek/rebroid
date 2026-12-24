@@ -388,13 +388,13 @@ The connection starts on the host the machine runs on, so only that host must re
 
 ## Containers
 
-Rebroid can run a browser or a small Linux desktop in a container and show its screen in the console. This is new, and so far tried with Firefox only.
+Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux desktops in containers and show their screens in the console. This is new, and so far tried only with Chromium and Debian Xfce, watched in Firefox.
 
 1. Check that the [`firewall-agent` and `stream-relay`](#components) services run. The firewall keeps containers away from Rebroid, this host and your LAN, and they start only while it is available.
 2. Turn on **Containers** under **Administration → System → Features**. It needs Docker and is off at first.
 3. Under **Administration → Security → Groups**, give the people who may use containers their permissions. No group has them at first.
 
-Containers run on this host only. Their images come from Docker Hub, and the first start of each downloads 700–900 MB. [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
+Containers run on this host only. Their images come from Docker Hub, and the first start of each downloads 0.5–1.5 GB. [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
 
 ### The second address
 

@@ -76,7 +76,7 @@ it('describes each container by its state, image and owner and links its page', 
   const tile = screen.getByRole('link', { name: 'Open Research browser' })
   expect(tile).toHaveAttribute('href', `/machines/containers/${previewWorkspace.id}`)
   expect(tile).toHaveAccessibleDescription('Running')
-  expect(screen.getByText('Desktop · Alex Kim')).toBeInTheDocument()
+  expect(screen.getByText('Debian Xfce · Alex Kim')).toBeInTheDocument()
 })
 
 it('filters by search, state and owner', () => {

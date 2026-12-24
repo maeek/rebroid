@@ -30,7 +30,7 @@
     "android": "Utwórz urządzenie wirtualne",
     "external": "Połącz istniejące urządzenie",
     "virtual-machine": "Dodaj maszynę wirtualną",
-    "container-workspace": "Utwórz kontener"
+    "container-workspace": "Uruchom aplikację lub pulpit"
   },
   "addTile": {
     "android": "Nowe urządzenie wirtualne",
@@ -127,7 +127,7 @@
       "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
       "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
       "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów.",
-      "container-workspace": "Utwórz przeglądarkę lub pulpit działające w kontenerze."
+      "container-workspace": "Uruchom na serwerze aplikację, na przykład Firefox lub LibreOffice, albo pulpit Linuksa."
     }
   },
   "noResults": {
@@ -167,8 +167,8 @@
       "description": "Utwórz maszynę wirtualną na hoście libvirt, z szablonu albo od zera."
     },
     "container-workspace": {
-      "title": "Kontener",
-      "description": "Uruchom przeglądarkę lub pulpit Linuksa w kontenerze i korzystaj z nich w tej konsoli."
+      "title": "Aplikacja lub pulpit",
+      "description": "Korzystaj w tej konsoli z Firefoksa, LibreOffice, VS Code albo z całego pulpitu Linuksa. Każde z nich działa w kontenerze na serwerze."
     }
   },
   "vm": {

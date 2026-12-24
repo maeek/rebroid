@@ -11,14 +11,42 @@
     "unknown": "Unknown"
   },
   "images": {
-    "browser": {
-      "title": "Browser",
-      "description": "Chromium, without a desktop around it."
-    },
-    "desktop": {
-      "title": "Desktop",
-      "description": "Debian with the Xfce desktop."
-    }
+    "firefox": "Mozilla’s web browser",
+    "browser": "The open-source browser behind Chrome",
+    "chrome": "Google’s web browser",
+    "brave": "Browser that blocks ads and trackers",
+    "librewolf": "Firefox with stricter privacy settings",
+    "zen": "Firefox-based browser with vertical tabs",
+    "ungoogled-chromium": "Chromium without Google’s services",
+    "desktop": "Debian Linux with the light Xfce desktop",
+    "ubuntu-kde": "Ubuntu Linux with the KDE Plasma desktop",
+    "ubuntu-mate": "Ubuntu Linux with the classic MATE desktop",
+    "fedora-xfce": "Fedora Linux with the light Xfce desktop",
+    "arch-xfce": "Arch Linux with the light Xfce desktop",
+    "alpine-xfce": "Alpine Linux with the light Xfce desktop",
+    "libreoffice": "Documents, spreadsheets and presentations",
+    "obsidian": "Linked notes in Markdown files",
+    "calibre": "E-book library and converter",
+    "zotero": "Collect and cite research sources",
+    "thunderbird": "Email, calendar and contacts",
+    "telegram": "Telegram messenger",
+    "signal": "Private messenger, linked to your phone",
+    "webcord": "Client for Discord",
+    "gimp": "Photo and image editor",
+    "inkscape": "Vector graphics editor",
+    "rawtherapee": "Raw photo developer",
+    "blender": "3D modelling, animation and rendering",
+    "kdenlive": "Video editor",
+    "vlc": "Video and music player",
+    "vscode": "Microsoft’s code editor",
+    "vscodium": "VS Code without Microsoft’s branding and telemetry",
+    "github-desktop": "Work with Git repositories without a terminal",
+    "yaak": "Client for testing APIs",
+    "kicad": "Circuit and circuit board design",
+    "filezilla": "File transfer over FTP and SFTP",
+    "doublecommander": "File manager with two panels",
+    "keepassxc": "Password manager in an encrypted file",
+    "orcaslicer": "Prepares models for 3D printing"
   },
   "actions": {
     "open": "Open",
@@ -45,17 +73,40 @@
     "layers": "{done, number} of {total, number} layers"
   },
   "create": {
-    "description": "A browser or a desktop that runs in a container. Its screen opens in this console.",
+    "description": "Pick an app or a whole Linux desktop. It runs in a container on the server, and you use it from this console.",
+    "search": "Search apps and desktops",
+    "noMatch": "No app or desktop matches “{search}”.",
+    "groups": {
+      "browsers": "Browsers",
+      "desktops": "Desktops",
+      "office": "Office and notes",
+      "communication": "Email and chat",
+      "media": "Images, video and 3D",
+      "development": "Development",
+      "tools": "Files and tools",
+      "other": "Other"
+    },
     "name": "Name",
-    "namePlaceholder": "Research browser",
-    "imageTitle": "Image",
+    "nameTooShort": "Enter at least {min, plural, one {# character} other {# characters}}.",
+    "options": "Options",
     "size": {
-      "title": "Size",
+      "value": "{memory} · {cpus, plural, one {# CPU} other {# CPUs}}",
+      "invalid": "Correct the size",
       "description": "The running containers of your account share up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}}.",
       "memory": "Memory",
       "cpus": "CPUs",
       "outOfRange": "Enter a number from {min} to {max}."
     },
+    "startNow": "Start after creating",
+    "facts": {
+      "download": "The first start downloads about {size} MB.",
+      "home": "Files in the home folder are kept when it stops.",
+      "idle": "It stops after {minutes, plural, one {# minute} other {# minutes}} without a viewer."
+    },
+    "start": "Start",
+    "starting": "Starting…",
+    "create": "Create container",
+    "creating": "Creating…",
     "firewallMissing": {
       "title": "Containers cannot start now",
       "description": "The firewall service is not available, and Rebroid starts containers only behind it. A container can still be created."
@@ -64,23 +115,10 @@
       "title": "Container screens cannot be shown",
       "description": "The stream relay is not installed in this deployment."
     },
-    "noImages": "No images are offered.",
+    "noImages": "No apps are offered.",
     "loadFailed": {
-      "title": "Container images could not be loaded",
-      "description": "The images and limits could not be read from the orchestrator."
-    },
-    "summary": {
-      "title": "New container",
-      "image": "Image",
-      "size": "Size",
-      "sizeValue": "{memory} · {cpus, plural, one {# CPU} other {# CPUs}}",
-      "start": "Start after creating",
-      "download": "The first start of an image downloads 700–900 MB.",
-      "nameMissing": "Enter a name",
-      "sizeInvalid": "Correct the size",
-      "create": "Create container",
-      "createShort": "Create",
-      "creating": "Creating…"
+      "title": "Apps could not be loaded",
+      "description": "The apps and limits could not be read from the orchestrator."
     }
   },
   "page": {

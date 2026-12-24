@@ -4,7 +4,6 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { useFormatters } from '@/lib/use-formatters'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import { useImageText } from '../use-image-text'
 import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
 
 /** The facts of a workspace: its image, its limits, when it stops by itself and what is kept. */
@@ -22,14 +21,13 @@ export const WorkspaceDetails = ({
   const t = useTranslations('containerWorkspaces.page.details')
   const format = useFormatter()
   const formatters = useFormatters()
-  const imageText = useImageText()
   const { image, memoryMb, cpus, createdAt } = workspace
   // The catalog knows only the day of the digest that the next start uses.
   const offered = catalog?.images.find(({ digest }) => digest === image.digest)
   const idleMinutes = catalog?.idleMinutes ?? null
 
   const fields: DetailField[] = [
-    { label: t('image'), value: `${imageText(image).title} · ${image.name}` },
+    { label: t('image'), value: image.name },
     ...(offered
       ? [
           {

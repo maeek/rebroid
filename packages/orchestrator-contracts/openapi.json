@@ -38061,6 +38061,18 @@
             "type": "string",
             "example": "Chromium"
           },
+          "category": {
+            "type": "string",
+            "enum": [
+              "browsers",
+              "desktops",
+              "office",
+              "communication",
+              "media",
+              "development",
+              "tools"
+            ]
+          },
           "digest": {
             "type": "string"
           },
@@ -38073,6 +38085,10 @@
           "selkiesVersion": {
             "type": "string"
           },
+          "downloadMb": {
+            "type": "number",
+            "description": "About what the first start of the image downloads, in MB."
+          },
           "defaults": {
             "$ref": "#/components/schemas/ContainerWorkspaceSizeDto"
           }
@@ -38080,9 +38096,11 @@
         "required": [
           "id",
           "name",
+          "category",
           "digest",
           "pinnedOn",
           "selkiesVersion",
+          "downloadMb",
           "defaults"
         ]
       },

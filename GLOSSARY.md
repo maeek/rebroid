@@ -45,7 +45,7 @@ A Docker container that does not belong to Rebroid. Its own services, sidecars a
 _Avoid_: Platform container, user container
 
 **Container workspace**:
-A Docker container with a desktop or a browser that Rebroid creates from an image it offers and streams to the browser (ADR-0009). Every start makes a new container; only the home folder stays. The console calls it a container.
+A Docker container with one app or a whole Linux desktop that Rebroid creates from an image in its catalogue and streams to the browser (ADR-0009). Every start makes a new container; only the home folder stays. The console calls it a container.
 _Avoid_: Workspace (alone), Kasm workspace, container device, **Workload container** (that one is not Rebroid's)
 
 ### Infrastructure

@@ -38,6 +38,8 @@ export const workspaceContainerSpec = ({
   image: imageReference(image),
   env: [
     `${masterTokenVariable}=${masterToken}`,
+    // The image of calibre sets another one.
+    `CUSTOM_PORT=${streamPort}`,
     // The relay sends this origin. No page has it.
     'SELKIES_ALLOWED_ORIGINS=https://stream.rebroid.internal',
     // WebRTC would use a TURN server on the internet.
@@ -82,6 +84,7 @@ export const workspaceContainerSpec = ({
     'SETUID',
     'SETGID',
     'KILL',
+    ...(image.locksMemory ? ['IPC_LOCK'] : []),
   ],
   logLimit: { maxSize: '10m', maxFiles: 3 },
 });

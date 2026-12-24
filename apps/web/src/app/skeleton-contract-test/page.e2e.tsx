@@ -128,6 +128,7 @@ import { BackupsPreview } from './backups-preview'
 import { ConsolePlayerPreview } from './console-player-preview'
 import { DeviceStagePreview } from './device-stage-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
+import { NewContainerPreview } from './new-container-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -380,6 +381,12 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
       >
         <AddDeviceChooser loading={editor === 'add-device-loading'} />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'new-container')
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        <NewContainerPreview />
       </ConsoleShellPreview>
     )
   if (editor === 'external-device-workspace') {

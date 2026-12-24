@@ -221,7 +221,7 @@ describe('news about it', () => {
 describe('its details', () => {
   it('names the image with its date, the limits, the idle stop and what is kept', () => {
     show({}, { owner: { name: 'Alex Kim' } })
-    for (const text of ['Browser · Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
+    for (const text of ['Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
       expect(screen.getByText(text)).toBeInTheDocument()
     expect(screen.getByText(/Home folders are not part of Rebroid backups\./)).toBeInTheDocument()
     expect(screen.queryByText('Newer image')).toBeNull()

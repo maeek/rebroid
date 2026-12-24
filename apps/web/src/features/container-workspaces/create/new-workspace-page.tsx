@@ -1,34 +1,23 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChoiceTiles } from '@/components/ui/choice-tiles'
-import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { NumberSliderField } from '@/components/ui/number-slider-field'
-import { Section } from '@/components/ui/section'
-import { Switch } from '@/components/ui/switch'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { useFormatters } from '@/lib/use-formatters'
-import { createContainerWorkspaceAction } from '@/server/orchestrator/container-workspaces/actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
-import { displayNameLength } from '@/shared/model/input-limits'
-import { containerWorkspaceHref, containerWorkspaceListQueryKey } from '@/shared/model/machines/container-workspace'
+import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
+import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
-import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import { useImageText } from '../use-image-text'
-import { WorkspaceGlyph, WorkspaceIconTile } from '../workspace-icon'
+import { SearchField } from '@/shared/ui/search-field'
+import { StateIllustration } from '@/shared/ui/state-illustration'
+import { useImageDescription } from '../use-image-description'
+import { WorkspaceIconTile } from '../workspace-icon'
+import { groupImages, type ImageGroupId } from './image-groups'
+import { NewWorkspaceDialog } from './new-workspace-dialog'
 import { NewWorkspaceHeader } from './new-workspace-header'
-import { memoryMbOf, sizeLimits, sizeStep, sizeText, sizeValue, type SizeDraft } from './workspace-draft'
-import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type { ContainerWorkspaceCatalog, ContainerWorkspaceCatalogImage } from '@/shared/contracts/container-workspaces'
 
-const bytesPerMb = 1024 ** 2
-const untouched: SizeDraft = { memoryGib: null, cpus: null }
+export const imageGridClassName = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
 
 /** What this deployment lacks for containers, told before one is made. */
 const DeploymentNotices = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
@@ -53,214 +42,121 @@ const DeploymentNotices = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) 
   )
 }
 
-const CreateForm = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
-  const t = useTranslations('containerWorkspaces.create')
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const failureText = useFailureText()
-  const formatters = useFormatters()
-  const imageText = useImageText()
-  const imagesLabel = useId()
-  const [imageId, setImageId] = useState(catalog.images[0].id)
-  const [name, setName] = useState('')
-  const [size, setSize] = useState(untouched)
-  const [startWanted, setStartWanted] = useState(true)
-  // A start without the firewall is refused, and the container with it.
-  const start = startWanted && !catalog.firewallMissing
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
-  const failureNotice = useRef<HTMLDivElement>(null)
+const ImageCard = ({
+  image,
+  description,
+  onChoose
+}: {
+  image: ContainerWorkspaceCatalogImage
+  description?: string
+  onChoose: () => void
+}) => {
+  const id = useId()
+  return (
+    <li className='grid min-w-0'>
+      <button
+        type='button'
+        aria-labelledby={`${id}-name`}
+        aria-describedby={description ? `${id}-description` : undefined}
+        onClick={onChoose}
+        className={cn(
+          panelSurfaceClassName,
+          focusRingClassName,
+          'flex min-w-0 cursor-pointer items-center gap-3 p-4 text-start',
+          // The hover of the other choosers of a new machine.
+          'hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors'
+        )}
+      >
+        <WorkspaceIconTile imageId={image.id} />
+        <span className='grid min-w-0'>
+          <strong
+            id={`${id}-name`}
+            className='truncate font-medium'
+          >
+            {image.name}
+          </strong>
+          {description ? (
+            <span
+              id={`${id}-description`}
+              className='line-clamp-2 text-sm text-foreground-muted'
+            >
+              {description}
+            </span>
+          ) : null}
+        </span>
+      </button>
+    </li>
+  )
+}
 
-  const image = catalog.images.find(({ id }) => id === imageId) ?? catalog.images[0]
-  const limits = sizeLimits(catalog)
-  const text = sizeText(size, image, limits)
-  const memoryGib = sizeValue(text.memoryGib, limits.memoryGib)
-  const cpus = sizeValue(text.cpus, limits.cpus)
-  const memoryMb = memoryGib === null ? null : memoryMbOf(memoryGib)
-  const sized = memoryMb !== null && cpus !== null
-  const named = name.trim().length >= displayNameLength.min
-  const { title } = imageText(image)
-  const summary = sized
-    ? t('summary.sizeValue', { memory: formatters.memorySize(memoryMb * bytesPerMb), cpus })
-    : t('summary.sizeInvalid')
-  const status = named ? summary : t('summary.nameMissing')
-
-  // The bar may be far from the notice.
-  useEffect(() => {
-    if (failure) failureNotice.current?.focus()
-  }, [failure])
-
-  const outOfRange = ({ min, max }: { min: number; max: number }) =>
-    t('size.outOfRange', { min: formatters.number(min), max: formatters.number(max) })
-
-  const create = async () => {
-    if (!named || !sized || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createContainerWorkspaceAction({
-        name: name.trim(),
-        imageId: image.id,
-        memoryMb,
-        cpus,
-        start
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      await queryClient.invalidateQueries({ queryKey: containerWorkspaceListQueryKey })
-      router.push(containerWorkspaceHref(result.data.id))
-    } finally {
-      setPending(false)
-    }
-  }
+const Gallery = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
+  const t = useTranslations('containerWorkspaces')
+  const headingId = useId()
+  const descriptionOf = useImageDescription()
+  const [search, setSearch] = useState('')
+  const [chosen, setChosen] = useState<ContainerWorkspaceCatalogImage | null>(null)
+  const titleOf = (group: ImageGroupId) => t(`create.groups.${group}`)
+  const groups = groupImages(catalog.images, search, (image, group) =>
+    [image.name, titleOf(group), descriptionOf(image.id)].join(' ')
+  )
 
   return (
-    <div className={createPageClassName}>
-      <div className={createPageGridClassName}>
-        <div className='grid min-w-0 gap-5'>
-          {failure ? (
-            <div
-              ref={failureNotice}
-              tabIndex={-1}
-            >
-              <Notice
-                tone='danger'
-                title={failureText.message(new ActionResultError(failure))}
-                requestId={failure.requestId}
+    <div className='grid gap-6'>
+      <DeploymentNotices catalog={catalog} />
+      <SearchField
+        className='sm:max-w-md'
+        value={search}
+        placeholder={t('create.search')}
+        onValueChange={setSearch}
+      />
+      {groups.map(({ id, images }) => (
+        <section
+          key={id}
+          aria-labelledby={`${headingId}-${id}`}
+          className='grid gap-3'
+        >
+          <h2
+            id={`${headingId}-${id}`}
+            className='text-base font-medium'
+          >
+            {titleOf(id)}
+          </h2>
+          <ul className={imageGridClassName}>
+            {images.map(image => (
+              <ImageCard
+                key={image.id}
+                image={image}
+                description={descriptionOf(image.id)}
+                onChoose={() => setChosen(image)}
               />
-            </div>
-          ) : null}
-          <DeploymentNotices catalog={catalog} />
-          <Section
-            surface='panel'
-            title={<span id={imagesLabel}>{t('imageTitle')}</span>}
+            ))}
+          </ul>
+        </section>
+      ))}
+      {groups.length === 0 ? (
+        <div className='grid justify-items-center gap-3 py-12 text-center'>
+          <StateIllustration
+            kind='inventory'
+            size='page'
+          />
+          <p
+            role='status'
+            className='text-sm text-foreground-muted'
           >
-            <ChoiceTiles
-              aria-labelledby={imagesLabel}
-              value={image.id}
-              onValueChange={setImageId}
-              className='sm:grid-cols-2'
-              options={catalog.images.map(option => {
-                const words = imageText(option)
-                return {
-                  value: option.id,
-                  title: words.title,
-                  detail: words.description,
-                  leading: <WorkspaceGlyph imageId={option.id} />
-                }
-              })}
-            />
-          </Section>
-          <Section
-            surface='panel'
-            title={t('name')}
-          >
-            <FormField
-              layout='vertical'
-              label={t('name')}
-              required
-            >
-              <Input
-                value={name}
-                maxLength={displayNameLength.max}
-                placeholder={t('namePlaceholder')}
-                onChange={event => setName(event.target.value)}
-              />
-            </FormField>
-          </Section>
-          <Section
-            surface='panel'
-            title={t('size.title')}
-            description={t('size.description', {
-              memory: formatters.memorySize(catalog.limits.maxMemoryMb * bytesPerMb),
-              cpus: catalog.limits.maxCpus
-            })}
-          >
-            <div className='grid items-start gap-x-6 gap-y-5 md:grid-cols-2'>
-              <FormField
-                layout='vertical'
-                label={t('size.memory')}
-                error={memoryGib === null ? outOfRange(limits.memoryGib) : undefined}
-              >
-                <NumberSliderField
-                  layout='side-by-side'
-                  rangeLabel={t('size.memory')}
-                  value={text.memoryGib}
-                  min={limits.memoryGib.min}
-                  max={limits.memoryGib.max}
-                  step={sizeStep.memoryGib}
-                  inputSuffix='GiB'
-                  suffix=' GiB'
-                  onValueChange={value => setSize({ ...size, memoryGib: value })}
-                />
-              </FormField>
-              <FormField
-                layout='vertical'
-                label={t('size.cpus')}
-                error={cpus === null ? outOfRange(limits.cpus) : undefined}
-              >
-                <NumberSliderField
-                  layout='side-by-side'
-                  rangeLabel={t('size.cpus')}
-                  value={text.cpus}
-                  min={limits.cpus.min}
-                  max={limits.cpus.max}
-                  step={sizeStep.cpus}
-                  onValueChange={value => setSize({ ...size, cpus: value })}
-                />
-              </FormField>
-            </div>
-          </Section>
+            {t('create.noMatch', { search })}
+          </p>
         </div>
-        <CreateSummary
-          label={t('summary.title')}
-          detailsTitle={t('summary.title')}
-          status={status}
-          tone={named && sized ? 'success' : 'warning'}
-          hint={start ? t('summary.download') : undefined}
-          action={{
-            label: t('summary.create'),
-            shortLabel: t('summary.createShort'),
-            pending,
-            pendingLabel: t('summary.creating'),
-            disabled: !named || !sized,
-            onClick: () => void create()
-          }}
-          details={() => (
-            <div className='grid gap-4'>
-              <div className='flex min-w-0 items-center gap-3'>
-                <WorkspaceIconTile imageId={image.id} />
-                <strong className='min-w-0 truncate text-base font-medium'>{name.trim() || t('summary.title')}</strong>
-              </div>
-              <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm'>
-                <dt className='text-foreground-muted'>{t('summary.image')}</dt>
-                <dd className='min-w-0 truncate'>{title}</dd>
-                <dt className='text-foreground-muted'>{t('summary.size')}</dt>
-                <dd className='min-w-0'>{summary}</dd>
-              </dl>
-              <div className='border-t border-surface-border/45 pt-4'>
-                <FormField
-                  layout='horizontal'
-                  label={t('summary.start')}
-                >
-                  <Switch
-                    checked={start}
-                    disabled={catalog.firewallMissing}
-                    onCheckedChange={setStartWanted}
-                  />
-                </FormField>
-              </div>
-            </div>
-          )}
-        />
-      </div>
+      ) : null}
+      <NewWorkspaceDialog
+        catalog={catalog}
+        image={chosen}
+        onClose={() => setChosen(null)}
+      />
     </div>
   )
 }
 
-/** Creating a container workspace: an image, a name and a size that starts at the image's own. */
+/** Creating a container workspace: an app or desktop from the catalogue, then its name and size in a dialog. */
 export const NewWorkspacePage = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
   const t = useTranslations('containerWorkspaces.create')
   return (
@@ -268,7 +164,7 @@ export const NewWorkspacePage = ({ catalog }: { catalog: ContainerWorkspaceCatal
       <NewWorkspaceHeader />
       <PageContent>
         {catalog.images.length > 0 ? (
-          <CreateForm catalog={catalog} />
+          <Gallery catalog={catalog} />
         ) : (
           <Notice
             tone='warning'

@@ -23,6 +23,8 @@ export const previewCatalog: ContainerWorkspaceCatalog = {
     {
       id: 'browser',
       name: 'Chromium',
+      category: 'browsers',
+      downloadMb: 725,
       digest: browserDigest,
       pinnedOn: '2026-12-22',
       selkiesVersion: '1.6.2',
@@ -30,7 +32,9 @@ export const previewCatalog: ContainerWorkspaceCatalog = {
     },
     {
       id: 'desktop',
-      name: 'Debian with Xfce',
+      name: 'Debian Xfce',
+      category: 'desktops',
+      downloadMb: 914,
       digest: 'sha256:9b2d',
       pinnedOn: '2026-12-22',
       selkiesVersion: '1.6.2',

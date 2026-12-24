@@ -30,7 +30,7 @@
     "android": "Create virtual device",
     "external": "Connect existing device",
     "virtual-machine": "Add virtual machine",
-    "container-workspace": "Create container"
+    "container-workspace": "Start an app or desktop"
   },
   "addTile": {
     "android": "New virtual device",
@@ -127,7 +127,7 @@
       "android": "Create a virtual Android device for your work. You can choose an APK to install.",
       "external": "Connect an Android phone or VM you already have.",
       "virtual-machine": "Create a virtual machine on one of your hosts.",
-      "container-workspace": "Create a browser or a desktop that runs in a container."
+      "container-workspace": "Start an app, such as Firefox or LibreOffice, or a Linux desktop on the server."
     }
   },
   "noResults": {
@@ -167,8 +167,8 @@
       "description": "Create a virtual machine on a libvirt host, from a template or from scratch."
     },
     "container-workspace": {
-      "title": "Container",
-      "description": "Run a browser or a Linux desktop in a container and use it from this console."
+      "title": "App or desktop",
+      "description": "Use Firefox, LibreOffice, VS Code or a whole Linux desktop from this console. Each runs in a container on the server."
     }
   },
   "vm": {

@@ -1,3 +1,4 @@
+import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import {
   findWorkspaceImage,
   workspaceImages,
@@ -30,6 +31,7 @@ it('gives the container exactly these rights, limits and settings', () => {
       'linuxserver/chromium@sha256:0f5eaa917f8fbe5cfbf828f7e3951668babf4d9995aa851020d9cbeda31e8bfb',
     env: [
       'SELKIES_MASTER_TOKEN=master-token',
+      'CUSTOM_PORT=3000',
       'SELKIES_ALLOWED_ORIGINS=https://stream.rebroid.internal',
       'SELKIES_MODE=websockets',
       'SELKIES_ENABLE_DUAL_MODE=false',
@@ -81,10 +83,18 @@ it('differs between the images in the image alone', () => {
   expect(desktop).toEqual(browser);
 });
 
+it('lets only the code tools lock memory, for their keyring', () => {
+  const locking = workspaceImages
+    .filter(({ id }) => specOf(id).capAdd?.includes('IPC_LOCK'))
+    .map(({ id }) => id);
+  expect(locking).toEqual(['vscode', 'vscodium', 'github-desktop']);
+});
+
 it('names every image by its digest', () => {
   expect(new Set(workspaceImages.map(({ id }) => id)).size).toBe(
     workspaceImages.length,
   );
+  expect(workspaceImages.map(({ id }) => id)).toEqual(workspaceImageIds);
   for (const { digest, selkiesVersion } of workspaceImages) {
     expect(digest).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(selkiesVersion).toBe('2.3.1');

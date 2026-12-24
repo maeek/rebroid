@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createContainerWorkspaceAction } from '@/server/orchestrator/container-workspaces/actions'
@@ -22,37 +22,59 @@ const show = (catalog: Partial<typeof previewCatalog> = {}) =>
     </TooltipProvider>,
     { wrapper: QueryClientWrapper }
   )
-const nameField = () => screen.getByRole('textbox', { name: /^Name/ })
-const createButton = () => screen.getByRole('button', { name: /Create container$/ })
+const choose = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const nameField = () => screen.getByRole('textbox', { name: 'Name' })
+const startButton = () => screen.getByRole('button', { name: /^Start$/ })
 
 beforeEach(() => vi.clearAllMocks())
 
-it('creates and starts the first image in its own size with only a name', async () => {
+it('groups the apps and says what each is for', () => {
+  show()
+  const browsers = within(screen.getByRole('region', { name: 'Browsers' }))
+  expect(browsers.getByRole('button', { name: 'Chromium' })).toHaveAccessibleDescription(
+    'The open-source browser behind Chrome'
+  )
+  expect(within(screen.getByRole('region', { name: 'Desktops' })).getByText('Debian Xfce')).toBeInTheDocument()
+})
+
+it('finds an app by its purpose, and says when there is none', () => {
+  show()
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'linux DEBIAN' } })
+  expect(screen.getByText('Debian Xfce')).toBeInTheDocument()
+  expect(screen.queryByText('Chromium')).toBeNull()
+  fireEvent.change(search, { target: { value: 'spreadsheet' } })
+  expect(screen.getByRole('status')).toHaveTextContent('No app or desktop matches “spreadsheet”.')
+})
+
+it('starts an app in its own size and name without anything typed', async () => {
   vi.mocked(createContainerWorkspaceAction).mockResolvedValue(actionOk(previewWorkspace))
   show()
-  expect(createButton()).toBeDisabled()
-
-  fireEvent.change(nameField(), { target: { value: '  Research browser ' } })
-  fireEvent.click(createButton())
+  choose(/^Chromium/)
+  expect(screen.getByText('The first start downloads about 725 MB.')).toBeInTheDocument()
+  fireEvent.click(startButton())
 
   await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/machines/containers/${previewWorkspace.id}`))
   expect(createContainerWorkspaceAction).toHaveBeenCalledWith({
-    name: 'Research browser',
+    name: 'Chromium',
     imageId: 'browser',
     memoryMb: 2048,
     cpus: 1,
     start: true
   })
+  // The page of the container has not replaced this one yet.
+  expect(screen.getByRole('button', { name: /^Starting/ })).toBeDisabled()
 })
 
-it('takes the size of another image, and the size that was typed', async () => {
+it('takes the name, size and start that were chosen', async () => {
   vi.mocked(createContainerWorkspaceAction).mockResolvedValue(actionOk(previewWorkspace))
   show()
-  fireEvent.change(nameField(), { target: { value: 'Office' } })
-  fireEvent.click(screen.getByRole('radio', { name: 'Desktop' }))
+  choose(/^Debian Xfce/)
+  fireEvent.change(nameField(), { target: { value: '  Office ' } })
+  fireEvent.click(screen.getByText('Options'))
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Memory' }), { target: { value: '1.5' } })
-  fireEvent.click(screen.getAllByRole('switch', { name: 'Start after creating' })[0])
-  fireEvent.click(createButton())
+  fireEvent.click(screen.getByRole('switch', { name: 'Start after creating' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create container' }))
 
   await waitFor(() =>
     expect(createContainerWorkspaceAction).toHaveBeenCalledWith({
@@ -67,13 +89,14 @@ it('takes the size of another image, and the size that was typed', async () => {
 
 it('refuses a size outside what the account may use', () => {
   show()
-  fireEvent.change(nameField(), { target: { value: 'Office' } })
+  choose(/^Chromium/)
+  fireEvent.click(screen.getByText('Options'))
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Memory' }), { target: { value: '64' } })
   expect(screen.getByText('Enter a number from 0.5 to 8.')).toBeInTheDocument()
-  expect(createButton()).toBeDisabled()
+  expect(startButton()).toBeDisabled()
 })
 
-it('says why nothing was created and stays on the form', async () => {
+it('says why nothing was created and keeps what was typed', async () => {
   vi.mocked(createContainerWorkspaceAction).mockResolvedValue(
     actionError({
       code: 'conflict',
@@ -82,8 +105,9 @@ it('says why nothing was created and stays on the form', async () => {
     })
   )
   show()
+  choose(/^Chromium/)
   fireEvent.change(nameField(), { target: { value: 'Office' } })
-  fireEvent.click(createButton())
+  fireEvent.click(startButton())
   expect(await screen.findByText(/You have reached the limit of containers for your account\./)).toBeInTheDocument()
   expect(router.push).not.toHaveBeenCalled()
   expect(nameField()).toHaveValue('Office')
@@ -92,9 +116,8 @@ it('says why nothing was created and stays on the form', async () => {
 it('creates without starting while the firewall is missing', async () => {
   vi.mocked(createContainerWorkspaceAction).mockResolvedValue(actionOk(previewWorkspace))
   show({ firewallMissing: true })
-  fireEvent.change(nameField(), { target: { value: 'Office' } })
-  expect(screen.getAllByRole('switch', { name: 'Start after creating' })[0]).not.toBeChecked()
-  fireEvent.click(createButton())
+  choose(/^Chromium/)
+  fireEvent.click(screen.getByRole('button', { name: 'Create container' }))
   await waitFor(() =>
     expect(createContainerWorkspaceAction).toHaveBeenCalledWith(expect.objectContaining({ start: false }))
   )
@@ -106,8 +129,13 @@ it('names what the deployment lacks', () => {
   expect(screen.getByText('Container screens cannot be shown')).toBeInTheDocument()
 })
 
-it('has no form without images', () => {
+it('has nothing to choose without images', () => {
   show({ images: [] })
-  expect(screen.getByText('No images are offered.')).toBeInTheDocument()
-  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.getByText('No apps are offered.')).toBeInTheDocument()
+  expect(screen.queryByRole('searchbox')).toBeNull()
+})
+
+it('still offers an image and a group that a newer orchestrator added', () => {
+  show({ images: [{ ...previewCatalog.images[0], id: 'later', name: 'Later', category: 'new-group' as never }] })
+  expect(within(screen.getByRole('region', { name: 'Other' })).getByRole('button', { name: 'Later' })).toBeEnabled()
 })

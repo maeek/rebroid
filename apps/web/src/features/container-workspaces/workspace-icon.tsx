@@ -1,7 +1,88 @@
-import { IconAppWindow, IconDeviceDesktop } from '@tabler/icons-react'
+import type { ComponentType } from 'react'
+import {
+  IconAperture,
+  IconApi,
+  IconBookmarks,
+  IconBooks,
+  IconBrandArchLinux,
+  IconBrandBlender,
+  IconBrandChrome,
+  IconBrandDebian,
+  IconBrandDiscord,
+  IconBrandFedora,
+  IconBrandFirefox,
+  IconBrandGithub,
+  IconBrandSignal,
+  IconBrandTelegram,
+  IconBrandUbuntu,
+  IconBrandVscode,
+  IconBrush,
+  IconColumns2,
+  IconCpu,
+  IconCube3dSphere,
+  IconDeviceDesktop,
+  IconDiamond,
+  IconFileText,
+  IconKey,
+  IconMail,
+  IconMountain,
+  IconMovie,
+  IconPaw,
+  IconShield,
+  IconTrafficCone,
+  IconTransfer,
+  IconVectorBezier2,
+  IconWorld,
+  IconWorldWww,
+  IconYinYang
+} from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import { isKnownImage } from './known-image'
+import type { WorkspaceImageId } from '@rebroid/core/contracts/container-workspace-values'
 
-/** The glyph of an image: a window for the browser, a monitor for a desktop and for images this console does not know. */
+const glyphs: Record<
+  WorkspaceImageId,
+  ComponentType<{ className?: string; stroke?: number; 'aria-hidden'?: boolean }>
+> = {
+  firefox: IconBrandFirefox,
+  browser: IconWorldWww,
+  chrome: IconBrandChrome,
+  brave: IconShield,
+  librewolf: IconPaw,
+  zen: IconYinYang,
+  'ungoogled-chromium': IconWorld,
+  desktop: IconBrandDebian,
+  'ubuntu-kde': IconBrandUbuntu,
+  'ubuntu-mate': IconBrandUbuntu,
+  'fedora-xfce': IconBrandFedora,
+  'arch-xfce': IconBrandArchLinux,
+  'alpine-xfce': IconMountain,
+  libreoffice: IconFileText,
+  obsidian: IconDiamond,
+  calibre: IconBooks,
+  zotero: IconBookmarks,
+  thunderbird: IconMail,
+  telegram: IconBrandTelegram,
+  signal: IconBrandSignal,
+  webcord: IconBrandDiscord,
+  gimp: IconBrush,
+  inkscape: IconVectorBezier2,
+  rawtherapee: IconAperture,
+  blender: IconBrandBlender,
+  kdenlive: IconMovie,
+  vlc: IconTrafficCone,
+  vscode: IconBrandVscode,
+  vscodium: IconBrandVscode,
+  'github-desktop': IconBrandGithub,
+  yaak: IconApi,
+  kicad: IconCpu,
+  filezilla: IconTransfer,
+  doublecommander: IconColumns2,
+  keepassxc: IconKey,
+  orcaslicer: IconCube3dSphere
+}
+
+/** The glyph of an app or desktop. An image this console does not know is drawn as a monitor. */
 export const WorkspaceGlyph = ({
   imageId,
   className,
@@ -11,7 +92,7 @@ export const WorkspaceGlyph = ({
   className?: string
   stroke?: number
 }) => {
-  const Glyph = imageId === 'browser' ? IconAppWindow : IconDeviceDesktop
+  const Glyph = isKnownImage(imageId) ? glyphs[imageId] : IconDeviceDesktop
   return (
     <Glyph
       aria-hidden
@@ -21,7 +102,7 @@ export const WorkspaceGlyph = ({
   )
 }
 
-/** The glyph on an accent-tinted tile, as machines are drawn in lists and headings. */
+/** The glyph on an accent-tinted tile. */
 export const WorkspaceIconTile = ({ imageId, compact }: { imageId: string; compact?: boolean }) => (
   <span
     aria-hidden

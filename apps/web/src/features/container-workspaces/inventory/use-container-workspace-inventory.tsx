@@ -18,7 +18,6 @@ import {
 } from '@/shared/model/machines/container-workspace'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
 import { InventoryRow } from '@/shared/ui/inventory-row'
-import { useImageText } from '../use-image-text'
 import { useWorkspaceSwitch } from '../use-workspace-switch'
 import { WorkspaceIconTile } from '../workspace-icon'
 import {
@@ -50,7 +49,6 @@ export function useContainerWorkspaceInventory({
 }): InventoryKind<ContainerWorkspaceListItem> {
   const t = useTranslations('containerWorkspaces')
   const tMachines = useTranslations('machines')
-  const imageText = useImageText()
   const failureText = useFailureText()
   const { run, pendingOf } = useWorkspaceSwitch((workspace, action, error) =>
     failureText.toast(t(`actions.${action}Failed`, { name: workspace.name }), new ActionResultError(error))
@@ -76,7 +74,7 @@ export function useContainerWorkspaceInventory({
   )
 
   const captionOf = ({ workspace, ownerDisplayName }: ContainerWorkspaceListItem) =>
-    [imageText(workspace.image).title, showOwner ? ownerDisplayName : null].filter(Boolean).join(' · ')
+    [workspace.image.name, showOwner ? ownerDisplayName : null].filter(Boolean).join(' · ')
   const stateOf = ({ workspace }: ContainerWorkspaceListItem) => t(`state.${containerWorkspaceCondition(workspace)}`)
   const switchOf = ({ workspace }: ContainerWorkspaceListItem) => {
     const action = shown && inventory.abilities.operate ? containerWorkspaceSwitch(workspace) : null

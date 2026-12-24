@@ -17,7 +17,7 @@ export const previewContainerWorkspaceInventory = ({ admin = true } = {}): Extra
         name: 'Office desktop',
         ownerUserId: 'another-owner',
         state: 'stopped',
-        image: { ...previewWorkspace.image, id: 'desktop', name: 'Debian with Xfce' }
+        image: { ...previewWorkspace.image, id: 'desktop', name: 'Debian Xfce' }
       }
     ]
   },

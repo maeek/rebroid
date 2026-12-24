@@ -329,7 +329,7 @@ it('shows containers as a section of rows in list view and leaves them out of a 
   navigation.params = new URLSearchParams({ view: 'list' })
   show(<MachineInventoryPreview containers />)
   const section = screen.getByRole('region', { name: 'Containers' })
-  expect(within(section).getByText(/Container · Desktop · Alex Kim/)).toBeVisible()
+  expect(within(section).getByText(/Container · Debian Xfce · Alex Kim/)).toBeVisible()
   expect(within(section).getByRole('button', { name: 'Start — Office desktop' })).toBeVisible()
   expect(within(section).queryByRole('checkbox')).toBeNull()
 })

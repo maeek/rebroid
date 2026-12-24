@@ -29,14 +29,12 @@ export class WorkspaceCatalogService {
   read(): WorkspaceCatalog {
     return {
       images: workspaceImages.map(
-        ({ id, name, digest, pinnedOn, selkiesVersion, defaults }) => ({
-          id,
-          name,
-          digest,
-          pinnedOn,
-          selkiesVersion,
-          defaults,
-        }),
+        ({
+          repository: _repository,
+          tag: _tag,
+          locksMemory: _locksMemory,
+          ...image
+        }) => image,
       ),
       limits: this.quota.limits,
       idleMinutes: this.idleMinutes || null,

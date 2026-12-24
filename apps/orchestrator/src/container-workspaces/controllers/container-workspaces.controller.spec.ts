@@ -1,3 +1,4 @@
+import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import { Logger } from '@nestjs/common';
 import {
   FastifyAdapter,
@@ -209,7 +210,12 @@ it('answers what a workspace can be made of', async () => {
     firewallMissing: false,
     relayInstalled: true,
   });
-  expect(catalog.images.map(({ id }) => id)).toEqual(['browser', 'desktop']);
+  expect(catalog.images.map(({ id }) => id)).toEqual(workspaceImageIds);
+  expect(catalog.images[0]).toMatchObject({
+    name: 'Firefox',
+    category: 'browsers',
+    downloadMb: expect.any(Number),
+  });
 
   world.setFeature('feature.firewall', false);
   expect((await get('/catalog')).json()).toMatchObject({

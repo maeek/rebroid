@@ -52,6 +52,7 @@
       "docker": "Docker",
       "containers": "Kontenery",
       "container": "Kontener",
+      "newContainer": "Aplikacja lub pulpit",
       "terminal": "Terminal",
       "inspect": "Inspekcja",
       "images": "Obrazy",

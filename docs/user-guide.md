@@ -4,12 +4,12 @@ A tour of the Rebroid console. What you see depends on what is turned on and on 
 
 **Machines** lists everything you can run or connect:
 
-| Kind                                         | What it is                                                 |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| [Android device](#virtual-devices)           | A virtual Android device on the server                     |
-| [External device](#external-android-devices) | An Android phone or VM you already have                    |
-| [Virtual machine](#virtual-machines)         | A full system, such as Linux or Windows, on a libvirt host |
-| [Container](#containers)                     | A browser or a small Linux desktop on the server           |
+| Kind                                         | What it is                                                   |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| [Android device](#virtual-devices)           | A virtual Android device on the server                       |
+| [External device](#external-android-devices) | An Android phone or VM you already have                      |
+| [Virtual machine](#virtual-machines)         | A full system, such as Linux or Windows, on a libvirt host   |
+| [Container](#containers)                     | An app or a Linux desktop on the server, used in the browser |
 
 To add one, choose **New machine** next to **Machines** in the sidebar, or **Add device** on the page, then the kind. With only one kind available, you go straight to it.
 
@@ -155,11 +155,14 @@ On a running network, DHCP pools, fixed leases, DNS host records and port groups
 
 ## Containers
 
-A container is a browser or a small Linux desktop on the server, shown in the console. An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first. Containers are new, and so far tried with Firefox only.
+A container runs one app, such as Firefox, LibreOffice or VS Code, or a whole Linux desktop on the server, shown in the console. An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first. Containers are new.
 
-1. Choose **New machine → Container** and give it a name.
-2. Choose **Browser**, which is Chromium, or **Desktop**, which is Debian with Xfce. Adjust memory and CPUs if you need to.
-3. Choose **Create container**. The first start of an image downloads 700–900 MB. The screen opens on the container's page when it runs.
+1. Choose **New machine → App or desktop**.
+2. Pick one from the catalogue, or search for it by name or purpose, such as `video`.
+3. Give it a name if you like. **Options** has memory, CPUs and whether it starts now.
+4. Choose **Start**. The first start downloads 0.5–1.5 GB, depending on the app. The screen opens on the container's page when it runs.
+
+The apps and desktops are images from [linuxserver.io](https://www.linuxserver.io/). So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
 
 **What is kept.** Only the home folder: files, settings and the browser's profile. Every start makes the container new from the newest image Rebroid offers, so programs you add elsewhere are gone after a stop. Home folders are not part of [backups](operations.md#backups). When you delete a container, its home folder stays on the server unless you select **Also delete the home folder**.
 
