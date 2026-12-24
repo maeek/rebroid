@@ -2,12 +2,13 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
+import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
 import { externalDeviceAction, externalDeviceModel } from './external-device-model'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
-import { matchesInventory, type InventoryFilters, type InventoryKinds } from './inventory-model'
 import { InventoryRow } from './inventory-row'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
@@ -28,7 +29,8 @@ export function useExternalInventory({
   failed,
   filters,
   userId,
-  selecting
+  selecting,
+  mayAdd
 }: {
   /** Null while the account cannot see external devices, or when they could not be read. */
   inventory: ExternalInventory | null
@@ -37,7 +39,8 @@ export function useExternalInventory({
   userId: string
   /** Whether machines are being selected, which external devices cannot join. */
   selecting: boolean
-}): InventoryKinds['external'] {
+  mayAdd: boolean
+}): InventoryKind<ExternalDevice> {
   const t = useTranslations('machines')
   const stateLabel = useExternalDeviceStateLabel()
   const all = inventory?.devices ?? noDevices
@@ -49,11 +52,15 @@ export function useExternalInventory({
   }
   const unavailableStatus = inventory?.availability.status === 'available' ? null : inventory?.availability.status
   return {
+    id: 'external',
+    model: externalDeviceModel,
+    pageParam: 'externalPage',
     shown: inventory !== null || failed,
     all,
-    rows: all.filter(device => matchesInventory(device, filters, userId)),
+    rows: all.filter(device => matchesInventory(device, externalDeviceModel, filters, userId)),
     failed,
     selectable: false,
+    addTile: mayAdd ? { href: machineKinds.external.newHref, labelKey: 'external' } : undefined,
     detail: device => stateLabel(device.connection.state),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.connection.displaySize),
     row: device => {

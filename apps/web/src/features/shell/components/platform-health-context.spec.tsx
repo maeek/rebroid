@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, renderHook, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
-import { PlatformHealthProvider } from './platform-health-context'
+import { PlatformHealthProvider, usePlatformHealth } from './platform-health-context'
 import { ProtectedNavigation } from './protected-navigation'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
@@ -94,6 +94,42 @@ const mockPoll = (data?: OrchestratorHealth, error?: Error, mutate = vi.fn()) =>
     replaceData: vi.fn(),
     mutate
   }))
+
+describe('health of a navigation entry', () => {
+  const statusOf = (id: string) =>
+    renderHook(() => usePlatformHealth(), {
+      wrapper: ({ children }) => <PlatformHealthProvider polling>{children}</PlatformHealthProvider>
+    }).result.current(id)
+  const withServices = (services: Record<string, ServiceHealth | Record<string, ServiceHealth>>) =>
+    mockPoll({ ...summary, services: { ...summary.services, ...services } })
+  const unhealthy = { ok: false, status: 'unhealthy', message: 'Connecting' } satisfies ServiceHealth
+  const offline = { ok: false, status: 'offline', message: 'The host is unreachable.' } satisfies ServiceHealth
+  const disabled = { ok: true, status: 'disabled', message: 'Disabled' } satisfies ServiceHealth
+
+  it('reads a contributed service by its key', () => {
+    withServices({ relay: offline, printer: healthy })
+    expect(statusOf('relay')).toMatchObject({ label: 'Offline', tone: 'danger', description: offline.message })
+    expect(statusOf('printer')).toBeUndefined()
+  })
+  it('shows the worst of the entries that a backend reports under its key', () => {
+    withServices({ hosts: { one: healthy, two: unhealthy, three: offline } })
+    expect(statusOf('hosts')).toMatchObject({ label: 'Offline', description: offline.message })
+    withServices({ hosts: { one: healthy, two: unhealthy } })
+    expect(statusOf('hosts')).toMatchObject({ label: 'Unhealthy', description: unhealthy.message })
+    withServices({ hosts: { one: healthy, two: disabled } })
+    expect(statusOf('hosts')).toBeUndefined()
+    withServices({ hosts: {} })
+    expect(statusOf('hosts')).toBeUndefined()
+  })
+  it('shows nothing for a key missing from the answer, but says when there is no answer', () => {
+    mockPoll(summary)
+    expect(statusOf('relay')).toBeUndefined()
+    mockPoll()
+    expect(statusOf('relay')).toMatchObject({ label: 'Checking' })
+    mockPoll(summary, new Error('Unavailable'))
+    expect(statusOf('relay')).toMatchObject({ label: 'Unknown' })
+  })
+})
 
 describe('platform health navigation', () => {
   beforeEach(() => {

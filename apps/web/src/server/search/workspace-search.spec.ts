@@ -91,6 +91,47 @@ it('skips gated features and treats forbidden sources as empty', async () => {
   expect(mocks.workflows).not.toHaveBeenCalled()
 })
 
+it.each([
+  ['lost session', new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })],
+  ['lost session at the orchestrator', new OrchestratorRequestError('Unauthenticated.', 401)]
+])('fails as a whole when one source reports a %s', async (_name, error) => {
+  mocks.workflows.mockRejectedValue(error)
+
+  await expect(search('q=scan')).rejects.toBe(error)
+})
+
+it.each([403, 404])('leaves out a source that answers %i without calling the result partial', async status => {
+  mocks.external.mockRejectedValue(new OrchestratorRequestError('Refused.', status))
+
+  const result = await search('q=scan')
+  expect(result.partial).toBe(false)
+  expect(result.items.map(item => item.title).toSorted()).toEqual(['Scan shelves', 'Scanner'])
+})
+
+it.each([
+  ['unavailable', new OrchestratorRequestError('Unavailable.', 503)],
+  ['broken', new Error('Broken.')]
+])('keeps the other results and calls them partial when one source is %s', async (_name, error) => {
+  mocks.external.mockRejectedValue(error)
+
+  const result = await search('q=scan&refine=1')
+  expect(result.partial).toBe(true)
+  expect(result.refinement).toBeUndefined()
+  expect(result.items.map(item => item.title).toSorted()).toEqual(['Scan shelves', 'Scanner'])
+})
+
+it('does not read an excluded area or one the account may not use', async () => {
+  await expect(search('q=scan&exclude=Workflows')).resolves.toMatchObject({ partial: false })
+  expect(mocks.workflows).not.toHaveBeenCalled()
+
+  mocks.user.mockResolvedValue({ ownerUserId: 'viewer', permissions: {} })
+  mocks.devices.mockClear()
+  mocks.external.mockClear()
+  mocks.features.mockResolvedValue(null)
+  await expect(search('q=scan&exclude=Devices')).resolves.toEqual({ items: [], partial: false })
+  for (const read of [mocks.devices, mocks.external, mocks.apks, mocks.workflows]) expect(read).not.toHaveBeenCalled()
+})
+
 it('finds APKs only while Android is on', async () => {
   mocks.user.mockResolvedValue({ ownerUserId: 'operator', permissions: { 'applications:create': true } })
   mocks.apks.mockResolvedValue([{ id: 'apk', originalName: 'scanner.apk', displayName: 'Scanner', sha256: 'abc' }])

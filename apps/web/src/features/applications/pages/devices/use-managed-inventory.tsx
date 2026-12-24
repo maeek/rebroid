@@ -4,10 +4,11 @@ import { AppsListBulkDialog } from '@/features/applications/list/components/apps
 import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
+import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
-import { matchesInventory, type InventoryFilters, type InventoryKinds } from './inventory-model'
-import { managedDeviceAction, packageMatch } from './managed-device-model'
+import { managedDeviceAction, managedDeviceModel, packageMatch } from './managed-device-model'
 import { ManagedDeviceRow } from './managed-device-row'
 import type { getAppsListPageData } from '../apps-list/page-data.server'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
@@ -27,7 +28,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
   const statusLabel = useAppStatusLabel()
   const userId = inventory.currentOwnerUserId
   const inventoryFilter = useCallback(
-    (app: AppGalleryItem) => matchesInventory(app, filters, userId),
+    (app: AppGalleryItem) => matchesInventory(app, managedDeviceModel, filters, userId),
     [filters, userId]
   )
   const { allApps, visibleApps, contextValue, refreshManaged, managedUnavailable } = useAppsListController({
@@ -40,12 +41,16 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
     const match = packageMatch(device, query)
     return match && t(`packageMatch.${match.field}`, match)
   }
-  const kind: InventoryKinds['managed'] = {
+  const kind: InventoryKind<AppGalleryItem> = {
+    id: 'managed',
+    model: managedDeviceModel,
+    pageParam: 'page',
     shown: true,
     all: allApps,
     rows: visibleApps,
     failed: managedUnavailable,
     selectable: visibleApps.length > 0 && (inventory.canStart || inventory.canStop || inventory.canDelete),
+    addTile: mayAdd ? { href: machineKinds.android.newHref, labelKey: 'android' } : undefined,
     detail: (device, query) => matchText(device, query) ?? statusLabel(device.status, device.lifecycleStage),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.displaySize),
     row: device => (

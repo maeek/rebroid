@@ -7,7 +7,11 @@ import type { ShellUser } from '@/shared/contracts/shell-user'
 export type PageTitleKey = keyof (typeof shellMessages)['navigation']['pages']
 /** A sidebar group: `shell.navigation.groups.*`. Stable across languages, for remembering which groups are open. */
 export type NavigationGroupKey = keyof (typeof shellMessages)['navigation']['groups']
-export type NavigationHealthId = 'system' | 'display' | 'firewall' | 'docker' | 'ocr'
+/**
+ * Whose health an entry shows: the whole system, Docker with its container runtime, or else the key of an entry in the
+ * health answer's `services`, such as `firewall`.
+ */
+export type NavigationHealthId = 'system' | 'docker' | (string & {})
 export type NavigationIcon = ElementType<{ className?: string }>
 
 export type FeatureCheck = (feature: FeatureFlagKey) => boolean

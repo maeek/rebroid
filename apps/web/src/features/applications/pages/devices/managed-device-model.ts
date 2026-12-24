@@ -3,6 +3,7 @@ import { isAppInProgress, isAppStartable } from '@/shared/model/applications/app
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { pagePath } from '@/shared/navigation/path'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import type { InventoryModel } from '@/shared/model/machines/machine-inventory'
 
 /** The APK field a search matched when the device name did not, such as its package name. */
 export function packageMatch(device: AppGalleryItem, query: string) {
@@ -16,16 +17,16 @@ export function packageMatch(device: AppGalleryItem, query: string) {
 }
 
 /** What the list asks of an Android device Rebroid runs. */
-export const managedDeviceModel = {
-  href: (device: AppGalleryItem) => appResourceHref(device.id),
-  running: (device: AppGalleryItem) => device.running,
-  matchesStatus: (device: AppGalleryItem, status: string) =>
+export const managedDeviceModel: InventoryModel<AppGalleryItem> = {
+  href: device => appResourceHref(device.id),
+  running: device => device.running,
+  matchesStatus: (device, status) =>
     status === 'working' ? isAppInProgress(device.status, device.lifecycleStage) : device.status === status,
-  matchesSearch: (device: AppGalleryItem, search: string) =>
+  matchesSearch: (device, search) =>
     [device.name, device.id, device.ownerDisplayName].some(value => value?.toLocaleLowerCase().includes(search)) ||
     !!packageMatch(device, search),
-  artwork: (device: AppGalleryItem) => managedDeviceSearchArtwork(device.icon),
-  keywords: (device: AppGalleryItem) => [device.apkLabel, device.apkPackageName, device.ownerDisplayName]
+  artwork: device => managedDeviceSearchArtwork(device.icon),
+  keywords: device => [device.apkLabel, device.apkPackageName, device.ownerDisplayName]
 }
 
 /** A device's primary action; the page labels it as `machines.action.<action>`. */

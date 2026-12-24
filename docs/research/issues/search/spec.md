@@ -8,7 +8,7 @@ Reported by the owner on 2026-12-23: Ctrl+K does not find virtual machines and s
 
 Read in the code, not yet reproduced in a browser.
 
-1. **Virtual machines are left out.** `machineCandidates` in `apps/web/src/server/search/workspace-search.ts` holds `null` for `virtual-machine`, and `workspaceCatalogAreas` has no name for them. They are found only on a page whose own grid lists them.
+1. **Virtual machines are left out.** No source in `apps/web/src/server/search/sources/index.ts` covers them, and `workspaceCatalogAreas` has no name for them. They are found only on a page whose own grid lists them.
 2. **Page headings pass for results.** On a page without a grid, `pageSections` in `workspace-search-provider.tsx` collects every `h2`, `h3` and `nav` link. The administration page therefore offers "Today" and "Yesterday" above everything else, and Enter goes to the first of them.
 3. **Real matches come second, or not at all.** Page items are always listed first, even when an item elsewhere has the exact name. When the page has no match, "No matching items on this page." stands above the results. Everything from the rest of Rebroid shares five places, and pages compete with machines for them.
 4. **An empty search shows the page's headings and the first five pages** instead of something a person is likely to open.

@@ -10,7 +10,7 @@ import {
   type DisplayServiceHealth
 } from '@/shared/model/diagnostics/service-health'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
-import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
+import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { NavigationHealthId } from '@/shared/navigation/area'
 
 type ServiceState = ReturnType<typeof serviceHealthState>
@@ -47,10 +47,30 @@ const getSystemStatus = (
   }
 }
 
+const serviceIssue = (service?: DisplayServiceHealth) => {
+  const state = serviceHealthState(service)
+  return state.label === 'Healthy' ? undefined : state
+}
+
+const isServiceHealth = (reported: ServiceHealth | Record<string, ServiceHealth>): reported is ServiceHealth =>
+  typeof reported.status === 'string'
+
+/**
+ * The health to show for one key of the answer. An optional backend reports several entries under its key, such as one
+ * per host, of which the worst counts. Undefined when there is nothing to report, as for a backend that is off.
+ */
+const reportedHealth = (reported?: ServiceHealth | Record<string, ServiceHealth>): ServiceHealth | undefined => {
+  if (!reported || isServiceHealth(reported)) return reported
+  const failing = Object.values(reported).filter(entry => !entry.ok && entry.status !== 'disabled')
+  return failing.find(entry => entry.status === 'offline') ?? failing[0]
+}
+
 /** The orchestrator checks its services when asked, so there is no change to announce. */
 const healthIntervalMs = 30_000
 
-const PlatformHealthContext = createContext<Partial<Record<NavigationHealthId, NavigationHealthStatus>>>({})
+type StatusOf = (id: NavigationHealthId) => NavigationHealthStatus | undefined
+
+const PlatformHealthContext = createContext<StatusOf>(() => undefined)
 
 export const PlatformHealthProvider = ({ polling, children }: { polling: boolean; children: ReactNode }) => {
   const t = useTranslations('shell.health')
@@ -71,20 +91,15 @@ export const PlatformHealthProvider = ({ polling, children }: { polling: boolean
     readAgain()
   }, [live])
   const health = error ? undefined : data
-  const serviceIssue = (service?: DisplayServiceHealth) => {
-    if (!health && !error) return checking
-    const state = serviceHealthState(service)
-    return state.label === 'Healthy' ? undefined : state
-  }
-  const statuses = {
-    system: getSystemStatus(descriptions, health, error),
-    display: serviceIssue(health?.services.display),
-    firewall: serviceIssue(health?.services.firewall),
-    docker: serviceIssue(health && dockerRuntimeHealth(health)),
-    ocr: serviceIssue(health?.services.ocr)
+  const statusOf: StatusOf = id => {
+    if (id === 'system') return getSystemStatus(descriptions, health, error)
+    if (!health) return error ? serviceIssue() : checking
+    const service = id === 'docker' ? dockerRuntimeHealth(health) : reportedHealth(health.services[id])
+    return service && serviceIssue(service)
   }
 
-  return <PlatformHealthContext.Provider value={statuses}>{children}</PlatformHealthContext.Provider>
+  return <PlatformHealthContext.Provider value={statusOf}>{children}</PlatformHealthContext.Provider>
 }
 
+/** Reads the status of a navigation entry, which has none while its service is healthy. */
 export const usePlatformHealth = () => useContext(PlatformHealthContext)

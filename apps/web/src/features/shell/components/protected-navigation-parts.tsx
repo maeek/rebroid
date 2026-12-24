@@ -86,9 +86,9 @@ export const SectionHeader = ({ title, variant, actionHref, actionLabel, onNavig
 
 export const NavLink = ({ href, label, Icon, healthId, isActive, shortcut, variant, onNavigate }: NavLinkProps) => {
   const styles = variantStyles[variant]
-  const statuses = usePlatformHealth()
+  const statusOf = usePlatformHealth()
   const healthState = useTranslations('shell.health.state')
-  const status = healthId ? statuses[healthId] : undefined
+  const status = healthId ? statusOf(healthId) : undefined
   const compact = variant === 'rail'
   const link = (
     <Link
@@ -162,8 +162,8 @@ export const NestedNavigationMenu = ({
   const t = useTranslations('shell.navigation')
   const healthState = useTranslations('shell.health.state')
   const listId = useId()
-  const statuses = usePlatformHealth()
-  const status = healthId && !(isOpen && hasChildWithSameHealth(healthId, items)) ? statuses[healthId] : undefined
+  const statusOf = usePlatformHealth()
+  const status = healthId && !(isOpen && hasChildWithSameHealth(healthId, items)) ? statusOf(healthId) : undefined
   const styles = variantStyles[variant]
   const containsActive = items.some(item => isActivePath(item.href))
   const toggleActive = containsActive && !isOpen && styles.activeItem
@@ -251,7 +251,7 @@ export const NestedNavigationMenu = ({
           className={styles.nestedList}
         >
           {items.map(({ name, Icon, href: itemHref, shortcut, healthId: itemHealthId }) => {
-            const itemStatus = itemHealthId ? statuses[itemHealthId] : undefined
+            const itemStatus = itemHealthId ? statusOf(itemHealthId) : undefined
             return (
               <li
                 key={itemHref}

@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { searchWorkspacePage } from './page-search'
+import { pageSearchSources } from './sources'
 
 const sources = vi.hoisted(() => ({
   manifest: vi.fn(),
@@ -98,4 +99,33 @@ it('reports workflow search as unavailable when feature flags cannot load', asyn
     status: 503
   })
   expect(sources.listGrid).not.toHaveBeenCalled()
+})
+
+it('refuses a page without a searchable list, and one that no source covers, in the same way', async () => {
+  const refused = { code: 'not_found', status: 404, message: 'This page has no searchable list.' }
+  await expect(
+    searchWorkspacePage(admin, { pathname: '/admin/docker/containers/c1', params: '', q: 'scan' })
+  ).rejects.toMatchObject(refused)
+
+  for (const source of pageSearchSources) vi.spyOn(source, 'matches').mockReturnValue(false)
+  await expect(
+    searchWorkspacePage(admin, { pathname: '/admin/docker/containers', params: '', q: 'scan' })
+  ).rejects.toMatchObject(refused)
+  expect(sources.containers).not.toHaveBeenCalled()
+})
+
+it('reads Docker pages only for a platform administrator', async () => {
+  await expect(
+    searchWorkspacePage(operator, { pathname: '/admin/docker/containers', params: '', q: 'scan' })
+  ).rejects.toMatchObject({ status: 403 })
+  expect(sources.containers).not.toHaveBeenCalled()
+})
+
+it('passes on the failure of the list it searches', async () => {
+  const error = new Error('Docker does not answer.')
+  sources.networks.mockRejectedValue(error)
+
+  await expect(searchWorkspacePage(admin, { pathname: '/admin/docker/networks', params: '', q: 'scan' })).rejects.toBe(
+    error
+  )
 })

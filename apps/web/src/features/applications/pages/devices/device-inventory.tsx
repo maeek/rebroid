@@ -11,7 +11,17 @@ import { GalleryChoices } from '@/features/applications/list/components/apps-gal
 import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
-import { machineKinds, newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import {
+  defaultSort,
+  isInventoryChoice,
+  matchesInventory,
+  readFilters,
+  sortInventory,
+  type InventoryDevice,
+  type InventoryFilterDefinition,
+  type InventoryKind
+} from '@/shared/model/machines/machine-inventory'
+import { newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -21,16 +31,6 @@ import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/c
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
-import {
-  defaultSort,
-  isInventoryChoice,
-  kindOf,
-  matchesInventory,
-  modelOf,
-  readFilters,
-  sortInventory,
-  type InventoryKinds
-} from './inventory-model'
 import { InventorySection } from './inventory-section'
 import { useInventoryChoices } from './inventory-text'
 import { useExternalInventory, type ExternalInventory } from './use-external-inventory'
@@ -48,10 +48,6 @@ type Props = {
   /** The kinds of machine the account may add. */
   addable: MachineKindId[]
 }
-const kindOrder = ['managed', 'external', 'vm'] as const
-/** The search parameter that holds each kind's page in list view. */
-const pageParams = { managed: 'page', external: 'externalPage', vm: 'vmPage' } as const
-const pageKeys = new Set<string>(Object.values(pageParams))
 export function DeviceInventory({ managed, external, externalError, virtualMachines, addable, openedAt }: Props) {
   const t = useTranslations('machines')
   const labels = useInventoryChoices()
@@ -65,7 +61,8 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
   const userId = managed.currentOwnerUserId
   const screenRatios = useDeviceScreenRatios()
 
-  const mayAddAndroid = addable.includes('android')
+  const offered = addable.filter(kind => kind !== 'external' || external?.availability.enabled)
+  const mayAddAndroid = offered.includes('android')
   const devices = useManagedInventory(managed, filters, mayAddAndroid)
   const selection = useInventorySelection(devices.context)
   const machines = useVirtualMachineInventory({
@@ -80,31 +77,35 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
     failed: externalError,
     filters,
     userId,
-    selecting: selection.active
+    selecting: selection.active,
+    mayAdd: offered.includes('external')
   })
-  const kinds: InventoryKinds = { managed: devices.kind, external: externalKind, vm: machines.kind }
-  const hiddenKinds = kindOrder.filter(kind => !kinds[kind].shown)
-  const all = kindOrder.flatMap(kind => [...kinds[kind].all])
-  const rows = useMemo(
-    () => sortInventory([...devices.kind.rows, ...externalKind.rows, ...machines.kind.rows], sort, openedAt),
-    [devices.kind.rows, externalKind.rows, machines.kind.rows, sort, openedAt]
+  const kinds: InventoryKind<InventoryDevice>[] = [devices.kind, externalKind, machines.kind]
+  const kindById = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
+  const pageKeys = new Set(kinds.map(kind => kind.pageParam))
+  const all = kinds.flatMap(kind => kind.all)
+  const rows = sortInventory(
+    kinds.flatMap(kind => kind.rows),
+    sort,
+    openedAt,
+    device => kindById[device.kind].model.running(device)
   )
   const searchDevices = (searchText: string) => {
     const query = searchText.trim()
     const scope = { ...filters, query }
     return (query ? all : rows)
-      .filter(device => matchesInventory(device, scope, userId))
+      .filter(device => matchesInventory(device, kindById[device.kind].model, scope, userId))
       .map(device => {
-        const model = modelOf(device)
-        const href = model.href(device)
-        const detail = kindOf(kinds, device).detail(device, query)
+        const kind = kindById[device.kind]
+        const href = kind.model.href(device)
+        const detail = kind.detail(device, query)
         return {
           key: href,
           href,
           title: device.name,
-          artwork: model.artwork(device),
+          artwork: kind.model.artwork(device),
           detail: [t(`source.${device.kind}`), detail, device.id.slice(-8)].join(' · '),
-          keywords: [device.id, ...model.keywords(device)].join(' ')
+          keywords: [device.id, ...kind.model.keywords(device)].join(' ')
         }
       })
   }
@@ -127,7 +128,6 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
     const saved = state?.deviceInventoryScroll
     if (typeof saved === 'number' && saved > 0) window.scrollTo(0, saved)
   }, [])
-  const offered = addable.filter(kind => kind !== 'external' || external?.availability.enabled)
   const addHref = newMachineDestination(offered)
   const addKind = offered.length === 1 ? offered[0] : 'any'
   const retryInventory = () =>
@@ -145,9 +145,9 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
       {retrying ? t('retrying') : t('retry')}
     </Button>
   )
-  const failed = kindOrder.filter(kind => kinds[kind].failed)
+  const failed = kinds.filter(kind => kind.failed)
   const unavailable = failed.length > 0
-  const unavailableTitle = t(`unavailable.${failed.length === 1 ? failed[0] : 'all'}`)
+  const unavailableTitle = t(`unavailable.${failed.length === 1 ? failed[0].id : 'all'}`)
   const hasInventory = all.length > 0
   const firstUse = !hasInventory && !unavailable
   const emptyDescription = addHref ? t(`empty.add.${addKind}`) : t('empty.description')
@@ -166,36 +166,45 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
   }
   const galleryItems = [
     ...rows.map(device => {
-      const kind = kindOf(kinds, device)
+      const kind = kindById[device.kind]
       return {
         key: device.kind + ':' + device.id,
         ratio: kind.ratio(device, screenRatios[device.id]),
         node: kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)
       }
     }),
-    ...(['android', 'external'] as const)
-      .filter(kind => offered.includes(kind))
-      .map(kind => ({
-        key: `add:${kind}`,
-        ratio: 'compact' as const,
-        node: (
-          <AddDeviceTile
-            href={machineKinds[kind].newHref}
-            label={t(`addTile.${kind}`)}
-          />
-        )
-      }))
+    ...kinds.flatMap(({ id, addTile }) =>
+      addTile
+        ? {
+            key: `add:${id}`,
+            ratio: 'compact' as const,
+            node: (
+              <AddDeviceTile
+                href={addTile.href}
+                label={t(`addTile.${addTile.labelKey}`)}
+              />
+            )
+          }
+        : []
+    )
   ]
-  const withoutChoices = (choices: Record<string, string>, omitted: string[]) =>
-    Object.fromEntries(Object.entries(choices).filter(([id]) => !omitted.includes(id)))
-  const sourceChoices = withoutChoices(labels.source, hiddenKinds)
-  const statusChoices = withoutChoices(labels.status, kinds.vm.shown ? [] : ['paused'])
-  const filterDefinitions = [
-    ...(kindOrder.length - hiddenKinds.length > 1
+  const shownKinds = kinds.filter(kind => kind.shown)
+  const sourceChoices = {
+    all: t('filters.source.all'),
+    ...Object.fromEntries(shownKinds.map(({ id }) => [id, t(`filters.source.${id}`)]))
+  }
+  const statusesOf = (list: typeof kinds) => new Set<string>(list.flatMap(kind => kind.statusChoices ?? []))
+  const kindStatuses = statusesOf(kinds)
+  const shownStatuses = statusesOf(shownKinds)
+  const statusChoices = Object.fromEntries(
+    Object.entries(labels.status).filter(([status]) => !kindStatuses.has(status) || shownStatuses.has(status))
+  )
+  const filterDefinitions: InventoryFilterDefinition[] = [
+    ...(shownKinds.length > 1
       ? [{ label: t('filters.source.label'), param: 'source', value: filters.source, choices: sourceChoices }]
       : []),
     { label: t('filters.status.label'), param: 'status', value: filters.status, choices: statusChoices },
-    ...machines.filterDefinitions,
+    ...kinds.flatMap(kind => kind.filterDefinitions ?? []),
     ...(managed.canFilterByOwner
       ? [{ label: t('filters.owner.label'), param: 'owner', value: filters.owner, choices: labels.owner }]
       : []),
@@ -264,8 +273,8 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
                 ]}
               />
             ))}
-          {kindOrder.map(kind => (
-            <Fragment key={kind}>{kinds[kind].notices}</Fragment>
+          {kinds.map(kind => (
+            <Fragment key={kind.id}>{kind.notices}</Fragment>
           ))}
           {firstUse && (
             <StateView
@@ -283,7 +292,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
       </PageContent>
     </StandardPage>
   )
-  const selectableKind = kindOrder.find(kind => kinds[kind].selectable)
+  const selectableKind = kinds.find(kind => kind.selectable)
   const selectionBar = (heading: ReactNode) => (
     <DataGridSelectionBar
       active={selection.active}
@@ -330,7 +339,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
                 key={filter.param}
                 label={filter.label}
                 value={filter.value}
-                choices={filter.choices as Record<string, string>}
+                choices={filter.choices}
                 disabled={false}
                 onChange={value => change(filter.param, value)}
               />
@@ -340,7 +349,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
               .map(filter => ({
                 id: filter.param,
                 label: filter.label,
-                value: (filter.choices as Record<string, string>)[filter.value] ?? filter.value,
+                value: filter.choices[filter.value] ?? filter.value,
                 onRemove: () => change(filter.param, 'all')
               })),
             onReset: () => resetFilters()
@@ -375,18 +384,18 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
                     />
                   </section>
                 )
-              : kindOrder.map(kind => {
-                  const sectionRows = rows.filter(device => device.kind === kind)
+              : kinds.map(kind => {
+                  const sectionRows = rows.filter(device => device.kind === kind.id)
                   return (
                     sectionRows.length > 0 && (
                       <InventorySection
-                        key={kind}
-                        label={t(`sections.${kind}`)}
+                        key={kind.id}
+                        label={t(`sections.${kind.id}`)}
                         rows={sectionRows}
-                        requestedPage={params.get(pageParams[kind])}
-                        onPageChange={page => change(pageParams[kind], String(page))}
+                        requestedPage={params.get(kind.pageParam)}
+                        onPageChange={page => change(kind.pageParam, String(page))}
                         withSelection={kind === selectableKind ? selectionBar : undefined}
-                        renderRow={device => kindOf(kinds, device).row(device)}
+                        renderRow={device => kind.row(device)}
                       />
                     )
                   )
@@ -408,8 +417,8 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
       ) : (
         renderPage(null, null)
       )}
-      {kindOrder.map(kind => (
-        <Fragment key={kind}>{kinds[kind].dialogs}</Fragment>
+      {kinds.map(kind => (
+        <Fragment key={kind.id}>{kind.dialogs}</Fragment>
       ))}
     </AppsListProvider>
   )

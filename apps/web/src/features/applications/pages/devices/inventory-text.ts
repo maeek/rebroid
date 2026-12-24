@@ -3,14 +3,14 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
-import { inventoryChoices } from './inventory-model'
+import { inventoryChoices } from '@/shared/model/machines/machine-inventory'
 
 type ChoiceLabels<Filter extends keyof typeof inventoryChoices> = Record<
   (typeof inventoryChoices)[Filter][number],
   string
 >
 
-/** The labels of the filter and sort choices in the active language. */
+/** The labels of the filter and sort choices every kind shares, in the active language. */
 export function useInventoryChoices() {
   const t = useTranslations('machines')
   return useMemo(() => {
@@ -20,7 +20,6 @@ export function useInventoryChoices() {
         inventoryChoices[filter].map(id => [id, dynamicT(`filters.${filter}.${id}`)])
       ) as ChoiceLabels<Filter>
     return {
-      source: choices('source'),
       status: choices('status'),
       owner: choices('owner'),
       sort: choices('sort'),

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { matchesInventory } from '@/shared/model/machines/machine-inventory'
 import {
   isVirtualMachineHostCurrent,
   toVirtualMachineListItems,
@@ -19,12 +20,17 @@ import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
-import { matchesInventory, type InventoryFilters, type InventoryKinds } from './inventory-model'
+import { virtualMachineModel } from './virtual-machine-model'
 import { VirtualMachineInventoryRow } from './virtual-machine-row'
 import { VirtualMachineInventoryTile, virtualMachineTileRatio } from './virtual-machine-tile'
-import type { InventorySelection } from './use-inventory-selection'
-import type { MachineSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import type { VirtualMachineLifecycleAction, VirtualMachineList } from '@/shared/contracts/virtual-machines'
+import type {
+  InventoryFilterDefinition,
+  InventoryFilters,
+  InventoryKind,
+  InventorySelection,
+  MachineSelectionActions
+} from '@/shared/model/machines/machine-inventory'
 import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 
 const noItems: VirtualMachineListItem[] = []
@@ -80,7 +86,10 @@ export function useVirtualMachineInventory({
     () => (list ? toVirtualMachineListItems(list.machines, list.hosts, ownerNames) : noItems),
     [list, ownerNames]
   )
-  const rows = useMemo(() => all.filter(item => matchesInventory(item, filters, userId)), [all, filters, userId])
+  const rows = useMemo(
+    () => all.filter(item => matchesInventory(item, virtualMachineModel, filters, userId)),
+    [all, filters, userId]
+  )
 
   const selected = rows.filter(item => selection.machineIds.has(item.id))
   const reachable = selected.filter(item => isVirtualMachineHostCurrent(item.host))
@@ -132,12 +141,29 @@ export function useVirtualMachineInventory({
       else void runner.run(targetOf(item), action)
     }
   })
-  const kind: InventoryKinds['vm'] = {
+  const hosts = Object.fromEntries((list?.hosts ?? []).map(host => [host.hostId, host.name]))
+  const tags = Object.fromEntries([...new Set(all.flatMap(item => item.machine.tags))].sort().map(tag => [tag, tag]))
+  const filterDefinition = (param: 'host' | 'tag', choices: Record<string, string>): InventoryFilterDefinition => ({
+    label: t(`filters.${param}.label`),
+    param,
+    value: filters[param],
+    choices: { all: t(`filters.${param}.all`), ...choices }
+  })
+  const filterDefinitions = [
+    ...(all.length > 0 ? [filterDefinition('host', hosts)] : []),
+    ...(Object.keys(tags).length > 0 ? [filterDefinition('tag', tags)] : [])
+  ]
+  const kind: InventoryKind<VirtualMachineListItem> = {
+    id: 'vm',
+    model: virtualMachineModel,
+    pageParam: 'vmPage',
     shown,
     all,
     rows,
     failed: inventory.status === 'unavailable' && !list,
     selectable: rows.length > 0 && !!abilities && (abilities.start || abilities.stop),
+    filterDefinitions,
+    statusChoices: ['paused'],
     detail: item => stateText(virtualMachineState(item.machine, { stale: item.host?.stale })).text,
     ratio: () => virtualMachineTileRatio,
     row: item =>
@@ -179,17 +205,5 @@ export function useVirtualMachineInventory({
       />
     )
   }
-  const hosts = Object.fromEntries((list?.hosts ?? []).map(host => [host.hostId, host.name]))
-  const tags = Object.fromEntries([...new Set(all.flatMap(item => item.machine.tags))].sort().map(tag => [tag, tag]))
-  const filterDefinition = (param: 'host' | 'tag', choices: Record<string, string>) => ({
-    label: t(`filters.${param}.label`),
-    param,
-    value: filters[param],
-    choices: { all: t(`filters.${param}.all`), ...choices }
-  })
-  const filterDefinitions = [
-    ...(all.length > 0 ? [filterDefinition('host', hosts)] : []),
-    ...(Object.keys(tags).length > 0 ? [filterDefinition('tag', tags)] : [])
-  ]
-  return { kind, filterDefinitions, selectionActions, selectedCount: selected.length, working }
+  return { kind, selectionActions, selectedCount: selected.length, working }
 }

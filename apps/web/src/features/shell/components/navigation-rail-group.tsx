@@ -30,7 +30,7 @@ export const NavigationRail = ({
 }) => {
   const railId = useId()
   const styles = variantStyles.rail
-  const statuses = usePlatformHealth()
+  const statusOf = usePlatformHealth()
   const t = useTranslations('shell.health')
 
   return (
@@ -70,7 +70,7 @@ export const NavigationRail = ({
               }
               const containsActive =
                 (entry.href && isActivePath(entry.href)) || entry.items.some(item => isActivePath(item.href))
-              const status = entry.healthId ? statuses[entry.healthId] : undefined
+              const status = entry.healthId ? statusOf(entry.healthId) : undefined
               return (
                 <li key={entry.id}>
                   <DropdownMenuTrigger
@@ -139,9 +139,9 @@ const NavigationRailItems = ({
   isActivePath: (href: Route) => boolean
 }) => {
   const styles = variantStyles.rail
-  const statuses = usePlatformHealth()
+  const statusOf = usePlatformHealth()
   const healthState = useTranslations('shell.health.state')
-  const issue = group.healthId ? statuses[group.healthId] : undefined
+  const issue = group.healthId ? statusOf(group.healthId) : undefined
   const overviewHealthId = hasChildWithSameHealth(group.healthId, group.items) ? undefined : group.healthId
   const items = group.href
     ? [{ name: group.label, href: group.href, Icon: group.Icon, healthId: overviewHealthId }, ...group.items]
@@ -159,7 +159,7 @@ const NavigationRailItems = ({
       ) : null}
       {items.map(({ name, href, Icon: ItemIcon, healthId }) => {
         const active = isActivePath(href)
-        const status = healthId ? statuses[healthId] : undefined
+        const status = healthId ? statusOf(healthId) : undefined
         return (
           <DropdownMenuItem
             asChild

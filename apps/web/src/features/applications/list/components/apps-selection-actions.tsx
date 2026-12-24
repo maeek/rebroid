@@ -18,21 +18,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useAppsListContext } from './apps-list-context'
-
-/** Virtual machines selected next to the managed devices; they join Start and add their own Shut down. */
-export type MachineSelectionActions = {
-  canStart: boolean
-  canShutdown: boolean
-  startableCount: number
-  shutdownableCount: number
-  selectionCount: number
-  allSelected: boolean
-  working: boolean
-  onStart: () => void
-  onShutdown: () => void
-  onSelectAll: () => void
-  onClear: () => void
-}
+import type { MachineSelectionActions } from '@/shared/model/machines/machine-inventory'
 
 export function AppsSelectionActions({ machines }: { machines?: MachineSelectionActions }) {
   const {
