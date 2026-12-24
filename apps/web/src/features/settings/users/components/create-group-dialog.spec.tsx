@@ -80,7 +80,7 @@ describe('CreateGroupDialog', () => {
 
     resolveCreate?.({ ok: true, data: createdGroup, requestId: 'request-1' })
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(createdGroup))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: 'New group' }))
     expect(screen.getByLabelText(/Name/)).toHaveValue('')

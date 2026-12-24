@@ -15,9 +15,9 @@ describe('the quality of a stream', () => {
   })
 
   it.each([
-    ['decodes H.264', { isConfigSupported: vi.fn().mockResolvedValue({ supported: true }) }, 'h264enc'],
-    ['decodes other video only', { isConfigSupported: vi.fn().mockResolvedValue({ supported: false }) }, 'jpeg'],
-    ['fails to say', { isConfigSupported: vi.fn().mockRejectedValue(new TypeError('codec')) }, 'jpeg'],
+    ['decodes H.264', { isConfigSupported: () => Promise.resolve({ supported: true }) }, 'h264enc'],
+    ['decodes other video only', { isConfigSupported: () => Promise.resolve({ supported: false }) }, 'jpeg'],
+    ['fails to say', { isConfigSupported: () => Promise.reject(new TypeError('codec')) }, 'jpeg'],
     ['has no decoder', undefined, 'jpeg']
   ])('is encoded for a browser that %s', async (_name, decoder, encoder) => {
     vi.stubGlobal('VideoDecoder', decoder)

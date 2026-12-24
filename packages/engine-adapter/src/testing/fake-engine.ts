@@ -149,7 +149,9 @@ export const openFakeEngine = async (state = seededEngineState()) => {
         if (/^GET \/containers\/[^/]+\/logs$/.test(call))
           return response.end(sendLogs(path, url.searchParams));
         const answer = answerTo(call, url.searchParams, body);
-        response.writeHead(answer === undefined ? 204 : 200, {
+        // A detachment is answered with 200 and nothing in it.
+        const empty = path.endsWith('/disconnect') ? 200 : 204;
+        response.writeHead(answer === undefined ? empty : 200, {
           'Content-Type': 'application/json',
         });
         response.end(answer && JSON.stringify(answer));

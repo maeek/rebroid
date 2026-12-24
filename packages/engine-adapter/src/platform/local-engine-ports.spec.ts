@@ -82,13 +82,16 @@ describe(localEnginePorts.name, () => {
         },
       });
       const refusals = [
-        [ports.containers.start(ref('db')), 'This is me.'],
-        [ports.containers.stop(ref('db')), 'This is me.'],
-        [ports.containers.remove(ref('db'), { force: true }), 'This is me.'],
-        [ports.networks.detach(ref('lab'), 'db'), '/db stays on lab.'],
+        [() => ports.containers.start(ref('db')), 'This is me.'],
+        [() => ports.containers.stop(ref('db')), 'This is me.'],
+        [
+          () => ports.containers.remove(ref('db'), { force: true }),
+          'This is me.',
+        ],
+        [() => ports.networks.detach(ref('lab'), 'db'), '/db stays on lab.'],
       ] as const;
-      for (const [action, message] of refusals)
-        await expect(action).rejects.toMatchObject({
+      for (const [change, message] of refusals)
+        await expect(change()).rejects.toMatchObject({
           kind: 'refused',
           message,
         });
@@ -100,14 +103,14 @@ describe(localEnginePorts.name, () => {
 
     it('is asked about the labels of everything that changes', async () => {
       const ports = portsOf(fake);
-      for (const action of [
-        ports.containers.stop(ref('guarded')),
-        ports.images.remove(ref('guarded:1'), { force: true }),
-        ports.networks.remove(ref('guarded')),
-        ports.networks.detach(ref('lab'), 'guarded'),
-        ports.volumes.remove(ref('guarded')),
+      for (const change of [
+        () => ports.containers.stop(ref('guarded')),
+        () => ports.images.remove(ref('guarded:1'), { force: true }),
+        () => ports.networks.remove(ref('guarded')),
+        () => ports.networks.detach(ref('lab'), 'guarded'),
+        () => ports.volumes.remove(ref('guarded')),
       ])
-        await expect(action).rejects.toMatchObject({ kind: 'refused' });
+        await expect(change()).rejects.toMatchObject({ kind: 'refused' });
       expect(fake.changes()).toEqual([]);
     });
   });

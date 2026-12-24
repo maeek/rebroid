@@ -80,12 +80,18 @@ export const DeleteWorkspaceDialog = ({
               id={homeId}
               checked={deleteHome}
               disabled={pending}
+              aria-labelledby={`${homeId}-label`}
               aria-describedby={`${homeId}-note`}
               onCheckedChange={next => setDeleteHome(next === true)}
               className='mt-0.5'
             />
             <span className='grid gap-0.5'>
-              <span className='text-sm font-medium'>{t('home')}</span>
+              <span
+                id={`${homeId}-label`}
+                className='text-sm font-medium'
+              >
+                {t('home')}
+              </span>
               <span
                 id={`${homeId}-note`}
                 className='text-xs text-foreground-muted'

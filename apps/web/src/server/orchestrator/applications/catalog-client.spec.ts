@@ -60,7 +60,7 @@ afterEach(() => {
 describe('managed device answers', () => {
   it.each([
     ['a running device', managedApp],
-    ['the shared preview fixture', applicationPreview]
+    ['the shared preview fixture', { ...applicationPreview, id: managedApp.id }]
   ])('reads %s whole', async (_, app) => {
     answer(app)
     await expect(client.getApplication(app.id)).resolves.toEqual(app)

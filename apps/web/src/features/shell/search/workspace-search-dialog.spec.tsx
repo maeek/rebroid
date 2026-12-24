@@ -123,7 +123,9 @@ const optionsOf = (group: string) =>
     .map(option => option.textContent)
 const selected = () => screen.getByRole('option', { selected: true })
 
-beforeEach(() => answer({ found: {} }))
+beforeEach(() => {
+  answer({ found: {} })
+})
 
 describe('an empty search', () => {
   it('shows the recent machines, then every page, from one read', async () => {

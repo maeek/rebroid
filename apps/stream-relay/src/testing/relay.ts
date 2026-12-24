@@ -103,6 +103,8 @@ export const startRelay = async (
         headers: authorized(headers),
       });
       const answered = once(request, "response");
+      // A body the relay stopped reading can still fail after the answer.
+      request.on("error", () => undefined);
       if (body === undefined || typeof body === "string") request.end(body);
       else body.pipe(request);
       const [response] = (await answered) as [IncomingMessage];

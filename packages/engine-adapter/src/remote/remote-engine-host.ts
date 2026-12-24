@@ -168,7 +168,8 @@ export class RemoteEngineHost {
     const { session } = status;
     // Said again when a second agent of this host was refused.
     if (session === this.#session) return;
-    if (this.#session) this.#lose(this.#unreachable('agent-disconnected'));
+    if (this.#session && this.#state.state !== 'unsupported')
+      this.#lose(this.#unreachable('agent-disconnected'));
     // A listener may have stopped the host.
     if (!this.#leave) return;
     this.#session = session;
