@@ -171,6 +171,13 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 
 **The Medium Weight Rule.** Emphasis is `font-medium` (500). Bold is reserved for the wordmark; semibold is not used.
 
+## Interface copy
+
+- Write for the person operating the console, not for someone reading its source code. Use familiar terms from the glossary and active, direct sentences.
+- Leave out text that repeats a heading, status, button or value. Explain a technical detail only when it affects a decision or helps diagnose a problem.
+- In an error or empty state, say what happened and what the person can do next, if there is a useful next step. In a confirmation, make the consequences clear, especially what is lost, kept or interrupted.
+- Write the English and Polish copy as natural language in context, not as literal translations of each other.
+
 ## Layout
 
 The console is a sidebar shell (collapsible on desktop) with a bottom navigation bar (3.5rem plus safe area) below 64rem. Page gutters are 1.5rem, tightening to 1rem below 40rem. Header controls look 2.25rem everywhere (`size='icon-header'`). Their row and hit area grow to 44px on touch, and the row also below 64rem.
