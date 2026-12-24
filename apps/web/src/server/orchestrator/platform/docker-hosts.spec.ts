@@ -132,6 +132,12 @@ describe('asking one Docker host', () => {
     expect(failure).toMatchObject({ message: lostAnswer, status, code: shown })
   })
 
+  it('says why Rebroid refuses a change on its own host', async () => {
+    const failure: unknown = await askDockerHost('local', refuse(409, 'conflict')).catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(PublicActionError)
+    expect(failure).toMatchObject({ message: lostAnswer, status: 409, code: 'conflict' })
+  })
+
   it('leaves every other failure to the texts of the console', async () => {
     await expect(askDockerHost('local', refuse(503, 'unavailable'))).rejects.toBeInstanceOf(OrchestratorRequestError)
     await expect(askDockerHost(remoteHostId, refuse(404, 'not_found'))).rejects.toBeInstanceOf(OrchestratorRequestError)

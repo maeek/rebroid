@@ -73,16 +73,16 @@ const spokenRefusals = new Map<string, OperationErrorCode>([
 ])
 
 /**
- * Runs a request about one Docker host. What another host refused is shown in the words of the orchestrator, which
- * also say when a change may have been made although its answer was lost.
+ * Runs a request about one Docker host. A refusal is shown in the words of the orchestrator, such as that Rebroid cannot
+ * stop itself. Those of another host also say when a change may have been made although its answer was lost.
  */
 export const askDockerHost = async <T>(hostId: string, ask: () => Promise<T>): Promise<T> => {
   try {
     return await ask()
   } catch (error) {
-    if (isLocalDockerHost(hostId) || !(error instanceof OrchestratorRequestError)) throw error
+    if (!(error instanceof OrchestratorRequestError)) throw error
     const code = spokenRefusals.get(error.details?.code ?? '')
-    if (!code) throw error
+    if (!code || (isLocalDockerHost(hostId) && code !== 'conflict')) throw error
     throw new PublicActionError(error.message, { code, status: error.status })
   }
 }
