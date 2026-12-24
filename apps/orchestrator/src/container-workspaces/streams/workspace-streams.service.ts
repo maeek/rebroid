@@ -55,6 +55,7 @@ import {
 import { WorkspaceStreamTargets } from './workspace-stream-targets';
 import { digestOfTicket, newStreamSecret } from './workspace-stream-ticket';
 import { WorkspaceStreamTokens } from './workspace-stream-tokens';
+import { WorkspaceStreamTurns } from './workspace-stream-turns';
 import {
   type StreamUpload,
   WorkspaceStreamUploads,
@@ -108,6 +109,7 @@ export class WorkspaceStreamsService
   });
   /** The uploads of each open stream, by the id of its session. */
   private readonly uploads = new Map<string, WorkspaceStreamUploads>();
+  private readonly turns = new WorkspaceStreamTurns();
   /** An idle workspace stops after the same time without a viewer. 0 is never. */
   private readonly idleMs: number;
   private stops: (() => void)[] = [];
@@ -285,6 +287,7 @@ export class WorkspaceStreamsService
     );
     if (typeof target === 'string') return target;
     await this.tokens.admit(workspaceId, target, token, rights, signal);
+    await this.turns.take(workspaceId, signal);
     const workspace = await this.relay.openWorkspaceStream(
       target.address,
       token,
@@ -413,6 +416,7 @@ export class WorkspaceStreamsService
 
   private follow(change: WorkspaceChange) {
     if (change.kind === 'removed') {
+      this.turns.forget(change.id);
       this.closeOf(change.id, 'machine_stopped');
       return;
     }

@@ -357,6 +357,7 @@ describe('the tokens of a workspace', () => {
     const id = await w.start();
     const address = await addressOf(id);
     const first = await w.open(id);
+    await advance(1_000);
     const second = await w.open(id);
     expect(w.relay.tokensAt(address)).toEqual({
       [first.token]: 'controller',
@@ -371,11 +372,16 @@ describe('the tokens of a workspace', () => {
     expect(w.relay.tokensAt(address)).toEqual({});
   });
 
-  it('are right when two streams open at once', async () => {
+  it('are right when two streams open at once, which reach the workspace one after the other', async () => {
     const id = await w.start();
     const tickets = [await w.mint(id), await w.mint(id)];
     for (const { ticket } of tickets) w.connect(id, ticket);
     await w.flush();
+    expect(w.relay.streams).toHaveLength(1);
+    await jest.advanceTimersByTimeAsync(500);
+    await w.flush();
+    expect(w.relay.streams).toHaveLength(1);
+    await advance(1_000);
     expect(w.relay.streams).toHaveLength(2);
     expect(Object.keys(w.relay.tokensAt(await addressOf(id))).sort()).toEqual(
       w.relay.streams.map(({ token }) => token).sort(),
@@ -398,6 +404,7 @@ describe('the tokens of a workspace', () => {
     ).toBe(1);
 
     w.relay.beforeWrite = () => undefined;
+    await advance(1_000);
     const second = await w.open(id);
     expect(w.relay.tokensAt(address)).toEqual({ [second.token]: 'controller' });
   });
