@@ -89,6 +89,17 @@ it('says why nothing was created and stays on the form', async () => {
   expect(nameField()).toHaveValue('Office')
 })
 
+it('creates without starting while the firewall is missing', async () => {
+  vi.mocked(createContainerWorkspaceAction).mockResolvedValue(actionOk(previewWorkspace))
+  show({ firewallMissing: true })
+  fireEvent.change(nameField(), { target: { value: 'Office' } })
+  expect(screen.getAllByRole('switch', { name: 'Start after creating' })[0]).not.toBeChecked()
+  fireEvent.click(createButton())
+  await waitFor(() =>
+    expect(createContainerWorkspaceAction).toHaveBeenCalledWith(expect.objectContaining({ start: false }))
+  )
+})
+
 it('names what the deployment lacks', () => {
   show({ firewallMissing: true, relayInstalled: false })
   expect(screen.getByText('Containers cannot start now')).toBeInTheDocument()

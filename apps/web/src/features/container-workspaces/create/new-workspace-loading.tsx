@@ -1,3 +1,5 @@
+'use client'
+
 import { Skeleton } from '@/components/ui/skeleton'
 import { createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'

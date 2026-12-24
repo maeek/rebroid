@@ -64,7 +64,9 @@ const CreateForm = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
   const [imageId, setImageId] = useState(catalog.images[0].id)
   const [name, setName] = useState('')
   const [size, setSize] = useState(untouched)
-  const [start, setStart] = useState(true)
+  const [startWanted, setStartWanted] = useState(true)
+  // A start without the firewall is refused, and the container with it.
+  const start = startWanted && !catalog.firewallMissing
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const failureNotice = useRef<HTMLDivElement>(null)
@@ -245,7 +247,8 @@ const CreateForm = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
                 >
                   <Switch
                     checked={start}
-                    onCheckedChange={setStart}
+                    disabled={catalog.firewallMissing}
+                    onCheckedChange={setStartWanted}
                   />
                 </FormField>
               </div>

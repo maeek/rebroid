@@ -1,3 +1,5 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
