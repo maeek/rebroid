@@ -1,0 +1,47 @@
+import type {
+  DockerContainer,
+  DockerImage,
+  DockerInventoryImage,
+  DockerVolume,
+} from '@rebroid/core/contracts/docker';
+import type {
+  InventoryVolume,
+  PlatformContainer,
+  PlatformImage,
+} from '@rebroid/engine-adapter/contracts';
+
+// A label of another host names a machine of the Rebroid there. No answer
+// passes its id on, or a page would take it for a machine of this one.
+
+export const remoteContainer = (row: PlatformContainer): DockerContainer => {
+  const { kind: _, ...container } = row;
+  return { ...container, orphaned: false, applicationId: null };
+};
+
+/** What Android an image holds is only looked up on Rebroid's own host. */
+export const remoteImage = (image: PlatformImage): DockerImage => ({
+  ...image,
+  runtimeMetadata: null,
+  runtimeMetadataSource: null,
+});
+
+export const remoteInventoryImage = (
+  image: PlatformImage,
+): DockerInventoryImage => ({ ...remoteImage(image), applications: [] });
+
+/** Sizes are only measured on Rebroid's own host. */
+export const remoteVolume = (row: InventoryVolume): DockerVolume => {
+  const { kind: _, ...volume } = row;
+  return {
+    ...volume,
+    orphaned: false,
+    applicationId: null,
+    size: {
+      volumeName: volume.name,
+      bytes: null,
+      measuredAt: null,
+      state: 'unavailable',
+      failure: null,
+    },
+  };
+};

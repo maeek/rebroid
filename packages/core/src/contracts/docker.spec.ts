@@ -6,6 +6,7 @@ import {
   dockerContainerLogSchema,
   dockerContainerSchema,
   dockerContainerSummarySchema,
+  dockerHostSchema,
   dockerImageDetailsSchema,
   dockerInventoryImageSchema,
   dockerNetworkSchema,
@@ -102,6 +103,37 @@ const volume = {
     failure: { reason: "The helper ended.", failedAt: at },
   },
 };
+
+test("a host is in one of four states, with all of its engine or none", () => {
+  const local = {
+    id: "local",
+    name: "This host",
+    isLocal: true,
+    state: "connected",
+    reason: null,
+    since: null,
+    engine: {
+      serverVersion: "29.1.0",
+      operatingSystem: "Ubuntu 26.04 LTS",
+      architecture: null,
+    },
+  };
+  const far = {
+    id: "6c0f3cb4-3c43-4b4f-9a43-58e0ad7b4f10",
+    name: "Attic",
+    isLocal: false,
+    state: "unreachable",
+    reason: "The host's agent is not connected.",
+    since: at,
+    engine: null,
+  };
+  accepts(dockerHostSchema, [local, far]);
+  refuses(dockerHostSchema, [
+    { ...far, state: "disabled" },
+    { ...far, engine: undefined },
+    { ...local, engine: { serverVersion: "29.1.0" } },
+  ]);
+});
 
 test("a value that only a newer Docker knows does not fail an answer", () => {
   accepts(dockerContainerSchema, [

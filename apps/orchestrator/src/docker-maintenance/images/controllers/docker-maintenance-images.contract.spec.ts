@@ -5,6 +5,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { zodToOpenApi } from '../../../common/zod-to-openapi';
 import { DOCKER_PLATFORM_IMAGES } from '../../../docker/contracts/docker-platform-images.port';
+import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
+import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
 import { DockerMaintenanceImageQueryService } from '../services/docker-maintenance-image-query.service';
 import { DockerMaintenanceImagesController } from './docker-maintenance-images.controller';
 
@@ -14,6 +16,8 @@ it('matches the committed OpenAPI contract for platform images', async () => {
     providers: [
       { provide: DOCKER_PLATFORM_IMAGES, useValue: {} },
       { provide: DockerMaintenanceImageQueryService, useValue: {} },
+      { provide: RemoteDockerQueryService, useValue: {} },
+      { provide: RemoteDockerCommandService, useValue: {} },
     ],
   }).compile();
   const app = module.createNestApplication(new FastifyAdapter());

@@ -1,0 +1,84 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  DockerContainerStart,
+  DockerContainerStop,
+  DockerNetworkDetach,
+  DockerRemoval,
+} from '@rebroid/core/contracts/docker';
+import {
+  DOCKER_HOSTS,
+  type DockerHostsPort,
+} from '../../docker/contracts/docker-hosts.port';
+import { remoteChange } from './remote-answers';
+
+/**
+ * Changes the Docker resources of other hosts. The machines behind them are
+ * not this installation's, so nothing here asks for one: the host's agent
+ * refuses what a Rebroid manages.
+ */
+@Injectable()
+export class RemoteDockerCommandService {
+  constructor(@Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort) {}
+
+  async startContainer(
+    hostId: string,
+    id: string,
+  ): Promise<DockerContainerStart> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.containers.start({ hostId, id }));
+    return { id, started: true };
+  }
+
+  async stopContainer(
+    hostId: string,
+    id: string,
+  ): Promise<DockerContainerStop> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.containers.stop({ hostId, id }));
+    return { id, stopped: true };
+  }
+
+  async removeContainer(
+    hostId: string,
+    id: string,
+    force: boolean,
+  ): Promise<DockerRemoval> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.containers.remove({ hostId, id }, { force }));
+    return { id, removed: true };
+  }
+
+  async removeImage(
+    hostId: string,
+    id: string,
+    force: boolean,
+  ): Promise<DockerRemoval> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.images.remove({ hostId, id }, { force }));
+    return { id, removed: true };
+  }
+
+  async detachContainer(
+    hostId: string,
+    networkId: string,
+    containerId: string,
+  ): Promise<DockerNetworkDetach> {
+    const { ports } = this.hosts.remote(hostId);
+    const detached = await remoteChange(
+      ports.networks.detach({ hostId, id: networkId }, containerId),
+    );
+    return { ...detached, detached: true };
+  }
+
+  async removeNetwork(hostId: string, id: string): Promise<DockerRemoval> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.networks.remove({ hostId, id }));
+    return { id, removed: true };
+  }
+
+  async removeVolume(hostId: string, name: string): Promise<DockerRemoval> {
+    const { ports } = this.hosts.remote(hostId);
+    await remoteChange(ports.volumes.remove({ hostId, id: name }));
+    return { id: name, removed: true };
+  }
+}

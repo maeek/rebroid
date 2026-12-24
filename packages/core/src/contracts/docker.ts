@@ -19,6 +19,32 @@ const labelsField = z.record(z.string(), z.string());
 /** What Docker answers about the resource, passed on as it is. */
 const inspectField = z.record(z.string(), z.unknown());
 
+// Hosts
+
+export const dockerHostSchema = named("DockerHostDto", {
+  id: z.string().meta({
+    description: "`local` for the host Rebroid runs on, else a UUID.",
+  }),
+  name: z.string(),
+  isLocal: z.boolean(),
+  state: z.enum(["connected", "connecting", "unreachable", "unsupported"]),
+  reason: z.string().nullable().meta({
+    description: "Why the host is not connected, when that is known.",
+  }),
+  since: isoDateTimeField.nullable().meta({
+    description:
+      "Since when another host is connected or unreachable. Never set for the local host.",
+  }),
+  engine: named("DockerHostEngineDto", {
+    serverVersion: z.string().nullable(),
+    operatingSystem: z.string().nullable(),
+    architecture: z.string().nullable(),
+  })
+    .nullable()
+    .meta({ description: "Set while the host is connected." }),
+});
+export type DockerHost = z.output<typeof dockerHostSchema>;
+
 // Containers
 
 const containerPortSchema = named("DockerPlatformContainerPortDto", {

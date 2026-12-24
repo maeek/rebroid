@@ -14,28 +14,43 @@ import {
   DOCKER_PLATFORM_NETWORKS,
   type DockerPlatformNetworksPort,
 } from '../../../docker/contracts/docker-platform-networks.port';
+import { DockerHostIdPipe, isLocalHost } from '../../hosts/docker-host-id';
+import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
+import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller('platform/docker/networks')
+@Controller([
+  'platform/docker/networks',
+  'platform/docker/hosts/:hostId/networks',
+])
 export class DockerMaintenanceNetworksController {
   constructor(
     @Inject(DOCKER_PLATFORM_NETWORKS)
     private readonly networks: DockerPlatformNetworksPort,
+    private readonly remoteQueries: RemoteDockerQueryService,
+    private readonly remoteCommands: RemoteDockerCommandService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'List Docker networks visible to the platform.' })
   @ApiOkResponse({ standardSchema: z.array(dockerNetworkSchema) })
-  listNetworks(): Promise<DockerNetwork[]> {
+  listNetworks(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+  ): Promise<DockerNetwork[]> {
+    if (!isLocalHost(hostId)) return this.remoteQueries.listNetworks(hostId);
     return this.networks.listPlatformNetworks();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Read Docker network details and relationships.' })
   @ApiOkResponse({ standardSchema: dockerNetworkDetailsSchema })
-  getNetwork(@Param('id') id: string) {
+  async getNetwork(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ) {
+    if (!isLocalHost(hostId)) return this.remoteQueries.getNetwork(hostId, id);
     return this.networks.getPlatformNetworkDetails(id);
   }
 
@@ -46,16 +61,24 @@ export class DockerMaintenanceNetworksController {
   })
   @ApiOkResponse({ standardSchema: dockerNetworkDetachSchema })
   detachContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
     @Param('containerId') containerId: string,
   ): Promise<DockerNetworkDetach> {
+    if (!isLocalHost(hostId))
+      return this.remoteCommands.detachContainer(hostId, id, containerId);
     return this.networks.detachPlatformNetworkContainer(id, containerId);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remove a Docker network by id.' })
   @ApiOkResponse({ standardSchema: dockerRemovalSchema })
-  removeNetwork(@Param('id') id: string): Promise<DockerRemoval> {
+  removeNetwork(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerRemoval> {
+    if (!isLocalHost(hostId))
+      return this.remoteCommands.removeNetwork(hostId, id);
     return this.networks.removePlatformNetwork(id);
   }
 }

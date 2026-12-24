@@ -34,16 +34,28 @@ import {
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
 import { DockerMaintenanceVolumeQueryService } from '../services/docker-maintenance-volume-query.service';
+import {
+  DockerHostIdPipe,
+  isLocalHost,
+  requireLocalHost,
+} from '../../hosts/docker-host-id';
+import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
+import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller('platform/docker/volumes')
+@Controller([
+  'platform/docker/volumes',
+  'platform/docker/hosts/:hostId/volumes',
+])
 export class DockerMaintenanceVolumesController {
   constructor(
     private readonly volumes: DockerMaintenanceVolumeQueryService,
     @Inject(DOCKER_VOLUME_SIZES)
     private readonly sizes: DockerVolumeSizesPort,
+    private readonly remoteQueries: RemoteDockerQueryService,
+    private readonly remoteCommands: RemoteDockerCommandService,
   ) {}
 
   @Get()
@@ -52,7 +64,10 @@ export class DockerMaintenanceVolumesController {
       'List Docker volumes with their last measured sizes. Never measures.',
   })
   @ApiOkResponse({ standardSchema: z.array(dockerVolumeSchema) })
-  listVolumes(): Promise<DockerVolume[]> {
+  listVolumes(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+  ): Promise<DockerVolume[]> {
+    if (!isLocalHost(hostId)) return this.remoteQueries.listVolumes(hostId);
     return this.volumes.listVolumes();
   }
 
@@ -64,10 +79,12 @@ export class DockerMaintenanceVolumesController {
   })
   @ApiBody({ required: false })
   @ApiAcceptedResponse({ standardSchema: dockerVolumeSizeRefreshSchema })
-  refreshSizes(
+  async refreshSizes(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
     @Body({ schema: measureVolumeSizesSchema })
     { volumeNames }: MeasureVolumeSizes,
   ): Promise<DockerVolumeSizeRefresh> {
+    requireLocalHost(hostId);
     return this.sizes.requestVolumeSizeMeasurement(volumeNames);
   }
 
@@ -78,7 +95,10 @@ export class DockerMaintenanceVolumesController {
       'Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes.',
   })
   @ApiOkResponse({ standardSchema: dockerVolumeSizeCancelSchema })
-  cancelSizes(): DockerVolumeSizeCancel {
+  cancelSizes(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+  ): DockerVolumeSizeCancel {
+    requireLocalHost(hostId);
     return this.sizes.cancelVolumeSizeMeasurement();
   }
 
@@ -88,7 +108,11 @@ export class DockerMaintenanceVolumesController {
       'Read a Docker volume with its inspect output, last measured size and the containers that mount it.',
   })
   @ApiOkResponse({ standardSchema: dockerVolumeDetailsSchema })
-  getVolume(@Param('name') name: string) {
+  async getVolume(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('name') name: string,
+  ) {
+    if (!isLocalHost(hostId)) return this.remoteQueries.getVolume(hostId, name);
     return this.volumes.getVolume(name);
   }
 
@@ -98,7 +122,12 @@ export class DockerMaintenanceVolumesController {
       "Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured.",
   })
   @ApiOkResponse({ standardSchema: dockerRemovalSchema })
-  removeVolume(@Param('name') name: string): Promise<DockerRemoval> {
+  removeVolume(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('name') name: string,
+  ): Promise<DockerRemoval> {
+    if (!isLocalHost(hostId))
+      return this.remoteCommands.removeVolume(hostId, name);
     return this.volumes.removeVolume(name);
   }
 }
