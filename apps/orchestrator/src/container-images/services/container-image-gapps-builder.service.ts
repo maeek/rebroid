@@ -18,7 +18,7 @@ import {
 import { gappsBuilderFor } from '../gapps/registry';
 import { GappsBuildOperations } from '../gapps/operations';
 import { gappsDockerfile, gappsRuntimeMetadata } from '../gapps/image';
-import type { StartGappsBuildDto } from '../dto/gapps-build.dto';
+import type { StartGappsBuild } from '@rebroid/core/contracts/container-images';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { validateContainerImageBuildReference } from '../utils/container-image-reference';
 import { ContainerImageBuildArchiveService } from './container-image-build-archive.service';
@@ -79,11 +79,11 @@ export class ContainerImageGappsBuilderService
     clearTimeout(this.retryTimer);
   }
 
-  startBuild(dto: StartGappsBuildDto) {
+  startBuild(dto: StartGappsBuild) {
     return this.admission.admit('upload', () => this.queueBuild(dto));
   }
 
-  private async queueBuild(dto: StartGappsBuildDto) {
+  private async queueBuild(dto: StartGappsBuild) {
     this.features.assertEnabled('feature.image-builder');
     const resources = await this.presets.list();
     if (!resources.resources.canBuild) {

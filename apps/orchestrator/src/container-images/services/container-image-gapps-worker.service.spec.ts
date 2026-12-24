@@ -6,7 +6,7 @@ import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import tar from 'tar-stream';
 import type { DockerGappsWorkerRequest } from '../../docker/contracts/docker-gapps-worker.port';
-import type { GappsBuildPresetDto } from '../dto/gapps-build.dto';
+import type { GappsBuildPreset } from '@rebroid/core/contracts/container-images';
 import { ContainerImageGappsWorkerService } from './container-image-gapps-worker.service';
 
 const makeArchive = () => {
@@ -22,7 +22,7 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
   const preset = {
     androidVersion: '16',
     sourceRepository: 'repo',
-  } as GappsBuildPresetDto;
+  } as GappsBuildPreset;
   const setup = (
     run: (request: DockerGappsWorkerRequest) => Promise<void>,
     imageExists = async () => true,

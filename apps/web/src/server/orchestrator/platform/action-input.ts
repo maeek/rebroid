@@ -1,14 +1,9 @@
-import {
-  runtimeImageGmsModes,
-  runtimeImageKinds,
-  runtimeImageSignatureSpoofingStates
-} from '@rebroid/core/android/redroid-runtime'
+import { runtimeImageGmsModes, runtimeImageKinds } from '@rebroid/core/android/redroid-runtime'
+import { createImageBuildRecipeSchema, startImageBuildSchema } from '@rebroid/core/contracts/container-images'
 import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
-import { displayNameSchema } from '@/shared/contracts/input-schemas'
 import type {
-  ContainerImageBuildKind,
   ContainerImageRecipeInput,
   PlatformContainersGridQuery,
   PlatformImagesGridQuery,
@@ -68,24 +63,12 @@ export const containerLogsInput = platformResourceTarget.extend({
   sinceSeconds: z.int().positive().nullable()
 })
 
-export const imageBuildKind = z.enum([
-  'dockerfile_overlay',
-  'redroid_gapps_patch'
-]) satisfies z.ZodType<ContainerImageBuildKind>
+const runtimeChoices = { runtimeKind: true, gmsMode: true, signatureSpoofing: true } as const
 
-export const imageRecipeInput = z.strictObject({
-  name: displayNameSchema,
-  targetImage: z.string().min(3).max(256),
-  baseImage: z.string().min(3).max(256),
-  runtimeKind: z.enum(runtimeImageKinds),
-  androidVersion: z.string().max(24).nullable().optional(),
-  architecture: z.string().max(32).nullable().optional(),
-  gmsMode: z.enum(runtimeImageGmsModes),
-  signatureSpoofing: z.enum(runtimeImageSignatureSpoofingStates),
-  dockerfile: z.string().min(1).max(250_000),
-  contextFileIds: z.array(actionId).max(200).optional()
-}) satisfies z.ZodType<ContainerImageRecipeInput>
+export const imageRecipeInput = createImageBuildRecipeSchema.required(
+  runtimeChoices
+) satisfies z.ZodType<ContainerImageRecipeInput>
 
-export const imageBuildInput = imageRecipeInput.extend({
-  recipeId: actionId.optional()
-}) satisfies z.ZodType<StartContainerImageBuildInput>
+export const imageBuildInput = startImageBuildSchema.required(
+  runtimeChoices
+) satisfies z.ZodType<StartContainerImageBuildInput>

@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { isUUID } from 'class-validator';
 import { lstat, opendir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { z } from 'zod';
 import type { ContainerImageBuildMaintenancePort } from '../contracts/container-image-build-maintenance.port';
 import {
   gappsTemporaryPackageDirectory,
@@ -12,6 +12,7 @@ import { ContainerImageBuildJobService } from './container-image-build-job.servi
 import { ContainerImageBuildLifecycleService } from './container-image-build-lifecycle.service';
 
 const stagingGracePeriodMs = 24 * 60 * 60 * 1000;
+const jobIdSchema = z.uuidv4();
 
 const ignoreMissing = (error: unknown) => {
   if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -71,7 +72,7 @@ export class ContainerImageBuildMaintenanceService implements ContainerImageBuil
     for await (const entry of entries) {
       if (kind === 'package' && !entry.name.endsWith('.zip')) continue;
       const jobId = kind === 'package' ? entry.name.slice(0, -4) : entry.name;
-      if (!isUUID(jobId, '4')) continue;
+      if (!jobIdSchema.safeParse(jobId).success) continue;
 
       const path = join(directory, entry.name);
       const stats = await lstat(path).catch(ignoreMissing);

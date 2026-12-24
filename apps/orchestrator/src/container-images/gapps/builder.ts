@@ -1,8 +1,8 @@
 import type { SupportedGappsAndroidVersion } from '@rebroid/core/android/redroid-runtime';
-import type { GappsStepDto } from '../dto/gapps-workflow.dto';
+import type { GappsStep } from '@rebroid/core/contracts/container-images';
 import type { GappsBuildOperations } from './operations';
 
-export interface BuildStep extends GappsStepDto {
+export interface BuildStep extends GappsStep {
   run: (
     build: Omit<GappsBuildOperations, 'cleanup' | 'result'>,
   ) => Promise<void>;

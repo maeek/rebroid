@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateContainerImageRecipeDto } from '../dto/container-image-build.dto';
+import type { CreateImageBuildRecipe } from '@rebroid/core/contracts/container-images';
 import { ContainerImageBuildRecipe } from '../entities/container-image-build-recipe.entity';
 
 import { buildRuntimeMetadata } from '../utils/container-image-build-metadata';
@@ -17,7 +17,7 @@ export class ContainerImageRecipeService {
     return this.recipes.find({ order: { updatedAt: 'DESC' } });
   }
 
-  create(dto: CreateContainerImageRecipeDto) {
+  create(dto: CreateImageBuildRecipe) {
     return this.recipes.save(
       this.recipes.create({
         name: dto.name.trim(),

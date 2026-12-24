@@ -46,7 +46,11 @@ const builderPreviewJob = (status: ContainerImageBuildJob['status'], custom = fa
   status,
   phase: status === 'succeeded' ? 'complete' : 'building_gapps',
   targetImage: custom ? 'local/redroid-microg:14' : 'local/redroid-gapps:14',
-  workflow: custom ? null : previewPresets.find(item => item.androidVersion === '14')?.workflow,
+  workflow: custom ? null : (previewPresets.find(item => item.androidVersion === '14')?.workflow ?? null),
+  recipeId: null,
+  resolvedBaseDigest: null,
+  mindTheGappsRevision: null,
+  packageSha256: null,
   cacheState: 'built',
   validationResults: {},
   contextFileIdsJson: '[]',
@@ -54,7 +58,9 @@ const builderPreviewJob = (status: ContainerImageBuildJob['status'], custom = fa
   imageId: status === 'succeeded' ? 'sha256:preview-image' : null,
   error: status === 'failed' ? 'Image validation failed: required Google packages were not found.' : null,
   createdAt: '2026-11-08T10:00:00Z',
-  updatedAt: '2026-11-08T10:03:00Z'
+  updatedAt: '2026-11-08T10:03:00Z',
+  startedAt: null,
+  finishedAt: null
 })
 const builderPreviewFiles: ContainerImageBuildContextFile[] = [
   'apks/GmsCore.apk',

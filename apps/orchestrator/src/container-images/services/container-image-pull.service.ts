@@ -9,7 +9,7 @@ import {
   CONTAINER_IMAGE_REGISTRY_SETTINGS,
   type ContainerImageRegistrySettings,
 } from '../../settings/contracts/settings-ports';
-import type { ContainerImagePullJobDto } from '../dto/container-image-pull-job.dto';
+import type { ImagePull } from '@rebroid/core/contracts/container-images';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import {
   INSTANCE_ADMISSION,
@@ -22,8 +22,8 @@ const maxFinishedPulls = 128;
 @Injectable()
 export class ContainerImagePullService {
   private readonly logger = new Logger(ContainerImagePullService.name);
-  private readonly active = new Map<string, ContainerImagePullJobDto>();
-  private readonly finished = new Map<string, ContainerImagePullJobDto>();
+  private readonly active = new Map<string, ImagePull>();
+  private readonly finished = new Map<string, ImagePull>();
 
   constructor(
     @Inject(DOCKER_IMAGE_RUNTIME)
@@ -34,13 +34,13 @@ export class ContainerImagePullService {
     private readonly admission: InstanceAdmissionPort,
   ) {}
 
-  start(reference: string): Promise<ContainerImagePullJobDto> {
+  start(reference: string): Promise<ImagePull> {
     return this.admission.admit('upload', async () => ({
       ...this.admit(await this.resolveImage(reference)),
     }));
   }
 
-  private admit(image: string): ContainerImagePullJobDto {
+  private admit(image: string): ImagePull {
     const existing = [...this.active.values()].find(
       (job) => job.image === image,
     );
@@ -52,7 +52,7 @@ export class ContainerImagePullService {
       );
     }
 
-    const job: ContainerImagePullJobDto = {
+    const job: ImagePull = {
       id: randomUUID(),
       image,
       phase: 'queued',
@@ -84,7 +84,7 @@ export class ContainerImagePullService {
     return resolveContainerImage(reference, settings.dockerImageRegistry);
   }
 
-  private async run(job: ContainerImagePullJobDto) {
+  private async run(job: ImagePull) {
     try {
       await this.images.pullImage(job.image, undefined, (phase) => {
         job.phase = phase;

@@ -1,5 +1,6 @@
 'use server'
 
+import { latestImageBuildQuerySchema } from '@rebroid/core/contracts/container-images'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -9,7 +10,6 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import {
   imageBuildInput,
-  imageBuildKind,
   imageRecipeInput,
   imagesGridQuery,
   platformRemoveInput,
@@ -147,7 +147,7 @@ export const createImageBuildRecipeAction = async (request: ContainerImageRecipe
   )
 
 export const getLatestImageBuildAction = async (requestedBuildKind: ContainerImageBuildKind) => {
-  const { buildKind } = parseActionInput(z.object({ buildKind: imageBuildKind }), { buildKind: requestedBuildKind })
+  const { buildKind } = parseActionInput(latestImageBuildQuerySchema, { buildKind: requestedBuildKind })
   await requireAdmin()
   return orchestratorPlatformClient.getLatestImageBuild(buildKind)
 }

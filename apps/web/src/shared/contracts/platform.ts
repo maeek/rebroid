@@ -1,4 +1,16 @@
 import type {
+  CreateImageBuildRecipe,
+  GappsBuildPresets,
+  ImageBuildContextFile,
+  ImageBuildJob,
+  ImageBuildKind,
+  ImageBuildRecipe,
+  ImageBuildStatus,
+  ImagePull,
+  StartGappsBuild,
+  StartImageBuild
+} from '@rebroid/core/contracts/container-images'
+import type {
   DockerContainer,
   DockerContainerDetails,
   DockerContainerLog,
@@ -13,7 +25,6 @@ import type {
   DockerVolumeDetails,
   DockerVolumeSize
 } from '@rebroid/core/contracts/docker'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
@@ -24,7 +35,7 @@ export type PlatformContainerDetails = Omit<DockerContainerDetails, 'container'>
 export type PlatformContainerLog = DockerContainerLog
 export type PlatformContainerSummary = DockerContainerSummary
 export type PlatformContainerStats = DockerContainerStats
-export type PlatformImagePull = OrchestratorApiSchemas['ContainerImagePullJobDto']
+export type PlatformImagePull = ImagePull
 export type PlatformImage = DockerImage
 /** An image in the Docker inventory, with the devices configured to run it. */
 export type PlatformInventoryImage = DockerInventoryImage
@@ -130,14 +141,18 @@ export interface PlatformVolumesGridResult {
   }
 }
 
-export type ContainerImageBuildStatus = OrchestratorApiSchemas['ContainerImageBuildJob']['status']
-export type ContainerImageBuildContextFile = OrchestratorApiSchemas['ContainerImageBuildContextFile']
-export type ContainerImageBuildRecipe = OrchestratorApiSchemas['ContainerImageBuildRecipe']
-export type ContainerImageBuildJob = OrchestratorApiSchemas['ContainerImageBuildJob']
-export type ContainerImageBuildKind = ContainerImageBuildJob['buildKind']
-export type ContainerImageRecipeInput = OrchestratorApiSchemas['CreateContainerImageRecipeDto']
-export type StartContainerImageBuildInput = OrchestratorApiSchemas['StartContainerImageBuildDto']
+export type ContainerImageBuildStatus = ImageBuildStatus
+export type ContainerImageBuildContextFile = ImageBuildContextFile
+export type ContainerImageBuildRecipe = ImageBuildRecipe
+export type ContainerImageBuildJob = ImageBuildJob
+export type ContainerImageBuildKind = ImageBuildKind
 
-export type GappsBuildPresetsResponse = OrchestratorApiSchemas['GappsBuildPresetsResponseDto']
-export type StartGappsBuildInput = OrchestratorApiSchemas['StartGappsBuildDto']
+/** The image builder always says what its image contains, instead of leaving it to the defaults. */
+type WithRuntimeChoices<Input extends CreateImageBuildRecipe> = Input &
+  Required<Pick<Input, 'runtimeKind' | 'gmsMode' | 'signatureSpoofing'>>
+export type ContainerImageRecipeInput = WithRuntimeChoices<CreateImageBuildRecipe>
+export type StartContainerImageBuildInput = WithRuntimeChoices<StartImageBuild>
+
+export type GappsBuildPresetsResponse = GappsBuildPresets
+export type StartGappsBuildInput = StartGappsBuild
 export type SupportedGappsAndroidVersion = StartGappsBuildInput['androidVersion']

@@ -3,7 +3,7 @@ import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image
 import type { DockerImageRuntimeMetadataPort } from '../../docker/contracts/docker-image-runtime-metadata.port';
 import type { GappsWorkerRecipe } from '../../docker/contracts/docker-gapps-worker.port';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
-import type { GappsBuildPresetDto } from '../dto/gapps-build.dto';
+import type { GappsBuildPreset } from '@rebroid/core/contracts/container-images';
 import type { ContainerImageBuildArchiveService } from '../services/container-image-build-archive.service';
 import type { ContainerImageBuildJobService } from '../services/container-image-build-job.service';
 import type { ContainerImageGappsCacheService } from '../services/container-image-gapps-cache.service';
@@ -47,7 +47,7 @@ export class GappsBuildOperations {
 
   constructor(
     private readonly job: ContainerImageBuildJob,
-    private readonly preset: GappsBuildPresetDto,
+    private readonly preset: GappsBuildPreset,
     private readonly signal: AbortSignal,
     private readonly services: Services,
   ) {

@@ -1,4 +1,14 @@
 import {
+  gappsBuildPresetsSchema,
+  gappsCacheClearSchema,
+  imageBuildContextFileRemovalSchema,
+  imageBuildContextFileSchema,
+  imageBuildJobSchema,
+  imageBuildRecipeSchema,
+  imagePullSchema,
+  latestImageBuildSchema
+} from '@rebroid/core/contracts/container-images'
+import {
   dockerContainerDetailsSchema,
   dockerContainerLogSchema,
   dockerContainerSchema,
@@ -21,23 +31,14 @@ import {
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, streamRequest } from '../request'
-import {
-  gappsBuildPresetsSchema,
-  gappsCacheClearedSchema,
-  imageBuildContextFileSchema,
-  imageBuildJobSchema,
-  imageBuildRecipeSchema,
-  latestImageBuildSchema,
-  platformImagePullSchema
-} from './schemas'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
   StartContainerImageBuildInput,
   StartGappsBuildInput
 } from '@/shared/contracts/platform'
+import type { PullImage } from '@rebroid/core/contracts/container-images'
 import type { MeasureVolumeSizes } from '@rebroid/core/contracts/docker'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export const orchestratorPlatformClient = {
   listPlatformContainers(signal?: AbortSignal) {
@@ -79,12 +80,12 @@ export const orchestratorPlatformClient = {
     return emptyRequest('/platform/docker/images', z.array(dockerInventoryImageSchema))
   },
 
-  startPlatformImagePull(input: OrchestratorApiSchemas['PullContainerImageDto']) {
-    return jsonRequest('/platform/container-images/pulls', 'POST', input, platformImagePullSchema)
+  startPlatformImagePull(input: PullImage) {
+    return jsonRequest('/platform/container-images/pulls', 'POST', input, imagePullSchema)
   },
 
   getPlatformImagePull(id: string) {
-    return emptyRequest(`/platform/container-images/pulls/${encodePathSegment(id)}`, platformImagePullSchema)
+    return emptyRequest(`/platform/container-images/pulls/${encodePathSegment(id)}`, imagePullSchema)
   },
 
   getPlatformImage(id: string) {
@@ -121,9 +122,13 @@ export const orchestratorPlatformClient = {
   },
 
   removeImageBuildContextFile(id: string) {
-    return emptyRequest(`/platform/container-images/build-context/${encodePathSegment(id)}`, dockerRemovalSchema, {
-      method: 'DELETE'
-    })
+    return emptyRequest(
+      `/platform/container-images/build-context/${encodePathSegment(id)}`,
+      imageBuildContextFileRemovalSchema,
+      {
+        method: 'DELETE'
+      }
+    )
   },
 
   listImageBuildRecipes() {
@@ -165,7 +170,7 @@ export const orchestratorPlatformClient = {
   clearGappsCache(androidVersion: string) {
     return emptyRequest(
       `/platform/container-images/gapps-cache/${encodePathSegment(androidVersion)}`,
-      gappsCacheClearedSchema,
+      gappsCacheClearSchema,
       { method: 'DELETE' }
     )
   },

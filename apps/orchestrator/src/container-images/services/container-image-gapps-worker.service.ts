@@ -15,7 +15,7 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
-import type { GappsBuildPresetDto } from '../dto/gapps-build.dto';
+import type { GappsBuildPreset } from '@rebroid/core/contracts/container-images';
 import { ContainerImageBuildArchiveService } from './container-image-build-archive.service';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
 import { ContainerImageGappsCacheService } from './container-image-gapps-cache.service';
@@ -40,7 +40,7 @@ export class ContainerImageGappsWorkerService {
 
   async buildPackage(
     jobId: string,
-    preset: GappsBuildPresetDto,
+    preset: GappsBuildPreset,
     revision: string,
     signal: AbortSignal,
     recipe: GappsWorkerRecipe,

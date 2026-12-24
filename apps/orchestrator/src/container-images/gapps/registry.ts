@@ -2,12 +2,12 @@ import {
   supportedGappsAndroidVersions,
   type SupportedGappsAndroidVersion,
 } from '@rebroid/core/android/redroid-runtime';
-import type { GappsBuildPresetDto } from '../dto/gapps-build.dto';
+import type { GappsBuildPreset } from '@rebroid/core/contracts/container-images';
 import type { GappsBuilder, BuildStep } from './builder';
 import { androidGeneric } from './android-generic';
 import { mindTheGapps } from './mind-the-gapps';
 
-type Registration = { preset: GappsBuildPresetDto; steps: BuildStep[] };
+type Registration = { preset: GappsBuildPreset; steps: BuildStep[] };
 
 export function registerBuilders(builders: GappsBuilder[]) {
   const versions = new Map<SupportedGappsAndroidVersion, Registration>();

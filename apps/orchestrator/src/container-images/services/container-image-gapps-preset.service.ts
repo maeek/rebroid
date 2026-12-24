@@ -9,9 +9,9 @@ import {
 import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
 import { gappsBuilderFor } from '../gapps/registry';
 import type {
-  GappsBuildPresetDto,
-  GappsBuildPresetsResponseDto,
-} from '../dto/gapps-build.dto';
+  GappsBuildPreset,
+  GappsBuildPresets,
+} from '@rebroid/core/contracts/container-images';
 
 const gibibyte = 1024 ** 3;
 const requiredDiskBytes = 10 * gibibyte;
@@ -26,11 +26,11 @@ export class ContainerImageGappsPresetService {
     private readonly resources: DockerResourceRuntimePort,
   ) {}
 
-  getPreset(version: string | null): GappsBuildPresetDto {
+  getPreset(version: string | null): GappsBuildPreset {
     return gappsBuilderFor(version).preset;
   }
 
-  async list(): Promise<GappsBuildPresetsResponseDto> {
+  async list(): Promise<GappsBuildPresets> {
     const uploadsDir = this.config.getOrThrow<string>('app.uploadsDir');
     await mkdir(uploadsDir, { recursive: true });
     const [filesystem, capacity] = await Promise.all([

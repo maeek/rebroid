@@ -4,8 +4,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
-import type { ContainerImageBuildStatus } from '../entities/container-image-build-status';
-import type { ContainerImageBuildKind } from '../entities/container-image-gapps-build';
+import type {
+  ImageBuildKind,
+  ImageBuildStatus,
+} from '@rebroid/core/contracts/container-images';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 
 type QueuedImageBuildJobInput = Pick<
@@ -22,11 +24,11 @@ type QueuedImageBuildJobInput = Pick<
   workflow?: ContainerImageBuildJob['workflow'];
   contextFileIds: string[];
   recipeId: string | null;
-  buildKind?: ContainerImageBuildKind;
+  buildKind?: ImageBuildKind;
 };
 
-const unfinishedStatuses: ContainerImageBuildStatus[] = ['queued', 'running'];
-const terminalStatuses: ContainerImageBuildStatus[] = [
+const unfinishedStatuses: ImageBuildStatus[] = ['queued', 'running'];
+const terminalStatuses: ImageBuildStatus[] = [
   'succeeded',
   'failed',
   'cancelled',
@@ -53,7 +55,7 @@ export class ContainerImageBuildJobService {
     return this.byCreationTime('DESC').take(50).getMany();
   }
 
-  findLatestJob(buildKind: ContainerImageBuildKind) {
+  findLatestJob(buildKind: ImageBuildKind) {
     return this.byCreationTime('DESC').where({ buildKind }).take(1).getOne();
   }
 
@@ -126,7 +128,7 @@ export class ContainerImageBuildJobService {
     return job;
   }
 
-  isTerminal(status: ContainerImageBuildStatus) {
+  isTerminal(status: ImageBuildStatus) {
     return terminalStatuses.includes(status);
   }
 
@@ -233,7 +235,7 @@ export class ContainerImageBuildJobService {
 
   private updateWithLog(
     id: string,
-    expectedStatuses: ContainerImageBuildStatus[],
+    expectedStatuses: ImageBuildStatus[],
     message: string,
     patch: Parameters<Repository<ContainerImageBuildJob>['update']>[1] = {},
   ) {

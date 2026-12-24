@@ -19,31 +19,51 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
+import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
 import {
-  CreateContainerImageRecipeDto,
-  LatestContainerImageBuildDto,
-  LatestContainerImageBuildQueryDto,
-  StartContainerImageBuildDto,
-} from './dto/container-image-build.dto';
-import { ContainerImagePullJobDto } from './dto/container-image-pull-job.dto';
-import { PullContainerImageDto } from './dto/pull-container-image.dto';
-import { UploadContainerImageContextFileDto } from './dto/upload-container-image-context-file.dto';
-import { ContainerImageBuildContextFile } from './entities/container-image-build-context-file.entity';
-import { ContainerImageBuildJob } from './entities/container-image-build-job.entity';
-import { ContainerImageBuildRecipe } from './entities/container-image-build-recipe.entity';
-import { ContainerImageBuilderService } from './services/container-image-builder.service';
+  createImageBuildRecipeSchema,
+  gappsBuildPresetsSchema,
+  gappsCacheClearSchema,
+  imageBuildContextFileRemovalSchema,
+  imageBuildContextFileSchema,
+  imageBuildContextUploadQuerySchema,
+  imageBuildJobSchema,
+  imageBuildRecipeSchema,
+  imagePullSchema,
+  latestImageBuildQuerySchema,
+  latestImageBuildSchema,
+  pullImageSchema,
+  startGappsBuildSchema,
+  startImageBuildSchema,
+  type CreateImageBuildRecipe,
+  type GappsBuildPresets,
+  type GappsCacheClear,
+  type ImageBuildContextFile,
+  type ImageBuildContextFileRemoval,
+  type ImageBuildContextUploadQuery,
+  type ImageBuildJob,
+  type ImageBuildRecipe,
+  type ImagePull,
+  type LatestImageBuild,
+  type LatestImageBuildQuery,
+  type PullImage,
+  type StartGappsBuild,
+  type StartImageBuild,
+} from '@rebroid/core/contracts/container-images';
+import { z } from 'zod';
+import { RequiresFeature } from '../feature-flags/feature-flags.guard';
+import {
+  presentBuildContextFile,
+  presentBuildJob,
+  presentBuildRecipe,
+} from './presentation/container-image-presenter';
 import { ContainerImageBuildContextService } from './services/container-image-build-context.service';
 import { ContainerImageBuildLifecycleService } from './services/container-image-build-lifecycle.service';
-import { ContainerImageRecipeService } from './services/container-image-recipe.service';
-import {
-  GappsBuildPresetsResponseDto,
-  StartGappsBuildDto,
-} from './dto/gapps-build.dto';
-import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
+import { ContainerImageBuilderService } from './services/container-image-builder.service';
 import { ContainerImageGappsBuilderService } from './services/container-image-gapps-builder.service';
 import { ContainerImageGappsPresetService } from './services/container-image-gapps-preset.service';
 import { ContainerImagePullService } from './services/container-image-pull.service';
-import { RequiresFeature } from '../feature-flags/feature-flags.guard';
+import { ContainerImageRecipeService } from './services/container-image-recipe.service';
 
 @ApiTags('platform-container-images')
 @Controller('platform/container-images')
@@ -61,25 +81,27 @@ export class ContainerImagesController {
   @Post('pulls')
   @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Start an image pull and return its job.' })
-  @ApiCreatedResponse({ type: ContainerImagePullJobDto })
-  startPull(@Body() dto: PullContainerImageDto) {
+  @ApiCreatedResponse({ standardSchema: imagePullSchema })
+  startPull(
+    @Body({ schema: pullImageSchema }) dto: PullImage,
+  ): Promise<ImagePull> {
     return this.pulls.start(dto.image);
   }
 
   @Get('pulls/:id')
   @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Read the phase of an image pull.' })
-  @ApiOkResponse({ type: ContainerImagePullJobDto })
-  getPull(@Param('id', ParseUUIDPipe) id: string) {
+  @ApiOkResponse({ standardSchema: imagePullSchema })
+  getPull(@Param('id', ParseUUIDPipe) id: string): ImagePull {
     return this.pulls.get(id);
   }
 
   @Get('build-context')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'List uploaded image build context files.' })
-  @ApiOkResponse({ type: ContainerImageBuildContextFile, isArray: true })
-  listBuildContextFiles() {
-    return this.buildContext.listFiles();
+  @ApiOkResponse({ standardSchema: z.array(imageBuildContextFileSchema) })
+  async listBuildContextFiles(): Promise<ImageBuildContextFile[]> {
+    return (await this.buildContext.listFiles()).map(presentBuildContextFile);
   }
 
   @Post('build-context')
@@ -95,96 +117,113 @@ export class ContainerImagesController {
       },
     },
   })
-  @ApiCreatedResponse({ type: ContainerImageBuildContextFile })
-  uploadBuildContextFile(
+  @ApiCreatedResponse({ standardSchema: imageBuildContextFileSchema })
+  async uploadBuildContextFile(
     @Req() request: FastifyRequest,
-    @Query() query: UploadContainerImageContextFileDto,
-  ) {
-    return this.buildContext.consumeUpload(request.raw, query.contextPath);
+    @Query({ schema: imageBuildContextUploadQuerySchema })
+    query: ImageBuildContextUploadQuery,
+  ): Promise<ImageBuildContextFile> {
+    return presentBuildContextFile(
+      await this.buildContext.consumeUpload(request.raw, query.contextPath),
+    );
   }
 
   @Delete('build-context/:id')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'Remove one uploaded image build context file.' })
-  removeBuildContextFile(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: imageBuildContextFileRemovalSchema })
+  removeBuildContextFile(
+    @Param('id') id: string,
+  ): Promise<ImageBuildContextFileRemoval> {
     return this.buildContext.removeFile(id);
   }
 
   @Get('recipes')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'List saved image build recipes.' })
-  @ApiOkResponse({ type: ContainerImageBuildRecipe, isArray: true })
-  listRecipes() {
-    return this.recipes.list();
+  @ApiOkResponse({ standardSchema: z.array(imageBuildRecipeSchema) })
+  async listRecipes(): Promise<ImageBuildRecipe[]> {
+    return (await this.recipes.list()).map(presentBuildRecipe);
   }
 
   @Post('recipes')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'Create an image build recipe.' })
-  @ApiCreatedResponse({ type: ContainerImageBuildRecipe })
-  createRecipe(@Body() dto: CreateContainerImageRecipeDto) {
-    return this.recipes.create(dto);
+  @ApiCreatedResponse({ standardSchema: imageBuildRecipeSchema })
+  async createRecipe(
+    @Body({ schema: createImageBuildRecipeSchema }) dto: CreateImageBuildRecipe,
+  ): Promise<ImageBuildRecipe> {
+    return presentBuildRecipe(await this.recipes.create(dto));
   }
 
   @Get('builds')
   @ApiOperation({ summary: 'List recent image build jobs.' })
-  @ApiOkResponse({ type: ContainerImageBuildJob, isArray: true })
-  listBuilds() {
-    return this.builder.listJobs();
+  @ApiOkResponse({ standardSchema: z.array(imageBuildJobSchema) })
+  async listBuilds(): Promise<ImageBuildJob[]> {
+    return (await this.builder.listJobs()).map(presentBuildJob);
   }
 
   @Get('gapps-presets')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'List managed ReDroid Google Play build presets.' })
-  @ApiOkResponse({ type: GappsBuildPresetsResponseDto })
-  listGappsPresets() {
+  @ApiOkResponse({ standardSchema: gappsBuildPresetsSchema })
+  listGappsPresets(): Promise<GappsBuildPresets> {
     return this.gappsPresets.list();
   }
 
   @Post('gapps-builds')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'Queue a lightweight ReDroid GApps patch build.' })
-  @ApiCreatedResponse({ type: ContainerImageBuildJob })
-  startGappsBuild(@Body() dto: StartGappsBuildDto) {
-    return this.gappsBuilder.startBuild(dto);
+  @ApiCreatedResponse({ standardSchema: imageBuildJobSchema })
+  async startGappsBuild(
+    @Body({ schema: startGappsBuildSchema }) dto: StartGappsBuild,
+  ): Promise<ImageBuildJob> {
+    return presentBuildJob(await this.gappsBuilder.startBuild(dto));
   }
 
   @Delete('gapps-cache/:androidVersion')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'Clear the managed GApps package cache.' })
   @ApiParam({ name: 'androidVersion', enum: supportedGappsAndroidVersions })
-  clearGappsCache(@Param('androidVersion') androidVersion: string) {
+  @ApiOkResponse({ standardSchema: gappsCacheClearSchema })
+  clearGappsCache(
+    @Param('androidVersion') androidVersion: string,
+  ): Promise<GappsCacheClear> {
     return this.gappsBuilder.clearCache(androidVersion);
   }
 
   @Post('builds')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'Start an image build job.' })
-  @ApiCreatedResponse({ type: ContainerImageBuildJob })
-  startBuild(@Body() dto: StartContainerImageBuildDto) {
-    return this.builder.startBuild(dto);
+  @ApiCreatedResponse({ standardSchema: imageBuildJobSchema })
+  async startBuild(
+    @Body({ schema: startImageBuildSchema }) dto: StartImageBuild,
+  ): Promise<ImageBuildJob> {
+    return presentBuildJob(await this.builder.startBuild(dto));
   }
 
   @Get('builds/latest')
   @ApiOperation({ summary: 'Read the latest image build of one kind.' })
-  @ApiOkResponse({ type: LatestContainerImageBuildDto })
+  @ApiOkResponse({ standardSchema: latestImageBuildSchema })
   async getLatestBuild(
-    @Query() query: LatestContainerImageBuildQueryDto,
-  ): Promise<LatestContainerImageBuildDto> {
-    return { job: await this.builder.findLatestJob(query.buildKind) };
+    @Query({ schema: latestImageBuildQuerySchema })
+    query: LatestImageBuildQuery,
+  ): Promise<LatestImageBuild> {
+    const job = await this.builder.findLatestJob(query.buildKind);
+    return { job: job && presentBuildJob(job) };
   }
 
   @Get('builds/:id')
   @ApiOperation({ summary: 'Read an image build job.' })
-  @ApiOkResponse({ type: ContainerImageBuildJob })
-  getBuild(@Param('id') id: string) {
-    return this.builder.getJob(id);
+  @ApiOkResponse({ standardSchema: imageBuildJobSchema })
+  async getBuild(@Param('id') id: string): Promise<ImageBuildJob> {
+    return presentBuildJob(await this.builder.getJob(id));
   }
 
   @Post('builds/:id/cancel')
   @ApiOperation({ summary: 'Cancel an image build job.' })
-  @ApiOkResponse({ type: ContainerImageBuildJob })
-  cancelBuild(@Param('id') id: string) {
-    return this.builds.cancelBuild(id);
+  @ApiOkResponse({ standardSchema: imageBuildJobSchema })
+  async cancelBuild(@Param('id') id: string): Promise<ImageBuildJob> {
+    return presentBuildJob(await this.builds.cancelBuild(id));
   }
 }
