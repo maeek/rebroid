@@ -119,6 +119,19 @@ const restrictClient = (page) => {
       : query(descriptor);
 };
 
+/**
+ * A duplicated tab brings the id that the client keeps for its tab. A container
+ * gives the screen to the newest client of an id, so the two tabs would take it
+ * from each other for ever. Without an id the client makes a new one.
+ */
+const forgetTab = (page) => {
+  try {
+    page.sessionStorage.removeItem('selkies_tab_id');
+  } catch {
+    // A browser that keeps nothing has no id to forget.
+  }
+};
+
 /** Runs the page in `page`, a window. */
 export const startShell = (page) => {
   const { document, location, parent } = page;
@@ -198,6 +211,7 @@ export const startShell = (page) => {
 
   const loadClient = () => {
     restrictClient(page);
+    forgetTab(page);
     const script = document.createElement('script');
     script.type = 'module';
     script.src = 'selkies-core.js';

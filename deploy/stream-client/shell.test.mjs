@@ -36,8 +36,10 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   const writeText = async (text) => void written.push(text);
   const localReads = [];
   const readLocal = async () => void localReads.push('read');
+  const stored = new Map([['selkies_tab_id', 'copied'], ['other', 'kept']]);
   const page = {
     File,
+    sessionStorage: { removeItem: (key) => stored.delete(key) },
     navigator: {
       language,
       clipboard: { read: readLocal, readText: readLocal, write: writeText, writeText },
@@ -88,6 +90,7 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   });
   return {
     page,
+    stored,
     toConsole,
     toClient,
     requests,
@@ -259,6 +262,25 @@ test('keeps from the client what it does by itself', async (t) => {
   await assert.rejects(page.navigator.clipboard.write([]));
   assert.equal(page.document.execCommand('copy'), false);
   assert.deepEqual(shell.written, []);
+});
+
+test('forgets the tab id that a duplicated tab copied, before the client reads it', (t) => {
+  const { stored, scripts, fromConsole } = startPage(t);
+  assert.ok(stored.has('selkies_tab_id'));
+  fromConsole({ type: 'open', ticket });
+  assert.equal(scripts.length, 1);
+  assert.deepEqual([...stored.keys()], ['other']);
+});
+
+test('opens in a browser that keeps nothing for a tab', (t) => {
+  const { page, scripts, fromConsole } = startPage(t);
+  Object.defineProperty(page, 'sessionStorage', {
+    get: () => {
+      throw new Error('SecurityError');
+    },
+  });
+  fromConsole({ type: 'open', ticket });
+  assert.equal(scripts.length, 1);
 });
 
 test('lets the client read the clipboard by a paste only', async (t) => {
