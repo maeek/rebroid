@@ -25,7 +25,7 @@ describe('Console defaults fields', () => {
     expect(bitrate).toHaveValue(12)
     expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 8 Mbps\./)
     expect(screen.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveAccessibleDescription(
-      'How often the Android device list is read while live updates are unavailable. seconds'
+      'Refresh the Android device list this often when live updates are unavailable. seconds'
     )
   })
 
@@ -54,7 +54,7 @@ describe('Console defaults fields', () => {
     expect(screen.getByRole('region', { name: 'Stream quality' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Lists' })).getByText('List refresh interval')).toBeVisible()
     expect(
-      screen.getByText('How often the Android device list is read while live updates are unavailable.')
+      screen.getByText('Refresh the Android device list this often when live updates are unavailable.')
     ).toBeVisible()
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.queryByRole('switch')).toBeNull()

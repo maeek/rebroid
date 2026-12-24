@@ -44,7 +44,7 @@ describe('planNetworkDetach', () => {
         'It will not rejoin this network when it starts again.',
         'This is its only network, so it will have no network access until it is attached to one again.',
         'Docker Compose attaches it again the next time its project recreates the container.',
-        'No containers will be left on this network, so you can remove it afterwards.'
+        'The network will be empty and can be removed afterwards.'
       ]
     })
   })

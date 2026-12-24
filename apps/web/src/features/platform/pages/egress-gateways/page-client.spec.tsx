@@ -250,7 +250,7 @@ describe('EgressGatewaysPageClient', () => {
       'href',
       expect.stringContaining('egress-gateways.md#host-requirements')
     )
-    expect(screen.getByText(/Gateways can be added once this host can route device traffic/)).toBeVisible()
+    expect(screen.getByText(/This host isn't ready to route device traffic/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
   })
 
@@ -565,7 +565,7 @@ describe('EgressGatewaysPageClient', () => {
     )
     await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
-    expect(within(dialog).getByText(/saves this only once torrents-surfshark-1 is attached/)).toBeVisible()
+    expect(within(dialog).getByText(/This setting is saved after torrents-surfshark-1 is attached/)).toBeVisible()
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Keep attached' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
 
@@ -701,7 +701,7 @@ describe('EgressGatewaysPageClient', () => {
     const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
     fireEvent.click(within(edit).getByRole('checkbox'))
     expect(within(edit).getByText('Saving does not attach torrents-surfshark-1')).toBeVisible()
-    expect(within(edit).getByText(/Saving restarts nothing/)).toBeVisible()
+    expect(within(edit).getByText(/Saving won't restart the container/)).toBeVisible()
     expect(within(edit).getByText(/Rebroid restarts torrents-surfshark-1 and the containers that share/)).toBeVisible()
     fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true }))
