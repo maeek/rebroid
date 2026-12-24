@@ -9,27 +9,27 @@
       "showAll": "Show all Docker resources",
       "images": {
         "managedTitle": "No Rebroid-managed images",
-        "managedDescription": "Other Docker images may be available on this host.",
+        "managedDescription": "Other Docker images may be available on {hosts, plural, one {this host} other {these hosts}}.",
         "allTitle": "No Docker images",
-        "allDescription": "Docker reported no images on this host."
+        "allDescription": "Docker reported no images on {hosts, plural, one {this host} other {these hosts}}."
       },
       "networks": {
         "managedTitle": "No Rebroid-managed networks",
-        "managedDescription": "Other Docker networks may be available on this host.",
+        "managedDescription": "Other Docker networks may be available on {hosts, plural, one {this host} other {these hosts}}.",
         "allTitle": "No Docker networks",
-        "allDescription": "Docker reported no networks on this host."
+        "allDescription": "Docker reported no networks on {hosts, plural, one {this host} other {these hosts}}."
       },
       "containers": {
         "managedTitle": "No Rebroid-managed containers",
-        "managedDescription": "Other Docker containers may be available on this host.",
+        "managedDescription": "Other Docker containers may be available on {hosts, plural, one {this host} other {these hosts}}.",
         "allTitle": "No Docker containers",
-        "allDescription": "Docker reported no containers on this host."
+        "allDescription": "Docker reported no containers on {hosts, plural, one {this host} other {these hosts}}."
       },
       "volumes": {
         "managedTitle": "No Rebroid-managed volumes",
-        "managedDescription": "Other Docker volumes may be available on this host.",
+        "managedDescription": "Other Docker volumes may be available on {hosts, plural, one {this host} other {these hosts}}.",
         "allTitle": "No Docker volumes",
-        "allDescription": "Docker reported no volumes on this host."
+        "allDescription": "Docker reported no volumes on {hosts, plural, one {this host} other {these hosts}}."
       }
     },
     "search": {
@@ -89,6 +89,8 @@
     }
   },
   "filters": {
+    "host": "Host",
+    "anyHost": "Any host",
     "containers": {
       "title": "Filter containers",
       "description": "Narrow the Docker inventory by lifecycle and resource relationships.",
@@ -154,6 +156,40 @@
       "anyMountState": "Any mount state",
       "attached": "Mounted",
       "unattached": "Not mounted"
+    }
+  },
+  "hosts": {
+    "local": "This machine",
+    "column": "Host",
+    "unavailable": {
+      "title": "Some hosts do not answer: {names}.",
+      "images": "Their images are not shown.",
+      "networks": "Their networks are not shown.",
+      "containers": "Their containers are not shown.",
+      "volumes": "Their volumes are not shown."
+    },
+    "filteredUnavailable": {
+      "title": "{host} does not answer",
+      "images": "Its images are not shown.",
+      "networks": "Its networks are not shown.",
+      "containers": "Its containers are not shown.",
+      "volumes": "Its volumes are not shown.",
+      "showAll": "Show all hosts"
+    },
+    "list": {
+      "title": "Hosts",
+      "columns": {
+        "name": "Name",
+        "state": "State",
+        "version": "Docker version",
+        "operatingSystem": "Operating system"
+      },
+      "state": {
+        "connected": "Connected",
+        "connecting": "Connecting",
+        "unreachable": "Not reachable",
+        "unsupported": "Not supported"
+      }
     }
   },
   "containers": {
@@ -239,6 +275,7 @@
   "imagePull": {
     "title": "Pull image",
     "description": "Image names without a tag or digest use latest.",
+    "host": "Host",
     "registry": "Registry",
     "dockerHub": "Docker Hub (anonymous)",
     "customRegistry": "Other registry (anonymous)",

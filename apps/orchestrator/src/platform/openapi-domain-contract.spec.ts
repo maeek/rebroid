@@ -67,8 +67,14 @@ describe('orchestrator OpenAPI domain contract', () => {
     expectNoRequestBody('/api/v1/devices/{id}/lifecycle/stop', 'post');
     expectNoRequestBody('/api/v1/devices/{id}/runtime/screenshot', 'post');
     expectNoRequestBody('/api/v1/network-policies/reconcile', 'post');
-    expectNoRequestBody('/api/v1/platform/docker/networks/{id}', 'delete');
-    expectNoRequestBody('/api/v1/platform/docker/images/{id}', 'delete');
+    expectNoRequestBody(
+      '/api/v1/platform/docker/hosts/{hostId}/networks/{id}',
+      'delete',
+    );
+    expectNoRequestBody(
+      '/api/v1/platform/docker/hosts/{hostId}/images/{id}',
+      'delete',
+    );
     expectNoRequestBody(
       '/api/v1/platform/display-sidecar/sessions/{id}',
       'delete',

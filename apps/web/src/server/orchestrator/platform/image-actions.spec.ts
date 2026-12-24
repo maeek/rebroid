@@ -109,11 +109,8 @@ describe('pulling an image', () => {
     >)
   })
 
-  it.each([
-    [undefined, 'local'],
-    [remoteHostId, remoteHostId]
-  ])('with host %s pulls it on %s', async (requested, hostId) => {
-    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', requested)).resolves.toMatchObject({ ok: true })
+  it.each(['local', remoteHostId])('pulls it on host %s', async hostId => {
+    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', hostId)).resolves.toMatchObject({ ok: true })
     expect(orchestratorPlatformClient.startPlatformImagePull).toHaveBeenCalledExactlyOnceWith(hostId, image)
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'docker.image.pull', resourceId: image, details: { hostId } })

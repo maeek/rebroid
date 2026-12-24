@@ -45,10 +45,7 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller([
-  'platform/docker/volumes',
-  'platform/docker/hosts/:hostId/volumes',
-])
+@Controller('platform/docker/hosts/:hostId/volumes')
 export class DockerMaintenanceVolumesController {
   constructor(
     private readonly volumes: DockerMaintenanceVolumeQueryService,

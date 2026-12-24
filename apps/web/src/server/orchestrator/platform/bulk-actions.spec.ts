@@ -28,6 +28,9 @@ vi.mock('./client', () => ({
 
 const remoteHostId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
 
+const onThisHost = (id: string) => ({ hostId: 'local', id })
+const twoOnThisHost = [onThisHost('a'), onThisHost('b')]
+
 const actions = [
   ['startPlatformContainer', startPlatformContainersAction],
   ['stopPlatformContainer', stopPlatformContainersAction],
@@ -49,7 +52,7 @@ it.each(actions)('gives each item of %s its own result when Docker is turned off
   vi.mocked(orchestratorPlatformClient[method]).mockRejectedValue(
     new OrchestratorRequestError('Docker is turned off.', 404)
   )
-  await expect(action(['a', 'b'])).resolves.toMatchObject({
+  await expect(action(twoOnThisHost)).resolves.toMatchObject({
     ok: true,
     data: [
       { ok: false, error: { code: 'not_found' } },
@@ -61,7 +64,7 @@ it.each(actions)('gives each item of %s its own result when Docker is turned off
 
 it.each(actions)('checks administrator access for each item of %s', async (method, action) => {
   vi.mocked(requireAdmin).mockRejectedValue(new Error('Forbidden'))
-  await expect(action(['a', 'b'])).resolves.toMatchObject({ ok: true, data: [{ ok: false }, { ok: false }] })
+  await expect(action(twoOnThisHost)).resolves.toMatchObject({ ok: true, data: [{ ok: false }, { ok: false }] })
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
 })
 
@@ -81,6 +84,17 @@ it.each(actions)('runs %s for equal ids on two hosts and audits each host', asyn
     expect.objectContaining({ resourceId: 'same', details: expect.objectContaining({ hostId: 'local' }) }),
     expect.objectContaining({ resourceId: 'same', details: expect.objectContaining({ hostId: remoteHostId }) })
   ])
+})
+
+it.each(actions)('refuses an id without its host before %s asks anyone', async (method, action) => {
+  await expect(action(['a', { id: 'b' }] as never)).resolves.toMatchObject({
+    data: [
+      { ok: false, error: { code: 'validation' } },
+      { ok: false, error: { code: 'validation' } }
+    ]
+  })
+  expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
+  expect(requireAdmin).not.toHaveBeenCalled()
 })
 
 it.each(actions)('refuses a host that cannot exist before %s asks anyone', async (method, action) => {
@@ -119,7 +133,7 @@ it('removes images one at a time, in order and without force', async () => {
     running--
     return { id, removed: true }
   })
-  await expect(removePlatformImagesAction(['child', 'parent', 'other'])).resolves.toMatchObject({
+  await expect(removePlatformImagesAction(['child', 'parent', 'other'].map(onThisHost))).resolves.toMatchObject({
     data: [{ ok: true }, { ok: true }, { ok: true }]
   })
   expect(vi.mocked(orchestratorPlatformClient.removePlatformImage).mock.calls).toEqual([

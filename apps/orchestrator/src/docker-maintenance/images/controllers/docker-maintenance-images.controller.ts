@@ -25,7 +25,7 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller(['platform/docker/images', 'platform/docker/hosts/:hostId/images'])
+@Controller('platform/docker/hosts/:hostId/images')
 export class DockerMaintenanceImagesController {
   constructor(
     @Inject(DOCKER_PLATFORM_IMAGES)

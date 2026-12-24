@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
@@ -102,11 +103,16 @@ const containerName = (container: PlatformContainer) => container.names[0] ?? co
 
 /**
  * Leave out what the view already says on every row: `showManaged` is off while the list is scoped to
- * Rebroid-managed containers, and `showState` while the list is filtered by state.
+ * Rebroid-managed containers, and `showState` while the list is filtered by state. `showHost` is on while it covers
+ * more than one host.
  */
 export const createContainerColumns = (
   t: PlatformTranslator,
-  { showManaged = true, showState = true }: { showManaged?: boolean; showState?: boolean } = {}
+  {
+    showManaged = true,
+    showState = true,
+    showHost = false
+  }: { showManaged?: boolean; showState?: boolean; showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformContainer>>[] => [
   {
     id: 'name',
@@ -121,6 +127,7 @@ export const createContainerColumns = (
       />
     )
   },
+  ...(showHost ? [createDockerHostColumn<PlatformContainer>(t)] : []),
   ...(showState
     ? [
         {

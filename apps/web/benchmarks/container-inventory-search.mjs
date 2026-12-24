@@ -2,7 +2,7 @@
 /* eslint testing-library/prefer-screen-queries: "off" -- Playwright queries the rendered browser page. */
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
-import { withDeviceBenchmark } from './device-benchmark.mjs'
+import { dockerHosts, withDeviceBenchmark } from './device-benchmark.mjs'
 
 const containerName = i => 'runtime-worker-' + String(i).padStart(6, '0')
 const id = i => i.toString(16).padStart(64, '0')
@@ -56,7 +56,8 @@ function observe() {
 let fixture
 let inventoryReads = 0
 function respond(url) {
-  if (url.pathname === '/api/v1/platform/docker/containers') {
+  if (url.pathname === '/api/v1/platform/docker/hosts') return dockerHosts
+  if (url.pathname === '/api/v1/platform/docker/hosts/local/containers') {
     inventoryReads++
     return fixture?.containers ?? '[]'
   }

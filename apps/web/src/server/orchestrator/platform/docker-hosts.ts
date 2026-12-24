@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -10,6 +11,15 @@ import type { DockerHost, DockerHostsRead, DockerHostUnavailable, OnDockerHost }
 
 const hostReadTimeoutMs = 8_000
 
+/** The hosts, with Rebroid's own named in the reader's language. */
+const listDockerHosts = async (signal?: AbortSignal): Promise<DockerHost[]> => {
+  const [hosts, t] = await Promise.all([
+    orchestratorPlatformClient.listDockerHosts(signal),
+    getTranslations('platform.hosts')
+  ])
+  return hosts.map(host => (host.isLocal ? { ...host, name: t('local') } : host))
+}
+
 /** The Docker hosts and their states for an administrator, Rebroid's own first. */
 export const readDockerHostList = async ({
   response,
@@ -17,7 +27,7 @@ export const readDockerHostList = async ({
 }: { response?: 'api'; signal?: AbortSignal } = {}): Promise<DockerHost[]> => {
   await requireAdmin(response)
   await requireFeature('feature.docker', response)
-  return orchestratorPlatformClient.listDockerHosts(signal)
+  return listDockerHosts(signal)
 }
 
 const unavailable = ({ id, name }: DockerHost, reason: string | null): DockerHostUnavailable => ({ id, name, reason })
@@ -33,7 +43,7 @@ export const readDockerHosts = async <Row>(
   read: (hostId: string, signal: AbortSignal) => Promise<Row[]>,
   signal?: AbortSignal
 ): Promise<DockerHostsRead & { rows: OnDockerHost<Row>[] }> => {
-  const hosts = await orchestratorPlatformClient.listDockerHosts(signal)
+  const hosts = await listDockerHosts(signal)
   const isOnlyHost = hosts.length === 1
 
   const readHost = async (host: DockerHost): Promise<OnDockerHost<Row>[] | DockerHostUnavailable> => {

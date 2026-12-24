@@ -13,6 +13,11 @@ vi.mock('@/server/orchestrator/platform/image-actions', () => ({
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
+const local = { id: 'local', name: 'This host' }
+const attic = { id: '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01', name: 'Attic' }
+const lab = { id: '7d2c1a90-5b3e-4f6a-8c21-9e0f4b6d3a72', name: 'Lab' }
+const away = { ...lab, reason: null }
+
 describe('RuntimeImagePullForm', () => {
   it('keeps the draft on failure and refreshes the inventory after a confirmed retry', async () => {
     const onPulled = vi.fn()
@@ -50,5 +55,37 @@ describe('RuntimeImagePullForm', () => {
     expect(await screen.findByRole('button', { name: 'Downloading and extracting layers…' })).toBeDisabled()
     await waitFor(() => expect(onPulled).toHaveBeenCalledTimes(1), { timeout: 3000 })
     expect(image).toHaveValue('')
+  })
+
+  it('asks for no host while only one is connected', () => {
+    const { rerender } = render(<RuntimeImagePullForm grid={{ hosts: [local], unavailableHosts: [] }} />)
+    expect(screen.getAllByRole('combobox')).toHaveLength(1)
+    expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull()
+
+    rerender(<RuntimeImagePullForm grid={{ hosts: [local, lab], unavailableHosts: [away] }} />)
+    expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull()
+  })
+
+  it('pulls on the chosen host, which stays chosen after it goes away', async () => {
+    vi.mocked(pullPlatformImageAction).mockResolvedValue(actionError({ message: 'The host is away.' }))
+    const { rerender } = render(
+      <RuntimeImagePullForm grid={{ hosts: [local, attic, lab], unavailableHosts: [away] }} />
+    )
+    const host = screen.getByRole('combobox', { name: 'Host' })
+    expect(host).toHaveTextContent('This host')
+    fireEvent.click(host)
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['This host', 'Attic'])
+    const option = screen.getByRole('option', { name: 'Attic' })
+    fireEvent.pointerDown(option, { pointerType: 'mouse' })
+    fireEvent.click(option)
+    expect(host).toHaveTextContent('Attic')
+
+    rerender(<RuntimeImagePullForm grid={{ hosts: [local, attic], unavailableHosts: [{ ...attic, reason: null }] }} />)
+    expect(screen.getByRole('combobox', { name: 'Host' })).toHaveTextContent('Attic')
+    fireEvent.change(screen.getByRole('textbox', { name: /Image/ }), { target: { value: 'alpine:3' } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Pull image' }))
+    await waitFor(() =>
+      expect(pullPlatformImageAction).toHaveBeenCalledExactlyOnceWith('docker-hub', 'alpine:3', attic.id)
+    )
   })
 })

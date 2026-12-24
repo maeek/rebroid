@@ -26,7 +26,10 @@ export const RuntimeImagesPageClient = ({
 
   return (
     <RuntimeImagesPage refresh={refresh}>
-      <RuntimeImagePullForm onPulled={refresh.onRefresh} />
+      <RuntimeImagePullForm
+        grid={imagesGrid}
+        onPulled={refresh.onRefresh}
+      />
       <RuntimeImagesSection
         imagesGrid={imagesGrid}
         gridQuery={gridQuery}

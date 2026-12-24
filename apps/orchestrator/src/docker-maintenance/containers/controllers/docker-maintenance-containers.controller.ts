@@ -43,10 +43,7 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller([
-  'platform/docker/containers',
-  'platform/docker/hosts/:hostId/containers',
-])
+@Controller('platform/docker/hosts/:hostId/containers')
 export class DockerMaintenanceContainersController {
   constructor(
     @Inject(DOCKER_PLATFORM_CONTAINERS)

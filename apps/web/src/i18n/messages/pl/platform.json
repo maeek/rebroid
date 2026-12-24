@@ -9,27 +9,27 @@
       "showAll": "Pokaż wszystkie zasoby Dockera",
       "images": {
         "managedTitle": "Brak obrazów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne obrazy Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne obrazy Dockera.",
         "allTitle": "Brak obrazów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych obrazów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych obrazów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "networks": {
         "managedTitle": "Brak sieci zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne sieci Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne sieci Dockera.",
         "allTitle": "Brak sieci Dockera",
-        "allDescription": "Docker nie zgłosił żadnych sieci na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych sieci na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "containers": {
         "managedTitle": "Brak kontenerów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne kontenery Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne kontenery Dockera.",
         "allTitle": "Brak kontenerów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych kontenerów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych kontenerów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       },
       "volumes": {
         "managedTitle": "Brak woluminów zarządzanych przez Rebroid",
-        "managedDescription": "Na tym hoście mogą być dostępne inne woluminy Dockera.",
+        "managedDescription": "Na {hosts, plural, one {tym hoście} other {tych hostach}} mogą być dostępne inne woluminy Dockera.",
         "allTitle": "Brak woluminów Dockera",
-        "allDescription": "Docker nie zgłosił żadnych woluminów na tym hoście."
+        "allDescription": "Docker nie zgłosił żadnych woluminów na {hosts, plural, one {tym hoście} other {tych hostach}}."
       }
     },
     "search": {
@@ -89,6 +89,8 @@
     }
   },
   "filters": {
+    "host": "Host",
+    "anyHost": "Dowolny host",
     "containers": {
       "title": "Filtruj kontenery",
       "description": "Zawęź zasoby Dockera według cyklu życia i powiązań z innymi zasobami.",
@@ -154,6 +156,40 @@
       "anyMountState": "Dowolny stan montowania",
       "attached": "Zamontowane",
       "unattached": "Niezamontowane"
+    }
+  },
+  "hosts": {
+    "local": "Ta maszyna",
+    "column": "Host",
+    "unavailable": {
+      "title": "Niektóre hosty nie odpowiadają: {names}.",
+      "images": "Ich obrazy nie są pokazane.",
+      "networks": "Ich sieci nie są pokazane.",
+      "containers": "Ich kontenery nie są pokazane.",
+      "volumes": "Ich woluminy nie są pokazane."
+    },
+    "filteredUnavailable": {
+      "title": "{host} nie odpowiada",
+      "images": "Jego obrazy nie są pokazane.",
+      "networks": "Jego sieci nie są pokazane.",
+      "containers": "Jego kontenery nie są pokazane.",
+      "volumes": "Jego woluminy nie są pokazane.",
+      "showAll": "Pokaż wszystkie hosty"
+    },
+    "list": {
+      "title": "Hosty",
+      "columns": {
+        "name": "Nazwa",
+        "state": "Stan",
+        "version": "Wersja Dockera",
+        "operatingSystem": "System operacyjny"
+      },
+      "state": {
+        "connected": "Połączony",
+        "connecting": "Łączenie",
+        "unreachable": "Nieosiągalny",
+        "unsupported": "Nieobsługiwany"
+      }
     }
   },
   "containers": {
@@ -239,6 +275,7 @@
   "imagePull": {
     "title": "Pobierz obraz",
     "description": "Nazwy obrazów bez tagu ani skrótu używają tagu latest.",
+    "host": "Host",
     "registry": "Rejestr",
     "dockerHub": "Docker Hub (anonimowo)",
     "customRegistry": "Inny rejestr (anonimowo)",

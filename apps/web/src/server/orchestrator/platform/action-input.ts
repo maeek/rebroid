@@ -24,13 +24,6 @@ export const platformResourceTarget = z.object({
 export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
 export const platformNetworkDetachInput = platformResourceTarget.extend({ containerId: actionId })
 
-/** What an action is called with. An id alone means Rebroid's own host. */
-export type PlatformResourceInput = DockerResourceRef | string
-
-/** Reads the target as it was sent, to be parsed next. */
-export const resourceOnHost = (target: PlatformResourceInput) =>
-  typeof target === 'string' ? { hostId: localDockerHostId, id: target } : target
-
 export const buildContextFileTarget = z.object({ id: actionId })
 
 const gridText = z.string().max(512).optional()

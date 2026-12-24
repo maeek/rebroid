@@ -18,7 +18,7 @@ import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-gr
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeNetworkFilters } from './runtime-grid-filter-controls'
-import { createInventoryFilters } from './runtime-grid-query-utils'
+import { createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
 import {
   buildNetworksGridHref,
   canRemoveSelectedNetworks,
@@ -26,6 +26,7 @@ import {
 } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
+import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type {
   OnDockerHost,
   PlatformNetwork,
@@ -72,8 +73,13 @@ export const RuntimeNetworksSection = ({
   })
 
   const ownership = query.ownership ?? 'managed'
-  const columns = useMemo(() => createNetworkColumns(t, { showManaged: ownership !== 'managed' }), [t, ownership])
+  const showHost = networksGrid.hosts.length > 1
+  const columns = useMemo(
+    () => createNetworkColumns(t, { showManaged: ownership !== 'managed', showHost }),
+    [t, ownership, showHost]
+  )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformNetworksGridQuery>(pushGridParams)
+  add('host', t('filters.host'), hostFilterLabel(networksGrid, gridQuery.host), undefined)
   const traitLabels = {
     internal: t('filters.networks.internal'),
     attachable: t('filters.networks.attachable'),
@@ -105,6 +111,10 @@ export const RuntimeNetworksSection = ({
         surface='plain'
         contentClassName='gap-4'
       >
+        <UnavailableHostsNotice
+          resource='networks'
+          hosts={networksGrid.unavailableHosts}
+        />
         <DataGridWorkspace
           search={{
             value: search,
@@ -176,7 +186,10 @@ export const RuntimeNetworksSection = ({
               <RuntimeInventoryEmptyState
                 resource='networks'
                 ownership={gridQuery.ownership}
+                grid={networksGrid}
+                host={gridQuery.host}
                 onShowAll={() => pushGridParams({ ownership: 'all' })}
+                onShowAllHosts={() => pushGridParams({ host: undefined })}
               />
             }
             rowContextMenu={row => {

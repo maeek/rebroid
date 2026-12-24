@@ -241,7 +241,7 @@
       "schedules": "Harmonogramy",
       "runs": "Uruchomienia",
       "runHistory": "Historia uruchomień",
-      "containers": "Kontenery",
+      "containers": "Kontenery Dockera",
       "containerWorkspaces": "Kontenery",
       "images": "Obrazy",
       "networks": "Sieci",

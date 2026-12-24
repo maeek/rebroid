@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve as resolvePath } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { withDeviceBenchmark } from './device-benchmark.mjs'
+import { dockerHosts, withDeviceBenchmark } from './device-benchmark.mjs'
 
 const requireBuilt = createRequire(
   resolvePath(process.env.BENCH_ORCHESTRATOR_DIST ?? 'apps/orchestrator/dist', 'src/index.js')
@@ -121,7 +121,9 @@ try {
         return JSON.stringify({ job })
       case '/api/v1/platform/container-images/gapps-presets':
         return JSON.stringify({ presets: [preset], resources: { canBuild: true, messages: [] } })
-      case '/api/v1/platform/docker/images':
+      case '/api/v1/platform/docker/hosts':
+        return dockerHosts
+      case '/api/v1/platform/docker/hosts/local/images':
         return '[]'
       default:
         return undefined

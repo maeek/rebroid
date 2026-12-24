@@ -31,7 +31,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
-import { createInventoryFilters } from './runtime-grid-query-utils'
+import { createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
 import {
   buildVolumesGridHref,
@@ -47,6 +47,7 @@ import {
   volumeRemovalBlock
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
+import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type {
   DockerResourceRef,
   OnDockerHost,
@@ -211,8 +212,13 @@ export const RuntimeVolumesSection = ({
   const measurableShown = measurableVolumes(grid.items).map(volume => volume.name)
 
   const ownership = query.ownership ?? 'managed'
-  const columns = useMemo(() => createVolumeColumns(t, { showManaged: ownership !== 'managed' }), [t, ownership])
+  const showHost = grid.hosts.length > 1
+  const columns = useMemo(
+    () => createVolumeColumns(t, { showManaged: ownership !== 'managed', showHost }),
+    [t, ownership, showHost]
+  )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformVolumesGridQuery>(pushGridParams)
+  add('host', t('filters.host'), hostFilterLabel(grid, gridQuery.host), undefined)
   add('driver', t('filters.volumes.driver'), gridQuery.driver || undefined, undefined)
   add(
     'application',
@@ -248,6 +254,10 @@ export const RuntimeVolumesSection = ({
         surface='plain'
         contentClassName='gap-4'
       >
+        <UnavailableHostsNotice
+          resource='volumes'
+          hosts={grid.unavailableHosts}
+        />
         {progress ? (
           <Notice
             icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
@@ -424,7 +434,10 @@ export const RuntimeVolumesSection = ({
               <RuntimeInventoryEmptyState
                 resource='volumes'
                 ownership={gridQuery.ownership}
+                grid={grid}
+                host={gridQuery.host}
                 onShowAll={() => pushGridParams({ ownership: 'all' })}
+                onShowAllHosts={() => pushGridParams({ host: undefined })}
               />
             }
             selection={{

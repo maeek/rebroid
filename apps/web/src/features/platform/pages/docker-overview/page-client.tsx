@@ -8,13 +8,17 @@ import { InfrastructureServiceLayout } from '@/features/platform/services/infras
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { dockerRuntimeHealth } from '@/shared/model/diagnostics/service-health'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { DockerHostsSection } from './docker-hosts-section'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
+import type { DockerHost } from '@/shared/contracts/platform'
 
 export const DockerOverviewPageClient = ({
   initialHealth,
+  hosts = [],
   requestId
 }: {
   initialHealth: OrchestratorHealth | null
+  hosts?: DockerHost[]
   requestId?: string
 }) => {
   const t = useTranslations('platformPages.docker')
@@ -48,13 +52,16 @@ export const DockerOverviewPageClient = ({
         description: canReadDiagnostics ? undefined : t('orchestratorUnreachable')
       }}
       diagnostics={
-        canReadDiagnostics ? (
-          <DockerMetricsDashboard
-            refreshKey={refreshKey}
-            onRefreshComplete={completeMetricsRefresh}
-            limits={<DockerOperationLimitsSection onSaved={refresh} />}
-          />
-        ) : undefined
+        <>
+          {hosts.length > 1 ? <DockerHostsSection hosts={hosts} /> : null}
+          {canReadDiagnostics ? (
+            <DockerMetricsDashboard
+              refreshKey={refreshKey}
+              onRefreshComplete={completeMetricsRefresh}
+              limits={<DockerOperationLimitsSection onSaved={refresh} />}
+            />
+          ) : null}
+        </>
       }
     />
   )

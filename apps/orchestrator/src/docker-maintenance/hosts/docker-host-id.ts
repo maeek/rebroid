@@ -8,14 +8,11 @@ import { z } from 'zod';
 
 const hostId = z.union([z.literal(LOCAL_ENGINE_HOST), z.uuid()]);
 
-/** Reads the host of a route. A route without one is about Rebroid's own host. */
+/** Reads the host of a route: `local` for Rebroid's own, else a UUID. */
 @Injectable()
-export class DockerHostIdPipe implements PipeTransform<
-  string | undefined,
-  string
-> {
-  transform(value: string | undefined): string {
-    const id = hostId.safeParse(value ?? LOCAL_ENGINE_HOST);
+export class DockerHostIdPipe implements PipeTransform<string, string> {
+  transform(value: string): string {
+    const id = hostId.safeParse(value);
     if (!id.success)
       throw new NotFoundException('There is no Docker host with this id.');
     return id.data;

@@ -36,7 +36,8 @@ import {
 } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
-import { createInventoryFilters } from './runtime-grid-query-utils'
+import { createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
+import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeContainersSection = ({
@@ -92,11 +93,13 @@ export const RuntimeContainersSection = ({
   const ownership = query.ownership ?? 'managed'
   // A column that repeats the active filter on every row says nothing: hide it while that filter is set.
   const stateFiltered = Boolean(gridQuery.state)
+  const showHost = containersGrid.hosts.length > 1
   const columns = useMemo(
-    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showState: !stateFiltered }),
-    [t, ownership, stateFiltered]
+    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showState: !stateFiltered, showHost }),
+    [t, ownership, stateFiltered, showHost]
   )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
+  add('host', t('filters.host'), hostFilterLabel(containersGrid, gridQuery.host), undefined)
   add(
     'state',
     t('filters.containers.state'),
@@ -120,6 +123,10 @@ export const RuntimeContainersSection = ({
         surface='plain'
         contentClassName='gap-4'
       >
+        <UnavailableHostsNotice
+          resource='containers'
+          hosts={containersGrid.unavailableHosts}
+        />
         <Visible when={containersGrid.orphanedCount > 0}>
           <Notice
             tone='danger'
@@ -252,7 +259,10 @@ export const RuntimeContainersSection = ({
               <RuntimeInventoryEmptyState
                 resource='containers'
                 ownership={gridQuery.ownership}
+                grid={containersGrid}
+                host={gridQuery.host}
                 onShowAll={() => pushGridParams({ ownership: 'all' })}
+                onShowAllHosts={() => pushGridParams({ host: undefined })}
               />
             }
             rowContextMenu={row => {

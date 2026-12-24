@@ -4,6 +4,7 @@ import { Visible } from '@/components/ui/visible'
 import { networkHref } from '@/shared/model/container-resource-href'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformTranslator } from './platform-translator'
 import type { OnDockerHost, PlatformNetwork } from '@/shared/contracts/platform'
@@ -49,10 +50,13 @@ const NetworkNameCell = ({
   )
 }
 
-/** `showManaged` is off while the list is already scoped to Rebroid-managed networks. */
+/**
+ * `showManaged` is off while the list is already scoped to Rebroid-managed networks, and `showHost` on while it covers
+ * more than one host.
+ */
 export const createNetworkColumns = (
   t: PlatformTranslator,
-  { showManaged = true }: { showManaged?: boolean } = {}
+  { showManaged = true, showHost = false }: { showManaged?: boolean; showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformNetwork>>[] => [
   {
     id: 'name',
@@ -67,6 +71,7 @@ export const createNetworkColumns = (
       />
     )
   },
+  ...(showHost ? [createDockerHostColumn<PlatformNetwork>(t)] : []),
   {
     id: 'driver',
     accessorFn: network => network.driver,

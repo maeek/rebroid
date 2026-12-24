@@ -1,4 +1,5 @@
 import { withQuery } from '@/shared/navigation/path'
+import type { DockerHostsRead } from '@/shared/contracts/platform'
 import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
 import type { Route } from 'next'
 
@@ -39,6 +40,10 @@ export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
 
   return withQuery(basePath, params)
 }
+
+/** What the filter by host shows: the host's name, or its id once Rebroid no longer knows the host. */
+export const hostFilterLabel = ({ hosts }: Pick<DockerHostsRead, 'hosts'>, hostId: string | undefined) =>
+  hostId ? (hosts.find(host => host.id === hostId)?.name ?? hostId) : undefined
 
 export function createInventoryFilters<Q extends object>(push: (patch: Partial<Q>) => void) {
   const activeFilters: DataGridFilterEntry[] = []

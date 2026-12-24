@@ -32,7 +32,7 @@ describe('orchestrator request helpers', () => {
   it('does not send JSON content-type for bodyless DELETE requests', async () => {
     const { emptyRequest } = await import('./request')
 
-    await emptyRequest('/platform/docker/networks/net-1', okSchema, { method: 'DELETE' })
+    await emptyRequest('/platform/docker/hosts/local/networks/net-1', okSchema, { method: 'DELETE' })
 
     expect(getFetchInit().headers).toMatchObject({ accept: 'application/json' })
     expect(getFetchInit().headers).not.toHaveProperty('content-type')

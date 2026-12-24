@@ -4,19 +4,17 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import {
-  networksGridQuery,
-  platformNetworkDetachInput,
-  platformResourceTarget,
-  resourceOnHost,
-  type PlatformResourceInput
-} from './action-input'
+import { networksGridQuery, platformNetworkDetachInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { readDockerHosts } from './docker-hosts'
 import { runAuditedDockerHostAction } from './platform-audit'
 import { platformNetworksGridResult } from './platform-grid-utils'
-import type { PlatformNetworksGridResult, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
+import type {
+  DockerResourceRef,
+  PlatformNetworksGridResult,
+  PlatformNetworksGridQuery
+} from '@/shared/contracts/platform'
 
 export const listPlatformNetworksGridAction = async (
   requestedQuery: PlatformNetworksGridQuery = {}
@@ -27,17 +25,17 @@ export const listPlatformNetworksGridAction = async (
   return { ...platformNetworksGridResult(rows, query), ...hosts }
 }
 
-export const getPlatformNetworkAction = async (network: PlatformResourceInput) => {
-  const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(network))
+export const getPlatformNetworkAction = async (network: DockerResourceRef) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, network)
   await requireAdmin()
   const details = await orchestratorPlatformClient.getPlatformNetwork(hostId, id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(hostId, details.relatedContainers) }
 }
 
-export const removePlatformNetworkAction = async (network: PlatformResourceInput) =>
+export const removePlatformNetworkAction = async (network: DockerResourceRef) =>
   runSafeAction(
     () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(network))
+      const { hostId, id } = parseActionInput(platformResourceTarget, network)
       return runAuditedDockerHostAction({
         action: 'docker.network.remove',
         operation: () => orchestratorPlatformClient.removePlatformNetwork(hostId, id),
@@ -48,17 +46,14 @@ export const removePlatformNetworkAction = async (network: PlatformResourceInput
     { fallbackMessage: 'Could not remove network.', logLabel: 'removePlatformNetworkAction failed' }
   )
 
-export const removePlatformNetworksAction = async (networks: PlatformResourceInput[]) =>
+export const removePlatformNetworksAction = async (networks: DockerResourceRef[]) =>
   runBulk(networks, removePlatformNetworkAction)
 
-export const detachPlatformNetworkContainerAction = async (
-  network: PlatformResourceInput,
-  requestedContainerId: string
-) =>
+export const detachPlatformNetworkContainerAction = async (network: DockerResourceRef, requestedContainerId: string) =>
   runSafeAction(
     () => {
       const { hostId, id, containerId } = parseActionInput(platformNetworkDetachInput, {
-        ...resourceOnHost(network),
+        ...network,
         containerId: requestedContainerId
       })
       return runAuditedDockerHostAction({

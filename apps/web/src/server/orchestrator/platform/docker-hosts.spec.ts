@@ -8,6 +8,14 @@ import { orchestratorPlatformClient } from './client'
 import { askDockerHost, readDockerHosts } from './docker-hosts'
 import type { DockerHost } from '@/shared/contracts/platform'
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
 vi.mock('./client', () => ({ orchestratorPlatformClient: { listDockerHosts: vi.fn() } }))
@@ -37,11 +45,11 @@ describe('reading a list from every Docker host', () => {
     listHosts.mockResolvedValue([local, attic])
     await expect(readDockerHosts(async () => [{ id: 'same-image' }])).resolves.toEqual({
       rows: [
-        { id: 'same-image', hostId: 'local', hostName: 'This host' },
+        { id: 'same-image', hostId: 'local', hostName: 'This machine' },
         { id: 'same-image', hostId: remoteHostId, hostName: 'Attic' }
       ],
       hosts: [
-        { id: 'local', name: 'This host' },
+        { id: 'local', name: 'This machine' },
         { id: remoteHostId, name: 'Attic' }
       ],
       unavailableHosts: []
@@ -59,7 +67,7 @@ describe('reading a list from every Docker host', () => {
   })
 
   it.each([
-    ['local', 'This host', remoteHostId],
+    ['local', 'This machine', remoteHostId],
     [remoteHostId, 'Attic', 'local']
   ])('names host %s when it fails and shows the other', async (failed, name, shown) => {
     listHosts.mockResolvedValue([local, attic])
@@ -137,7 +145,7 @@ describe('GET /api/bff/platform/docker-hosts', () => {
     listHosts.mockResolvedValue([local, attic])
     const response = await GET(request())
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ ok: true, data: [local, attic] })
+    expect(await response.json()).toMatchObject({ ok: true, data: [{ ...local, name: 'This machine' }, attic] })
     expect(requireAdmin).toHaveBeenCalledWith('api')
     expect(requireFeature).toHaveBeenCalledWith('feature.docker', 'api')
   })

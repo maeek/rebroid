@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import type { DockerHostsRead } from '@/shared/contracts/platform'
 
 type PlatformResourceScope = 'managed' | 'all'
 
@@ -39,20 +40,44 @@ export const PlatformResourceScopeFilter = ({
 export const RuntimeInventoryEmptyState = ({
   resource,
   ownership,
-  onShowAll
+  grid,
+  host,
+  onShowAll,
+  onShowAllHosts
 }: {
   resource: 'images' | 'networks' | 'containers' | 'volumes'
   ownership?: PlatformResourceScope
+  grid: DockerHostsRead
+  /** Id of the only host the list shows. */
+  host?: string
   onShowAll: () => void
+  onShowAllHosts: () => void
 }) => {
   const t = useTranslations('platform.inventory.empty')
+  const tHost = useTranslations('platform.hosts.filteredUnavailable')
+  const unavailableHost = grid.unavailableHosts.find(({ id }) => id === host)
+  if (unavailableHost) {
+    return (
+      <DataGridEmptyState
+        artwork={resource === 'networks' ? 'network' : 'inventory'}
+        artworkSize='page'
+        filtered={false}
+        title={tHost('title', { host: unavailableHost.name })}
+        description={tHost(resource)}
+        actions={[{ label: tHost('showAll'), onClick: onShowAllHosts }]}
+      />
+    )
+  }
   const managed = ownership !== 'all'
+  const hosts = grid.hosts.length
   return (
     <DataGridEmptyState
       artwork={resource === 'networks' ? 'network' : 'inventory'}
       artworkSize='page'
       title={managed ? t(`${resource}.managedTitle`) : t(`${resource}.allTitle`)}
-      description={managed ? t(`${resource}.managedDescription`) : t(`${resource}.allDescription`)}
+      description={
+        managed ? t(`${resource}.managedDescription`, { hosts }) : t(`${resource}.allDescription`, { hosts })
+      }
       actions={managed ? [{ label: t('showAll'), onClick: onShowAll }] : undefined}
     />
   )

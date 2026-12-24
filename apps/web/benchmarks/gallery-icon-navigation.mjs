@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { withDeviceBenchmark } from './device-benchmark.mjs'
+import { dockerHosts, withDeviceBenchmark } from './device-benchmark.mjs'
 
 const deviceId = index => '00000000-0000-4000-8000-' + String(index).padStart(12, '0')
 const first = deviceId(0)
@@ -18,7 +18,8 @@ function respond(url) {
   if (url.pathname === '/api/v1/diagnostics/summary')
     return JSON.stringify({ ok: true, docker: true, runtime: true, display: true, services })
   if (url.pathname === '/api/v1/devices/gallery') return gallery
-  if (url.pathname === '/api/v1/platform/docker/images') return '[]'
+  if (url.pathname === '/api/v1/platform/docker/hosts') return dockerHosts
+  if (url.pathname === '/api/v1/platform/docker/hosts/local/images') return '[]'
   if (url.pathname.startsWith('/api/v1/devices/' + deviceId(0).slice(0, -12))) {
     return JSON.stringify({ ...example, id: url.pathname.split('/').at(-1) })
   }

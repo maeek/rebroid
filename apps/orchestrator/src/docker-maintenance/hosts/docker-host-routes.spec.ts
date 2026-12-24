@@ -186,16 +186,24 @@ describe('the routes of Docker resources by host', () => {
   afterEach(() => routes.app.close());
 
   it.each([...shared, ...localOnly])(
-    'answers %s %s for the local host with and without its id',
+    'answers %s %s for the local host',
     async (method, path) => {
       const { send, far, localCalls } = routes;
-      const plain = await send(method, path);
-      expect(plain.statusCode).toBeLessThan(300);
-      const callsOfOne = localCalls();
-      expect(callsOfOne).toBeGreaterThan(0);
+      const { statusCode } = await send(method, `hosts/local/${path}`);
+      expect(statusCode).toBeLessThan(300);
+      expect(localCalls()).toBeGreaterThan(0);
+      expect(far.engine.calls).toEqual([]);
+    },
+  );
 
-      await expect(send(method, `hosts/local/${path}`)).resolves.toEqual(plain);
-      expect(localCalls()).toBe(callsOfOne * 2);
+  it.each([...shared, ...localOnly])(
+    'has no %s %s without a host',
+    async (method, path) => {
+      const { send, far, localCalls } = routes;
+      await expect(send(method, path)).resolves.toMatchObject({
+        statusCode: 404,
+      });
+      expect(localCalls()).toBe(0);
       expect(far.engine.calls).toEqual([]);
     },
   );

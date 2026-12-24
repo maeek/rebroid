@@ -16,9 +16,7 @@ import {
   imageRecipeInput,
   imagesGridQuery,
   platformRemoveInput,
-  platformResourceTarget,
-  resourceOnHost,
-  type PlatformResourceInput
+  platformResourceTarget
 } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
@@ -29,6 +27,7 @@ import { platformImagesGridResult } from './platform-grid-utils'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
+  DockerResourceRef,
   PlatformImagesGridResult,
   PlatformImagesGridQuery,
   StartContainerImageBuildInput
@@ -61,8 +60,8 @@ export const listPlatformImagesGridAction = async (
   return { ...platformImagesGridResult(rows, query), ...hosts }
 }
 
-export const getPlatformImageAction = async (image: PlatformResourceInput) => {
-  const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(image))
+export const getPlatformImageAction = async (image: DockerResourceRef) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, image)
   await requireAdmin()
   const details = await orchestratorPlatformClient.getPlatformImage(hostId, id)
   return { ...details, relatedContainers: await resolveContainerApplicationNames(hostId, details.relatedContainers) }
@@ -71,7 +70,7 @@ export const getPlatformImageAction = async (image: PlatformResourceInput) => {
 export const pullPlatformImageAction = async (
   requestedRegistry: string,
   requestedDraft: string,
-  requestedHostId: string = localDockerHostId
+  requestedHostId: string
 ) =>
   runSafeAction(
     async () => {
@@ -101,11 +100,11 @@ export const pullPlatformImageAction = async (
     }
   )
 
-export const removePlatformImageAction = async (image: PlatformResourceInput, requestedForce = false) =>
+export const removePlatformImageAction = async (image: DockerResourceRef, requestedForce = false) =>
   runSafeAction(
     () => {
       const { hostId, id, force } = parseActionInput(platformRemoveInput, {
-        ...resourceOnHost(image),
+        ...image,
         force: requestedForce
       })
       return runAuditedDockerHostAction({
@@ -120,7 +119,7 @@ export const removePlatformImageAction = async (image: PlatformResourceInput, re
   )
 
 /** One at a time: Docker refuses to remove an image that another image was built from. */
-export const removePlatformImagesAction = async (images: PlatformResourceInput[]) =>
+export const removePlatformImagesAction = async (images: DockerResourceRef[]) =>
   runBulk(images, image => removePlatformImageAction(image), { concurrency: 1 })
 
 export const listImageBuildContextFilesAction = async () => {

@@ -18,10 +18,11 @@ import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-gr
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
-import { createInventoryFilters } from './runtime-grid-query-utils'
+import { createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
 import { buildImagesGridHref, canRemoveSelectedImages, imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
+import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type {
   OnDockerHost,
   PlatformImagesGridQuery,
@@ -70,8 +71,10 @@ export const RuntimeImagesSection = ({
   })
 
   const tUsage = useTranslations('platform.images')
-  const columns = useMemo(() => createImageColumns(t, tUsage), [t, tUsage])
+  const showHost = imagesGrid.hosts.length > 1
+  const columns = useMemo(() => createImageColumns(t, tUsage, { showHost }), [t, tUsage, showHost])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformImagesGridQuery>(pushGridParams)
+  add('host', t('filters.host'), hostFilterLabel(imagesGrid, gridQuery.host), undefined)
   const usageLabels = {
     'in-use': t('filters.images.inUse'),
     unused: t('filters.images.unused'),
@@ -110,6 +113,10 @@ export const RuntimeImagesSection = ({
         surface='plain'
         contentClassName='gap-4'
       >
+        <UnavailableHostsNotice
+          resource='images'
+          hosts={imagesGrid.unavailableHosts}
+        />
         <DataGridWorkspace
           search={{
             value: search,
@@ -181,7 +188,10 @@ export const RuntimeImagesSection = ({
               <RuntimeInventoryEmptyState
                 resource='images'
                 ownership={gridQuery.ownership}
+                grid={imagesGrid}
+                host={gridQuery.host}
                 onShowAll={() => pushGridParams({ ownership: 'all' })}
+                onShowAllHosts={() => pushGridParams({ host: undefined })}
               />
             }
             rowContextMenu={row => {

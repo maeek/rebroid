@@ -30,7 +30,6 @@ beforeEach(() => {
 })
 
 it.each([
-  ['', 'local'],
   ['?host=local', 'local'],
   [`?host=${remoteHostId}`, remoteHostId]
 ])('reads logs and usage with %j from host %s', async (search, hostId) => {
@@ -41,8 +40,10 @@ it.each([
   expect(requireAdmin).toHaveBeenCalledWith('api')
 })
 
-it.each(['', 'LOCAL', 'attic', '../local', `${remoteHostId}x`])('refuses host %j before any request', async host => {
-  const search = `?${new URLSearchParams({ host }).toString()}`
+it.each([
+  '',
+  ...['', 'LOCAL', 'attic', '../local', `${remoteHostId}x`].map(host => `?${new URLSearchParams({ host }).toString()}`)
+])('refuses %j before any request', async search => {
   expect((await readLogs(request('logs', search), context)).status).toBe(400)
   expect((await readStats(request('stats', search), context)).status).toBe(400)
   expect(logs).not.toHaveBeenCalled()

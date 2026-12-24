@@ -2,12 +2,13 @@ import 'server-only'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
-import { platformResourceTarget, resourceOnHost, volumesGridQuery, type PlatformResourceInput } from './action-input'
+import { platformResourceTarget, volumesGridQuery } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { readApplicationNames, withApplicationNames } from './container-application-names'
 import { readDockerHosts } from './docker-hosts'
 import { platformVolumesGridResult } from './platform-grid-utils'
 import type {
+  DockerResourceRef,
   PlatformVolume,
   PlatformVolumeDetails,
   PlatformVolumesGridQuery,
@@ -37,8 +38,8 @@ export const readPlatformVolumesGrid = async (
 }
 
 /** One volume with its inspect output and the containers that mount it, named after their devices. */
-export const readPlatformVolumeDetails = async (target: PlatformResourceInput): Promise<PlatformVolumeDetails> => {
-  const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(target))
+export const readPlatformVolumeDetails = async (target: DockerResourceRef): Promise<PlatformVolumeDetails> => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, target)
   await requireAdmin()
   if (!isLocalDockerHost(hostId)) return orchestratorPlatformClient.getPlatformVolume(hostId, id)
   const [details, names] = await Promise.all([

@@ -21,10 +21,7 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
-@Controller([
-  'platform/docker/networks',
-  'platform/docker/hosts/:hostId/networks',
-])
+@Controller('platform/docker/hosts/:hostId/networks')
 export class DockerMaintenanceNetworksController {
   constructor(
     @Inject(DOCKER_PLATFORM_NETWORKS)

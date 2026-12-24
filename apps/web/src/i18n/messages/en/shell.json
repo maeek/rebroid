@@ -241,7 +241,7 @@
       "schedules": "Schedules",
       "runs": "Runs",
       "runHistory": "Run history",
-      "containers": "Containers",
+      "containers": "Docker containers",
       "containerWorkspaces": "Containers",
       "images": "Images",
       "networks": "Networks",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlatformGridHref, createInventoryFilters } from './runtime-grid-query-utils'
+import { buildPlatformGridHref, createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
 
 describe('orchestrator grid query utils', () => {
   it('clears filters while preserving the chosen inventory scope, search and sort', () => {
@@ -30,6 +30,23 @@ describe('orchestrator grid query utils', () => {
         }
       }
     }
+  })
+
+  it('names the filtered host, or shows the id of one that is gone', () => {
+    const read = { hosts: [{ id: 'local', name: 'This host' }] }
+    expect(hostFilterLabel(read, 'local')).toBe('This host')
+    expect(hostFilterLabel(read, 'gone')).toBe('gone')
+    expect(hostFilterLabel(read, undefined)).toBeUndefined()
+  })
+
+  it('keeps the host in the address', () => {
+    expect(
+      buildPlatformGridHref({
+        basePath: '/admin/docker/images',
+        gridQuery: { q: 'redroid', host: 'local' },
+        patch: { q: 'base' }
+      })
+    ).toBe('/admin/docker/images?q=base&host=local')
   })
 
   it('builds platform grid hrefs from current query and patch values', () => {

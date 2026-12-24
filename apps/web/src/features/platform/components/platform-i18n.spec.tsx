@@ -9,6 +9,7 @@ import { RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { ContainerStateBadge } from './runtime-containers-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
 import { volumeMeasurementProgress } from './runtime-volumes-section-model'
+import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 
 const snapshot: PlatformOperationsSnapshot = {
@@ -58,12 +59,31 @@ describe('platform copy in Polish', () => {
     renderWithLocale(
       <RuntimeInventoryEmptyState
         resource='networks'
+        grid={{ hosts: [{ id: 'local', name: 'This host' }], unavailableHosts: [] }}
         onShowAll={() => undefined}
+        onShowAllHosts={() => undefined}
       />,
       'pl'
     )
     expect(screen.getByText('Brak sieci zarządzanych przez Rebroid')).toBeVisible()
+    expect(screen.getByText('Na tym hoście mogą być dostępne inne sieci Dockera.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Pokaż wszystkie zasoby Dockera' })).toBeVisible()
+  })
+
+  it('names the hosts that do not answer', () => {
+    renderWithLocale(
+      <UnavailableHostsNotice
+        resource='volumes'
+        hosts={[
+          { id: 'attic', name: 'Attic', reason: null },
+          { id: 'lab', name: 'Lab', reason: null }
+        ]}
+      />,
+      'pl'
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Niektóre hosty nie odpowiadają: Attic, Lab.Ich woluminy nie są pokazane.'
+    )
   })
 
   it('uses the Polish plural form of the container count for each number', () => {

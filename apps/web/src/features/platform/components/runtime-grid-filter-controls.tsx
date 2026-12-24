@@ -5,6 +5,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import type {
+  DockerHostsRead,
   PlatformContainersGridResult,
   PlatformContainersGridQuery,
   PlatformImagesGridResult,
@@ -69,6 +70,29 @@ const FilterSelect = ({
   </FormField>
 )
 
+/** Only for a list that covers more than one host. */
+const HostFilter = ({
+  hosts,
+  value,
+  onUpdate
+}: {
+  hosts: DockerHostsRead['hosts']
+  value?: string
+  onUpdate: (patch: { host?: string }) => void
+}) => {
+  const t = useTranslations('platform.filters')
+  if (hosts.length < 2) return null
+  return (
+    <FilterSelect
+      label={t('host')}
+      value={value}
+      options={hosts.map(host => ({ value: host.id, label: host.name }))}
+      allLabel={t('anyHost')}
+      onValueChange={host => onUpdate({ host })}
+    />
+  )
+}
+
 export const RuntimeContainerFilters = ({
   page,
   query,
@@ -81,6 +105,11 @@ export const RuntimeContainerFilters = ({
   const t = useTranslations('platform.filters.containers')
   return (
     <>
+      <HostFilter
+        hosts={page.hosts}
+        value={query.host}
+        onUpdate={onUpdate}
+      />
       <FilterSelect
         label={t('state')}
         value={query.state}
@@ -131,6 +160,11 @@ export const RuntimeImageFilters = ({
   const t = useTranslations('platform.filters.images')
   return (
     <>
+      <HostFilter
+        hosts={page.hosts}
+        value={query.host}
+        onUpdate={onUpdate}
+      />
       <FilterSelect
         label={t('usage')}
         value={query.usage === 'all' ? undefined : query.usage}
@@ -195,6 +229,11 @@ export const RuntimeNetworkFilters = ({
   const t = useTranslations('platform.filters.networks')
   return (
     <>
+      <HostFilter
+        hosts={page.hosts}
+        value={query.host}
+        onUpdate={onUpdate}
+      />
       <FilterSelect
         label={t('driver')}
         value={query.driver}
@@ -248,6 +287,11 @@ export const RuntimeVolumeFilters = ({
   const t = useTranslations('platform.filters.volumes')
   return (
     <>
+      <HostFilter
+        hosts={page.hosts}
+        value={query.host}
+        onUpdate={onUpdate}
+      />
       <FilterSelect
         label={t('device')}
         searchable

@@ -11,30 +11,53 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { localDockerHostId } from '@/shared/model/platform/docker-host'
+import { cn } from '@/lib/utils'
+import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
 import { RuntimeImagePullNotice, RuntimeImagePullStatus } from './runtime-image-pull-notice'
 import { useRuntimeImagePull } from './use-runtime-image-pull'
+import type { DockerHostsRead } from '@/shared/contracts/platform'
 
 type Registry = 'docker-hub' | 'custom'
+type PullHost = DockerHostsRead['hosts'][number]
 
-export const RuntimeImagePullForm = ({ loading = false, onPulled }: { loading?: boolean; onPulled?: () => void }) => {
+/** Where an image can be pulled. The chosen host stays, also while it is away, so a pull never moves by itself. */
+const pullHosts = ({ hosts, unavailableHosts }: DockerHostsRead, chosen: PullHost | null) => {
+  const host = chosen ?? hosts.find(({ id }) => isLocalDockerHost(id)) ?? { id: localDockerHostId, name: '' }
+  const shown = hosts.filter(({ id }) => id === host.id || !unavailableHosts.some(away => away.id === id))
+  return { host, hosts: shown.some(({ id }) => id === host.id) ? shown : [...shown, host] }
+}
+
+const noHosts: DockerHostsRead = { hosts: [], unavailableHosts: [] }
+
+export const RuntimeImagePullForm = ({
+  loading = false,
+  grid = noHosts,
+  onPulled
+}: {
+  loading?: boolean
+  grid?: DockerHostsRead
+  onPulled?: () => void
+}) => {
   const t = useTranslations('platform.imagePull')
+  const [chosenHost, setChosenHost] = useState<PullHost | null>(null)
+  const { host, hosts } = pullHosts(grid, chosenHost)
   const [registry, setRegistry] = useState<Registry>('docker-hub')
   const [image, setImage] = useState('')
-  const pullFeedback = useSaveFeedback(`${registry}:${image}`)
+  const pullFeedback = useSaveFeedback(`${host.id}:${registry}:${image}`)
   const { start, failure, pending, status, stale, clearFailure } = useRuntimeImagePull(() => {
     setImage('')
-    pullFeedback.confirmSaved(`${registry}:`)
+    pullFeedback.confirmSaved(`${host.id}:${registry}:`)
     onPulled?.()
   })
   const imageError = failure?.fieldErrors?.image?.[0]
   const customRegistry = registry === 'custom'
   const disabled = loading || pending
+  const showHosts = hosts.length > 1
 
   const pull = () => {
     if (disabled || !image.trim()) return
     pullFeedback.resetSaveFeedback()
-    void start(registry, image, localDockerHostId)
+    void start(registry, image, host.id)
   }
 
   const form = (
@@ -47,7 +70,43 @@ export const RuntimeImagePullForm = ({ loading = false, onPulled }: { loading?: 
       }}
     >
       {failure && !imageError ? <RuntimeImagePullNotice failure={failure} /> : null}
-      <div className='grid gap-x-form-column gap-y-4 md:grid-cols-[minmax(13rem,1fr)_minmax(0,3fr)]'>
+      <div
+        className={cn(
+          'grid gap-x-form-column gap-y-4',
+          showHosts
+            ? 'md:grid-cols-[minmax(10rem,1fr)_minmax(13rem,1fr)_minmax(0,3fr)]'
+            : 'md:grid-cols-[minmax(13rem,1fr)_minmax(0,3fr)]'
+        )}
+      >
+        {showHosts ? (
+          <FormField
+            label={t('host')}
+            layout='vertical'
+          >
+            <Select
+              value={host.id}
+              disabled={disabled}
+              onValueChange={value => {
+                setChosenHost(hosts.find(({ id }) => id === value) ?? host)
+                clearFailure()
+              }}
+            >
+              <SelectTrigger className='w-full'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {hosts.map(({ id, name }) => (
+                  <SelectItem
+                    key={id}
+                    value={id}
+                  >
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        ) : null}
         <FormField
           label={t('registry')}
           layout='vertical'

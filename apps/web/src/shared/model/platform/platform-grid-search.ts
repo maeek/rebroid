@@ -18,6 +18,7 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
   const deviceStatus = firstSearchParamValue(searchParams.deviceStatus)
   return {
     q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
+    host: firstSearchParamValue(searchParams.host)?.trim() || undefined,
     ownership: ownership === 'all' ? 'all' : 'managed',
     state: firstSearchParamValue(searchParams.state)?.trim() || undefined,
     application: firstSearchParamValue(searchParams.application)?.trim() || undefined,

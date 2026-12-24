@@ -6,6 +6,14 @@ import { readPlatformVolumeDetails, readPlatformVolumesGrid } from './volume-rea
 import type { DockerHost, PlatformVolume } from '@/shared/contracts/platform'
 
 vi.mock('server-only', () => ({}))
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({
@@ -75,8 +83,8 @@ describe('readPlatformVolumesGrid', () => {
     listVolumes([volume])
 
     await expect(read).resolves.toMatchObject({
-      items: [{ name: 'rebroid-data-1', applicationName: 'Pixel', hostId: 'local', hostName: 'This host' }],
-      hosts: [{ id: 'local', name: 'This host' }],
+      items: [{ name: 'rebroid-data-1', applicationName: 'Pixel', hostId: 'local', hostName: 'This machine' }],
+      hosts: [{ id: 'local', name: 'This machine' }],
       unavailableHosts: []
     })
   })
@@ -100,7 +108,7 @@ describe('readPlatformVolumesGrid', () => {
     const { items } = await readPlatformVolumesGrid()
     expect(items.map(({ hostName, applicationName }) => [hostName, applicationName])).toEqual([
       ['Attic', undefined],
-      ['This host', 'Pixel']
+      ['This machine', 'Pixel']
     ])
     expect(orchestratorAppCatalogClient.listApplicationSummaries).toHaveBeenCalledOnce()
   })

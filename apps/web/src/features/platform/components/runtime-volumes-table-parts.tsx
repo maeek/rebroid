@@ -9,6 +9,7 @@ import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { volumeHref, volumeSizeSummary } from './runtime-volumes-section-model'
 import type { PlatformTranslator } from './platform-translator'
@@ -152,10 +153,13 @@ const VolumeSizeCell = ({ volume }: { volume: PlatformVolume }) => {
   )
 }
 
-/** `showManaged` is off while the list is already scoped to Rebroid-managed volumes. */
+/**
+ * `showManaged` is off while the list is already scoped to Rebroid-managed volumes, and `showHost` on while it covers
+ * more than one host.
+ */
 export const createVolumeColumns = (
   t: PlatformTranslator,
-  { showManaged = true }: { showManaged?: boolean } = {}
+  { showManaged = true, showHost = false }: { showManaged?: boolean; showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformVolume>>[] => [
   {
     id: 'name',
@@ -170,6 +174,7 @@ export const createVolumeColumns = (
       />
     )
   },
+  ...(showHost ? [createDockerHostColumn<PlatformVolume>(t)] : []),
   {
     id: 'applicationId',
     accessorFn: volume => volume.applicationName ?? volume.applicationId ?? '',

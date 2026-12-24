@@ -7,6 +7,7 @@ import { imageDisplayName } from '@/shared/model/runtime-image/image-display-nam
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { createDockerHostColumn } from './docker-host-column'
 import { RuntimeImageBadges } from './runtime-image-badges'
 import { getImageSecondaryLabel, imageDeviceHref, imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
@@ -81,9 +82,11 @@ const ImageSizeCell = ({ bytes }: { bytes: number }) => {
   return <span className='text-sm text-foreground-muted'>{format.bytes(bytes)}</span>
 }
 
+/** `showHost` is on while the list covers more than one host. */
 export const createImageColumns = (
   t: PlatformTranslator,
-  tUsage: ImageUsageTranslator
+  tUsage: ImageUsageTranslator,
+  { showHost = false }: { showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformInventoryImage>>[] => [
   {
     id: 'name',
@@ -109,6 +112,7 @@ export const createImageColumns = (
     },
     cell: ({ row }) => <ImageNameCell image={row.original} />
   },
+  ...(showHost ? [createDockerHostColumn<PlatformInventoryImage>(t)] : []),
   {
     id: 'sizeBytes',
     accessorFn: image => image.sizeBytes,

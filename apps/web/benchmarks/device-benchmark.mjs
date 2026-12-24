@@ -13,6 +13,19 @@ import { chromium } from '@playwright/test'
 // eslint-disable-next-line import/extensions -- Node runs this TypeScript fixture directly.
 import { applicationPreview } from '../src/shared/testing/application-preview.ts'
 
+/** The Docker hosts of an orchestrator without host agents. */
+export const dockerHosts = JSON.stringify([
+  {
+    id: 'local',
+    name: 'This host',
+    isLocal: true,
+    state: 'connected',
+    reason: null,
+    since: null,
+    engine: { serverVersion: '29.0.0', operatingSystem: 'Linux', architecture: 'aarch64' }
+  }
+])
+
 export async function withDeviceBenchmark({ appOverrides, respond }, measure) {
   const cwd = resolvePath(process.argv[2] ?? 'apps/web')
   const directory = await mkdtemp(join(tmpdir(), 'rebroid-files-navigation-db-'))

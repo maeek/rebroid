@@ -4,20 +4,18 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import {
-  containersGridQuery,
-  platformRemoveInput,
-  platformResourceTarget,
-  resourceOnHost,
-  type PlatformResourceInput
-} from './action-input'
+import { containersGridQuery, platformRemoveInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { readPlatformContainerLogs } from './container-live-reads'
 import { readDockerHosts } from './docker-hosts'
 import { runAuditedDockerHostAction } from './platform-audit'
 import { platformContainersGridResult } from './platform-grid-utils'
-import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import type {
+  DockerResourceRef,
+  PlatformContainersGridResult,
+  PlatformContainersGridQuery
+} from '@/shared/contracts/platform'
 
 export const listPlatformContainersGridAction = async (
   requestedQuery: PlatformContainersGridQuery = {}
@@ -30,8 +28,8 @@ export const listPlatformContainersGridAction = async (
   return { ...platformContainersGridResult(rows, query), ...hosts }
 }
 
-export const getPlatformContainerAction = async (container: PlatformResourceInput) => {
-  const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(container))
+export const getPlatformContainerAction = async (container: DockerResourceRef) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, container)
   await requireAdmin()
   const details = await orchestratorPlatformClient.getPlatformContainer(hostId, id)
   const [named] = await resolveContainerApplicationNames(hostId, [details.container])
@@ -39,24 +37,24 @@ export const getPlatformContainerAction = async (container: PlatformResourceInpu
 }
 
 export const getPlatformContainerLogsAction = async (
-  container: PlatformResourceInput,
+  container: DockerResourceRef,
   requestedTail: number = 500,
   requestedSinceSeconds: number | null = null
 ) =>
   runSafeAction(
     () =>
       readPlatformContainerLogs({
-        ...resourceOnHost(container),
+        ...container,
         tail: requestedTail,
         sinceSeconds: requestedSinceSeconds
       }),
     { fallbackMessage: 'Could not load container logs.', logLabel: 'getPlatformContainerLogsAction failed' }
   )
 
-export const startPlatformContainerAction = async (container: PlatformResourceInput) =>
+export const startPlatformContainerAction = async (container: DockerResourceRef) =>
   runSafeAction(
     () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(container))
+      const { hostId, id } = parseActionInput(platformResourceTarget, container)
       return runAuditedDockerHostAction({
         action: 'docker.container.start',
         operation: () => orchestratorPlatformClient.startPlatformContainer(hostId, id),
@@ -67,10 +65,10 @@ export const startPlatformContainerAction = async (container: PlatformResourceIn
     { fallbackMessage: 'Could not start container.', logLabel: 'startPlatformContainerAction failed' }
   )
 
-export const stopPlatformContainerAction = async (container: PlatformResourceInput) =>
+export const stopPlatformContainerAction = async (container: DockerResourceRef) =>
   runSafeAction(
     () => {
-      const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(container))
+      const { hostId, id } = parseActionInput(platformResourceTarget, container)
       return runAuditedDockerHostAction({
         action: 'docker.container.stop',
         operation: () => orchestratorPlatformClient.stopPlatformContainer(hostId, id),
@@ -81,11 +79,11 @@ export const stopPlatformContainerAction = async (container: PlatformResourceInp
     { fallbackMessage: 'Could not stop container.', logLabel: 'stopPlatformContainerAction failed' }
   )
 
-export const removePlatformContainerAction = async (container: PlatformResourceInput, requestedForce = false) =>
+export const removePlatformContainerAction = async (container: DockerResourceRef, requestedForce = false) =>
   runSafeAction(
     () => {
       const { hostId, id, force } = parseActionInput(platformRemoveInput, {
-        ...resourceOnHost(container),
+        ...container,
         force: requestedForce
       })
       return runAuditedDockerHostAction({
@@ -99,11 +97,11 @@ export const removePlatformContainerAction = async (container: PlatformResourceI
     { fallbackMessage: 'Could not remove container.', logLabel: 'removePlatformContainerAction failed' }
   )
 
-export const startPlatformContainersAction = async (containers: PlatformResourceInput[]) =>
+export const startPlatformContainersAction = async (containers: DockerResourceRef[]) =>
   runBulk(containers, startPlatformContainerAction)
 
-export const stopPlatformContainersAction = async (containers: PlatformResourceInput[]) =>
+export const stopPlatformContainersAction = async (containers: DockerResourceRef[]) =>
   runBulk(containers, stopPlatformContainerAction)
 
-export const removePlatformContainersAction = async (containers: PlatformResourceInput[]) =>
+export const removePlatformContainersAction = async (containers: DockerResourceRef[]) =>
   runBulk(containers, container => removePlatformContainerAction(container))

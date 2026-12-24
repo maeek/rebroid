@@ -39,6 +39,11 @@ describe('platformGridQueryFromSearchParams', () => {
     })
   })
 
+  it('reads the host and leaves an empty one out', () => {
+    expect(platformGridQueryFromSearchParams({ host: 'local' }).host).toBe('local')
+    expect(platformGridQueryFromSearchParams({ host: ' ' }).host).toBeUndefined()
+  })
+
   it('reads the removed-device volume filter and ignores other values', () => {
     expect(platformGridQueryFromSearchParams({ deviceStatus: 'removed' }).deviceStatus).toBe('removed')
     expect(platformGridQueryFromSearchParams({ deviceStatus: 'gone' }).deviceStatus).toBe('all')
