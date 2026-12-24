@@ -11,6 +11,7 @@ import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-w
 import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
 import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
 import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-machine-rdp';
+import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -800,6 +801,57 @@ describe('orchestrator migrations', () => {
         await db.undoLastMigration();
 
         expect(await machines(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
+  it('adds no container workspace to a release, and removes the table on the way back', async () => {
+    const migration = AddContainerWorkspaces1800000027000;
+    const insert = `INSERT INTO container_workspaces
+      (id, name, imageId, imageDigest, selkiesVersion, desiredState, networkName, subnet, address, homeVolume, memoryMb, cpus)
+      VALUES (?, 'Browser', 'browser', 'sha256:a', '2.3.1', ?, 'network', ?, '10.213.0.2', 'home', 2048, 1.5)`;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `workspaces-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        const rows = () =>
+          db.query<object[]>(
+            'SELECT id, ownerUserId, containerId, cpus, lastViewedAt, reservation FROM container_workspaces',
+          );
+        expect(await rows()).toEqual([]);
+        await db.query(insert, ['one', 'stopped', '10.213.0.0/28']);
+        expect(await rows()).toEqual([
+          {
+            id: 'one',
+            ownerUserId: null,
+            containerId: null,
+            cpus: 1.5,
+            lastViewedAt: null,
+            reservation: null,
+          },
+        ]);
+        await expect(
+          db.query(insert, ['two', 'stopped', '10.213.0.0/28']),
+        ).rejects.toThrow('UNIQUE');
+        await expect(
+          db.query(insert, ['two', 'paused', '10.213.0.16/28']),
+        ).rejects.toThrow('CHECK');
+
+        await db.undoLastMigration();
+
         expect(await tableSql(db)).toEqual(releasedTables);
       } finally {
         await db.destroy();

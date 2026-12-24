@@ -44,6 +44,7 @@ export const buildAppConfigSections = (
   libvirt: libvirtSection(env),
   hostAgents: hostAgentsSection(env),
   virtualMachines: virtualMachinesSection(env),
+  containerWorkspaces: containerWorkspacesSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
 });
@@ -229,6 +230,17 @@ const virtualMachinesSection = (env: Environment) => ({
     maxAutomation: environmentNumber(env.VM_CONSOLE_MAX_AUTOMATION, 32),
     keyPacingMs: environmentNumber(env.VM_CONSOLE_KEY_PACING_MS, 10),
   },
+});
+
+const containerWorkspacesSection = (env: Environment) => ({
+  // What the running workspaces of one user may take together.
+  maxOpen: environmentNumber(env.CONTAINER_WORKSPACE_MAX_OPEN, 3),
+  maxCpus: environmentNumber(env.CONTAINER_WORKSPACE_MAX_CPUS, 4),
+  maxMemoryMb: environmentNumber(env.CONTAINER_WORKSPACE_MAX_MEMORY_MB, 8_192),
+  // A workspace stops after this long without a viewer. 0 is never.
+  idleMinutes: environmentNumber(env.CONTAINER_WORKSPACE_IDLE_MINUTES, 60),
+  // Workspaces may open connections to the local network, and start without a firewall.
+  allowLan: environmentBoolean(env.CONTAINER_WORKSPACE_ALLOW_LAN, false),
 });
 
 const ocrSection = (env: Environment) => ({

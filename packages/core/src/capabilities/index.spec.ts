@@ -33,6 +33,7 @@ const expected = [
   ["feature.image-builder", true, "drain_active", ["feature.docker"]],
   ["feature.resource-quota", true, "block_new", []],
   ["feature.virtual-machines", false, "block_new", []],
+  ["feature.container-workspaces", false, "stop_active", ["feature.docker"]],
 ];
 
 test("the features keep their defaults, disable policies and dependencies", () => {
@@ -108,8 +109,13 @@ test("the lists hold what the capabilities name, once each", () => {
     "container-images",
     "open-machine-ledger",
     "virtual-machines",
+    "container-workspaces",
   ]);
-  assert.deepEqual(shutdownItemKinds, ["managed-device", "external-device"]);
+  assert.deepEqual(shutdownItemKinds, [
+    "managed-device",
+    "external-device",
+    "container-workspace",
+  ]);
   assert.deepEqual(serviceNames, [
     "display-sidecar",
     "external-adb",
@@ -134,6 +140,7 @@ test("the lists hold what the capabilities name, once each", () => {
     "vm_host_key_storage",
     "vm_ssh_access",
     "vm_console_limits",
+    "workspace_lan_access",
   ]);
 });
 

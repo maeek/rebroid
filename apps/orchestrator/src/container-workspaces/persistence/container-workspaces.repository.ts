@@ -1,0 +1,158 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
+import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
+import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
+import { workspaceKind } from '../workspace-kind';
+import { ContainerWorkspace } from './container-workspace.entity';
+
+/** Another change took the workspace over, or it is gone. What this change found out no longer counts. */
+export class WorkspaceClaimLostError extends Error {
+  constructor(id: string) {
+    super(`Another change holds the container workspace ${id}.`);
+    this.name = 'WorkspaceClaimLostError';
+  }
+}
+
+type WorkspacePatch = Partial<
+  Pick<
+    ContainerWorkspace,
+    | 'address'
+    | 'containerId'
+    | 'desiredState'
+    | 'imageDigest'
+    | 'lastViewedAt'
+    | 'reservation'
+    | 'selkiesVersion'
+    | 'subnet'
+  >
+>;
+
+/** The container workspaces. A change first claims its row, and then writes only while it still holds it. */
+@Injectable()
+export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
+  readonly kind = workspaceKind;
+
+  constructor(
+    @InjectRepository(ContainerWorkspace)
+    private readonly rows: Repository<ContainerWorkspace>,
+  ) {}
+
+  transaction<T>(work: (manager: EntityManager) => Promise<T>): Promise<T> {
+    return this.rows.manager.transaction(work);
+  }
+
+  list(ownerUserId?: string): Promise<ContainerWorkspace[]> {
+    return this.rows.find({
+      where: ownerUserId === undefined ? {} : { ownerUserId },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+  }
+
+  find(id: string, manager = this.rows.manager) {
+    return manager.getRepository(ContainerWorkspace).findOneBy({ id });
+  }
+
+  countRunning() {
+    return this.rows.countBy({ desiredState: 'running' });
+  }
+
+  /** Those that may have a container, for the firewall. */
+  listWithContainer(ids?: string[]) {
+    return this.rows.findBy({
+      containerId: Not(IsNull()),
+      ...(ids && { id: In(ids) }),
+    });
+  }
+
+  async findExistingIds(ids: string[]): Promise<ReadonlySet<string>> {
+    const rows = await this.rows.find({
+      select: { id: true },
+      where: { id: In(ids) },
+    });
+    return new Set(rows.map(({ id }) => id));
+  }
+
+  /** What the running workspaces of one owner, or of everyone, may use together. */
+  async runningTotals(manager: EntityManager, ownerUserId?: string) {
+    const running = await manager.getRepository(ContainerWorkspace).find({
+      select: { id: true, cpus: true, memoryMb: true },
+      where: {
+        desiredState: 'running',
+        ...(ownerUserId !== undefined && { ownerUserId }),
+      },
+    });
+    return running.reduce(
+      (total, { cpus, memoryMb }) => ({
+        open: total.open + 1,
+        cpus: total.cpus + cpus,
+        memoryMb: total.memoryMb + memoryMb,
+      }),
+      { open: 0, cpus: 0, memoryMb: 0 },
+    );
+  }
+
+  async usedSubnets(manager: EntityManager): Promise<ReadonlySet<string>> {
+    const rows = await manager
+      .getRepository(ContainerWorkspace)
+      .find({ select: { id: true, subnet: true } });
+    return new Set(rows.map(({ subnet }) => subnet));
+  }
+
+  async insert(
+    manager: EntityManager,
+    row: Omit<ContainerWorkspace, 'createdAt' | 'updatedAt'>,
+  ): Promise<ContainerWorkspace> {
+    const now = new Date();
+    const inserted = { ...row, createdAt: now, updatedAt: now };
+    await manager.getRepository(ContainerWorkspace).insert(inserted);
+    return inserted;
+  }
+
+  newReservation() {
+    return randomUUID();
+  }
+
+  /** Takes the row for one change, unless another took it since it was read. */
+  claim(
+    row: ContainerWorkspace,
+    patch: Omit<WorkspacePatch, 'reservation'> = {},
+    manager = this.rows.manager,
+  ) {
+    return this.update(
+      row,
+      { ...patch, reservation: this.newReservation() },
+      manager,
+    );
+  }
+
+  /** Writes while the row's reservation is still the one it was read with, and returns the row as it is then. */
+  async update(
+    row: ContainerWorkspace,
+    patch: WorkspacePatch,
+    manager = this.rows.manager,
+  ): Promise<ContainerWorkspace> {
+    const changed = { ...patch, updatedAt: new Date() };
+    const { affected } = await manager
+      .getRepository(ContainerWorkspace)
+      .update(
+        { id: row.id, reservation: row.reservation ?? IsNull() },
+        changed,
+      );
+    if (!affected) throw new WorkspaceClaimLostError(row.id);
+    return { ...row, ...changed };
+  }
+
+  /** Not a change of the workspace, so it needs no claim and leaves `updatedAt`. */
+  async markViewed(id: string, at: Date) {
+    await this.rows.update({ id }, { lastViewedAt: at });
+  }
+
+  async delete({ id, reservation }: ContainerWorkspace) {
+    const { affected } = await this.rows.delete({
+      id,
+      reservation: reservation ?? IsNull(),
+    });
+    if (!affected) throw new WorkspaceClaimLostError(id);
+  }
+}

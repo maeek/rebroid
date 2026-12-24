@@ -91,6 +91,12 @@ const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => 
   )
 }
 
+const impactMessages = {
+  'managed-device': 'impact.managedDevices',
+  'external-device': 'impact.externalDevices',
+  'container-workspace': 'impact.containerWorkspaces'
+} as const satisfies Record<FeatureDisableImpact['impacts'][number]['items'][number]['kind'], string>
+
 const stopsSomething = (impact: FeatureDisableImpact) =>
   impact.features.length > 1 || impact.impacts.some(entry => entry.items.some(item => item.count > 0))
 
@@ -128,11 +134,7 @@ const DisableImpactDialog = ({
           <li>{t('impact.alsoOff', { features: alsoOff.map(key => featureLabel(key, t)).join(', ') })}</li>
         ) : null}
         {items.map(item => (
-          <li key={item.kind}>
-            {item.kind === 'managed-device'
-              ? t('impact.managedDevices', { count: item.count })
-              : t('impact.externalDevices', { count: item.count })}
-          </li>
+          <li key={item.kind}>{t(impactMessages[item.kind], { count: item.count })}</li>
         ))}
       </ul>
     </ConfirmMutationDialog>

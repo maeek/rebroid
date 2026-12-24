@@ -1,5 +1,6 @@
 import { android } from './android'
 import { automations } from './automations'
+import { containerWorkspaces } from './container-workspaces'
 import { docker } from './docker'
 import { images } from './images'
 import { limits } from './limits'
@@ -9,7 +10,16 @@ import type { FeaturePresentation, SetupPresentation } from './definition'
 import type { FeatureFlagKey, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
 
 /** One per capability of `@rebroid/core/capabilities`. Everything below derives from this list. */
-const capabilities = [docker, android, networking, automations, images, limits, virtualMachines] as const
+const capabilities = [
+  docker,
+  android,
+  networking,
+  automations,
+  images,
+  limits,
+  virtualMachines,
+  containerWorkspaces
+] as const
 
 type Capability = (typeof capabilities)[number]
 type KeyOf<T> = T extends unknown ? keyof T : never

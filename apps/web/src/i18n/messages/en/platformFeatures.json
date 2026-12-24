@@ -17,6 +17,7 @@
     "firewall": "Firewall enforcement",
     "egressGateways": "Egress gateways",
     "virtualMachines": "Virtual machines",
+    "containerWorkspaces": "Containers",
     "resourceQuota": "Resource quota"
   },
   "groups": {
@@ -118,6 +119,7 @@
     "alsoOff": "Also turns off: {features}.",
     "managedDevices": "{count, plural, one {Stops # device and removes its container and network.} other {Stops # devices and removes their containers and networks.}}",
     "externalDevices": "{count, plural, one {Detaches # external device.} other {Detaches # external devices.}}",
+    "containerWorkspaces": "{count, plural, one {Stops # container and keeps its home folder.} other {Stops # containers and keeps their home folders.}}",
     "confirm": "Turn off",
     "confirmPending": "Turning off…"
   }

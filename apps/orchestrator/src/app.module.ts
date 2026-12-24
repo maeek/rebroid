@@ -6,6 +6,7 @@ import { BackupsModule } from './backups/backups.module';
 import { BrowserEventsModule } from './browser-events/browser-events.module';
 import { AutomationsModule } from './automations/automations.module';
 import { ContainerImagesModule } from './container-images/container-images.module';
+import { ContainerWorkspacesModule } from './container-workspaces/container-workspaces.module';
 import { AppConfigModule } from './config/app-config.module';
 import { DatabaseModule } from './database/database.module';
 import { DockerModule } from './docker/docker.module';
@@ -42,6 +43,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     BackupsModule,
     BrowserEventsModule,
     ContainerImagesModule,
+    ContainerWorkspacesModule,
     DockerMaintenanceModule,
     ScheduledTasksModule,
     SettingsModule,

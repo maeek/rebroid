@@ -38,6 +38,7 @@ describe('feature groups', () => {
     expect(
       groupsOf([
         'feature.resource-quota',
+        'feature.container-workspaces',
         'feature.virtual-machines',
         'feature.egress-gateways',
         'feature.external-devices',
@@ -52,7 +53,7 @@ describe('feature groups', () => {
         'feature.docker'
       ])
     ).toEqual([
-      ['usage', ['feature.docker', 'feature.android', 'feature.virtual-machines']],
+      ['usage', ['feature.docker', 'feature.android', 'feature.virtual-machines', 'feature.container-workspaces']],
       ['automation', ['feature.workflows', 'feature.ai', 'feature.ocr']],
       ['devices', ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices']],
       ['platform', ['feature.image-builder', 'feature.firewall', 'feature.egress-gateways', 'feature.resource-quota']]

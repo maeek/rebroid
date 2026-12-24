@@ -21,4 +21,14 @@ describe('requiresFirewallPolicy', () => {
       }),
     ).toBe(false);
   });
+
+  it('requires a policy for a runtime that may not reach Rebroid', () => {
+    const open = { networkPolicyEnabled: false, egressGatewayId: null };
+    expect(requiresFirewallPolicy({ ...open, reachesRebroid: false })).toBe(
+      true,
+    );
+    expect(requiresFirewallPolicy({ ...open, reachesRebroid: true })).toBe(
+      false,
+    );
+  });
 });

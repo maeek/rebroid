@@ -223,6 +223,62 @@ describe('appConfig', () => {
     });
   });
 
+  describe('container workspaces', () => {
+    const keys = [
+      'CONTAINER_WORKSPACE_MAX_OPEN',
+      'CONTAINER_WORKSPACE_MAX_CPUS',
+      'CONTAINER_WORKSPACE_MAX_MEMORY_MB',
+      'CONTAINER_WORKSPACE_IDLE_MINUTES',
+      'CONTAINER_WORKSPACE_ALLOW_LAN',
+    ] as const;
+    const previous = keys.map((key) => process.env[key]);
+    beforeEach(() => {
+      for (const key of keys) delete process.env[key];
+    });
+    afterEach(() => {
+      keys.forEach((key, index) => {
+        if (previous[index] === undefined) delete process.env[key];
+        else process.env[key] = previous[index];
+      });
+    });
+
+    it('limits every user, stops idle workspaces and keeps them from the LAN', () => {
+      expect(load()).toHaveProperty('containerWorkspaces', {
+        maxOpen: 3,
+        maxCpus: 4,
+        maxMemoryMb: 8192,
+        idleMinutes: 60,
+        allowLan: false,
+      });
+    });
+
+    it('takes the limits of the deployment', () => {
+      process.env.CONTAINER_WORKSPACE_MAX_OPEN = '5';
+      process.env.CONTAINER_WORKSPACE_MAX_CPUS = '16';
+      process.env.CONTAINER_WORKSPACE_MAX_MEMORY_MB = '32768';
+      process.env.CONTAINER_WORKSPACE_IDLE_MINUTES = '0';
+      process.env.CONTAINER_WORKSPACE_ALLOW_LAN = 'true';
+      expect(load()).toHaveProperty('containerWorkspaces', {
+        maxOpen: 5,
+        maxCpus: 16,
+        maxMemoryMb: 32_768,
+        idleMinutes: 0,
+        allowLan: true,
+      });
+    });
+
+    it.each([
+      ['CONTAINER_WORKSPACE_MAX_OPEN', '0'],
+      ['CONTAINER_WORKSPACE_MAX_CPUS', 'many'],
+      ['CONTAINER_WORKSPACE_MAX_MEMORY_MB', '-1'],
+      ['CONTAINER_WORKSPACE_IDLE_MINUTES', '-1'],
+      ['CONTAINER_WORKSPACE_ALLOW_LAN', 'yes'],
+    ] as const)('refuses %s=%s', (key, value) => {
+      process.env[key] = value;
+      expect(() => load()).toThrow(key);
+    });
+  });
+
   describe('host agents', () => {
     const previous = process.env.REBROID_VERSION;
     afterEach(() => {

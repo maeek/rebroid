@@ -39,7 +39,7 @@ export class StreamRelayHealthContribution
     if (!this.relay.installed) return;
     this.unregister = this.registry.register({
       key: HEALTH_KEY,
-      features: [VIRTUAL_MACHINES_FEATURE],
+      features: [VIRTUAL_MACHINES_FEATURE, 'feature.container-workspaces'],
       unavailableMessage: NOT_ANSWERING,
       probe: async () => ({ [HEALTH_KEY]: await this.read() }),
     });

@@ -60,7 +60,7 @@ describe('featureFlagSettingsCodec', () => {
 
   it('reads a complete settings file of an earlier release unchanged', () => {
     const codec = featureFlagSettingsCodec();
-    // No value is its default, except of External devices, which need Android.
+    // No value is its default, except of External devices and Containers, which need Android and Docker.
     const stored = {
       revision: 12,
       values: {
@@ -77,6 +77,7 @@ describe('featureFlagSettingsCodec', () => {
         'feature.external-devices': false,
         'feature.display-webrtc': false,
         'feature.virtual-machines': true,
+        'feature.container-workspaces': false,
       },
       shutdowns: { 'feature.android': { revision: 12, status: 'applied' } },
     };

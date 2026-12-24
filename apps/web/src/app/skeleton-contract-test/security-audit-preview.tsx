@@ -19,7 +19,8 @@ const audit: SecurityAudit = {
     { id: 'vm_host_key_pinning', status: 'review', observed: '1/2' },
     { id: 'vm_host_key_storage', status: 'in_place', observed: null },
     { id: 'vm_ssh_access', status: 'review', observed: 'rebroid, root' },
-    { id: 'vm_console_limits', status: 'in_place', observed: '60 min idle, 8 h, 4 per user' }
+    { id: 'vm_console_limits', status: 'in_place', observed: '60 min idle, 8 h, 4 per user' },
+    { id: 'workspace_lan_access', status: 'in_place', observed: 'blocked' }
   ]
 }
 

@@ -13,7 +13,8 @@ export const securityAuditGroups = [
   {
     id: 'virtualMachines',
     checks: ['vm_host_key_pinning', 'vm_host_key_storage', 'vm_ssh_access', 'vm_console_limits']
-  }
+  },
+  { id: 'containerWorkspaces', checks: ['workspace_lan_access'] }
 ] as const satisfies readonly { id: string; checks: readonly SecurityAuditCheckId[] }[]
 
 /** The summary order, most urgent first. */
@@ -124,7 +125,8 @@ export const securityAuditCheckStatuses = {
   vm_host_key_pinning: ['attention', 'review', 'in_place'],
   vm_host_key_storage: ['attention', 'in_place'],
   vm_ssh_access: ['review'],
-  vm_console_limits: ['review', 'in_place']
+  vm_console_limits: ['review', 'in_place'],
+  workspace_lan_access: ['attention', 'in_place']
 } as const satisfies Record<SecurityAuditCheckId, readonly SecurityAuditStatus[]>
 
 const containerProfiles = ['privileged', 'restricted', 'hardened', 'unprivileged'] as const

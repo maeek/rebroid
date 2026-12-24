@@ -1,5 +1,6 @@
 import { android } from "./android";
 import { automations } from "./automations";
+import { containerWorkspaces } from "./container-workspaces";
 import type { CapabilityDefinition, FeatureDefinition } from "./definition";
 import { docker } from "./docker";
 import { images } from "./images";
@@ -16,6 +17,7 @@ export const capabilities = [
   images,
   limits,
   virtualMachines,
+  containerWorkspaces,
 ] as const;
 
 type Capability = (typeof capabilities)[number];

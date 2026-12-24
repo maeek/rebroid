@@ -56,6 +56,10 @@
     "virtualMachines": {
       "title": "Maszyny wirtualne",
       "description": "Jak Rebroid łączy się z hostami libvirt przez SSH i ogranicza konsole maszyn."
+    },
+    "containerWorkspaces": {
+      "title": "Kontenery",
+      "description": "Do czego mają dostęp przeglądarki i pulpity działające w kontenerach."
     }
   },
   "checks": {
@@ -157,6 +161,12 @@
       "review": "Wiele konsoli maszyn może być otwartych jednocześnie, co zostawia maszynie więcej sesji.",
       "in_place": "Liczba otwartych konsoli maszyn na użytkownika i maszynę jest ograniczona.",
       "change": "Zmniejsz VM_CONSOLE_MAX_PER_USER lub VM_CONSOLE_MAX_PER_VM w środowisku orkiestratora i uruchom go ponownie."
+    },
+    "workspace_lan_access": {
+      "title": "Dostęp do sieci lokalnej",
+      "attention": "Kontenery mogą łączyć się z siecią lokalną, ponieważ CONTAINER_WORKSPACE_ALLOW_LAN ma wartość true albo nadal działają po wyłączeniu zapory.",
+      "in_place": "Kontenery nie mogą łączyć się z siecią lokalną i żaden nie uruchomi się bez zapory.",
+      "change": "Ustaw CONTAINER_WORKSPACE_ALLOW_LAN na false w środowisku orkiestratora i uruchom go ponownie. Włącz Egzekwowanie zapory, a następnie zatrzymaj i uruchom każdy kontener."
     }
   },
   "fallback": {

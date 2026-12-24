@@ -95,6 +95,11 @@ export const orchestratorEnvironmentSchema = z.object({
         'must be private IPv4 ranges from /16 to /24, separated by commas',
     })
     .optional(),
+  CONTAINER_WORKSPACE_MAX_OPEN: optionalInteger(1, 1_000),
+  CONTAINER_WORKSPACE_MAX_CPUS: optionalInteger(1, 1_024),
+  CONTAINER_WORKSPACE_MAX_MEMORY_MB: optionalInteger(512, 16_777_216),
+  CONTAINER_WORKSPACE_IDLE_MINUTES: optionalInteger(0, 10_080),
+  CONTAINER_WORKSPACE_ALLOW_LAN: z.enum(['true', 'false']).optional(),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

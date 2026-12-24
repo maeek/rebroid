@@ -17,6 +17,7 @@
     "firewall": "Egzekwowanie zapory",
     "egressGateways": "Bramy wyjściowe",
     "virtualMachines": "Maszyny wirtualne",
+    "containerWorkspaces": "Kontenery",
     "resourceQuota": "Limity zasobów"
   },
   "groups": {
@@ -118,6 +119,7 @@
     "alsoOff": "Wyłączy też: {features}.",
     "managedDevices": "{count, plural, one {Zatrzyma # urządzenie i usunie jego kontener oraz sieć.} few {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.} many {Zatrzyma # urządzeń i usunie ich kontenery oraz sieci.} other {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.}}",
     "externalDevices": "{count, plural, one {Odłączy # urządzenie zewnętrzne.} few {Odłączy # urządzenia zewnętrzne.} many {Odłączy # urządzeń zewnętrznych.} other {Odłączy # urządzenia zewnętrznego.}}",
+    "containerWorkspaces": "{count, plural, one {Zatrzyma # kontener i zachowa jego folder domowy.} few {Zatrzyma # kontenery i zachowa ich foldery domowe.} many {Zatrzyma # kontenerów i zachowa ich foldery domowe.} other {Zatrzyma # kontenera i zachowa ich foldery domowe.}}",
     "confirm": "Wyłącz",
     "confirmPending": "Wyłączanie…"
   }
