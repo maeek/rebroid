@@ -363,6 +363,7 @@ describe('workload containers', () => {
         );
         const pruned = new DockerPlatformPruneService(
           world.engine,
+          {} as never,
         ).pruneImages();
         await lifecycle.startContainer(phone.Id);
         expect(world.changes().at(-1)).toBe(

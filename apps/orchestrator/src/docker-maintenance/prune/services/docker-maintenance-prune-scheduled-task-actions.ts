@@ -31,7 +31,8 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneImagesAction,
       label: 'Prune images',
-      description: 'Remove dangling or unused Docker images.',
+      description:
+        'Remove dangling Docker images. Images built by Rebroid are kept.',
       featureFlag: 'feature.docker',
       normalizePayload: (payload) => ({ danglingOnly: danglingOnly(payload) }),
       run: (payload) => prune.pruneImages(danglingOnly(payload)),
@@ -48,7 +49,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneContainersAction,
       label: 'Prune containers',
-      description: 'Remove stopped Docker containers.',
+      description: 'Remove stopped Docker containers outside Rebroid.',
       featureFlag: 'feature.docker',
       run: () => prune.pruneContainers(),
       predefined: [
@@ -64,7 +65,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneNetworksAction,
       label: 'Prune networks',
-      description: 'Remove unused Docker networks.',
+      description: 'Remove unused Docker networks outside Rebroid.',
       featureFlag: 'feature.docker',
       run: () => prune.pruneNetworks(),
       predefined: [
@@ -80,7 +81,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneVolumesAction,
       label: 'Prune volumes',
-      description: 'Remove unused Docker volumes.',
+      description: 'Remove unused unnamed Docker volumes outside Rebroid.',
       featureFlag: 'feature.docker',
       run: () => prune.pruneVolumes(),
       predefined: [
@@ -97,7 +98,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneAllAction,
       label: 'Full cleanup',
       description:
-        'Prune stopped containers, unused networks, dangling images, and unused volumes.',
+        'Remove stopped containers, unused networks, dangling images and unused unnamed volumes outside Rebroid.',
       featureFlag: 'feature.docker',
       run: () => prune.pruneAll(),
       predefined: [

@@ -74,9 +74,9 @@
     "runTitle": "Uruchomić teraz zadanie „{name}”?",
     "runTitleGeneric": "Uruchomić zadanie teraz?",
     "runConfirmation": {
-      "prune_volumes": "Trwale usuń woluminy Dockera, do których nie odwołuje się żaden kontener. Mogą one nadal zawierać zapisane dane aplikacji.",
-      "prune_containers": "Usuń wszystkie zatrzymane kontenery na hoście Dockera, również te spoza Rebroid. Spowoduje to usunięcie ich zapisywalnych danych.",
-      "prune_all": "Usuń zatrzymane kontenery, nieużywane obrazy bez tagów, nieużywane sieci i nieużywane woluminy na całym hoście Dockera, również poza Rebroid. Dane w usuniętych kontenerach i woluminach zostaną utracone. Przesłane pliki APK zostaną zachowane."
+      "prune_volumes": "Trwale usuń woluminy Dockera bez nazwy spoza Rebroid, których nie używa żaden kontener. Mogą one nadal zawierać zapisane dane aplikacji. Woluminy z nazwą i woluminy Rebroid zostaną zachowane.",
+      "prune_containers": "Usuń z hosta Dockera zatrzymane kontenery spoza Rebroid. Spowoduje to usunięcie ich zapisywalnych danych. Kontenery Rebroid i jego maszyn zostaną zachowane.",
+      "prune_all": "Usuń z hosta Dockera zatrzymane kontenery, obrazy bez tagów, nieużywane sieci i nieużywane woluminy bez nazwy spoza Rebroid. Dane w usuniętych kontenerach i woluminach zostaną utracone. Woluminy z nazwą i wszystko, co należy do Rebroid, pozostanie."
     },
     "deleteTitleOne": "Usunąć zadanie „{name}”?",
     "deleteTitleMany": "Usunąć {count, plural, one {# zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}?",

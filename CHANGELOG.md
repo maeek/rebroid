@@ -68,6 +68,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - When a session ends, its open tabs show the sign-in page at once instead of after up to 15 seconds: after signing out in one of them, after it was ended from another device or by an administrator, and when a new sign-in passed the session limit.
 - The health status in the sidebar is checked every 30 seconds instead of every 10, and at once when the live connection drops or returns.
 - The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
+- **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
 
 ### Fixed
 
@@ -99,6 +100,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - When the container engine is there but does not answer, lists and shared pages say so at once instead of each waiting several seconds. They fill again within seconds after the engine answers.
 - An Android device created with an egress gateway while egress gateways or the firewall are being turned off is now refused. It could be created with a gateway that no longer worked.
 - On phones, the schedule form and the other dialogs of workflows and webhooks open as a drawer at the bottom.
+- The maintenance tasks **Prune stopped containers**, **Prune unused networks**, **Prune unused volumes** and **Full Docker cleanup** no longer remove containers, networks or volumes that belong to Rebroid, its devices or its containers. The image clean-up keeps images built in Rebroid.
 
 ## v0.8.0 - 2026-12-16
 

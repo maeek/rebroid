@@ -144,7 +144,7 @@ test('full Docker cleanup shows the host scope and data loss in one description'
   await rowAction(page, 'Run now').click()
   const dialog = page.getByRole('dialog', { name: 'Run “Full Docker cleanup” now?' })
   await expect(dialog).toHaveAccessibleDescription(
-    /across the Docker host.*Data in removed containers and volumes is lost/
+    /from the Docker host.*Data in removed containers and volumes is lost/
   )
   await expect(dialog.locator('[data-slot="dialog-description"]')).toHaveCount(1)
   await expect(dialog.locator('details')).toHaveCount(0)
