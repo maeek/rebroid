@@ -179,14 +179,15 @@ describe('commands in containers', () => {
       rebroid,
       '/run/engine/custom.sock',
     );
-  const bind = (Source: string) => ({
-    mounts: [{ Type: 'bind' as const, Source, Destination: '/data' }],
+  const bind = (Source: string, RW = true) => ({
+    mounts: [{ Type: 'bind' as const, Source, Destination: '/data', RW }],
   });
 
   it('allows them in an ordinary container with its own mounts', () => {
     expect(
       refusal({
         host: {
+          NetworkMode: 'bridge',
           PidMode: 'private',
           CapAdd: ['NET_ADMIN', 'CAP_CHOWN'],
           Devices: [
@@ -206,9 +207,17 @@ describe('commands in containers', () => {
         ],
       }),
     ).toBeNull();
+    expect(
+      refusal({ host: { NetworkMode: 'host', CapAdd: ['CHOWN'] } }),
+    ).toBeNull();
   });
 
   it.each([
+    [
+      "changes to the host's network",
+      { host: { NetworkMode: 'host', CapAdd: ['CAP_NET_ADMIN'] } },
+      'capability',
+    ],
     ['a privileged container', { host: { Privileged: true } }, 'privileged'],
     ['the host processes', { host: { PidMode: 'host' } }, 'process-namespace'],
     [
@@ -275,6 +284,45 @@ describe('commands in containers', () => {
       '/var/lib/containers',
       '/var/lib/containerd',
       '/srv/../etc',
+      '/root/.ssh',
+      '/root/app',
+      '/var/roothome/app',
+      '/etc/cron.d',
+      '/etc/ssl',
+      '/etc/ssl/private',
+      '/etc/localtime.d',
+      '/proc/1/root',
+      '/sys/fs/cgroup',
+      '/dev/sda',
+      '/dev/shm',
+      '/run/systemd',
+      '/run/libvirt',
+      '/var/run/libvirt/libvirt-sock',
+      '/run/user/1000/podman',
+      '/run/containers/storage',
+      '/usr/local/bin',
+      '/usr/share',
+      '/bin',
+      '/sbin',
+      '/lib/systemd/system',
+      '/lib64',
+      '/var/spool',
+      '/var/spool/cron/crontabs',
+      '/var/lib/docker/volumes/x/_data',
+      '/var/lib/containers/storage',
+      '/var/lib/kubelet/pods',
+      '/var/lib/libvirt/images',
+      '/home',
+      '/home/me/',
+      '/var/home/me',
+      '/home/me/.ssh/id_ed25519',
+      '/srv/keys/.gnupg',
+      '/home/me/.local/share/containers/storage',
+      '/home/me/.local/share/docker/volumes',
+      '/srv/sockets/libvirt-sock',
+      '/srv/sockets/libvirt-sock-ro',
+      '/srv/sockets/libvirt-admin-sock',
+      '/srv/sockets/virtqemud-sock',
     ].map((path) => [`the host folder ${path}`, bind(path), 'host-path']),
     [
       'a volume of Rebroid',
@@ -292,6 +340,68 @@ describe('commands in containers', () => {
       expect(refusal(fields)).toBe(reason);
     },
   );
+
+  it.each([
+    '/home/me/docker/app',
+    '/home/me/.config/app',
+    '/var/home/me/app',
+    '/srv/x',
+    '/srv/etc',
+    '/opt/x',
+    '/mnt/x',
+    '/var/lib/myapp',
+    '/var/lib/docker-data',
+    '/var/log/shop',
+    '/library',
+    '/srv/x/.sshd',
+    '/etc/localtime',
+    '/etc/timezone',
+    '/dev/null',
+    '/dev/dri',
+    '/dev/ttyUSB0',
+  ])('allows them with %s mounted writable', (path) => {
+    expect(refusal(bind(path))).toBeNull();
+  });
+
+  it.each([
+    '/etc/hostname',
+    '/etc/hosts',
+    '/etc/resolv.conf',
+    '/etc/ssl/certs',
+    '/etc/ssl/certs/ca-certificates.crt',
+    '/etc/ca-certificates',
+    '/usr/share/ca-certificates',
+    '/usr/share/zoneinfo/Europe/Warsaw',
+    '/run/udev',
+    '/var/run/udev',
+  ])('allows them with %s only when it is mounted read-only', (path) => {
+    expect(refusal(bind(path, false))).toBeNull();
+    expect(refusal(bind(path))).toBe('host-path');
+  });
+
+  it('refuses them with a system folder that is mounted read-only', () => {
+    expect(refusal(bind('/etc/ssl/private', false))).toBe('host-path');
+    expect(refusal(bind('/root/.ssh', false))).toBe('host-path');
+  });
+
+  it('allows them with a named volume in the storage of the engine', () => {
+    expect(
+      refusal({
+        mounts: [
+          {
+            Type: 'volume',
+            Name: 'pgdata',
+            Source: '/var/lib/containers/storage/volumes/pgdata/_data',
+            RW: true,
+          },
+        ],
+      }),
+    ).toBeNull();
+  });
+
+  it('finds the engine socket through /run and /var/run alike', () => {
+    expect(refusal(bind('/var/run/engine/custom.sock'))).toBe('engine-socket');
+  });
 
   it.each(['/', '/run', '/var/run'])('refuses them with %s', (path) => {
     expect(refusal(bind(path))).not.toBeNull();

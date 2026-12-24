@@ -238,7 +238,7 @@ Only administrators can use these workflows. Webhooks and API tokens do not star
 - **Run command in container** runs a program and saves its exit code and output in the run, up to the newest 16 KiB of each output. The step fails when the exit code is not 0. No shell is added, so a line with variables or pipes has to start one, for example `sh -c 'ls /data | wc -l'`.
 - When the time limit passes or you stop the run, Rebroid stops waiting, but the command may go on in the container. A container that is already stopping is still stopped.
 - A run stays with the container it was started for. A schedule or shortcut uses the container that has the chosen name at that time, so it goes on after Compose recreates it.
-- Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones or those with the engine's socket, a disk or a system folder of the host.
+- Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones, those that may change the host's network, or those that mount the engine's socket, a disk, a whole home folder, or a system folder of the host or anything in it, for example `/etc/letsencrypt`. A few harmless paths such as `/etc/localtime` are allowed.
 
 ### On the machine's page
 
