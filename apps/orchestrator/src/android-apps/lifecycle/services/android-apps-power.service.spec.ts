@@ -1,4 +1,8 @@
 import { deviceLedger } from '../../testing/device-ledger';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
@@ -189,6 +193,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         {} as never,
         { getSettings: async () => ({ removeRuntimeOnStop }) } as never,
         docker as never,
+        new FakeHostDisk(),
       );
       const commands = new AndroidAppsLifecycleService(
         {} as never,
@@ -196,6 +201,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         {} as never,
         new AndroidAppsRuntimeOperationGate(queries as never, docker as never),
         new InstanceAdmissionService(),
+        new FakeHostDisk(),
       );
 
       await commands.start(app.id);
@@ -338,6 +344,7 @@ describe('background stop', () => {
       {} as never,
       { getSettings: async () => ({ removeRuntimeOnStop: false }) } as never,
       { findRuntimeId: jest.fn() } as never,
+      new FakeHostDisk(),
     );
     return { power, runner, transitions, current: () => stored };
   };
@@ -391,5 +398,57 @@ describe('background stop', () => {
     });
     // The failed stop no longer blocks the next attempt.
     expect(runner.hasWork('app-1')).toBe(false);
+  });
+});
+
+describe('starting on a full disk', () => {
+  const setup = (status: AndroidApplicationStatus) => {
+    const app = { id: 'app-1', status } as AndroidApplication;
+    const begun = new Error('The start went on.');
+    const prepareRuntimeProfile = jest.fn().mockRejectedValue(begun);
+    const disk = new FakeHostDisk();
+    disk.full = true;
+    const power = new AndroidAppsPowerService(
+      {} as never,
+      {} as never,
+      { hasWork: () => false } as never,
+      {} as never,
+      { decorate: (value: AndroidApplication) => value } as never,
+      {
+        reconcileResultById: async () => ({
+          application: app,
+          outcome: 'unchanged',
+        }),
+      } as never,
+      {} as never,
+      { prepareRuntimeProfile } as never,
+      {} as never,
+      { hasRecreateJob: async () => false } as never,
+      { assertEnabled: jest.fn() } as never,
+      {} as never,
+      {} as never,
+      disk,
+    );
+    return { power, app, prepareRuntimeProfile, begun };
+  };
+
+  it('refuses a stopped device before it changes anything', async () => {
+    const { power, prepareRuntimeProfile } = setup(
+      AndroidApplicationStatus.Stopped,
+    );
+    await expect(power.start('app-1')).rejects.toEqual(diskLowRefusal);
+    expect(prepareRuntimeProfile).not.toHaveBeenCalled();
+  });
+
+  it('goes on with one that ran before Rebroid stopped it', async () => {
+    const { power, begun } = setup(AndroidApplicationStatus.Stopped);
+    await expect(
+      power.start('app-1', {}, undefined, { ranBefore: true }),
+    ).rejects.toBe(begun);
+  });
+
+  it('answers a start of a device that runs', async () => {
+    const { power, app } = setup(AndroidApplicationStatus.Running);
+    await expect(power.start('app-1')).resolves.toBe(app);
   });
 });

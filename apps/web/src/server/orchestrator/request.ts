@@ -34,6 +34,8 @@ export class OrchestratorRequestError extends Error {
       retryable?: boolean
       /** Devices that keep the request from completing, such as those still routed through an egress gateway. */
       devices?: { id: string; name: string }[]
+      /** The free space of the server's disk and the least that new work needs, in GB. */
+      disk?: { freeGb: number; minimumGb: number }
       /** The orchestrator never answered: the connection failed or timed out. */
       transport?: boolean
       /** An egress gateway attach or rebuild that only a restart of its VPN container can finish. */
@@ -81,6 +83,11 @@ const definitionErrors = (body: Record<string, unknown>) => {
   })
 }
 
+const diskSpace = ({ code, freeGb, minimumGb }: Record<string, unknown>) =>
+  code === 'host_disk_low' && typeof freeGb === 'number' && typeof minimumGb === 'number'
+    ? { freeGb, minimumGb }
+    : undefined
+
 const parseResponseError = (response: Response, text: string, requestId: string) => {
   let body: unknown
   try {
@@ -90,11 +97,13 @@ const parseResponseError = (response: Response, text: string, requestId: string)
   }
   const details = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
   const devices = blockingDevices(details.details)
+  const disk = diskSpace(details)
   return new OrchestratorRequestError(getErrorMessage(body, response.statusText), response.status, requestId, {
     code: typeof details.code === 'string' ? details.code : undefined,
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
     ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
     ...(devices && { devices }),
+    ...(disk && { disk }),
     ...(details.code === 'definition_invalid' && { definitionErrors: definitionErrors(details) }),
     ...((details.restartAvailable === true || details.restartRequired === true) && { restartNeeded: true }),
     ...(Array.isArray(details.allowedMethods) && {

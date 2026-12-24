@@ -135,6 +135,16 @@ describe('orchestrator request helpers', () => {
     })
   })
 
+  it('keeps the numbers of a refusal over disk space', async () => {
+    const body = { code: 'host_disk_low', message: 'The server is full.', freeGb: 3.5, minimumGb: 10 }
+    vi.mocked(global.fetch).mockResolvedValue(errorResponse(body, 507))
+    const { request } = await import('./request')
+    await expect(request('/devices', undefined, okSchema)).rejects.toMatchObject({
+      status: 507,
+      details: { code: 'host_disk_low', disk: { freeGb: 3.5, minimumGb: 10 } }
+    })
+  })
+
   it('sends JSON content-type for JSON mutations', async () => {
     const { jsonRequest } = await import('./request')
 

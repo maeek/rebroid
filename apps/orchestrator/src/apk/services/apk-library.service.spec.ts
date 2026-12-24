@@ -1,3 +1,4 @@
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ConfigService } from '@nestjs/config';
 import { mkdtemp, readFile, rm, utimes } from 'node:fs/promises';
@@ -103,6 +104,7 @@ describe('APK library', () => {
       {} as never,
       policy,
       new InstanceAdmissionService(),
+      new FakeHostDisk(),
     );
     async function compare() {
       const expected = (await catalog.list(owner)).map(
@@ -185,6 +187,7 @@ describe('APK library', () => {
       } as never,
       policy,
       new InstanceAdmissionService(),
+      new FakeHostDisk(),
     );
     const request = () =>
       Object.assign(

@@ -66,7 +66,8 @@
     "invalidId": "Nieprawidłowy identyfikator tokenu."
   },
   "limits": {
-    "openApps": "Osiągnięto limit otwartych aplikacji. Zatrzymaj jedną z nich, zanim uruchomisz kolejną."
+    "openApps": "Osiągnięto limit otwartych aplikacji. Zatrzymaj jedną z nich, zanim uruchomisz kolejną.",
+    "hostDisk": "Serwer ma {freeGb, number} GB wolnego miejsca na dysku, a nowe zadania wymagają co najmniej {minimumGb, number} GB."
   },
   "orchestrator": {
     "unauthenticated": "Aplikacja internetowa nie mogła uwierzytelnić się w orkiestratorze. Poproś administratora platformy o sprawdzenie współdzielonego sekretu.",

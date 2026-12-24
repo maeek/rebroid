@@ -1,4 +1,8 @@
 import { gappsBuilderFor } from '../gapps/registry';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../docker/contracts/docker-image-runtime.port';
@@ -61,6 +65,19 @@ describe('ContainerImageGappsBuilderService', () => {
         response: expect.objectContaining({ code: 'restore_in_progress' }),
       }),
     );
+    expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new GApps build on a full disk before queueing it', async () => {
+    const build = createQueuedBuild('14');
+    build.disk.full = true;
+
+    await expect(
+      build.service.startBuild({
+        androidVersion: '14',
+        targetImage: 'local/test:14',
+      }),
+    ).rejects.toEqual(diskLowRefusal);
     expect(build.jobs.createQueuedJob).not.toHaveBeenCalled();
   });
 
@@ -573,6 +590,7 @@ const createQueuedBuild = (
     validate: () => ({}),
     cleanup: jest.fn().mockResolvedValue(undefined),
   };
+  const disk = new FakeHostDisk();
   const service = new ContainerImageGappsBuilderService(
     jobService,
     {
@@ -590,10 +608,12 @@ const createQueuedBuild = (
     { assertEnabled: jest.fn() } as never,
     lifecycle,
     admission,
+    disk,
   );
 
   return {
     admission,
+    disk,
     service,
     lifecycle,
     addJob,

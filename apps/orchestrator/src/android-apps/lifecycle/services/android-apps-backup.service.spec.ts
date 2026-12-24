@@ -21,7 +21,7 @@ const createService = () => {
   const states: ReturnType<typeof stored>[] = [];
   const lifecycle = {
     stop: jest.fn(async () => ({})),
-    start: jest.fn(async () => ({})),
+    startAgain: jest.fn(async () => ({})),
   };
   const queries = {
     getStored: jest.fn(async () =>
@@ -185,7 +185,7 @@ describe('AndroidAppsBackupService', () => {
     await service.start('app-1');
 
     expect(limits.openDeviceLimit).toHaveBeenCalledWith('user-1');
-    expect(lifecycle.start).toHaveBeenCalledWith('app-1', {}, 2);
+    expect(lifecycle.startAgain).toHaveBeenCalledWith('app-1', 2);
   });
 
   it('does not start the device when its owner is at the open-device limit', async () => {
@@ -197,7 +197,7 @@ describe('AndroidAppsBackupService', () => {
       ),
       ownerUserId: 'user-1',
     } as never);
-    lifecycle.start.mockRejectedValueOnce(
+    lifecycle.startAgain.mockRejectedValueOnce(
       new ConflictException({
         code: 'open_app_quota_exceeded',
         message: 'Open device limit reached (2/2).',
@@ -221,6 +221,6 @@ describe('AndroidAppsBackupService', () => {
     limits.openDeviceLimit.mockRejectedValue(new Error('web is down'));
 
     await expect(service.start('app-1')).rejects.toThrow('web is down');
-    expect(lifecycle.start).not.toHaveBeenCalled();
+    expect(lifecycle.startAgain).not.toHaveBeenCalled();
   });
 });

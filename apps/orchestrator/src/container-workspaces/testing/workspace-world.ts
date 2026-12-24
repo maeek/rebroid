@@ -11,6 +11,7 @@ import {
   FeatureDisabledException,
   type FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import type { NetworkPolicyService } from '../../network-policy/services/network-policy.service';
 import type { AppliedNetworkPolicy } from '../../network-policy/types/network-policy.types';
@@ -182,6 +183,7 @@ export const openWorkspaceWorld = async (
     .mockImplementation(() => host.freeBytes);
   const ledger = new OpenMachineLedger(features);
   const admission = new InstanceAdmissionService();
+  const disk = new FakeHostDisk();
   const rows = new ContainerWorkspacesRepository(
     db.getRepository(ContainerWorkspace),
   );
@@ -222,6 +224,7 @@ export const openWorkspaceWorld = async (
       features,
       containers,
       admission,
+      disk,
     );
     const watch = new WorkspaceWatchService(
       config,
@@ -268,6 +271,7 @@ export const openWorkspaceWorld = async (
     host,
     ledger,
     admission,
+    disk,
     features,
     /** Turns a feature on or off, and tells who listens. */
     setFeature: (key: FeatureFlagKey, on: boolean) => {

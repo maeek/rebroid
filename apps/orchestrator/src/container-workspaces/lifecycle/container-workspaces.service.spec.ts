@@ -8,6 +8,7 @@ import {
   type WorkspaceSettings,
   type WorkspaceWorld,
 } from '../testing/workspace-world';
+import { diskLowRefusal } from '../../host-disk/testing/fake-host-disk';
 import type { WorkspaceChange } from './workspace-changes';
 
 jest.mock('node:timers/promises', () => ({
@@ -536,4 +537,33 @@ it('shows what should run as unknown while the engine is silent', async () => {
   const { workspaces, unavailable } = await world.views.list(alice);
   expect(unavailable).toBe('container_engine_unavailable');
   expect(workspaces.map(({ state }) => state)).toEqual(['unknown', 'stopped']);
+});
+
+describe('on a full disk', () => {
+  it('refuses to create or start a workspace, and still stops and removes one', async () => {
+    const stopped = await create({ start: false });
+    const id = await running();
+    world.disk.full = true;
+
+    await expect(create()).rejects.toEqual(diskLowRefusal);
+    await expect(create({ start: false })).rejects.toEqual(diskLowRefusal);
+    await expect(
+      world.workspaces.start(alice, undefined, stopped.id),
+    ).rejects.toEqual(diskLowRefusal);
+    expect(await world.rows.list()).toHaveLength(2);
+    expect(await rowOf(stopped.id)).toMatchObject({
+      desiredState: 'stopped',
+      reservation: null,
+    });
+    // One that runs is only answered.
+    await expect(
+      world.workspaces.start(alice, undefined, id),
+    ).resolves.toMatchObject({ state: 'running' });
+
+    await world.workspaces.stop(alice, id);
+    expect(await viewOf(id)).toMatchObject({ state: 'stopped' });
+    await world.workspaces.remove(alice, id, { deleteHome: true });
+    expect(await world.settled(id)).toBe(true);
+    expect(await world.rows.find(id)).toBeNull();
+  });
 });

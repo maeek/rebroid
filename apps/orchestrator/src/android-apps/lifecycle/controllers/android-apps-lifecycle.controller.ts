@@ -16,9 +16,11 @@ import {
 import {
   androidDeviceCommandResultSchema,
   startAndroidDeviceSchema,
+  stopAndroidDeviceSchema,
   switchAndroidDeviceProfileSchema,
   updateAndroidDeviceApkSchema,
   type StartAndroidDevice,
+  type StopAndroidDevice,
   type SwitchAndroidDeviceProfile,
   type UpdateAndroidDeviceApk,
 } from '@rebroid/core/contracts/android-devices';
@@ -89,9 +91,14 @@ export class AndroidAppsLifecycleController {
       'Stop the application. Returns once the app is stopping; the container stop and cleanup finish in the background.',
   })
   @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
-  async stop(@Param('id') id: string) {
+  async stop(
+    @Param('id') id: string,
+    @Body({ schema: stopAndroidDeviceSchema }) { restart }: StopAndroidDevice,
+  ) {
     return ApplicationCommandResultDto.fromEntity(
-      await this.lifecycle.stop(id),
+      await (restart
+        ? this.lifecycle.stopForRestart(id)
+        : this.lifecycle.stop(id)),
     );
   }
 

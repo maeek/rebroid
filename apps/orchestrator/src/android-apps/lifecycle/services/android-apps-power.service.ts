@@ -15,6 +15,10 @@ import {
   DEVICE_RUNTIME_LOOKUP,
   type DeviceRuntimeLookupPort,
 } from '../../../device-runtime/contracts/device-runtime-lookup.port';
+import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../../host-disk/contracts/host-disk.port';
 import { SettingsService } from '../../../settings/settings.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
@@ -73,6 +77,7 @@ export class AndroidAppsPowerService {
     private readonly settings: SettingsService,
     @Inject(DEVICE_RUNTIME_LOOKUP)
     private readonly runtimeLookup: DeviceRuntimeLookupPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   async start(
@@ -81,6 +86,7 @@ export class AndroidAppsPowerService {
       expectedProfile?: Required<StartAndroidDevice>;
     } = {},
     maxOpenApps?: number,
+    { ranBefore = false }: { ranBefore?: boolean } = {},
   ) {
     const { application: app, outcome } =
       await this.reconciler.reconcileResultById(id);
@@ -139,6 +145,7 @@ export class AndroidAppsPowerService {
       return this.queries.decorate(app);
     }
 
+    if (!ranBefore) await this.disk.assertRoom();
     await this.runtimePreparation.prepareRuntimeProfile(app, dto);
     await this.runtimePreparation.prepareRuntimeDefaults(app);
     await this.runtimePreparation.prepareFailedContainerForRestart(app);

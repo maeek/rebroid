@@ -5,6 +5,7 @@ import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
 import { throwOpenAppQuotaError } from './open-app-quota'
 import type { SwitchApplicationProfileInput } from '@/shared/contracts/application'
+import type { StopAndroidDevice } from '@rebroid/core/contracts/android-devices'
 
 export const orchestratorAppLifecycleClient = {
   deleteSavedProfile(id: string, profileName: string) {
@@ -29,8 +30,8 @@ export const orchestratorAppLifecycleClient = {
     ).catch(throwOpenAppQuotaError)
   },
 
-  stopApplication(id: string) {
-    return emptyRequest(`${applicationPath(id)}/lifecycle/stop`, androidDeviceCommandResultSchema, { method: 'POST' })
+  stopApplication(id: string, input: StopAndroidDevice = {}) {
+    return jsonRequest(`${applicationPath(id)}/lifecycle/stop`, 'POST', input, androidDeviceCommandResultSchema)
   },
 
   recreateApplication(id: string, maxOpenApps: number | null) {

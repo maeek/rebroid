@@ -16,6 +16,7 @@ import { HealthModule } from './health/health.module';
 import { LibvirtModule } from './libvirt/libvirt.module';
 import { LoggingModule } from './logging/logging.module';
 import { ServiceLogsModule } from './logging/service-logs.module';
+import { HostDiskModule } from './host-disk/host-disk.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
@@ -50,6 +51,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     FeatureFlagsModule,
     SystemResourcesModule,
     HealthModule,
+    HostDiskModule,
     LoggingModule,
     ServiceLogsModule,
     MetricsModule,

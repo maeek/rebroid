@@ -1,6 +1,6 @@
 'use server'
 
-import { switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
+import { stopAndroidDeviceSchema, switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
 import { after } from 'next/server'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -27,6 +27,7 @@ import { requestTrackedApplicationDeletion } from './deletion-cleanup'
 import type { ApplicationPowerAcknowledgement, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
 const startInput = applicationTarget.extend({ requested: switchProfileInput })
+const stopInput = applicationTarget.extend(stopAndroidDeviceSchema.shape)
 const profileInput = switchAndroidDeviceProfileSchema
   .pick({ profileName: true })
   .required()
@@ -80,17 +81,18 @@ export const requestApplicationStartAction = async (
     { fallbackMessage: 'Could not start app.' }
   )
 
-export const requestApplicationStopAction = async (applicationId: string) =>
+/** `restart` refuses the stop when the start that follows it would be refused for lack of disk space. */
+export const requestApplicationStopAction = async (applicationId: string, options: { restart?: boolean } = {}) =>
   runSafeAction<ApplicationPowerAcknowledgement>(
     async () => {
-      const { id } = parseActionInput(applicationTarget, { id: applicationId })
+      const { id, restart } = parseActionInput(stopInput, { id: applicationId, restart: options.restart })
       assertValidApplicationId(id)
       const user = await requireOwnedRuntimeContext(
         id,
         ownedRuntimeControlMessage,
         requireApplicationPermissions('You do not have permission to stop applications.', 'applications:stop')
       )
-      const command = await orchestratorAppLifecycleClient.stopApplication(id)
+      const command = await orchestratorAppLifecycleClient.stopApplication(id, { restart })
       recordApplicationAudit(user.ownerUserId, 'application.stop', { id, name: command.name })
       revalidateApplicationList()
       revalidateApplicationDetail(id)
@@ -106,7 +108,7 @@ export const requestApplicationStopAction = async (applicationId: string) =>
 
 export const startApplicationsAction = async (ids: string[]) => runBulk(ids, id => requestApplicationStartAction(id))
 
-export const stopApplicationsAction = async (ids: string[]) => runBulk(ids, requestApplicationStopAction)
+export const stopApplicationsAction = async (ids: string[]) => runBulk(ids, id => requestApplicationStopAction(id))
 
 export const recreateApplicationAction = async (applicationId: string) =>
   runSafeAction(

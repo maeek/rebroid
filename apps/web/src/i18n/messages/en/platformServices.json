@@ -57,6 +57,16 @@
     "endpoint": "Managed by deployment",
     "summary": "Streams to the browser"
   },
+  "disk": {
+    "low": {
+      "title": "Server disk space is low",
+      "description": "{free} free. The minimum is {minimum}."
+    },
+    "short": {
+      "title": "Server disk space is below the minimum",
+      "description": "{free} free. The minimum is {minimum}. New devices, containers, images, APK uploads and backups are refused. Machines that run are not stopped."
+    }
+  },
   "unavailable": {
     "title": "Services unavailable",
     "description": "Service connections and health could not be loaded from the orchestrator.",

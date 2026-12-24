@@ -1,5 +1,6 @@
 import { gappsBuilderFor } from '../gapps/registry';
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
+import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import type { Repository } from 'typeorm';
@@ -83,6 +84,7 @@ describe('ContainerImageBuildJobService', () => {
         { assertEnabled: jest.fn() } as never,
         { run: jest.fn().mockResolvedValue(undefined) } as never,
         new InstanceAdmissionService(),
+        new FakeHostDisk(),
       );
       const definition = {
         name: 'Test',

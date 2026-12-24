@@ -45,6 +45,8 @@ export const orchestratorEnvironmentSchema = z.object({
   REDROID_ADB_TIMEOUT_SECONDS: optionalInteger(1, 3_600),
   REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS: optionalInteger(1, 86_400),
   DEFAULT_INACTIVITY_TIMEOUT_SECONDS: optionalInteger(-1, 86_400),
+  // Zero turns the minimum off.
+  HOST_DISK_MIN_FREE_GB: optionalInteger(0, 10_000),
   MAX_APK_UPLOAD_SIZE_MB: optionalInteger(1, 512),
   DISPLAY_SIDECAR_PORT: optionalInteger(1, 65_535),
   DISPLAY_SIDECAR_PUBLISHED_HOST_PORT: optionalInteger(0, 65_535),

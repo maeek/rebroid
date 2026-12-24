@@ -151,6 +151,41 @@ describe('PlatformServicesPage', () => {
     expect(screen.getByRole('row', { name: 'View details for Stream relay' })).toHaveTextContent('Unhealthy')
   })
 
+  it('warns above the services when the server disk is low, and says when new work is refused', () => {
+    const page = (level: string | null, freeGib = 0) => {
+      const disk = {
+        ok: false,
+        status: 'unhealthy' as const,
+        message: 'Disk.',
+        details: { level, freeBytes: freeGib * 1024 ** 3, minimumBytes: 10 * 1024 ** 3 }
+      }
+      return (
+        <FeatureFlagsProvider manifest={manifest}>
+          <PlatformServicesPage
+            initialSettings={defaultOrchestratorUiSettings}
+            initialHealth={{
+              ...servicesPreviewHealth,
+              services: { ...servicesPreviewHealth.services, ...(level && { 'host-disk': { 'host-disk': disk } }) }
+            }}
+          />
+        </FeatureFlagsProvider>
+      )
+    }
+    const { rerender } = render(page(null))
+    expect(screen.queryByText(/Server disk space/)).toBeNull()
+
+    rerender(page('ok', 200))
+    expect(screen.queryByText(/Server disk space/)).toBeNull()
+
+    rerender(page('low', 15))
+    expect(screen.getByText('Server disk space is low')).toBeVisible()
+    expect(screen.getByText('15 GB free. The minimum is 10 GB.')).toBeVisible()
+
+    rerender(page('short', 4))
+    expect(screen.getByRole('alert')).toHaveTextContent('Server disk space is below the minimum')
+    expect(screen.getByRole('alert')).toHaveTextContent('4 GB free. The minimum is 10 GB.')
+  })
+
   it('opens the service destination when its row is activated', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>

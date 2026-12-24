@@ -95,6 +95,37 @@ describe('overview alerts', () => {
     )
   })
 
+  it('measures the server disk against its minimum, and leaves Docker storage to where that is not known', () => {
+    const withDisk = (level: string, freeGib: number, dockerFreeBytes: number | null = null) =>
+      inputs({
+        dockerFreeBytes,
+        health: {
+          ...inputs().health!,
+          'host-disk': {
+            'host-disk': {
+              ok: level === 'ok',
+              status: level === 'ok' ? 'healthy' : 'unhealthy',
+              message: 'Disk.',
+              details: { level, freeBytes: freeGib * gib, minimumBytes: 10 * gib }
+            }
+          }
+        }
+      })
+    expect(buildOverviewAlerts(withDisk('ok', 200, gib), now)).toEqual([])
+    expect(buildOverviewAlerts(withDisk('low', 15), now)).toMatchObject([
+      { tone: 'warning', title: 'Server disk space is low', detail: '15 GB free. The minimum is 10 GB.' }
+    ])
+    expect(buildOverviewAlerts(withDisk('short', 3.5, gib), now)).toMatchObject([
+      {
+        tone: 'danger',
+        title: 'Server disk space is below the minimum',
+        detail:
+          '3.5 GB free. The minimum is 10 GB. New devices, containers, images, APK uploads and backups are refused.',
+        href: '/admin/system/health'
+      }
+    ])
+  })
+
   it('names offline and unhealthy services, worst first', () => {
     const alerts = buildOverviewAlerts(
       inputs({

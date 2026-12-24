@@ -101,6 +101,16 @@
           "title": "Host memory at {percent, number}%",
           "detail": "{used} of {total} in use. Devices may not start."
         },
+        "disk": {
+          "low": {
+            "title": "Server disk space is low",
+            "detail": "{free} free. The minimum is {minimum}."
+          },
+          "short": {
+            "title": "Server disk space is below the minimum",
+            "detail": "{free} free. The minimum is {minimum}. New devices, containers, images, APK uploads and backups are refused."
+          }
+        },
         "storage": {
           "title": "Docker storage is low",
           "detail": "{free} free. Devices, image pulls and backups fail when it runs out."

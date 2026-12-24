@@ -461,6 +461,14 @@ export const startAndroidDeviceSchema = request("StartAndroidApplicationDto", {
 });
 export type StartAndroidDevice = z.output<typeof startAndroidDeviceSchema>;
 
+export const stopAndroidDeviceSchema = request("StopAndroidApplicationDto", {
+  restart: z.boolean().optional().meta({
+    description:
+      "The caller starts the device again afterwards. The stop is then refused when a start would be, for lack of disk space.",
+  }),
+});
+export type StopAndroidDevice = z.output<typeof stopAndroidDeviceSchema>;
+
 export const switchAndroidDeviceProfileSchema = request(
   "SwitchApplicationProfileDto",
   {

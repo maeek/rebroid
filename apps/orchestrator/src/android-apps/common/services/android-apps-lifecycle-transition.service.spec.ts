@@ -1,4 +1,5 @@
 import { deviceLedger } from '../../testing/device-ledger';
+import { FakeHostDisk } from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
@@ -435,6 +436,7 @@ describe('committed application changes', () => {
       {} as never,
       { getSettings: async () => ({ removeRuntimeOnStop: true }) } as never,
       {} as never,
+      new FakeHostDisk(),
     );
     const lifecycle = new AndroidAppsLifecycleService(
       {} as never,
@@ -442,6 +444,7 @@ describe('committed application changes', () => {
       {} as never,
       new AndroidAppsRuntimeOperationGate(queries, docker as never),
       new InstanceAdmissionService(),
+      new FakeHostDisk(),
     );
     const sweep = new InactivityService(queries, lifecycle);
 

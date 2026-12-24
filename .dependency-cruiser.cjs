@@ -83,6 +83,7 @@ const platformModules = [
   "database",
   "feature-flags",
   "health",
+  "host-disk",
   "instance-admission",
   "logging",
   "metrics",
@@ -173,7 +174,7 @@ const standsBesideTheDomains = [
       pathNot: notFromSpecs,
     },
     to: {
-      path: "^apps/orchestrator/src/(?:browser-events|health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];

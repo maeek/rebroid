@@ -28,6 +28,10 @@ import {
   type DockerVolumeArchivePort,
 } from '../../../docker/contracts/docker-volume-archive.port';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../../instance-admission/contracts/instance-admission.port';
@@ -205,6 +209,7 @@ export class BackupJobService
     private readonly volumes: DockerVolumeArchivePort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
     @Optional() @Inject(BACKUP_JOB_TIMING) timing?: Partial<BackupJobTiming>,
   ) {
     this.timing = { ...defaultTiming, ...timing };
@@ -278,6 +283,7 @@ export class BackupJobService
           'Device data cannot be backed up because no volume helper image is available.',
         ),
       );
+    await this.disk.assertRoom({ writesTo: this.files.directory });
     const estimate = await this.estimates.estimate(options);
     if (!estimate.fits)
       throw new HttpException(

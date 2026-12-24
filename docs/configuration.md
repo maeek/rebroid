@@ -130,6 +130,16 @@ Limits of [containers](user-guide.md#containers), which run on the machine Rebro
 
 Device networks have no IPv6 and come from the engine's default address pools. If the pools hand out subnets smaller than /29, devices cannot use an [egress gateway](egress-gateways.md).
 
+### Disk space
+
+| Variable                | Default                                      | Values         | Description                                                                           |
+| ----------------------- | -------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `HOST_DISK_MIN_FREE_GB` | the smaller of 10 GB and 5% of the disk size | `0` to `10000` | Free space in GB that new work needs on the disk of Rebroid's data. `0` turns it off. |
+
+With less free space, Rebroid refuses to create, start, restart or recreate Android devices and containers, to pull and build images on its own host, to upload APKs and to make a backup on the same disk. It never refuses to stop, delete, clean up or restore, and running machines go on. **Administration → System → Health** and the overview warn below twice this value. Virtual machines are not covered.
+
+Rebroid measures the disk of its `orchestrator-data` volume, which is normally the engine's own. When the engine keeps its data on another disk, mount an empty folder of that disk read-only at `/var/lib/docker` in `rebroid` to have both measured.
+
 ### Network policy
 
 Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`. [Containers](#containers) have rules of their own.

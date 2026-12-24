@@ -223,6 +223,30 @@ describe('appConfig', () => {
     });
   });
 
+  describe('minimum of free disk space', () => {
+    const previous = process.env.HOST_DISK_MIN_FREE_GB;
+    afterEach(() => {
+      if (previous === undefined) delete process.env.HOST_DISK_MIN_FREE_GB;
+      else process.env.HOST_DISK_MIN_FREE_GB = previous;
+    });
+
+    it.each([
+      [undefined, null],
+      ['', null],
+      ['0', 0],
+      ['25', 25],
+    ])('reads %p as %p', (value, minimumFreeGb) => {
+      if (value === undefined) delete process.env.HOST_DISK_MIN_FREE_GB;
+      else process.env.HOST_DISK_MIN_FREE_GB = value;
+      expect(load()).toHaveProperty('hostDisk', { minimumFreeGb });
+    });
+
+    it.each(['-1', '1.5', 'much'])('refuses %p', (value) => {
+      process.env.HOST_DISK_MIN_FREE_GB = value;
+      expect(() => load()).toThrow('HOST_DISK_MIN_FREE_GB');
+    });
+  });
+
   describe('container workspaces', () => {
     const keys = [
       'CONTAINER_WORKSPACE_MAX_PER_USER',

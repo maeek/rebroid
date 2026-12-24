@@ -46,12 +46,13 @@ describe('BackupJobsController', () => {
     const unused = {} as never;
     service = new BackupJobService(
       { findActive: async () => null, createIfIdle } as never,
-      unused,
+      { directory: '/backups' } as never,
       { estimate } as never,
       unused,
       unused,
       unused,
       { assertOpen: () => undefined } as never,
+      { assertRoom: async () => undefined },
     );
     const module = await Test.createTestingModule({
       controllers: [BackupJobsController],

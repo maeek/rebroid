@@ -85,6 +85,7 @@ const platformErrorCodes = [
   "display_sidecar_unavailable",
   "display_sidecar_invalid_response",
   "volume_helper_unavailable",
+  "host_disk_low",
 ] as const;
 
 /** External ADB devices. */

@@ -17,8 +17,8 @@ import type {
   RuntimeActionPhase
 } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 
-const stopRuntime = async (appId: string) => {
-  const acknowledgement = unwrapActionResult(await requestApplicationStopAction(appId))
+const stopRuntime = async (appId: string, options?: { restart: boolean }) => {
+  const acknowledgement = unwrapActionResult(await requestApplicationStopAction(appId, options))
   notifyRecentAppsUpdated()
   return acknowledgement
 }
@@ -74,12 +74,12 @@ export const usePowerActionRuntimeHandlers = ({
   }
 
   const handleStopConfirm = async () => {
-    if (await run('stopping', t('stopFailed'), stopRuntime)) setStopDialogOpen(false)
+    if (await run('stopping', t('stopFailed'), id => stopRuntime(id))) setStopDialogOpen(false)
   }
 
   const handleRestart = async () => {
     const restarted = await run('restarting', t('restartFailed'), async id => {
-      await waitForApplicationStop(id, await stopRuntime(id))
+      await waitForApplicationStop(id, await stopRuntime(id, { restart: true }))
       unwrapActionResult(await requestApplicationStartAction(id))
     })
     if (restarted) setRestartDialogOpen(false)

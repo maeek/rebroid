@@ -16,6 +16,10 @@ import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { errorBody } from '../../../common/errors/error-body';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type AdmissionWork,
   type InstanceAdmissionPort,
@@ -32,6 +36,7 @@ export class AndroidAppsLifecycleService {
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   defaultImagePlayServices() {
@@ -43,7 +48,7 @@ export class AndroidAppsLifecycleService {
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.admission.admit('device_change', () =>
+    return this.admitWithRoom('device_change', () =>
       this.configuration.create(dto, maxOpenApps, imageAccess),
     );
   }
@@ -54,7 +59,7 @@ export class AndroidAppsLifecycleService {
     maxOpenApps?: number,
     imageAccess?: ApplicationImageAccess,
   ) {
-    return this.admission.admit('device_change', () =>
+    return this.admitWithRoom('device_change', () =>
       this.configuration.clone(id, dto, maxOpenApps, imageAccess),
     );
   }
@@ -87,9 +92,19 @@ export class AndroidAppsLifecycleService {
     );
   }
 
-  recreate(id: string, maxOpenApps?: number) {
+  /**
+   * Starts a device that Rebroid stopped for a backup or a restore. It ran
+   * before, so a disk that filled up since does not keep it off.
+   */
+  startAgain(id: string, maxOpenApps?: number) {
     return this.admitRuntimeCommand('device_start', id, () =>
-      this.power.recreate(id, maxOpenApps),
+      this.power.start(id, {}, maxOpenApps, { ranBefore: true }),
+    );
+  }
+
+  recreate(id: string, maxOpenApps?: number) {
+    return this.admitWithRoom('device_start', () =>
+      this.runRuntimeCommand(id, () => this.power.recreate(id, maxOpenApps)),
     );
   }
 
@@ -98,6 +113,12 @@ export class AndroidAppsLifecycleService {
     options: { reason?: string; details?: Record<string, unknown> } = {},
   ) {
     return this.runRuntimeCommand(id, () => this.power.stop(id, options));
+  }
+
+  /** Stops a device that is started again next, unless the disk has no room for that start. */
+  async stopForRestart(id: string) {
+    await this.disk.assertRoom();
+    return this.stop(id);
   }
 
   /**
@@ -133,6 +154,14 @@ export class AndroidAppsLifecycleService {
     return this.admitRuntimeCommand('device_change', id, () =>
       this.removal.request(id, query),
     );
+  }
+
+  /** Asks for disk space before the command touches a device that runs. */
+  private admitWithRoom<T>(work: AdmissionWork, operation: () => Promise<T>) {
+    return this.admission.admit(work, async () => {
+      await this.disk.assertRoom();
+      return operation();
+    });
   }
 
   /** New work waits for admission; Stop never does, so a restore can stop devices. */

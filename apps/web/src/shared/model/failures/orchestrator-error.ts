@@ -60,6 +60,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
     'The display service returned an unexpected response. Ask a platform administrator to check the display sidecar.',
   volume_helper_unavailable:
     'Volume sizes cannot be measured because the orchestrator has no helper image. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE and restart it.',
+  host_disk_low: passthrough,
   external_adb_already_registered: passthrough,
   external_adb_attachment_changed: 'The device connection changed. Reconnect the device, then try again.',
   external_adb_attempt_conflict: passthrough,

@@ -19,6 +19,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The API keys of AI providers are encrypted on the first start. Backups made before this release, and the state that an earlier restore kept in `pre-restore-<time>` folders, still hold them in plain text.
 - `deploy/compose.yaml` publishes a second HTTPS port, `3444`, for the screens of containers. The stack does not start if something else on the host uses it: set `REBROID_STREAM_PORT` to a free port. The new `stream-relay` service starts by default and is [optional](docs/deployment.md#components).
 - Docker detail pages have the host in their address: `/admin/docker/<kind>/<host>/<id>`, where the host is `local` for the machine Rebroid runs on, for example `/admin/docker/containers/local/<id>`. Addresses without the host no longer open or redirect.
+- Rebroid now refuses new devices, containers, images, APK uploads and backups when the server's disk has less free space than a minimum: the smaller of 10 GB and 5% of the disk. Set `HOST_DISK_MIN_FREE_GB` to another number of GB, or to `0` to turn this off.
 - The AI agent no longer reads the clipboard by default, also in saved workflows whose AI step has no list of allowed capabilities, and in the AI chat of the viewer. To keep it in a workflow, choose **Customize capabilities** in the AI step and add **Read clipboard**.
 
 ### Added
@@ -34,6 +35,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen. **Run command in container** is also refused in containers that reach the host, for example through a mounted system folder.
 - Webhooks and shortcuts also run workflows on virtual machines. Administrators can save shortcuts for Docker containers too.
 - The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
+- A minimum of free disk space on the server. Below it, new work that fills the disk is refused with a message that shows the free space and the minimum. Stopping, deleting, cleaning up and restoring always work, and running machines go on. **Health** and **Overview** warn below twice the minimum.
 
 ### Changed
 

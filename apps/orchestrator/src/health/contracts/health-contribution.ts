@@ -15,14 +15,14 @@ interface HealthContributionProbeContext {
 
 /**
  * An optional backend's health check. Results appear under `key` in the
- * diagnostics `services` map while any of `features` is enabled. They never
- * change the top-level `ok` or the booleans that gate device pages.
+ * diagnostics `services` map while any of `features` is enabled, or always when
+ * it names none. They never change the top-level `ok` or the booleans that gate device pages.
  */
 export interface HealthContribution {
   /** Unique key under `services`. It must not collide with a built-in service. */
   key: string;
-  /** The features that use the backend. */
-  features: readonly FeatureFlagKey[];
+  /** The features that use the backend. Left out when the whole installation does. */
+  features?: readonly FeatureFlagKey[];
   /** Message shown when the probe throws or exceeds its deadline. */
   unavailableMessage: string;
   /** How long a summary sample stays fresh. Defaults to 5 seconds. */

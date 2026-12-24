@@ -38,6 +38,19 @@ describe('safe server actions', () => {
       devices: [{ id: 'app-1', name: 'Signal' }]
     })
   })
+  it('translates a refusal over disk space with its numbers', async () => {
+    const { toActionError } = await import('./safe-action')
+    const message = 'The server has 3.5 GB of free disk space, and new work needs at least 10 GB.'
+    const refusal = new OrchestratorRequestError(message, 507, 'r', {
+      code: 'host_disk_low',
+      disk: { freeGb: 3.5, minimumGb: 10 }
+    })
+    expect(toActionError(refusal, 'r')).toMatchObject({
+      message,
+      messageKey: 'errors.limits.hostDisk',
+      messageValues: { freeGb: 3.5, minimumGb: 10 }
+    })
+  })
   it('returns successful action data', async () => {
     const { runSafeAction } = await import('./safe-action')
 

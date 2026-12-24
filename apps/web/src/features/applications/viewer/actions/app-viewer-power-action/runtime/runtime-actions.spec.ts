@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
-import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import {
+  requestApplicationStartAction,
+  requestApplicationStopAction
+} from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { usePowerActionRuntimeHandlers } from './runtime-actions'
 import type { PowerActionRuntimeHandlersOptions } from '../types'
 
@@ -76,4 +79,19 @@ it('keeps the pending phase through a second confirmation and releases it on fai
   expect(props.setStopDialogOpen).not.toHaveBeenCalled()
   await act(() => result.current.handleRestart())
   expect(props.setRestartDialogOpen).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('does not start a device whose stop for a restart was refused', async () => {
+  vi.mocked(requestApplicationStartAction).mockClear()
+  vi.mocked(requestApplicationStopAction).mockResolvedValueOnce(
+    actionError({ code: 'upstream_error', message: 'The server is low on disk space.' })
+  )
+  const props = options(async action => {
+    await expect(action()).rejects.toThrow('low on disk space')
+    return false
+  })
+  const { result } = renderHook(() => usePowerActionRuntimeHandlers(props))
+  await act(() => result.current.handleRestart())
+  expect(requestApplicationStopAction).toHaveBeenCalledWith(previewApp.id, { restart: true })
+  expect(requestApplicationStartAction).not.toHaveBeenCalled()
 })

@@ -3079,6 +3079,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopAndroidApplicationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -23625,6 +23635,16 @@
         },
         "additionalProperties": false
       },
+      "StopAndroidApplicationDto": {
+        "type": "object",
+        "properties": {
+          "restart": {
+            "description": "The caller starts the device again afterwards. The stop is then refused when a start would be, for lack of disk space.",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateAndroidApplicationApkDto": {
         "type": "object",
         "properties": {
@@ -39998,6 +40018,7 @@
               "display_sidecar_unavailable",
               "display_sidecar_invalid_response",
               "volume_helper_unavailable",
+              "host_disk_low",
               "external_adb_already_registered",
               "external_adb_attachment_changed",
               "external_adb_attempt_conflict",

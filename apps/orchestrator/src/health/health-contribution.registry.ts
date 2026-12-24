@@ -41,10 +41,11 @@ export class HealthContributionRegistry implements HealthContributionRegistryPor
     return () => this.removedSubscribers.delete(subscriber);
   }
 
-  /** Contributions with a feature flag that is currently on. */
+  /** Contributions with a feature flag that is currently on, or without any. */
   enabled(): HealthContribution[] {
-    return [...this.contributions.values()].filter(({ features }) =>
-      features.some((key) => this.features.isEnabled(key)),
+    return [...this.contributions.values()].filter(
+      ({ features }) =>
+        !features || features.some((key) => this.features.isEnabled(key)),
     );
   }
 }

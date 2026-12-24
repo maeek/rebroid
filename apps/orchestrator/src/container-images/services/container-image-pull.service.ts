@@ -27,6 +27,10 @@ import {
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
@@ -66,6 +70,7 @@ export class ContainerImagePullService implements OnModuleDestroy {
     private readonly admission: InstanceAdmissionPort,
     @Inject(DOCKER_HOSTS)
     private readonly hosts: DockerHostsPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   onModuleDestroy() {
@@ -82,6 +87,9 @@ export class ContainerImagePullService implements OnModuleDestroy {
 
   private async startLocal(reference: string): Promise<ImagePull> {
     const image = await this.resolveImage(reference);
+    // Asked before the lookup, so that two requests at once still share one pull.
+    if (!this.findActive(LOCAL_ENGINE_HOST, image))
+      await this.disk.assertRoom();
     const existing = this.findActive(LOCAL_ENGINE_HOST, image);
     if (existing) return { ...existing };
     const job = this.createJob(LOCAL_ENGINE_HOST, image);

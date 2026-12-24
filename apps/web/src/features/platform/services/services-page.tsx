@@ -13,6 +13,7 @@ import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/mo
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { HostDiskNotice } from './host-disk-notice'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds, type ServicesTranslator } from './service-definitions'
 import { ServicesGrid } from './services-grid'
@@ -207,6 +208,7 @@ export const PlatformServicesPage = ({
           requestId={requestId}
         />
       ) : null}
+      <HostDiskNotice services={initialHealth?.services} />
       <SystemResources>
         <ServicesSection checkedAt={checkedAt}>
           {!unavailable && (

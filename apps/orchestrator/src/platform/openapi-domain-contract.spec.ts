@@ -48,7 +48,6 @@ describe('orchestrator OpenAPI domain contract', () => {
   });
 
   it('does not document request bodies for bodyless mutations', () => {
-    expectNoRequestBody('/api/v1/devices/{id}/lifecycle/stop', 'post');
     expectNoRequestBody('/api/v1/devices/{id}/runtime/screenshot', 'post');
     expectNoRequestBody('/api/v1/network-policies/reconcile', 'post');
     expectNoRequestBody(

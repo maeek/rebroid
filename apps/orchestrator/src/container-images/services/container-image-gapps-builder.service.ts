@@ -32,6 +32,10 @@ import { ContainerImageGappsSourceService } from './container-image-gapps-source
 import { ContainerImageGappsWorkerService } from './container-image-gapps-worker.service';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
@@ -65,6 +69,7 @@ export class ContainerImageGappsBuilderService
     private readonly lifecycle: ContainerImageBuildLifecycleService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   async onModuleInit() {
@@ -85,6 +90,7 @@ export class ContainerImageGappsBuilderService
 
   private async queueBuild(dto: StartGappsBuild) {
     this.features.assertEnabled('feature.image-builder');
+    await this.disk.assertRoom();
     const resources = await this.presets.list();
     if (!resources.resources.canBuild) {
       throw new RequestRejectedError(

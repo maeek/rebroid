@@ -1,3 +1,7 @@
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ContainerImageBuilderService } from './container-image-builder.service';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
@@ -36,6 +40,7 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
     { assertEnabled: jest.fn() } as never,
     lifecycle,
     new InstanceAdmissionService(),
+    new FakeHostDisk(),
   );
 
   await builder.startBuild({
@@ -62,6 +67,7 @@ it('rejects a digest as a Dockerfile build target before queueing the job', asyn
     { assertEnabled: jest.fn() } as never,
     {} as never,
     new InstanceAdmissionService(),
+    new FakeHostDisk(),
   );
   await expect(
     builder.startBuild({
@@ -86,6 +92,7 @@ it('refuses a Dockerfile build with the restore conflict once admission closes',
     { assertEnabled: jest.fn() } as never,
     {} as never,
     admission,
+    new FakeHostDisk(),
   );
   await admission.close();
 
@@ -137,6 +144,7 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
     { assertEnabled: jest.fn() } as never,
     lifecycle,
     admission,
+    new FakeHostDisk(),
   );
 
   await builder.startBuild({
@@ -152,4 +160,31 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
   finishPhase();
   admission.reopen();
   await expect(admission.close({ timeoutMs: 1_000 })).resolves.toBeUndefined();
+});
+
+it('refuses a Dockerfile build on a full disk before queueing the job', async () => {
+  const jobs = { createQueuedJob: jest.fn() };
+  const disk = new FakeHostDisk();
+  disk.full = true;
+  const builder = new ContainerImageBuilderService(
+    jobs as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    { assertEnabled: jest.fn() } as never,
+    {} as never,
+    new InstanceAdmissionService(),
+    disk,
+  );
+
+  await expect(
+    builder.startBuild({
+      name: 'Build',
+      targetImage: 'local/target:latest',
+      baseImage: 'local/base:latest',
+      dockerfile: 'FROM local/base:latest',
+    }),
+  ).rejects.toEqual(diskLowRefusal);
+  expect(jobs.createQueuedJob).not.toHaveBeenCalled();
 });

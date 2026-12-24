@@ -101,6 +101,16 @@
           "title": "Pamięć hosta wykorzystana w {percent, number}%",
           "detail": "W użyciu: {used} z {total}. Urządzenia mogą się nie uruchomić."
         },
+        "disk": {
+          "low": {
+            "title": "Mało miejsca na dysku serwera",
+            "detail": "Wolne: {free}. Minimum to {minimum}."
+          },
+          "short": {
+            "title": "Na dysku serwera jest mniej miejsca niż minimum",
+            "detail": "Wolne: {free}. Minimum to {minimum}. Nowe urządzenia, kontenery, obrazy, pliki APK i kopie zapasowe są odrzucane."
+          }
+        },
         "storage": {
           "title": "Mało miejsca na dane Dockera",
           "detail": "Wolne: {free}. Gdy zabraknie miejsca, urządzenia, pobieranie obrazów i kopie zapasowe przestaną działać."

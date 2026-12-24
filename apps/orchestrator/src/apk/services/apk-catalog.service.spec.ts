@@ -17,6 +17,10 @@ import type { MultipartUploadRequest } from '../../common/http-upload';
 import type { UploadedApk } from '../entities/uploaded-apk.entity';
 import { ApkCatalogService } from './apk-catalog.service';
 import { ApkStorageService } from './apk-storage.service';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const deferred = () => {
@@ -46,6 +50,7 @@ describe('APK catalog shared blob coordination', () => {
   let analyzeDependencies: jest.Mock;
   let maxUploadBytes: number;
   let admission: InstanceAdmissionService;
+  let disk: FakeHostDisk;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-catalog-'));
@@ -90,6 +95,7 @@ describe('APK catalog shared blob coordination', () => {
     });
     maxUploadBytes = 1024;
     admission = new InstanceAdmissionService();
+    disk = new FakeHostDisk();
     service = new ApkCatalogService(
       repository as never,
       { countUsingUploadedApk: async () => 0 } as never,
@@ -102,6 +108,7 @@ describe('APK catalog shared blob coordination', () => {
         assertAllowed: async () => undefined,
       } as never,
       admission,
+      disk,
     );
   });
 
@@ -145,6 +152,20 @@ describe('APK catalog shared blob coordination', () => {
     );
 
     expect(analyze).not.toHaveBeenCalled();
+    expect(records).toEqual([]);
+  });
+
+  it('refuses owner and shared uploads on a full disk before storing them', async () => {
+    disk.full = true;
+
+    await expect(service.upload(uploadRequest(), 'owner')).rejects.toEqual(
+      diskLowRefusal,
+    );
+    await expect(service.uploadShared(uploadRequest())).rejects.toEqual(
+      diskLowRefusal,
+    );
+
+    expect(await readdir(directory)).toEqual([]);
     expect(records).toEqual([]);
   });
 

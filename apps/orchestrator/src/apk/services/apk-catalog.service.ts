@@ -31,6 +31,10 @@ import {
 } from './apk-block-policy.service';
 import { errorBody } from '../../common/errors/error-body';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
@@ -51,6 +55,7 @@ export class ApkCatalogService implements ApkCatalogPort {
     private readonly policy: ApkBlockPolicyService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   displayLabels(ids: string[]) {
@@ -72,9 +77,10 @@ export class ApkCatalogService implements ApkCatalogPort {
     request: MultipartUploadRequest,
     destination: UploadDestination,
   ) {
-    return this.admission.admit('upload', () =>
-      this.persistUpload(request, destination),
-    );
+    return this.admission.admit('upload', async () => {
+      await this.disk.assertRoom();
+      return this.persistUpload(request, destination);
+    });
   }
 
   private async persistUpload(

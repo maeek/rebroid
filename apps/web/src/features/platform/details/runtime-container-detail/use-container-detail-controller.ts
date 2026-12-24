@@ -45,7 +45,7 @@ export const useContainerDetailController = (hostId: string, container: Platform
         if (!applicationId) throw new Error('Only device runtimes can be restarted here.')
         await waitForApplicationStop(
           applicationId,
-          unwrapActionResult(await requestApplicationStopAction(applicationId))
+          unwrapActionResult(await requestApplicationStopAction(applicationId, { restart: true }))
         )
         unwrapActionResult(await requestApplicationStartAction(applicationId))
         toast({ title: t('restart.done') })

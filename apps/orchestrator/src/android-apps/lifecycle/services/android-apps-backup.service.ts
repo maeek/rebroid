@@ -110,6 +110,6 @@ export class AndroidAppsBackupService implements AndroidAppsBackupPort {
   async start(id: string) {
     const { ownerUserId } = await this.queries.getStored(id);
     const maxOpenApps = await this.limits.openDeviceLimit(ownerUserId);
-    await this.lifecycle.start(id, {}, maxOpenApps);
+    await this.lifecycle.startAgain(id, maxOpenApps);
   }
 }

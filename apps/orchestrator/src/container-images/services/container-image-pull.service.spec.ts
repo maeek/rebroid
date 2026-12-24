@@ -9,6 +9,10 @@ import {
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ContainerImagePullService } from './container-image-pull.service';
 
@@ -48,6 +52,7 @@ const setup = () => {
     Parameters<DockerHostsPort['remote']>
   >();
   const admission = new InstanceAdmissionService();
+  const disk = new FakeHostDisk();
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
     {
@@ -55,8 +60,9 @@ const setup = () => {
     },
     admission,
     { remote } as unknown as DockerHostsPort,
+    disk,
   );
-  return { service, admission, pullImage, remote };
+  return { service, admission, disk, pullImage, remote };
 };
 
 describe('a pull on the host Rebroid runs on', () => {
@@ -98,6 +104,32 @@ describe('a pull on the host Rebroid runs on', () => {
       phase: 'pulled',
     });
     expect(remote).not.toHaveBeenCalled();
+  });
+
+  it('is refused on a full disk, but not a request for one that is active', async () => {
+    const { service, disk, pullImage, remote } = setup();
+    pullImage.mockReturnValue(new Promise(() => undefined));
+    disk.full = true;
+    await expect(service.start(localPull)).rejects.toEqual(diskLowRefusal);
+    expect(pullImage).not.toHaveBeenCalled();
+
+    disk.full = false;
+    const [first, second] = await Promise.all([
+      service.start(localPull),
+      service.start(localPull),
+    ]);
+    expect(second).toEqual(first);
+    disk.full = true;
+    await expect(service.start(localPull)).resolves.toEqual(first);
+    expect(pullImage).toHaveBeenCalledTimes(1);
+
+    // Another host has a disk of its own.
+    remote.mockReturnValue({
+      ports: { images: { startPull: () => new Promise(() => undefined) } },
+    } as never);
+    await expect(service.start(remotePull)).resolves.toMatchObject({
+      hostId: farHostId,
+    });
   });
 
   it('fails with the reason in the log', async () => {

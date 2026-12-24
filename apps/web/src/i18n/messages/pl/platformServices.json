@@ -57,6 +57,16 @@
     "endpoint": "Zarządzany przez wdrożenie",
     "summary": "Strumienie do przeglądarki"
   },
+  "disk": {
+    "low": {
+      "title": "Mało miejsca na dysku serwera",
+      "description": "Wolne: {free}. Minimum to {minimum}."
+    },
+    "short": {
+      "title": "Na dysku serwera jest mniej miejsca niż minimum",
+      "description": "Wolne: {free}. Minimum to {minimum}. Nowe urządzenia, kontenery, obrazy, pliki APK i kopie zapasowe są odrzucane. Działające maszyny nie są zatrzymywane."
+    }
+  },
   "unavailable": {
     "title": "Usługi są niedostępne",
     "description": "Nie udało się wczytać połączeń i stanu usług z orkiestratora.",

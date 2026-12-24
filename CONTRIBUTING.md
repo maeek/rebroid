@@ -362,6 +362,7 @@ When you change something a backup holds:
 - Clear a new table that holds host-local or running state in `staged-preparer.ts` (web) or `orchestrator-staged-preparer.ts`.
 - Name a database column that holds a value sealed with the keyring `sealed*`: `holdsSealedValues` (`database/workflow-keyring.ts`) finds it by that name, so that a missing keyring is never replaced while sealed values exist. Count sealed values kept elsewhere, like the keys of AI providers in the settings file, in `provisionFile`.
 - Admit long work through `INSTANCE_ADMISSION`, or a restore can start in the middle of it.
+- Call `assertRoom` of `HOST_DISK` before new work that fills the server's disk writes any state. Never call it for work that stops, removes, restores or frees something.
 - Write a new restore step to the journal before it changes anything, and make its undo work when the step never happened.
 
 ### Console design

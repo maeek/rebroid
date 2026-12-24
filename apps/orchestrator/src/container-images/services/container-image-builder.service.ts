@@ -27,6 +27,10 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { buildRuntimeMetadata } from '../utils/container-image-build-metadata';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
@@ -47,6 +51,7 @@ export class ContainerImageBuilderService {
     private readonly lifecycle: ContainerImageBuildLifecycleService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
   listJobs() {
@@ -81,6 +86,7 @@ export class ContainerImageBuilderService {
       requiredRuntimeImageLabels(metadata),
     );
     const contextFileIds = dto.contextFileIds ?? [];
+    await this.disk.assertRoom();
     const job = await this.jobs.createQueuedJob({
       recipeId: dto.recipeId?.trim() || null,
       targetImage,

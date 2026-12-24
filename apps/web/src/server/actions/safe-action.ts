@@ -68,6 +68,8 @@ const safeMessageForActionError = (error: unknown, fallbackMessage: string): Saf
       return { message: unreachableOrchestratorMessage, messageKey: 'errors.action.orchestratorUnreachable' }
     const message = orchestratorErrorMessage(error.details?.code, error.message)
     if (message === null) return fallback(fallbackMessage)
+    // The one refusal with numbers of its own that has a translation.
+    if (error.details?.disk) return { message, messageKey: 'errors.limits.hostDisk', messageValues: error.details.disk }
     const messageKey = orchestratorErrorMessageKey(error.details?.code)
     return messageKey ? { message, messageKey } : { message }
   }

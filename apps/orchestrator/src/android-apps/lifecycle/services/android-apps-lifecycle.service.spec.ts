@@ -1,3 +1,7 @@
+import {
+  diskLowRefusal,
+  FakeHostDisk,
+} from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import type { InactivityCandidate } from '../../common/utils/android-apps-inactivity.utils';
 import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
@@ -27,14 +31,16 @@ const setup = () => {
     runIfIdle: (_id: string, operation: () => Promise<unknown>) => operation(),
   };
   const admission = new InstanceAdmissionService();
+  const disk = new FakeHostDisk();
   const lifecycle = new AndroidAppsLifecycleService(
     configuration as never,
     power as never,
     removal as never,
     runtimeOperations as never,
     admission,
+    disk,
   );
-  return { admission, configuration, lifecycle, power, removal };
+  return { admission, disk, configuration, lifecycle, power, removal };
 };
 
 describe('AndroidAppsLifecycleService admission', () => {
@@ -92,5 +98,43 @@ describe('AndroidAppsLifecycleService admission', () => {
     await closing;
 
     await expect(started).resolves.toEqual({ id: 'app-1' });
+  });
+});
+
+describe('AndroidAppsLifecycleService on a full disk', () => {
+  it('refuses to create, clone or recreate a device, and still stops and removes one', async () => {
+    const { disk, configuration, lifecycle, power, removal } = setup();
+    disk.full = true;
+
+    for (const command of [
+      () => lifecycle.create({} as never),
+      () => lifecycle.clone('app-1', {} as never),
+      () => lifecycle.recreate('app-1'),
+      () => lifecycle.stopForRestart('app-1'),
+    ])
+      await expect(command()).rejects.toEqual(diskLowRefusal);
+    expect(configuration.create).not.toHaveBeenCalled();
+    expect(configuration.clone).not.toHaveBeenCalled();
+    expect(power.recreate).not.toHaveBeenCalled();
+    expect(power.stop).not.toHaveBeenCalled();
+
+    await lifecycle.stop('app-1');
+    await lifecycle.stopIfInactive({ id: 'app-2' } as InactivityCandidate);
+    await lifecycle.remove('app-1', {} as never);
+    await lifecycle.deleteSavedProfile('app-1', 'work');
+    expect(power.stop).toHaveBeenCalledTimes(1);
+    expect(power.stopIfInactive).toHaveBeenCalledTimes(1);
+    expect(removal.request).toHaveBeenCalledTimes(1);
+    expect(configuration.deleteSavedProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a device again that Rebroid stopped itself', async () => {
+    const { lifecycle, power } = setup();
+
+    await lifecycle.startAgain('app-1', 2);
+
+    expect(power.start).toHaveBeenCalledWith('app-1', {}, 2, {
+      ranBefore: true,
+    });
   });
 });

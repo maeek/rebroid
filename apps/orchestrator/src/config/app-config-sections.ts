@@ -20,6 +20,10 @@ export const buildAppConfigSections = (
   resourcePrefix: string,
 ) => ({
   docker: dockerSection(env, resourcePrefix),
+  hostDisk: {
+    // Null: the smaller of 10 GiB and 5 % of the disk. Zero: no minimum.
+    minimumFreeGb: environmentNumber(env.HOST_DISK_MIN_FREE_GB, null),
+  },
   lifecycle: {
     maxConcurrentJobs: environmentNumber(env.MAX_CONCURRENT_LIFECYCLE_JOBS, 4),
   },

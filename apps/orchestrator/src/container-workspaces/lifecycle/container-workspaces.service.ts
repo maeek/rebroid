@@ -23,6 +23,10 @@ import {
 } from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
+  HOST_DISK,
+  type HostDiskPort,
+} from '../../host-disk/contracts/host-disk.port';
+import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
@@ -84,6 +88,7 @@ export class ContainerWorkspacesService {
     private readonly containers: ManagedContainersPort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {
     this.prefix = config.getOrThrow<string>('app.docker.resourcePrefix');
     this.subnetRanges = config.getOrThrow<string[]>(
@@ -122,6 +127,7 @@ export class ContainerWorkspacesService {
       cpus: cpus ?? image.defaults.cpus,
     };
     this.quota.assertSize(size);
+    await this.disk.assertRoom();
     const admit = start ? await this.startAdmission(maxOpenMachines) : null;
     const id = randomUUID();
     const row = await this.workspaces.transaction(async (manager) => {
@@ -166,6 +172,7 @@ export class ContainerWorkspacesService {
       if (row.desiredState === 'running' && !row.reservation)
         return this.views.view(row);
     }
+    await this.disk.assertRoom();
     const admit = await this.startAdmission(maxOpenMachines);
     const claimed = await this.workspaces.transaction(async (manager) => {
       const fresh = await this.workspaces.find(id, manager);

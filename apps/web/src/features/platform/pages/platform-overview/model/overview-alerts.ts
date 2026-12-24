@@ -2,6 +2,7 @@ import { formatBytes } from '@/lib/format-bytes'
 import { activeBackupJob, backupJobProgress, recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import { pagePath } from '@/shared/navigation/path'
+import { hostDiskHealth } from '../../../services/host-disk-health'
 import { egressStatePresentation } from '../../egress-gateways/egress-gateway-text'
 import type { EgressGatewayTranslator } from '../../egress-gateways/egress-gateway-translator'
 import type { Locale } from '@/i18n/locales'
@@ -88,10 +89,37 @@ const engineAlerts = (missing: boolean, { t }: OverviewAlertText): OverviewAlert
       ]
     : []
 
-const hostAlerts = (
-  { host, dockerFreeBytes }: OverviewAlertInputs,
+/** The server's disk against the minimum of the orchestrator, or Docker's free space where that is all there is. */
+const storageAlert = (
+  { health, dockerFreeBytes }: OverviewAlertInputs,
   { t, locale }: OverviewAlertText
-): (OverviewAlert | null)[] => {
+): OverviewAlert | null => {
+  const bytes = (value: number) => formatBytes(value, { precision: 'compact', locale })
+  const disk = hostDiskHealth(health)
+  if (disk) {
+    const { level, freeBytes, minimumBytes } = disk
+    if (level === 'ok') return null
+    return {
+      id: 'host:storage',
+      tone: level === 'short' ? 'danger' : 'warning',
+      title: t(`host.disk.${level}.title`),
+      detail: t(`host.disk.${level}.detail`, { free: bytes(freeBytes), minimum: bytes(minimumBytes) }),
+      href: systemHealthHref
+    }
+  }
+  if (dockerFreeBytes === null || dockerFreeBytes >= storageWarningBytes) return null
+  return {
+    id: 'host:storage',
+    tone: dockerFreeBytes < storageDangerBytes ? 'danger' : 'warning',
+    title: t('host.storage.title'),
+    detail: t('host.storage.detail', { free: bytes(dockerFreeBytes) }),
+    href: systemHealthHref
+  }
+}
+
+const hostAlerts = (inputs: OverviewAlertInputs, text: OverviewAlertText): (OverviewAlert | null)[] => {
+  const { host } = inputs
+  const { t, locale } = text
   const percent = (value: number) => Math.round(value)
   const bytes = (value: number) => formatBytes(value, { precision: 'compact', locale })
   const memoryPercent = host?.memoryTotalBytes ? (host.memoryUsedBytes / host.memoryTotalBytes) * 100 : null
@@ -114,15 +142,7 @@ const hostAlerts = (
           href: systemHealthHref
         }
       : null,
-    dockerFreeBytes !== null && dockerFreeBytes < storageWarningBytes
-      ? {
-          id: 'host:storage',
-          tone: dockerFreeBytes < storageDangerBytes ? 'danger' : 'warning',
-          title: t('host.storage.title'),
-          detail: t('host.storage.detail', { free: bytes(dockerFreeBytes) }),
-          href: systemHealthHref
-        }
-      : null
+    storageAlert(inputs, text)
   ]
 }
 

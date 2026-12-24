@@ -107,6 +107,15 @@ it('hides the contribution and skips its probe while all its flags are off', asy
   );
 });
 
+it('always reports a contribution that names no feature', async () => {
+  const { diagnostics, registry, toggle } = setup();
+  registry.register(
+    contribution(async () => ({ one: healthy }), { features: undefined }),
+  );
+  toggle('feature.ocr', false);
+  expect(contributed(await diagnostics.read(true))).toEqual({ one: healthy });
+});
+
 it('shows a throwing probe as offline with the safe message', async () => {
   const { diagnostics, registry } = setup();
   registry.register(
