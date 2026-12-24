@@ -23,7 +23,7 @@
   "allRuns": {
     "description": "Review workflow executions.",
     "emptyTitle": "No runs yet",
-    "emptyDescription": "Workflow runs appear here when they start. Open a run to see its steps and outcome.",
+    "emptyDescription": "Run a workflow to see its progress and results here.",
     "viewWorkflows": "View workflows",
     "newWorkflow": "New workflow"
   },
@@ -90,7 +90,7 @@
       "rename": "Rename webhook",
       "rotate": "Rotate URL",
       "rotateTitle": "Rotate URL?",
-      "rotateDescription": "Senders using the old URL for “{name}” will need its replacement.",
+      "rotateDescription": "Update any senders that use the old URL for “{name}”.",
       "enable": "Enable webhook",
       "enableTitle": "Enable webhook?",
       "enableDescription": "“{name}” will accept deliveries again.",
@@ -131,7 +131,7 @@
     "removeListener": {
       "action": "Remove listener",
       "title": "Remove listener?",
-      "description": "Future deliveries will no longer start this listener for “{name}”."
+      "description": "Future requests to “{name}” will no longer trigger this listener."
     },
     "settings": {
       "title": "Webhook details",
@@ -178,7 +178,7 @@
       "noListeners": "No active listeners",
       "gridLabel": "Webhook deliveries",
       "emptyTitle": "No deliveries yet",
-      "emptyDescription": "Incoming events and their listener outcomes appear here."
+      "emptyDescription": "No incoming webhook requests yet."
     },
     "listener": {
       "add": "Add listener",

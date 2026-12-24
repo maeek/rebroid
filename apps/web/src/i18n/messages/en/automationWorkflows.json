@@ -82,7 +82,7 @@
     "runFailedFallback": "Check run history before starting the workflow again.",
     "draftTitle": "Test draft",
     "title": "Run workflow",
-    "draftDescription": "Runs your current changes once. The saved workflow does not change.",
+    "draftDescription": "Test your current edits without changing the saved workflow.",
     "description": "Runs “{name}” and keeps you in the editor.",
     "blockedTitle": "Fix the workflow first",
     "blockedDescription": "The draft has errors, so it cannot run yet.",

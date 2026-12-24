@@ -8,14 +8,14 @@
       "title": "Runtime image",
       "description": "The ReDroid image new and restarted apps use.",
       "defaultImage": "Default image",
-      "defaultImageDescription": "Used when an app has no image override. Pick a local image or enter a reference.",
+      "defaultImageDescription": "Default image for devices without a custom image. Choose a local image or enter an image reference.",
       "registry": "Image registry",
       "registryDescription": "Optional prefix for image names without a registry host, such as <code>registry.local:5000</code>.",
       "registryPlaceholder": "None (Docker Hub)"
     },
     "rendering": {
       "title": "Rendering",
-      "description": "How ReDroid draws Android apps. Running apps keep their mode until they restart.",
+      "description": "Choose how ReDroid renders graphics. Changes apply when devices restart.",
       "mode": "Rendering mode",
       "modeDescription": "Software works everywhere. Host GPU is faster and needs <link>host setup</link>.",
       "software": "Software",
@@ -31,7 +31,7 @@
     },
     "containerSecurity": {
       "title": "Container security",
-      "description": "How Rebroid starts Android containers. Running apps keep their settings until they restart.",
+      "description": "Choose how Android containers are isolated. Changes apply when devices restart.",
       "profile": "Container profile",
       "profiles": {
         "privileged": {
@@ -54,19 +54,19 @@
         "privateDescription": "Each Android container has its own cgroup namespace. CPU and memory limits need this.",
         "hostDescription": "Android containers share the host's cgroup namespace."
       },
-      "applyHint": "Stop and start an app to apply a change. Persistent profiles are kept. The <link>security audit</link> shows the current result."
+      "applyHint": "Stop and start a device to apply the change. Persistent profiles are kept. See the <link>security audit</link> for its current security status."
     },
     "lifecycle": {
       "title": "Lifecycle",
-      "description": "When idle apps stop and what stopping removes.",
+      "description": "Configure automatic stopping and cleanup of idle devices.",
       "keepRunning": "Keep devices running",
-      "keepRunningDescription": "Idle apps keep running until someone stops them. Apps can override this.",
+      "keepRunningDescription": "Idle devices stay on until manually stopped. You can override this per device.",
       "stopAfter": "Stop inactive apps after",
       "stopAfterKeepRunning": "Turn off Keep devices running to set a timeout.",
       "stopAfterDescription": "Apps can override this.",
       "minutes": "minutes",
       "cleanupOnStop": "Free Docker resources when an app stops",
-      "cleanupOnStopDescription": "Removes the app’s container, network, and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept."
+      "cleanupOnStopDescription": "Remove the device's container, network and temporary volumes when it stops. Persistent profiles are retained."
     },
     "uploads": {
       "title": "Uploads",
@@ -97,14 +97,14 @@
     "refreshFailedDescription": "Your draft is kept. Settings and maintenance will be available when the runtime service responds.",
     "renderingConfirm": {
       "title": "Save Android rendering changes?",
-      "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
+      "description": "Stop and start affected devices to apply this setting. Temporary container data may be lost, but persistent profiles are kept.",
       "detailsLabel": "ADB recovery steps",
       "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Android → Display, then retry the app. Restarting the sidecar interrupts active display sessions.",
       "confirm": "Save rendering change"
     },
     "securityConfirm": {
       "title": "Save container security changes?",
-      "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
+      "description": "Stop and start affected devices to apply this setting. Temporary container data may be lost, but persistent profiles are kept.",
       "detailsLabel": "If Android does not start",
       "details": "If an app does not finish booting with the new profile, choose the previous profile, save, and stop and start the app again. Its runtime log shows why Android stopped.",
       "confirm": "Save security change"
@@ -203,7 +203,7 @@
       "title": "Connection",
       "description": "Connect to a hosted API or a local model server.",
       "enabled": "Available for automation",
-      "enabledDescription": "Enabled models appear in automation when their purposes match.",
+      "enabledDescription": "Enabled models are available to workflows for their assigned purposes.",
       "provider": "Provider",
       "kinds": {
         "openai": "OpenAI",
@@ -269,7 +269,7 @@
     },
     "defaults": {
       "title": "Defaults by purpose",
-      "description": "Used within this provider when an automation does not select a specific model. Save to apply changes.",
+      "description": "Default models for workflows that don't specify a model from this provider. Save to apply changes.",
       "loading": "Loading models…",
       "none": "No enabled model assigned"
     },

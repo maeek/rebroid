@@ -50,17 +50,17 @@
   "confirm": {
     "shutdown": {
       "title": "Zamknąć system {name}?",
-      "description": "System gościa zostanie poproszony o zamknięcie i może to chwilę potrwać. Niezapisane dane w gościu mogą zostać utracone, jeśli nie zamknie swoich programów.",
+      "description": "Maszyna otrzyma polecenie normalnego zamknięcia systemu. Może to chwilę potrwać. Jeśli aplikacje nie zamkną się poprawnie, niezapisane dane mogą zostać utracone.",
       "confirm": "Zamknij system"
     },
     "force-off": {
       "title": "Wymusić wyłączenie {name}?",
-      "description": "Maszyna zostanie wyłączona natychmiast, jak po odłączeniu zasilania. Niezapisane dane w systemie gościa zostaną utracone.",
+      "description": "Natychmiast wyłącza zasilanie, tak jak odłączenie komputera od prądu. Niezapisane dane zostaną utracone.",
       "confirm": "Wymuś wyłączenie"
     },
     "reset": {
       "title": "Zresetować {name}?",
-      "description": "Maszyna uruchomi się ponownie natychmiast, bez zamykania systemu gościa. Niezapisane dane w systemie gościa zostaną utracone.",
+      "description": "Natychmiast uruchamia maszynę ponownie, bez zamykania systemu operacyjnego. Niezapisane dane zostaną utracone.",
       "confirm": "Resetuj"
     }
   },
@@ -182,7 +182,7 @@
     },
     "release": {
       "title": "Zwolnić maszynę {name}?",
-      "description": "Maszyna opuszcza Maszyny użytkownika {owner}. Jej nazwa, ikona, tagi i notatka zostają.",
+      "description": "Maszyna zniknie z listy maszyn użytkownika {owner}. Jej nazwa, ikona, tagi i notatka pozostaną bez zmian.",
       "confirm": "Zwolnij",
       "pending": "Zwalnianie"
     },
@@ -774,7 +774,7 @@
           "peak": "Szczyt",
           "burst": "Burst",
           "portGroups": "Grupy portów",
-          "portGroupsHint": "Nazwane ustawienia, które może wybrać interfejs maszyny: znacznik VLAN i własne limity.",
+          "portGroupsHint": "Każda grupa portów określa tag VLAN i osobne limity, z których może korzystać interfejs sieciowy maszyny.",
           "noPortGroups": "Brak grup portów.",
           "groupName": "Nazwa",
           "vlan": "VLAN",
@@ -818,9 +818,9 @@
         },
         "xml": {
           "title": "Zapisana definicja",
-          "hint": "XML, który libvirt przechowuje dla tej sieci. Nazwa i UUID nie mogą się zmienić.",
+          "hint": "Edytuj konfigurację XML sieci w libvirt. Nie można zmienić jej nazwy ani UUID.",
           "runningTitle": "Działająca definicja",
-          "runningHint": "Z tego korzysta działająca sieć do czasu restartu. Tylko do odczytu.",
+          "runningHint": "Bieżąca konfiguracja działającej sieci (tylko do odczytu). Oczekujące zmiany zaczną obowiązywać po restarcie.",
           "show": "Pokazywana definicja",
           "stored": "Zapisana",
           "running": "Działająca",
@@ -945,10 +945,10 @@
       "remove": {
         "title": "Strefa zagrożenia",
         "action": "Usuń pulę",
-        "settingDescription": "Usuwa {name} z konfiguracji libvirt hosta. Pliki jej woluminów zostają na hoście.",
+        "settingDescription": "Usuwa rejestrację puli {name} z libvirt bez usuwania plików woluminów.",
         "activeDescription": "Przed usunięciem dezaktywuj pulę.",
         "confirmTitle": "Usunąć {name}?",
-        "description": "Usuwa {name} z konfiguracji libvirt hosta {host}. Pliki jej woluminów zostają na hoście.",
+        "description": "Usuwa rejestrację puli {name} z libvirt na hoście {host}, bez usuwania plików woluminów.",
         "confirm": "Usuń pulę",
         "pending": "Usuwanie…",
         "removed": "Usunięto pulę {name}",
@@ -1005,7 +1005,7 @@
         "emptyTitle": "Brak woluminów",
         "emptyDescription": "Ta pula nie ma woluminów.",
         "unknownTitle": "Woluminy nieznane",
-        "unknownDescription": "Woluminy puli są widoczne, gdy jest aktywna.",
+        "unknownDescription": "Aktywuj pulę, aby zobaczyć jej woluminy.",
         "columns": {
           "name": "Nazwa",
           "format": "Format",
@@ -1113,9 +1113,9 @@
     "open": "Otwórz {name}",
     "copy": "Kopiuj: {what}",
     "accessKey": {
-      "intro": "Rebroid loguje się do hosta kluczem, nigdy hasłem. Klucz trafia do pliku authorized_keys użytkownika {user} na hoście: ~{user}/.ssh/authorized_keys.",
+      "intro": "Rebroid korzysta z uwierzytelniania kluczem SSH. Dodaj klucz publiczny do pliku ~{user}/.ssh/authorized_keys na hoście.",
       "command": "Uruchom na hoście jako {user}",
-      "commandDescription": "Tworzy ~/.ssh z właściwymi uprawnieniami i jednorazowo dodaje poniższą linię do authorized_keys. Ponowne uruchomienie niczego nie dodaje.",
+      "commandDescription": "Tworzy katalog ~/.ssh z odpowiednimi uprawnieniami i dodaje klucz do authorized_keys, jeśli jeszcze go tam nie ma.",
       "manual": "Dodaj linię ręcznie",
       "authorizedKey": "Linia authorized_keys",
       "authorizedKeyDescription": "Dodaj ją jako jedną linię do ~{user}/.ssh/authorized_keys. Klucz może uruchomić tylko pomocnika libvirt.",
@@ -1127,7 +1127,7 @@
       "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",
       "loadFailed": "Nie udało się wczytać klucza",
       "pendingTitle": "Nowy klucz czeka",
-      "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu.",
+      "pending": "Dodaj nowy klucz do pliku authorized_keys. Rebroid nadal używa starego klucza, dopóki nowy nie zadziała. Sprawdza go przy ponownych połączeniach, w odstępach nie dłuższych niż 30 sekund. Do tego czasu możesz pozostawić stary wpis.",
       "fromInvalid": "Użyj adresów, wzorców hostów lub bloków CIDR, rozdzielonych przecinkami lub spacjami.",
       "publicKeyDescription": "Sam klucz. Użyj go tam, gdzie narzędzie prosi o klucz publiczny zamiast linii authorized_keys.",
       "securing": {
@@ -1135,7 +1135,7 @@
         "intro": "Co robi każdy element tej konfiguracji.",
         "restrict": {
           "title": "Ograniczenia klucza",
-          "body": "Linia zaczyna się od restrict, które wyłącza agenta, X11 i terminal dla klucza. port-forwarding włącza przekierowania z powrotem, bo korzystają z nich kanały konsoli maszyn."
+          "body": "Opcja restrict wyłącza przekazywanie agenta, X11 i dostęp do PTY. Przekazywanie portów jest włączone osobno, aby umożliwić połączenie z konsolami maszyn."
         },
         "command": {
           "title": "Wymuszone polecenie",
@@ -1143,19 +1143,19 @@
         },
         "from": {
           "title": "Adresy źródłowe",
-          "body": "Z from= host przyjmuje klucz tylko z podanych adresów. Rebroid nie wykryje własnego adresu widocznego dla hosta, więc lista pozostaje pusta, dopóki jej nie podasz."
+          "body": "Użyj opcji from=, aby ograniczyć użycie klucza do określonych adresów. Podaj adresy źródłowe widoczne na hoście; Rebroid nie wykrywa ich automatycznie."
         },
         "pin": {
           "title": "Tożsamość hosta",
-          "body": "Rebroid zapamiętuje odcisk klucza hosta z pierwszego połączenia lub ten podany przy dodawaniu hosta i odrzuca host, który przedstawia inny."
+          "body": "Rebroid porównuje odcisk klucza SSH hosta z zapisanym odciskiem (z konfiguracji lub pierwszego połączenia). Odrzuca połączenia, jeśli odcisk się zmieni."
         },
         "sshd": {
           "title": "Blok sshd_config",
-          "body": "Opcjonalny blok ogranicza to, co {user} może otworzyć przez SSH. Zamyka przekierowania zwrotne, X11 i terminal. Przekierowania lokalne pozostają otwarte, bo używają ich kanały konsoli."
+          "body": "Ta opcjonalna konfiguracja SSH ogranicza dostęp użytkownika {user}. Wyłącza zdalne przekazywanie portów, X11 i dostęp do PTY, ale zezwala na lokalne przekazywanie portów dla konsol maszyn."
         },
         "rekey": {
           "title": "Wymiana klucza",
-          "body": "Nowy klucz zastępuje stary przy pierwszym udanym połączeniu z jego użyciem. Stara linia zostaje w authorized_keys, dopóki jej tam nie usuniesz. Klucz prywatny pozostaje zaszyfrowany w Rebroid i nigdy nie jest pokazywany."
+          "body": "Nowy klucz zastąpi stary po pierwszym udanym połączeniu. Następnie usuń stary wpis z authorized_keys. Klucz prywatny pozostaje zaszyfrowany i nie jest wyświetlany."
         }
       }
     },
@@ -1218,9 +1218,9 @@
       "show": "Pokaż konfigurację",
       "hide": "Ukryj",
       "rekeyedTitle": "Widoczny tylko na tej stronie",
-      "rekeyedDescription": "Skopiuj, czego potrzebujesz, zanim wyjdziesz. Rebroid nie pokaże tego klucza ponownie.",
-      "rekeyDescription": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
-      "rekeyDescriptionAuthorized": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony, potem już nigdy. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."
+      "rekeyedDescription": "Skopiuj nowy klucz przed opuszczeniem strony. Nie będzie można go ponownie wyświetlić.",
+      "rekeyDescription": "Wygeneruj nowy klucz, który będzie można skopiować do czasu opuszczenia strony. Stary klucz pozostanie aktywny do pierwszego udanego połączenia przy użyciu nowego.",
+      "rekeyDescriptionAuthorized": "Wygeneruj nowy klucz i skopiuj go przed opuszczeniem strony. Nie będzie ponownie wyświetlany. Stary klucz pozostanie aktywny, dopóki nowy nie zadziała."
     },
     "agent": {
       "title": "Agent",
@@ -1241,7 +1241,7 @@
       },
       "renew": "Nowe polecenie rejestracji",
       "renewTitle": "Utworzyć nowe polecenie dla hosta {name}?",
-      "renewDescription": "Obecny agent działa, dopóki nowe polecenie uruchomione na hoście go nie zastąpi.",
+      "renewDescription": "Obecny agent pozostanie aktywny do czasu uruchomienia nowego polecenia rejestracji na hoście.",
       "renewPending": "Tworzenie",
       "renewFailed": "Nie udało się utworzyć polecenia"
     },
@@ -1250,7 +1250,7 @@
       "description": "Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta.",
       "switch": "Przełącz na agenta",
       "dialogTitle": "Przełącz hosta {name} na agenta",
-      "dialogDescription": "Host pozostaje na SSH, dopóki agent się nie połączy. Jego maszyny zachowują właścicieli, tagi i notatki.",
+      "dialogDescription": "Połączenie SSH pozostanie aktywne do czasu połączenia agenta. Właściciele maszyn, tagi i notatki pozostaną bez zmian.",
       "create": "Utwórz polecenie"
     },
     "links": {
@@ -1274,9 +1274,9 @@
       "memoryDetail": "szczyt {peak} · łącznie {total}",
       "failed": "Nie udało się odczytać zasobów hosta na żywo.",
       "notConnected": "Zasoby na żywo są dostępne, gdy host jest połączony.",
-      "sampling": "CPU i pamięć pochodzą ze statystyk węzła libvirt, próbkowanych co {seconds, number} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po wyjściu."
+      "sampling": "Historia wykresów nie jest zapisywana."
     },
-    "local": "Lokalnego hosta definiuje konfiguracja wdrożenia, więc nie można go tu zmienić.",
+    "local": "Host lokalny jest ustawiany w konfiguracji wdrożenia.",
     "remove": {
       "title": "Usuń hosta",
       "description": "Usuwa hosta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
@@ -1333,7 +1333,7 @@
       "toastCopied": "Skopiowano do schowka.",
       "pending": "Dodawanie",
       "authorizeTitle": "Autoryzuj Rebroid na hoście {name}",
-      "authorizeDescription": "Dodaj klucz Rebroid do hosta. Dopóki go tam nie ma, nic się nie połączy.",
+      "authorizeDescription": "Dodaj klucz SSH Rebroida na hoście, aby zezwolić na połączenie.",
       "keyAdded": "Klucz został dodany",
       "agentTitle": "Uruchom agenta na hoście {name}",
       "finishLater": "Zamknij",
@@ -1382,7 +1382,6 @@
       "autoRetry": "Rebroid ponawia próby też sam, co kilka sekund i nie rzadziej niż co 30 sekund, a ten widok odświeża się sam.",
       "tryNow": "Spróbuj teraz",
       "trying": "Łączenie",
-      "tryNowNote": "Łączy raz, od razu, i pokazuje wynik.",
       "tryNowFailed": "Nie udało się spróbować połączenia"
     },
     "filters": {
@@ -1712,16 +1711,16 @@
     },
     "recovery": {
       "definition": "Definicja domeny",
-      "definitionHint": "Zachowaj kopię konfiguracji domeny do odzyskiwania.",
+      "definitionHint": "Zapisz kopię konfiguracji maszyny na potrzeby odzyskiwania.",
       "export": "Eksportuj konfigurację",
       "exportHint": "Zawiera definicję maszyny bez zawartości dysków gościa.",
       "download": "Pobierz XML",
       "unavailable": "Konfiguracja niedostępna",
       "snapshots": {
         "title": "Migawki",
-        "description": "Punkty, do których maszyna może wrócić: jej dyski oraz pamięć, jeśli działała.",
+        "description": "Punkty przywracania maszyny obejmują jej dyski oraz pamięć, jeśli działała w chwili tworzenia migawki.",
         "empty": "Ta maszyna nie ma migawek.",
-        "emptyManage": "Ta maszyna nie ma migawek. Utwórz migawkę przed ryzykowną zmianą, aby móc do niej wrócić.",
+        "emptyManage": "Brak migawek. Utwórz migawkę przed zmianami, które możesz chcieć cofnąć.",
         "unavailable": "Nie udało się odczytać migawek",
         "current": "Bieżąca",
         "createdUnknown": "Czas nieznany",
@@ -1735,13 +1734,13 @@
         "create": {
           "action": "Utwórz migawkę",
           "title": "Utwórz migawkę",
-          "descriptionRunning": "Maszyna działa, więc jej pamięć też zostanie zapisana. Gość zostanie wstrzymany na czas zapisu migawki.",
-          "descriptionOff": "Maszyna jest wyłączona, więc migawka obejmie jej dyski.",
+          "descriptionRunning": "Migawka obejmie pamięć, ponieważ maszyna jest uruchomiona. Maszyna zostanie wstrzymana na czas zapisu migawki.",
+          "descriptionOff": "Maszyna jest wyłączona. Migawka obejmie tylko jej dyski.",
           "name": "Nazwa",
           "nameDescription": "Litery, cyfry, kropki, myślniki i podkreślenia.",
           "description": "Opis",
           "descriptionPlaceholder": "Jaki jest stan maszyny w tym momencie",
-          "requirements": "Migawki są przechowywane w obrazach dysków qcow2. Host odrzuca je dla innych formatów dysków, a niektóre hosty także dla maszyn z oprogramowaniem UEFI.",
+          "requirements": "Migawki wymagają dysków qcow2. Niektóre hosty nie obsługują również migawek maszyn z UEFI.",
           "submit": "Utwórz migawkę",
           "pending": "Tworzenie migawki…",
           "failed": "Nie udało się utworzyć migawki.",
@@ -1768,7 +1767,7 @@
           "action": "Usuń migawkę",
           "title": "Usunąć {name}?",
           "description": "Migawka zostanie usunięta z obrazów dysków. Migawki utworzone po niej zostaną zachowane.",
-          "descriptionCurrent": "Maszyna działa od punktu tej migawki. Usunięcie migawki nie zmieni maszyny, ale nie będzie można już do niego wrócić. Migawki utworzone po niej zostaną zachowane.",
+          "descriptionCurrent": "To bieżąca migawka. Jej usunięcie nie zmieni stanu maszyny, ale usunie ten punkt przywracania. Późniejsze migawki pozostaną.",
           "confirm": "Usuń",
           "pending": "Usuwanie…",
           "done": "Usunięto migawkę {name}"
@@ -1905,7 +1904,7 @@
       },
       "addDialog": {
         "title": "Dodaj urządzenie",
-        "description": "Trafia do wersji roboczej i jest zapisywane po zastosowaniu.",
+        "description": "Urządzenie zostanie dodane do projektu konfiguracji. Zastosuj zmiany, aby je zapisać.",
         "disk": "Dysk lub napęd CD-ROM oparty na pliku albo woluminie.",
         "interface": "Wirtualna karta sieciowa w sieci lub moście.",
         "graphics": "Ekran VNC lub SPICE."
@@ -1914,7 +1913,7 @@
         "other": "Inne",
         "customValue": "Własna wartość dla {field}",
         "address": "Adres urządzenia",
-        "generalHint": "Wybierz sugerowaną wartość lub wpisz własną. Dostępność zależy od hosta. Użyj XML, aby dodawać lub usuwać atrybuty i elementy.",
+        "generalHint": "Wybierz sugerowaną wartość lub wpisz własną. Obsługiwane wartości zależą od hosta. Atrybuty i elementy możesz dodawać lub usuwać w XML.",
         "hostReported": "Host zgłasza obsługę tych wartości.",
         "hostNone": "Host nie zgłasza obsługiwanych wartości. Nadal możesz wpisać własną wartość.",
         "chooseOrType": "Wybierz lub wpisz wartość",
@@ -1926,7 +1925,7 @@
         "videoVram64": "64-bitowa pamięć wideo RAM",
         "videoHeads": "Liczba ekranów",
         "videoPrimary": "Karta główna",
-        "memoryHint": "Rozmiar w KiB. Wybierz typową wartość lub wpisz liczbę KiB.",
+        "memoryHint": "Wybierz sugerowany rozmiar lub wpisz wartość w KiB.",
         "memoryOption": "{size} MiB",
         "type": "Typ",
         "bus": "Magistrala",
@@ -1947,7 +1946,7 @@
         "xmlManaged": "Edytowane jako XML. Zmiana ustawienia odrzuca edycję XML.",
         "xmlReplacesFields": "Edycja XML odrzuca oczekujące zmiany ustawień tego urządzenia.",
         "xmlLabel": "XML urządzenia",
-        "xmlHint": "Tylko to urządzenie. Jego rodzaj i tożsamość nie mogą się zmienić.",
+        "xmlHint": "Edytuj tylko to urządzenie. Nie można zmienić jego typu ani tożsamości.",
         "identityLocked": "Nie można zmienić po dodaniu urządzenia.",
         "macAuto": "Generowany, gdy puste",
         "portAuto": "Automatyczny, gdy puste",
@@ -2090,7 +2089,7 @@
       },
       "conflict": {
         "title": "Definicja się zmieniła",
-        "description": "Zmieniła się od otwarcia. Ponowne wczytanie pokazuje bieżącą definicję i odrzuca jej niezapisane zmiany.",
+        "description": "Konfiguracja urządzenia zmieniła się od jego otwarcia. Odśwież, aby zobaczyć aktualną konfigurację i odrzucić niezapisane zmiany.",
         "reload": "Wczytaj ponownie"
       },
       "appliedNextStart": {
@@ -2184,7 +2183,7 @@
       },
       "pending": {
         "title": "{count, plural, one {# zmiana czeka na następne uruchomienie} few {# zmiany czekają na następne uruchomienie} many {# zmian czeka na następne uruchomienie} other {# zmiany czeka na następne uruchomienie}}",
-        "description": "Maszyna działa z obecnym sprzętem, dopóki nie zostanie wyłączona i uruchomiona ponownie. Ponowne uruchomienie z wnętrza systemu gościa zachowuje obecny sprzęt.",
+        "description": "Zmiany sprzętu zaczną obowiązywać po całkowitym wyłączeniu i ponownym uruchomieniu maszyny. Restart systemu wewnątrz maszyny nie wystarczy.",
         "show": "{count, plural, one {Pokaż zmianę} other {Pokaż zmiany}}",
         "none": "brak",
         "becomes": "zmienia się na",
@@ -2194,7 +2193,7 @@
           "removed": "Usunięte",
           "changed": "Zmienione"
         },
-        "listDescription": "Z czym maszyna działa teraz i co dostanie po wyłączeniu i ponownym uruchomieniu.",
+        "listDescription": "Porównanie obecnego sprzętu z konfiguracją na następne uruchomienie.",
         "running": "Teraz",
         "next": "Po uruchomieniu",
         "close": "Zamknij",
@@ -2202,14 +2201,14 @@
         "discard": "Odrzuć zmiany",
         "discarding": "Odrzucanie…",
         "discardTitle": "{count, plural, one {Odrzucić oczekującą zmianę?} few {Odrzucić # oczekujące zmiany?} many {Odrzucić # oczekujących zmian?} other {Odrzucić # oczekujących zmian?}}",
-        "discardDescription": "Sprzęt, z którym maszyna działa teraz, ponownie staje się jej zapisaną definicją, więc następnym razem uruchomi się dokładnie tak, jak działa dziś.",
+        "discardDescription": "Odrzuć oczekujące zmiany sprzętu i zachowaj bieżącą konfigurację na kolejne uruchomienie.",
         "discardEdits": "Twoje niezapisane zmiany też zostaną odrzucone.",
         "discardFailed": "Nie odrzucono oczekujących zmian",
         "discarded": "Odrzucono oczekujące zmiany"
       },
       "host": {
         "title": "Obsługa przez host",
-        "description": "Co hiperwizor tego hosta oferuje dla emulatora i typu maszyny. Obsługiwana wartość nie gwarantuje, że maszyna się uruchomi.",
+        "description": "Sprzęt i opcje obsługiwane przez host dla wybranego emulatora i typu maszyny. Obsługa nie gwarantuje poprawnego uruchomienia.",
         "loadFailed": "Nie udało się odczytać obsługi przez host",
         "notReported": "Nie podano",
         "status": {
@@ -2285,16 +2284,16 @@
         "unreachable": "Host jest nieosiągalny, więc wydajność na żywo jest niedostępna.",
         "noStats": "Host nie zwrócił statystyk tej maszyny."
       },
-      "sampling": "Dane pochodzą ze statystyk domeny libvirt, próbkowanych co {seconds, number} s, gdy ta strona jest otwarta. Zajęta pamięć wymaga sterownika balloon w gościu; bez niego widać pamięć rezydentną hosta. Nic nie jest zapisywane; wykresy zerują się po wyjściu."
+      "sampling": "Jeśli maszyna ma sterownik balloon, wykres pokazuje zużycie pamięci wewnątrz niej. W przeciwnym razie pokazuje pamięć zajętą na hoście. Historia wykresów nie jest zapisywana."
     },
     "health": {
       "title": "Kondycja",
-      "description": "Co wymaga uwagi, według hiperwizora. Odświeżane co 30 sekund.",
+      "description": "Stan maszyny zgłaszany przez host, aktualizowany co 30 sekund.",
       "loadFailed": "Nie udało się odczytać kondycji",
       "findings": {
         "stopped": {
           "title": "Zatrzymana",
-          "description": "Błędy dysków, pamięć i informacje o gościu są znane, gdy maszyna działa."
+          "description": "Uruchom maszynę, aby sprawdzić jej dyski, pamięć i system."
         },
         "healthy": {
           "title": "Nic nie wymaga uwagi",
@@ -2379,7 +2378,7 @@
       "guest": {
         "title": "Agent gościa",
         "description": "Co agent gościa QEMU podaje z wnętrza systemu gościa.",
-        "hint": "Pytany tylko na żądanie: agent odpowiada powoli albo wcale.",
+        "hint": "Dane agenta maszyny są pobierane na żądanie, ponieważ agent może odpowiadać wolno lub wcale.",
         "stopped": "Uruchom maszynę, aby zapytać agenta gościa.",
         "ask": "Zapytaj gościa",
         "asking": "Pytanie",
@@ -2443,8 +2442,8 @@
         "vcpu": "vCPU {number, number}",
         "emulator": "Emulator",
         "iothread": "Wątek I/O {number, number}",
-        "hint": "Każdy wiersz to wirtualny procesor lub wątek QEMU, każda kolumna to procesor hosta. Zaznacz procesory hosta, na których wiersz może działać; wiersz bez zaznaczeń działa na dowolnym procesorze. Kliknij komórkę lub przeciągnij przez kilka.",
-        "hintLive": "Każdy wiersz to wirtualny procesor lub wątek QEMU, każda kolumna to procesor hosta. Zaznacz procesory hosta, na których wiersz może działać; wiersz bez zaznaczeń działa na dowolnym procesorze. Kliknij komórkę lub przeciągnij przez kilka.",
+        "hint": "Wybierz procesory hosta dostępne dla każdego vCPU lub wątku QEMU. Pusty wiersz zezwala na użycie dowolnego procesora. Zaznaczaj pola kliknięciem lub przeciągnięciem.",
+        "hintLive": "Wybierz procesory hosta dostępne dla każdego vCPU lub wątku QEMU. Pusty wiersz zezwala na użycie dowolnego procesora. Zaznaczaj pola kliknięciem lub przeciągnięciem.",
         "spread": "Po jednym procesorze",
         "release": "Odepnij wszystko",
         "host": "{cpus, plural, one {# procesor hosta} few {# procesory hosta} many {# procesorów hosta} other {# procesora hosta}}, online: {online, number}",
@@ -2475,13 +2474,13 @@
           "hardLimitKib": "Twardy limit",
           "hardLimitKibHint": "Najwięcej pamięci, ile host da maszynie, razem z samym QEMU.",
           "softLimitKib": "Miękki limit",
-          "softLimitKibHint": "Do tylu host ogranicza maszynę, gdy brakuje mu pamięci.",
+          "softLimitKibHint": "Preferowany limit pamięci w przypadku niedoboru pamięci na hoście.",
           "swapHardLimitKib": "Limit pamięci i swapu",
           "swapHardLimitKibHint": "Najwięcej pamięci razem ze swapem, ile maszyna może użyć."
         },
         "numaMode": "Rozmieszczenie NUMA",
         "numaNodes": "Węzły NUMA",
-        "numaNodesHint": "Węzły pamięci hosta, z których pochodzi pamięć maszyny.",
+        "numaNodesHint": "Węzły NUMA hosta używane do przydzielania pamięci maszyny.",
         "numaNode": "Węzeł {number, number}",
         "numaFree": "Wolne: {free}",
         "weightUnit": "waga",
@@ -2559,7 +2558,7 @@
         "ready": "Gotowe",
         "starting": "Uruchamianie…",
         "progress": "{done} z {total}",
-        "readyHint": "Oba obrazy są zgodne. Przełącz na nowy albo zachowaj oryginał.",
+        "readyHint": "Obrazy są zsynchronizowane. Przełącz na nowy obraz lub zachowaj oryginał.",
         "speed": "Limit prędkości",
         "unlimited": "Bez limitu",
         "setSpeed": "Ustaw",
@@ -2603,7 +2602,7 @@
           },
           "copy": {
             "label": "Kopiuj",
-            "description": "Tworzy lustrzaną kopię dysku w nowym pliku na hoście. Gdy są zgodne, przełącz na kopię albo zachowaj oryginał."
+            "description": "Tworzy kopię lustrzaną dysku w nowym pliku. Po synchronizacji przełącz na kopię lub zachowaj oryginał."
           }
         },
         "keepBelow": "Zachowaj obrazy od",
@@ -2630,7 +2629,7 @@
       },
       "checkpoints": {
         "title": "Punkty kopii",
-        "description": "To nie migawki: znaczniki śledzące zmienione bloki, dzięki którym następna kopia obejmuje tylko je.",
+        "description": "Punkty kontrolne śledzą zmienione bloki dysku na potrzeby kopii przyrostowych. Nie są migawkami.",
         "empty": "Brak punktów kopii.",
         "createdUnknown": "Czas nieznany",
         "create": {
@@ -2656,7 +2655,7 @@
         "delete": {
           "action": "Usuń",
           "title": "Usunąć {name}?",
-          "description": "Przyrostowe kopie zapasowe nie będą mogły się od niego zaczynać. Dane na dyskach zostają.",
+          "description": "Dane na dyskach pozostaną bez zmian, ale nie będzie można tworzyć kolejnych kopii przyrostowych od tego punktu.",
           "confirm": "Usuń",
           "pending": "Usuwanie…",
           "done": "Usunięto punkt kopii {name}",
@@ -2671,7 +2670,7 @@
       },
       "backup": {
         "title": "Kopie zapasowe",
-        "description": "Kopiuje dyski działającej maszyny do katalogu na jej hoście, w całości lub tylko zmiany.",
+        "description": "Twórz pełne lub przyrostowe kopie dysków działającej maszyny. Pliki kopii są zapisywane na jej hoście.",
         "cancelled": "Kopia zapasowa została anulowana",
         "incremental": "Przyrostowa od {name}",
         "full": "Pełna kopia",
@@ -2702,7 +2701,7 @@
           "full": "Wszystko",
           "since": "Zmiany od {name}",
           "mark": "Dodaj z nią punkt kopii",
-          "markHint": "Jako {name}, aby następna kopia obejmowała tylko późniejsze zmiany.",
+          "markHint": "Zapisz punkt kontrolny o nazwie {name} na potrzeby kolejnej kopii przyrostowej.",
           "directoryPlaceholder": "/var/backups/machines"
         },
         "descriptionStopped": "Kopiuje dyski działającej maszyny do katalogu na jej hoście. Uruchom maszynę, aby wykonać kopię.",
@@ -2716,14 +2715,14 @@
       },
       "guest": {
         "title": "Systemy plików gościa",
-        "hint": "Zamrożenie wstrzymuje zapisy gościa, aby zewnętrzna kopia jego dysków była spójna. Odmroź go zaraz po wykonaniu kopii.",
+        "hint": "Zamrożenie wstrzymuje zapis na dyskach maszyny, zapewniając spójność zewnętrznej kopii. Wznów zapis zaraz po zakończeniu kopiowania.",
         "freeze": "Zamroź",
         "thaw": "Odmroź",
         "frozen": "{count, plural, one {Zamrożono # system plików} few {Zamrożono # systemy plików} many {Zamrożono # systemów plików} other {Zamrożono # systemu plików}}",
         "thawed": "{count, plural, one {Odmrożono # system plików} few {Odmrożono # systemy plików} many {Odmrożono # systemów plików} other {Odmrożono # systemu plików}}",
         "confirm": {
           "title": "Zamrozić systemy plików gościa?",
-          "description": "Programy w gościu, które zapisują na dysk, poczekają, aż go odmrozisz.",
+          "description": "Aplikacje zapisujące dane na dysku będą czekać do wznowienia zapisu w systemach plików.",
           "pending": "Zamrażanie…"
         }
       }
@@ -2914,7 +2913,7 @@
       "hyperv": "Rozszerzenia Hyper-V",
       "hypervDescription": "Funkcje parawirtualizacji używane przez systemy Windows.",
       "guestAgent": "Kanał agenta gościa",
-      "guestAgentDescription": "Pozwala Rebroid odczytywać adresy gościa i zamrażać jego systemy plików.",
+      "guestAgentDescription": "Gdy agent jest dostępny, umożliwia Rebroidowi odczyt adresów IP maszyny i zamrażanie jej systemów plików.",
       "sound": "Karta dźwiękowa",
       "autostart": "Uruchamiaj razem z hostem"
     },
@@ -2955,7 +2954,7 @@
     },
     "xml": {
       "title": "Przejrzyj XML",
-      "description": "Definicja, którą Rebroid przekaże libvirt. Zmiany wprowadzone tutaj zostaną utworzone dokładnie tak; po edycji formularz przestaje obowiązywać.",
+      "description": "Sprawdź lub edytuj XML libvirt przed utworzeniem maszyny. Po edycji konfiguracja XML zastępuje ustawienia formularza.",
       "label": "XML domeny",
       "edited": "Zmieniono",
       "reset": "Wróć do formularza",
@@ -2974,12 +2973,12 @@
   },
   "templates": {
     "title": "Szablony",
-    "description": "Maszyny, które użytkownicy mogą tworzyć sami, ze sprzętem wybranym przez Ciebie.",
+    "description": "Wstępnie skonfigurowane maszyny wirtualne, które użytkownicy mogą tworzyć samodzielnie.",
     "browseDescription": "Maszyny wirtualne, które można uruchomić z szablonu.",
     "new": "Nowy szablon",
     "edit": "Edytuj szablon",
     "empty": "Brak szablonów",
-    "emptyDescription": "Szablon pozwala osobom, które mogą tworzyć maszyny, utworzyć maszynę ze sprzętem ustawionym tutaj.",
+    "emptyDescription": "Utwórz szablon, aby użytkownicy z odpowiednimi uprawnieniami mogli tworzyć maszyny o ustalonej konfiguracji sprzętowej.",
     "columns": {
       "name": "Nazwa",
       "system": "System",
@@ -3015,7 +3014,7 @@
       "limitNone": "Bez limitu",
       "limitSet": "Najwyżej",
       "enabled": "Dostępny dla użytkowników",
-      "enabledDescription": "Ukryte szablony widzą tylko administratorzy.",
+      "enabledDescription": "Wyłączone szablony są widoczne tylko dla administratorów.",
       "save": "Zapisz szablon",
       "saving": "Zapisywanie…",
       "saved": "Zapisano {name}.",
@@ -3066,7 +3065,7 @@
     "description": "Definicja maszyny, jej migawki i zapisany stan zostaną usunięte z hosta. Tego nie można cofnąć.",
     "loading": "Odczytywanie dysków maszyny…",
     "disks": "Dyski",
-    "disksDescription": "Zaznaczone dyski zostaną usunięte razem z maszyną. Pozostałe zostaną w swojej puli pamięci.",
+    "disksDescription": "Wybrane dyski zostaną usunięte razem z maszyną. Pozostałe pozostaną w puli pamięci masowej.",
     "noDisks": "Maszyna nie ma dysków.",
     "sharedWith": "Używany też przez {names}",
     "notDeletable": "Nie możesz go usunąć",

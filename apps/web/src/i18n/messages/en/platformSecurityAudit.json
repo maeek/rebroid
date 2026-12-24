@@ -4,7 +4,7 @@
   },
   "scope": {
     "title": "These checks cover known weaknesses only",
-    "description": "Android containers share the host's kernel. A result marked in place means only that this measure was detected, not that the deployment is secure. Some risks, such as unpatched kernel or driver bugs, cannot be checked from here."
+    "description": "Android containers share the host kernel. A detected protection does not guarantee a secure deployment. Some risks, including unpatched kernel or driver bugs, cannot be checked here."
   },
   "unavailable": {
     "title": "Could not run the audit",

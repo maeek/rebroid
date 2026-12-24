@@ -68,10 +68,10 @@
       "restartApp": "Uruchom ponownie aplikację",
       "stopTitle": "Zatrzymać {name}?",
       "restartTitle": "Uruchomić ponownie {name}?",
-      "restartDescription": "Podglądy zostaną na chwilę rozłączone, gdy Android uruchomi się ponownie z aktywnym profilem.",
+      "restartDescription": "Podgląd rozłączy się na czas ponownego uruchamiania Androida z aktywnym profilem.",
       "recreateTitle": "Odtworzyć środowisko aplikacji {name}?",
       "recreateTitleFallback": "Odtworzyć środowisko tej aplikacji?",
-      "recreateDescription": "Rebroid zastąpi kontener i sieć, a następnie uruchomi Androida z aktywnym profilem. Dane przechowywane tylko w starym kontenerze zostaną utracone. Zapisane ustawienia i trwałe profile zostaną zachowane.",
+      "recreateDescription": "Ponownie tworzy kontener i sieć, a następnie uruchamia Androida z aktywnym profilem. Dane tymczasowe kontenera zostaną utracone. Ustawienia i profile trwałe pozostaną zachowane.",
       "recreateRuntime": "Odtwórz środowisko",
       "startFailed": "Nie udało się uruchomić aplikacji",
       "stopFailed": "Nie udało się zatrzymać aplikacji",
@@ -85,9 +85,9 @@
     "loadFailed": "Nie udało się wczytać aplikacji",
     "loadFailedDescription": "Rebroid nie mógł sprawdzić stanu aplikacji.",
     "adminView": "Ekran niedostępny w widoku administratora",
-    "adminViewDescription": "Tylko właściciel aplikacji może otworzyć ten ekran na żywo.",
+    "adminViewDescription": "Tylko właściciel urządzenia może otworzyć jego podgląd.",
     "stopped": "Aplikacja jest zatrzymana",
-    "stoppedDescription": "Ekran na żywo będzie dostępny, gdy aplikacja zostanie uruchomiona.",
+    "stoppedDescription": "Uruchom urządzenie, aby zobaczyć jego ekran.",
     "notRunning": "Aplikacja nie działa",
     "notRunningDescription": "Otwórz aplikację, aby sprawdzić jej bieżący stan.",
     "accessUnavailable": "Brak dostępu do podglądu",
@@ -95,7 +95,7 @@
     "shortcutUnavailable": "Wynik skrótu niedostępny",
     "shortcutUnavailableDescription": "Aplikacja lub jej profil uległy zmianie. Uruchom skrót ponownie, aby otworzyć jego wynik.",
     "notReady": "Aplikacja nie jest gotowa do podglądu",
-    "notReadyDescription": "Środowisko aplikacji zmieniło się podczas otwierania ekranu.",
+    "notReadyDescription": "Środowisko uruchomieniowe urządzenia zmieniło się podczas otwierania podglądu.",
     "connectionPending": "Aplikacja działa, ale połączenie z ekranem na żywo jest jeszcze przygotowywane.",
     "openFailed": "Nie udało się otworzyć ekranu na żywo",
     "openFailedDescription": "Rebroid nie mógł rozpocząć sesji ekranu.",
@@ -359,11 +359,11 @@
       },
       "removing": {
         "title": "Usuwanie aplikacji",
-        "description": "Ekran zostanie zamknięty podczas usuwania aplikacji."
+        "description": "Urządzenie jest usuwane. Jego podgląd nie jest już dostępny."
       },
       "stopped": {
         "title": "Aplikacja jest zatrzymana",
-        "description": "Ekran na żywo będzie dostępny, gdy aplikacja zostanie uruchomiona."
+        "description": "Uruchom urządzenie, aby zobaczyć jego ekran."
       }
     }
   },
@@ -537,7 +537,7 @@
     "connection": {
       "fallbackTitle": "Strumień przez WebSocket",
       "fallback": {
-        "connection": "WebRTC nie dostarczyło obrazu z tego serwera. Podgląd spróbuje ponownie później.",
+        "connection": "Nie udało się odebrać obrazu przez WebRTC. Podgląd ponowi próbę później.",
         "codec": "Ta przeglądarka nie odtwarza formatu obrazu tego urządzenia przez WebRTC."
       },
       "sharedTitle": "Dołączono do trwającego strumienia",
@@ -547,11 +547,11 @@
     "health": {
       "title": "Stan strumienia",
       "stalledTitle": "Obraz zatrzymany",
-      "stalledDescription": "Urządzenie wytwarza klatki, które nie docierają na ekran. Podgląd sam ponownie się zsynchronizuje lub połączy.",
-      "idle": "Ekran się nie zmienił. Koder wysyła klatki tylko wtedy, gdy obraz się zmienia, więc liczba klatek i przepływność wynoszą zero.",
-      "idleConfirmed": "Ekran się nie zmienił. Koder wysyła klatki tylko wtedy, gdy obraz się zmienia, więc liczba klatek i przepływność wynoszą zero. Ostatnia klatka została potwierdzona na ekranie.",
-      "dropping": "W ostatniej sekundzie pominięto klatki. Sporadyczne straty są normalne; stałe straty wskazują na obciążenie sieci lub dekodera.",
-      "noData": "Podgląd nie raportował od kilku sekund. Strona może działać w tle albo strumień mógł zostać zamknięty.",
+      "stalledDescription": "Klatki obrazu nie docierają do ekranu. Podgląd spróbuje automatycznie wznowić transmisję.",
+      "idle": "Obraz się nie zmienił, więc nie potrzeba nowych klatek. Zerowa liczba FPS i przepływność są w tej sytuacji normalne.",
+      "idleConfirmed": "Obraz się nie zmienił. Ostatnia klatka dotarła na ekran, więc zerowa liczba FPS i przepływność są normalne.",
+      "dropping": "Sporadyczne pomijanie klatek jest normalne. Częste pomijanie może oznaczać wolne połączenie lub przeciążony dekoder.",
+      "noData": "Brak aktualnych danych strumienia. Karta może być w tle lub transmisja mogła się zakończyć.",
       "waiting": "Zbieranie pierwszej próbki dla tego ekranu…",
       "live": "Nowe klatki docierają na ekran."
     },
@@ -671,7 +671,7 @@
       "fpsValue": "{value, number} fps",
       "nativeResolution": "Rozdzielczość natywna",
       "longEdge": "{value, number} px dłuższa krawędź",
-      "encoderNote": "Docelowe {value} Mbps kodera to górny cel jakości. Przepływność w sieci odzwierciedla bieżący zakodowany ruch i jest naturalnie niższa przy statycznym ekranie. Interaktywne strumieniowanie zawsze żąda natywnej rozdzielczości przy 60 fps.",
+      "encoderNote": "Docelowa przepływność ({value} Mb/s) wpływa na jakość obrazu. Gdy obraz jest nieruchomy, rzeczywista przepływność spada. Podgląd interaktywny korzysta z natywnej rozdzielczości i żąda 60 kl./s.",
       "bitrate": "Przepływność",
       "bitrateDescription": "Przepływność strumienia w Mbps.",
       "bitrateRange": "Zakres przepływności"

@@ -90,14 +90,14 @@
     "confirm": {
       "allTitle": "Wylogować wszystkie sesje?",
       "othersTitle": "Wylogować pozostałe sesje?",
-      "allDescription": "Wszystkie przeglądarki zalogowane na to konto wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
-      "othersDescription": "Twoje pozostałe przeglądarki wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
+      "allDescription": "Wszystkie sesje tego konta zostaną wylogowane, a podglądy Androida rozłączone.",
+      "othersDescription": "Pozostałe przeglądarki zostaną wylogowane, a ich podglądy Androida rozłączone.",
       "selectedTitle": "Wylogować {count, plural, one {# sesję} few {# sesje} many {# sesji} other {# sesji}}?",
-      "selectedDescription": "Te przeglądarki wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
+      "selectedDescription": "Wybrane przeglądarki zostaną wylogowane, a ich podglądy Androida rozłączone.",
       "selectedConfirm": "Wyloguj sesje",
       "oneTitle": "Wylogować sesję {session}?",
       "thisSessionTitle": "Wylogować tę sesję?",
-      "oneDescription": "Ta przeglądarka wróci do ekranu logowania, a jej podglądy Androida zostaną rozłączone."
+      "oneDescription": "Ta przeglądarka zostanie wylogowana, a jej podglądy Androida rozłączone."
     },
     "signedOut": "{count, plural, one {Wylogowano sesję} few {Wylogowano # sesje} many {Wylogowano # sesji} other {Wylogowano # sesji}}",
     "someFailed": "Nie udało się wylogować niektórych sesji"

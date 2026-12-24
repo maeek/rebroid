@@ -126,8 +126,8 @@
     "memoryDetailNoLimit": "szczyt {peak} · brak limitu Dockera",
     "network": "Sieć",
     "networkDetail": "łącznie ↓ {received} · ↑ {sent}",
-    "sampling": "Próbki co {seconds, number} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony.",
-    "samplingWithSpan": "Próbki co {seconds, number} s, gdy ta strona jest otwarta (dotąd {span}). Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony."
+    "sampling": "Historia wykresów nie jest zapisywana.",
+    "samplingWithSpan": "Historia: {span}. Dane nie są zapisywane."
   },
   "network": {
     "internetThrough": "Internet przez {gateway}",
@@ -390,8 +390,7 @@
       "resetView": "Przywróć widok",
       "noResultsTitle": "Brak pasujących wyników",
       "noResultsDescription": "Spróbuj innego wyszukiwania lub zmień filtry.",
-      "title": "Nie ma jeszcze żadnych elementów",
-      "description": "Elementy pojawią się tutaj, gdy będą dostępne."
+      "title": "Nie ma jeszcze żadnych elementów"
     },
     "rowActions": "Akcje wiersza",
     "openRowActions": "Otwórz akcje wiersza",

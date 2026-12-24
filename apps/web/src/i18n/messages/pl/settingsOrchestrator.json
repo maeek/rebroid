@@ -8,14 +8,14 @@
       "title": "Obraz środowiska",
       "description": "Obraz ReDroid używany przez nowe i ponownie uruchamiane aplikacje.",
       "defaultImage": "Obraz domyślny",
-      "defaultImageDescription": "Używany, gdy aplikacja nie ma własnego obrazu. Wybierz obraz lokalny lub wpisz odwołanie.",
+      "defaultImageDescription": "Domyślny obraz urządzeń bez własnego obrazu. Wybierz lokalny obraz lub wpisz jego nazwę.",
       "registry": "Rejestr obrazów",
       "registryDescription": "Opcjonalny prefiks dla nazw obrazów bez hosta rejestru, np. <code>registry.local:5000</code>.",
       "registryPlaceholder": "Brak (Docker Hub)"
     },
     "rendering": {
       "title": "Renderowanie",
-      "description": "Sposób, w jaki ReDroid rysuje aplikacje Android. Uruchomione aplikacje zachowują swój tryb do ponownego uruchomienia.",
+      "description": "Wybierz sposób renderowania grafiki w ReDroid. Zmiany zaczną obowiązywać po ponownym uruchomieniu urządzeń.",
       "mode": "Tryb renderowania",
       "modeDescription": "Tryb programowy działa wszędzie. GPU hosta jest szybszy i wymaga <link>konfiguracji hosta</link>.",
       "software": "Programowy",
@@ -31,7 +31,7 @@
     },
     "containerSecurity": {
       "title": "Zabezpieczenia kontenerów",
-      "description": "Jak Rebroid uruchamia kontenery Androida. Działające aplikacje zachowują swoje ustawienia do ponownego uruchomienia.",
+      "description": "Wybierz poziom izolacji kontenerów Androida. Zmiany zaczną obowiązywać po ponownym uruchomieniu urządzeń.",
       "profile": "Profil kontenera",
       "profiles": {
         "privileged": {
@@ -54,19 +54,19 @@
         "privateDescription": "Każdy kontener Androida ma własną przestrzeń nazw cgroup. Wymagają tego limity CPU i pamięci.",
         "hostDescription": "Kontenery Androida współdzielą przestrzeń nazw cgroup hosta."
       },
-      "applyHint": "Zatrzymaj i uruchom aplikację, aby zastosować zmianę. Trwałe profile są zachowywane. <link>Audyt bezpieczeństwa</link> pokazuje aktualny wynik."
+      "applyHint": "Zatrzymaj i uruchom urządzenie, aby zastosować zmianę. Profile trwałe zostaną zachowane. Aktualny stan zabezpieczeń znajdziesz w <link>audycie bezpieczeństwa</link>."
     },
     "lifecycle": {
       "title": "Cykl życia",
-      "description": "Kiedy bezczynne aplikacje są zatrzymywane i co usuwa zatrzymanie.",
+      "description": "Ustaw automatyczne zatrzymywanie i sprzątanie bezczynnych urządzeń.",
       "keepRunning": "Nie zatrzymuj urządzeń",
-      "keepRunningDescription": "Bezczynne aplikacje działają, dopóki ktoś ich nie zatrzyma. Aplikacje mogą to nadpisać.",
+      "keepRunningDescription": "Bezczynne urządzenia pozostają uruchomione do ręcznego zatrzymania. To ustawienie można zmienić dla pojedynczego urządzenia.",
       "stopAfter": "Zatrzymuj nieaktywne aplikacje po",
       "stopAfterKeepRunning": "Wyłącz opcję Nie zatrzymuj urządzeń, aby ustawić limit czasu.",
       "stopAfterDescription": "Aplikacje mogą to nadpisać.",
       "minutes": "min",
       "cleanupOnStop": "Zwalniaj zasoby Dockera po zatrzymaniu aplikacji",
-      "cleanupOnStopDescription": "Usuwa kontener, sieć i tymczasowe woluminy aplikacji po ręcznym zatrzymaniu lub przekroczeniu limitu bezczynności. Trwałe profile zostaną zachowane."
+      "cleanupOnStopDescription": "Usuwaj kontener urządzenia, sieć i woluminy tymczasowe po jego zatrzymaniu. Profile trwałe pozostają zachowane."
     },
     "uploads": {
       "title": "Przesyłanie",
@@ -97,14 +97,14 @@
     "refreshFailedDescription": "Wersja robocza zostanie zachowana. Ustawienia i konserwacja będą dostępne, gdy usługa środowiska odpowie.",
     "renderingConfirm": {
       "title": "Zapisać zmiany renderowania Androida?",
-      "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile zostaną zachowane.",
+      "description": "Zatrzymaj i uruchom urządzenia, aby zastosować nowe ustawienie. Dane tymczasowe kontenera mogą zostać utracone, ale profile trwałe pozostaną zachowane.",
       "detailsLabel": "Jak przywrócić ADB",
       "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Android → Ekran, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
       "confirm": "Zapisz zmianę renderowania"
     },
     "securityConfirm": {
       "title": "Zapisać zmiany zabezpieczeń kontenerów?",
-      "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile są zachowywane.",
+      "description": "Zatrzymaj i uruchom urządzenia, aby zastosować nowe ustawienie. Dane tymczasowe kontenera mogą zostać utracone, ale profile trwałe pozostaną zachowane.",
       "detailsLabel": "Jeśli Android się nie uruchomi",
       "details": "Jeśli aplikacja nie zakończy uruchamiania z nowym profilem, wybierz poprzedni profil, zapisz, a następnie zatrzymaj i uruchom aplikację ponownie. Jej dziennik środowiska pokazuje, dlaczego Android się zatrzymał.",
       "confirm": "Zapisz zmianę zabezpieczeń"
@@ -203,7 +203,7 @@
       "title": "Połączenie",
       "description": "Połącz się z hostowanym API lub lokalnym serwerem modeli.",
       "enabled": "Dostępny dla automatyzacji",
-      "enabledDescription": "Włączone modele pojawiają się w automatyzacji, gdy pasują ich zastosowania.",
+      "enabledDescription": "Włączone modele są dostępne w przepływach pracy zgodnie z przypisanym przeznaczeniem.",
       "provider": "Dostawca",
       "kinds": {
         "openai": "OpenAI",
@@ -269,7 +269,7 @@
     },
     "defaults": {
       "title": "Domyślne według zastosowania",
-      "description": "Używane w obrębie tego dostawcy, gdy automatyzacja nie wybiera konkretnego modelu. Zapisz, aby zastosować zmiany.",
+      "description": "Domyślne modele dla przepływów pracy, które nie wskazują konkretnego modelu tego dostawcy. Zapisz, aby zastosować zmiany.",
       "loading": "Wczytywanie modeli…",
       "none": "Brak przypisanego włączonego modelu"
     },

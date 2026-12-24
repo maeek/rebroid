@@ -150,7 +150,7 @@
     "options": "Rodzaje maszyn",
     "android": {
       "title": "Urządzenie z Androidem",
-      "description": "Utwórz zarządzane środowisko Androida w Rebroid. Możesz wybrać APK do zainstalowania."
+      "description": "Uruchom Androida na swoim hoście, opcjonalnie z pakietem APK do zainstalowania."
     },
     "external": {
       "title": "Urządzenie zewnętrzne",

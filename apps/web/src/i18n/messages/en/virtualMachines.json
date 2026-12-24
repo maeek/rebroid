@@ -50,17 +50,17 @@
   "confirm": {
     "shutdown": {
       "title": "Shut down {name}?",
-      "description": "The guest is asked to shut down and may take a moment. Unsaved data in the guest can be lost if it does not close its programs.",
+      "description": "The VM will be asked to shut down normally. This may take a moment. Unsaved work may be lost if applications don't close cleanly.",
       "confirm": "Shut down"
     },
     "force-off": {
       "title": "Force off {name}?",
-      "description": "The machine is powered off at once, like pulling the plug. Unsaved data in the guest is lost.",
+      "description": "Power off immediately, like unplugging a computer. Unsaved work will be lost.",
       "confirm": "Force off"
     },
     "reset": {
       "title": "Reset {name}?",
-      "description": "The machine restarts at once, without shutting the guest down. Unsaved data in the guest is lost.",
+      "description": "Restart immediately without shutting down the operating system. Unsaved work will be lost.",
       "confirm": "Reset"
     }
   },
@@ -182,7 +182,7 @@
     },
     "release": {
       "title": "Release {name}?",
-      "description": "The machine leaves {owner}'s Machines. Its name, icon, tags and note stay.",
+      "description": "The VM will no longer appear in {owner}'s machine list. Its name, icon, tags and note are kept.",
       "confirm": "Release",
       "pending": "Releasing"
     },
@@ -774,7 +774,7 @@
           "peak": "Peak",
           "burst": "Burst",
           "portGroups": "Port groups",
-          "portGroupsHint": "Named settings a machine's interface can choose: a VLAN tag and its own limits.",
+          "portGroupsHint": "Each port group defines a VLAN tag and separate limits that a VM's network interface can use.",
           "noPortGroups": "No port groups.",
           "groupName": "Name",
           "vlan": "VLAN",
@@ -818,9 +818,9 @@
         },
         "xml": {
           "title": "Stored definition",
-          "hint": "The XML libvirt keeps for this network. The name and UUID cannot change.",
+          "hint": "Edit the network's libvirt XML. Its name and UUID cannot be changed.",
           "runningTitle": "Running definition",
-          "runningHint": "What the running network uses until it restarts. Read only.",
+          "runningHint": "Current running configuration (read-only). Pending changes take effect after restart.",
           "show": "Definition to show",
           "stored": "Stored",
           "running": "Running",
@@ -945,10 +945,10 @@
       "remove": {
         "title": "Danger zone",
         "action": "Remove pool",
-        "settingDescription": "Removes {name} from the host’s libvirt configuration. The files its volumes hold stay on the host.",
+        "settingDescription": "Unregisters {name} from libvirt without deleting its volume files.",
         "activeDescription": "Deactivate the pool before removing it.",
         "confirmTitle": "Remove {name}?",
-        "description": "Removes {name} from the libvirt configuration of {host}. The files its volumes hold stay on the host.",
+        "description": "Unregisters {name} from libvirt on {host} without deleting its volume files.",
         "confirm": "Remove pool",
         "pending": "Removing…",
         "removed": "Pool {name} removed",
@@ -1005,7 +1005,7 @@
         "emptyTitle": "No volumes",
         "emptyDescription": "This pool has no volumes.",
         "unknownTitle": "Volumes unknown",
-        "unknownDescription": "The volumes of a pool are listed while it is active.",
+        "unknownDescription": "Activate the pool to see its volumes.",
         "columns": {
           "name": "Name",
           "format": "Format",
@@ -1113,9 +1113,9 @@
     "open": "Open {name}",
     "copy": "Copy {what}",
     "accessKey": {
-      "intro": "Rebroid signs in to the host with a key, never a password. The key goes into the authorized_keys file of the user {user} on the host: ~{user}/.ssh/authorized_keys.",
+      "intro": "Rebroid uses SSH key authentication. Add its public key to the host user's ~{user}/.ssh/authorized_keys file.",
       "command": "Run this on the host as {user}",
-      "commandDescription": "Creates ~/.ssh with the right permissions and adds the line below to authorized_keys once. Running it again adds nothing.",
+      "commandDescription": "Creates ~/.ssh with the correct permissions and adds the key to authorized_keys if it isn't already there.",
       "manual": "Add the line by hand",
       "authorizedKey": "authorized_keys line",
       "authorizedKeyDescription": "Add it as one line to ~{user}/.ssh/authorized_keys. It lets the key start only the libvirt helper.",
@@ -1127,7 +1127,7 @@
       "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",
       "loadFailed": "Could not load the key",
       "pendingTitle": "A new key is waiting",
-      "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then.",
+      "pending": "Add the new key to authorized_keys. Rebroid keeps using the old key until the new one works, checking on each reconnect (no more than 30 seconds apart). You can leave the old entry in place until then.",
       "fromInvalid": "Use addresses, host patterns or CIDR blocks, separated by commas or spaces.",
       "publicKeyDescription": "The key by itself. Use it where a tool asks for a public key instead of an authorized_keys line.",
       "securing": {
@@ -1135,7 +1135,7 @@
         "intro": "What each part of this setup does.",
         "restrict": {
           "title": "Key restrictions",
-          "body": "The line starts with restrict, which turns off agent, X11 and terminal use for the key. port-forwarding turns forwarding back on, because the console channels to machines use it."
+          "body": "The restrict option disables agent forwarding, X11 forwarding and PTY access. Port forwarding is enabled separately so VM consoles can connect."
         },
         "command": {
           "title": "Forced command",
@@ -1143,19 +1143,19 @@
         },
         "from": {
           "title": "Source addresses",
-          "body": "With from=, the host accepts the key only from the listed addresses. Rebroid cannot detect its own address as the host sees it, so the list stays empty until you enter one."
+          "body": "Use from= to allow this key only from specified addresses. Enter the source addresses as seen by the host; Rebroid cannot detect them automatically."
         },
         "pin": {
           "title": "Host identity",
-          "body": "Rebroid keeps the host's key fingerprint from the first connection, or the one entered when the host was added, and refuses a host that presents another."
+          "body": "Rebroid verifies the host's SSH fingerprint against the saved fingerprint (from setup or the first connection). It refuses connections if the fingerprint changes."
         },
         "sshd": {
           "title": "sshd_config block",
-          "body": "The optional block limits what {user} can open over SSH. It closes reverse forwards, X11 and the terminal. Local forwarding stays open because console channels use it."
+          "body": "This optional SSH configuration limits access for {user}. It disables remote forwarding, X11 and PTY access, but allows local forwarding for VM consoles."
         },
         "rekey": {
           "title": "Replacing the key",
-          "body": "A new key replaces the old one with the first successful connection that uses it. The old line stays in authorized_keys until it is deleted there. The private key stays encrypted in Rebroid and is never shown."
+          "body": "The new key replaces the old one after the first successful connection. Remove the old entry from authorized_keys afterwards. The private key remains encrypted and is never displayed."
         }
       }
     },
@@ -1218,9 +1218,9 @@
       "show": "Show setup",
       "hide": "Hide",
       "rekeyedTitle": "Shown only on this page",
-      "rekeyedDescription": "Copy what you need before you leave. Rebroid does not show this key again.",
-      "rekeyDescription": "Rebroid generates a new key and shows it until you leave this page. The old key stays in use until a connection with the new key succeeds.",
-      "rekeyDescriptionAuthorized": "Rebroid generates a new key and shows it until you leave this page, then never again. The old key stays in use until a connection with the new key succeeds."
+      "rekeyedDescription": "Copy the new key before leaving this page. You won't be able to view it again.",
+      "rekeyDescription": "Generate a new key, available to copy until you leave the page. The old key remains active until the new one connects successfully.",
+      "rekeyDescriptionAuthorized": "Generate a new key and copy it before leaving this page. It won't be shown again. The old key remains active until the new one works."
     },
     "agent": {
       "title": "Agent",
@@ -1241,7 +1241,7 @@
       },
       "renew": "New enrolment command",
       "renewTitle": "Create a new command for {name}?",
-      "renewDescription": "The current agent works until the new command runs on the host and replaces it.",
+      "renewDescription": "The existing agent remains active until you run the new enrolment command on the host.",
       "renewPending": "Creating",
       "renewFailed": "Could not create the command"
     },
@@ -1250,7 +1250,7 @@
       "description": "Not recommended. Slower, and some features need an agent.",
       "switch": "Switch to an agent",
       "dialogTitle": "Switch {name} to an agent",
-      "dialogDescription": "The host stays on SSH until the agent connects. Its machines keep their owners, tags and notes.",
+      "dialogDescription": "SSH remains active until the agent connects. Machine ownership, tags and notes are preserved.",
       "create": "Create command"
     },
     "links": {
@@ -1274,9 +1274,9 @@
       "memoryDetail": "peak {peak} · {total} total",
       "failed": "Could not read the host's live resources.",
       "notConnected": "Live resources are available while the host is connected.",
-      "sampling": "CPU and memory come from libvirt's node statistics, sampled every {seconds, number} s while this page is open. Nothing is stored; the graphs reset when you leave."
+      "sampling": "Chart history is not saved."
     },
-    "local": "Deployment configuration defines the local host, so it cannot be changed here.",
+    "local": "The local host is configured in your deployment, not here.",
     "remove": {
       "title": "Remove host",
       "description": "Removes {name} and closes its connections. Machines and apps that use it become unusable.",
@@ -1333,7 +1333,7 @@
       "toastCopied": "Copied to the clipboard.",
       "pending": "Adding",
       "authorizeTitle": "Authorize Rebroid on {name}",
-      "authorizeDescription": "Add Rebroid's key to the host. Nothing connects until it is there.",
+      "authorizeDescription": "Add Rebroid's SSH key to the host to allow it to connect.",
       "keyAdded": "I added the key",
       "agentTitle": "Start the agent on {name}",
       "finishLater": "Close",
@@ -1382,7 +1382,6 @@
       "autoRetry": "Rebroid also retries by itself, every few seconds and at most 30 seconds apart, and this view updates on its own.",
       "tryNow": "Try now",
       "trying": "Connecting",
-      "tryNowNote": "Connects once, right away, and shows the result.",
       "tryNowFailed": "Could not try the connection"
     },
     "filters": {
@@ -1712,16 +1711,16 @@
     },
     "recovery": {
       "definition": "Domain definition",
-      "definitionHint": "Keep a copy of the domain configuration for recovery.",
+      "definitionHint": "Save a copy of the VM configuration for recovery.",
       "export": "Export configuration",
       "exportHint": "Contains the VM definition and excludes guest disk contents.",
       "download": "Download XML",
       "unavailable": "Configuration unavailable",
       "snapshots": {
         "title": "Snapshots",
-        "description": "Points the machine can return to: its disks, and its memory when it was running.",
+        "description": "Restore points for the VM, including its disks and, if running, its memory.",
         "empty": "This machine has no snapshots.",
-        "emptyManage": "This machine has no snapshots. Take one before a risky change to come back to it.",
+        "emptyManage": "No snapshots yet. Take one before making changes you may want to undo.",
         "unavailable": "Snapshots could not be read",
         "current": "Current",
         "createdUnknown": "Time not recorded",
@@ -1735,13 +1734,13 @@
         "create": {
           "action": "Take snapshot",
           "title": "Take a snapshot",
-          "descriptionRunning": "The machine is running, so its memory is saved too. The guest pauses while the snapshot is written.",
-          "descriptionOff": "The machine is off, so the snapshot holds its disks.",
+          "descriptionRunning": "The snapshot includes memory because the VM is running. It will pause while the snapshot is written.",
+          "descriptionOff": "The VM is off. Only its disks are included in the snapshot.",
           "name": "Name",
           "nameDescription": "Letters, digits, dots, dashes and underscores.",
           "description": "Description",
           "descriptionPlaceholder": "What the machine is like at this point",
-          "requirements": "Snapshots are kept inside qcow2 disk images. A host refuses them for other disk formats, and some refuse them for machines with UEFI firmware.",
+          "requirements": "Snapshots require qcow2 disks. Some hosts also do not support snapshots of UEFI machines.",
           "submit": "Take snapshot",
           "pending": "Taking snapshot…",
           "failed": "Could not take the snapshot.",
@@ -1768,7 +1767,7 @@
           "action": "Delete snapshot",
           "title": "Delete {name}?",
           "description": "The snapshot is removed from the disk images. Snapshots taken after it are kept.",
-          "descriptionCurrent": "The machine runs from this snapshot's point. Deleting the snapshot keeps the machine as it is, but it can no longer return here. Snapshots taken after it are kept.",
+          "descriptionCurrent": "This is the current snapshot. Deleting it leaves the VM unchanged but removes this restore point. Later snapshots are kept.",
           "confirm": "Delete",
           "pending": "Deleting…",
           "done": "Snapshot {name} deleted"
@@ -1905,7 +1904,7 @@
       },
       "addDialog": {
         "title": "Add a device",
-        "description": "It is added to the draft and stored when you apply.",
+        "description": "The device is added to your draft. Apply the changes to save it.",
         "disk": "A disk or CD-ROM backed by a file or a volume.",
         "interface": "A virtual network card on a network or bridge.",
         "graphics": "A VNC or SPICE display."
@@ -1914,7 +1913,7 @@
         "other": "Other",
         "customValue": "Custom value for {field}",
         "address": "Device address",
-        "generalHint": "Choose from suggested values or enter your own. Availability depends on the host. Use XML to add or remove attributes and elements.",
+        "generalHint": "Choose a suggested value or enter your own. Supported values depend on the host. Use XML to add or remove attributes and elements.",
         "hostReported": "Reported as supported by this host.",
         "hostNone": "This host reports no supported values. You can still enter a custom value.",
         "chooseOrType": "Choose or type a value",
@@ -1926,7 +1925,7 @@
         "videoVram64": "64-bit video RAM",
         "videoHeads": "Display heads",
         "videoPrimary": "Primary adapter",
-        "memoryHint": "Size in KiB. Choose a common value or type the desired number of KiB.",
+        "memoryHint": "Choose a suggested size or enter a value in KiB.",
         "memoryOption": "{size} MiB",
         "type": "Type",
         "bus": "Bus",
@@ -1947,7 +1946,7 @@
         "xmlManaged": "Edited as XML. Changing a setting discards the XML edit.",
         "xmlReplacesFields": "Editing the XML discards this device’s pending setting changes.",
         "xmlLabel": "Device XML",
-        "xmlHint": "Only this device. Its kind and identity cannot change.",
+        "xmlHint": "Edit this device only. Its type and identity cannot be changed.",
         "identityLocked": "Cannot be changed after the device is added.",
         "macAuto": "Generated when empty",
         "portAuto": "Automatic when empty",
@@ -2090,7 +2089,7 @@
       },
       "conflict": {
         "title": "The definition changed",
-        "description": "It was changed since you opened it. Reloading shows the current one and discards your unsaved changes to it.",
+        "description": "This device has changed since you opened it. Reload to see the latest configuration and discard your unsaved edits.",
         "reload": "Reload"
       },
       "appliedNextStart": {
@@ -2184,7 +2183,7 @@
       },
       "pending": {
         "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
-        "description": "The machine runs with its current hardware until it is shut down and started again. Restarting from inside the guest keeps the current hardware.",
+        "description": "Hardware changes take effect after a full shutdown and start. Restarting from inside the VM is not enough.",
         "show": "{count, plural, one {Show change} other {Show changes}}",
         "none": "none",
         "becomes": "becomes",
@@ -2194,7 +2193,7 @@
           "removed": "Removed",
           "changed": "Changed"
         },
-        "listDescription": "What the machine runs with now, and what it gets when it is shut down and started again.",
+        "listDescription": "Current hardware compared with the configuration for the next start.",
         "running": "Running",
         "next": "Next start",
         "close": "Close",
@@ -2202,14 +2201,14 @@
         "discard": "Discard changes",
         "discarding": "Discarding…",
         "discardTitle": "{count, plural, one {Discard the waiting change?} other {Discard # waiting changes?}}",
-        "discardDescription": "The hardware the machine runs with now becomes its stored definition again, so it starts next time exactly as it runs today.",
+        "discardDescription": "Discard pending hardware changes and keep the VM's current hardware configuration for its next start.",
         "discardEdits": "Your unsaved edits are dropped too.",
         "discardFailed": "The waiting changes were not discarded",
         "discarded": "Waiting changes discarded"
       },
       "host": {
         "title": "Host support",
-        "description": "What this host's hypervisor offers for the machine's emulator and machine type. A supported value is no promise that the machine starts.",
+        "description": "Hardware and options supported by this host for the selected emulator and machine type. Support does not guarantee a successful boot.",
         "loadFailed": "Host support could not be read",
         "notReported": "Not reported",
         "status": {
@@ -2285,16 +2284,16 @@
         "unreachable": "The host is not reachable, so live performance is unavailable.",
         "noStats": "The host returned no statistics for this machine."
       },
-      "sampling": "Figures come from libvirt's domain statistics, sampled every {seconds, number} s while this page is open. Memory in use needs the guest's balloon driver; without it the host's resident memory is shown. Nothing is stored; the graphs reset when you leave."
+      "sampling": "Memory usage is measured inside the VM when a balloon driver is available. Otherwise, it shows the memory used on the host. Chart history is not saved."
     },
     "health": {
       "title": "Health",
-      "description": "What needs attention, from the hypervisor. Refreshed every 30 seconds.",
+      "description": "Host-reported health checks, updated every 30 seconds.",
       "loadFailed": "Health could not be read",
       "findings": {
         "stopped": {
           "title": "Stopped",
-          "description": "Disk errors, memory and guest details are known while the machine runs."
+          "description": "Start the VM to check its disks, memory and guest system."
         },
         "healthy": {
           "title": "Nothing needs attention",
@@ -2379,7 +2378,7 @@
       "guest": {
         "title": "Guest agent",
         "description": "What the QEMU guest agent reports from inside the guest.",
-        "hint": "Asked only on request: the agent answers slowly or not at all.",
+        "hint": "Guest agent details are loaded on request because the agent can be slow or unresponsive.",
         "stopped": "Start the machine to ask its guest agent.",
         "ask": "Ask the guest",
         "asking": "Asking",
@@ -2443,8 +2442,8 @@
         "vcpu": "vCPU {number, number}",
         "emulator": "Emulator",
         "iothread": "I/O thread {number, number}",
-        "hint": "Each row is a virtual CPU or a QEMU thread, each column a host CPU. Mark the host CPUs a row may run on; a row with none marked runs on any CPU. Click a cell, or drag across several.",
-        "hintLive": "Each row is a virtual CPU or a QEMU thread, each column a host CPU. Mark the host CPUs a row may run on; a row with none marked runs on any CPU. Click a cell, or drag across several.",
+        "hint": "Select which host CPUs each vCPU or QEMU thread can use. Leave a row empty to allow any host CPU. Click or drag to select cells.",
+        "hintLive": "Select which host CPUs each vCPU or QEMU thread can use. Leave a row empty to allow any host CPU. Click or drag to select cells.",
         "spread": "One CPU each",
         "release": "Unpin all",
         "host": "{cpus, plural, one {# host CPU} other {# host CPUs}}, {online, number} online",
@@ -2475,13 +2474,13 @@
           "hardLimitKib": "Hard limit",
           "hardLimitKibHint": "The most memory the host gives the machine, including QEMU itself.",
           "softLimitKib": "Soft limit",
-          "softLimitKibHint": "What the machine is pushed back to when the host is short of memory.",
+          "softLimitKibHint": "Preferred memory limit when the host is under memory pressure.",
           "swapHardLimitKib": "Memory and swap limit",
           "swapHardLimitKibHint": "The most memory plus swap the machine may use."
         },
         "numaMode": "NUMA placement",
         "numaNodes": "NUMA nodes",
-        "numaNodesHint": "Host memory nodes the machine's memory comes from.",
+        "numaNodesHint": "Host NUMA nodes used to allocate the VM's memory.",
         "numaNode": "Node {number, number}",
         "numaFree": "{free} free",
         "weightUnit": "weight",
@@ -2559,7 +2558,7 @@
         "ready": "Ready",
         "starting": "Starting…",
         "progress": "{done} of {total}",
-        "readyHint": "Both images are in step. Switch over to use the new one, or keep the original.",
+        "readyHint": "The images are synchronized. Switch to the new image or keep the original.",
         "speed": "Speed limit",
         "unlimited": "Unlimited",
         "setSpeed": "Set",
@@ -2603,7 +2602,7 @@
           },
           "copy": {
             "label": "Copy",
-            "description": "Mirrors the disk to a new file on the host. When both are in step, switch over to the copy or keep the original."
+            "description": "Mirrors the disk to a new file. Once synchronized, switch to the copy or keep the original."
           }
         },
         "keepBelow": "Keep images from",
@@ -2630,7 +2629,7 @@
       },
       "checkpoints": {
         "title": "Backup points",
-        "description": "Not snapshots: marks that track which blocks change, so the next backup copies only those.",
+        "description": "Checkpoints track changed disk blocks for incremental backups. They are not snapshots.",
         "empty": "No backup points yet.",
         "createdUnknown": "Time unknown",
         "create": {
@@ -2656,7 +2655,7 @@
         "delete": {
           "action": "Delete",
           "title": "Delete {name}?",
-          "description": "Incremental backups can no longer start from it. The data on the disks stays.",
+          "description": "Existing disk data is kept, but future incremental backups cannot start from this checkpoint.",
           "confirm": "Delete",
           "pending": "Deleting…",
           "done": "Deleted backup point {name}",
@@ -2671,7 +2670,7 @@
       },
       "backup": {
         "title": "Backups",
-        "description": "Copies the disks of the running machine into a directory on its host, whole or only what changed.",
+        "description": "Create full or incremental disk backups while the VM runs. Backup files are stored on its host.",
         "cancelled": "The backup was cancelled",
         "incremental": "Incremental since {name}",
         "full": "Full backup",
@@ -2702,7 +2701,7 @@
           "full": "Everything",
           "since": "Changes since {name}",
           "mark": "Add a backup point with it",
-          "markHint": "As {name}, so the next backup can copy only what changes after this one.",
+          "markHint": "Save a checkpoint named {name} for the next incremental backup.",
           "directoryPlaceholder": "/var/backups/machines"
         },
         "descriptionStopped": "Copies a running machine's disks into a directory on its host. Start the machine to back it up.",
@@ -2716,14 +2715,14 @@
       },
       "guest": {
         "title": "Guest filesystems",
-        "hint": "Freezing stops the guest's writes so an outside copy of its disks is consistent. Thaw it as soon as the copy is taken.",
+        "hint": "Freezing pauses disk writes inside the VM so an external backup is consistent. Thaw the filesystems as soon as the copy is complete.",
         "freeze": "Freeze",
         "thaw": "Thaw",
         "frozen": "{count, plural, one {Froze # filesystem} other {Froze # filesystems}}",
         "thawed": "{count, plural, one {Thawed # filesystem} other {Thawed # filesystems}}",
         "confirm": {
           "title": "Freeze the guest's filesystems?",
-          "description": "Programs in the guest that write to disk wait until you thaw it.",
+          "description": "Applications that write to disk will wait until you thaw the filesystems.",
           "pending": "Freezing…"
         }
       }
@@ -2914,7 +2913,7 @@
       "hyperv": "Hyper-V enlightenments",
       "hypervDescription": "Paravirtual features Windows guests use.",
       "guestAgent": "Guest agent channel",
-      "guestAgentDescription": "Lets Rebroid read the guest's addresses and freeze its file systems.",
+      "guestAgentDescription": "Allows Rebroid to read guest IP addresses and freeze guest filesystems when an agent is available.",
       "sound": "Sound card",
       "autostart": "Start with the host"
     },
@@ -2955,7 +2954,7 @@
     },
     "xml": {
       "title": "Review XML",
-      "description": "The definition Rebroid will give libvirt. Changes you make here are created as written; the form no longer applies once you edit it.",
+      "description": "Review or edit the libvirt XML before creating the VM. Once edited, the XML replaces the form settings.",
       "label": "Domain XML",
       "edited": "Edited",
       "reset": "Use the form again",
@@ -2974,12 +2973,12 @@
   },
   "templates": {
     "title": "Templates",
-    "description": "Machines people can create for themselves, with hardware you choose.",
+    "description": "Preconfigured virtual machines that users can create themselves.",
     "browseDescription": "Virtual machines to start from a template.",
     "new": "New template",
     "edit": "Edit template",
     "empty": "No templates yet",
-    "emptyDescription": "A template lets people who may create machines make one with the hardware set here.",
+    "emptyDescription": "Create a template to let users with permission provision VMs with predefined hardware.",
     "columns": {
       "name": "Name",
       "system": "System",
@@ -3015,7 +3014,7 @@
       "limitNone": "No limit",
       "limitSet": "At most",
       "enabled": "Available to people",
-      "enabledDescription": "Hidden templates stay listed for administrators only.",
+      "enabledDescription": "Disabled templates are visible only to administrators.",
       "save": "Save template",
       "saving": "Saving…",
       "saved": "{name} was saved.",
@@ -3066,7 +3065,7 @@
     "description": "The machine's definition, snapshots and saved state are removed from the host. This cannot be undone.",
     "loading": "Reading the machine's disks…",
     "disks": "Disks",
-    "disksDescription": "Ticked disks are deleted with the machine. Others stay in their storage pool.",
+    "disksDescription": "Selected disks will be deleted with the VM. Unselected disks stay in their storage pool.",
     "noDisks": "The machine has no disks.",
     "sharedWith": "Also used by {names}",
     "notDeletable": "Not yours to delete",
