@@ -1,12 +1,12 @@
+import {
+  displaySessionSchema,
+  scrcpySessionSchema,
+  viewerActivitySchema,
+  viewerControlResultSchema
+} from '@rebroid/core/contracts/android-runtime'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { applicationPath } from './application-path'
-import {
-  applicationViewerControlResponseSchema,
-  displaySessionSchema,
-  scrcpySessionSchema,
-  viewerActivitySchema
-} from './schemas'
 import type {
   ApplicationViewerControlCommand,
   ScrcpySessionAccess,
@@ -15,12 +15,7 @@ import type {
 
 export const orchestratorAppViewerClient = {
   sendViewerControl(id: string, command: ApplicationViewerControlCommand) {
-    return jsonRequest(
-      `${applicationPath(id)}/viewer/control`,
-      'POST',
-      { command },
-      applicationViewerControlResponseSchema
-    )
+    return jsonRequest(`${applicationPath(id)}/viewer/control`, 'POST', { command }, viewerControlResultSchema)
   },
 
   getScrcpySession(id: string, access: ScrcpySessionAccess = {}, prewarm?: ViewerStreamRequest) {

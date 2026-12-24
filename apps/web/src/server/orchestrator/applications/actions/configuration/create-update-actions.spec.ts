@@ -3,8 +3,9 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
 import { orchestratorAppCatalogClient } from '../../catalog-client'
+import { orchestratorAppLifecycleClient } from '../../lifecycle-client'
 import { getEnforcedResourceQuota } from '../../resource-quota'
-import { submitCreateApplicationAction, updateApplicationAction } from './create-update-actions'
+import { submitCreateApplicationAction, updateApkAction, updateApplicationAction } from './create-update-actions'
 import type { CreateApplicationActionInput, UpdateAndroidApplicationInput } from '@/shared/contracts/application'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
@@ -16,7 +17,7 @@ vi.mock('../../../shared', () => ({ revalidateApplicationDetail: vi.fn(), revali
 vi.mock('../../catalog-client', () => ({
   orchestratorAppCatalogClient: { getApplication: vi.fn(), createApplication: vi.fn(), updateApplication: vi.fn() }
 }))
-vi.mock('../../lifecycle-client', () => ({ orchestratorAppLifecycleClient: {} }))
+vi.mock('../../lifecycle-client', () => ({ orchestratorAppLifecycleClient: { updateApk: vi.fn() } }))
 vi.mock('../../resource-quota', () => ({ getEnforcedResourceQuota: vi.fn().mockResolvedValue({}) }))
 
 const appId = '3efe13c4-d805-42f9-a583-c6c6f6815b62'
@@ -57,6 +58,33 @@ describe('app settings input', () => {
         fieldErrors: { cpuLimitCpus: ['Enter a CPU limit from 0.1 to 128 cores.'] }
       }
     })
+  })
+
+  it.each([
+    [
+      'a range that is not IPv4',
+      { networkPolicyAllowCidrs: ['10.20.0.0/16', 'example.com'] },
+      { networkPolicyAllowCidrs: ['Use valid IPv4 ranges such as 10.20.0.0/16.'] }
+    ],
+    [
+      'an APK id that is not a UUID',
+      { uploadedApkId: 'apk-1' },
+      { uploadedApkId: ['Choose another saved APK, upload a new file, or clear the selection.'] }
+    ]
+  ])('puts %s on its form field, as the orchestrator does', async (_, input, fieldErrors) => {
+    const result = await submitCreateApplicationAction({ name: 'Signal', ...input })
+    expect(result).toMatchObject({ ok: false, error: { code: 'validation', status: 400 } })
+    expect(!result.ok && result.error.fieldErrors).toEqual(fieldErrors)
+    expect(orchestratorAppCatalogClient.createApplication).not.toHaveBeenCalled()
+  })
+
+  it('rejects an APK id that is not a UUID when changing the APK', async () => {
+    await expect(updateApkAction(appId, 'apk-1')).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { uploadedApkId: [expect.any(String)] } }
+    })
+    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
+    expect(orchestratorAppLifecycleClient.updateApk).not.toHaveBeenCalled()
   })
 
   it.each([

@@ -16,6 +16,7 @@ import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { sanitizeAndroidApplicationForUser } from '../../safety'
 import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
 import { applicationTarget, networkPolicyInput } from '../common/action-input'
+import { validationMessages } from './create-application-error'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
 export const updateNetworkPolicyAction = async (applicationId: string, input: UpdateNetworkPolicyInput) =>
@@ -29,12 +30,12 @@ export const updateNetworkPolicyAction = async (applicationId: string, input: Up
           'applications:configure-egress'
         )
       )
-      const policy = networkPolicyInput.safeParse(input)
-      if (!policy.success) {
-        throw new PublicActionError('Invalid network policy settings.', { code: 'validation', status: 400 })
-      }
+      const policy = parseActionInput(networkPolicyInput, input, {
+        message: 'Invalid network policy settings.',
+        fieldMessages: validationMessages
+      })
       const command = await orchestratorAppNetworkPolicyClient
-        .updateNetworkPolicy(id, policy.data, hasPermission(user.permissions, 'applications:use-internet'))
+        .updateNetworkPolicy(id, policy, hasPermission(user.permissions, 'applications:use-internet'))
         .catch((error: unknown) => {
           if (error instanceof OrchestratorRequestError && error.details?.code === 'network_egress_forbidden') {
             throw new PublicActionError('You do not have permission to allow broad internet access.', {
@@ -49,9 +50,9 @@ export const updateNetworkPolicyAction = async (applicationId: string, input: Up
         'application.network.update',
         { id, name: command.name },
         {
-          networkPolicyEnabled: policy.data.networkPolicyEnabled,
-          networkPolicyAllowInternet: policy.data.networkPolicyAllowInternet,
-          allowCidrsCount: policy.data.networkPolicyAllowCidrs?.length ?? 0
+          networkPolicyEnabled: policy.networkPolicyEnabled,
+          networkPolicyAllowInternet: policy.networkPolicyAllowInternet,
+          allowCidrsCount: policy.networkPolicyAllowCidrs?.length ?? 0
         }
       )
       revalidateApplicationList()

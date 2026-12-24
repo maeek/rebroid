@@ -1,5 +1,6 @@
 'use server'
 
+import { switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
 import { after } from 'next/server'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -21,12 +22,15 @@ import {
   getAccessibleApplication,
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
-import { applicationProfileName, applicationTarget, switchProfileInput } from '../common/action-input'
+import { applicationTarget, switchProfileInput } from '../common/action-input'
 import { requestTrackedApplicationDeletion } from './deletion-cleanup'
 import type { ApplicationPowerAcknowledgement, SwitchApplicationProfileInput } from '@/shared/contracts/application'
 
 const startInput = applicationTarget.extend({ requested: switchProfileInput })
-const profileInput = applicationTarget.extend({ profileName: applicationProfileName })
+const profileInput = switchAndroidDeviceProfileSchema
+  .pick({ profileName: true })
+  .required()
+  .extend(applicationTarget.shape)
 
 const assertValidApplicationId = (id: string) => {
   if (!isApplicationId(id)) throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })

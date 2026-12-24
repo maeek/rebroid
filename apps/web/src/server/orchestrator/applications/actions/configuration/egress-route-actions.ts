@@ -1,8 +1,8 @@
 'use server'
 
-import { z } from 'zod'
+import { updateAndroidDeviceEgressRouteSchema } from '@rebroid/core/contracts/android-devices'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
@@ -13,12 +13,9 @@ import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { sanitizeAndroidApplicationForUser } from '../../safety'
 import { getAccessibleApplication, requireApplicationPermissions } from '../common/action-helpers'
-import { egressGatewayIdInput } from '../common/action-input'
+import { applicationTarget } from '../common/action-input'
 
-const routeInput = z.strictObject({
-  id: actionId,
-  gatewayId: egressGatewayIdInput.nullable()
-})
+const routeInput = updateAndroidDeviceEgressRouteSchema.extend(applicationTarget.shape)
 
 const missingGatewayMessage = 'This egress gateway no longer exists. Choose another one.'
 

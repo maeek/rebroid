@@ -1,6 +1,7 @@
+import { switchAndroidDeviceProfileSchema } from '@rebroid/core/contracts/android-devices'
+import { networkPolicyFields } from '@rebroid/core/contracts/fields'
 import { z } from 'zod'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
-import { networkPolicyInput } from '@/server/orchestrator/applications/actions/common/action-input'
 import {
   submitCreateApplicationAction,
   updateApplicationAction,
@@ -27,7 +28,8 @@ const configuration = {
   cpuLimitCpus: z.number().positive(),
   inactivityTimeoutSeconds: z.number().int().min(-1)
 }
-const network = networkPolicyInput
+// The core requests carry the name of a component that this API's document does not have, so take their fields only.
+const network = z.strictObject(networkPolicyFields)
 const create = z
   .strictObject(configuration)
   .partial()
@@ -35,7 +37,7 @@ const create = z
     name: configuration.name,
     uploadedApkId: z.uuid().optional(),
     containerImage: z.string().max(512).optional(),
-    ...network.shape
+    ...networkPolicyFields
   })
 const update = z
   .strictObject({
@@ -44,12 +46,7 @@ const update = z
     cpuLimitCpus: configuration.cpuLimitCpus.nullable()
   })
   .partial()
-const profile = z
-  .strictObject({
-    profileMode: z.enum(['persistent', 'temporary']).optional(),
-    profileName: z.string().min(1).max(64).optional()
-  })
-  .optional()
+const profile = z.strictObject(switchAndroidDeviceProfileSchema.shape).optional()
 const idResponse = z.object({ id: z.string() })
 const galleryRow = z.object({
   id: z.string(),
@@ -134,7 +131,7 @@ export const applicationOperations = [
   apps.delete(
     '/apps/{id}/profiles',
     'Delete a saved application profile',
-    { response: idResponse, body: z.strictObject({ profileName: z.string().min(1).max(64) }) },
+    { response: idResponse, body: switchAndroidDeviceProfileSchema.pick({ profileName: true }).required() },
     async ({ params }, body) => {
       await actionData(deleteApplicationProfileAction(params.id, body.profileName))
       return { id: params.id }

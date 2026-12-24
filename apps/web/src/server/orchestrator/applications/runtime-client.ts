@@ -1,16 +1,16 @@
 import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime'
+import {
+  runtimeFileDownloadSchema,
+  runtimeFileRemovalSchema,
+  runtimeFileSchema,
+  runtimeFileUploadSchema,
+  runtimeLogSchema,
+  runtimeScreenshotSchema
+} from '@rebroid/core/contracts/android-runtime'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, responseRequest, streamRequest } from '../request'
 import { applicationPath } from './application-path'
-import {
-  applicationLogSchema,
-  applicationRuntimeFileDownloadSchema,
-  applicationRuntimeFileSchema,
-  applicationRuntimeFileUploadSchema,
-  applicationScreenshotSchema,
-  deleteApplicationRuntimeFileSchema
-} from './schemas'
 import type {
   CreateApplicationRuntimeDirectoryInput,
   RenameApplicationRuntimeFileInput
@@ -38,7 +38,7 @@ const throwRuntimeFileScopeError = (error: unknown): never => {
   throw error
 }
 
-const logSourceSchema = z.enum(['orchestrator', 'container', 'adb'])
+const logSourceSchema = runtimeLogSchema.shape.source
 export type ApplicationLogSource = z.infer<typeof logSourceSchema>
 
 export const orchestratorAppRuntimeClient = {
@@ -50,18 +50,16 @@ export const orchestratorAppRuntimeClient = {
     const query = new URLSearchParams({ tail: String(tail) })
     return emptyRequest(
       `${applicationPath(id)}/runtime/logs/${encodeURIComponent(parsedSource.data)}?${query.toString()}`,
-      applicationLogSchema,
+      runtimeLogSchema,
       { signal }
     )
   },
 
   listFiles(id: string, path = '/data', signal?: AbortSignal) {
     const query = new URLSearchParams({ path })
-    return emptyRequest(
-      `${applicationPath(id)}/runtime/data-files?${query.toString()}`,
-      z.array(applicationRuntimeFileSchema),
-      { signal }
-    )
+    return emptyRequest(`${applicationPath(id)}/runtime/data-files?${query.toString()}`, z.array(runtimeFileSchema), {
+      signal
+    })
   },
 
   previewRuntimeFile(id: string, path: string, signal?: AbortSignal) {
@@ -73,34 +71,30 @@ export const orchestratorAppRuntimeClient = {
   },
 
   createRuntimeDirectory(id: string, input: CreateApplicationRuntimeDirectoryInput, actor: RuntimeFileActor) {
-    return jsonRequest(`${applicationPath(id)}/runtime/data-directories`, 'POST', input, applicationRuntimeFileSchema, {
+    return jsonRequest(`${applicationPath(id)}/runtime/data-directories`, 'POST', input, runtimeFileSchema, {
       headers: runtimeFileScopeHeaders(actor)
     }).catch(throwRuntimeFileScopeError)
   },
 
   renameRuntimeFile(id: string, input: RenameApplicationRuntimeFileInput, actor: RuntimeFileActor) {
-    return jsonRequest(`${applicationPath(id)}/runtime/data-files`, 'PATCH', input, applicationRuntimeFileSchema, {
+    return jsonRequest(`${applicationPath(id)}/runtime/data-files`, 'PATCH', input, runtimeFileSchema, {
       headers: runtimeFileScopeHeaders(actor)
     }).catch(throwRuntimeFileScopeError)
   },
 
   deleteRuntimeFile(id: string, path: string, actor: RuntimeFileActor) {
     const query = new URLSearchParams({ path })
-    return emptyRequest(
-      `${applicationPath(id)}/runtime/data-files?${query.toString()}`,
-      deleteApplicationRuntimeFileSchema,
-      {
-        method: 'DELETE',
-        headers: runtimeFileScopeHeaders(actor)
-      }
-    ).catch(throwRuntimeFileScopeError)
+    return emptyRequest(`${applicationPath(id)}/runtime/data-files?${query.toString()}`, runtimeFileRemovalSchema, {
+      method: 'DELETE',
+      headers: runtimeFileScopeHeaders(actor)
+    }).catch(throwRuntimeFileScopeError)
   },
 
   downloadRuntimeFile(id: string, path: string, signal?: AbortSignal) {
     const query = new URLSearchParams({ path })
     return emptyRequest(
       `${applicationPath(id)}/runtime/data-files/download?${query.toString()}`,
-      applicationRuntimeFileDownloadSchema,
+      runtimeFileDownloadSchema,
       { signal }
     )
   },
@@ -118,7 +112,7 @@ export const orchestratorAppRuntimeClient = {
       'POST',
       input,
       contentType,
-      applicationRuntimeFileUploadSchema,
+      runtimeFileUploadSchema,
       { signal, headers: runtimeFileScopeHeaders(actor) }
     ).catch((error: unknown) => {
       if (!(error instanceof OrchestratorRequestError)) throw error
@@ -139,6 +133,6 @@ export const orchestratorAppRuntimeClient = {
   },
 
   captureScreenshot(id: string) {
-    return emptyRequest(`${applicationPath(id)}/runtime/screenshot`, applicationScreenshotSchema, { method: 'POST' })
+    return emptyRequest(`${applicationPath(id)}/runtime/screenshot`, runtimeScreenshotSchema, { method: 'POST' })
   }
 }

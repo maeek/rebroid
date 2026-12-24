@@ -1,17 +1,22 @@
 'use server'
 
+import {
+  createRuntimeDirectorySchema,
+  renameRuntimeFileSchema,
+  runtimeFilePathField
+} from '@rebroid/core/contracts/android-runtime'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { orchestratorAppRuntimeClient } from '../../runtime-client'
 import { assertCanManageApplicationFiles } from '../../runtime-file-access'
-import { applicationTarget, runtimeFileName, runtimeFilePath } from '../common/action-input'
+import { applicationTarget } from '../common/action-input'
 
 const pathMessage = { message: 'Choose a file or folder inside /data with a valid name.' }
-const directoryInput = applicationTarget.extend({ parentPath: runtimeFilePath, name: runtimeFileName })
-const renameInput = applicationTarget.extend({ path: runtimeFilePath, name: runtimeFileName })
-const deleteInput = applicationTarget.extend({ path: runtimeFilePath })
+const directoryInput = createRuntimeDirectorySchema.extend(applicationTarget.shape)
+const renameInput = renameRuntimeFileSchema.extend(applicationTarget.shape)
+const deleteInput = applicationTarget.extend({ path: runtimeFilePathField })
 
 export const createApplicationRuntimeDirectoryAction = async (
   applicationId: string,

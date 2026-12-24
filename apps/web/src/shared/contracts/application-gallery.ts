@@ -1,6 +1,6 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { AndroidDeviceGalleryRow } from '@rebroid/core/contracts/android-devices'
 
-export type ApplicationGalleryRow = OrchestratorApiSchemas['AndroidApplicationGalleryRowDto'] & {
+export type ApplicationGalleryRow = AndroidDeviceGalleryRow & {
   ownerDisplayName: string | null
 }
 

@@ -1,10 +1,10 @@
 'use server'
 
 import { applyRedroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runtime'
+import { updateAndroidDeviceApkSchema } from '@rebroid/core/contracts/android-devices'
 import { allowsBroadInternetAccess } from '@rebroid/core/firewall/policy'
-import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
@@ -38,7 +38,7 @@ const settingsInputOptions = {
   message: 'Review the highlighted fields and try again.',
   fieldMessages: validationMessages
 }
-const apkUpdateInput = z.object({ id: actionId, uploadedApkId: actionId })
+const apkUpdateInput = updateAndroidDeviceApkSchema.extend(applicationTarget.shape)
 
 const assertCanChangeResources = (
   user: Awaited<ReturnType<typeof getCurrentUserContext>>,
@@ -253,7 +253,11 @@ export const submitCreateApplicationAction = async (requested: CreateApplication
 
 export const updateApkAction = async (applicationId: string, apkId: string) =>
   runSafeAction(async () => {
-    const { id, uploadedApkId } = parseActionInput(apkUpdateInput, { id: applicationId, uploadedApkId: apkId })
+    const { id, uploadedApkId } = parseActionInput(
+      apkUpdateInput,
+      { id: applicationId, uploadedApkId: apkId },
+      { fieldMessages: validationMessages }
+    )
     const { user } = await getAccessibleApplication(
       id,
       requireApplicationPermissions('You do not have permission to update APKs.', 'applications:update-apk')

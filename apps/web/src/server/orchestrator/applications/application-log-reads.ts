@@ -1,5 +1,5 @@
+import { runtimeLogSchema } from '@rebroid/core/contracts/android-runtime'
 import 'server-only'
-import { z } from 'zod'
 import { actionInt, parseActionInput } from '@/server/actions/validated-action'
 import {
   ownedRuntimeMessage,
@@ -11,7 +11,7 @@ import { orchestratorAppRuntimeClient, type ApplicationLogSource } from './runti
 import { sanitizeApplicationLogForUser } from './safety'
 
 const logsInput = applicationTarget.extend({
-  source: z.enum(['orchestrator', 'container', 'adb']) satisfies z.ZodType<ApplicationLogSource>,
+  source: runtimeLogSchema.shape.source,
   tail: actionInt({ min: 1, max: 1000 })
 })
 

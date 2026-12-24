@@ -187,6 +187,20 @@ describe('network policy actions', () => {
     expect(requireFeature).not.toHaveBeenCalled()
   })
 
+  it('names the destination list when one of its ranges is not IPv4', async () => {
+    const result = await updateNetworkPolicyAction(networkPolicyAppId, {
+      networkPolicyAllowCidrs: ['10.20.0.0/16', '10.20.0.0/40']
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'validation', status: 400, message: 'Invalid network policy settings.' }
+    })
+    expect(!result.ok && result.error.fieldErrors).toEqual({
+      networkPolicyAllowCidrs: ['Use valid IPv4 ranges such as 10.20.0.0/16.']
+    })
+    expect(orchestratorAppNetworkPolicyClient.updateNetworkPolicy).not.toHaveBeenCalled()
+  })
+
   it('applies the policy of each selected device and reports each one', async () => {
     const deniedId = '715145a8-936a-4db3-a825-f50efedceddf'
     vi.mocked(orchestratorAppCatalogClient.getApplication).mockImplementation(id =>

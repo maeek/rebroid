@@ -1,11 +1,10 @@
 'use server'
 
-import { viewerCommands } from '@rebroid/core/android/viewer-control'
+import { recordViewerActivitySchema, sendViewerControlSchema } from '@rebroid/core/contracts/android-runtime'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
-import { runtimeIdPattern } from '@/shared/model/input-limits'
 import { getCurrentUserContext } from '../../../current-user'
 import { sanitizeScrcpySessionForUser } from '../../safety'
 import { orchestratorAppViewerClient } from '../../viewer-client'
@@ -19,10 +18,8 @@ import {
 import { applicationTarget } from '../common/action-input'
 import type { ApplicationViewerControlCommand, ViewerStreamRequest } from '@/shared/contracts/application'
 
-const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(runtimeIdPattern) })
-const controlInput = applicationTarget.extend({
-  command: z.enum(viewerCommands) satisfies z.ZodType<ApplicationViewerControlCommand>
-})
+const activityInput = recordViewerActivitySchema.pick({ runtimeKey: true }).extend(applicationTarget.shape)
+const controlInput = sendViewerControlSchema.extend(applicationTarget.shape)
 const surfaceInput = applicationTarget.extend({ surfaceId: actionId })
 const sessionInput = applicationTarget.extend({
   prewarm: z

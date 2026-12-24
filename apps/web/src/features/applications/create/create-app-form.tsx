@@ -58,13 +58,13 @@ import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { DefaultImagePlayServices } from '@rebroid/core/contracts/android-devices'
 
 type CreateAppFormProps = {
   loading?: boolean
   images: PlatformImage[]
   initialContainerImage?: string
-  defaultImagePlayServices?: OrchestratorApiSchemas['DefaultImagePlayServicesDto'] | null
+  defaultImagePlayServices?: DefaultImagePlayServices | null
   initialSettings: OrchestratorUiSettings
   permissions: PermissionMap
   initialUploadedApk?: UploadedApk | null
