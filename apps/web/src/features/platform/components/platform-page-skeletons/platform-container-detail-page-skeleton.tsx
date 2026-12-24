@@ -10,11 +10,14 @@ import { ContainerResourceHeading } from '../../details/runtime-container-detail
 import { ContainerTerminalContent } from '../../details/runtime-container-detail/terminal/container-terminal-section'
 
 export const RuntimeContainerDetailPageLoading = ({ view: givenView }: { view?: ContainerResourceView }) => {
-  const section = readContainerResourceView(usePathname().split('/').at(-1))
+  // /admin/docker/containers/[hostId]/[id], and the section.
+  const segments = usePathname().split('/')
+  const section = readContainerResourceView(segments[6])
   const view = givenView ?? section
   return (
     <ContainerDetailLayout
       header={<ContainerResourceHeading view={view} />}
+      hostId={segments[4]}
       view={view}
     >
       {view === 'logs' ? <ContainerLogsContent loading /> : null}

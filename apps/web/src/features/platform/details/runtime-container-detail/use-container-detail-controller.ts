@@ -20,10 +20,11 @@ import { pagePath } from '@/shared/navigation/path'
 import type { ContainerPendingAction } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
-export const useContainerDetailController = (container: PlatformContainerSummary['container']) => {
+export const useContainerDetailController = (hostId: string, container: PlatformContainerSummary['container']) => {
   const t = useTranslations('platformDetails.container.actions')
   const failureText = useFailureText()
   const router = useRouter()
+  const target = { hostId, id: container.id }
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
   const [isActing, setIsActing] = useState(false)
   const [forceRemove, setForceRemove] = useState(container.state === 'removing')
@@ -35,7 +36,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
 
     const actionRunners: Record<ContainerPendingAction, () => Promise<void>> = {
       stop: async () => {
-        unwrapActionResult(await stopPlatformContainerAction(container.id))
+        unwrapActionResult(await stopPlatformContainerAction(target))
         toast({ title: t('stop.done') })
         router.refresh()
       },
@@ -51,7 +52,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
         router.refresh()
       },
       remove: async () => {
-        unwrapActionResult(await removePlatformContainerAction(container.id, forceRemove))
+        unwrapActionResult(await removePlatformContainerAction(target, forceRemove))
         toast({ title: t(forceRemove ? 'forceRemove.done' : 'remove.done') })
         router.push(pagePath('/admin/docker/containers'))
       }
@@ -76,7 +77,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
   const startContainer = async () => {
     setIsActing(true)
     try {
-      unwrapActionResult(await startPlatformContainerAction(container.id))
+      unwrapActionResult(await startPlatformContainerAction(target))
       toast({ title: t('start.done') })
       router.refresh()
     } catch (error) {

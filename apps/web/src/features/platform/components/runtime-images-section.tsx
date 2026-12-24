@@ -9,9 +9,9 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
+import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
-import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -19,10 +19,11 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
-import { buildImagesGridHref, canRemoveSelectedImages } from './runtime-images-section-model'
+import { buildImagesGridHref, canRemoveSelectedImages, imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
 import type {
+  OnDockerHost,
   PlatformImagesGridQuery,
   PlatformImagesGridResult,
   PlatformInventoryImage
@@ -38,6 +39,7 @@ export const RuntimeImagesSection = ({
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const removeResourceCopy = useRemoveResourceCopy()
+  const rows = useMemo(() => imagesGrid.items.map(image => ({ id: dockerRowId(image) })), [imagesGrid.items])
   const {
     search,
     setSearch,
@@ -45,7 +47,6 @@ export const RuntimeImagesSection = ({
     isNavigating,
     selectedIds,
     setSelectedIds,
-    selectedItems: selectedImages,
     sorting,
     pushGridParams,
     onSearch,
@@ -53,12 +54,15 @@ export const RuntimeImagesSection = ({
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: imagesGrid.items,
+    items: rows,
     gridQuery,
     parseSort: sort => parsePlatformInventorySort('images', sort),
     buildHref: buildImagesGridHref
   })
-  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformInventoryImage>({
+  const selectedImages = imagesGrid.items.filter(image => selectedIds.has(dockerRowId(image)))
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<
+    OnDockerHost<PlatformInventoryImage>
+  >({
     resource: 'image',
     remove: removePlatformImagesAction,
     deselectItems,
@@ -95,7 +99,10 @@ export const RuntimeImagesSection = ({
     gridQuery.gmsMode && gridQuery.gmsMode !== 'all' ? gmsLabels[gridQuery.gmsMode] : undefined,
     'all'
   )
-  const removeCopy = removeResourceCopy('image', pendingRemove?.map(imageDisplayName) ?? [])
+  const removeCopy = removeResourceCopy(
+    'image',
+    pendingRemove?.map(image => withHostName(imagesGrid, image, imageDisplayName(image))) ?? []
+  )
 
   return (
     <>
@@ -111,11 +118,11 @@ export const RuntimeImagesSection = ({
             placeholder: t('inventory.search.images'),
             items: () =>
               imagesGrid.items.map(image => ({
-                key: image.id,
+                key: dockerRowId(image),
                 title: imageDisplayName(image),
-                detail: image.shortId,
+                detail: withHostName(imagesGrid, image, image.shortId),
                 keywords: image.id,
-                href: pagePath('/admin/docker/images/[id]', { id: image.id })
+                href: imageHref(image)
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -162,7 +169,7 @@ export const RuntimeImagesSection = ({
               label: t('inventory.gridLabel.images'),
               resetKey: JSON.stringify(gridQuery)
             }}
-            getRowId={image => image.id}
+            getRowId={dockerRowId}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
@@ -178,7 +185,7 @@ export const RuntimeImagesSection = ({
               />
             }
             rowContextMenu={row => {
-              const hasBulkSelection = selectedIds.has(row.original.id) && selectedImages.length > 1
+              const hasBulkSelection = selectedIds.has(dockerRowId(row.original)) && selectedImages.length > 1
               return (
                 <>
                   {hasBulkSelection ? (
@@ -192,7 +199,7 @@ export const RuntimeImagesSection = ({
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={pagePath('/admin/docker/images/[id]', { id: row.original.id })}>
+                    <Link href={imageHref(row.original)}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>

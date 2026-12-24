@@ -16,7 +16,8 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { pagePath } from '@/shared/navigation/path'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFieldRow } from '@/shared/ui/detail-fields'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -40,7 +41,7 @@ const ContainerName = ({ gateway, canViewContainers }: { gateway: EgressGateway;
   if (!canViewContainers || !gateway.containerId) return <Code>{gateway.containerName}</Code>
   return (
     <ResourceLink
-      href={pagePath('/admin/docker/containers/[id]', { id: gateway.containerId })}
+      href={containerResourceHref({ hostId: localDockerHostId, id: gateway.containerId })}
       className='font-mono text-xs'
     >
       {gateway.containerName}

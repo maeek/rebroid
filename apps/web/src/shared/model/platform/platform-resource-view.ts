@@ -3,7 +3,10 @@ import type { Route } from 'next'
 /** Sections of the Docker image, network and volume pages. */
 export type PlatformResourceView = 'overview' | 'inspect'
 
-type ResourcePage = '/admin/docker/images/[id]' | '/admin/docker/networks/[id]' | '/admin/docker/volumes/[name]'
+type ResourcePage =
+  | '/admin/docker/images/[hostId]/[id]'
+  | '/admin/docker/networks/[hostId]/[id]'
+  | '/admin/docker/volumes/[hostId]/[name]'
 
 export const readPlatformResourceView = (view: unknown): PlatformResourceView =>
   view === 'inspect' ? 'inspect' : 'overview'

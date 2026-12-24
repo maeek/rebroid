@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { cn } from '@/lib/utils'
-import { pagePath } from '@/shared/navigation/path'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 import { formatLogTime } from '@/shared/ui/logs/log-lines'
 import { formatLogFields, type LogSeverity } from '@/shared/ui/logs/structured-log-line'
@@ -80,7 +81,7 @@ const LogEntryDetails = ({ entry, id }: { entry: LogEntryView; id: string }) => 
         {entry.source ? (
           <DetailRow label={t('container')}>
             <Link
-              href={pagePath('/admin/docker/containers/[id]', { id: entry.source.containerId })}
+              href={containerResourceHref({ hostId: localDockerHostId, id: entry.source.containerId })}
               className='text-primary underline-offset-4 hover:underline'
             >
               {entry.source.containerName}

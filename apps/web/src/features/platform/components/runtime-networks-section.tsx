@@ -9,8 +9,9 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformNetworksAction } from '@/server/orchestrator/platform/network-actions'
+import { networkHref } from '@/shared/model/container-resource-href'
+import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
-import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -26,6 +27,7 @@ import {
 import { createNetworkColumns } from './runtime-networks-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
 import type {
+  OnDockerHost,
   PlatformNetwork,
   PlatformNetworksGridResult,
   PlatformNetworksGridQuery
@@ -41,6 +43,7 @@ export const RuntimeNetworksSection = ({
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const removeResourceCopy = useRemoveResourceCopy()
+  const rows = useMemo(() => networksGrid.items.map(network => ({ id: dockerRowId(network) })), [networksGrid.items])
   const {
     search,
     setSearch,
@@ -48,7 +51,6 @@ export const RuntimeNetworksSection = ({
     isNavigating,
     selectedIds,
     setSelectedIds,
-    selectedItems: selectedNetworks,
     sorting,
     pushGridParams,
     onSearch,
@@ -56,12 +58,13 @@ export const RuntimeNetworksSection = ({
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: networksGrid.items,
+    items: rows,
     gridQuery,
     parseSort: sort => parsePlatformInventorySort('networks', sort),
     buildHref: buildNetworksGridHref
   })
-  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformNetwork>({
+  const selectedNetworks = networksGrid.items.filter(network => selectedIds.has(dockerRowId(network)))
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<OnDockerHost<PlatformNetwork>>({
     resource: 'network',
     remove: removePlatformNetworksAction,
     deselectItems,
@@ -91,7 +94,10 @@ export const RuntimeNetworksSection = ({
     gridQuery.attachment && gridQuery.attachment !== 'all' ? attachmentLabels[gridQuery.attachment] : undefined,
     'all'
   )
-  const removeCopy = removeResourceCopy('network', pendingRemove?.map(network => network.name) ?? [])
+  const removeCopy = removeResourceCopy(
+    'network',
+    pendingRemove?.map(network => withHostName(networksGrid, network, network.name)) ?? []
+  )
 
   return (
     <>
@@ -107,11 +113,11 @@ export const RuntimeNetworksSection = ({
             placeholder: t('inventory.search.networks'),
             items: () =>
               networksGrid.items.map(network => ({
-                key: network.id,
+                key: dockerRowId(network),
                 title: network.name,
-                detail: network.driver,
+                detail: withHostName(networksGrid, network, network.driver),
                 keywords: network.id,
-                href: pagePath('/admin/docker/networks/[id]', { id: network.id })
+                href: networkHref(network)
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -158,7 +164,7 @@ export const RuntimeNetworksSection = ({
               label: t('inventory.gridLabel.networks'),
               resetKey: JSON.stringify(gridQuery)
             }}
-            getRowId={network => network.id}
+            getRowId={dockerRowId}
             sorting={sorting}
             onSortingChange={onSortingChange}
             selection={{
@@ -174,7 +180,7 @@ export const RuntimeNetworksSection = ({
               />
             }
             rowContextMenu={row => {
-              const hasBulkSelection = selectedIds.has(row.original.id) && selectedNetworks.length > 1
+              const hasBulkSelection = selectedIds.has(dockerRowId(row.original)) && selectedNetworks.length > 1
               return (
                 <>
                   {hasBulkSelection ? (
@@ -188,7 +194,7 @@ export const RuntimeNetworksSection = ({
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={pagePath('/admin/docker/networks/[id]', { id: row.original.id })}>
+                    <Link href={networkHref(row.original)}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>

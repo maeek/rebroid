@@ -129,10 +129,20 @@ describe('page-scoped search', () => {
     expect(sources.images).not.toHaveBeenCalled()
     sources.account.mockResolvedValue({ ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true })
     sources.images.mockResolvedValue({
-      items: [{ id: 'sha256:abc', shortId: 'abc', repoTags: ['scanner:latest'], repoDigests: [] }]
+      hosts: [{ id: 'local', name: 'This machine' }],
+      items: [
+        {
+          id: 'sha256:abc',
+          shortId: 'abc',
+          repoTags: ['scanner:latest'],
+          repoDigests: [],
+          hostId: 'local',
+          hostName: 'This machine'
+        }
+      ]
     })
     expect(await search('/admin/docker/images', 'architecture=arm64')).toEqual([
-      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/admin/docker/images/sha256%3Aabc' }
+      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/admin/docker/images/local/sha256%3Aabc' }
     ])
     expect(sources.images).toHaveBeenCalledWith(
       expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'managed' })

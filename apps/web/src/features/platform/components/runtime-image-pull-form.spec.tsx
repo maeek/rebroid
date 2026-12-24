@@ -34,7 +34,7 @@ describe('RuntimeImagePullForm', () => {
 
     expect(screen.getByRole('button', { name: 'Submitting pull request…' })).toBeDisabled()
     expect(image).toBeDisabled()
-    expect(pullPlatformImageAction).toHaveBeenCalledWith('docker-hub', 'alpine:3')
+    expect(pullPlatformImageAction).toHaveBeenCalledWith('docker-hub', 'alpine:3', 'local')
     expect(onPulled).not.toHaveBeenCalled()
 
     pull.resolve(actionError({ message: 'The registry rejected the pull.', requestId: 'pull-request' }))

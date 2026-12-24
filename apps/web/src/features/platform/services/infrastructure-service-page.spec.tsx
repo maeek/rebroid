@@ -40,11 +40,11 @@ describe('infrastructure service availability', () => {
     await within(service).findByRole('link', { name: 'View logs' })
     expect(within(service).getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/orchestrator-id'
+      '/admin/docker/containers/local/orchestrator-id'
     )
     expect(within(service).getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/orchestrator-id/logs'
+      '/admin/docker/containers/local/orchestrator-id/logs'
     )
     expect(
       within(screen.getByRole('region', { name: 'Related settings' }))

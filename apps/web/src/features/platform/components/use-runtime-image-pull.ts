@@ -75,14 +75,14 @@ export const useRuntimeImagePull = (onPulled: () => void) => {
     }
   }, [jobId])
 
-  const start = async (registry: string, draft: string) => {
+  const start = async (registry: string, draft: string, hostId: string) => {
     if (inFlight.current) return
     inFlight.current = true
     setFailure(null)
     setStarting(true)
     setStale(false)
     try {
-      const result = await pullPlatformImageAction(registry, draft)
+      const result = await pullPlatformImageAction(registry, draft, hostId)
       if (result.ok) setJob(result.data)
       else {
         setFailure(result.error)

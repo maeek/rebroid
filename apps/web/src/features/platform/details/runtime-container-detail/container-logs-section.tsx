@@ -26,7 +26,7 @@ import {
   type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
-import type { PlatformContainerLog } from '@/shared/contracts/platform'
+import type { DockerResourceRef, PlatformContainerLog } from '@/shared/contracts/platform'
 
 type LogsTranslator = ReturnType<typeof useTranslations<'platformDetails.container.logs'>>
 
@@ -36,11 +36,15 @@ const containerLogFollowIntervalMs = 3_000
 type LogRequest = Promise<ActionResult<PlatformContainerLog>>
 
 /** Follow reads through a route, not a Server Action, so it never queues ahead of the user's clicks. */
-const readContainerLogs = (containerId: string, tail: ContainerLogTail, since: ContainerLogWindow): LogRequest => {
-  const query = new URLSearchParams({ tail: String(tail) })
+const readContainerLogs = (
+  { hostId, id }: DockerResourceRef,
+  tail: ContainerLogTail,
+  since: ContainerLogWindow
+): LogRequest => {
+  const query = new URLSearchParams({ host: hostId, tail: String(tail) })
   if (since !== null) query.set('sinceSeconds', String(since))
   return getBff<PlatformContainerLog>(
-    `/api/bff/platform/containers/${encodeURIComponent(containerId)}/logs?${query.toString()}`
+    `/api/bff/platform/containers/${encodeURIComponent(id)}/logs?${query.toString()}`
   ).then(actionOk, (error: unknown) =>
     // Keep the server's status and reference so the section explains the failure as it did before.
     error instanceof ActionResultError
@@ -50,12 +54,12 @@ const readContainerLogs = (containerId: string, tail: ContainerLogTail, since: C
 }
 
 export const ContainerLogsSection = ({
-  containerId,
+  container,
   containerName,
   running,
   pendingLogs
 }: {
-  containerId: string
+  container: DockerResourceRef
   containerName?: string
   running: boolean
   pendingLogs?: LogRequest
@@ -88,7 +92,7 @@ export const ContainerLogsSection = ({
   const failure = settled?.request === request ? settled?.error : undefined
 
   const load = (lines: ContainerLogTail = tail, since: ContainerLogWindow = logWindow) =>
-    setRefreshRequest({ initial: pendingLogs, result: readContainerLogs(containerId, lines, since) })
+    setRefreshRequest({ initial: pendingLogs, result: readContainerLogs(container, lines, since) })
 
   useVisibilityAwareInterval({
     enabled: following && running,
@@ -113,7 +117,7 @@ export const ContainerLogsSection = ({
               if (!pending) load()
             }
       }
-      downloadName={`${containerName ?? containerId}-logs.txt`}
+      downloadName={`${containerName ?? container.id}-logs.txt`}
       following={live}
       controls={
         <LogsToggleButton

@@ -222,7 +222,7 @@ describe('ranking', () => {
 
   it('gives machines and pages places of their own', async () => {
     const manyPages = Array.from({ length: 7 }, (_, index) =>
-      page(`Host page ${index}`, pagePath('/admin/docker/images/[id]', { id: String(index) }))
+      page(`Host page ${index}`, pagePath('/admin/docker/images/[hostId]/[id]', { hostId: 'local', id: String(index) }))
     )
     answer({ found: { items: [virtualMachine('My host', 'uuid-1')] } })
     show({ pages: manyPages })

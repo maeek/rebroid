@@ -6,12 +6,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { cn } from '@/lib/utils'
-import { pagePath } from '@/shared/navigation/path'
+import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
+import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
-import type { PlatformContainer } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const stateTone = (state: string): BadgeTone => {
@@ -26,7 +27,7 @@ const ContainerNameCell = ({
   showManaged,
   className
 }: {
-  container: PlatformContainer
+  container: OnDockerHost<PlatformContainer>
   showManaged: boolean
   className?: string
 }) => {
@@ -39,7 +40,7 @@ const ContainerNameCell = ({
         <Tooltip>
           <TooltipTrigger asChild>
             <ResourceLink
-              href={pagePath('/admin/docker/containers/[id]', { id: container.id })}
+              href={containerResourceHref(container)}
               className='block min-w-0 whitespace-normal break-words font-medium'
             >
               {name}
@@ -106,7 +107,7 @@ const containerName = (container: PlatformContainer) => container.names[0] ?? co
 export const createContainerColumns = (
   t: PlatformTranslator,
   { showManaged = true, showState = true }: { showManaged?: boolean; showState?: boolean } = {}
-): DataGridColumnDef<PlatformContainer>[] => [
+): DataGridColumnDef<OnDockerHost<PlatformContainer>>[] => [
   {
     id: 'name',
     accessorFn: container => containerName(container),
@@ -129,7 +130,7 @@ export const createContainerColumns = (
           size: 128,
           meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'badge' } },
           cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
-        } satisfies DataGridColumnDef<PlatformContainer>
+        } satisfies DataGridColumnDef<OnDockerHost<PlatformContainer>>
       ]
     : []),
   {
@@ -140,7 +141,7 @@ export const createContainerColumns = (
     meta: { label: t('containers.columns.image'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
-        href={pagePath('/admin/docker/images/[id]', { id: row.original.imageId })}
+        href={imageHref({ hostId: row.original.hostId, id: row.original.imageId })}
         className='whitespace-normal break-words text-sm'
       >
         {row.original.image}
@@ -179,7 +180,7 @@ export const createContainerColumns = (
           ? row.original.networks.map(network => (
               <ResourceLink
                 key={network}
-                href={pagePath('/admin/docker/networks/[id]', { id: network })}
+                href={networkHref({ hostId: row.original.hostId, id: network })}
                 className='max-w-full whitespace-normal break-words'
               >
                 {network}

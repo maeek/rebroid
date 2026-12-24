@@ -21,15 +21,15 @@ describe('app diagnostic resource references', () => {
     )
     expect(screen.getByRole('link', { name: 'worker-network' })).toHaveAttribute(
       'href',
-      '/admin/docker/networks/worker-network'
+      '/admin/docker/networks/local/worker-network'
     )
     expect(screen.getByRole('link', { name: 'registry/runtime:latest' })).toHaveAttribute(
       'href',
-      '/admin/docker/images/registry%2Fruntime%3Alatest'
+      '/admin/docker/images/local/registry%2Fruntime%3Alatest'
     )
     expect(screen.getByRole('link', { name: 'worker' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-id'
+      '/admin/docker/containers/local/container-id'
     )
     expect(screen.getByRole('button', { name: 'Copy Network' })).toBeInTheDocument()
   })

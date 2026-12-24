@@ -16,6 +16,8 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { networkHref } from '@/shared/model/container-resource-href'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import {
   platformResourceViewHref,
   platformResourceViewPage,
@@ -32,18 +34,24 @@ import { StateView } from '@/shared/ui/state-view'
 import { readNetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
-import { DetachNetworkDialog, type NetworkDetachTarget } from './network-detach/detach-network-dialog'
+import { DetachNetworkDialog } from './network-detach/detach-network-dialog'
 import { NetworkTopology } from './network-topology/network-topology'
 import { buildNetworkTopology } from './network-topology/network-topology-model'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
+import type { NetworkDetachTarget } from './network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 export const RuntimeNetworkDetail = ({
+  hostId,
+  hostName = null,
   details,
   egress = null,
   view = 'overview'
 }: {
+  hostId: string
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
   details: PlatformNetworkDetails
   /** The outbound policy of the device the network belongs to, when the firewall enforces it. */
   egress?: FirewallPolicyApplication | null
@@ -59,7 +67,7 @@ export const RuntimeNetworkDetail = ({
   const removeNetwork = async () => {
     setIsRemoving(true)
     try {
-      unwrapActionResult(await removePlatformNetworkAction(network.id))
+      unwrapActionResult(await removePlatformNetworkAction({ hostId, id: network.id }))
       toast({ title: t('network.removed') })
       router.push(pagePath('/admin/docker/networks'))
     } catch (error) {
@@ -76,6 +84,8 @@ export const RuntimeNetworkDetail = ({
   return (
     <>
       <RuntimeNetworkPageContent
+        hostId={hostId}
+        hostName={hostName}
         details={details}
         egress={egress}
         view={view}
@@ -127,9 +137,11 @@ const usableAddresses = (subnet: string) => {
 }
 
 const NetworkOverview = ({
+  hostId,
   details,
   egress
 }: {
+  hostId: string
   details: PlatformNetworkDetails
   egress: FirewallPolicyApplication | null
 }) => {
@@ -140,8 +152,8 @@ const NetworkOverview = ({
   const { network, relatedContainers } = details
   const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
-  const applicationId = network.labels['com.rebroid.application-id']
-  const networkPath = pagePath('/admin/docker/networks/[id]', { id: network.id })
+  // The label of a network on another host names a device of the Rebroid there.
+  const applicationId = isLocalDockerHost(hostId) ? network.labels['com.rebroid.application-id'] : undefined
   const addresses = useMemo(
     () =>
       Object.fromEntries(
@@ -157,6 +169,7 @@ const NetworkOverview = ({
     () =>
       buildNetworkTopology({
         t: tTopology,
+        hostId,
         network,
         containers: relatedContainers.map(container => ({
           ...container,
@@ -164,7 +177,7 @@ const NetworkOverview = ({
         })),
         egress
       }),
-    [addresses, egress, network, relatedContainers, tTopology]
+    [addresses, egress, hostId, network, relatedContainers, tTopology]
   )
 
   return (
@@ -213,6 +226,7 @@ const NetworkOverview = ({
       >
         {relatedContainers.length ? (
           <RelatedContainersGrid
+            hostId={hostId}
             containers={relatedContainers}
             relation='application'
             addresses={addresses}
@@ -220,6 +234,7 @@ const NetworkOverview = ({
               <ContextMenuItem
                 onSelect={() =>
                   setDetachTarget({
+                    hostId,
                     network,
                     container,
                     remainingOnNetwork: Math.max(network.containers.length - 1, 0)
@@ -327,7 +342,7 @@ const NetworkOverview = ({
         labels={network.labels}
         resource='network'
       />
-      <InspectTabLink href={platformResourceViewHref(networkPath, 'inspect')} />
+      <InspectTabLink href={platformResourceViewHref(networkHref({ hostId, id: network.id }), 'inspect')} />
       <DetachNetworkDialog
         target={detachTarget}
         onOpenChange={open => {
@@ -344,12 +359,17 @@ const NetworkOverviewLoading = () => {
 }
 
 export const RuntimeNetworkPageContent = ({
+  hostId,
+  hostName = null,
   details,
   egress = null,
   actions,
   view = 'overview',
   loading = false
 }: {
+  /** Known with the details; undefined while they load. */
+  hostId?: string
+  hostName?: string | null
   details?: PlatformNetworkDetails
   egress?: FirewallPolicyApplication | null
   actions?: ReactNode
@@ -361,8 +381,9 @@ export const RuntimeNetworkPageContent = ({
   return (
     <>
       <PageHeader
-        page={platformResourceViewPage('/admin/docker/networks/[id]', view)}
+        page={platformResourceViewPage('/admin/docker/networks/[hostId]/[id]', view)}
         title={network?.name ?? <PageTitleSkeleton />}
+        resource={network && hostName ? `${network.name} · ${hostName}` : undefined}
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}
@@ -395,7 +416,7 @@ export const RuntimeNetworkPageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           label={t('navigation.networkSections')}
-          path={network ? pagePath('/admin/docker/networks/[id]', { id: network.id }) : undefined}
+          path={hostId && network ? networkHref({ hostId, id: network.id }) : undefined}
           view={view}
         />
         {view === 'inspect' ? (
@@ -405,8 +426,9 @@ export const RuntimeNetworkPageContent = ({
             loading={loading || !details}
           />
         ) : null}
-        {view === 'overview' && details && !loading ? (
+        {view === 'overview' && hostId && details && !loading ? (
           <NetworkOverview
+            hostId={hostId}
             details={details}
             egress={egress}
           />

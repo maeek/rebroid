@@ -123,8 +123,8 @@ describe('PlatformServicesPage', () => {
       name: 'Open Docker container for Display service'
     })
     const logsLink = within(displayRow).getByRole('link', { name: 'View logs for Display service' })
-    expect(containerLink).toHaveAttribute('href', '/admin/docker/containers/display-id')
-    expect(logsLink).toHaveAttribute('href', '/admin/docker/containers/display-id/logs')
+    expect(containerLink).toHaveAttribute('href', '/admin/docker/containers/local/display-id')
+    expect(logsLink).toHaveAttribute('href', '/admin/docker/containers/local/display-id/logs')
     expect(screen.queryByRole('navigation', { name: 'Services sections' })).toBeNull()
   })
 

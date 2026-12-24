@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { useFormatters } from '@/lib/use-formatters'
+import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { outboundEnforcement } from '@/shared/model/network/outbound-policy'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -33,7 +35,9 @@ export const AppManageTechnicalDetails = ({
   const resourceValue = (value: string | undefined, href: Route) =>
     canViewInfrastructure && value ? <ResourceLink href={href}>{value}</ResourceLink> : value
   const containerValue = (value: string | undefined) =>
-    app?.containerId ? resourceValue(value, pagePath('/admin/docker/containers/[id]', { id: app?.containerId })) : value
+    app?.containerId
+      ? resourceValue(value, containerResourceHref({ hostId: localDockerHostId, id: app?.containerId }))
+      : value
   const policyMessage = app?.networkPolicyResult?.hint ?? app?.networkPolicyResult?.message
   const adbAddress = `${app?.containerName}:${app?.adbPort}`
   const containerFields: DetailField[] = [
@@ -55,7 +59,7 @@ export const AppManageTechnicalDetails = ({
       label: t('image'),
       value: resourceValue(
         app?.containerImage,
-        pagePath('/admin/docker/images/[id]', { id: app?.containerImage ?? '' })
+        pagePath('/admin/docker/images/[hostId]/[id]', { hostId: localDockerHostId, id: app?.containerImage ?? '' })
       ),
       copyValue: app?.containerImage,
       code: true,
@@ -81,7 +85,7 @@ export const AppManageTechnicalDetails = ({
   const networkFields: DetailField[] = [
     {
       label: t('network'),
-      value: resourceValue(app?.networkName, pagePath('/admin/docker/networks/[id]', { id: app?.networkName ?? '' })),
+      value: resourceValue(app?.networkName, networkHref({ hostId: localDockerHostId, id: app?.networkName ?? '' })),
       copyValue: app?.networkName,
       code: true
     },

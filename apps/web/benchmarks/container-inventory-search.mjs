@@ -80,10 +80,10 @@ await withDeviceBenchmark({ respond }, async ({ browser, origin, signedIn }) => 
           const target = count - 1
           const initial = mode === 'cold' ? target : 0
           await page.goto('/admin/docker/containers?q=' + containerName(initial), { waitUntil: 'domcontentloaded' })
-          const path = '/admin/docker/containers/' + id(target)
+          const path = '/admin/docker/containers/local/' + id(target)
           if (mode === 'search') {
             await page
-              .locator('a[href="/admin/docker/containers/' + id(initial) + '"]')
+              .locator('a[href="/admin/docker/containers/local/' + id(initial) + '"]')
               .first()
               .waitFor()
             await page.evaluate(() => document.fonts.ready.then(() => undefined))

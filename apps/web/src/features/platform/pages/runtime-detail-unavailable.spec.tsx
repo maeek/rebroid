@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { unstable_rethrow } from 'next/navigation'
+import { notFound, unstable_rethrow } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { loadRuntimeContainerDetailPageData } from './runtime-container-detail/page-data.server'
 import { RuntimeContainerDetailPageEntry } from './runtime-container-detail/page-entry'
+import type { ContainerResourceView } from '@/shared/model/container-resource-href'
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
+  notFound: vi.fn(() => {
+    throw new Error('not found')
+  }),
   usePathname: () => '/',
   useRouter: () => ({ refresh }),
   unstable_rethrow: vi.fn()
@@ -16,10 +20,10 @@ vi.mock('./runtime-container-detail/page-data.server', () => ({
   loadRuntimeContainerDetailPageData: vi.fn()
 }))
 
-const loadPage = () =>
+const loadPage = (hostId = 'local', view: ContainerResourceView = 'logs') =>
   RuntimeContainerDetailPageEntry({
-    params: Promise.resolve({ id: 'app' }),
-    view: 'logs'
+    params: Promise.resolve({ hostId, id: 'app' }),
+    view
   })
 
 describe('runtime detail failures', () => {
@@ -28,7 +32,7 @@ describe('runtime detail failures', () => {
       new OrchestratorRequestError('private host detail', 503, 'ref-123')
     )
     render(await loadPage())
-    expect(loadRuntimeContainerDetailPageData).toHaveBeenLastCalledWith('app', 'logs')
+    expect(loadRuntimeContainerDetailPageData).toHaveBeenLastCalledWith({ hostId: 'local', id: 'app' }, 'logs')
     expect(screen.getByRole('alert')).toHaveTextContent('Container details unavailable')
     fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: ref-123')).toBeVisible()
@@ -53,6 +57,13 @@ describe('runtime detail failures', () => {
     expect(screen.getByRole('heading', { name: 'Container not found' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Back to containers' })).toHaveAttribute('href', '/admin/docker/containers')
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('has no terminal page for a container of another host', async () => {
+    vi.mocked(loadRuntimeContainerDetailPageData).mockClear()
+    await expect(loadPage('host-2', 'terminal')).rejects.toThrow('not found')
+    expect(notFound).toHaveBeenCalledOnce()
+    expect(loadRuntimeContainerDetailPageData).not.toHaveBeenCalled()
   })
 
   it('preserves framework redirects instead of converting them into feedback', async () => {

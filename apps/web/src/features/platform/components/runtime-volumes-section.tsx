@@ -21,6 +21,7 @@ import {
   removePlatformVolumesAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { dockerRowId, isLocalDockerHost, withHostName } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -35,20 +36,36 @@ import { useRemoveResourceCopy } from './runtime-remove-copy'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
+  measurableVolumes,
   orphanedVolumesNotice,
   unmeasuredVolumeNames,
   volumeDeviceHref,
   volumeNameBatches,
   volumeHref,
   volumeMeasurementProgress,
+  volumeRef,
   volumeRemovalBlock
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
-import type { PlatformVolumesGridQuery, PlatformVolumesGridResult } from '@/shared/contracts/platform'
+import type {
+  DockerResourceRef,
+  OnDockerHost,
+  PlatformVolume,
+  PlatformVolumesGridQuery,
+  PlatformVolumesGridResult
+} from '@/shared/contracts/platform'
 
-type RemovableVolume = { id: string }
+type RemovableVolume = DockerResourceRef & { hostName: string }
 
 const sizePollIntervalMs = 5_000
+
+const volumeRowId = (volume: { hostId: string; name: string }) => dockerRowId(volumeRef(volume))
+
+/** A volume to remove, with the host's name for the confirmation. */
+const removableVolume = (volume: OnDockerHost<PlatformVolume>): RemovableVolume => ({
+  ...volumeRef(volume),
+  hostName: volume.hostName
+})
 
 /** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
 const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
@@ -152,7 +169,7 @@ export const RuntimeVolumesSection = ({
     gridQuery
   )
   const measureBusy = requesting || progress !== null
-  const selectableItems = useMemo(() => grid.items.map(volume => ({ id: volume.name })), [grid.items])
+  const rows = useMemo(() => grid.items.map(volume => ({ id: volumeRowId(volume) })), [grid.items])
   const {
     search,
     setSearch,
@@ -160,7 +177,6 @@ export const RuntimeVolumesSection = ({
     isNavigating,
     selectedIds,
     setSelectedIds,
-    selectedItems,
     sorting,
     pushGridParams,
     onSearch,
@@ -168,22 +184,21 @@ export const RuntimeVolumesSection = ({
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: selectableItems,
+    items: rows,
     gridQuery,
     parseSort: sort => parsePlatformInventorySort('volumes', sort),
     buildHref: buildVolumesGridHref
   })
-  const selectedNames = selectedItems.map(item => item.id)
+  const selectedVolumes = grid.items.filter(volume => selectedIds.has(volumeRowId(volume)))
+  const measurableSelected = measurableVolumes(selectedVolumes).map(volume => volume.name)
   const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<RemovableVolume>({
     resource: 'volume',
     remove: removePlatformVolumesAction,
     deselectItems,
     refresh
   })
-  const removableSelected = grid.items
-    .filter(volume => selectedIds.has(volume.name) && volumeRemovalBlock(volume) === null)
-    .map(volume => ({ id: volume.name }))
-  const keptCount = selectedNames.length - removableSelected.length
+  const removableSelected = selectedVolumes.filter(volume => volumeRemovalBlock(volume) === null).map(removableVolume)
+  const keptCount = selectedVolumes.length - removableSelected.length
   const removeBusy = busyId !== null
   // Selected volumes that stay because they are in use, shown in the confirmation.
   const [keptOnRemove, setKeptOnRemove] = useState(0)
@@ -193,7 +208,7 @@ export const RuntimeVolumesSection = ({
     setPendingRemove(volumes)
   }
   const unmeasured = unmeasuredVolumeNames(grid.items)
-  const shownNames = grid.items.map(volume => volume.name)
+  const measurableShown = measurableVolumes(grid.items).map(volume => volume.name)
 
   const ownership = query.ownership ?? 'managed'
   const columns = useMemo(() => createVolumeColumns(t, { showManaged: ownership !== 'managed' }), [t, ownership])
@@ -222,7 +237,10 @@ export const RuntimeVolumesSection = ({
   const orphanSize = orphans?.bytes ? format.bytes(orphans.bytes) : null
   const orphanSizeValues = { hasSize: String(orphanSize !== null), size: orphanSize ?? '' }
   const showingOrphans = gridQuery.deviceStatus === 'removed'
-  const removeCopy = removeResourceCopy('volume', pendingRemove?.map(volume => volume.id) ?? [])
+  const removeCopy = removeResourceCopy(
+    'volume',
+    pendingRemove?.map(volume => withHostName(grid, volume, volume.id)) ?? []
+  )
 
   return (
     <>
@@ -318,11 +336,11 @@ export const RuntimeVolumesSection = ({
             placeholder: t('inventory.search.volumes'),
             items: () =>
               grid.items.map(volume => ({
-                key: volume.name,
+                key: volumeRowId(volume),
                 title: volume.name,
-                detail: volume.applicationName ?? volume.driver,
+                detail: withHostName(grid, volume, volume.applicationName ?? volume.driver),
                 keywords: [volume.profile, ...volume.containers.map(container => container.name)].join(' '),
-                href: volumeHref(volume.name)
+                href: volumeHref(volume)
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -341,14 +359,14 @@ export const RuntimeVolumesSection = ({
             onReset: resetFilters
           }}
           selection={{
-            count: selectedNames.length,
+            count: selectedVolumes.length,
             actions: (
               <>
                 <Button
                   type='button'
                   variant='ghost'
-                  disabled={measureBusy}
-                  onClick={() => void measureSizes(selectedNames)}
+                  disabled={measureBusy || measurableSelected.length === 0}
+                  onClick={() => void measureSizes(measurableSelected)}
                 >
                   <IconRuler2 className='size-4' />
                   {t('volumes.measure.measureSelected')}
@@ -372,10 +390,10 @@ export const RuntimeVolumesSection = ({
               <Button
                 type='button'
                 variant='ghost'
-                disabled={measureBusy || shownNames.length === 0}
+                disabled={measureBusy || measurableShown.length === 0}
                 aria-busy={measureBusy || undefined}
                 title={progress ? t('volumes.measure.inProgressHint') : t('volumes.measure.measureShownHint')}
-                onClick={() => void measureSizes(shownNames)}
+                onClick={() => void measureSizes(measurableShown)}
               >
                 {measureBusy ? (
                   <IconLoader2 className='size-4 motion-safe:animate-spin' />
@@ -399,7 +417,7 @@ export const RuntimeVolumesSection = ({
               label: t('inventory.gridLabel.volumes'),
               resetKey: JSON.stringify(gridQuery)
             }}
-            getRowId={volume => volume.name}
+            getRowId={volumeRowId}
             sorting={sorting}
             onSortingChange={onSortingChange}
             emptyState={
@@ -416,17 +434,17 @@ export const RuntimeVolumesSection = ({
             }}
             rowContextMenu={row => {
               const deviceHref = volumeDeviceHref(row.original)
-              const hasBulkSelection = selectedIds.has(row.original.name) && selectedNames.length > 1
+              const hasBulkSelection = selectedIds.has(volumeRowId(row.original)) && selectedVolumes.length > 1
               return (
                 <>
                   {hasBulkSelection ? (
                     <>
                       <ContextMenuItem
-                        disabled={measureBusy}
-                        onSelect={() => void measureSizes(selectedNames)}
+                        disabled={measureBusy || measurableSelected.length === 0}
+                        onSelect={() => void measureSizes(measurableSelected)}
                       >
                         <IconRuler2 className='size-4' />
-                        {t('volumes.measure.measureSelectedCount', { count: selectedNames.length })}
+                        {t('volumes.measure.measureSelectedCount', { count: measurableSelected.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
                         className='text-danger focus:text-danger'
@@ -439,7 +457,7 @@ export const RuntimeVolumesSection = ({
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={volumeHref(row.original.name)}>
+                    <Link href={volumeHref(row.original)}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>
@@ -452,17 +470,19 @@ export const RuntimeVolumesSection = ({
                       </Link>
                     </ContextMenuItem>
                   ) : null}
-                  <ContextMenuItem
-                    disabled={measureBusy}
-                    onSelect={() => void measureSizes([row.original.name])}
-                  >
-                    <IconRuler2 className='size-4' />
-                    {t('volumes.measure.measureSize')}
-                  </ContextMenuItem>
+                  {isLocalDockerHost(row.original.hostId) ? (
+                    <ContextMenuItem
+                      disabled={measureBusy}
+                      onSelect={() => void measureSizes([row.original.name])}
+                    >
+                      <IconRuler2 className='size-4' />
+                      {t('volumes.measure.measureSize')}
+                    </ContextMenuItem>
+                  ) : null}
                   <ContextMenuItem
                     className='text-danger focus:text-danger'
                     disabled={removeBusy || volumeRemovalBlock(row.original) !== null}
-                    onSelect={() => askToRemove([{ id: row.original.name }])}
+                    onSelect={() => askToRemove([removableVolume(row.original)])}
                   >
                     <IconTrash className='size-4' />
                     {tCommon('remove')}

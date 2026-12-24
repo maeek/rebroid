@@ -11,6 +11,7 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { RuntimeImagePullNotice, RuntimeImagePullStatus } from './runtime-image-pull-notice'
 import { useRuntimeImagePull } from './use-runtime-image-pull'
 
@@ -33,7 +34,7 @@ export const RuntimeImagePullForm = ({ loading = false, onPulled }: { loading?: 
   const pull = () => {
     if (disabled || !image.trim()) return
     pullFeedback.resetSaveFeedback()
-    void start(registry, image)
+    void start(registry, image, localDockerHostId)
   }
 
   const form = (

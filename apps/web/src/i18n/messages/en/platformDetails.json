@@ -436,6 +436,7 @@
       "notFoundDescription": "Docker no longer has this volume.",
       "measureError": "Could not measure the size",
       "notMeasured": "Not measured",
+      "localOnly": "Sizes are measured only on the machine Rebroid runs on.",
       "measuring": "Measuring…",
       "failedSummary": "Couldn't measure",
       "measure": "Measure",

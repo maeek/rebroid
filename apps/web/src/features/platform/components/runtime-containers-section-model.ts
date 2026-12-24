@@ -1,7 +1,8 @@
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
-import type { PlatformContainer, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformContainer, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 type ContainersGridHrefInput = {
   gridQuery: PlatformContainersGridQuery
@@ -23,11 +24,14 @@ export const canStartPlatformContainer = (container: { state: string; applicatio
 
 export const shouldStopContainerInBulkAction = (container: PlatformContainer) => isContainerRunning(container)
 
-export const selectVisibleOrphanedContainerIds = (containers: PlatformContainer[], selectedIds: Set<string>) => {
+export const selectVisibleOrphanedContainerIds = (
+  containers: OnDockerHost<PlatformContainer>[],
+  selectedIds: Set<string>
+) => {
   const next = new Set(selectedIds)
   for (const container of containers) {
     if (container.orphaned) {
-      next.add(container.id)
+      next.add(dockerRowId(container))
     }
   }
   return next

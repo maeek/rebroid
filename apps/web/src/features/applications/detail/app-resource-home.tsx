@@ -16,6 +16,7 @@ import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-con
 import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { canBrowseApks, resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
 import { canConfigureEgress, showsEgressRoute } from '@/shared/permissions/network'
@@ -201,7 +202,12 @@ export const AppConfigurationSummary = ({
             label: t('runtimeImage'),
             value:
               canViewInfrastructure && app?.containerImage ? (
-                <ResourceLink href={pagePath('/admin/docker/images/[id]', { id: app?.containerImage })}>
+                <ResourceLink
+                  href={pagePath('/admin/docker/images/[hostId]/[id]', {
+                    hostId: localDockerHostId,
+                    id: app.containerImage
+                  })}
+                >
                   {app?.containerImage}
                 </ResourceLink>
               ) : (

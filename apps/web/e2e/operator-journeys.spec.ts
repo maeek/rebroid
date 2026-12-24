@@ -772,9 +772,9 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     const container = connection.getByRole('link', { name: 'rebroid-display-sidecar' })
     const logs = connection.getByRole('link', { name: 'View logs' })
     const restart = connection.getByRole('button', { name: 'Restart display service' })
-    await expect(container).toHaveAttribute('href', '/admin/docker/containers/preview-display-container')
+    await expect(container).toHaveAttribute('href', '/admin/docker/containers/local/preview-display-container')
     await expect(connection.getByRole('link', { name: 'Open Docker container' })).toHaveCount(0)
-    await expect(logs).toHaveAttribute('href', '/admin/docker/containers/preview-display-container/logs')
+    await expect(logs).toHaveAttribute('href', '/admin/docker/containers/local/preview-display-container/logs')
     await expect(logs).not.toHaveAttribute('data-slot', 'button')
     await expect(restart).toBeVisible()
     // The links sit in the service section header, above the restart action.
@@ -828,11 +828,11 @@ test('Service detail pages show linked container names and footer logs', async (
     const related = page.getByRole('region', { name: 'Related settings' })
     await expect(service.getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/preview-orchestrator-container'
+      '/admin/docker/containers/local/preview-orchestrator-container'
     )
     await expect(service.getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/preview-orchestrator-container/logs'
+      '/admin/docker/containers/local/preview-orchestrator-container/logs'
     )
     await expect(related.getByRole('link', { name: /^Docker diagnostics and limits/ })).toHaveAttribute(
       'href',
@@ -854,7 +854,7 @@ test('Service detail pages show linked container names and footer logs', async (
       )
       const summary = page.getByRole('region', { name: 'Service', exact: true })
       const connection = page.getByRole('region', { name: 'Connection' })
-      const href = `/admin/docker/containers/preview-${name}-container`
+      const href = `/admin/docker/containers/local/preview-${name}-container`
       await expect(summary.getByRole('link', { name: containerName, exact: true })).toHaveAttribute('href', href)
       await expect(summary.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', `${href}/logs`)
       expect((await connection.boundingBox())!.y).toBeGreaterThan((await summary.boundingBox())!.y)

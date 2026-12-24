@@ -58,7 +58,7 @@ export const ConsoleShellPreview = ({
         >
           {children ?? (
             <PageHeader
-              page='/admin/docker/containers/[id]'
+              page='/admin/docker/containers/[hostId]/[id]'
               title={'rebroid-runtime-' + 'inventory-worker-'.repeat(8)}
               // Fixture content for the shell layout preview; it is not product copy.
               actions={

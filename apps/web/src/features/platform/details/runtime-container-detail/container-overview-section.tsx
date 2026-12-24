@@ -4,10 +4,11 @@ import { Fragment, useMemo, useState } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { imageHref } from '@/features/platform/components/runtime-images-section-model'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { CappedCodeBlock } from '@/features/platform/details/runtime-container-detail/capped-code-block'
 import { useFormatters } from '@/lib/use-formatters'
-import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -15,10 +16,11 @@ import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/pl
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { readContainerInspect, type ContainerInspect } from '../inspect/docker-inspect'
 import { InspectTabLink } from '../inspect-tab-link'
-import { DetachNetworkDialog, type NetworkDetachTarget } from '../network-detach/detach-network-dialog'
+import { DetachNetworkDialog } from '../network-detach/detach-network-dialog'
 import { NetworkTopology } from '../network-topology/network-topology'
 import { buildContainerTopology, networkMembers } from '../network-topology/network-topology-model'
 import { formatContainerPort } from './container-detail-utils'
+import type { NetworkDetachTarget } from '../network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
@@ -86,7 +88,15 @@ const ContainerPanel = ({ container, inspect }: { container: Container; inspect:
   )
 }
 
-const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails; inspect: ContainerInspect }) => {
+const RuntimePanel = ({
+  hostId,
+  details,
+  inspect
+}: {
+  hostId: string
+  details: PlatformContainerDetails
+  inspect: ContainerInspect
+}) => {
   const t = useTranslations('platformDetails.container.overview')
   const tCommon = useTranslations('common.values')
   const formatters = useFormatters()
@@ -116,7 +126,7 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
       value: relatedImage ? (
         <ResourceLink
           className='whitespace-normal break-words'
-          href={pagePath('/admin/docker/images/[id]', { id: relatedImage.id })}
+          href={imageHref({ hostId, id: relatedImage.id })}
         >
           {container.image}
         </ResourceLink>
@@ -162,11 +172,13 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
 }
 
 const NetworkPanel = ({
+  hostId,
   details,
   inspect,
   networks,
   egress
 }: {
+  hostId: string
   details: PlatformContainerDetails
   inspect: ContainerInspect
   networks: PlatformNetworkDetails[]
@@ -183,13 +195,14 @@ const NetworkPanel = ({
     () =>
       buildContainerTopology({
         t: tTopology,
+        hostId,
         container,
         endpoints: inspect.endpoints,
         networks: relatedNetworks,
-        members: networkMembers(container.id, networks),
+        members: networkMembers({ hostId, id: container.id }, networks),
         egress
       }),
-    [container, egress, inspect.endpoints, networks, relatedNetworks, tTopology]
+    [container, egress, hostId, inspect.endpoints, networks, relatedNetworks, tTopology]
   )
 
   return (
@@ -229,7 +242,7 @@ const NetworkPanel = ({
                   <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <ResourceLink
                       className='whitespace-normal break-words'
-                      href={pagePath('/admin/docker/networks/[id]', { id: related.id })}
+                      href={networkHref({ hostId, id: related.id })}
                     >
                       {endpoint.network}
                     </ResourceLink>
@@ -240,6 +253,7 @@ const NetworkPanel = ({
                       aria-label={t('network.detachFrom', { network: endpoint.network })}
                       onClick={() =>
                         setDetachTarget({
+                          hostId,
                           network: related,
                           container,
                           remainingOnNetwork: Math.max(related.containers.length - 1, 0)
@@ -361,10 +375,12 @@ const EnvironmentPanel = ({ inspect }: { inspect: ContainerInspect }) => {
 }
 
 export const ContainerOverviewContent = ({
+  hostId,
   details,
   networks,
   egress
 }: {
+  hostId: string
   details: PlatformContainerDetails
   networks: PlatformNetworkDetails[]
   egress: FirewallPolicyApplication | null
@@ -377,10 +393,12 @@ export const ContainerOverviewContent = ({
         inspect={inspect}
       />
       <RuntimePanel
+        hostId={hostId}
         details={details}
         inspect={inspect}
       />
       <NetworkPanel
+        hostId={hostId}
         details={details}
         inspect={inspect}
         networks={networks}
@@ -392,7 +410,7 @@ export const ContainerOverviewContent = ({
         labels={details.container.labels}
         resource='container'
       />
-      <InspectTabLink href={containerResourceHref(details.container.id, 'inspect')} />
+      <InspectTabLink href={containerResourceHref({ hostId, id: details.container.id }, 'inspect')} />
     </Fragment>
   )
 }

@@ -1,11 +1,15 @@
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { outboundAccessLabel, outboundEnforcement } from '@/shared/model/network/outbound-policy'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { pagePath } from '@/shared/navigation/path'
 import { readNetworkInspect } from '../inspect/docker-inspect'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type { PlatformContainer, PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type {
+  DockerResourceRef,
+  PlatformContainer,
+  PlatformNetwork,
+  PlatformNetworkDetails
+} from '@/shared/contracts/platform'
 import type { Route } from 'next'
 import type { useTranslations } from 'next-intl'
 
@@ -68,6 +72,8 @@ type ContainerPort = PlatformContainer['ports'][number]
 
 export type ContainerTopologyInput = {
   t: TopologyTranslator
+  /** The Docker host of the container and of everything drawn around it. */
+  hostId: string
   container: Pick<PlatformContainer, 'id' | 'names' | 'shortId' | 'state' | 'ports' | 'applicationName'>
   endpoints: { network: string; ipAddress: string | null; gateway: string | null }[]
   /** Networks the container is attached to, matched to its endpoints by name. */
@@ -80,6 +86,8 @@ export type ContainerTopologyInput = {
 
 export type NetworkTopologyInput = {
   t: TopologyTranslator
+  /** The Docker host of the network and of everything drawn around it. */
+  hostId: string
   network: TopologyNetwork
   containers: (Pick<PlatformContainer, 'id' | 'names' | 'shortId' | 'state' | 'applicationName'> & {
     address: string | null
@@ -114,8 +122,6 @@ const containerDisplayName = (container: Pick<PlatformContainer, 'names' | 'shor
   container.names[0]?.replace(/^\//, '') || container.shortId
 
 const withoutPrefix = (address: string | null) => address?.split('/')[0] ?? null
-
-const networkHref = (id: string) => pagePath('/admin/docker/networks/[id]', { id })
 
 const noNetworking = (network: TopologyNetwork) => network.driver === 'null' || network.driver === 'none'
 
@@ -204,6 +210,7 @@ type NetworkRoute = {
 
 const membersNode = (
   t: TopologyTranslator,
+  hostId: string,
   network: TopologyNetwork,
   members: TopologyMember[],
   x: number,
@@ -222,7 +229,7 @@ const membersNode = (
       title: t('members.title'),
       members: shown,
       hiddenCount,
-      href: hiddenCount ? networkHref(network.id) : null
+      href: hiddenCount ? networkHref({ hostId, id: network.id }) : null
     }
   }
 }
@@ -233,6 +240,7 @@ const membersNode = (
  */
 const layoutRoutes = (
   t: TopologyTranslator,
+  hostId: string,
   routes: NetworkRoute[],
   networkX: number,
   policy: TopologyPolicy | null
@@ -257,7 +265,7 @@ const layoutRoutes = (
         kind: 'network',
         title: network.name,
         detail: networkDetail(t, network),
-        href: focused ? null : networkHref(network.id),
+        href: focused ? null : networkHref({ hostId, id: network.id }),
         focused
       }
     }
@@ -298,7 +306,7 @@ const layoutRoutes = (
 
     let rowHeight = size.network.height
     if (members?.length) {
-      const node = membersNode(t, network, members, networkX, top + size.network.height + membersGap)
+      const node = membersNode(t, hostId, network, members, networkX, top + size.network.height + membersGap)
       nodes.push(node)
       edges.push(
         edge(networkId, node.id, { sourceSide: 'bottom', targetSide: 'top', tone: 'muted', dashed: true, arrow: false })
@@ -341,6 +349,7 @@ const publishedBindings = (ports: ContainerPort[]) =>
 /** The container, each network it is attached to and the way out of the host, or null without networks. */
 export const buildContainerTopology = ({
   t,
+  hostId,
   container,
   endpoints,
   networks,
@@ -370,6 +379,7 @@ export const buildContainerTopology = ({
   const containerX = bindings.length ? size.host.width + columnGap : 0
   const { nodes, edges, networkCentres } = layoutRoutes(
     t,
+    hostId,
     routes,
     containerX + size.container.width + labelledColumnGap,
     egress ? topologyPolicy(t, egress) : null
@@ -423,12 +433,13 @@ export const buildContainerTopology = ({
 }
 
 /** The network, the containers attached to it and the way out of the host. */
-export const buildNetworkTopology = ({ t, network, containers, egress }: NetworkTopologyInput): Topology => {
+export const buildNetworkTopology = ({ t, hostId, network, containers, egress }: NetworkTopologyInput): Topology => {
   const shown = containers.slice(0, networkContainersShown)
   const hiddenCount = containers.length - shown.length
   const networkX = containers.length ? size.container.width + columnGap + 32 : 0
   const { nodes, edges, networkCentres } = layoutRoutes(
     t,
+    hostId,
     [{ network, gateway: network.gateways[0] ?? null, members: null, focused: true }],
     networkX,
     egress ? topologyPolicy(t, egress) : null
@@ -445,7 +456,7 @@ export const buildNetworkTopology = ({ t, network, containers, egress }: Network
       kind: 'container',
       title: container.applicationName ?? containerDisplayName(container),
       detail: withoutPrefix(container.address) ?? container.shortId,
-      href: containerResourceHref(container.id),
+      href: containerResourceHref({ hostId, id: container.id }),
       focused: false,
       running: isContainerRunning(container)
     }
@@ -480,7 +491,7 @@ export const buildNetworkTopology = ({ t, network, containers, egress }: Network
 
 /** The other containers on each of a container's networks, from the networks' own details. */
 export const networkMembers = (
-  containerId: string,
+  { hostId, id: containerId }: DockerResourceRef,
   networks: Pick<PlatformNetworkDetails, 'network' | 'relatedContainers' | 'inspect'>[]
 ): Record<string, TopologyMember[]> =>
   Object.fromEntries(
@@ -496,7 +507,7 @@ export const networkMembers = (
             key: container.id,
             name: container.applicationName ?? containerDisplayName(container),
             address: withoutPrefix(addresses.get(container.id) ?? null),
-            href: containerResourceHref(container.id)
+            href: containerResourceHref({ hostId, id: container.id })
           }))
       ]
     })

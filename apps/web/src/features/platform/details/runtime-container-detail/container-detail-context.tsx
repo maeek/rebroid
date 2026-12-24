@@ -6,6 +6,9 @@ import { useContainerDetailController } from '@/features/platform/details/runtim
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 type ContainerDetailContextValue = {
+  hostId: string
+  /** Named only when there is more than one Docker host. */
+  hostName: string | null
   controller: ReturnType<typeof useContainerDetailController>
   container: PlatformContainerSummary['container']
   startedAt: string | null
@@ -15,17 +18,21 @@ const ContainerDetailContext = createContext<ContainerDetailContextValue | null>
 
 export const ContainerDetailProvider = ({
   children,
+  hostId,
+  hostName,
   container,
   startedAt
 }: {
   children: ReactNode
+  hostId: string
+  hostName: string | null
   container: PlatformContainerSummary['container']
   startedAt: string | null
 }) => {
-  const controller = useContainerDetailController(container)
+  const controller = useContainerDetailController(hostId, container)
 
   return (
-    <ContainerDetailContext.Provider value={{ controller, container, startedAt }}>
+    <ContainerDetailContext.Provider value={{ controller, hostId, hostName, container, startedAt }}>
       {children}
     </ContainerDetailContext.Provider>
   )

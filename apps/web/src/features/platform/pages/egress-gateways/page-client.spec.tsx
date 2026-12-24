@@ -735,7 +735,7 @@ describe('EgressGatewaysPageClient', () => {
     const details = await screen.findByRole('dialog', { name: 'Sweden VPN' })
     expect(within(details).getByRole('link', { name: 'gluetun-se' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/c0ffee'
+      '/admin/docker/containers/local/c0ffee'
     )
   })
 

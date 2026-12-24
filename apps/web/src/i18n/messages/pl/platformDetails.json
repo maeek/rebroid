@@ -436,6 +436,7 @@
       "notFoundDescription": "Docker nie ma już tego woluminu.",
       "measureError": "Nie udało się zmierzyć rozmiaru",
       "notMeasured": "Niezmierzony",
+      "localOnly": "Rozmiary są mierzone tylko na maszynie, na której działa Rebroid.",
       "measuring": "Mierzenie…",
       "failedSummary": "Pomiar nieudany",
       "measure": "Zmierz",

@@ -27,23 +27,25 @@ describe('related container references', () => {
   it('links the container and its image to their resource pages', () => {
     render(
       <RelatedContainersGrid
+        hostId='local'
         containers={[container]}
         relation='image'
       />
     )
     expect(screen.getByRole('link', { name: 'Worker' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-id'
+      '/admin/docker/containers/local/container-id'
     )
     expect(screen.getByRole('link', { name: 'runtime:latest' })).toHaveAttribute(
       'href',
-      '/admin/docker/images/sha256%3Aimage'
+      '/admin/docker/images/local/sha256%3Aimage'
     )
   })
 
   it('links known applications and leaves unmanaged references as plain text', () => {
     render(
       <RelatedContainersGrid
+        hostId='local'
         containers={[container, { ...container, id: 'other', names: ['Unmanaged worker'], applicationId: null }]}
         relation='application'
       />
@@ -51,5 +53,35 @@ describe('related container references', () => {
     expect(screen.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute('href', '/machines/android/app-id')
     expect(screen.getByText('Unmanaged', { exact: true })).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Unmanaged' })).toBeNull()
+  })
+
+  it('stays on the host of the containers', () => {
+    render(
+      <RelatedContainersGrid
+        hostId='host-2'
+        containers={[container]}
+        relation='image'
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Worker' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/host-2/container-id'
+    )
+    expect(screen.getByRole('link', { name: 'runtime:latest' })).toHaveAttribute(
+      'href',
+      '/admin/docker/images/host-2/sha256%3Aimage'
+    )
+  })
+
+  it('names no device for the containers of another host', () => {
+    render(
+      <RelatedContainersGrid
+        hostId='host-2'
+        containers={[container]}
+        relation='application'
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Worker' })).toBeVisible()
+    expect(screen.queryByText('Inventory worker')).toBeNull()
   })
 })

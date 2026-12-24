@@ -4,7 +4,9 @@ import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
 import { streamOrigin } from '@/server/http/stream-origin'
 import { normalizeRequestId } from '@/server/observability/request-id'
 import { requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
-import { pagePath } from '@/shared/navigation/path'
+
+/** Only containers of Rebroid's own host have a terminal. */
+const terminalPage = /^\/admin\/docker\/containers\/local\/[^/]+\/terminal$/
 
 const contentSecurityPolicy = (nonce: string, streamSource: string | null, terminalSource?: string) =>
   [
@@ -31,9 +33,7 @@ export const proxy = (request: NextRequest) => {
   const nonce = Buffer.from(randomUUID()).toString('base64')
   const origin = requestOrigin(request)
   const terminalSource =
-    request.nextUrl.pathname.startsWith(`${pagePath('/admin/docker/containers')}/`) &&
-    origin &&
-    /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
+    terminalPage.test(request.nextUrl.pathname) && origin && /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
       ? `${origin.replace(/^https:/, 'wss:')}/terminal/docker/containers/`
       : undefined
   const policy = contentSecurityPolicy(nonce, streamOrigin(origin), terminalSource)

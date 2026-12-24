@@ -85,8 +85,8 @@ describe('the page registry', () => {
     ['/admin/networking/firewall', ['/admin']],
     ['/admin/system/health/orchestrator', ['/admin', '/admin/system/health']],
     [
-      '/admin/docker/containers/[id]/logs',
-      ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[id]']
+      '/admin/docker/containers/[hostId]/[id]/logs',
+      ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[hostId]/[id]']
     ],
     [
       '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',

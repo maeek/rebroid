@@ -101,13 +101,13 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Profile work')).toBeVisible()
     expect(screen.getByRole('link', { name: 'pixel-runtime' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-1'
+      '/admin/docker/containers/local/container-1'
     )
     expect(screen.getByText('Measuring…')).toBeVisible()
     expect(screen.getByText('Untracked')).toBeVisible()
     expect(screen.getByText('3.00 MB')).toBeVisible()
     expect(screen.getByText('Measured')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/admin/docker/volumes/scratch')
+    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/admin/docker/volumes/local/scratch')
   })
 
   it('shows how many sizes are left while they are measured, and holds new measurements until they are', () => {
@@ -414,7 +414,50 @@ describe('RuntimeVolumesSection', () => {
     expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing devices, and stay.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
 
-    await waitFor(() => expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith(['rebroid-data-gone']))
+    await waitFor(() =>
+      expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith([
+        { hostId: 'local', id: 'rebroid-data-gone' }
+      ])
+    )
+  })
+
+  it('keeps two volumes of one name on different hosts apart, and measures only the local one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    vi.mocked(removePlatformVolumesAction).mockResolvedValue(actionOk([actionOk({ id: 'scratch', removed: true })]))
+    vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
+    const hostId = '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90'
+    const twoHosts = grid([untracked, untracked])
+    twoHosts.hosts.push({ id: hostId, name: 'Lab' })
+    Object.assign(twoHosts.items[1], { hostId, hostName: 'Lab' })
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={twoHosts}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    expect(screen.getAllByRole('link', { name: 'scratch' }).map(link => link.getAttribute('href'))).toEqual([
+      '/admin/docker/volumes/local/scratch',
+      `/admin/docker/volumes/${hostId}/scratch`
+    ])
+    const [, remoteRow] = screen.getAllByRole('row', { name: /scratch/ })
+    expect(within(remoteRow).queryByText('3.00 MB')).toBeNull()
+    fireEvent.click(within(remoteRow).getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'Measure selected' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Remove “scratch · Lab”?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
+    await waitFor(() =>
+      expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith([{ hostId, id: 'scratch' }])
+    )
+
+    // The page is reachable again once the dialog has closed.
+    fireEvent.click(await screen.findByRole('button', { name: 'Measure sizes' }))
+    await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledExactlyOnceWith(['scratch']))
   })
 
   it('cannot remove when every selected volume is in use or holds device data', () => {

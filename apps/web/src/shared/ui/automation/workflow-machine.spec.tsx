@@ -67,7 +67,7 @@ it('links the container of a run only while it is listed, not one that replaced 
     />
   )
   const { rerender } = render(page('c1'))
-  expect(screen.getByRole('link', { name: 'db' })).toHaveAttribute('href', '/admin/docker/containers/c1')
+  expect(screen.getByRole('link', { name: 'db' })).toHaveAttribute('href', '/admin/docker/containers/local/c1')
   for (const other of ['c2', undefined]) {
     rerender(page(other))
     expect(screen.queryByRole('link')).toBeNull()

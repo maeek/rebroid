@@ -67,7 +67,7 @@ const { details } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/admin/docker/containers/container-1',
+  usePathname: () => '/admin/docker/containers/local/container-1',
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() })
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
@@ -91,16 +91,20 @@ describe('container resource details', () => {
     vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   })
   const summary = () => ({ container: details.container, startedAt: '2026-01-01' })
-  const page = (view: ContainerResourceView = 'overview') =>
+  const page = (view: ContainerResourceView = 'overview', hostId = 'local', hostName: string | null = null) =>
     render(
       <QueryClientProvider client={new QueryClient()}>
         {view === 'overview' || view === 'inspect' ? (
           <RuntimeContainerDetail
+            hostId={hostId}
+            hostName={hostName}
             view={view}
             details={details}
           />
         ) : (
           <RuntimeContainerDetail
+            hostId={hostId}
+            hostName={hostName}
             view={view}
             summary={summary()}
           />
@@ -126,15 +130,15 @@ describe('container resource details', () => {
     expect(screen.getByRole('button', { name: 'More container actions' })).toBeEnabled()
     expect(
       within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
-    ).toHaveAttribute('href', '/admin/docker/images/image-id')
+    ).toHaveAttribute('href', '/admin/docker/images/local/image-id')
     expect(
       within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
-    ).toHaveAttribute('href', '/admin/docker/networks/network-id')
+    ).toHaveAttribute('href', '/admin/docker/networks/local/network-id')
     expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
     expect(screen.queryByRole('textbox', { name: 'Filter keys and values' })).toBeNull()
     expect(screen.getByRole('link', { name: /Full Docker JSON/ })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-id/inspect'
+      '/admin/docker/containers/local/container-id/inspect'
     )
   })
 
@@ -157,7 +161,9 @@ describe('container resource details', () => {
     vi.mocked(startPlatformContainerAction).mockResolvedValue(actionOk({ id: 'container-id', started: true }))
     page()
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-    await waitFor(() => expect(startPlatformContainerAction).toHaveBeenCalledWith('container-id'))
+    await waitFor(() =>
+      expect(startPlatformContainerAction).toHaveBeenCalledWith({ hostId: 'local', id: 'container-id' })
+    )
   })
 
   it('keeps Stop disabled for a container Docker cannot start', () => {
@@ -204,14 +210,17 @@ describe('container resource details', () => {
     details.container.state = 'running'
     page()
     expect(screen.getByText('Live resources')).toBeVisible()
-    expect(getBff).toHaveBeenCalledWith('/api/bff/platform/containers/container-id/stats', expect.any(AbortSignal))
+    expect(getBff).toHaveBeenCalledWith(
+      '/api/bff/platform/containers/container-id/stats?host=local',
+      expect.any(AbortSignal)
+    )
   })
 
   it.each(['logs', 'terminal'] as const)('does not fetch live stats on the %s tab', view => {
     details.container.state = 'running'
     page(view)
     expect(screen.queryByText('Live resources')).not.toBeInTheDocument()
-    expect(getBff).not.toHaveBeenCalledWith(expect.stringMatching(/\/stats$/), expect.anything())
+    expect(getBff).not.toHaveBeenCalledWith(expect.stringMatching(/\/stats\?/), expect.anything())
   })
 
   it('opens logs in a dedicated linked destination', () => {
@@ -220,7 +229,7 @@ describe('container resource details', () => {
     expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-id/logs'
+      '/admin/docker/containers/local/container-id/logs'
     )
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page')
   })
@@ -240,6 +249,7 @@ describe('container resource details', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <RuntimeContainerDetail
+          hostId='local'
           summary={summary()}
           view='logs'
           pendingLogs={initial.promise}
@@ -261,12 +271,37 @@ describe('container resource details', () => {
     expect(screen.getByRole('heading', { name: 'runtime' })).toBeVisible()
   })
 
+  it('keeps every link and action of a container on its own host', async () => {
+    vi.mocked(startPlatformContainerAction).mockResolvedValue(actionOk({ id: 'container-id', started: true }))
+    page('overview', 'host-2', 'Server 2')
+    expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/host-2/container-id/logs'
+    )
+    expect(
+      within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
+    ).toHaveAttribute('href', '/admin/docker/images/host-2/image-id')
+    expect(
+      within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
+    ).toHaveAttribute('href', '/admin/docker/networks/host-2/network-id')
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() =>
+      expect(startPlatformContainerAction).toHaveBeenLastCalledWith({ hostId: 'host-2', id: 'container-id' })
+    )
+  })
+
+  it('has no terminal for a container of another host', () => {
+    page('overview', 'host-2', 'Server 2')
+    expect(screen.getByRole('link', { name: 'Logs' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Terminal' })).toBeNull()
+  })
+
   it('opens the Terminal tab and explains why an exited container has no terminal', () => {
     page('terminal')
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/container-id/terminal'
+      '/admin/docker/containers/local/container-id/terminal'
     )
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
     expect(screen.getByText('Container must be running to open a terminal.')).toBeVisible()

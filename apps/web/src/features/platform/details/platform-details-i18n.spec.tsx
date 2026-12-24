@@ -48,10 +48,10 @@ describe('platform details in Polish', () => {
   })
 
   it('explains a detach in Polish', () => {
-    const plan = planNetworkDetach(
-      polish('platformDetails.networkDetach'),
-      { id: 'network', name: 'media', driver: 'bridge', labels: {} },
-      {
+    const plan = planNetworkDetach(polish('platformDetails.networkDetach'), {
+      hostId: 'local',
+      network: { id: 'network', name: 'media', driver: 'bridge', labels: {} },
+      container: {
         id: 'container',
         shortId: 'container',
         names: ['jellyfin'],
@@ -63,8 +63,8 @@ describe('platform details in Polish', () => {
         state: 'exited',
         networks: ['media', 'bridge']
       },
-      1
-    )
+      remainingOnNetwork: 1
+    })
     expect(plan).toEqual({
       kind: 'allowed',
       warnings: ['Po ponownym uruchomieniu nie dołączy z powrotem do tej sieci.']
@@ -74,6 +74,7 @@ describe('platform details in Polish', () => {
   it('captions the network drawing in Polish', () => {
     const topology = buildNetworkTopology({
       t: polish('platformDetails.topology'),
+      hostId: 'local',
       network: { id: 'net', name: 'media', driver: 'bridge', internal: false, subnets: [], gateways: ['10.0.0.1'] },
       containers: Array.from({ length: 13 }, (_, index) => ({
         id: `c${index}`,

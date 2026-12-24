@@ -4,23 +4,25 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { isSupportedLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { volumeHref, volumeSizeSummary } from './runtime-volumes-section-model'
 import type { PlatformTranslator } from './platform-translator'
-import type { PlatformVolume } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformVolume } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const VolumeNameCell = ({ volume, showManaged }: { volume: PlatformVolume; showManaged: boolean }) => {
+const VolumeNameCell = ({ volume, showManaged }: { volume: OnDockerHost<PlatformVolume>; showManaged: boolean }) => {
   const t = useTranslations('platform.inventory.flags')
   return (
     <div className='flex min-w-0 flex-col gap-1.5'>
       <Tooltip>
         <TooltipTrigger asChild>
           <ResourceLink
-            href={volumeHref(volume.name)}
+            href={volumeHref(volume)}
             className='block min-w-0 whitespace-normal break-words font-medium'
           >
             {volume.name}
@@ -154,7 +156,7 @@ const VolumeSizeCell = ({ volume }: { volume: PlatformVolume }) => {
 export const createVolumeColumns = (
   t: PlatformTranslator,
   { showManaged = true }: { showManaged?: boolean } = {}
-): DataGridColumnDef<PlatformVolume>[] => [
+): DataGridColumnDef<OnDockerHost<PlatformVolume>>[] => [
   {
     id: 'name',
     accessorFn: volume => volume.name,
@@ -186,7 +188,9 @@ export const createVolumeColumns = (
     header: t('volumes.columns.size'),
     size: 160,
     meta: { label: t('volumes.columns.size'), mobile: 'trailing', skeleton: { kind: 'stacked', primaryWidth: 'w-16' } },
-    cell: ({ row }) => <VolumeSizeCell volume={row.original} />
+    // Sizes are measured only on Rebroid's own host.
+    cell: ({ row }) =>
+      isLocalDockerHost(row.original.hostId) ? <VolumeSizeCell volume={row.original} /> : <DataGridEmpty />
   },
   {
     id: 'containers',
@@ -200,7 +204,7 @@ export const createVolumeColumns = (
           ? row.original.containers.map(container => (
               <ResourceLink
                 key={container.id}
-                href={pagePath('/admin/docker/containers/[id]', { id: container.id })}
+                href={containerResourceHref({ hostId: row.original.hostId, id: container.id })}
                 className='max-w-full whitespace-normal break-words'
               >
                 {container.name}

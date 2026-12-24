@@ -168,6 +168,7 @@ export const RuntimeVolumeDetailPreview = ({
       <RuntimeVolumePageContent
         view={view}
         details={{
+          hostId: 'local',
           volume,
           relatedContainers: volume.containers.length ? [mountingContainer] : [],
           inspect: {

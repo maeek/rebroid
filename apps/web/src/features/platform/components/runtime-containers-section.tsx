@@ -19,7 +19,9 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -45,6 +47,10 @@ export const RuntimeContainersSection = ({
   gridQuery: PlatformContainersGridQuery
 }) => {
   const t = useTranslations('platform')
+  const rows = useMemo(
+    () => containersGrid.items.map(container => ({ id: dockerRowId(container) })),
+    [containersGrid.items]
+  )
   const tCommon = useTranslations('common.actions')
   const {
     search,
@@ -53,7 +59,6 @@ export const RuntimeContainersSection = ({
     isNavigating,
     selectedIds,
     setSelectedIds,
-    selectedItems: selectedContainers,
     sorting,
     pushGridParams,
     onSearch,
@@ -61,11 +66,12 @@ export const RuntimeContainersSection = ({
     deselectItems,
     refresh
   } = useResourceGridController({
-    items: containersGrid.items,
+    items: rows,
     gridQuery,
     parseSort: sort => parsePlatformInventorySort('containers', sort),
     buildHref: buildContainersGridHref
   })
+  const selectedContainers = containersGrid.items.filter(container => selectedIds.has(dockerRowId(container)))
   const {
     pendingAction,
     setPendingAction,
@@ -139,11 +145,11 @@ export const RuntimeContainersSection = ({
             placeholder: t('inventory.search.containers'),
             items: () =>
               containersGrid.items.map(container => ({
-                key: container.id,
+                key: dockerRowId(container),
                 title: container.names[0] ?? container.shortId,
-                detail: container.image,
+                detail: withHostName(containersGrid, container, container.image),
                 keywords: [container.id, ...container.names].join(' '),
-                href: pagePath('/admin/docker/containers/[id]', { id: container.id })
+                href: containerResourceHref(container)
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -208,9 +214,9 @@ export const RuntimeContainersSection = ({
               label: t('inventory.gridLabel.containers'),
               resetKey: JSON.stringify(gridQuery)
             }}
-            getRowId={container => container.id}
+            getRowId={dockerRowId}
             rowQuickAction={row => {
-              const rowBusy = busyId === row.original.id || busyId === 'bulk'
+              const rowBusy = busyId === dockerRowId(row.original) || busyId === 'bulk'
               if (isContainerRunning(row.original)) {
                 return (
                   <RowActionButton
@@ -250,7 +256,7 @@ export const RuntimeContainersSection = ({
               />
             }
             rowContextMenu={row => {
-              const hasBulkSelection = selectedIds.has(row.original.id) && selectedContainers.length > 1
+              const hasBulkSelection = selectedIds.has(dockerRowId(row.original)) && selectedContainers.length > 1
               return (
                 <>
                   {hasBulkSelection ? (
@@ -280,7 +286,7 @@ export const RuntimeContainersSection = ({
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}>
+                    <Link href={containerResourceHref(row.original)}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>
@@ -333,7 +339,13 @@ export const RuntimeContainersSection = ({
       <ConfirmMutationDialog
         open={Boolean(pendingAction)}
         title={t(pendingAction?.type === 'stop' ? 'containers.confirm.stopTitle' : 'containers.confirm.removeTitle', {
-          name: pendingAction?.container.names[0] ?? pendingAction?.container.shortId ?? ''
+          name: pendingAction
+            ? withHostName(
+                containersGrid,
+                pendingAction.container,
+                pendingAction.container.names[0] ?? pendingAction.container.shortId
+              )
+            : ''
         })}
         description={
           pendingAction?.type === 'stop'
@@ -345,7 +357,7 @@ export const RuntimeContainersSection = ({
           pendingAction?.type === 'stop' ? t('containers.confirm.stopConfirm') : t('containers.confirm.removeConfirm')
         }
         pendingLabel={pendingAction?.type === 'stop' ? t('containers.confirm.stopping') : t('inventory.removing')}
-        pending={Boolean(pendingAction && busyId === pendingAction.container.id)}
+        pending={Boolean(pendingAction && busyId === dockerRowId(pendingAction.container))}
         onOpenChange={open => {
           if (!open) setPendingAction(null)
         }}

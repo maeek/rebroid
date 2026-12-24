@@ -82,6 +82,7 @@ export const NetworkDetachPreview = ({ state }: { state: NetworkDetachPreviewSta
   state === 'container' ? (
     <StandardPage className='gap-2'>
       <RuntimeContainerDetail
+        hostId='local'
         view='overview'
         details={{
           container: jellyfin,
@@ -107,6 +108,7 @@ export const NetworkDetachPreview = ({ state }: { state: NetworkDetachPreviewSta
   ) : (
     <StandardPage className='gap-2'>
       <RuntimeNetworkDetail
+        hostId='local'
         details={{
           network,
           inspect: { Containers: endpoints, IPAM: { Config: [{ Subnet: '172.24.0.0/16', Gateway: '172.24.0.1' }] } },

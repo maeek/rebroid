@@ -30,7 +30,7 @@ test('volumes of removed devices are explained once, with a way to list only the
   await expect(page.getByRole('button', { name: 'Measure sizes' }).first()).toBeEnabled()
   await expect(grid(page).getByRole('link', { name: 'rebroid-app-1c9e7b42-data', exact: true })).toHaveAttribute(
     'href',
-    '/admin/docker/volumes/rebroid-app-1c9e7b42-data'
+    '/admin/docker/volumes/local/rebroid-app-1c9e7b42-data'
   )
   await expectNoHorizontalScroll(page)
 })

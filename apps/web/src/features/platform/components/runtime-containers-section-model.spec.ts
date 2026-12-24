@@ -4,10 +4,12 @@ import {
   selectVisibleOrphanedContainerIds,
   shouldStopContainerInBulkAction
 } from './runtime-containers-section-model'
-import type { PlatformContainer } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 
-const container = (overrides: Partial<PlatformContainer> = {}): PlatformContainer =>
+const container = (overrides: Partial<OnDockerHost<PlatformContainer>> = {}): OnDockerHost<PlatformContainer> =>
   ({
+    hostId: 'local',
+    hostName: 'Rebroid host',
     id: 'container-1',
     shortId: 'abc123',
     names: ['rebroid-app'],
@@ -22,7 +24,7 @@ const container = (overrides: Partial<PlatformContainer> = {}): PlatformContaine
     ports: [],
     networks: [],
     ...overrides
-  }) as PlatformContainer
+  }) as OnDockerHost<PlatformContainer>
 
 describe('orchestrator containers section model', () => {
   it('stops only running containers during stop bulk actions', () => {
@@ -40,10 +42,14 @@ describe('orchestrator containers section model', () => {
 
   it('adds visible orphaned containers to the current selection', () => {
     const selectedIds = selectVisibleOrphanedContainerIds(
-      [container({ id: 'a', orphaned: true }), container({ id: 'b', orphaned: false })],
-      new Set(['existing'])
+      [
+        container({ id: 'a', orphaned: true }),
+        container({ id: 'b', orphaned: false }),
+        container({ hostId: 'host-2', id: 'a', orphaned: false })
+      ],
+      new Set(['local/existing'])
     )
 
-    expect([...selectedIds]).toEqual(['existing', 'a'])
+    expect([...selectedIds]).toEqual(['local/existing', 'local/a'])
   })
 })

@@ -2,18 +2,18 @@ import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFormatters } from '@/lib/use-formatters'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
-import { pagePath } from '@/shared/navigation/path'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
-import { getImageSecondaryLabel, imageDeviceHref } from './runtime-images-section-model'
+import { getImageSecondaryLabel, imageDeviceHref, imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
-import type { PlatformInventoryImage } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const ImageNameCell = ({ image }: { image: PlatformInventoryImage }) => {
+const ImageNameCell = ({ image }: { image: OnDockerHost<PlatformInventoryImage> }) => {
   const name = imageDisplayName(image)
   const secondary = getImageSecondaryLabel(image)
 
@@ -22,7 +22,7 @@ const ImageNameCell = ({ image }: { image: PlatformInventoryImage }) => {
       <Tooltip>
         <TooltipTrigger asChild>
           <ResourceLink
-            href={pagePath('/admin/docker/images/[id]', { id: image.id })}
+            href={imageHref(image)}
             className='block min-w-0 whitespace-normal break-words font-medium'
           >
             {name}
@@ -31,10 +31,13 @@ const ImageNameCell = ({ image }: { image: PlatformInventoryImage }) => {
         <TooltipContent className='max-w-sm break-all'>{name}</TooltipContent>
       </Tooltip>
       <div className='truncate text-xs text-foreground-muted'>{secondary || image.shortId}</div>
-      <RuntimeImageBadges
-        image={image}
-        max={2}
-      />
+      {/* The badges say what Android an image holds, which matters only where devices run. */}
+      {isLocalDockerHost(image.hostId) ? (
+        <RuntimeImageBadges
+          image={image}
+          max={2}
+        />
+      ) : null}
     </div>
   )
 }
@@ -81,7 +84,7 @@ const ImageSizeCell = ({ bytes }: { bytes: number }) => {
 export const createImageColumns = (
   t: PlatformTranslator,
   tUsage: ImageUsageTranslator
-): DataGridColumnDef<PlatformInventoryImage>[] => [
+): DataGridColumnDef<OnDockerHost<PlatformInventoryImage>>[] => [
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),

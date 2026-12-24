@@ -13,6 +13,7 @@ import {
   stopPlatformContainersAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import {
   canStartPlatformContainer,
@@ -20,12 +21,13 @@ import {
   type ContainerBulkActionType
 } from '../components/runtime-containers-section-model'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type { PlatformContainer } from '@/shared/contracts/platform'
+import type { DockerResourceRef, OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 
-type PendingContainerAction = { type: 'stop' | 'remove'; container: PlatformContainer } | null
+type ContainerRow = OnDockerHost<PlatformContainer>
+type PendingContainerAction = { type: 'stop' | 'remove'; container: ContainerRow } | null
 
 interface BulkContainerAction {
-  perform: (ids: string[]) => Promise<ActionResult<ActionResult<unknown>[]>>
+  perform: (containers: DockerResourceRef[]) => Promise<ActionResult<ActionResult<unknown>[]>>
   eligible: (container: PlatformContainer) => boolean
 }
 
@@ -41,8 +43,11 @@ const bulkContainerTitleKeys = {
   remove: { successTitle: 'bulkRemoved', failureTitle: 'bulkRemoveFailed' }
 } as const satisfies Record<ContainerBulkActionType, { successTitle: string; failureTitle: string }>
 
+/** What an action names: the container and its host, without the rest of the row. */
+const containerRef = ({ hostId, id }: ContainerRow): DockerResourceRef => ({ hostId, id })
+
 /** The selected containers each bulk action applies to. Ineligible containers are skipped, not counted. */
-const selectBulkContainerTargets = (containers: readonly PlatformContainer[]) => ({
+const selectBulkContainerTargets = (containers: readonly ContainerRow[]) => ({
   start: containers.filter(bulkContainerActions.start.eligible),
   stop: containers.filter(bulkContainerActions.stop.eligible),
   remove: containers.filter(bulkContainerActions.remove.eligible)
@@ -53,8 +58,9 @@ export const useRuntimeContainerActions = ({
   deselectItems,
   refresh
 }: {
-  selectedContainers: PlatformContainer[]
-  deselectItems: (ids: ReadonlySet<string>) => void
+  selectedContainers: ContainerRow[]
+  /** Takes the row ids that `dockerRowId` makes. */
+  deselectItems: (rowIds: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
   const t = useTranslations('platform.containers.toast')
@@ -66,13 +72,14 @@ export const useRuntimeContainerActions = ({
   const runContainerAction = async () => {
     if (!pendingAction) return
 
-    setBusyId(pendingAction.container.id)
+    const target = containerRef(pendingAction.container)
+    setBusyId(dockerRowId(target))
     try {
       if (pendingAction.type === 'stop') {
-        unwrapActionResult(await stopPlatformContainerAction(pendingAction.container.id))
+        unwrapActionResult(await stopPlatformContainerAction(target))
         toast({ title: t('stopped'), variant: 'success' })
       } else {
-        unwrapActionResult(await removePlatformContainerAction(pendingAction.container.id))
+        unwrapActionResult(await removePlatformContainerAction(target))
         toast({ title: t('removed'), variant: 'success' })
       }
       setPendingAction(null)
@@ -89,12 +96,13 @@ export const useRuntimeContainerActions = ({
   }
 
   /** Starting is reversible and needs no confirmation. */
-  const startContainer = async (container: PlatformContainer) => {
+  const startContainer = async (container: ContainerRow) => {
     if (busyId) return
 
-    setBusyId(container.id)
+    const target = containerRef(container)
+    setBusyId(dockerRowId(target))
     try {
-      unwrapActionResult(await startPlatformContainerAction(container.id))
+      unwrapActionResult(await startPlatformContainerAction(target))
       toast({ title: t('started'), variant: 'success' })
       refresh()
     } catch (caughtError) {
@@ -115,8 +123,8 @@ export const useRuntimeContainerActions = ({
       const { perform } = bulkContainerActions[type]
       const { results, succeededIds } = await runBulkAction(
         failureText,
-        targets,
-        containers => perform(containers.map(container => container.id)),
+        targets.map(container => ({ id: dockerRowId(container), target: containerRef(container) })),
+        rows => perform(rows.map(row => row.target)),
         {
           successTitle: t(bulkContainerTitleKeys[type].successTitle),
           failureTitle: t(bulkContainerTitleKeys[type].failureTitle)

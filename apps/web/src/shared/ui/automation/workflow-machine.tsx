@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import {
   machineOfRun,
   runMachine,
   workflowTargetId,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
-import { pagePath } from '@/shared/navigation/path'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -41,7 +42,7 @@ const kindViews: {
     )
   },
   container: {
-    href: ({ id, containerId }) => pagePath('/admin/docker/containers/[id]', { id: containerId ?? id }),
+    href: ({ id, containerId }) => containerResourceHref({ hostId: localDockerHostId, id: containerId ?? id }),
     artwork: null
   }
 }

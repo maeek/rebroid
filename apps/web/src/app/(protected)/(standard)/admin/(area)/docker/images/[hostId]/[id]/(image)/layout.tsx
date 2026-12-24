@@ -7,7 +7,15 @@ export default async function RuntimeImageLayout({
   params
 }: {
   children: ReactNode
-  params: Promise<{ id: string }>
+  params: Promise<{ hostId: string; id: string }>
 }) {
-  return <RuntimeImageFrameEntry id={(await params).id}>{children}</RuntimeImageFrameEntry>
+  const { hostId, id } = await params
+  return (
+    <RuntimeImageFrameEntry
+      hostId={hostId}
+      id={id}
+    >
+      {children}
+    </RuntimeImageFrameEntry>
+  )
 }

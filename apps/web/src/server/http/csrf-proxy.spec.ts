@@ -81,10 +81,23 @@ describe('API CSRF boundary', () => {
   })
 
   it('allows the same-origin terminal WebSocket on the container detail page', () => {
-    const response = proxy(new NextRequest('https://rebroid.example:3443/admin/docker/containers/id/terminal'))
+    const response = proxy(new NextRequest('https://rebroid.example:3443/admin/docker/containers/local/id/terminal'))
     expect(response.headers.get('content-security-policy')).toContain(
       "connect-src 'self' wss://rebroid.example:3443/terminal/docker/containers/"
     )
+  })
+
+  it.each([
+    '/admin/docker/containers',
+    '/admin/docker/containers/id/terminal',
+    '/admin/docker/containers/local/id',
+    '/admin/docker/containers/local/id/logs',
+    '/admin/docker/containers/local/terminal',
+    '/admin/docker/containers/0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90/id/terminal',
+    '/machines/admin/docker/containers/local/id/terminal'
+  ])('keeps the terminal WebSocket closed on %s', path => {
+    const response = proxy(new NextRequest(`https://rebroid.example:3443${path}`))
+    expect(response.headers.get('content-security-policy')).toContain("connect-src 'self' data:;")
   })
 
   it('lets every page run the WebAssembly of Remote Desktop, and no other evaluated code', () => {

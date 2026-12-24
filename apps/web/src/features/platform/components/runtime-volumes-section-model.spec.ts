@@ -4,17 +4,19 @@ import { loadMessages } from '@/i18n/load-messages'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
+  measurableVolumes,
   orphanedVolumesNotice,
   unmeasuredVolumeNames,
   volumeHref,
   volumeNameBatches,
+  volumeRef,
   volumeRemovalBlock,
   volumeRemovalBlocker,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
 } from './runtime-volumes-section-model'
-import type { PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platform' })
 
@@ -26,6 +28,9 @@ const size = (overrides: Partial<PlatformVolumeSize> = {}): PlatformVolumeSize =
   failure: null,
   ...overrides
 })
+
+const local = { hostId: 'local', hostName: 'This machine' }
+const remote = { hostId: '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90', hostName: 'Lab' }
 
 describe('runtime volumes section model', () => {
   it('builds compact hrefs from the grid query', () => {
@@ -74,8 +79,10 @@ describe('runtime volumes section model', () => {
   })
 
   it('links a volume to its own page and names the ones never measured', () => {
-    expect(volumeHref('immich_app data')).toBe('/admin/docker/volumes/immich_app%20data')
-    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ name, size: size(patch) })
+    expect(volumeHref({ hostId: 'local', name: 'immich_app data' })).toBe(
+      '/admin/docker/volumes/local/immich_app%20data'
+    )
+    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ ...local, name, size: size(patch) })
     expect(
       unmeasuredVolumeNames([
         volume('new', {}),
@@ -84,6 +91,20 @@ describe('runtime volumes section model', () => {
         volume('sized', { bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
       ])
     ).toEqual(['new'])
+  })
+
+  it('keeps the host of a volume in its link and in what an action is sent', () => {
+    const volume = { ...remote, name: 'data' }
+    expect(volumeHref(volume)).toBe(`/admin/docker/volumes/${remote.hostId}/data`)
+    expect(volumeRef(volume)).toEqual({ hostId: remote.hostId, id: 'data' })
+  })
+
+  it('leaves the volumes of other hosts out of everything about sizes', () => {
+    const volumes = [local, remote].map(host => ({ ...host, name: 'data', size: size() }))
+    expect(measurableVolumes(volumes)).toEqual([volumes[0]])
+    expect(unmeasuredVolumeNames(volumes)).toEqual(['data'])
+    expect(unmeasuredVolumeNames([volumes[1]])).toEqual([])
+    expect(hasUnavailableVolumeSizes([{ ...remote, size: size({ state: 'unavailable' }) }])).toBe(false)
   })
 
   it('removes only volumes no container mounts and no existing device owns', () => {
@@ -130,7 +151,8 @@ describe('runtime volumes section model', () => {
   })
 
   it('tells when a listed size needs the helper image', () => {
-    const volume = (state: PlatformVolumeSize['state']) => ({ size: size({ state }) }) as PlatformVolume
+    const volume = (state: PlatformVolumeSize['state']) =>
+      ({ ...local, size: size({ state }) }) as OnDockerHost<PlatformVolume>
     expect(hasUnavailableVolumeSizes([volume('measured'), volume('failed')])).toBe(false)
     expect(hasUnavailableVolumeSizes([volume('measured'), volume('unavailable')])).toBe(true)
   })

@@ -6,18 +6,22 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { needsRefreshAfterBulk, reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 
-export const useRuntimeRemoval = <T extends { id: string }>({
+/** Removes Docker resources, each on its own host, after a confirmation. */
+export const useRuntimeRemoval = <T extends DockerResourceRef>({
   resource,
   remove,
   deselectItems,
   refresh
 }: {
   resource: 'image' | 'network' | 'volume'
-  remove: (ids: string[]) => Promise<ActionResult<ActionResult<unknown>[]>>
-  deselectItems: (ids: ReadonlySet<string>) => void
+  remove: (items: DockerResourceRef[]) => Promise<ActionResult<ActionResult<unknown>[]>>
+  /** Takes the row ids that `dockerRowId` makes. */
+  deselectItems: (rowIds: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
   const t = useTranslations('platform')
@@ -41,16 +45,19 @@ export const useRuntimeRemoval = <T extends { id: string }>({
   const confirmRemoval = async () => {
     if (busyId || !pendingRemove?.length) return
 
-    setBusyId(pendingRemove.length === 1 ? pendingRemove[0].id : 'bulk')
+    setBusyId(pendingRemove.length === 1 ? dockerRowId(pendingRemove[0]) : 'bulk')
     try {
-      const results = await runBulkItems(pendingRemove, items => remove(items.map(item => item.id)))
-      deselectItems(successfulBulkIds(pendingRemove, results))
+      const results = await runBulkItems(pendingRemove, items =>
+        remove(items.map(({ hostId, id }) => ({ hostId, id })))
+      )
+      const rows = pendingRemove.map(item => ({ id: dockerRowId(item) }))
+      deselectItems(successfulBulkIds(rows, results))
       if (needsRefreshAfterBulk(results)) refresh()
       if (pendingRemove.length === 1) {
         if (reportSingleRemoval(results[0])) setPendingRemove(null)
         return
       }
-      reportBulkResults(failureText, pendingRemove, results, {
+      reportBulkResults(failureText, rows, results, {
         successTitle: t(`remove.${resource}.bulkDone`),
         failureTitle: t(`remove.${resource}.bulkFailed`)
       })

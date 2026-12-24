@@ -133,7 +133,7 @@ describe('Logs page', () => {
     expect(rows[1]).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('link', { name: 'rebroid-display-sidecar' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/display'
+      '/admin/docker/containers/local/display'
     )
     expect(screen.getByText(/"deviceId"/)).toBeVisible()
   })

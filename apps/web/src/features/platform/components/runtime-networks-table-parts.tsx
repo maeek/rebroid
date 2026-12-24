@@ -1,15 +1,21 @@
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
-import { pagePath } from '@/shared/navigation/path'
+import { networkHref } from '@/shared/model/container-resource-href'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformTranslator } from './platform-translator'
-import type { PlatformNetwork } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformNetwork } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; showManaged: boolean }) => {
+const NetworkNameCell = ({
+  network,
+  showManaged
+}: {
+  network: OnDockerHost<PlatformNetwork>
+  showManaged: boolean
+}) => {
   const t = useTranslations('platform')
   return (
     <div className='flex min-w-0 flex-col gap-1.5'>
@@ -17,7 +23,7 @@ const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; s
         <Tooltip>
           <TooltipTrigger asChild>
             <ResourceLink
-              href={pagePath('/admin/docker/networks/[id]', { id: network.id })}
+              href={networkHref(network)}
               className='block min-w-0 whitespace-normal break-words font-medium'
             >
               {network.name}
@@ -47,7 +53,7 @@ const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; s
 export const createNetworkColumns = (
   t: PlatformTranslator,
   { showManaged = true }: { showManaged?: boolean } = {}
-): DataGridColumnDef<PlatformNetwork>[] => [
+): DataGridColumnDef<OnDockerHost<PlatformNetwork>>[] => [
   {
     id: 'name',
     accessorFn: network => network.name,

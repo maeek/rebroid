@@ -167,12 +167,13 @@ const ContainerActions = ({
 }
 
 export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
-  const { container, startedAt } = useContainerDetailContext()
+  const { container, hostName, startedAt } = useContainerDetailContext()
   const { setPendingAction, startContainer, isActing } = useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
       view={view}
       container={container}
+      hostName={hostName}
       startedAt={startedAt}
       actions={
         <ContainerActions
@@ -189,20 +190,24 @@ export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView 
 export const ContainerResourceHeading = ({
   view,
   container,
+  hostName = null,
   startedAt = null,
   actions
 }: {
   view: ContainerResourceView
   container?: Container
+  hostName?: string | null
   startedAt?: string | null
   actions?: ReactNode
 }) => {
   const t = useTranslations('platformDetails')
   const uptime = useUptime(startedAt, isContainerRunning(container))
+  const name = container?.names[0] ?? container?.shortId
   return (
     <PageHeader
       page={containerResourcePage(view)}
-      title={container?.names[0] ?? container?.shortId ?? <PageTitleSkeleton />}
+      title={name ?? <PageTitleSkeleton />}
+      resource={name && hostName ? `${name} · ${hostName}` : undefined}
       badges={
         <>
           {!container ? <Skeleton className='h-5 w-24' /> : null}

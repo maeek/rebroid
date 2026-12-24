@@ -9,11 +9,14 @@ const fillsViewport = (view: ContainerResourceView) => view === 'logs' || view =
 export const ContainerDetailLayout = ({
   children,
   header,
+  hostId,
   id,
   view
 }: {
   children: ReactNode
   header: ReactNode
+  hostId?: string
+  /** The container's id; undefined while it loads. */
   id?: string
   view: ContainerResourceView
 }) => (
@@ -21,6 +24,7 @@ export const ContainerDetailLayout = ({
     {header}
     <PageContent className={fillsViewport(view) ? 'lg:flex-1 lg:pb-6' : undefined}>
       <ContainerResourceNavigation
+        hostId={hostId}
         id={id}
         view={view}
       />

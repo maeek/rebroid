@@ -14,6 +14,7 @@ import {
   RuntimeImagePullNotice,
   RuntimeImagePullStatus
 } from '@/features/platform/components/runtime-image-pull-notice'
+import { imageHref } from '@/features/platform/components/runtime-images-section-model'
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
@@ -23,6 +24,7 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import {
   platformResourceViewHref,
   platformResourceViewPage,
@@ -44,6 +46,8 @@ import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import type { PlatformImageDetails, PlatformInventoryImage } from '@/shared/contracts/platform'
 import type { Route } from 'next'
+
+type ImageOnHost = PlatformImageDetails & { hostId: string }
 
 /** Removing an image a device runs is allowed; the device pulls it again on its next start. */
 const removeImageDescription = (
@@ -97,7 +101,14 @@ const RuntimeImageActions = ({
 }
 
 /** The image's page. It shows the section the address names and stays mounted, with a running pull, while that changes. */
-export const RuntimeImageDetail = ({ details }: { details: PlatformImageDetails }) => {
+export const RuntimeImageDetail = ({
+  details,
+  hostName = null
+}: {
+  details: ImageOnHost
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
+}) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
   const failureText = useFailureText()
@@ -108,25 +119,25 @@ export const RuntimeImageDetail = ({ details }: { details: PlatformImageDetails 
   const path = (view === 'overview' ? pathname : pathname.slice(0, -`/${view}`.length)) as Route
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
-  const image = details.image
+  const { hostId, image } = details
   const pullReference = image.repoTags[0] ?? image.repoDigests[0]
 
   const pull = useRuntimeImagePull(() => {
     // The address runs ahead of the page while Back is loading another one.
     if (!pullReference || window.location.pathname !== pathname) return
-    const href = platformResourceViewHref(pagePath('/admin/docker/images/[id]', { id: pullReference }), view)
+    const href = platformResourceViewHref(imageHref({ hostId, id: pullReference }), view)
     if (href === pathname) router.refresh()
     else router.replace(href)
   })
   const pullImage = () => {
     if (!pullReference || pull.pending || isRemoving) return
-    void pull.start('from-reference', pullReference)
+    void pull.start('from-reference', pullReference, hostId)
   }
 
   const removeImage = async () => {
     setIsRemoving(true)
     try {
-      unwrapActionResult(await removePlatformImageAction(image.id))
+      unwrapActionResult(await removePlatformImageAction({ hostId, id: image.id }))
       toast({ title: t('image.removed') })
       router.push(pagePath('/admin/docker/images'))
     } catch (error) {
@@ -144,6 +155,7 @@ export const RuntimeImageDetail = ({ details }: { details: PlatformImageDetails 
     <>
       <RuntimeImagePageContent
         details={details}
+        hostName={hostName}
         path={path}
         view={view}
         description={pullReference ? undefined : t('image.noReferenceDescription')}
@@ -182,14 +194,16 @@ export const RuntimeImageDetail = ({ details }: { details: PlatformImageDetails 
   )
 }
 
-const ImageOverview = ({ details, path }: { details: PlatformImageDetails; path: Route }) => {
+const ImageOverview = ({ details, path }: { details: ImageOnHost; path: Route }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
   const tUsage = useTranslations('platform.images')
   const tCommon = useTranslations('common.values')
   const formatters = useFormatters()
-  const { image, relatedContainers } = details
+  const { hostId, image, relatedContainers } = details
   const inspect = readImageInspect(details.inspect)
+  // Devices run on Rebroid's own host, so only there does it matter what Android an image holds.
+  const isLocal = isLocalDockerHost(hostId)
   const runtime = resolvePlatformImageRuntimeMetadata(image)
   const reference = image.repoTags[0] ?? image.repoDigests[0]
   const config: DetailField[] = [
@@ -285,6 +299,7 @@ const ImageOverview = ({ details, path }: { details: PlatformImageDetails; path:
             ) : null}
             <p className='text-sm text-foreground-muted'>{tImage('removeBlocked')}</p>
             <RelatedContainersGrid
+              hostId={hostId}
               containers={relatedContainers}
               relation='application'
             />
@@ -294,12 +309,12 @@ const ImageOverview = ({ details, path }: { details: PlatformImageDetails; path:
           <StateView
             kind='empty'
             artwork='inventory'
-            title={tImage('unused')}
+            title={isLocal ? tImage('unused') : tUsage('notInUse')}
           />
         )}
       </PlatformDetailPanel>
 
-      {runtime.metadata.runtimeKind === 'redroid' || image.runtimeMetadata ? (
+      {isLocal && (runtime.metadata.runtimeKind === 'redroid' || image.runtimeMetadata) ? (
         <PlatformDetailPanel
           title={tImage('runtime.title')}
           phoneOpen={false}
@@ -378,6 +393,7 @@ const ImageOverviewLoading = () => {
 
 export const RuntimeImagePageContent = ({
   details,
+  hostName = null,
   path,
   description,
   actions,
@@ -385,7 +401,8 @@ export const RuntimeImagePageContent = ({
   view = 'overview',
   loading = false
 }: {
-  details?: PlatformImageDetails
+  details?: ImageOnHost
+  hostName?: string | null
   /** The image's own address; undefined while loading. */
   path?: Route
   description?: string
@@ -397,12 +414,16 @@ export const RuntimeImagePageContent = ({
   const t = useTranslations('platformDetails')
   const tUsage = useTranslations('platform.images')
   const image = details?.image
+  // The badges say what Android an image holds.
+  const isLocal = details && isLocalDockerHost(details.hostId)
+  const badges = image ? isLocal && <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />
   return (
     <>
       <PageHeader
-        page={platformResourceViewPage('/admin/docker/images/[id]', view)}
+        page={platformResourceViewPage('/admin/docker/images/[hostId]/[id]', view)}
         title={image ? imageDisplayName(image) : <PageTitleSkeleton />}
-        badges={image ? <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />}
+        resource={image && hostName ? `${imageDisplayName(image)} · ${hostName}` : undefined}
+        badges={badges}
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
             <span className='font-mono'>{image?.shortId}</span>

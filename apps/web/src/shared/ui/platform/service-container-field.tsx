@@ -1,4 +1,5 @@
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ServiceContainer } from '@/shared/contracts/diagnostics'
 import type { DetailField } from '@/shared/ui/detail-fields'
@@ -8,7 +9,7 @@ export const serviceContainerField = (container: ServiceContainer, label = 'Cont
   label,
   value: (
     <ResourceLink
-      href={containerResourceHref(container.id)}
+      href={containerResourceHref({ hostId: localDockerHostId, id: container.id })}
       prefetch={false}
       className='touch:inline-flex touch:min-h-11 touch:items-center'
     >

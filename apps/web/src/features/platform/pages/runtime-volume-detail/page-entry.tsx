@@ -9,17 +9,19 @@ export async function RuntimeVolumeDetailPageEntry({
   params,
   view = 'overview'
 }: {
-  params: Promise<{ name: string }>
+  params: Promise<{ hostId: string; name: string }>
   view?: PlatformResourceView
 }) {
-  const { name } = await params
+  const { hostId, name } = await params
 
-  const result = await readOrchestratorPage(() => loadRuntimeVolumeDetailPageData(name), { allowMissing: true })
+  const result = await readOrchestratorPage(() => loadRuntimeVolumeDetailPageData({ hostId, id: name }), {
+    allowMissing: true
+  })
   if (result.ok) {
     return (
       <StandardPage className='gap-2'>
         <RuntimeVolumePageContent
-          details={result.data}
+          {...result.data}
           view={view}
         />
       </StandardPage>
@@ -29,7 +31,7 @@ export async function RuntimeVolumeDetailPageEntry({
   return (
     <RuntimeDetailUnavailable
       failure={result.failure}
-      page={platformResourceViewPage('/admin/docker/volumes/[name]', view)}
+      page={platformResourceViewPage('/admin/docker/volumes/[hostId]/[name]', view)}
       resource='volume'
     />
   )

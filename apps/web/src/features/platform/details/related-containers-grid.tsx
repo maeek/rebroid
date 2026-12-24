@@ -7,7 +7,9 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
-import { pagePath } from '@/shared/navigation/path'
+import { imageHref } from '@/features/platform/components/runtime-images-section-model'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -20,12 +22,15 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 export type RelatedContainerAddress = { ipv4Address: string | null; macAddress: string | null }
 
 export const RelatedContainersGrid = ({
+  hostId,
   containers,
   relation,
   addresses,
   loading = false,
   rowMenuItems
 }: {
+  /** The Docker host of all the containers. */
+  hostId: string
   containers: PlatformContainer[]
   relation: 'application' | 'image'
   /** Network endpoint addresses by container ID, shown in their own column. */
@@ -42,8 +47,10 @@ export const RelatedContainersGrid = ({
     title: container.names[0] ?? container.shortId,
     detail: [container.image, container.applicationName].filter(Boolean).join(' · '),
     keywords: `${container.names.join(' ')} ${container.id} ${container.image} ${container.applicationId ?? ''} ${container.applicationName ?? ''}`,
-    href: pagePath('/admin/docker/containers/[id]', { id: container.id })
+    href: containerResourceHref({ hostId, id: container.id })
   }))
+  // Containers of another host belong to no device here.
+  const showsRelation = relation === 'image' || isLocalDockerHost(hostId)
   const columns = useMemo<DataGridColumnDef<PlatformContainer>[]>(
     () => [
       {
@@ -57,7 +64,7 @@ export const RelatedContainersGrid = ({
           <div className={`grid gap-1 ${styles.settingsStack}`}>
             <ResourceLink
               className='whitespace-normal break-words font-medium'
-              href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}
+              href={containerResourceHref({ hostId, id: row.original.id })}
             >
               {row.original.names[0] ?? row.original.shortId}
             </ResourceLink>
@@ -73,44 +80,50 @@ export const RelatedContainersGrid = ({
         meta: { compactSlot: 'status', label: t('columns.state'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
       },
-      {
-        id: 'relation',
-        accessorFn: container =>
-          relation === 'application'
-            ? (container.applicationName ?? container.applicationId ?? t('unmanaged'))
-            : container.image,
-        header: relation === 'application' ? t('columns.application') : t('columns.image'),
-        size: 320,
-        meta: {
-          compactSlot: 'details',
-          label: relation === 'application' ? t('columns.application') : t('columns.image'),
-          skeleton: { kind: relation === 'application' ? 'stacked' : 'text' }
-        },
-        cell: ({ row }) => {
-          const container = row.original
-          if (relation === 'application' && container.applicationId) {
-            return (
-              <ApplicationReference
-                id={container.applicationId}
-                name={container.applicationName}
-              />
-            )
-          }
-          if (relation === 'image' && container.imageId) {
-            return (
-              <ResourceLink
-                href={pagePath('/admin/docker/images/[id]', { id: container.imageId })}
-                className='whitespace-normal break-words'
-              >
-                {container.image}
-              </ResourceLink>
-            )
-          }
-          return (
-            <span className='text-foreground-muted'>{relation === 'image' ? container.image : t('unmanaged')}</span>
-          )
-        }
-      },
+      ...(showsRelation
+        ? [
+            {
+              id: 'relation',
+              accessorFn: container =>
+                relation === 'application'
+                  ? (container.applicationName ?? container.applicationId ?? t('unmanaged'))
+                  : container.image,
+              header: relation === 'application' ? t('columns.application') : t('columns.image'),
+              size: 320,
+              meta: {
+                compactSlot: 'details',
+                label: relation === 'application' ? t('columns.application') : t('columns.image'),
+                skeleton: { kind: relation === 'application' ? 'stacked' : 'text' }
+              },
+              cell: ({ row }) => {
+                const container = row.original
+                if (relation === 'application' && container.applicationId) {
+                  return (
+                    <ApplicationReference
+                      id={container.applicationId}
+                      name={container.applicationName}
+                    />
+                  )
+                }
+                if (relation === 'image' && container.imageId) {
+                  return (
+                    <ResourceLink
+                      href={imageHref({ hostId, id: container.imageId })}
+                      className='whitespace-normal break-words'
+                    >
+                      {container.image}
+                    </ResourceLink>
+                  )
+                }
+                return (
+                  <span className='text-foreground-muted'>
+                    {relation === 'image' ? container.image : t('unmanaged')}
+                  </span>
+                )
+              }
+            } satisfies DataGridColumnDef<PlatformContainer>
+          ]
+        : []),
       ...(addresses
         ? [
             {
@@ -134,7 +147,7 @@ export const RelatedContainersGrid = ({
           ]
         : [])
     ],
-    [addresses, relation, t]
+    [addresses, hostId, relation, showsRelation, t]
   )
 
   return (
@@ -167,7 +180,7 @@ export const RelatedContainersGrid = ({
         rowContextMenu={row => (
           <>
             <ContextMenuItem asChild>
-              <Link href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}>
+              <Link href={containerResourceHref({ hostId, id: row.original.id })}>
                 <IconEye className='size-4' />
                 {t('details')}
               </Link>

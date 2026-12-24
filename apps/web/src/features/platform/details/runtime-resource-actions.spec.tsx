@@ -29,7 +29,8 @@ vi.mock('@/server/orchestrator/platform/network-actions', () => ({
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
-const imageDetails: PlatformImageDetails = {
+const imageDetails: PlatformImageDetails & { hostId: string } = {
+  hostId: 'local',
   image: {
     id: 'image-id',
     shortId: 'image',
@@ -106,7 +107,7 @@ describe('runtime resource header actions', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
-    expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference)
+    expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference, 'local')
     const pending = screen.getByRole('button', { name: 'Submitting pull request…' })
     expect(pending).toHaveAttribute('aria-busy', 'true')
     expect(pending).toBeDisabled()
@@ -118,12 +119,14 @@ describe('runtime resource header actions', () => {
     expect(replace).not.toHaveBeenCalled()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pull again' }))
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/admin/docker/images/${encodeURIComponent(reference)}`))
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/admin/docker/images/local/${encodeURIComponent(reference)}`)
+    )
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('keeps a running pull while the section changes and stays in that section afterwards', async () => {
-    const image = '/admin/docker/images/image-id'
+    const image = '/admin/docker/images/local/image-id'
     const open = (pathname: string) => {
       window.history.replaceState(null, '', pathname)
       vi.mocked(usePathname).mockReturnValue(pathname)
@@ -146,7 +149,7 @@ describe('runtime resource header actions', () => {
     expect(screen.queryByRole('button', { name: 'Pull again' })).toBeNull()
 
     pulled.resolve({ id: 'job', image: 'runtime:latest', phase: 'pulled' })
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/docker/images/runtime%3Alatest/inspect'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/docker/images/local/runtime%3Alatest/inspect'))
     open('/')
   })
 
@@ -165,6 +168,30 @@ describe('runtime resource header actions', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('1 device is configured to run it')
   })
 
+  it('keeps an image of another host on that host and says nothing about Android', async () => {
+    const hostId = '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90'
+    vi.mocked(pullPlatformImageAction).mockResolvedValueOnce(actionError({ message: 'The host refused the pull.' }))
+    vi.mocked(removePlatformImageAction).mockResolvedValueOnce(actionOk({ id: 'image-id', removed: true }))
+    render(
+      <RuntimeImageDetail
+        hostName='Lab'
+        details={{ ...imageDetails, hostId, image: { ...imageDetails.image, repoTags: ['redroid/redroid:14'] } }}
+      />
+    )
+
+    expect(screen.getAllByText('redroid/redroid:14 · Lab')[0]).toBeInTheDocument()
+    expect(screen.queryByText('Android runtime')).toBeNull()
+    expect(screen.queryByText('Redroid')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
+    await screen.findByRole('alert')
+    expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'redroid/redroid:14', hostId)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove image' }))
+    await waitFor(() => expect(removePlatformImageAction).toHaveBeenLastCalledWith({ hostId, id: 'image-id' }))
+  })
+
   it('disables pulling a local image without a registry reference', () => {
     render(<RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, repoTags: [] } }} />)
 
@@ -173,7 +200,12 @@ describe('runtime resource header actions', () => {
   })
 
   it('places network removal in its header and keeps the confirmation step', () => {
-    render(<RuntimeNetworkDetail details={networkDetails} />)
+    render(
+      <RuntimeNetworkDetail
+        hostId='local'
+        details={networkDetails}
+      />
+    )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Private network')
     expect(within(screen.getByRole('region', { name: 'Network' })).queryByRole('button', { name: 'Remove' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
@@ -181,9 +213,33 @@ describe('runtime resource header actions', () => {
     expect(removePlatformNetworkAction).not.toHaveBeenCalled()
   })
 
+  it('removes a network on its own host and links to no device of another Rebroid', async () => {
+    vi.mocked(removePlatformNetworkAction).mockResolvedValueOnce(actionOk({ id: 'network-id', removed: true }))
+    const network = { ...networkDetails.network, labels: { 'com.rebroid.application-id': 'device-id' } }
+    render(
+      <RuntimeNetworkDetail
+        hostId='host-2'
+        details={{ ...networkDetails, network }}
+      />
+    )
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toContain('/machines/android/')
+    }
+    expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute(
+      'href',
+      '/admin/docker/networks/host-2/network-id/inspect'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove network' }))
+    await waitFor(() =>
+      expect(removePlatformNetworkAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'host-2', id: 'network-id' })
+    )
+  })
+
   it('keeps network removal disabled while containers are attached', () => {
     render(
       <RuntimeNetworkDetail
+        hostId='local'
         details={{ ...networkDetails, network: { ...networkDetails.network, containers: ['container-id'] } }}
       />
     )
@@ -217,6 +273,7 @@ describe('runtime resource header actions', () => {
     )
     render(
       <RuntimeNetworkDetail
+        hostId='host-2'
         details={{
           ...networkDetails,
           network: { ...networkDetails.network, managed: false, containers: ['container-id'] },
@@ -233,7 +290,12 @@ describe('runtime resource header actions', () => {
     expect(detachPlatformNetworkContainerAction).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))
-    await waitFor(() => expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith('network-id', 'container-id'))
+    await waitFor(() =>
+      expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith(
+        { hostId: 'host-2', id: 'network-id' },
+        'container-id'
+      )
+    )
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 })

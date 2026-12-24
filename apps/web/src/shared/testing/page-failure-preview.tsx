@@ -22,7 +22,7 @@ export const PageFailurePreview = ({ kind }: { kind: 'unavailable' | 'not-found'
   return (
     <StandardPage>
       <PageHeader
-        page='/admin/docker/images/[id]'
+        page='/admin/docker/images/[hostId]/[id]'
         title='Image details'
       />
       <PageContent>

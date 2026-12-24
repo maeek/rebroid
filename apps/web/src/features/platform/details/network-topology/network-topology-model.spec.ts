@@ -1,7 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { pagePath } from '@/shared/navigation/path'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
 import {
   buildContainerTopology,
   buildNetworkTopology,
@@ -33,6 +33,7 @@ const container = {
 
 const containerInput = (overrides: Partial<ContainerTopologyInput> = {}): ContainerTopologyInput => ({
   t,
+  hostId: 'local',
   container,
   endpoints: [{ network: 'rebroid-net-1', ipAddress: '172.22.0.3/16', gateway: '172.22.0.1' }],
   networks: [network],
@@ -62,7 +63,7 @@ describe('container network topology', () => {
     expect(node(topology, 'container').data).toMatchObject({ title: 'Shop', detail: 'rebroid-1', focused: true })
     expect(node(topology, 'network:net-1').data).toMatchObject({
       detail: 'bridge · 172.22.0.0/16',
-      href: '/admin/docker/networks/net-1'
+      href: '/admin/docker/networks/local/net-1'
     })
     expect(node(topology, 'outbound').data).toMatchObject({ detail: 'Through the host', blocked: false })
     for (const id of ['network:net-1', 'gateway:net-1', 'outbound']) expect(centre(topology, id)).toBe(36)
@@ -75,13 +76,13 @@ describe('container network topology', () => {
       key: `peer-${index}`,
       name: `peer-${index}`,
       address: `172.22.0.${index + 10}`,
-      href: pagePath('/admin/docker/containers/[id]', { id: `peer-${index}` })
+      href: containerResourceHref({ hostId: 'local', id: `peer-${index}` })
     }))
     const topology = buildContainerTopology(containerInput({ members: { 'net-1': members } }))
     if (!topology) throw new Error('Expected a topology')
 
     const list = node(topology, 'members:net-1')
-    expect(list.data).toMatchObject({ hiddenCount: 2, href: '/admin/docker/networks/net-1' })
+    expect(list.data).toMatchObject({ hiddenCount: 2, href: '/admin/docker/networks/local/net-1' })
     expect(list.data.kind === 'members' && list.data.members.map(member => member.key)).toEqual([
       'peer-0',
       'peer-1',
@@ -206,21 +207,29 @@ describe('network topology', () => {
     }))
 
   it('centres the attached containers on the focused network', () => {
-    const topology = buildNetworkTopology({ t, network, containers: attached(3) })
+    const topology = buildNetworkTopology({ t, hostId: 'local', network, containers: attached(3) })
 
     expect(node(topology, 'network:net-1').data).toMatchObject({ focused: true, href: null })
     expect(node(topology, 'container:container-0').data).toMatchObject({
       title: 'runtime-0',
       detail: '172.22.0.2',
-      href: '/admin/docker/containers/container-0'
+      href: '/admin/docker/containers/local/container-0'
     })
     expect(centre(topology, 'container:container-1')).toBe(centre(topology, 'network:net-1'))
     expect(topology.edges.filter(edge => edge.target === 'network:net-1')).toHaveLength(3)
     expect(links(topology)).toContain('gateway:net-1->outbound')
   })
 
+  it('stays on the host of the network', () => {
+    const topology = buildNetworkTopology({ t, hostId: 'host-2', network, containers: attached(1) })
+
+    expect(node(topology, 'container:container-0').data).toMatchObject({
+      href: '/admin/docker/containers/host-2/container-0'
+    })
+  })
+
   it('caps the container column and counts the rest', () => {
-    const topology = buildNetworkTopology({ t, network, containers: attached(11) })
+    const topology = buildNetworkTopology({ t, hostId: 'local', network, containers: attached(11) })
 
     expect(topology.nodes.filter(item => item.data.kind === 'container')).toHaveLength(8)
     expect(node(topology, 'containers:more').data).toMatchObject({ title: '3 more attached' })
@@ -228,7 +237,12 @@ describe('network topology', () => {
   })
 
   it('draws an empty network on its own', () => {
-    const topology = buildNetworkTopology({ t, network: { ...network, internal: true }, containers: [] })
+    const topology = buildNetworkTopology({
+      t,
+      hostId: 'local',
+      network: { ...network, internal: true },
+      containers: []
+    })
 
     expect(topology.nodes.map(item => item.id)).toEqual(['network:net-1', 'blocked:net-1'])
     expect(node(topology, 'network:net-1').x).toBe(0)
@@ -238,7 +252,7 @@ describe('network topology', () => {
 describe('network members', () => {
   it('lists the other containers with their addresses', () => {
     const peer = { ...container, id: 'peer', names: ['orchestrator'], applicationName: null }
-    const members = networkMembers('container-1', [
+    const members = networkMembers({ hostId: 'host-2', id: 'container-1' }, [
       {
         network: { ...network, shortId: 'net', scope: 'local', createdAt: null } as never,
         relatedContainers: [container, peer] as never,
@@ -247,7 +261,9 @@ describe('network members', () => {
     ])
 
     expect(members).toEqual({
-      'net-1': [{ key: 'peer', name: 'orchestrator', address: '172.22.0.2', href: '/admin/docker/containers/peer' }]
+      'net-1': [
+        { key: 'peer', name: 'orchestrator', address: '172.22.0.2', href: '/admin/docker/containers/host-2/peer' }
+      ]
     })
   })
 })

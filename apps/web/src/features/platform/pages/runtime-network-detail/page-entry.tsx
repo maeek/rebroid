@@ -9,18 +9,22 @@ export async function RuntimeNetworkDetailPageEntry({
   params,
   view = 'overview'
 }: {
-  params: Promise<{ id: string }>
+  params: Promise<{ hostId: string; id: string }>
   view?: PlatformResourceView
 }) {
-  const { id } = await params
+  const { hostId, id } = await params
 
-  const result = await readOrchestratorPage(() => loadRuntimeNetworkDetailPageData(id), { allowMissing: true })
+  const result = await readOrchestratorPage(() => loadRuntimeNetworkDetailPageData({ hostId, id }), {
+    allowMissing: true
+  })
   if (result.ok) {
-    const { details, egress } = result.data
+    const { details, egress, hostName } = result.data
 
     return (
       <StandardPage className='gap-2'>
         <RuntimeNetworkDetail
+          hostId={hostId}
+          hostName={hostName}
           details={details}
           egress={egress}
           view={view}
@@ -32,7 +36,7 @@ export async function RuntimeNetworkDetailPageEntry({
   return (
     <RuntimeDetailUnavailable
       failure={result.failure}
-      page={platformResourceViewPage('/admin/docker/networks/[id]', view)}
+      page={platformResourceViewPage('/admin/docker/networks/[hostId]/[id]', view)}
       resource='network'
     />
   )

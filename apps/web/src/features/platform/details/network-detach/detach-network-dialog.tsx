@@ -10,19 +10,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { detachPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import {
-  planNetworkDetach,
-  type NetworkDetachContainer,
-  type NetworkDetachNetwork,
-  type NetworkDetachTranslator
-} from './network-detach-plan'
-
-export type NetworkDetachTarget = {
-  network: NetworkDetachNetwork
-  container: NetworkDetachContainer
-  /** Containers left on the network after this one is detached. */
-  remainingOnNetwork: number
-}
+import { planNetworkDetach, type NetworkDetachTarget, type NetworkDetachTranslator } from './network-detach-plan'
 
 const dialogTitle = (
   t: NetworkDetachTranslator,
@@ -48,14 +36,19 @@ export const DetachNetworkDialog = ({
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const containerName = target ? (target.container.names[0] ?? target.container.shortId) : ''
-  const plan = target ? planNetworkDetach(t, target.network, target.container, target.remainingOnNetwork) : null
+  const plan = target ? planNetworkDetach(t, target) : null
   const blocked = plan?.kind === 'blocked'
 
   const detach = async () => {
     if (!target || blocked) return
     setPending(true)
     try {
-      unwrapActionResult(await detachPlatformNetworkContainerAction(target.network.id, target.container.id))
+      unwrapActionResult(
+        await detachPlatformNetworkContainerAction(
+          { hostId: target.hostId, id: target.network.id },
+          target.container.id
+        )
+      )
       toast({ title: t('done', { container: containerName, network: target.network.name }) })
       onOpenChange(false)
       router.refresh()

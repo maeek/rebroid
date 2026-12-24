@@ -113,11 +113,11 @@ describe('Service settings detail', () => {
     const containerName = `rebroid-${serviceId}`
     expect(screen.getByRole('link', { name: containerName })).toHaveAttribute(
       'href',
-      `/admin/docker/containers/${serviceId}-id`
+      `/admin/docker/containers/local/${serviceId}-id`
     )
     expect(screen.getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      `/admin/docker/containers/${serviceId}-id/logs`
+      `/admin/docker/containers/local/${serviceId}-id/logs`
     )
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Endpoint' }), { target: { value: 'http://draft.test' } })
