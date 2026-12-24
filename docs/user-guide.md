@@ -118,7 +118,7 @@ A container is a browser or a small Linux desktop on the server, shown in the co
 
 **Limits.** An account has limits for its containers, for how many run at once and for the CPUs and memory they share. A running container also counts toward the limit of open machines.
 
-**Network.** A container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception on the server is DNS. An administrator can open the LAN to all containers.
+**Network.** A container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve. An administrator can open the LAN to all containers.
 
 **Screen.** The toolbar has the clipboard, file upload, an on-screen keyboard, sound, and picture quality. You can upload files up to 64 MiB. On desktop, pin the screen to the mini-player to keep it in view.
 
