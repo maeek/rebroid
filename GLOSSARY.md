@@ -1,13 +1,17 @@
 # Rebroid
 
-Rebroid manages Android devices, virtual machines and the Docker engine from one web app.
+Rebroid manages Android devices, virtual machines, container workspaces and the Docker engine from one web app.
 
 ## Language
+
+**Capability**:
+A part of Rebroid with its own feature switches, rights and pages, such as Android, Docker, virtual machines or container workspaces. An installation turns on any mix of them.
+_Avoid_: Module (that is code), plugin, **Target capability** (what a workflow target can do for a step)
 
 ### Machines
 
 **Machine**:
-Anything a user runs or attaches to and opens in Rebroid: a **Managed device**, an **External device** or a **Virtual machine**. The Machines page lists them all (ADR-0008).
+Anything a user runs or attaches to and opens in Rebroid: a **Managed device**, an **External device**, a **Virtual machine** or a **Container workspace**. The Machines page lists them all (ADR-0008).
 _Avoid_: Instance, workspace (as the umbrella word)
 
 **Device**:
@@ -41,26 +45,34 @@ A Docker container that does not belong to Rebroid. Its own services, sidecars a
 _Avoid_: Platform container, user container
 
 **Container workspace**:
-A Docker container with a desktop or an app that Rebroid streams to the browser. Planned as another kind of **Machine** (ADR-0009); nothing is built yet.
-_Avoid_: Workspace (alone), Kasm workspace, container device
+A Docker container with a desktop or a browser that Rebroid creates from an image it offers and streams to the browser (ADR-0009). Every start makes a new container; only the home folder stays. The console calls it a container.
+_Avoid_: Workspace (alone), Kasm workspace, container device, **Workload container** (that one is not Rebroid's)
 
 ### Infrastructure
 
 **Backend**:
-A virtualization service Rebroid drives to run machines: the Docker engine for **Managed devices**, or a libvirt connection for **Virtual machines**.
+A virtualization service Rebroid drives to run machines: the Docker engine for **Managed devices** and **Container workspaces**, or a libvirt connection for **Virtual machines**.
 _Avoid_: Provider, driver, hypervisor, engine (when the kind does not matter)
 
 **Host**:
-A machine whose **Backend** Rebroid drives. For **Virtual machines** there are three kinds: the local host is the machine Rebroid runs on, an agent host runs an **Agent**, and an SSH host is reached over SSH, which is not recommended.
+A computer whose **Backend** Rebroid drives. The local host is the one Rebroid runs on. An agent host runs an **Agent**, for libvirt, Docker or both. An SSH host is reached over SSH, for libvirt only, which is not recommended. Managed devices and container workspaces run on the local host only.
 _Avoid_: Node, server, hypervisor
 
 **Agent**:
-The Rebroid program that runs on another **Host**, connects to Rebroid and drives that host's libvirt. In code and docs that also mention AI, say host agent.
+The Rebroid program that runs on another **Host**, connects to Rebroid and drives that host's libvirt and, where its socket is mounted, that host's Docker engine. In code and docs that also mention AI, say host agent.
 _Avoid_: Daemon, worker, connector
 
 **Enrolment**:
 Giving an **Agent** its identity: the command an admin runs on the host holds a one-time token, which the agent exchanges for its certificate.
 _Avoid_: Registration, pairing
+
+**Stream relay**:
+The small Rebroid program beside the orchestrator that opens connections to guests and container workspaces from the network of the local **Host**. It has no **Backend** access, and stores nothing.
+_Avoid_: Stream process, gateway, proxy, **Agent** (that one runs on another host)
+
+**Stream origin**:
+The second address of Rebroid, a port or a host name, that shows the screens of **Container workspaces**. It is apart from the console, so that nothing a container sends can act as the signed-in user.
+_Avoid_: Second console, stream server
 
 **Registry**:
 The catalogue of what machines are made from or run: APKs and machine templates today, later VM OS images.
@@ -69,18 +81,18 @@ _Avoid_: APK library (now one section of it)
 ### Access
 
 **Owner**:
-The user a **Device** or **Virtual machine** belongs to. Users act on what they own; admins act on everything. A **Virtual machine** created outside Rebroid has no owner until an admin assigns one.
+The user a **Device**, **Virtual machine** or **Container workspace** belongs to. Users act on what they own; admins act on everything. A **Virtual machine** created outside Rebroid has no owner until an admin assigns one.
 
 **Open machine**:
-A running or paused **Virtual machine**, a running **Managed device**, or an attached **External device**. One per-owner limit counts all of them together.
+A running or paused **Virtual machine**, a running **Managed device** or **Container workspace**, or an attached **External device**. One per-owner limit counts all of them together.
 _Avoid_: Open app, open device (when VMs count too)
 
 **Console**:
 The screen, keyboard and pointer of a **Virtual machine**, shown in the browser over QEMU's VNC. It works without anything in the **Guest OS**, also while the machine installs or boots.
-_Avoid_: Remote desktop (that is RDP, which is planned), viewer (for a **Device**)
+_Avoid_: Remote Desktop (that is the guest's own RDP server, shown on the same page), viewer (for a **Device**)
 
 **Console session**:
-One user's permission to open the **Console** of one **Virtual machine** in its current run. It is used once and ends when the user's access or the machine's run ends.
+One user's permission to open the screen of one **Virtual machine** or **Container workspace** in its current run, over one protocol: VNC or RDP for a virtual machine, Selkies for a container workspace. It is used once and ends when the user's access or the machine's run ends. For a container workspace, its secret is the ticket.
 _Avoid_: Connection, terminal session
 
 **Workflow target**:
@@ -93,7 +105,7 @@ _Avoid_: Target kind (that is the technical name in requests), platform
 
 **Target capability**:
 Something a **Workflow target** can do for a step, such as start it, read its state or show its screen. A step names the ones it needs.
-_Avoid_: Capability (alone: that is Android, Docker or virtual machines as a part of Rebroid), command
+_Avoid_: **Capability** (alone), command
 
 **Outside change**:
 A change to a **Virtual machine** that Rebroid didn't make, such as one made in virt-manager or virsh. Recorded in the activity log with the actor "Outside Rebroid".

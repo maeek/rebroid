@@ -120,7 +120,7 @@ Optional AI can draft a workflow from a description, or operate a device from a 
 
 **Requirements**
 
-- ✅ Linux on x86-64, with Docker Engine running as root and Docker Compose 2.24.4 or later
+- ✅ Linux on x86-64, with Docker Engine running as root and Docker Compose 2.30 or later
 - ✅ A kernel with Android binder support and the iptables filter modules ([how to check](docs/deployment.md#redroid-host-checks))
 - ❌ macOS, Windows, Docker Desktop and rootless Docker are not supported as hosts (any browser works as a client)
 
@@ -242,15 +242,15 @@ Yes, from v0.7.0 or later. Rebroid migrates its databases when you update. Take 
 
 ## Documentation
 
-| Guide                                      | Read it when you want to…                                                        |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| [Deployment](docs/deployment.md)           | Install, set up HTTPS or a reverse proxy, connect phones, enable the GPU         |
-| [Configuration](docs/configuration.md)     | Change ports, hostnames or advanced options through environment variables        |
-| [User guide](docs/user-guide.md)           | Learn the console: devices, viewer, workflows, webhooks, network access          |
-| [Egress gateways](docs/egress-gateways.md) | Send device traffic through a VPN container, or set an HTTP proxy                |
-| [Operations](docs/operations.md)           | Troubleshoot, back up and restore, build Google Play images, set up AI providers |
-| [Compatibility](docs/compatibility.md)     | Check supported hosts, image tags, upgrade paths and what stays stable           |
-| [Changelog](CHANGELOG.md)                  | See what changed in each release and how to upgrade                              |
+| Guide                                      | Read it when you want to…                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| [Deployment](docs/deployment.md)           | Install, set up HTTPS or a reverse proxy, connect phones, add hosts, turn on containers |
+| [Configuration](docs/configuration.md)     | Change ports, hostnames or advanced options through environment variables               |
+| [User guide](docs/user-guide.md)           | Learn the console: devices, virtual machines, containers, workflows, webhooks           |
+| [Egress gateways](docs/egress-gateways.md) | Send device traffic through a VPN container, or set an HTTP proxy                       |
+| [Operations](docs/operations.md)           | Troubleshoot, back up and restore, build Google Play images, set up AI providers        |
+| [Compatibility](docs/compatibility.md)     | Check supported hosts, image tags, upgrade paths and what stays stable                  |
+| [Changelog](CHANGELOG.md)                  | See what changed in each release and how to upgrade                                     |
 
 ## Getting help and contributing
 

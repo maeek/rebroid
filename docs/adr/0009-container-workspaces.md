@@ -1,41 +1,51 @@
 # Container workspaces are a third machine domain
 
-Status: accepted as a direction. Nothing is built. (Amended 2026-12-22: it was a proposal and showed workspaces over VNC. The [streaming plan](../research/streaming-and-capabilities.md) has the steps.)
+Status: accepted. Built for the host Rebroid runs on, and not tried on a real host yet: the [checklist](../research/platform-redesign.md#still-to-verify-by-hand) says what to try. (Amended 2026-12-22: it was a proposal and showed workspaces over VNC. Amended 2026-12-24: built without the prototype that was planned first, and with a stream process that joins no workspace network.)
 
-Rebroid will run Docker containers with a desktop or a single app, such as a browser, and stream them to the user's browser. These are **Container workspaces**: another kind of **Machine** (ADR-0008) with its own domain module beside Android devices and VMs (ADR-0002, ADR-0003). They share the Docker **Backend** with **Managed devices**, but none of the device rules: no ADB, no ReDroid profile, no APK installs and no scrcpy.
+Rebroid runs Docker containers with a desktop or a single app, such as a browser, and streams them to the user's browser. These are **Container workspaces**: another kind of **Machine** (ADR-0008) with its own domain module beside Android devices and VMs (ADR-0002, ADR-0003). They share the Docker **Backend** with **Managed devices**, but none of the device rules: no ADB, no ReDroid profile, no APK installs and no scrcpy.
 
-## Direction
+## Decision
 
-- **Domain.** A `container-workspaces` module in the orchestrator, which stays one service. It uses `docker/contracts` and `DockerModule` as device code does, and imports neither device nor VM code. Open workspaces count towards the owner's open-machine limit through a counter of their own. The feature has its own switch and needs Docker.
-- **Images.** Images from linuxserver.io, pinned by digest. They already contain Selkies, the server that streams the desktop, and Rebroid adds nothing to them. Administrators may also enter `kasmweb/*` images. Rebroid doesn't bundle those, because their licence terms are unclear.
-- **Display.** Selkies sends picture, sound and clipboard over a WebSocket. Rebroid serves its own pinned copy of the Selkies client from a second origin: a second port by default, a second host name as an option. That origin serves the client's files and the streams, nothing else.
-- **Stream process.** A small unprivileged process beside the containers joins their networks and opens the streams. It has no engine socket, no database and no stored secrets, forwards no traffic between networks, and reaches only a fixed list of endpoints. The orchestrator authorizes and relays the stream without reading it. On another host, the host agent does the same in its unprivileged process (ADR-0010).
-- **Networking.** Containers publish no port. They use Docker networks, so the firewall agent and egress gateways can cover them.
-- **Automations.** A workspace offers the same kind of lease as a VM (ADR-0007): screenshot, keys, text and pointer. It works through the stream process, not over VNC.
+- **Domain.** A `container-workspaces` module in the orchestrator, which stays one service. It uses the contracts of `docker`, and imports neither device nor VM code. Running workspaces count towards the owner's open-machine limit through a counter of their own, and have limits for number, CPU and memory for each user. The feature has its own switch, needs Docker and is off by default.
+- **Images.** A short list that Rebroid offers, from linuxserver.io and pinned by digest. They already contain Selkies, the server that streams the desktop, and Rebroid adds nothing to them.
+- **Display.** Selkies sends picture, sound and clipboard over a WebSocket. Rebroid serves its own pinned copy of the Selkies client from a second origin: a second port by default, a second host name as an option. That origin has a small page of Rebroid's, the client's files and three routes of the stream, and nothing a container serves.
+- **Tickets, not cookies.** The console asks for a ticket for one stream. It is good for one connection, for one workspace in its current run and for one stream origin. The orchestrator keeps only its digest, and nothing on the stream origin reads a cookie. While the stream is open, the orchestrator asks the web app again whether the account may still have it. The workspace never sees the ticket: it gets another random token for each stream, which is withdrawn when the stream ends.
+- **Stream relay.** A small unprivileged process in the host's network namespace opens the streams. It has no engine socket, no database and no stored secrets besides the one it shares with the orchestrator, and listens only on a Unix socket. The orchestrator authorizes the stream and copies it without reading it.
+- **Networking.** Containers publish no port. Each workspace has a `/28` network of its own from `CONTAINER_WORKSPACE_SUBNETS` (`10.213.0.0/16` by default), because Docker's own pools would run out. The firewall agent covers it: internet yes, and no connections to other workspaces, the local network or the host. An operator can open the local network for all workspaces. They may then also start without the firewall.
+- **Life.** Every start makes a new container from the pinned image, so updates and a clean system come with it. Only the home volume stays. A workspace nobody watches stops after a while.
+- **Containment.** All capabilities are dropped except `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `FSETID`, `SETUID`, `SETGID` and `KILL`, which the image's start-up needs, and `no-new-privileges` is set. Memory, CPU and processes are limited.
 
 ## Why
 
-- **Selkies, not KasmVNC.** KasmVNC left the RFB standard, so the VNC console can't show it, and it has no sound of its own. It stays the second engine, only for the `kasmweb` images an administrator enters.
+- **Selkies, not KasmVNC.** KasmVNC left the RFB standard, so the VNC console can't show it, and it has no sound of its own.
 - **A second origin.** A user or a bad image can be root in the container. A page the container serves must never run on Rebroid's origin, where its script could call Rebroid's API as the viewer. A sandboxed frame doesn't help: with Rebroid's origin it isolates nothing, and without an origin the Selkies client is expected to fail.
-- **A separate stream process.** What a container sends is untrusted. The process that touches it must not hold the engine socket, which is root on the host.
+- **A separate stream process.** What a container sends is untrusted. The process that opens the connection must not hold the engine socket, which is root on the host.
+- **The relay joins no workspace network.** The first plan put it on every one of them. A container on several networks can become a way from one to the next, and it needs the engine to attach it at each start. From the host's network it reaches every workspace over the bridge that is there anyway. **The price:** it runs where the host's own services listen, so what it may connect to is checked in its code instead of by its network. It accepts only container addresses inside the workspace ranges and only the port of Selkies, and for virtual machines only port 3389 of addresses that are not the host's.
+- **Forwarding rules were not enough.** The firewall filtered what the host forwards. A container's connection to the host itself, such as the bridge's own address, is never forwarded: it arrives in the host's INPUT chain. Devices were allowed there, because Rebroid's own tools depend on it. So a policy can now say `blockHost`, which refuses connections from the container to any address of the host. Replies to the relay still pass, matched by the direction of the connection and not only by its state: otherwise a connection the container opened before the rules were there would live on. Lookups on port 53 pass too, because the engine's resolver may ask the host.
+- **It stops when the firewall is turned off, and not when its agent is silent.** Turning it off is a person's decision that would remove the protection. A silent agent leaves its rules in the host. A start without a working firewall is refused. Both differ only where an operator opened the local network.
+- **The console does not hand the frame the clipboard.** The frame may not read or write this device's clipboard. The console passes text between the two when a person asks for it.
 
-A prototype has to prove the second origin and the stream process before the domain is built.
+## Not built, on purpose
 
-## Things to keep possible meanwhile
-
-- **Web.** Kind registries, the Machines list and the New chooser must not assume a fixed set of kinds.
-- **Player.** The frame around a stream must not depend on libvirt or on VNC.
-- **Docker.** Contracts, labels and cleanup must not assume that every Rebroid container is an Android device.
+- **Downloads from a workspace.** They would need another route on the stream origin that serves what a container made. Uploads work.
+- **Custom images and `sudo`.** The recommendation stays: for administrators only, and off by default.
+- **`kasmweb/*` images and KasmVNC.** A second engine with a client of its own, for images whose licence terms are unclear. Rebroid doesn't bundle them.
+- **Workflows.** A workspace could offer the same kind of lease as a VM (ADR-0007). Nothing drives one yet.
+- **Other hosts.** The agent doesn't open streams yet (ADR-0010).
+- **Backups of home folders.** They are not part of a backup of Rebroid.
 
 ## Considered Options
 
 - **Managed devices with a non-Android image.** It would reuse device code, but every Android rule (ADB readiness, profiles, scrcpy) would need an exception. ADR-0002 avoids exactly that.
 - **Running Kasm Workspaces or a similar product beside Rebroid.** It needs little code, but brings a second platform with its own users and permissions.
 - **One origin for each workspace.** It also separates workspaces from each other, but needs wildcard DNS and a wildcard certificate. It is the fallback if one second origin fails.
+- **The firewall agent or the display sidecar as the stream process.** The first holds `NET_ADMIN`, and the second is on the networks of devices.
 
 ## Consequences
 
-- An operator opens one more port or sets one more host name.
+- An operator opens one more port or sets one more host name. With a self-signed certificate the browser asks about it separately.
 - A container shares the host's kernel. Untrusted software belongs in a VM.
-- The module needs its own spec, and ADR-0003 and the boundary rules must name it.
-- Someone has to keep the pinned images and the client up to date, and their Selkies versions must match.
+- Restarting the orchestrator ends the streams, and the page connects again.
+- What only the container enforces is a setting and not a protection: whether a viewer may control the screen, and which features Selkies offers. That holds against the viewer, not against someone who is root in the workspace.
+- Someone has to keep the pinned images and the client up to date, and their Selkies versions must match. A pinned image gets no fixes by itself.
+- Two installations on one engine draw from the same ranges by default. A start moves on to another subnet when the host already uses one, but only a few times, so give them different ranges.

@@ -15,12 +15,19 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
   ```
 
   Then remove the variable and start the stack. If the command says that the file exists, use [your own keyring file](docs/configuration.md#keyring) instead.
+
 - The API keys of AI providers are encrypted on the first start. Backups made before this release, and the state that an earlier restore kept in `pre-restore-<time>` folders, still hold them in plain text.
+- `deploy/compose.yaml` publishes a second HTTPS port, `3444`, for the screens of containers. The stack does not start if something else on the host uses it: set `REBROID_STREAM_PORT` to a free port. The new `stream-relay` service starts by default and is [optional](docs/deployment.md#components).
+- Docker detail pages have the host in their address: `/admin/docker/<kind>/<host>/<id>`, where the host is `local` for the machine Rebroid runs on, for example `/admin/docker/containers/local/<id>`. Addresses without the host no longer open or redirect.
 
 ### Added
 
 - Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to the address of the console, also through reverse proxies, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
 - The `host-agent` image, which runs on those hosts.
+- **Remote Desktop** for virtual machines whose guest has it turned on, such as Windows, next to **Console**. Rebroid connects from the machine's host to port 3389 of the guest, remembers the guest's certificate and does not store the sign-in. Virtual machines on Rebroid's own host need the `stream-relay` service. Not tried on a real host yet. See [Remote Desktop](docs/deployment.md#remote-desktop).
+- **Containers**: a browser or a Debian desktop in a container, opened from **Machines** with its screen, sound, clipboard and file upload. The home folder is kept, and a container nobody watches stops after an hour. Containers reach the internet, but not Rebroid, its host or your LAN, and start only while the firewall service is available. The feature is off at first and its permissions are granted to no group. Not tried on a real host yet. See [Containers](docs/deployment.md#containers).
+- Settings for containers: `REBROID_STREAM_PORT`, `REBROID_STREAM_HOST` and the `CONTAINER_WORKSPACE_*` [limits](docs/configuration.md#containers).
+- Docker of other hosts. An agent can serve the Docker of its host as well, when you select **Docker** in **Add host** or start it again with the Docker socket. The Docker pages then show the containers, images, networks and volumes of every such host, change them and pull images there. The container terminal, image builders, volume sizes and clean-up tasks work only on Rebroid's own host. Not tried on a real host yet. See [Docker hosts](docs/user-guide.md#docker-hosts).
 - **Machines** and **Overview** show the screen of running virtual machines, as they do for Android devices. A host with an agent needs an agent of this version.
 - Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine. **Snapshots** steps take a snapshot and revert to one. Other steps take screenshots, click, scroll, drag, press keys, type and use the clipboard of the guest. The **Workflows** tab of a virtual machine shows its runs, starts a workflow on it and tries single steps.
 - Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen.
@@ -46,6 +53,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - A second viewer of the same screen with another bitrate or sound setting joins the running stream and is told so, instead of being refused. When the viewers that chose the running settings have left, the stream restarts with the settings of a remaining viewer.
 - Over WebSocket, desktop Firefox decodes video with WebCodecs, and Chromium on a page without HTTPS uses MediaSource. A decoder that fails on the video is replaced by the next available one.
 - The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
+- The `display-sidecar` service can be removed from an install without virtual devices. See [Components](docs/deployment.md#components).
+- Turning off **Firewall enforcement** first asks and shows what it stops.
+- Search finds virtual machines and containers, and ranks all kinds of results together.
+- The audit log names the host of a Docker change.
 - The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
 - While the Docker feature is off, maintenance tasks that clean up Docker or measure volumes are hidden and do not run. This includes the nightly **Prune Docker images** task, which used to run whenever the engine was there.
 - The security audit lists the Android checks only while Android is on, and the container engine checks only where there is an engine.

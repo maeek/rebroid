@@ -1,8 +1,8 @@
 # Streaming and capabilities: Android, container workspaces, virtual machines
 
-Last changed 2026-12-22. This is the plan for streaming, and for container workspaces as a further kind of machine. The decisions behind it are in [ADR-0007](../adr/0007-vm-rdp-with-vnc-console.md) (virtual machines), [ADR-0009](../adr/0009-container-workspaces.md) (container workspaces) and [ADR-0010](../adr/0010-host-agent.md) (host agent). The order of the platform work is in [platform-redesign.md](platform-redesign.md).
+Last changed 2026-12-24. This is the plan for streaming, and for container workspaces as a further kind of machine. The decisions behind it are in [ADR-0007](../adr/0007-vm-rdp-with-vnc-console.md) (virtual machines), [ADR-0009](../adr/0009-container-workspaces.md) (container workspaces) and [ADR-0010](../adr/0010-host-agent.md) (host agent). The order of the platform work is in [platform-redesign.md](platform-redesign.md).
 
-Container workspaces, RDP and the prototypes are not built. What was built from phase 0 is in the code and no longer listed here. Nothing about Selkies, KasmVNC or IronRDP was run or measured on Rebroid.
+Container workspaces and RDP are built, without the prototypes that were to come first. Where the code differs from the plan, the section says so; the ADRs describe what is there. **Nothing about Selkies or IronRDP was run or measured on a real host yet.** The [checklist](platform-redesign.md#still-to-verify-by-hand) has the runs, and [left out on purpose](platform-redesign.md#left-out-on-purpose) what was not built. What was built from phase 0 is in the code and no longer listed here.
 
 How to read the claims:
 
@@ -13,7 +13,7 @@ How to read the claims:
 ## 1. The recommendation
 
 1. **Android, Docker and virtual machines stay separate capabilities, in any mix.** Container workspaces become a further one, with its own switch. They run on the Docker engine, as Android does.
-2. **Do not split the orchestrator.** Add one small unprivileged process beside the containers that opens their streams. It is the same code locally and in the host agent.
+2. **Do not split the orchestrator.** One small unprivileged process beside it opens the streams of containers and the RDP connections to guests of the local host. *Built as the stream relay. The agent opens RDP itself.*
 3. **Container workspaces: Selkies, not KasmVNC.** Use the linuxserver.io images, which already contain it. Nothing is added to them. Rebroid serves its own pinned copy of the player from a second origin, so nothing from a container runs on Rebroid's.
 4. **KasmVNC is the second engine,** only for `kasmweb/*` images an administrator enters.
 5. **Images with nothing inside:** a Selkies compositor in a sidecar container. Possible in principle, unproven. Prototype first.
@@ -43,41 +43,37 @@ How to read the claims:
 | Android | `feature.android`, which needs `feature.docker` | Docker, binder, display sidecar, UDP 40000 for direct video | Stops devices, keeps their data (as today) |
 | Docker | `feature.docker` | Docker. Gives the pages for containers, images, networks and volumes | Refuses new work (as today) |
 | Virtual machines | `feature.virtual-machines` | libvirt and KVM, or an agent host. No Docker on the Rebroid side | Closes consoles, leaves guests running (as today) |
-| Container workspaces (planned) | new `feature.container-workspaces`, needs `feature.docker` | Docker. GPU optional. No published port | Stops workspaces, keeps home volumes |
+| Container workspaces | `feature.container-workspaces`, needs `feature.docker` | Docker, the stream relay, and the firewall unless the LAN is open. The stream origin is one more port or host name | Stops workspaces, keeps home volumes |
 
-- Turning a feature off also turns off what needs it. Turning on workspaces should turn on Docker too; today the setup page refuses Android without Docker instead.
-- A setup tile sets one flag today (`feature-flags.service.ts`, `usageSetupOptions`). Let a tile set several.
+- Turning a feature off also turns off what needs it.
+- A setup choice names the flags it turns on and the choices it needs.
 - The new flag is off on existing installs.
-- Firewall, egress, backups, workflows, OCR and AI stay separate options. Firewall and egress must stop depending on Android, because workspaces need them too.
+- Firewall, egress, backups, workflows, OCR and AI stay separate options.
 
 ### In the UI
 
-The base is strong. A new kind is added to `MachineKindId` in `machine-kinds.ts`, and the compiler then lists the records that need it. The work is to let each kind bring its own parts:
-
-- Setup gets a tile for workspaces. The New chooser, the Machines list, search, navigation and health show only enabled kinds.
-- The Machines list moves out of `features/applications`, and each kind supplies its row, chooser card and detail page.
-- All kinds share one player frame and one set of quality names (section 9).
+A new kind is added to `MachineKindId` in `machine-kinds.ts`, and the compiler then lists the records that need it. Setup, the New chooser, the Machines list, search, navigation and health show only enabled kinds. Each kind supplies its own rows for the Machines list. The names of the quality settings are not the same for every kind yet (section 9).
 
 ### In the code
 
 ```text
 kernel         flags, access, activity, ledger, admission, health, jobs, settings
-backends       docker (engine only) │ libvirt              never import a kind
+backends       docker │ libvirt                                    never import a kind
 kinds          android │ container-workspaces │ virtual-machines   never import each other
-cross-cutting  networking, registry, backups, automations  own ports, kinds implement them
-streaming      sessions, grants, limits, relay             knows no kind
+cross-cutting  networking, registry, backups, automations          own ports, kinds implement them
+streaming      console-sessions, stream-relay                      know no kind
 ```
 
-This is the capability kernel from [platform-redesign.md](platform-redesign.md). Each kind has one definition: flags and probe, health, jobs, limits, stream targets. Virtual machines are the model to copy, because they import only platform modules.
+This is the capability kernel from [platform-redesign.md](platform-redesign.md#capabilities).
 
-**Must change before a workspace is created:**
+**What had to change before a workspace could be created.** All of it is built:
 
-1. **Kind label.** Containers are recognised as Rebroid's by labels that mean "Android device". A workspace with those labels would look like an orphaned device. Add `com.rebroid.kind`; a missing label means `android`.
-2. **Generic container spec.** `ApplicationContainerSpec` requires an ADB port and a ReDroid profile. A workspace needs image digest, environment, mounts, shared memory, CPU, memory, process limit, user, GPU and command.
-3. **Network policy target.** It lives in the Android module. Networking should own it.
-4. **Optional display sidecar.** `deploy/compose.yaml` starts it for everyone, the main service has `depends_on: [display-sidecar]`, and nginx names it in a static upstream. An install with only virtual machines shouldn't need it. `deploy/edge/external-display.conf` already resolves an optional service per request, under a reserved `.internal` name. Use the same pattern.
-5. **Quotas.** The open-machine ledger already counts VMs beside devices, but `feature.resource-quota` is owned by `android-apps` and described in device terms. Give it a neutral owner, register a workspace counter, and count workspace CPU and memory per user.
-6. **Jobs that run whatever is enabled:** the sidecar probe, the Docker event watch, Android snapshots, the VM pulse timer, the firewall bootstrap. Start and stop them with their capability.
+1. **Kind label.** Containers were recognised as Rebroid's by labels that meant "Android device". Now `com.rebroid.kind` names the kind; a missing label means `android`.
+2. **Generic container spec.** A container of any kind is made through `MANAGED_CONTAINERS`, without an ADB port or a ReDroid profile.
+3. **Network policy target.** Networking owns the list, and each kind adds its machines to it.
+4. **Optional display sidecar.** Compose still starts it by default, and nothing waits for it any more. nginx resolves its name for each request.
+5. **Quotas.** Workspaces count in the open-machine ledger, and have limits of their own for number, CPU and memory for each user.
+6. **Jobs that ran whatever was enabled** start and stop with their capability.
 
 Modules can stay loaded when a capability is off. Nest's lazy modules can't hold controllers or gateways, and no measurement shows that memory is a problem.
 
@@ -87,10 +83,12 @@ Modules can stay loaded when a capability is off. Nest's lazy modules can't hold
 
 **Split by trust instead.** The real problem is who touches untrusted bytes and networks. The root process with the engine socket joins every Android device network today (`createRuntimeBoundary` calls `connectOrchestratorToNetwork`) [code]. Workspaces must not repeat that.
 
+**Built with one difference: the process joins no workspace network.** It is the stream relay, `apps/stream-relay`, in the host's network namespace, from which every workspace is reachable. It is no bridge between workspaces, and no engine call attaches it. The price is that its code, and not its network, limits what it can reach ([ADR-0009](../adr/0009-container-workspaces.md#why)). The table and the requirements below are the first plan. Of those, small subnets from a range of Rebroid's own (`10.213.0.0/16`) and no `NET_RAW` or `NET_ADMIN` hold for workspaces.
+
 | Part | Runs | Job |
 | --- | --- | --- |
 | Session module | in the orchestrator | Mint, authorize, revoke, limit, count and relay bytes. Never parses what a workspace sends |
-| **Host stream process** (new) | unprivileged, own container from the same app image, like `firewall-agent`; in the agent it is the unprivileged media process | Joins workspace networks and opens the stream of a named container. Allows only named endpoints, adds the session token, and does any reading of Selkies messages. Listens only on a Unix socket. No engine socket, no database, no stored secrets: tokens arrive per session |
+| **Host stream process** (first plan) | unprivileged, own container from the same app image, like `firewall-agent`; in the agent it is the unprivileged media process | Joins workspace networks and opens the stream of a named container. Allows only named endpoints, adds the session token, and does any reading of Selkies messages. Listens only on a Unix socket. No engine socket, no database, no stored secrets: tokens arrive per session |
 | Display sidecar | as today | Android only |
 
 **The stream process must not become a bridge.** It sits on every workspace network, so a root workspace with raw sockets could try to route through it to another one. The Selkies project's own orchestrator, SealSkin, turns forwarding off on the container that does this job ([threat model](https://github.com/selkies-project/sealskin/blob/main/docs/threat-model.md)). [src] Required:
@@ -102,7 +100,7 @@ Modules can stay loaded when a capability is off. Nest's lazy modules can't hold
 
 The same question came up for devices: the orchestrator and the display sidecar join every device network, and devices have `NET_RAW` and `NET_ADMIN`. Forwarding is off in both now, and `pnpm test:device-isolation` checks that one device can't reach another through them. The stream process needs the same setting and the same test. [code]
 
-Joining no networks at all may be possible. Selkies can also listen on a Unix socket, beside the port the image sets [src], and a volume could carry that socket. Prototype A tries it. The container controls that folder, so the stream process must refuse symbolic links in it.
+Joining no networks at all may be possible. Selkies can also listen on a Unix socket, beside the port the image sets [src], and a volume could carry that socket. It was not needed, because the relay joins no network.
 
 The orchestrator still copies bytes, so an orchestrator restart drops streams. Players must reconnect by themselves. That is acceptable for now.
 
@@ -146,10 +144,14 @@ Notes on the choices:
 - **GNOME must use headless mode.** The multi-user mode hands sessions over by redirection, which IronRDP's web client refuses ([session.rs](https://raw.githubusercontent.com/Devolutions/IronRDP/master/crates/ironrdp-web/src/session.rs)).
 - **virgl guests without passthrough** can show on VNC if the VM also has `egl-headless` graphics. RHEL's QEMU has no virgl.
 - **A passed-through GPU's own output** is invisible to every host-side path. It needs software in the guest.
-- **RDP must be relayed from the host's own network.** libvirt's rules reject traffic from the orchestrator's container to a guest on a NAT network. With libvirt's nftables backend an accept in another table can't override that, and rules put inside libvirt's own table are lost when it writes them again. libvirt permits traffic from the host itself, so the process that connects must be in the host's network namespace. On another host the agent can do it, but its container has a network of its own today. Prototype B must prove the path.
+- **RDP must be relayed from the host's own network.** libvirt's rules reject traffic from the orchestrator's container to a guest on a NAT network. With libvirt's nftables backend an accept in another table can't override that, and rules put inside libvirt's own table are lost when it writes them again. libvirt permits traffic from the host itself, so the process that connects must be in the host's network namespace. On another host the agent can do it, and its container uses the host's network for this. The path is built and not tried.
 - **noVNC sends no composed text.** It acts on key down and key up only, so an input method (Chinese, Japanese, Korean) and some dead keys don't reach the guest. Such text needs the clipboard, which needs an agent in the guest. [src]
 
 ## 5. Container workspaces in detail
+
+**Built:** two linuxserver.io images (a browser and a desktop) pinned by digest, option 1 below with a second port or host name, single-use tickets, a Selkies token for each stream, WebSocket mode only, picture, sound, clipboard and upload, viewers who may only watch, the defaults of "What a workspace may do" with a slightly longer list of capabilities, quotas, and stopping when idle. The firewall also keeps a workspace from the host itself.
+
+**Not built:** the editor image, custom images, the "locked" preset, GPU, downloads, microphone, second screen, recording, a limit for the size of a home folder, going back to an older image, bandwidth limits, workflows, images with nothing inside, and KasmVNC. The rest of this section is the plan they came from.
 
 **Why Selkies.** One TCP port, WebSocket by default, H.264 through WebCodecs, sound, clipboard, files, touch, input methods and several viewers. It has a [token API made for orchestrators](https://github.com/selkies-project/selkies/blob/main/docs/secure-mode.md): a master token sets a table of session tokens, each a controller or a viewer, and changes apply at once. A held key is released if its key-up is lost. The server can also listen on a Unix socket. [src]
 
@@ -166,12 +168,12 @@ Notes on the choices:
 | **2. One origin per workspace** | Workspaces are also separated from each other. Required if a container's own page is ever shown. SealSkin's default | Wildcard DNS and certificate |
 | **3. The pinned client on Rebroid's origin** | Simplest. SealSkin offers it as the "off" setting | A fault in the client runs with the viewer's sign-in |
 
-How option 1 works [estimate until prototype A]:
+How option 1 works, as built and not tried in a browser on a real host:
 
 - **The second origin serves two things only:** the client's files and the stream sockets. No API, no pages.
 - **Single-use tickets, not cookies.** Rebroid's page mints a session and passes a ticket. This works for a second port and for a second host name. The socket accepts only that exact origin. Cookies ignore ports, so the relay strips them before anything reaches a container.
-- **A second host name is stronger than a second port.** Browsers treat another port as the same site and still send the cookies. Rebroid refuses such calls under `/api/` (`csrf.ts`) [code]. Sign-in routes and Next.js server actions are not covered by that check and rely on their own. Prototype A must prove all three.
-- **A small Rebroid page on the second origin** holds the client and passes toolbar messages, because the client accepts messages only from its own origin. The CSP must allow the frame (`frame-src` is `'self'` today), and the frame needs explicit permission for clipboard, microphone, gamepad and fullscreen.
+- **A second host name is stronger than a second port.** Browsers treat another port as the same site and still send the cookies. Rebroid refuses such calls under `/api/` (`csrf.ts`) [code]. Sign-in routes and Next.js server actions are not covered by that check and rely on their own. The checklist has a test for all three.
+- **A small Rebroid page on the second origin** holds the client and passes toolbar messages, because the client accepts messages only from its own origin. The CSP allows the frame. It gets fullscreen and sound, and not this device's clipboard: the console passes text when a person asks for it.
 - **Self-signed certificates:** the browser may ask for trust again on the second port, and a frame can't show that question. Users must install the exported certificate, or open the workspace in its own tab once.
 
 Rules for every option:
@@ -191,16 +193,16 @@ Rules for every option:
 
 Enforcing the clipboard would mean reading Selkies' versioned messages in the host stream process. Leave that out at first and say so in the UI.
 
-**What a workspace may do.** The image's [own security page](https://docs.linuxserver.io/selkies/user-guide/security/) says anyone who reaches the screen can become root and probe the network. Proposed defaults [estimate]; phase 3 needs them passing:
+**What a workspace may do.** The image's [own security page](https://docs.linuxserver.io/selkies/user-guide/security/) says anyone who reaches the screen can become root and probe the network. The defaults, all built but the locked preset and the exception for `sudo`:
 
 | Setting | Default | Note |
 | --- | --- | --- |
-| Capabilities | Drop all, add back only what the image's start-up needs. Never `NET_RAW`, `NET_ADMIN`, `SYS_ADMIN` | List found in prototype A |
+| Capabilities | Drop all, add back only what the image's start-up needs. Never `NET_RAW`, `NET_ADMIN`, `SYS_ADMIN` | The list was read from the image's scripts, not tried |
 | Privileged mode, engine socket, `seccomp=unconfined` | Never | Browsers inside must keep their own sandbox under Docker's default seccomp profile. Test it |
 | `sudo` | Off (`DISABLE_SUDO`), with `no-new-privileges` | An administrator may allow it per image. The two exclude each other |
 | `HARDEN_DESKTOP` | Off; on for a "locked" preset | It also removes terminals and file transfer |
 | `START_DOCKER` | `false` | The image sets `true`, which matters only in privileged mode |
-| `SELKIES_ALLOWED_ORIGINS` | The exact stream origin | The image sets `*` |
+| `SELKIES_ALLOWED_ORIGINS` | A name no page has, which the relay sends | The image sets `*` |
 | Network | Internet yes, LAN no, other workspaces no | Firewall and egress rules as for devices |
 | User namespaces | Not required | Docker's remapping is engine-wide and would affect Android devices. Not verified together |
 
@@ -214,7 +216,7 @@ A normal container shares the host's kernel. This is enough for curated images a
 | --- | --- |
 | Nobody watching | The stream stops at once, the workspace keeps running |
 | Idle | Stop after 60 minutes without viewer or automation; warn first. The home folder stays. Rebroid counts viewers itself; Selkies' hook for the last disconnect is only a hint |
-| Quota | Per user: 3 open workspaces, 4 cores, 8 GB. Per home folder: 20 GB, measured, since Docker volumes have no built-in limit on most drivers |
+| Quota | Per user: 10 workspaces, 3 of them open, 4 cores, 8 GB. *Planned:* 20 GB per home folder, measured, since Docker volumes have no built-in limit on most drivers |
 | Full host | Refuse to start and say what is missing. Never queue silently |
 | GPU | Encoding may be shared by several containers; one passed to a VM serves nothing else. Cap encoder sessions per GPU, then use software |
 | Bandwidth | 16 Mbit/s per stream at most. Optional limits per user and per host, enforced in the relay, off by default. Show relayed traffic |
@@ -272,23 +274,17 @@ So keep Selkies behind an engine contract, `selkies | kasmvnc | vnc`, where each
 
 ### Session
 
-Today a console session is bound to `{hostId, uuid, runId}` and to `openVnc` [code]. Make it:
+**Built as a small library** (`console-sessions` in the orchestrator), not as one service with one address for every kind. Each kind has its own sessions, route and rules, and uses the shared store, limits, checks and close reasons. A common address would have needed a registry of kinds in the middle, for nothing a user sees.
 
-```text
-{ id, target: { kind, ref, run }, protocol, capabilities, rights, expiry }
-/console/sessions/<id>/<channel>
-```
-
-- Each kind gives a resolver: may this user see it, which run is it, open a stream. A container's run is its id plus its start time.
 - Kept from the VM console: single-use mint, authorization before the upgrade, a recheck while open, revocation, limits per machine and user, and the audit entry.
 - One adapter per protocol handles who speaks first, view-only and key release:
   - VNC: Rebroid filters messages, as today.
-  - Selkies: a viewer token, added by the host stream process.
-  - RDP: Rebroid opens TLS to the guest, passes its certificate to IronRDP (the RDCleanPath message) and then copies bytes. Remember the certificate on first use. The first version is full control only. View-only would mean parsing RDP input in the relay.
+  - Selkies: a token for each stream, for a viewer or a controller, added on the way to the workspace.
+  - RDP: Rebroid opens TLS to the guest, passes its certificate to IronRDP (the RDCleanPath message) and then copies bytes. Remember the certificate on first use. It is full control only, because view-only would mean parsing RDP input.
 
 ### Player
 
-One shared frame: toolbar, states, reconnect, statistics, quality, fullscreen, mini player. One screen component per protocol, loaded on demand: noVNC, Selkies, IronRDP, Kasm. Each reports what it supports, and the toolbar shows only that.
+VMs and workspaces share one frame: toolbar, states, reconnect, fullscreen, mini player. Each protocol has a screen component, loaded on demand: noVNC, IronRDP, and a frame with the stream origin's page for Selkies. The Android viewer keeps its own.
 
 **One reconnect rule for all:** retry with growing pauses up to a few seconds and without an end, at once when the network returns or the tab becomes visible, with a new session when the run id changed. Stop only when access was refused or the machine is off. The VM console works like this today (`use-console-connection.ts`), and the Android viewer retries without an end too [code].
 
@@ -340,7 +336,7 @@ The security part is good: sessions are single use, the run is checked after the
 
 ## 9. Quality settings users get
 
-The same four names for every kind, stored per user and per machine, plus Custom. Values are starting points to tune by measurement [estimate].
+The same four names for every kind, stored per user and per machine, plus Custom. Values are starting points to tune by measurement [estimate]. Built for workspaces with the names and rates below, stored in the browser; RDP has no setting, and Android and VNC keep their own names.
 
 | Setting | Android | Workspace (Selkies) | VM over RDP | VM over VNC |
 | --- | --- | --- | --- | --- |
@@ -391,13 +387,13 @@ These are proposals to confirm by measurement, not promises. "Delay" means input
 
 ## 11. What the agent's stream channel must support
 
-Part one of the [agent](host-agent-spec.md) is built: consoles and uploads have a connection each, and the connection for consoles has a smaller window (512 KiB, about 8 MB/s at 60 ms), so a large upload can't stall a console and little old picture is held. The rest is planned. A missing operation answers 404, so it can follow one by one.
+Part one of the [agent](host-agent-spec.md) is built: consoles and uploads have a connection each, and the connection for consoles has a smaller window (512 KiB, about 8 MB/s at 60 ms), so a large upload can't stall a console and little old picture is held. RDP is built on it too, as `openRdp`, beside consoles on the shared connection. The rest is planned. A missing operation answers 404, so it can follow one by one.
 
 1. **Calls and streams may end in different processes later.** The relay may move out (section 3). Today one process accepts both and ties a stream to its `calls` connection.
-2. **One connection per video session** (Selkies, RDP, relayed Android), opened by the agent when asked through a call. VNC, serial and terminals may share one.
+2. **One connection per video session** (Selkies, relayed Android, and RDP if sharing turns out to hurt), opened by the agent when asked through a call. VNC, serial and terminals may share one.
 3. **Named openers only, never a free address, port or path:**
    - `console.openVnc(vm, run)` exists; `console.openSerial(vm, run)`;
-   - `guest.openRdp(vm, run)`, where the agent finds the guest's address itself and connects from the host's network (section 4);
+   - `console.openRdp(vm, run, address)` exists. The agent finds the guest's address itself, unless an administrator entered one, connects from the host's network and only to port 3389;
    - `workspace.openStream(container, startedAt, endpoint)`, with the endpoint from a fixed list (data socket, upload, download) and the port from the workspace's stored spec;
    - `android.openMedia(session)` for the relayed fallback.
 4. **Plain bytes both ways.** Either side may speak first. Early bytes are kept, up to 64 KiB. Half-close and reset are passed on. For Selkies, the bytes are the WebSocket frames themselves: the stream process does the handshake with the container and agrees no extensions, so nobody has to unpack them [estimate].
@@ -429,11 +425,11 @@ Points the sections above don't answer yet, most important first:
 
 ## 13. Phases
 
-Each phase leaves the app working. Nothing after phase 1 is committed until its gate has passed.
+Each phase leaves the app working. The plan was to commit nothing after phase 1 until its gate had passed. **Phases 2, 3 and 4 were built without the prototypes,** so the gates below are still open and are now tests of the built code.
 
 **Phase 0. Measure what exists.** The fixes to the Android viewer and the VM console are built. Left: the statistics, the delay probe and the exported counts, the edge in front of `pnpm dev`, the CI tests of section 8, and the encoder restart with several viewers.
 
-**Phase 1. Prototypes.** Throwaway code, on a Linux host.
+**Phase 1. Prototypes** (not run). On a Linux host. A, B and C now test what is built; the "if it fails" column still says what to do.
 
 | Prototype | Pass | If it fails |
 | --- | --- | --- |
@@ -443,13 +439,13 @@ Each phase leaves the app working. Nothing after phase 1 is committed until its 
 | D. Sidecar compositor with a Wayland app, an X11-only app and an app under another user id | All three show, sound works where the image supports it, the sidecar's restart is handled | Offer only images with a stream server inside |
 | E. Update requests sent from the host for VNC | Clearly more frames at 60 ms, no growing queue | Leave VNC as it is |
 
-**Phase 2. Foundation.** Neutral session and player frame, kind label, container spec, networking-owned policy targets, capability definitions, optional display sidecar. No new feature. Name the new module in ADR-0003 and the boundary rules.
+**Phase 2. Foundation** (built). Shared session library and player frame, kind label, container spec, networking-owned policy targets, capability definitions, optional display sidecar.
 
-**Phase 3. Container workspaces.** Host stream process, the flag, a few curated images, limits, home volumes, isolated networks. Needs A and C, and an isolation gate: the section 5 restrictions are on, and tests show that a root workspace can't reach another workspace, the LAN, the stream process's socket or Rebroid's API. Then workflows on them, custom images and the KasmVNC engine.
+**Phase 3. Container workspaces** (built, gates open). Stream relay, the flag, two curated images, limits, home volumes, isolated networks. The gates are A, C and isolation: a root workspace can't reach another workspace, the LAN, the relay's socket or Rebroid's API. Later: workflows on them, custom images and the KasmVNC engine.
 
-**Phase 4. RDP for VMs.** The RDCleanPath relay from the host's network, and stall detection with the console as fallback. People type the credentials at first; saving them, sealed with the orchestrator keyring, comes later. Rebroid may turn on an RDP server that is already in the guest; it installs none. Needs B.
+**Phase 4. RDP for VMs** (built, gate open). The RDCleanPath relay from the host's network, and detection of a picture that stopped, with the console one switch away. People type the credentials; saving them, sealed with the orchestrator keyring, comes later. Rebroid turns no RDP server on and installs none. The gate is B.
 
-**Phase 5. Remote hosts.** The same through the agent, with one connection per video session. RDP can come first; workspaces need Docker on remote hosts, which part one of the agent leaves out.
+**Phase 5. Remote hosts** (RDP built). RDP works through the agent and over SSH, on the shared connection. Workspaces on other hosts are left; the agent now reaches Docker there, and still needs the stream relay's part and the firewall.
 
 **Phase 6. Optional.** Unmodified images (needs D), Android bitrate steps, TURN, low latency for GPU VMs, a better VM console without guest software.
 
@@ -503,22 +499,22 @@ The open ones carry the answer we recommend.
 1. **VNC instead of SPICE** as the VM console and recovery path. *Decided on 2026-12-22: VNC.*
 2. **Selkies with linuxserver.io images** as the default instead of Kasm's. *Decided on 2026-12-22: yes. Let administrators enter `kasmweb/*` images, and don't bundle any without Kasm's written answer on the licence.*
 3. **A second origin for workspaces.** *Decided on 2026-12-22: yes, a second port by default and a host name as an option. Ask for wildcard DNS only if the second origin fails.*
-4. **What happens on disconnect,** and one home folder per workspace or per user? *Recommended: keep running, stop after 60 idle minutes, one home folder per workspace.*
-5. **Custom images, `sudo` and the LAN:** who may use them? *Recommended: administrators only, all three off by default. Untrusted software goes into a VM; no gVisor for now.*
+4. **What happens on disconnect,** and one home folder per workspace or per user? *Recommended, used: keep running, stop after 60 idle minutes, one home folder per workspace. An operator can change the time.*
+5. **Custom images, `sudo` and the LAN:** who may use them? *Recommended: administrators only, all three off by default. Untrusted software goes into a VM; no gVisor for now. Used so far: custom images and `sudo` are not built, and only the operator can open the LAN, for all workspaces.*
 6. **Guest passwords** for one-click RDP. *Decided on 2026-12-23: Rebroid never creates an account in a guest. People type the credentials at first. Later they can save them, sealed with the orchestrator keyring. This replaces the decision of 2026-12-22 to create a separate guest account.*
-7. **Workflows or RDP first** on client Windows, if one locks out the other? *Recommended: workflows. Opening RDP then asks first.*
-8. **The name in the UI:** "Docker", "Containers" or "Workspaces"? The glossary avoids "workspace" as the umbrella word. *Recommended: "Containers" for the capability and the kind, "container workspace" in code and documents.*
+7. **Workflows or RDP first** on client Windows, if one locks out the other? *Recommended, used: workflows. One that keeps other input out refuses RDP, and otherwise opening RDP asks first.*
+8. **The name in the UI:** "Docker", "Containers" or "Workspaces"? The glossary avoids "workspace" as the umbrella word. *Recommended, used: "Containers" for the capability and "Container" for the kind, "container workspace" in code and documents.*
 9. **Which hardware is the reference** for the targets, and is there a GPU host for tests? *Recommended: one ordinary Linux KVM host without a GPU as the reference, and one Intel or AMD GPU host, because rate control differs there.*
 10. **Low latency for GPU VMs:** in scope at all? It brings GPL software, and software the user must install in the guest. *Recommended: not now. Decide after phase 4.*
-11. **Who owns image and version updates?** *Recommended: a weekly automatic pull request, and one named person who releases security fixes.*
+11. **Who owns image and version updates?** *Recommended: a weekly automatic pull request, and one named person who releases security fixes. So far a weekly check reports newer images and a Selkies version that doesn't match. The digests are changed by hand, and nobody is named yet.*
 
 ### Not verified
 
 - Selkies through Rebroid's edge and agent, and its pinned client on a second origin: clipboard, microphone and fullscreen in a frame from another origin, above all in Firefox and Safari. That a sandboxed frame fails is read from source and web rules, not tried.
 - Selkies 2.3.1 next to voxl. The comparison is from before the December fix, and all numbers are the project's own.
 - Workspaces with the section 5 restrictions: capabilities, `no-new-privileges`, a browser's own sandbox, gVisor.
-- Whether a workspace can route through the stream process that joins several networks.
-- Selkies' screenshot and Computer Use APIs, and its Unix socket on a shared volume.
+- That the stream relay reaches every workspace network from the host's namespace, and that a workspace reaches nothing on the host, with both firewall backends.
+- Selkies' screenshot and Computer Use APIs.
 - Several monitors in IronRDP's web client.
 - Any picture or delay in Firefox or Safari for Selkies, KasmVNC or IronRDP with H.264. Support comes from project pages, not our tests.
 - The sidecar for unmodified images: user ids, shared memory, sound, restart.

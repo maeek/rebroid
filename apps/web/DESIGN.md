@@ -1,6 +1,6 @@
 ---
 name: Rebroid
-description: A self-hosted console for running and controlling Android devices, virtual machines and Docker from any browser.
+description: A self-hosted console for running and controlling Android devices, virtual machines, containers with a screen and Docker from any browser.
 colors:
   primary: 'hsl(154 68% 28%)'
   primary-dark: 'hsl(154 70% 52%)'
@@ -101,7 +101,7 @@ components:
 
 **Creative North Star: "The Pocket Console"**
 
-Rebroid is a quiet operator console that fits in your hand. The live screen, an Android device or a virtual machine's console, is the hero; everything around it (lists, editors, settings, navigation) recedes into soft tonal surfaces so the screen and the next action stay obvious. Pages without a screen, such as Docker and administration, lead with their list or state. The same console must feel at home on a phone held in one hand and on a desktop with the screen docked beside long-running work.
+Rebroid is a quiet operator console that fits in your hand. The live screen, of an Android device, a virtual machine or a container, is the hero; everything around it (lists, editors, settings, navigation) recedes into soft tonal surfaces so the screen and the next action stay obvious. Pages without a screen, such as Docker and administration, lead with their list or state. The same console must feel at home on a phone held in one hand and on a desktop with the screen docked beside long-running work.
 
 The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines or shadows, and corners are generous superellipses. Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus. Light, dark and OLED themes are equal citizens, and every accent must work in all three.
 
@@ -300,13 +300,19 @@ The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-f
 
 The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, with what goes to the machine on the left and the view on the right, and a splitter sets its height on the machine page. In fullscreen the screen has the whole display, and the toolbar becomes the floating toolbar. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. Keys are drawn as key caps (`components/ui/kbd`): shortcuts as groups of them, and any other key on a small keyboard where modifiers stay down until the next key. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
 
+Where Remote Desktop is offered, a switch between Console and Remote Desktop starts the toolbar. It has a row of its own on phones and is gone in fullscreen. The Remote Desktop toolbar has Ctrl+Alt+Del, the Windows key, sound and scaling, a button that sends the clipboard in browsers that need a click for it, and the shortcut that gives the keyboard back. What must be answered before a connection (the sign-in, a workflow on the machine, a changed certificate, a missing address) stands on the screen stage and opens as a `ResponsiveDialog`.
+
+### Container screen
+
+The screen of a container (`shared/ui/stream-frame`) is a frame with the stream origin's page, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard, upload and, on phones, the keyboard are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
+
 ### Floating toolbar
 
-The controls over a fullscreen screen (`shared/ui/floating-toolbar`), for Android devices and virtual machines alike. Folded, it is one short row: a grip to move it, its title to unfold it and the action needed most. Over a console it fades while folded and not in use.
+The controls over a fullscreen screen (`shared/ui/floating-toolbar`), for Android devices, virtual machines and containers alike. Folded, it is one short row: a grip to move it, its title to unfold it and the action needed most. Over a console it fades while folded and not in use.
 
 ### Screen stage (signature component)
 
-What a screen shows while it has no live picture (`shared/ui/screen-stage`): a virtual machine's console and an Android display alike. It is the one place that moves for show, next to the short scene of the sidebar mark. Everything else stays quiet.
+What a screen shows while it has no live picture (`shared/ui/screen-stage`): a virtual machine's console, a container and an Android display alike. It is the one place that moves for show, next to the short scene of the sidebar mark. Everything else stays quiet.
 
 - **A muted terminal.** A pattern flows through a grid of glyphs, and each of them grows from a dot over a cross to a block as it passes. It is a background: mostly grey with a little of the accent, see-through, and never flickering. The pointer leaves a short trail. Nothing on the stage is built around its middle: no rings, no round openings, no wipes and no curved screen. A change scatters over all glyphs at once.
 - **Moods, not scenes.** One shader draws every mood, so a change of mood eases and never cuts: `asleep` (off), `tuning` (a picture is on its way), `adrift` (nothing is wrong and nothing is coming), `lost` (it failed: the glyphs turn to a dull error color and single rows slip sideways) and `live` (the glyphs give way to the picture). `tuning` is the liveliest, `adrift` flows visibly and `asleep` moves slowly. A stage that is not on screen draws nothing.
@@ -319,7 +325,7 @@ What a screen shows while it has no live picture (`shared/ui/screen-stage`): a v
 
 ### Console mini-player
 
-The machine page can pin its console into the mini-player that Android viewers use. The live session moves with the pin and returns when restored, so the page leaves a restore state in its place. One viewer or console is pinned at a time, and a closed console shows its reason in the mini-player's header.
+The page of a virtual machine or a container can pin its screen into the mini-player that Android viewers use. The live session moves with the pin and returns when restored, so the page leaves a restore state in its place. One viewer or console is pinned at a time, and a closed console shows its reason in the mini-player's header.
 
 ## Settings
 

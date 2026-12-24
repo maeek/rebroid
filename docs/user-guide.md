@@ -2,7 +2,7 @@
 
 A tour of the Rebroid console. What you see depends on your account's permissions; administrators see everything.
 
-Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, devices and workflows. On a phone, use **Shortcuts** in the bottom navigation.
+Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, machines and workflows. On a phone, use **Shortcuts** in the bottom navigation.
 
 ## Virtual devices
 
@@ -65,7 +65,7 @@ Opening the viewer does not wake the screen or sync the clipboard. If the device
 
 An administrator first turns on virtual machines under **Administration → System → Features**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them. [Virtual machine hosts](deployment.md#virtual-machine-hosts) lists what a host needs.
 
-1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Keep **Agent** selected, then enter a name and the address at which the host reaches Rebroid.
+1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Keep **Agent** selected, then enter a name and the address at which the host reaches Rebroid. Select **Docker** to manage the [Docker of the host](#docker-hosts) as well.
 2. Choose **Add host and copy** and run the copied command on the host, or pick **Compose** first for a `compose.yaml`. It starts the Rebroid agent in Docker, works once and expires after the time shown. The dialog names the host and its address as soon as the agent connects. **New enrolment command** on the host's **Settings** page creates another command.
 3. Machines on the host appear on **Machines** next to your devices. Open one to see its console, details and activity.
 
@@ -88,6 +88,45 @@ Starting, shutting down, pausing, resetting and the console each need their own 
 **Console.** The **Console** tab shows the machine's screen. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. On a machine that is not yours, an administrator chooses **Open console** to connect. Use the toolbar to send keys such as Ctrl+Alt+Del, change the streaming settings or go fullscreen, where the toolbar folds into a small bar you can move. The picture is always lossless; on a slow connection choose **Balanced** or **Bandwidth saver** for fewer updates and stronger compression. While an automation uses the machine, the console says so. On desktop, pin the console to the mini-player to keep it in view while you browse other pages. Machines you opened also appear in the recent list.
 
 **Clipboard.** **⌘V**/**Ctrl+V** in the console pastes your text into the machine, and text copied in the machine goes to your browser. Chrome and Edge may ask for permission first. The guest needs a clipboard agent. Switch **Sync clipboards** off under **Clipboard** to move text only by hand.
+
+### Remote Desktop
+
+A running machine whose guest has Remote Desktop turned on, such as Windows Pro, can be shown that way instead of through its own screen. It carries sound, and needs nothing installed in the guest. [Remote Desktop](deployment.md#remote-desktop) says how to turn it on in Windows and what must be reachable. It has not been tried on a real host yet.
+
+1. On the **Console** tab, switch from **Console** to **Remote Desktop**. The choice needs the permissions to control the console and to use its clipboard.
+2. Sign in with an account that exists in the guest. Rebroid does not store the sign-in and creates no accounts.
+
+- **Address.** Rebroid uses the address the host finds. If it finds none, an administrator can enter one.
+- **Certificate.** Rebroid remembers the certificate of the first connection. If the guest shows another one later, it connects only after you compare the two and choose **Trust and connect**.
+- **Keys.** The toolbar sends Ctrl+Alt+Del and the Windows key. **Ctrl+Alt+Home** moves the keyboard from the guest to the toolbar.
+- **Clipboard.** Text is shared both ways. In Firefox and Safari, choose **Send clipboard to the guest** after you copy something.
+- **Workflows.** Workflows use the machine's own screen. A Remote Desktop sign-in locks that screen in Windows, so Rebroid asks before it connects while a workflow runs, and closes Remote Desktop when a workflow starts to use the screen.
+
+The console stays the way to reach a machine that has no network, does not start or does not accept the sign-in.
+
+## Containers
+
+A container is a browser or a small Linux desktop on the server, shown in the console. Its page is on **Machines**, next to devices and virtual machines. An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first. Containers are new and have not been tried on a real host yet.
+
+1. Open **Machines → New machine → Container** and give it a name.
+2. Choose **Browser**, which is Chromium, or **Desktop**, which is Debian with Xfce. Adjust memory and CPUs if you need to.
+3. Choose **Create container**. The first start of an image downloads 700–900 MB. The screen opens on the container's page when it runs.
+
+**What is kept.** Only the home folder: files, settings and the browser's profile. Every start makes the container new from the newest image Rebroid offers, so programs you add elsewhere are gone after a stop. Home folders are not part of [backups](operations.md#backups). When you delete a container, its home folder stays on the server unless you select **Also delete the home folder**.
+
+**Stopping by itself.** A container that nobody watches stops after an hour, unless your administrator chose another time. Its page says so up to five minutes before. Opening the screen keeps it running.
+
+**Limits.** An account has limits for its containers, for how many run at once and for the CPUs and memory they share. A running container also counts toward the limit of open machines.
+
+**Network.** A container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception on the server is DNS. An administrator can open the LAN to all containers.
+
+**Screen.** The toolbar has the clipboard, file upload, an on-screen keyboard, sound, and picture quality. You can upload files up to 64 MiB. On desktop, pin the screen to the mini-player to keep it in view.
+
+- Screens come from a [second address](deployment.md#the-second-address). If the browser cannot open it, choose **Open the address**, accept the certificate and go back.
+- **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container. Text copied in the container goes to your clipboard where the browser allows it; switch **Copy from the container** off to see it only in the **Clipboard** panel. **Send this device's clipboard**, in Chrome and Edge, sends your clipboard each time the screen gets the focus. It is off until you turn it on. The panel also sends text by hand, up to 380 KiB.
+- With **Open container screens** you can watch. Typing, clicking, uploading and the clipboard also need **Control container screens**.
+
+If a container does not start or its screen stays empty, see [Operations](operations.md#a-container-does-not-start).
 
 ## Registry
 
@@ -186,22 +225,30 @@ Each device's **Network** tab controls where Android can connect. It needs the f
 - **Internet only** allows the internet but blocks your LAN and other private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, link-local, multicast and reserved ranges). Rebroid itself and DNS stay reachable. Add local addresses the device may still reach, such as a printer, under **Allowed local destinations**. Requires the permission to use the internet.
 - **Unrestricted** allows all outbound traffic, including your LAN, and requires the matching permission.
 
-The firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses.
+For devices, the firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses. [Containers](#containers) have fixed rules, which block the host too.
 
 **Save changes** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Networking → Firewall**, where **Sync all rules** reapplies them.
 
 **Internet route** sends the device's internet traffic directly or through an [egress gateway](egress-gateways.md), a VPN container your administrator registered. It needs the **Use egress gateways** permission.
 
+## Docker hosts
+
+For administrators, **Administration → Docker** shows the containers, images, networks and volumes of the machine Rebroid runs on, and of every [host whose agent serves Docker](operations.md#add-docker-or-remote-desktop-to-a-host). With more than one host, each list has a **Host** column and a filter, and the Docker page lists the hosts with their state. When a host does not answer, the lists show the others and name it.
+
+On another host you can read details, logs and usage, start, stop and remove containers, detach them from networks, and remove images, networks and volumes. You can also pull an image there: choose the host when you pull. That host downloads the image itself, so it needs access to the registry, and only registries that need no sign-in work.
+
+These work only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, clean-up tasks, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers). Docker on other hosts has not been tried on a real host yet.
+
 ## Container terminal
 
-Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
+Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**, on the machine Rebroid runs on. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
 
 ## Accounts and security
 
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
 - **Administration → Security → Users** and **Groups** manage accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
 - **Administration → Security → Audit log** records sign-ins and administrative actions.
-- **Administration → Security → Security audit** checks how Android containers, virtual machine hosts, the container engine and the host are set up, and shows what to change for each finding. It lists only the parts this deployment uses. It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure. Settings it reads from the host kernel show as **Not checked** when the orchestrator runs on a different kernel from the container engine.
+- **Administration → Security → Security audit** checks how Android containers, containers with a screen, virtual machine hosts, the container engine and the host are set up, and shows what to change for each finding. It lists only the parts this deployment uses. It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure. Settings it reads from the host kernel show as **Not checked** when the orchestrator runs on a different kernel from the container engine.
 
 ## Language
 

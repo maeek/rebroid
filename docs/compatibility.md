@@ -10,7 +10,7 @@ What Rebroid runs on, and what stays the same between versions.
 | Linux kernel     | 5.15 or later, with binder (binderfs or the binder modules) and the iptables filter modules. See [ReDroid host checks](deployment.md#redroid-host-checks). |
 | Container engine | Rootful Docker Engine 26.0 or later, or rootful Podman 5.4 or later with Netavark. Rootless engines do not work.                                           |
 | Docker Compose   | 2.30 or later.                                                                                                                                             |
-| Host firewall    | For the firewall agent: Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.                                                        |
+| Host firewall    | For the firewall agent, which containers need: Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.                                 |
 | libvirt hosts    | For virtual machines: `linux/amd64` with libvirt 8.0 or later and QEMU 6.2 or later. Hosts with the Rebroid agent also need Docker.                        |
 | Browsers         | Current Chrome, Edge, Firefox and Safari.                                                                                                                  |
 

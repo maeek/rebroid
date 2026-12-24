@@ -4,7 +4,7 @@ Run `docker compose` commands from the `deploy` directory, where `.env` selects 
 
 ## Health and logs
 
-**Administration → System → Health** shows the state of every service and the Rebroid version under **This host**. For the managed display service and the external device broker, **View logs** opens the container's recent output.
+**Administration → System → Health** shows the state of every service and the Rebroid version under **This host**. For the managed display service and the external device broker, **View logs** opens the container's recent output. **Stream relay** has a row while it is installed, and opens its log.
 
 From the host:
 
@@ -13,13 +13,13 @@ docker compose ps
 docker compose logs --tail 200 rebroid
 ```
 
-Service names are `rebroid` (the orchestrator, web console and nginx), `display-sidecar`, and the optional `external-adb`, `ocr-sidecar` and `firewall-agent` (see [Components](deployment.md#components)). The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
+Service names are `rebroid` (the orchestrator, web console and nginx), and the optional `display-sidecar`, `stream-relay`, `external-adb`, `ocr-sidecar` and `firewall-agent` (see [Components](deployment.md#components)). The only health endpoint exposed on the host is `https://<host>:3443/edge-health`. The OCR service becomes healthy only after its models have loaded, which can take a few minutes on first start.
 
 ### Log level
 
 Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → System → Logs**, set **Debug** for the service you are looking at and read its entries on the same page; switch back afterwards, because debug logs grow quickly. The orchestrator, web console, display service and external devices broker each have their own level and apply a change within 30 seconds. Service logs are diagnostic output; what people did is in the **Audit log**.
 
-`REBROID_LOG_LEVEL` in `deploy/.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until a level is saved in the console. nginx and the OCR service follow only `REBROID_LOG_LEVEL`, after a restart: below `debug`, nginx logs only server errors.
+`REBROID_LOG_LEVEL` in `deploy/.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until a level is saved in the console. nginx, the OCR service and the stream relay follow only `REBROID_LOG_LEVEL`, after a restart: below `debug`, nginx logs only server errors.
 
 ## Troubleshooting
 
@@ -55,6 +55,29 @@ df -h /var/lib/docker
 
 Slow or failing engine requests usually come from a full disk, an engine restart, memory pressure or heavy image builds on the same host.
 
+### A container does not start
+
+Its page shows the reason:
+
+- **Firewall needed**: Rebroid starts [containers](deployment.md#containers) only while the firewall service is available. Check that `firewall-agent` runs, and look at **Firewall enforcement** under **Administration → System → Features**. `CONTAINER_WORKSPACE_ALLOW_LAN=true` starts containers without it, and lets them reach your LAN.
+- **Limit reached**: the account is at a limit for running containers, their CPUs and memory, or at its limit for open machines. Stop another container or machine, or change the [limits](configuration.md#containers).
+- **The server does not have enough free memory to start this container**: stop something else on the host, or create the container again with less memory.
+- **The container engine does not answer**: see [Container engine problems](#container-engine-problems).
+- **No free network address range is left for this container**: other networks use the addresses. Set `CONTAINER_WORKSPACE_SUBNETS` to a range that is free in your network.
+
+### The screen of a container stays empty
+
+- **This browser could not open the address of the screen**: the browser does not reach the [second address](deployment.md#the-second-address), or asks about its certificate. Choose **Open the address**, accept the certificate and go back. If the page does not open at all, check the firewall and the reverse proxy for port `3444` or for the name in `REBROID_STREAM_HOST`.
+- **Container screens need HTTPS and a stream address, and this address has none**: open Rebroid over HTTPS.
+- **The stream relay is not installed** or **The stream relay is not available**: look at the **Stream relay** row on the **Health** page and at `docker compose logs stream-relay`.
+
+### Remote Desktop does not connect
+
+- **There is no choice between Console and Remote Desktop.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.
+- **The address of the guest is not known.** The host found no IP address. An administrator can choose **Enter address**.
+- **Remote Desktop of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address. An agent of an earlier version must be [recreated](#add-docker-or-remote-desktop-to-a-host) first.
+- **The certificate of the guest changed.** This is normal after Windows was installed again or renewed its certificate. Compare the two fingerprints before you choose **Trust and connect**.
+
 ### No internet through an egress gateway
 
 Check the gateway's state under **Administration → Networking → Egress gateways**, then see [Troubleshooting](egress-gateways.md#troubleshooting) in the egress gateways guide.
@@ -69,7 +92,7 @@ The upload shows its speed while it runs. If it stays far below your upload band
 
 ## Backups
 
-Administrators back up and restore Rebroid under **Administration → System → Backups**. A backup is one zip file with accounts, devices, workflows, run history, settings and the keys for workflow secrets and MFA. Device data, uploaded APKs and the external ADB key are optional.
+Administrators back up and restore Rebroid under **Administration → System → Backups**. A backup is one zip file with accounts, devices, workflows, run history, settings and the keys for workflow secrets and MFA. Device data, uploaded APKs and the external ADB key are optional. The home folders of [containers](user-guide.md#containers) are never included: copy their volumes yourself, which `docker volume ls --filter label=com.rebroid.kind=container-workspace` lists.
 
 Backups are kept in the `backups` volume, at `/app/backups` in the `rebroid` container. To keep them on another disk, mount a host directory there instead, for example in `deploy/compose.override.yaml`:
 
@@ -106,6 +129,7 @@ After a restore:
 
 - Every device is stopped. Devices whose Android image is not on this host, such as a Google Play image built on the old host, must have the image built again before they start. Phones and VMs must be connected and verified again.
 - Devices keep their egress gateway. Rebroid looks for each gateway's VPN container by name on this host. Until a container with that name runs, the gateway shows **Container stopped** and its devices have no internet. Start the VPN container under the same name, or set the devices to **Direct**. A route that an interrupted automation changed goes back to what it was before the run.
+- Containers come back, but the files in their home folders do not, unless their volumes are still on this host.
 - API tokens revoked after the backup was made work again. Revoke them again.
 - Virtual machine hosts come back as they were at the time of the backup. Hosts whose agent was enrolled before it reconnect by themselves, as long as the address they use leads to this instance. A host that got a new agent since needs a [new command](#replace-an-agent), a host added since must be added again, and a host removed since is let in again until you remove it.
 - If the backup included the external ADB key and you restored from the console or the setup screen, restart the broker so it uses the restored key: `docker compose restart external-adb`.
@@ -115,7 +139,7 @@ The restore refuses to run when `deploy/.env` sets `MFA_ENCRYPTION_KEY`, because
 
 The backup also brings its keyring, which replaces the one Rebroid created. If you use [your own keyring file](configuration.md#keyring), the restore leaves it as it is, and refuses to run unless it holds every key of the backup's keyring. Add the missing keys to your file, or remove `WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE` from `deploy/.env` to use the keyring of the backup.
 
-**From the console.** Under **Administration → System → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
+**From the console.** Under **Administration → System → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls on this host to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
 
 **On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**. It's offered only while the new instance is still empty.
 
@@ -142,13 +166,14 @@ Without the backup feature, stop the stack and every device, and copy these volu
 | `orchestrator-uploads`   | Uploaded APKs.                                               |
 | `shared-secrets`         | Internal service secrets.                                    |
 | `firewall-agent-secrets` | The firewall agent's copy of its service secret.             |
+| `stream-relay-secrets`   | The stream relay's copy of its service secret.               |
 | `external-adb-keys`      | The broker's ADB identity, trusted by your external devices. |
 
 Android profile data is stored in separate volumes created per device and profile, named `rebroid-data-<short ID>-<profile>`, where the short ID is the first 12 characters of the device ID. Renaming a device keeps its volumes. To list a device's volumes, filter by its full ID: `docker volume ls --filter label=com.rebroid.application-id=<device ID>`. Copy `web-data`, `orchestrator-data` and `orchestrator-keys` together; they reference each other.
 
 ## Docker volume sizes
 
-**Administration → Docker → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes the search and filters show, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. Choose **Stop** on the progress notice to stop a measurement; volumes measured so far keep their new sizes. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
+**Administration → Docker → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes the search and filters show, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. Choose **Stop** on the progress notice to stop a measurement; volumes measured so far keep their new sizes. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes. Volumes of other hosts are not measured.
 
 A volume that can't be measured shows **Couldn't measure** and the reason on its page, for example a volume backed by a host folder that no longer exists. The other volumes are still measured.
 
@@ -162,7 +187,7 @@ To start over instead, use the reset scripts. They need Node.js on the host and 
 
 ### Orchestrator reset
 
-Removes the orchestrator database, uploaded APKs and all Rebroid-managed containers, networks, profile volumes and images. Keeps accounts, secrets, settings and the broker's ADB keys. External devices must be enrolled again.
+Removes the orchestrator database, uploaded APKs and all Rebroid-managed containers, networks, volumes and images, including device profiles and the home folders of containers. Keeps accounts, secrets, settings and the broker's ADB keys. External devices must be enrolled again.
 
 ```bash
 docker compose stop rebroid
@@ -182,13 +207,15 @@ node ../scripts/reset-all-state.mjs --execute
 docker compose up -d
 ```
 
-## Turn off Android or Docker
+## Turn off Android, Containers or Docker
 
-Turning off **Android** or **Docker** under **Administration → System → Features** first shows what it stops. Turning off Docker turns off Android too.
+Turning off **Android**, **Containers** or **Docker** under **Administration → System → Features** first shows what it stops. Turning off Docker turns off Android and Containers too.
 
 While Android turns off, its row reads **Turning off…**. Rebroid lets each device's running work finish, ends its viewers, stops it and removes its container and its own network with that network's firewall and egress rules. It detaches connected phones and VMs. Device profiles, records and external device enrollments stay, so turning Android back on brings the devices back stopped. If a step fails, the row reads **Sync failed**: fix the cause, for example a stopped container engine, and choose **Retry**. Turning Android back on cancels a teardown that is still running. A teardown cut short by a restart resumes when the orchestrator starts.
 
-With Docker off, Docker pages, container image pulls, image builds and Docker operation limits are unavailable. Maintenance tasks that clean up Docker or measure volumes are hidden and do not run; they return with Docker. With Android off, device pages, the device viewer, Android defaults and workflows that target devices are unavailable. Schedules on devices are skipped and say that Android was turned off.
+While Containers turns off, Rebroid stops every container people made under **Machines** and removes it with its network. The home folders stay, so turning it back on brings the containers back stopped. Turning off **Firewall enforcement** also stops running containers, unless they may reach your LAN.
+
+With Docker off, Docker pages, the Docker of other hosts, container image pulls, image builds and Docker operation limits are unavailable. Maintenance tasks that clean up Docker or measure volumes are hidden and do not run; they return with Docker. With Android off, device pages, the device viewer, Android defaults and workflows that target devices are unavailable. Schedules on devices are skipped and say that Android was turned off.
 
 ## Keyring
 
@@ -222,15 +249,51 @@ IMAGE=ghcr.io/maeek/rebroid/host-agent:v1.0.0
 docker pull $IMAGE
 docker stop -t 30 rebroid-host-agent && docker rm rebroid-host-agent
 docker run -d --name rebroid-host-agent --restart unless-stopped \
+  --network host \
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
   $IMAGE
 ```
 
+If the agent also serves Docker, add this line before `$IMAGE`:
+
+```bash
+  -v /var/run/docker.sock:/var/run/docker.sock \
+```
+
 With Compose, set the tag in `compose.yaml` and run `docker compose pull && docker compose up -d -t 30`.
 
 The agent keeps its key in the `rebroid-host-agent` volume, so it needs no new command. Virtual machines keep running. Open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
+
+### Add Docker or Remote Desktop to a host
+
+Both depend on how the agent's container was started, so an agent that runs already must be made again:
+
+- **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`. Access to it is the same as root access to the host.
+- **Remote Desktop** needs the host's network, `--network host`. Agents started by an earlier version do not have it.
+
+[Update the agent](#update-an-agent) with these lines in the command. With Compose, add them to the service of the agent instead, and run `docker compose up -d -t 30`:
+
+```yaml
+network_mode: host
+volumes:
+  - /var/run/docker.sock:/var/run/docker.sock
+```
+
+Keep the volumes that are in the file. The new container finds the key in its volume, so it needs no new command. A new command does the same: select **Docker** on the host's **Settings** page, choose **New enrolment command** and [replace the agent](#replace-an-agent).
+
+To take Docker away from an agent, make it again without the socket.
+
+### Docker of a host is unavailable
+
+While one host does not answer, the Docker pages list the other hosts and name the ones that are missing. **Administration → Docker** shows the state of each host, and changes to a host are refused until it is back. Rebroid connects again by itself.
+
+- **All of the host is away**: see [A host stays unreachable](#a-host-stays-unreachable).
+- **Only its Docker is away**: check that Docker runs on the host with `docker info`, and look at the agent's log.
+- **The host is not in the list**: its agent has no Docker socket. [Add it](#add-docker-or-remote-desktop-to-a-host). A host over SSH, or one that is turned off, is not listed either.
+
+If the answer to a change is lost, Rebroid says that the change may have been made. Look at the host before you repeat it.
 
 ### Replace an agent
 
@@ -244,19 +307,19 @@ Look at the reason on the host's page and at the agent's log:
 docker logs --tail 50 rebroid-host-agent
 ```
 
-| In the log                                                              | What to do                                                                                                                         |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Could not enrol this host` or `Could not connect to Rebroid`           | See the `reason` in the entry:                                                                                                     |
-| … `The connection timed out` or `ECONNREFUSED`                          | Nothing answers at the `address` in the entry. Check the address, its port and the firewalls on the way.                           |
-| … `HTTP status 404`                                                     | Rebroid has no enabled host with an agent, or the address leads to something else. Check that virtual machines are on.             |
-| … another `HTTP status`                                                 | A proxy on the way does not pass WebSockets on or asks for a sign-in. See [Reverse proxy](deployment.md#reverse-proxy).            |
-| `This host is not enrolled` or `A new enrolment command is needed`      | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                        |
-| `Rebroid refused the connection` with `unknown-host`                    | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                              |
-| `Rebroid refused the connection` with `not-accepted`                    | Turn the host on, on its **Settings** page, and virtual machines under **Administration → System → Features**.                                     |
-| `Rebroid refused the connection` with `duplicate`                       | Another agent uses the same key, for example on a copy of this host. Stop the one that does not belong, or create a new command.   |
-| `Rebroid refused the connection` with `incompatible`                    | [Update the agent](#update-an-agent).                                                                                              |
-| `Rebroid refused the connection` with `not-ready`                       | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                          |
-| `Rebroid refused the connection` with `other-host`                      | The command ran on another machine than the SSH host it was made for. Run it on that host.                                         |
+| In the log                                                         | What to do                                                                                                                       |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `Could not enrol this host` or `Could not connect to Rebroid`      | See the `reason` in the entry:                                                                                                   |
+| … `The connection timed out` or `ECONNREFUSED`                     | Nothing answers at the `address` in the entry. Check the address, its port and the firewalls on the way.                         |
+| … `HTTP status 404`                                                | Rebroid has no enabled host with an agent, or the address leads to something else. Check that virtual machines or Docker are on. |
+| … another `HTTP status`                                            | A proxy on the way does not pass WebSockets on or asks for a sign-in. See [Reverse proxy](deployment.md#reverse-proxy).          |
+| `This host is not enrolled` or `A new enrolment command is needed` | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                      |
+| `Rebroid refused the connection` with `unknown-host`               | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                            |
+| `Rebroid refused the connection` with `not-accepted`               | Turn the host on, on its **Settings** page, and virtual machines or Docker under **Administration → System → Features**.         |
+| `Rebroid refused the connection` with `duplicate`                  | Another agent uses the same key, for example on a copy of this host. Stop the one that does not belong, or create a new command. |
+| `Rebroid refused the connection` with `incompatible`               | [Update the agent](#update-an-agent).                                                                                            |
+| `Rebroid refused the connection` with `not-ready`                  | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                        |
+| `Rebroid refused the connection` with `other-host`                 | The command ran on another machine than the SSH host it was made for. Run it on that host.                                       |
 
 If the page says that Rebroid cannot accept agent connections, its [keyring](#keyring) is missing. The `rebroid` logs have the details.
 
@@ -286,7 +349,7 @@ The keys Rebroid uses to prove itself to agents are sealed with the [keyring](#k
 
 ## Google Play images
 
-Open **Administration → Docker → Images → Google Play builder**. Choose an Android version and review its source and **Build steps**. The builder needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
+Open **Administration → Docker → Images → Google Play builder**. Choose an Android version and review its source and **Build steps**. The builder works only on the host Rebroid runs on, and needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
 
 - **Android 16** uses a pinned [Android-Generic](https://gitlab.com/android-generic/vendor_gapps/-/tree/dev/baklava) package set for x86-64. The console shows the versions included in a new image. Play Store updates on a device can change them.
 - **Android 13–15** use [MindTheGapps](https://github.com/MindTheGapps).
