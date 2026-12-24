@@ -164,7 +164,11 @@ export function useVirtualMachineInventory({
     selectable: rows.length > 0 && !!abilities && (abilities.start || abilities.stop),
     filterDefinitions,
     statusChoices: ['paused'],
-    detail: item => stateText(virtualMachineState(item.machine, { stale: item.host?.stale })).text,
+    detail: item =>
+      [
+        stateText(virtualMachineState(item.machine, { stale: item.host?.stale })).text,
+        item.host?.name ?? item.machine.hostId
+      ].join(' · '),
     ratio: () => virtualMachineTileRatio,
     row: item =>
       abilities && (

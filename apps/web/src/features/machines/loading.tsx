@@ -47,7 +47,7 @@ export function MachineListLoading() {
         value: params.get('q') ?? '',
         placeholder: t('search.placeholder'),
         label: t('search.label'),
-        scope: 'devices',
+        scope: 'machines',
         onChange: noop,
         onSubmit: noop
       }}

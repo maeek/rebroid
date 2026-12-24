@@ -320,7 +320,7 @@ export function MachineList({
             items: searchDevices,
             placeholder: t('search.placeholder'),
             label: t('search.label'),
-            scope: 'devices',
+            scope: 'machines',
             onChange: value => change('q', value),
             onSubmit: value => change('q', value)
           }}

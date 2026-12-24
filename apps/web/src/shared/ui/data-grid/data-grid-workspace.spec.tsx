@@ -201,11 +201,11 @@ describe('DataGridWorkspace', () => {
     const search = {
       value: '',
       placeholder: 'Find a phone',
-      scope: 'devices',
+      scope: 'machines',
       onChange: () => undefined,
       onSubmit: () => undefined
     } as const
-    expect(registeredScope(render, search)).toMatchObject({ label: 'Devices', category: 'devices' })
+    expect(registeredScope(render, search)).toMatchObject({ label: 'Machines', category: 'devices' })
   })
 
   it('names its workspace search scope in the active language', () => {
