@@ -51,7 +51,7 @@
         },
         "sound": {
           "label": "Sound on",
-          "description": "Requested only when the stream supports audio."
+          "description": "Enable audio if the stream supports it."
         }
       },
       "lists": {
@@ -59,7 +59,7 @@
         "description": "Lists of managed devices update as soon as a device changes.",
         "refreshInterval": {
           "label": "List refresh interval",
-          "description": "How often the Android device list is read while live updates are unavailable.",
+          "description": "Refresh the Android device list this often when live updates are unavailable.",
           "unit": "seconds"
         }
       },
@@ -144,7 +144,7 @@
       "description": "Docker networks visible to the platform, including application isolation networks."
     },
     "volumes": {
-      "description": "Docker volumes, including the device profile data Rebroid keeps. Sizes are from the last measurement."
+      "description": "Docker volumes, including persistent device profiles. Sizes reflect the last measurement."
     },
     "images": {
       "description": "Local images available to application containers, custom runtimes, and platform sidecars."

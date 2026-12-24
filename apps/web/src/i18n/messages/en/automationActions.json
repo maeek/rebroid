@@ -342,9 +342,9 @@
     "options": "Command options",
     "entries": "Program and arguments",
     "user": "User",
-    "userDescription": "A name or an id, with an optional group after a colon. When empty, the user of the container.",
+    "userDescription": "User name or ID, optionally followed by :group. Leave blank to use the container's default user.",
     "workingDirectory": "Working directory",
-    "workingDirectoryDescription": "When empty, the working directory of the container.",
+    "workingDirectoryDescription": "Leave blank to use the container's working directory.",
     "absolutePath": "Enter an absolute path beginning with /.",
     "timeLimit": "Time limit"
   },
@@ -355,7 +355,7 @@
     "invalidName": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
     "description": "Description",
     "revertTitle": "Reverting discards the current state",
-    "revertWarning": "Everything written to the disks of the machine since the snapshot is lost, and what is in its memory. The run does not ask for confirmation. The snapshot decides whether the machine runs afterwards.",
+    "revertWarning": "Reverting discards disk and memory changes made since the snapshot. The workflow will not ask for confirmation. The VM returns to the power state saved in the snapshot.",
     "summaryEmpty": "Enter a snapshot name",
     "revertSummary": "{name}, discards the current state"
   }

@@ -30,7 +30,7 @@
     },
     "passwords": {
       "title": "Passwords",
-      "description": "Checked when someone sets or resets a password. Existing passwords keep working.",
+      "description": "These requirements apply when a password is set or reset. Existing passwords remain valid.",
       "minimumLength": "Minimum length",
       "noMinimum": "No minimum"
     },
@@ -55,7 +55,7 @@
         "everyone": "Everyone"
       },
       "gracePeriod": "Setup grace period",
-      "gracePeriodHint": "How long users can keep working before setup is required.",
+      "gracePeriodHint": "Time allowed to set up MFA before it becomes mandatory.",
       "atNextVisit": "At next visit"
     },
     "sessions": {
@@ -130,7 +130,7 @@
       "groupDescription": "Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence."
     },
     "quotas": {
-      "description": "Resource limits for applications and sessions. Changes apply when you save."
+      "description": "Set limits for machine resources and sessions. Changes apply when saved."
     },
     "loading": "Loading settings"
   },
@@ -185,7 +185,7 @@
     "dialogTitle": "Edit group membership",
     "dialogDescription": "Choose groups for this user. You can adjust their priority in the Groups tab.",
     "groups": "Groups",
-    "groupsHint": "Removing every group restores the default group. Choose Save User to apply membership changes to this account.",
+    "groupsHint": "If you remove all groups, the default group is assigned. Save the user to apply changes.",
     "apply": "Apply membership",
     "assignedCount": "{count, plural, one {# assigned group} other {# assigned groups}}. Changes apply when you save.",
     "search": "Search assigned groups",

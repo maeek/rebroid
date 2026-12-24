@@ -643,7 +643,7 @@ describe('Create app import', () => {
       .getAllByRole('status')
       .filter(status => within(status).queryByText('Filled from signal.rebroid.yaml'))
     expect(notice).toHaveTextContent('The file set the name and network access.')
-    expect(notice).toHaveTextContent('Review the runtime arguments and network settings, then create the device.')
+    expect(notice).toHaveTextContent('Review the runtime arguments and network settings before creating the device.')
     expect(notice).toHaveTextContent('spec.runtime.args (ro.foo=bar): Your account cannot change runtime arguments.')
     expect(notice).toHaveTextContent(
       'The file expects Signal-7.21.apk (org.thoughtcrime.securesms), which is not in your APK library.'

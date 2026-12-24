@@ -126,8 +126,8 @@
     "memoryDetailNoLimit": "peak {peak} · no Docker limit",
     "network": "Network",
     "networkDetail": "total ↓ {received} · ↑ {sent}",
-    "sampling": "Sampled every {seconds, number} s while this page is open. Nothing is stored; the graphs reset when you leave.",
-    "samplingWithSpan": "Sampled every {seconds, number} s while this page is open ({span} so far). Nothing is stored; the graphs reset when you leave."
+    "sampling": "Chart history is not saved.",
+    "samplingWithSpan": "History: {span}. Not saved."
   },
   "network": {
     "internetThrough": "Internet through {gateway}",
@@ -390,8 +390,7 @@
       "resetView": "Reset view",
       "noResultsTitle": "No matching results",
       "noResultsDescription": "Try a different search or adjust the filters.",
-      "title": "No items yet",
-      "description": "Items will appear here when they are available."
+      "title": "No items yet"
     },
     "rowActions": "Row actions",
     "openRowActions": "Open row actions",

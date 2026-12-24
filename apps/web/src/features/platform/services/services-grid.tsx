@@ -228,7 +228,6 @@ export const ServicesGrid = ({
             artwork='network'
             artworkSize='page'
             title={t('emptyTitle')}
-            description={t('emptyDescription')}
           />
         }
       />

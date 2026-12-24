@@ -158,7 +158,7 @@ export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => 
             }
           />
         </div>
-        <p className='text-xs text-foreground-muted'>{t('sampling', { seconds: sampleSeconds })}</p>
+        <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
       </Visible>
     </PlatformResourceSection>
   )

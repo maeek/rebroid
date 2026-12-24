@@ -30,7 +30,7 @@
     },
     "passwords": {
       "title": "Hasła",
-      "description": "Sprawdzane przy ustawianiu lub resetowaniu hasła. Istniejące hasła nadal działają.",
+      "description": "Te wymagania dotyczą ustawiania i resetowania hasła. Obecne hasła pozostają ważne.",
       "minimumLength": "Minimalna długość",
       "noMinimum": "Bez minimum"
     },
@@ -55,7 +55,7 @@
         "everyone": "Wszystkich"
       },
       "gracePeriod": "Czas na konfigurację",
-      "gracePeriodHint": "Jak długo użytkownicy mogą pracować, zanim konfiguracja stanie się obowiązkowa.",
+      "gracePeriodHint": "Czas na skonfigurowanie MFA, zanim stanie się obowiązkowe.",
       "atNextVisit": "Przy następnej wizycie"
     },
     "sessions": {
@@ -130,7 +130,7 @@
       "groupDescription": "Przyznaj lub odbierz uprawnienia członkom. „Nie ustawiono” pozostawia decyzję innym grupom; pierwszeństwo mają grupy położone niżej na liście."
     },
     "quotas": {
-      "description": "Limity zasobów dla aplikacji i sesji. Zmiany zostaną zastosowane po zapisaniu."
+      "description": "Ustaw limity zasobów maszyn i sesji. Zmiany zaczną obowiązywać po zapisaniu."
     },
     "loading": "Wczytywanie ustawień"
   },
@@ -185,7 +185,7 @@
     "dialogTitle": "Edytuj członkostwo w grupach",
     "dialogDescription": "Wybierz grupy tego użytkownika. Ich kolejność możesz zmienić na karcie Grupy.",
     "groups": "Grupy",
-    "groupsHint": "Usunięcie wszystkich grup przywraca grupę domyślną. Wybierz Zapisz użytkownika, aby zastosować zmiany członkostwa na tym koncie.",
+    "groupsHint": "Jeśli usuniesz wszystkie grupy, zostanie przypisana grupa domyślna. Zapisz użytkownika, aby zastosować zmiany.",
     "apply": "Zastosuj członkostwo",
     "assignedCount": "{count, plural, one {# przypisana grupa} few {# przypisane grupy} many {# przypisanych grup} other {# przypisanej grupy}}. Zmiany zostaną zastosowane po zapisaniu.",
     "search": "Szukaj przypisanych grup",

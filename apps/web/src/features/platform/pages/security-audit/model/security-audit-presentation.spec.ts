@@ -55,7 +55,7 @@ describe('security audit presentation', () => {
           )
     const claims = flatten(messages, '').filter(([, text]) => /\bsecure\b|\bsafe\b/i.test(text))
     expect(claims.map(([key]) => key)).toEqual(['scope.description'])
-    expect(claims[0]?.[1]).toMatch(/not that the deployment is secure/)
+    expect(claims[0]?.[1]).toMatch(/does not guarantee a secure deployment/)
   })
 
   it('groups checks most urgent first and counts statuses', () => {

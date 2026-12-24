@@ -51,7 +51,7 @@
         },
         "sound": {
           "label": "Dźwięk włączony",
-          "description": "Wymagany tylko wtedy, gdy transmisja obsługuje dźwięk."
+          "description": "Włącz dźwięk, jeśli strumień go obsługuje."
         }
       },
       "lists": {
@@ -59,7 +59,7 @@
         "description": "Listy zarządzanych urządzeń aktualizują się od razu po zmianie urządzenia.",
         "refreshInterval": {
           "label": "Interwał odświeżania list",
-          "description": "Jak często lista urządzeń z Androidem jest odczytywana, gdy aktualizacje na żywo są niedostępne.",
+          "description": "Odświeżaj listę urządzeń Androida w tym odstępie, gdy aktualizacje na żywo są niedostępne.",
           "unit": "s"
         }
       },
@@ -144,7 +144,7 @@
       "description": "Sieci Dockera widoczne dla platformy, w tym sieci izolujące aplikacje."
     },
     "volumes": {
-      "description": "Woluminy Dockera, w tym dane profili urządzeń przechowywane przez Rebroid. Rozmiary pochodzą z ostatniego pomiaru."
+      "description": "Woluminy Dockera, w tym trwałe profile urządzeń. Rozmiary pochodzą z ostatniego pomiaru."
     },
     "images": {
       "description": "Lokalne obrazy dostępne dla kontenerów aplikacji, własnych środowisk uruchomieniowych i usług pomocniczych platformy."

@@ -92,7 +92,7 @@
     "deleteSelected": "Delete selected ({count, number})",
     "emptyTitle": "No egress gateways yet",
     "emptyCanAdd": "Add a gateway to route device internet traffic through a VPN container you run.",
-    "emptyCannotAdd": "Gateways can be added once this host can route device traffic. The notice above says what is missing."
+    "emptyCannotAdd": "This host isn't ready to route device traffic. Resolve the issue shown above before adding a gateway."
   },
   "details": {
     "factsLabel": "Gateway details",
@@ -134,7 +134,7 @@
     "containerDescription": "The VPN container this gateway sends traffic through. Type to search by name, image or ID.",
     "emptyHint": "No other running container can take over this gateway. Start the new VPN container, then open this form again.",
     "stillDetachedTitle": "Saving does not attach {container}",
-    "stillDetachedDescription": "Saving restarts nothing. Keep attached applies the next time the container is recreated or restarted. To attach it now, choose Attach for me instead.",
+    "stillDetachedDescription": "Saving won't restart the container. Keep attached takes effect the next time it is recreated or restarted. Choose Attach for me to connect it now.",
     "moveTitle": "Move {name} to {container}?",
     "moveDescription": "Rebroid detaches {from} and attaches {to} with the same address. {count, plural, =0 {No device uses this gateway now.} one {Its device has no internet until {to} connects; they never fall back to a direct route.} other {Its # devices have no internet until {to} connects; they never fall back to a direct route.}}",
     "moving": "Moving…"
@@ -180,7 +180,7 @@
     "noContainerDescription": "Start it, or edit this gateway to choose another container.",
     "attachFinishingTitle": "The attach may still be finishing",
     "rebuildFinishingTitle": "The rebuild may still be finishing",
-    "keepAttachedNote": "Rebroid saves this only once {container} is attached."
+    "keepAttachedNote": "This setting is saved after {container} is attached."
   },
   "outcome": {
     "rebuiltTitle": "{name} rebuilt",
@@ -208,7 +208,7 @@
     },
     "tunnel-down": {
       "label": "Tunnel down",
-      "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
+      "description": "The VPN container is running, but its tunnel is down. Devices on this gateway lose internet access until the tunnel reconnects."
     },
     "setup-required": {
       "label": "Setup required",
@@ -216,7 +216,7 @@
     },
     "failed": {
       "label": "Failing",
-      "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+      "description": "Gateway setup failed. Rebroid is retrying, and connected devices have no internet access until it succeeds."
     }
   }
 }

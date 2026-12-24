@@ -95,7 +95,7 @@ it('applies only the final bitrate across slider and numeric input changes', () 
   expect(apply).not.toHaveBeenCalled()
   advance(1)
   expect(apply).toHaveBeenCalledOnce()
-  expect(screen.getByText(/Encoder target 12\.5 Mbps/)).toBeVisible()
+  expect(screen.getByText(/The 12\.5 Mbps target/)).toBeVisible()
 })
 
 it('replaces a pending bitrate edit when choosing a preset', () => {
@@ -293,7 +293,9 @@ it('shows a static screen as idle instead of zero frame rate and bitrate', () =>
     })
   )
   expect(screen.getByText('Idle', { selector: 'span[aria-live]' })).toBeVisible()
-  expect(screen.getByText(/The screen hasn't changed/)).toHaveTextContent('The last frame was confirmed on screen.')
+  expect(screen.getByText(/The screen hasn't changed/)).toHaveTextContent(
+    'The last frame was confirmed on screen, so zero FPS and bitrate are normal.'
+  )
   expect(screen.queryByText('0.0')).toBeNull()
   expect(screen.getByRole('slider', { name: 'Stream history, last 5 minutes' })).toHaveAttribute(
     'aria-valuetext',
@@ -359,6 +361,6 @@ it('shows the active transport and what replaces the settings of this viewer', (
   record(webrtcSample({ transport: 'websocket', transportFallback: 'connection', sharedProfile: true }))
   expect(health.getByText('WebSocket')).toBeVisible()
   expect(health.getByText('Streaming over WebSocket')).toBeVisible()
-  expect(health.getByText(/WebRTC delivered no video from this server/)).toBeVisible()
+  expect(health.getByText(/WebRTC didn't receive video/)).toBeVisible()
   expect(health.getByText(/18 Mbps, without sound/)).toBeVisible()
 })

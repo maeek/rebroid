@@ -224,10 +224,10 @@
     "openDevice": "Open device",
     "blocked": {
       "networkMode": "Containers on the {network} network use it as their network mode, so Docker cannot detach them. Recreate the container with another network instead.",
-      "egressNetwork": "This network belongs to an egress gateway, and Rebroid routes device traffic through it. To take it down, delete the egress gateway.",
+      "egressNetwork": "An egress gateway uses this network for device traffic. Delete the gateway to remove the network.",
       "managedNetwork": "Rebroid manages this network and removes it together with its containers when they are no longer needed.",
-      "device": "Rebroid connects {device} to its networks and enforces its firewall policy on them. Change the device's network settings, or remove the device, instead.",
-      "unnamedDevice": "Rebroid connects this device to its networks and enforces its firewall policy on them. Change the device's network settings, or remove the device, instead.",
+      "device": "Rebroid manages this network and firewall for {device}. Change the device's network settings or remove the device instead.",
+      "unnamedDevice": "Rebroid manages this device's network and firewall. Change its network settings or remove the device instead.",
       "managedContainer": "Rebroid manages this container and its networks, so it cannot be detached here.",
       "rebroidService": "This is one of Rebroid's own service containers, and detaching it would break Rebroid. Change its networks in the deployment's Compose file instead."
     },
@@ -236,7 +236,7 @@
       "stopped": "It will not rejoin this network when it starts again.",
       "onlyNetwork": "This is its only network, so it will have no network access until it is attached to one again.",
       "compose": "Docker Compose attaches it again the next time its project recreates the container.",
-      "networkEmpty": "No containers will be left on this network, so you can remove it afterwards."
+      "networkEmpty": "The network will be empty and can be removed afterwards."
     }
   },
   "topology": {
@@ -358,7 +358,7 @@
     "id": "Image ID",
     "usedBy": "Used by",
     "devices": "Devices",
-    "devicesDescription": "Configured to run this image. A device creates its container from it when it starts, even after its container was removed.",
+    "devicesDescription": "Devices configured to use this image will use it the next time their containers are created.",
     "removeBlocked": "Remove is blocked until these containers are removed.",
     "unused": "No device or local container uses this image.",
     "inUse": "In use · {summary}",
@@ -442,13 +442,13 @@
       "measure": "Measure",
       "measureAgain": "Measure again",
       "measuringTitle": "Measuring this volume",
-      "measuringDescription": "The size fills in here when the measurement finishes. A volume with many files can take minutes, and you can leave this page.",
+      "measuringDescription": "Measurement may take a few minutes for large volumes. You can leave this page.",
       "failedTitle": "Couldn't measure this volume",
       "failedDescription": "{reason} Check that its storage is available, then choose Measure again.",
       "failedReasonFallback": "The size helper could not read this volume.",
       "unavailableTitle": "Volume sizes are unavailable",
       "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
-      "unmeasured": "Not measured yet. Measuring reads every file in the volume, so Rebroid does it only when you ask. Choose Measure, or schedule <task>Measure Docker volume sizes</task> in <link>Maintenance tasks</link>.",
+      "unmeasured": "Measuring scans every file. Choose Measure, or schedule <task>Measure Docker volume sizes</task> in <link>Maintenance tasks</link>.",
       "lastMeasured": "Last measured size",
       "measured": "Measured"
     }

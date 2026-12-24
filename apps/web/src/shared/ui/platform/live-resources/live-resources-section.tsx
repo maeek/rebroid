@@ -212,9 +212,7 @@ export const LiveResourcesSection = ({
         />
       </div>
       <p className='text-xs text-foreground-muted'>
-        {summary.spanMs > 0
-          ? t('samplingWithSpan', { seconds: sampleSeconds, span: format.uptime(summary.spanMs) })
-          : t('sampling', { seconds: sampleSeconds })}
+        {summary.spanMs > 0 ? t('samplingWithSpan', { span: format.uptime(summary.spanMs) }) : t('sampling')}
       </p>
       {children}
     </PlatformResourceSection>

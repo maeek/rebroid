@@ -60,7 +60,7 @@
     "inspectBy": "Inspect {action} by {actor}",
     "details": "Details",
     "emptyTitle": "No activity yet",
-    "emptyDescription": "Recorded events will appear here after actions finish. You can also widen the date range.",
+    "emptyDescription": "Try a wider date range.",
     "itemLabel": "events"
   },
   "toolbar": {
@@ -102,7 +102,7 @@
   },
   "retention": {
     "title": "Activity retention",
-    "description": "Choose how long audit events are kept before automatic deletion.",
+    "description": "Automatically delete audit events after this time.",
     "label": "Keep events for",
     "hint": "Keep events for {min, number}–{max, number} days. The default is {default, plural, one {# day} other {# days}}.",
     "unit": "days",

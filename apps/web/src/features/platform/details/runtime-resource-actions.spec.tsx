@@ -286,7 +286,7 @@ describe('runtime resource header actions', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Detach from network' }))
     const dialog = screen.getByRole('dialog', { name: 'Detach “jellyfin” from “Private network”?' })
     expect(dialog).toHaveTextContent('Processes inside keep running')
-    expect(dialog).toHaveTextContent('you can remove it afterwards')
+    expect(dialog).toHaveTextContent('can be removed afterwards')
     expect(detachPlatformNetworkContainerAction).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))

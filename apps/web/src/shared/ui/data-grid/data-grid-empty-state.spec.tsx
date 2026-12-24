@@ -28,6 +28,11 @@ describe('grid feedback', () => {
     expect(screen.queryByRole('button', { name: /Clear/ })).toBeNull()
   })
 
+  it('does not add generic filler when an empty state needs no explanation', () => {
+    render(<DataGridEmptyState title='No apps yet' />)
+    expect(screen.getByRole('status')).toHaveTextContent(/^No apps yet$/)
+  })
+
   it('clears search and structured filters independently through their owning callbacks', () => {
     const searchDraft = vi.fn()
     const search = vi.fn()

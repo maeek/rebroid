@@ -30,7 +30,7 @@ describe('ConfirmVirtualMachineActionDialog', () => {
         onOpenChange={onOpenChange}
       />
     )
-    expect(screen.getByRole('dialog', { name: title })).toHaveTextContent('Unsaved data in the guest is lost.')
+    expect(screen.getByRole('dialog', { name: title })).toHaveTextContent('Unsaved work will be lost.')
     expect(onConfirm).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: confirm }))
     expect(onConfirm).toHaveBeenCalledWith(action)

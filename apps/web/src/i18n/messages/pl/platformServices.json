@@ -79,8 +79,7 @@
     "connectionPrefix": "Połączenie · ",
     "timeout": "limit czasu {timeout} ms",
     "searchPlaceholder": "Szukaj usług",
-    "emptyTitle": "Brak dostępnych usług",
-    "emptyDescription": "Usługi pojawią się tutaj, gdy będą dostępne."
+    "emptyTitle": "Brak dostępnych usług"
   },
   "libvirt": {
     "listTitle": "Hosty maszyn wirtualnych",

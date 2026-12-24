@@ -380,7 +380,7 @@
     },
     "egressRoute": {
       "title": "Internet route",
-      "description": "How this device reaches the internet. ADB, the display and other Rebroid services always connect directly, and so do local addresses on networks this server is attached to.",
+      "description": "Choose how the device reaches the internet. Rebroid services and addresses on the host's local networks always use a direct connection.",
       "direct": "Direct",
       "summary": "{name} · {state}",
       "loadFailed": "Could not load egress gateways.",
@@ -424,7 +424,7 @@
         "chooseLabel": "Choose gateway",
         "manage": "Manage egress gateways",
         "noneChosenTitle": "No gateway chosen",
-        "noneChosenDescription": "Choose the gateway this device reaches the internet through.",
+        "noneChosenDescription": "Select a gateway for this device's internet traffic.",
         "previous": "was {name}"
       },
       "state": {
@@ -442,7 +442,7 @@
         },
         "tunnel-down": {
           "label": "Tunnel down",
-          "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
+          "description": "The VPN container is running, but its tunnel is down. Devices on this gateway lose internet access until the tunnel reconnects."
         },
         "setup-required": {
           "label": "Setup required",
@@ -450,7 +450,7 @@
         },
         "failed": {
           "label": "Failing",
-          "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+          "description": "Gateway setup failed. Rebroid is retrying, and connected devices have no internet access until it succeeds."
         }
       }
     }
@@ -501,7 +501,7 @@
       "opening": "Opening…",
       "creating": "Creating…",
       "replaceTitle": "Replace what you entered?",
-      "replaceDescription": "The form is filled again from {file}. Values you entered or changed here, and the selected APK and icon, are replaced.",
+      "replaceDescription": "Importing {file} replaces your current form values, including the selected APK and icon.",
       "replaceFileFallback": "the file",
       "replaceConfirm": "Replace",
       "replaceCancel": "Keep my values"
@@ -558,7 +558,7 @@
     },
     "environment": {
       "title": "Android environment",
-      "description": "Set to the platform defaults. Change only what this device needs.",
+      "description": "These settings use the platform defaults. Override them if this device needs different settings.",
       "image": "Android image",
       "display": "Display",
       "defaultDisplay": "Uses the default display.",
@@ -643,7 +643,7 @@
       "title": "Filled from {file}",
       "applied": "The file set the {settings}. Everything else keeps its default.",
       "nothingApplied": "The file had no values this form could use, so every field keeps its default.",
-      "reviewHint": "Review the runtime arguments and network settings, then create the device. Nothing is created until you do.",
+      "reviewHint": "Review the runtime arguments and network settings before creating the device.",
       "missingApk": "<strong>APK not found.</strong> The file expects {apk}, which is not in your APK library. Upload or choose it in the App section, or create the device without it.",
       "apkWithPackage": "{file} ({package})",
       "apkByHash": "an APK with SHA-256 {hash}…",
@@ -764,12 +764,12 @@
     "workspace": {
       "privateTitle": "Runtime tools are private",
       "privateCopyDescription": "Use Copy to my apps to use runtime tools with a separate copy of this app.",
-      "privateOwnerDescription": "Only the app owner can use these runtime tools."
+      "privateOwnerDescription": "Only the device owner can use these tools."
     },
     "viewerPane": {
       "privateTitle": "Live display is private",
       "privateCopyDescription": "Use Copy to my apps to create a separate app with its own live display.",
-      "privateOwnerDescription": "Only the app owner can open this live display."
+      "privateOwnerDescription": "Only the device owner can open its live display."
     },
     "network": {
       "unavailableTitle": "Network access settings unavailable",
@@ -911,12 +911,12 @@
         "second": "A second display is supported but not offered yet"
       },
       "foundByBroker": {
-        "dex": "The device broker found DeX, but this console did not store it. Update the orchestrator, then disconnect and connect the device again.",
-        "second": "The device broker found a second display, but this console did not store it. Update the orchestrator, then disconnect and connect the device again."
+        "dex": "DeX was detected but isn't available in this console. Update the orchestrator and reconnect the device.",
+        "second": "A second display was detected but isn't available in this console. Update the orchestrator and reconnect the device."
       },
       "verifiedBefore": {
         "dex": "This connection was verified before DeX was checked. Disconnect and connect the device again to offer it on the live screen.",
-        "second": "This connection was verified before a second display was checked. Disconnect and connect the device again to offer it on the live screen."
+        "second": "The second display hasn't been checked yet. Reconnect the device to make it available in the viewer."
       }
     },
     "desktopMode": {
@@ -949,7 +949,7 @@
     },
     "remember": {
       "title": "Remember {name}?",
-      "description": "Next time you connect, Rebroid checks a secret saved on {name} instead of asking for a code.",
+      "description": "Next time, Rebroid will verify {name} automatically using a secret stored on the device.",
       "warning": "Only remember devices you control. Anyone with shell access to {name} can read the secret.",
       "failedTitle": "Device not remembered",
       "cancel": "Not now",
@@ -1023,7 +1023,7 @@
       "unavailableTitle": "External device connections are unavailable",
       "unavailable": "External device connections are unavailable.",
       "notRememberedTitle": "Device not remembered",
-      "notRememberedDescription": "Rebroid could not save its secret on the device. You will verify it again next time.",
+      "notRememberedDescription": "The device could not be remembered. You'll need to verify it again next time.",
       "codeLabel": "Verification code",
       "codeDescription": "Enter or paste all six digits to verify automatically.",
       "tryAgain": "Try again",
@@ -1365,7 +1365,7 @@
       },
       "exitedRunning": {
         "title": "App stopped unexpectedly",
-        "description": "The container exited while the app was running. Start it again, and check the logs if it keeps stopping."
+        "description": "The device stopped unexpectedly. Start it again and check the logs if it keeps stopping."
       },
       "exitedStarting": {
         "title": "App stopped while starting",
@@ -1397,7 +1397,7 @@
           "recreate": "Could not recreate the runtime in time",
           "runtime": "Could not keep the app running in time"
         },
-        "description": "The operation did not finish before its deadline. {startAgain} If it keeps timing out, check the host load and the logs."
+        "description": "The operation timed out. {startAgain} If the problem persists, check the host load and logs."
       },
       "interrupted": {
         "title": {

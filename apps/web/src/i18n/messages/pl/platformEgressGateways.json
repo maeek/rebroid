@@ -92,7 +92,7 @@
     "deleteSelected": "Usuń zaznaczone ({count, number})",
     "emptyTitle": "Brak bram wyjściowych",
     "emptyCanAdd": "Dodaj bramę, aby kierować ruch internetowy urządzeń przez uruchomiony przez Ciebie kontener VPN.",
-    "emptyCannotAdd": "Bramy można dodać, gdy ten host będzie mógł kierować ruch urządzeń. Powyższy komunikat wyjaśnia, czego brakuje."
+    "emptyCannotAdd": "Host nie jest gotowy do przekazywania ruchu urządzeń. Rozwiąż problem opisany powyżej przed dodaniem bramy."
   },
   "details": {
     "factsLabel": "Szczegóły bramy",
@@ -134,7 +134,7 @@
     "containerDescription": "Kontener VPN, przez który ta brama wysyła ruch. Wpisz nazwę, obraz lub identyfikator, aby wyszukać.",
     "emptyHint": "Żaden inny uruchomiony kontener nie może przejąć tej bramy. Uruchom nowy kontener VPN, a następnie ponownie otwórz ten formularz.",
     "stillDetachedTitle": "Zapisanie nie podłącza kontenera {container}",
-    "stillDetachedDescription": "Zapisanie niczego nie uruchamia ponownie. Opcja Utrzymuj podłączenie zadziała przy następnym utworzeniu lub ponownym uruchomieniu kontenera. Aby podłączyć go teraz, wybierz Podłącz za mnie.",
+    "stillDetachedDescription": "Zapis nie uruchomi ponownie kontenera. Opcja Utrzymuj połączenie zadziała przy jego następnym odtworzeniu lub restarcie. Wybierz Podłącz za mnie, aby połączyć go teraz.",
     "moveTitle": "Przenieść bramę {name} do kontenera {container}?",
     "moveDescription": "Rebroid odłącza kontener {from} i podłącza {to} z tym samym adresem. {count, plural, =0 {Żadne urządzenie nie korzysta teraz z tej bramy.} one {Jej urządzenie nie będzie miało internetu, dopóki {to} się nie połączy; nigdy nie przełącza się na połączenie bezpośrednie.} few {Jej # urządzenia nie będą miały internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.} many {Jej # urządzeń nie będzie miało internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.} other {Jej # urządzenia nie będą miały internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.}}",
     "moving": "Przenoszenie…"
@@ -180,7 +180,7 @@
     "noContainerDescription": "Uruchom go albo edytuj tę bramę, aby wybrać inny kontener.",
     "attachFinishingTitle": "Podłączanie może nadal trwać",
     "rebuildFinishingTitle": "Przebudowa może nadal trwać",
-    "keepAttachedNote": "Rebroid zapisze to dopiero po podłączeniu kontenera {container}."
+    "keepAttachedNote": "To ustawienie zostanie zapisane po podłączeniu kontenera {container}."
   },
   "outcome": {
     "rebuiltTitle": "Przebudowano bramę {name}",
@@ -208,7 +208,7 @@
     },
     "tunnel-down": {
       "label": "Tunel nieaktywny",
-      "description": "Kontener VPN działa, ale jego tunel jest nieaktywny. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki tunel nie wróci."
+      "description": "Kontener VPN działa, ale tunel jest rozłączony. Urządzenia korzystające z tej bramy nie mają dostępu do internetu do czasu ponownego połączenia tunelu."
     },
     "setup-required": {
       "label": "Wymagana konfiguracja",
@@ -216,7 +216,7 @@
     },
     "failed": {
       "label": "Błąd",
-      "description": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki się nie połączy."
+      "description": "Nie udało się skonfigurować bramy. Rebroid ponawia próby, a podłączone urządzenia nie mają dostępu do internetu do czasu powodzenia."
     }
   }
 }

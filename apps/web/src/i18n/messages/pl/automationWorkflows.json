@@ -82,7 +82,7 @@
     "runFailedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ.",
     "draftTitle": "Testuj szkic",
     "title": "Uruchom przepływ",
-    "draftDescription": "Jednorazowo uruchamia bieżące zmiany. Zapisany przepływ się nie zmieni.",
+    "draftDescription": "Przetestuj bieżące zmiany bez modyfikowania zapisanego przepływu pracy.",
     "description": "Uruchamia „{name}” i pozostawia cię w edytorze.",
     "blockedTitle": "Najpierw popraw przepływ",
     "blockedDescription": "Szkic zawiera błędy, więc nie można go jeszcze uruchomić.",

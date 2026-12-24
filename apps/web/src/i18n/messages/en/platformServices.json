@@ -79,8 +79,7 @@
     "connectionPrefix": "Connection · ",
     "timeout": "{timeout} ms timeout",
     "searchPlaceholder": "Search services",
-    "emptyTitle": "No services available",
-    "emptyDescription": "Services will appear here when they are available."
+    "emptyTitle": "No services available"
   },
   "libvirt": {
     "listTitle": "Virtual machine hosts",

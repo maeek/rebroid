@@ -224,10 +224,10 @@
     "openDevice": "Otwórz urządzenie",
     "blocked": {
       "networkMode": "Kontenery w sieci {network} używają jej jako trybu sieci, więc Docker nie może ich odłączyć. Zamiast tego utwórz kontener ponownie z inną siecią.",
-      "egressNetwork": "Ta sieć należy do bramy wyjściowej, a Rebroid kieruje przez nią ruch urządzeń. Aby ją wyłączyć, usuń bramę wyjściową.",
+      "egressNetwork": "Brama wyjściowa używa tej sieci do obsługi ruchu urządzeń. Usuń bramę, aby usunąć sieć.",
       "managedNetwork": "Rebroid zarządza tą siecią i usuwa ją razem z jej kontenerami, gdy nie są już potrzebne.",
-      "device": "Rebroid podłącza urządzenie {device} do jego sieci i egzekwuje w nich jego zasady zapory. Zamiast tego zmień ustawienia sieci urządzenia lub usuń urządzenie.",
-      "unnamedDevice": "Rebroid podłącza to urządzenie do jego sieci i egzekwuje w nich jego zasady zapory. Zamiast tego zmień ustawienia sieci urządzenia lub usuń urządzenie.",
+      "device": "Rebroid zarządza tą siecią i zaporą dla urządzenia {device}. Zmień ustawienia sieci urządzenia lub usuń urządzenie.",
+      "unnamedDevice": "Rebroid zarządza siecią i zaporą tego urządzenia. Zmień jego ustawienia sieci lub usuń urządzenie.",
       "managedContainer": "Rebroid zarządza tym kontenerem i jego sieciami, więc nie można go tutaj odłączyć.",
       "rebroidService": "To jeden z kontenerów usług Rebroid, a jego odłączenie zepsułoby Rebroid. Zamiast tego zmień jego sieci w pliku Compose wdrożenia."
     },
@@ -236,7 +236,7 @@
       "stopped": "Po ponownym uruchomieniu nie dołączy z powrotem do tej sieci.",
       "onlyNetwork": "To jego jedyna sieć, więc nie będzie miał dostępu do sieci, dopóki nie zostanie podłączony do innej.",
       "compose": "Docker Compose podłączy go ponownie, gdy projekt następnym razem odtworzy kontener.",
-      "networkEmpty": "W tej sieci nie pozostanie żaden kontener, więc możesz ją potem usunąć."
+      "networkEmpty": "Sieć będzie pusta i będzie można ją później usunąć."
     }
   },
   "topology": {
@@ -358,7 +358,7 @@
     "id": "ID obrazu",
     "usedBy": "Używany przez",
     "devices": "Urządzenia",
-    "devicesDescription": "Skonfigurowane do uruchamiania tego obrazu. Urządzenie tworzy z niego kontener przy starcie, nawet jeśli wcześniejszy kontener został usunięty.",
+    "devicesDescription": "Urządzenia korzystające z tego obrazu użyją go przy kolejnym tworzeniu kontenerów.",
     "removeBlocked": "Usunięcie jest zablokowane, dopóki te kontenery nie zostaną usunięte.",
     "unused": "Żadne urządzenie ani lokalny kontener nie używa tego obrazu.",
     "inUse": "W użyciu · {summary}",
@@ -442,13 +442,13 @@
       "measure": "Zmierz",
       "measureAgain": "Zmierz ponownie",
       "measuringTitle": "Mierzenie tego woluminu",
-      "measuringDescription": "Rozmiar pojawi się tutaj po zakończeniu pomiaru. Wolumin z wieloma plikami może wymagać kilku minut; możesz opuścić tę stronę.",
+      "measuringDescription": "Pomiar dużych woluminów może potrwać kilka minut. Możesz opuścić tę stronę.",
       "failedTitle": "Nie udało się zmierzyć tego woluminu",
       "failedDescription": "{reason} Sprawdź, czy jego magazyn jest dostępny, a potem wybierz Zmierz ponownie.",
       "failedReasonFallback": "Pomocnik pomiaru rozmiaru nie mógł odczytać tego woluminu.",
       "unavailableTitle": "Rozmiary woluminów są niedostępne",
       "unavailableDescription": "Rozmiary mierzy kontener pomocniczy, a ten orkiestrator nie ma dla niego obrazu. Uruchom orkiestrator w jego kontenerze albo ustaw BACKUP_HELPER_IMAGE na obraz z du i uruchom go ponownie.",
-      "unmeasured": "Jeszcze niezmierzony. Pomiar odczytuje każdy plik w woluminie, więc Rebroid wykonuje go tylko na żądanie. Wybierz Zmierz albo zaplanuj <task>Pomiar rozmiarów woluminów Dockera</task> w <link>Zadaniach konserwacyjnych</link>.",
+      "unmeasured": "Pomiar wymaga sprawdzenia wszystkich plików. Wybierz Zmierz lub zaplanuj zadanie <task>Zmierz rozmiary woluminów Docker</task> w sekcji <link>Zadania konserwacji</link>.",
       "lastMeasured": "Ostatnio zmierzony rozmiar",
       "measured": "Zmierzono"
     }

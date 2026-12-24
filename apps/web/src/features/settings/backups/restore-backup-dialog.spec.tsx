@@ -128,7 +128,7 @@ describe('RestoreBackupDialog', () => {
     expect(await screen.findByText(/Checking every file in the backup · 25%/)).toBeInTheDocument()
     expect(screen.getByText(/1 GB of 4 GB checked/)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Check progress' })).toHaveAttribute('aria-valuenow', '25')
-    expect(screen.getByText(/Nothing changes until you confirm/)).toBeInTheDocument()
+    expect(screen.getByText(/Your current installation is unchanged until you confirm/)).toBeInTheDocument()
   })
 
   it('checks the backup, shows what the restore changes, then restores after re-verification', async () => {

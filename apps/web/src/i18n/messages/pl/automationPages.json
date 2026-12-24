@@ -23,7 +23,7 @@
   "allRuns": {
     "description": "Przeglądaj uruchomienia przepływów pracy.",
     "emptyTitle": "Brak uruchomień",
-    "emptyDescription": "Uruchomienia przepływów pracy pojawiają się tutaj po rozpoczęciu. Otwórz uruchomienie, aby zobaczyć jego kroki i wynik.",
+    "emptyDescription": "Uruchom przepływ pracy, aby zobaczyć tutaj jego postęp i wyniki.",
     "viewWorkflows": "Pokaż przepływy pracy",
     "newWorkflow": "Nowy przepływ pracy"
   },
@@ -90,7 +90,7 @@
       "rename": "Zmień nazwę webhooka",
       "rotate": "Wygeneruj nowy URL",
       "rotateTitle": "Wygenerować nowy URL?",
-      "rotateDescription": "Nadawcy używający starego adresu URL webhooka „{name}” będą potrzebować nowego.",
+      "rotateDescription": "Zaktualizuj nadawców korzystających ze starego adresu URL „{name}”.",
       "enable": "Włącz webhook",
       "enableTitle": "Włączyć webhook?",
       "enableDescription": "„{name}” ponownie będzie przyjmować dostarczenia.",
@@ -131,7 +131,7 @@
     "removeListener": {
       "action": "Usuń odbiornik",
       "title": "Usunąć odbiornik?",
-      "description": "Przyszłe dostarczenia nie będą już uruchamiać tego odbiornika dla „{name}”."
+      "description": "Przyszłe żądania do „{name}” nie będą już uruchamiać tego nasłuchiwania."
     },
     "settings": {
       "title": "Szczegóły webhooka",
@@ -178,7 +178,7 @@
       "noListeners": "Brak aktywnych odbiorników",
       "gridLabel": "Dostarczenia webhooka",
       "emptyTitle": "Brak dostarczeń",
-      "emptyDescription": "Tutaj pojawiają się przychodzące zdarzenia i wyniki ich odbiorników."
+      "emptyDescription": "Nie odebrano jeszcze żadnych żądań webhooka."
     },
     "listener": {
       "add": "Dodaj odbiornik",

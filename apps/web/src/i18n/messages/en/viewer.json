@@ -68,10 +68,10 @@
       "restartApp": "Restart app",
       "stopTitle": "Stop {name}?",
       "restartTitle": "Restart {name}?",
-      "restartDescription": "Viewers briefly disconnect while Android restarts with the active profile.",
+      "restartDescription": "The live display will disconnect briefly while Android restarts with the active profile.",
       "recreateTitle": "Recreate the runtime for {name}?",
       "recreateTitleFallback": "Recreate the runtime for this app?",
-      "recreateDescription": "Rebroid replaces the container and network, then starts Android with the active profile. Data stored only in the old container is lost. Saved settings and persistent profiles are kept.",
+      "recreateDescription": "Recreate the container and network, then start Android with the active profile. Temporary container data is lost. Settings and persistent profiles are kept.",
       "recreateRuntime": "Recreate runtime",
       "startFailed": "Could not start app",
       "stopFailed": "Could not stop app",
@@ -85,9 +85,9 @@
     "loadFailed": "Could not load app",
     "loadFailedDescription": "Rebroid could not check the app’s status.",
     "adminView": "Display unavailable in administrator view",
-    "adminViewDescription": "Only the app owner can open this live display.",
+    "adminViewDescription": "Only the device owner can open its live display.",
     "stopped": "App is stopped",
-    "stoppedDescription": "The live display is available once the app is running.",
+    "stoppedDescription": "Start the device to see its screen.",
     "notRunning": "App is not running",
     "notRunningDescription": "Open the app to check its current status.",
     "accessUnavailable": "Viewer access unavailable",
@@ -95,7 +95,7 @@
     "shortcutUnavailable": "Shortcut result unavailable",
     "shortcutUnavailableDescription": "The app or its profile changed. Run the shortcut again to open its result.",
     "notReady": "App is not ready for viewing",
-    "notReadyDescription": "The app’s runtime changed while opening the display.",
+    "notReadyDescription": "The device's runtime changed while the display was opening.",
     "connectionPending": "The app is running, but the live display connection is still getting ready.",
     "openFailed": "Could not open live display",
     "openFailedDescription": "Rebroid could not start a display session.",
@@ -359,11 +359,11 @@
       },
       "removing": {
         "title": "Removing app",
-        "description": "The display closes while the app is being removed."
+        "description": "The device is being removed. Its display is no longer available."
       },
       "stopped": {
         "title": "App is stopped",
-        "description": "The live display is available once the app is running."
+        "description": "Start the device to see its screen."
       }
     }
   },
@@ -537,7 +537,7 @@
     "connection": {
       "fallbackTitle": "Streaming over WebSocket",
       "fallback": {
-        "connection": "WebRTC delivered no video from this server. The viewer tries it again later.",
+        "connection": "WebRTC didn't receive video. The viewer will try it again later.",
         "codec": "This browser cannot play the video format of this device over WebRTC."
       },
       "sharedTitle": "Joined a running stream",
@@ -547,11 +547,11 @@
     "health": {
       "title": "Stream health",
       "stalledTitle": "Video stalled",
-      "stalledDescription": "The device is producing frames that are not reaching the screen. The viewer resyncs or reconnects on its own.",
-      "idle": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero.",
-      "idleConfirmed": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero. The last frame was confirmed on screen.",
-      "dropping": "Frames were dropped in the last second. Occasional drops are normal; steady drops point to network or decoder load.",
-      "noData": "The viewer has not reported for a few seconds. The page may be in the background, or the stream may have closed.",
+      "stalledDescription": "Video frames aren't reaching your screen. The viewer will try to recover automatically.",
+      "idle": "The screen hasn't changed, so no new frames are needed. Zero FPS and bitrate are normal here.",
+      "idleConfirmed": "The screen hasn't changed. The last frame was confirmed on screen, so zero FPS and bitrate are normal.",
+      "dropping": "A few dropped frames are normal. Frequent drops may indicate a slow connection or an overloaded decoder.",
+      "noData": "No recent stream data. The tab may be in the background or the stream may have ended.",
       "waiting": "Collecting the first sample for this display…",
       "live": "New frames are reaching the screen."
     },
@@ -671,7 +671,7 @@
       "fpsValue": "{value, number} fps",
       "nativeResolution": "Native resolution",
       "longEdge": "{value, number}px long edge",
-      "encoderNote": "Encoder target {value} Mbps is an upper quality target. Wire bitrate reflects current encoded traffic and is naturally lower on static screens. Interactive streaming always requests native resolution at 60 fps.",
+      "encoderNote": "The {value} Mbps target controls video quality. Actual bitrate drops when the screen is still. The interactive stream requests native resolution at 60 fps.",
       "bitrate": "Bitrate",
       "bitrateDescription": "Stream bitrate in Mbps.",
       "bitrateRange": "Bitrate range"

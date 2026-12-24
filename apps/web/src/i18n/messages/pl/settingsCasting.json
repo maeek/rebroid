@@ -161,7 +161,7 @@
   },
   "rememberedPolicy": {
     "title": "Zasady zapamiętywania urządzeń",
-    "description": "Osoby weryfikujące urządzenie mogą pominąć weryfikację przy kolejnych połączeniach.",
+    "description": "Pozwól użytkownikom zapamiętywać zweryfikowane urządzenia i łączyć się ponownie bez wpisywania kodu.",
     "allowLabel": "Zezwalaj na zapamiętywanie urządzeń",
     "allowDescription": "Rebroid zapisuje sekret na urządzeniu i sprawdza go przy każdym połączeniu. Każdy, kto ma dostęp do powłoki urządzenia, może go odczytać.",
     "durationLabel": "Zapamiętuj przez",
@@ -186,7 +186,7 @@
     "stop": "Zapomnij",
     "stopDevice": "Zapomnij {name}",
     "emptyTitle": "Brak zapamiętanych urządzeń",
-    "emptyDescription": "Urządzenia pojawią się tutaj, gdy ktoś je zweryfikuje i zdecyduje się je zapamiętać.",
+    "emptyDescription": "Żadne urządzenia nie zostały zapamiętane po weryfikacji.",
     "columns": {
       "device": "Urządzenie",
       "owner": "Właściciel",

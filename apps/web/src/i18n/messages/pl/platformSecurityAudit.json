@@ -4,7 +4,7 @@
   },
   "scope": {
     "title": "Te testy obejmują tylko znane słabości",
-    "description": "Kontenery Androida współdzielą jądro hosta. Wynik „Wdrożone” oznacza tylko, że wykryto dany środek, a nie że wdrożenie jest bezpieczne. Niektórych zagrożeń, takich jak niezałatane błędy jądra lub sterowników, nie da się stąd sprawdzić."
+    "description": "Kontenery Androida współdzielą jądro hosta. Wykryte zabezpieczenie nie gwarantuje bezpieczeństwa wdrożenia. Niektórych zagrożeń, w tym nienaprawionych błędów jądra lub sterowników, nie można tu sprawdzić."
   },
   "unavailable": {
     "title": "Nie udało się przeprowadzić audytu",

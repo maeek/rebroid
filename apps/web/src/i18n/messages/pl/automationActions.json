@@ -342,9 +342,9 @@
     "options": "Opcje polecenia",
     "entries": "Program i argumenty",
     "user": "Użytkownik",
-    "userDescription": "Nazwa lub identyfikator, opcjonalnie z grupą po dwukropku. Puste pole oznacza użytkownika kontenera.",
+    "userDescription": "Nazwa lub identyfikator użytkownika, opcjonalnie z :grupa. Pozostaw puste, aby użyć domyślnego użytkownika kontenera.",
     "workingDirectory": "Katalog roboczy",
-    "workingDirectoryDescription": "Puste pole oznacza katalog roboczy kontenera.",
+    "workingDirectoryDescription": "Pozostaw puste, aby użyć katalogu roboczego kontenera.",
     "absolutePath": "Wpisz ścieżkę bezwzględną zaczynającą się od /.",
     "timeLimit": "Limit czasu"
   },
@@ -355,7 +355,7 @@
     "invalidName": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
     "description": "Opis",
     "revertTitle": "Przywrócenie odrzuca bieżący stan",
-    "revertWarning": "Wszystko, co zapisano na dyskach maszyny od czasu migawki, oraz zawartość jej pamięci zostanie utracone. Przepływ nie pyta o potwierdzenie. Migawka decyduje, czy maszyna będzie potem działać.",
+    "revertWarning": "Przywrócenie odrzuci zmiany dysków i pamięci wprowadzone po utworzeniu migawki. Przepływ pracy nie poprosi o potwierdzenie. Maszyna powróci do stanu zasilania zapisanego w migawce.",
     "summaryEmpty": "Podaj nazwę migawki",
     "revertSummary": "{name}, odrzuca bieżący stan"
   }

@@ -380,7 +380,7 @@
     },
     "egressRoute": {
       "title": "Trasa do internetu",
-      "description": "Jak to urządzenie łączy się z internetem. ADB, ekran i inne usługi Rebroid zawsze łączą się bezpośrednio, podobnie jak adresy lokalne w sieciach, do których podłączony jest ten serwer.",
+      "description": "Wybierz sposób dostępu urządzenia do internetu. Usługi Rebroida i adresy w lokalnych sieciach hosta zawsze korzystają z połączenia bezpośredniego.",
       "direct": "Bezpośrednio",
       "summary": "{name} · {state}",
       "loadFailed": "Nie udało się wczytać bram wyjściowych.",
@@ -424,7 +424,7 @@
         "chooseLabel": "Wybierz bramę",
         "manage": "Zarządzaj bramami wyjściowymi",
         "noneChosenTitle": "Nie wybrano bramy",
-        "noneChosenDescription": "Wybierz bramę, przez którą to urządzenie łączy się z internetem.",
+        "noneChosenDescription": "Wybierz bramę dla ruchu internetowego tego urządzenia.",
         "previous": "wcześniej {name}"
       },
       "state": {
@@ -442,7 +442,7 @@
         },
         "tunnel-down": {
           "label": "Tunel nie działa",
-          "description": "Kontener VPN działa, ale jego tunel nie. Do czasu przywrócenia tunelu urządzenia korzystające z tej bramy nie mają internetu."
+          "description": "Kontener VPN działa, ale tunel jest rozłączony. Urządzenia korzystające z tej bramy nie mają dostępu do internetu do czasu ponownego połączenia tunelu."
         },
         "setup-required": {
           "label": "Wymaga konfiguracji",
@@ -450,7 +450,7 @@
         },
         "failed": {
           "label": "Błąd",
-          "description": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Do czasu połączenia urządzenia korzystające z tej bramy nie mają internetu."
+          "description": "Nie udało się skonfigurować bramy. Rebroid ponawia próby, a podłączone urządzenia nie mają dostępu do internetu do czasu powodzenia."
         }
       }
     }
@@ -501,7 +501,7 @@
       "opening": "Otwieranie…",
       "creating": "Tworzenie…",
       "replaceTitle": "Zastąpić wprowadzone wartości?",
-      "replaceDescription": "Formularz zostanie ponownie wypełniony z pliku {file}. Wartości wprowadzone lub zmienione tutaj, a także wybrany plik APK i ikona, zostaną zastąpione.",
+      "replaceDescription": "Import pliku {file} zastąpi bieżące wartości formularza, w tym wybrany APK i ikonę.",
       "replaceFileFallback": "pliku",
       "replaceConfirm": "Zastąp",
       "replaceCancel": "Zachowaj moje wartości"
@@ -558,7 +558,7 @@
     },
     "environment": {
       "title": "Środowisko Androida",
-      "description": "Ustawione na wartości domyślne platformy. Zmień tylko to, czego potrzebuje to urządzenie.",
+      "description": "Obowiązują ustawienia domyślne platformy. Zmień je, jeśli urządzenie wymaga innej konfiguracji.",
       "image": "Obraz Androida",
       "display": "Ekran",
       "defaultDisplay": "Używa domyślnego ekranu.",
@@ -643,7 +643,7 @@
       "title": "Wypełniono z pliku {file}",
       "applied": "Plik ustawił: {settings}. Pozostałe ustawienia mają wartości domyślne.",
       "nothingApplied": "Plik nie zawierał wartości, których ten formularz mógłby użyć, więc wszystkie pola mają wartości domyślne.",
-      "reviewHint": "Sprawdź argumenty uruchomieniowe i ustawienia sieci, a potem utwórz urządzenie. Nic nie zostanie utworzone, dopóki tego nie zrobisz.",
+      "reviewHint": "Sprawdź argumenty uruchomieniowe i ustawienia sieci przed utworzeniem urządzenia.",
       "missingApk": "<strong>Nie znaleziono pliku APK.</strong> Plik oczekuje {apk}, którego nie ma w Twojej bibliotece APK. Prześlij go lub wybierz w sekcji Aplikacja albo utwórz urządzenie bez niego.",
       "apkWithPackage": "{file} ({package})",
       "apkByHash": "pliku APK o skrócie SHA-256 {hash}…",
@@ -764,12 +764,12 @@
     "workspace": {
       "privateTitle": "Narzędzia środowiska są prywatne",
       "privateCopyDescription": "Użyj opcji Kopiuj do moich aplikacji, aby korzystać z narzędzi środowiska w osobnej kopii tej aplikacji.",
-      "privateOwnerDescription": "Tylko właściciel aplikacji może korzystać z tych narzędzi środowiska."
+      "privateOwnerDescription": "Tylko właściciel urządzenia może korzystać z tych narzędzi."
     },
     "viewerPane": {
       "privateTitle": "Ekran na żywo jest prywatny",
       "privateCopyDescription": "Użyj opcji Kopiuj do moich aplikacji, aby utworzyć osobną aplikację z własnym ekranem na żywo.",
-      "privateOwnerDescription": "Tylko właściciel aplikacji może otworzyć ten ekran na żywo."
+      "privateOwnerDescription": "Tylko właściciel urządzenia może otworzyć jego podgląd."
     },
     "network": {
       "unavailableTitle": "Ustawienia dostępu do sieci są niedostępne",
@@ -911,12 +911,12 @@
         "second": "Drugi ekran jest obsługiwany, ale jeszcze nie jest oferowany"
       },
       "foundByBroker": {
-        "dex": "Broker urządzeń wykrył DeX, ale ta konsola go nie zapisała. Zaktualizuj orkiestrator, a potem odłącz i ponownie połącz urządzenie.",
-        "second": "Broker urządzeń wykrył drugi ekran, ale ta konsola go nie zapisała. Zaktualizuj orkiestrator, a potem odłącz i ponownie połącz urządzenie."
+        "dex": "Wykryto DeX, lecz nie jest dostępny w tej konsoli. Zaktualizuj orkiestrator i połącz urządzenie ponownie.",
+        "second": "Wykryto drugi ekran, lecz nie jest dostępny w tej konsoli. Zaktualizuj orkiestrator i połącz urządzenie ponownie."
       },
       "verifiedBefore": {
         "dex": "To połączenie zweryfikowano, zanim sprawdzono DeX. Odłącz i ponownie połącz urządzenie, aby był dostępny na ekranie na żywo.",
-        "second": "To połączenie zweryfikowano, zanim sprawdzono drugi ekran. Odłącz i ponownie połącz urządzenie, aby był dostępny na ekranie na żywo."
+        "second": "Drugi ekran nie został jeszcze sprawdzony. Połącz urządzenie ponownie, aby udostępnić go w podglądzie."
       }
     },
     "desktopMode": {
@@ -949,7 +949,7 @@
     },
     "remember": {
       "title": "Zapamiętać {name}?",
-      "description": "Przy następnym połączeniu Rebroid sprawdzi sekret zapisany na {name} zamiast prosić o kod.",
+      "description": "Następnym razem Rebroid zweryfikuje urządzenie {name} automatycznie za pomocą zapisanego na nim sekretu.",
       "warning": "Zapamiętuj tylko urządzenia, nad którymi masz kontrolę. Każdy z dostępem do powłoki {name} może odczytać sekret.",
       "failedTitle": "Nie zapamiętano urządzenia",
       "cancel": "Nie teraz",
@@ -1023,7 +1023,7 @@
       "unavailableTitle": "Połączenia z urządzeniami zewnętrznymi są niedostępne",
       "unavailable": "Połączenia z urządzeniami zewnętrznymi są niedostępne.",
       "notRememberedTitle": "Nie zapamiętano urządzenia",
-      "notRememberedDescription": "Rebroid nie mógł zapisać sekretu na urządzeniu. Następnym razem zweryfikujesz je ponownie.",
+      "notRememberedDescription": "Nie udało się zapamiętać urządzenia. Przy następnym połączeniu trzeba będzie ponownie je zweryfikować.",
       "codeLabel": "Kod weryfikacyjny",
       "codeDescription": "Wpisz lub wklej wszystkie sześć cyfr, aby zweryfikować automatycznie.",
       "tryAgain": "Spróbuj ponownie",
@@ -1365,7 +1365,7 @@
       },
       "exitedRunning": {
         "title": "Aplikacja nieoczekiwanie się zatrzymała",
-        "description": "Kontener zakończył działanie podczas pracy aplikacji. Uruchom ją ponownie i sprawdź logi, jeśli nadal będzie się zatrzymywać."
+        "description": "Urządzenie zatrzymało się nieoczekiwanie. Uruchom je ponownie i sprawdź logi, jeśli problem się powtórzy."
       },
       "exitedStarting": {
         "title": "Aplikacja zatrzymała się podczas uruchamiania",
@@ -1397,7 +1397,7 @@
           "recreate": "Nie udało się odtworzyć środowiska na czas",
           "runtime": "Nie udało się utrzymać działania aplikacji"
         },
-        "description": "Operacja nie zakończyła się przed upływem terminu. {startAgain} Jeśli limit czasu nadal będzie przekraczany, sprawdź obciążenie hosta i logi."
+        "description": "Przekroczono limit czasu operacji. {startAgain} Jeśli problem się powtarza, sprawdź obciążenie hosta i logi."
       },
       "interrupted": {
         "title": {

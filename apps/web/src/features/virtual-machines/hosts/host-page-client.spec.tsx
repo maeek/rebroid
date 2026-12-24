@@ -291,7 +291,9 @@ describe('the agent section', () => {
     enterAddress()
     renew()
     const dialog = await screen.findByRole('dialog', { name: 'Create a new command for Lab 1?' })
-    expect(dialog).toHaveTextContent('The current agent works until the new command runs on the host and replaces it.')
+    expect(dialog).toHaveTextContent(
+      'The existing agent remains active until you run the new enrolment command on the host.'
+    )
     expect(enrolHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
     await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
@@ -424,7 +426,7 @@ describe('the local host', () => {
   it('is read-only: overview only, with the deployment caption', () => {
     renderHost(localHost, false)
     expect(sections()).toEqual(['Overview'])
-    expect(screen.getByText(/Deployment configuration defines the local host/)).toBeInTheDocument()
+    expect(screen.getByText(/The local host is configured in your deployment/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Remove host' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'New enrolment command' })).toBeNull()
@@ -434,6 +436,8 @@ describe('the local host', () => {
     renderOverview(agentHost('lab-1', connectedState, { name: 'Lab 1' }))
     expect(await screen.findByText('CPU')).toBeInTheDocument()
     expect(screen.getByText('Memory')).toBeInTheDocument()
+    expect(screen.getByText('Live · every 5 s')).toBeInTheDocument()
+    expect(screen.getByText('Chart history is not saved.')).toBeInTheDocument()
     expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/hosts/lab-1/resources', expect.anything())
   })
 

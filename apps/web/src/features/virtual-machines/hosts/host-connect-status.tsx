@@ -199,7 +199,6 @@ export const HostConnectStatus = ({
               >
                 {t('tryNow')}
               </MutationButton>
-              <span className='text-xs text-foreground-muted'>{t('tryNowNote')}</span>
             </div>
           ) : null}
         </div>

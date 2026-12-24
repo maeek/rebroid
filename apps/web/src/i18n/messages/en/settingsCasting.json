@@ -161,7 +161,7 @@
   },
   "rememberedPolicy": {
     "title": "Remembered device policy",
-    "description": "People who verify a device can choose to skip verification when they connect to it again.",
+    "description": "Allow users to remember verified devices and reconnect without entering a code again.",
     "allowLabel": "Allow remembered devices",
     "allowDescription": "Rebroid saves a secret on the device and checks it on each connection. Anyone with shell access to the device can read it.",
     "durationLabel": "Remember for",
@@ -186,7 +186,7 @@
     "stop": "Stop remembering",
     "stopDevice": "Stop remembering {name}",
     "emptyTitle": "No remembered devices",
-    "emptyDescription": "Devices appear here when someone verifies them and chooses to remember them.",
+    "emptyDescription": "No devices have been remembered after verification.",
     "columns": {
       "device": "Device",
       "owner": "Owner",

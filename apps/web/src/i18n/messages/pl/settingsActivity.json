@@ -60,7 +60,7 @@
     "inspectBy": "Szczegóły: {action}, wykonawca: {actor}",
     "details": "Szczegóły",
     "emptyTitle": "Brak aktywności",
-    "emptyDescription": "Zarejestrowane zdarzenia pojawią się tutaj po zakończeniu działań. Możesz też poszerzyć zakres dat.",
+    "emptyDescription": "Spróbuj rozszerzyć zakres dat.",
     "itemLabel": "zdarzenia"
   },
   "toolbar": {
@@ -102,7 +102,7 @@
   },
   "retention": {
     "title": "Przechowywanie aktywności",
-    "description": "Wybierz, jak długo zdarzenia audytu są przechowywane przed automatycznym usunięciem.",
+    "description": "Automatycznie usuwaj zdarzenia audytu po tym czasie.",
     "label": "Przechowuj zdarzenia przez",
     "hint": "Przechowuj zdarzenia od {min, number} do {max, number} dni. Domyślnie {default, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
     "unit": "dni",
