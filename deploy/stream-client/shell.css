@@ -1,0 +1,22 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #e5e5e5;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+
+#app {
+  position: absolute;
+  inset: 0;
+}
+
+p {
+  position: relative;
+  margin: 0;
+  padding: 24px;
+}

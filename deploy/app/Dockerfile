@@ -90,6 +90,14 @@ COPY apps/stream-relay/src /workspace/apps/stream-relay/src
 WORKDIR /workspace/apps/stream-relay
 RUN pnpm build
 
+# The web client of the Selkies release in the workspace images, which must be
+# the same version (container-workspaces/catalog/workspace-images.ts). Only the
+# listed files enter the image, with the licence (MPL-2.0).
+FROM base AS selkies-client
+ADD --checksum=sha256:b253093c104fa392b4370ae271e067bb574dc3479a60d3c72ca86168b7f52edb https://github.com/selkies-project/selkies/releases/download/2.3.1/selkies-2.3.1.tar.gz /selkies.tar.gz
+COPY deploy/stream-client/client-files.txt deploy/stream-client/copy-client.sh ./
+RUN sh copy-client.sh /selkies.tar.gz client-files.txt /client
+
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
 ENV NODE_ENV=production
 # tini reaps processes. web: openssl makes the self-signed certificate and
@@ -143,8 +151,11 @@ COPY --from=stream-relay-build /out/node_modules ./stream-relay/node_modules
 COPY --from=stream-relay-build /out/package.json ./stream-relay/package.json
 COPY --from=stream-relay-build /workspace/apps/stream-relay/dist ./stream-relay/dist
 
-COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
+COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/stream-proxy.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
 COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entrypoint.sh
+# The page that shows container workspaces, and the client it loads.
+COPY --from=selkies-client /client /opt/rebroid-stream-client/
+COPY deploy/stream-client/client-files.txt deploy/stream-client/shell.html deploy/stream-client/shell.js deploy/stream-client/shell.css /opt/rebroid-stream-client/
 
 COPY --chmod=755 deploy/app/rebroid-app.sh /usr/local/bin/rebroid-app
 COPY deploy/app/supervisor.mjs deploy/app/log-lines.mjs ./
@@ -177,7 +188,7 @@ RUN mkdir -p \
 ARG REBROID_VERSION=dev
 ENV REBROID_VERSION=$REBROID_VERSION
 
-EXPOSE 3102 3443
+EXPOSE 3102 3443 3444
 # Starts slowly on first run while the orchestrator prepares its state.
 HEALTHCHECK --interval=15s --timeout=15s --start-period=3m --retries=5 CMD ["rebroid-app", "health"]
 ENTRYPOINT ["/sbin/tini", "--", "rebroid-app"]

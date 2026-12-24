@@ -1,0 +1,8 @@
+# The files of the Selkies web client that the stream origin serves, named as
+# in dist/web of the release archive. The image build copies exactly these and
+# the edge serves exactly these.
+#
+# UNCONFIRMED: written without the archive at hand. The build fails when a file
+# here is missing from it, and when a file here names a script or codec of
+# dist/web that is not listed. Add the names it prints.
+selkies-core.js

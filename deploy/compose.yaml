@@ -57,8 +57,13 @@ services:
       # Private ranges that container workspaces get their networks from. The
       # stream relay below reaches workspaces only inside them.
       CONTAINER_WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
+      # The web console names the second port published below to browsers.
+      REBROID_STREAM_PORT: ${REBROID_STREAM_PORT:-3444}
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
+      # Shows container workspaces, on an origin apart from the console. Unused
+      # with REBROID_STREAM_HOST, which gives them a host name on the port above.
+      - "${REBROID_STREAM_PORT:-3444}:3444"
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data

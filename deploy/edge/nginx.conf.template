@@ -56,6 +56,12 @@ http {
     ~*^([^|]+)[|]\1\.?(?::[0-9]+)?$ 1;
   }
 
+  # Files of the stream origin are revalidated; its page and answers are never stored.
+  map $uri $rebroid_stream_cache {
+    default no-store;
+    ~^/w/[^/]+/(?!api/).+$ no-cache;
+  }
+
   # Web and the orchestrator run in this container.
   upstream rebroid_web {
     server 127.0.0.1:3101;
@@ -284,6 +290,91 @@ http {
     location / {
       proxy_read_timeout 5m;
       include /opt/rebroid-edge/web-proxy.conf;
+    }
+  }
+
+  # The stream origin, which shows container workspaces: a small page of
+  # Rebroid's, the pinned Selkies client and the streams, and nothing a
+  # container serves (ADR-0009). It has a port of its own under the console's
+  # names or, with REBROID_STREAM_HOST, a name of its own on the main port.
+  server {
+    listen 3444 ssl default_server;
+    server_name "";
+    ssl_certificate /app/web-data/certificates/rebroid-web.crt;
+    ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
+    return 421;
+  }
+
+  server {
+    listen ${REBROID_NGINX_STREAM_LISTEN_PORT} ssl;
+    server_name ${REBROID_NGINX_STREAM_NAMES};
+    ${REBROID_NGINX_TRUSTED_PROXIES}
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+    absolute_redirect off;
+    ssl_certificate /app/web-data/certificates/rebroid-web.crt;
+    ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:REBROID_TLS:10m;
+    ssl_session_timeout 10m;
+    # The client loads its audio worklets from data: URLs. A location with an
+    # add_header of its own would lose all of these.
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' data:; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors ${REBROID_NGINX_STREAM_ANCESTORS}" always;
+    add_header Cross-Origin-Resource-Policy same-origin always;
+    add_header Origin-Agent-Cluster ?1 always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Cache-Control $rebroid_stream_cache always;
+
+    if ($rebroid_host_matches = 0) {
+      return 421;
+    }
+
+    # The entrypoint writes this page with the names that may frame it.
+    location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/$" {
+      root /tmp/rebroid-stream;
+      rewrite ^ /shell.html break;
+    }
+
+    location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/(?<stream_file>${REBROID_NGINX_STREAM_CLIENT_FILES}|shell\.js|shell\.css)$" {
+      alias /opt/rebroid-stream-client/$stream_file;
+    }
+
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/websockets$" {
+      if ($request_method != GET) {
+        return 404;
+      }
+      rewrite ^ /container-workspaces/streams/$stream_workspace/socket? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      # Pings keep it alive past the timeout.
+      proxy_read_timeout 60s;
+      proxy_send_timeout 60s;
+    }
+
+    # Stays open as long as the session and ends with the reason it closed.
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/session$" {
+      if ($request_method != GET) {
+        return 404;
+      }
+      rewrite ^ /container-workspaces/streams/$stream_workspace/session? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      proxy_read_timeout 60s;
+    }
+
+    location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/upload$" {
+      if ($request_method != POST) {
+        return 404;
+      }
+      client_max_body_size 64m;
+      rewrite ^ /container-workspaces/streams/$stream_workspace/upload? break;
+      include /opt/rebroid-edge/stream-proxy.conf;
+      proxy_read_timeout 5m;
+      proxy_send_timeout 5m;
+    }
+
+    location / {
+      return 404;
     }
   }
 

@@ -1,6 +1,6 @@
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST as uploadApk } from '@/app/api/apks/upload/route'
 import { POST as uploadRuntimeFile } from '@/app/api/bff/devices/[id]/runtime/files/upload/route'
 import { POST as uploadBuildContext } from '@/app/api/runtime-images/build-context/upload/route'
@@ -9,6 +9,8 @@ import { csrfRequestIsAllowed, rejectCrossOriginRequest } from './csrf'
 
 const request = (path: string, headers: Record<string, string> = {}, serverOrigin = 'https://rebroid.example') =>
   new NextRequest(`${serverOrigin}${path}`, { method: 'POST', headers })
+
+afterEach(() => vi.unstubAllEnvs())
 
 describe('API CSRF boundary', () => {
   it('accepts same-origin cookie-authenticated mutations', () => {
@@ -91,6 +93,23 @@ describe('API CSRF boundary', () => {
     expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic' 'wasm-unsafe-eval';/)
     expect(policy).toContain("connect-src 'self' data:;")
     expect(policy).not.toContain("'unsafe-eval'")
+  })
+
+  it.each(['/machines', '/admin/docker/containers', '/login'])(
+    'lets %s frame the origin of container workspaces, and nothing else',
+    path => {
+      vi.stubEnv('REBROID_STREAM_HOST', '')
+      vi.stubEnv('REBROID_STREAM_PORT', '4555')
+      const response = proxy(new NextRequest(`https://rebroid.example:3443${path}`))
+      const policy = response.headers.get('content-security-policy') ?? ''
+      expect(policy).toContain("; frame-src 'self' https://rebroid.example:4555; frame-ancestors 'self';")
+      expect(policy.split('https://rebroid.example:4555')).toHaveLength(2)
+    }
+  )
+
+  it('frames only its own pages without HTTPS', () => {
+    const response = proxy(new NextRequest('http://localhost:3001/machines'))
+    expect(response.headers.get('content-security-policy')).toContain("; frame-src 'self'; ")
   })
 
   it('returns rejected mutations through the shared operation-result contract', async () => {

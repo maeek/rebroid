@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- With REBROID_STREAM_HOST, the edge writes the console's host names here. -->
+    <meta name="rebroid-console-hosts" content="${REBROID_NGINX_STREAM_PARENTS}" />
+    <title>Rebroid</title>
+    <link rel="stylesheet" href="shell.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <p lang="en" hidden>
+      Rebroid shows the screens of containers from this address. You can close this tab.
+    </p>
+    <p lang="pl" hidden>
+      Pod tym adresem Rebroid pokazuje ekrany kontenerów. Możesz zamknąć tę kartę.
+    </p>
+    <script type="module" src="shell.js"></script>
+  </body>
+</html>
