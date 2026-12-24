@@ -316,7 +316,7 @@ Everything else works only on the machine Rebroid runs on: the container termina
 
 ## Container terminal
 
-Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**, on the machine Rebroid runs on. Shells close after five minutes without input or 30 minutes in total. A shell there can reach the host.
+Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**, on the machine Rebroid runs on. Shells close after five minutes without input or 30 minutes in total. The audit log shows who opened a shell and when it closed, not what was typed. A shell there can reach the host.
 
 ## Accounts and security
 

@@ -188,7 +188,7 @@ export const VmConsole = ({
   /** Remote Desktop was chosen on this page, rather than remembered from another visit. */
   const [justChosen, setJustChosen] = useState(false)
   if (justChosen && !running) setJustChosen(false)
-  // Remote Desktop sends keys the orchestrator cannot read, so it takes both permissions and has no view-only mode.
+  // The orchestrator does not read what Remote Desktop sends, so it takes both permissions and has no view-only mode.
   const mayUseRemoteDesktop = running && abilities.console.control && abilities.console.clipboard
   const rdp = useQuery({
     ...rdpInfoQuery(hostId, uuid),

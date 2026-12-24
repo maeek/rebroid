@@ -41,7 +41,11 @@ export const registerDockerTerminalWebSocket = (
         const credentials = terminalBrowserCredentials(request.headers);
         if (!id.success || !query.success) return reply.code(400).send();
         if (!credentials) return reply.code(403).send();
-        const identity = await authorization.authorize(credentials);
+        const identity = await authorization.authorize(
+          credentials,
+          undefined,
+          id.data,
+        );
         if (!identity) return reply.code(403).send();
         admitted.set(request, {
           target: { ...query.data, containerId: id.data },

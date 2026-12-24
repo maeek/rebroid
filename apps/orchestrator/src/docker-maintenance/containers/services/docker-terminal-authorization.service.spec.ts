@@ -162,6 +162,18 @@ describe('DockerTerminalAuthorizationService', () => {
     ]);
   });
 
+  it('names the container only while a terminal opens', async () => {
+    respond = json(200, identity);
+    const containerId = 'c'.repeat(64);
+    await service.authorize(credentials, undefined, containerId);
+    await service.authorize(credentials);
+    expect(
+      requests.map(
+        ({ headers }) => headers['x-rebroid-docker-terminal-container'],
+      ),
+    ).toEqual([containerId, undefined]);
+  });
+
   it.each([
     ['a refusal', json(401, identity)],
     ['a server failure', json(500, identity)],

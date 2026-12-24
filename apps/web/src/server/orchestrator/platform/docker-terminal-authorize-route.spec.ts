@@ -1,9 +1,12 @@
+import { dockerTerminalAuthorizationHeaders } from '@rebroid/core/access/headers'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/internal/docker-terminal/authorize/route'
+import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
 
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), getCurrentSessionIdentity: vi.fn() }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn(), recordAuditEventNow: vi.fn() }))
 vi.mock('@/server/auth/internal-secret', () => ({ hasInternalSecret: vi.fn() }))
 
 const request = new Request('http://web/api/internal/docker-terminal/authorize')
@@ -38,6 +41,31 @@ describe('container terminal authorization', () => {
       effectivePermissions: { 'docker:open-terminal': true }
     } as unknown as Awaited<ReturnType<typeof getCurrentUser>>)
     expect((await GET(request)).status).toBe(403)
+  })
+
+  it('records an account without the right to a terminal when it asks for one, and not on later checks', async () => {
+    const containerId = 'c'.repeat(64)
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: identity.userId,
+      username: 'ada',
+      isPlatformAdmin: false,
+      effectivePermissions: {}
+    } as Awaited<ReturnType<typeof getCurrentUser>>)
+    expect((await GET(request)).status).toBe(403)
+    expect(recordAuditEvent).not.toHaveBeenCalled()
+
+    const opening = new Request(request, { headers: { [dockerTerminalAuthorizationHeaders.container]: containerId } })
+    expect((await GET(opening)).status).toBe(403)
+    expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith({
+      actorUserId: identity.userId,
+      actorLabel: 'ada',
+      category: 'docker',
+      action: 'docker.container.terminal.open',
+      resourceType: 'docker_container',
+      resourceId: containerId,
+      outcome: 'failure',
+      details: { reason: 'permission' }
+    })
   })
 
   it('rejects a revoked account session', async () => {

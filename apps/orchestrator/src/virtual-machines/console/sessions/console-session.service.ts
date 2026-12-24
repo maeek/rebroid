@@ -253,7 +253,7 @@ export class ConsoleSessionService
         if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
           this.closeAll('revoked');
       }),
-      // An RDP session is encrypted, so its input cannot be dropped as a VNC viewer's is.
+      // Rebroid does not read an RDP session, so its input cannot be dropped as a VNC viewer's is.
       this.automation.subscribe(({ hostId, uuid }, { viewerInput }) => {
         if (viewerInput !== 'block') return;
         this.sessions.closeWhere(
@@ -412,7 +412,7 @@ export class ConsoleSessionService
     return { session, info };
   }
 
-  /** The bytes of an RDP session are encrypted between the browser and the guest, so neither right can be withheld. */
+  /** Rebroid copies the bytes of an RDP session without reading them, so neither right can be withheld. */
   private assertFullAccess({ control, clipboard }: ConsoleCapabilities) {
     if (control && clipboard) return;
     this.metrics.mint('rdp', 'needs_full_access');

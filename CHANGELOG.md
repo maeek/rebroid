@@ -36,6 +36,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Webhooks and shortcuts also run workflows on virtual machines. Administrators can save shortcuts for Docker containers too.
 - The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
 - A minimum of free disk space on the server. Below it, new work that fills the disk is refused with a message that shows the free space and the minimum. Stopping, deleting, cleaning up and restoring always work, and running machines go on. **Health** and **Overview** warn below twice the minimum.
+- The audit log shows who opened a container terminal, who was refused one, and why and after how long a terminal closed. A terminal does not open when its entry cannot be stored. What is typed is never recorded.
 
 ### Changed
 

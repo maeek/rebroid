@@ -29,6 +29,11 @@ export const vmConsoleAuthorizationHeaders = {
   machine: "x-rebroid-vm-console-machine",
 } as const;
 
+/** What the web records when it refuses a container terminal. Sent only when one opens. */
+export const dockerTerminalAuthorizationHeaders = {
+  container: "x-rebroid-docker-terminal-container",
+} as const;
+
 /** Session the orchestrator asks the web to authorize a container workspace for. */
 export const workspaceAuthorizationHeaders = {
   user: "x-rebroid-workspace-user",

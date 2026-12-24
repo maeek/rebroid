@@ -6,13 +6,25 @@ export interface BrowserCredentials {
 }
 
 /**
+ * The host the browser opened. The edge keeps it in `Host`. In development Next's proxy stands in for the edge: it
+ * replaces `Host` and passes the browser's in `x-forwarded-host`, which a page cannot set on a WebSocket.
+ */
+const publicHost = (headers: IncomingHttpHeaders) => {
+  const forwarded = headers['x-forwarded-host'];
+  return process.env.NODE_ENV === 'development' && typeof forwarded === 'string'
+    ? forwarded
+    : headers.host;
+};
+
+/**
  * The session cookies and public host of a browser WebSocket upgrade, or null
  * unless the request is same-origin with a plain session cookie.
  */
 export const browserCredentials = (
   headers: IncomingHttpHeaders,
 ): BrowserCredentials | null => {
-  const { host, origin } = headers;
+  const { origin } = headers;
+  const host = publicHost(headers);
   const cookie = headers.cookie
     ?.split(';')
     .map((part) => part.trim())

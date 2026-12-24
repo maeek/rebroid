@@ -32,7 +32,7 @@ No port is opened on the host or the LAN. How the target is reached depends on t
 
 Rebroid never creates an account in a guest. People sign in with an account that already exists there. (Changed on 2026-12-23. Before, Rebroid was to create a separate guest account for RDP.)
 
-The user types the user name and password for each connection, and they stay in the page. Saving them is planned. Saved credentials will be sealed with the orchestrator keyring (ADR-0006), so neither the database nor a backup with a passphrase shows them. The orchestrator will open them for a connection. The web process can't, because it never holds the keyring: it will only pass them to the browser of someone who may open that machine over RDP.
+The user types the user name and password for each connection, and Rebroid stores them nowhere. They reach the guest through the TLS session that the orchestrator holds. A guest that chooses CredSSP gets them encrypted inside it; with TLS alone they pass through the orchestrator in the clear, though it copies the bytes without reading them. Saving them is planned. Saved credentials will be sealed with the orchestrator keyring (ADR-0006), so neither the database nor a backup with a passphrase shows them. The orchestrator will open them for a connection. The web process can't, because it never holds the keyring: it will only pass them to the browser of someone who may open that machine over RDP.
 
 IronRDP signs in from the browser, so a saved password still reaches that browser. Saving therefore protects the disk, not the password from the people who may use it. The recommendation is to keep saved credentials per person and machine, so that nobody gets the password of someone else.
 

@@ -5,6 +5,7 @@ import { PassThrough } from 'node:stream';
 import type { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import type { DockerTerminalActivityService } from './docker-terminal-activity.service';
 import { DockerTerminalSessionService } from './docker-terminal-session.service';
 
 const identity = { userId: 'user-1', accountSessionId: 'session-1' };
@@ -32,6 +33,7 @@ function setup() {
     .mockResolvedValue({ stream, close, resize: jest.fn() });
   const inspectContainer = jest.fn().mockResolvedValue({
     Id: target.containerId,
+    Name: '/pixel',
     State: { StartedAt: target.startedAt, Running: true },
     Config: {
       Labels: {
@@ -51,11 +53,17 @@ function setup() {
     ) => operation(),
   );
   const isEnabled = jest.fn().mockReturnValue(true);
+  const activity = {
+    opened: jest.fn().mockResolvedValue(undefined),
+    refused: jest.fn().mockResolvedValue(undefined),
+    closed: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new DockerTerminalSessionService(
     { open },
     { inspectContainer } as unknown as DockerContainerLifecyclePort,
     { withPlatformContainerTerminal } as unknown as AndroidAppsFacadeService,
     { isEnabled } as unknown as FeatureFlagsService,
+    activity as unknown as DockerTerminalActivityService,
   );
   const reauthorize = jest.fn().mockResolvedValue(identity);
   return {
@@ -67,6 +75,7 @@ function setup() {
     withPlatformContainerTerminal,
     reauthorize,
     isEnabled,
+    activity,
     ready,
     connect: (user?: string) =>
       service.connect(
@@ -83,6 +92,85 @@ describe('DockerTerminalSessionService', () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }),
   );
   afterEach(() => jest.useRealTimers());
+
+  it('records who opened which container before the shell opens, and how it closed', async () => {
+    const session = setup();
+    let store!: () => void;
+    session.activity.opened.mockReturnValue(
+      new Promise<void>((resolve) => {
+        store = resolve;
+      }),
+    );
+    const connected = session.connect('shell');
+    await jest.advanceTimersByTimeAsync(0);
+    const terminal = {
+      terminalId: expect.any(String),
+      userId: 'user-1',
+      containerId: 'container-1',
+      containerName: 'pixel',
+      containerUser: 'shell',
+    };
+    expect(session.activity.opened).toHaveBeenCalledWith(terminal);
+    expect(session.open).not.toHaveBeenCalled();
+
+    store();
+    await session.ready;
+    await jest.advanceTimersByTimeAsync(2_000);
+    session.stream.end();
+    await connected;
+    expect(session.activity.closed).toHaveBeenCalledWith(
+      terminal,
+      'shell_exited',
+      2_000,
+    );
+    expect(session.activity.closed).toHaveBeenCalledTimes(1);
+    expect(session.activity.refused).not.toHaveBeenCalled();
+  });
+
+  it('opens no shell without its entry', async () => {
+    const session = setup();
+    session.activity.opened.mockRejectedValue(new Error('HTTP 500'));
+    await session.connect();
+    expect(session.open).not.toHaveBeenCalled();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1011,
+      'The terminal could not be recorded in the audit log.',
+    );
+    expect(session.activity.refused).toHaveBeenCalledWith(
+      expect.anything(),
+      'not_recorded',
+    );
+    expect(session.activity.closed).not.toHaveBeenCalled();
+  });
+
+  it('opens no shell for a browser that left while the entry was stored, and closes the entry', async () => {
+    const session = setup();
+    session.activity.opened.mockImplementation(async () => {
+      session.socket.readyState = 3;
+      session.socket.emit('close');
+    });
+    await session.connect();
+    expect(session.open).not.toHaveBeenCalled();
+    expect(session.activity.closed).toHaveBeenCalledWith(
+      expect.anything(),
+      'disconnected',
+      0,
+    );
+  });
+
+  it('records the refusal of a third terminal of one person', async () => {
+    const session = setup();
+    const open = [session.connect(), session.connect()];
+    await session.ready;
+    await session.connect();
+    expect(session.activity.refused).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', containerId: 'container-1' }),
+      'limit',
+    );
+    expect(session.activity.opened).toHaveBeenCalledTimes(2);
+    session.stream.end();
+    await Promise.all(open);
+  });
 
   it('closes an open terminal when the account session changes', async () => {
     const session = setup();
@@ -150,6 +238,7 @@ describe('DockerTerminalSessionService', () => {
     const session = setup();
     session.inspectContainer.mockResolvedValue({
       Id: target.containerId,
+      Name: '/other',
       State: { StartedAt: target.startedAt, Running: true },
       Config: { Labels: labels },
     });
@@ -160,6 +249,10 @@ describe('DockerTerminalSessionService', () => {
     );
     expect(session.withPlatformContainerTerminal).not.toHaveBeenCalled();
     expect(session.open).not.toHaveBeenCalled();
+    expect(session.activity.refused).toHaveBeenCalledWith(
+      expect.objectContaining({ containerName: 'other' }),
+      'unavailable',
+    );
   });
 
   it('cancels stalled setup before opening a shell', async () => {

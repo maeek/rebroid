@@ -28,6 +28,41 @@ describe('browserCredentials', () => {
       browserCredentials({ host, origin: 'https://evil.example', cookie }),
     ).toBeNull();
   });
+
+  describe("behind Next's development proxy", () => {
+    const previousMode = process.env.NODE_ENV;
+    const proxied = (origin: string) => ({
+      host: 'localhost:4100',
+      'x-forwarded-host': '127.0.0.1:3000',
+      origin,
+      cookie,
+    });
+
+    afterEach(() => {
+      process.env.NODE_ENV = previousMode;
+    });
+
+    it('takes the forwarded host in development', () => {
+      process.env.NODE_ENV = 'development';
+      expect(browserCredentials(proxied('https://127.0.0.1:3000'))).toEqual({
+        host: '127.0.0.1:3000',
+        cookie,
+      });
+      expect(browserCredentials(proxied('https://evil.example'))).toBeNull();
+      expect(
+        browserCredentials({ host, origin: `https://${host}`, cookie }),
+      ).toEqual({ host, cookie });
+    });
+
+    it.each(['production', 'test'])('ignores it in %s', (mode) => {
+      process.env.NODE_ENV = mode;
+      expect(browserCredentials(proxied('https://127.0.0.1:3000'))).toBeNull();
+      expect(browserCredentials(proxied('https://localhost:4100'))).toEqual({
+        host: 'localhost:4100',
+        cookie,
+      });
+    });
+  });
 });
 
 describe('askWebInternal', () => {

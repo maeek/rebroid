@@ -31,7 +31,9 @@ export interface RdpPipeOptions extends Pick<
 
 /**
  * Copies bytes between the browser and the guest's TLS session until one of
- * them ends. They are a signed-in RDP session that Rebroid cannot read, so it
+ * them ends. This process holds the TLS session, so the RDP inside it passes
+ * here in the clear; only the sign-in is protected on its own, and only when
+ * the guest chose CredSSP. Rebroid copies the bytes without reading them, so it
  * filters nothing and takes every message of the browser for input. Each side
  * is paused while the other is slow.
  *

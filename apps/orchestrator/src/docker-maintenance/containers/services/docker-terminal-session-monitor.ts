@@ -6,6 +6,24 @@ const idleMs = 5 * 60_000;
 const sessionMs = 30 * 60_000;
 const recheckMs = 5_000;
 
+const abortReasons = [
+  'disconnected',
+  'idle_timeout',
+  'protocol_error',
+  'revoked',
+  'session_timeout',
+  'setup_timeout',
+  'shutdown',
+] as const;
+
+/** Why the session was aborted, if it was. Without a reason of its own, the device changed. */
+export const terminalAbortReason = (signal: AbortSignal) => {
+  if (!signal.aborted) return undefined;
+  return (
+    abortReasons.find((reason) => reason === signal.reason) ?? 'runtime_changed'
+  );
+};
+
 export type ReauthorizeDockerTerminal = (
   signal: AbortSignal,
 ) => Promise<DockerTerminalIdentity | null>;

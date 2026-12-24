@@ -3,8 +3,8 @@
 // Firefox, which connects one WebSocket per host at a time, holds every other socket behind it, hot reload's
 // included, so pages stop becoming interactive.
 //
-// The live stream and host agents work through this proxy. Consoles and terminals are refused at once: the orchestrator
-// compares the browser's Origin with the Host header, which the edge preserves and Next's proxy replaces.
+// Next's proxy replaces the Host header, which the edge preserves, and passes the browser's in `x-forwarded-host`. In
+// development the orchestrator compares that one with the Origin of a console or terminal.
 const orchestratorSocketPaths = [
   '/api/v1/events/ws',
   '/console/vm/sessions/:path*',

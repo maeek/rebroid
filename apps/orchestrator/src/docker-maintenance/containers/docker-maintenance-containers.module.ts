@@ -12,6 +12,7 @@ import { DockerMaintenanceContainersController } from './controllers/docker-main
 import { registerDockerTerminalWebSocket } from './controllers/docker-terminal-websocket';
 import { DockerMaintenanceContainerQueryService } from './services/docker-maintenance-container-query.service';
 import { DockerMaintenanceContainerCommandService } from './services/docker-maintenance-container-command.service';
+import { DockerTerminalActivityService } from './services/docker-terminal-activity.service';
 import { DockerTerminalAuthorizationService } from './services/docker-terminal-authorization.service';
 import { DockerTerminalSessionService } from './services/docker-terminal-session.service';
 
@@ -27,6 +28,7 @@ import { DockerTerminalSessionService } from './services/docker-terminal-session
   providers: [
     DockerMaintenanceContainerQueryService,
     DockerMaintenanceContainerCommandService,
+    DockerTerminalActivityService,
     DockerTerminalAuthorizationService,
     DockerTerminalSessionService,
   ],
