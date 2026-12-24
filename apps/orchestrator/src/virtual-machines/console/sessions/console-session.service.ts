@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -11,6 +12,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { WebSocket } from '@fastify/websocket';
 import { randomUUID } from 'node:crypto';
+import type { Duplex } from 'node:stream';
+import type {
+  ConsoleProtocol,
+  CreateConsoleSession,
+} from '@rebroid/core/virtual-machines/console';
 import type { BrowserCredentials } from '../../../browser-access/browser-credentials';
 import { errorBody } from '../../../common/errors/error-body';
 import {
@@ -43,6 +49,15 @@ import { ConsoleAutomationState } from '../automation/console-automation-state';
 import { InventoryReadModel } from '../../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../../inventory/inventory-read-types';
 import type { Caller } from '../../scope/caller';
+import { rdCleanPathErrors } from '../rdp/rdcleanpath';
+import { RdCleanPathExchange } from '../rdp/rdcleanpath-exchange';
+import { RdpAccessService } from '../rdp/rdp-access.service';
+import {
+  failureOf,
+  performRdpHandshake,
+  RdpHandshakeError,
+} from '../rdp/rdp-handshake';
+import { runRdpPipe, type RdpPipeOptions } from '../rdp/rdp-pipe';
 import {
   ConsoleAuthorizationClient,
   type ConsoleAuthorization,
@@ -106,7 +121,10 @@ const conflict = (
     | 'console_unavailable_state'
     | 'console_setup_required'
     | 'console_restart_required'
-    | 'console_unreachable',
+    | 'console_unreachable'
+    | 'rdp_blocked_by_workflow'
+    | 'rdp_workflow_active'
+    | 'rdp_address_unknown',
   message: string,
   reason?: string,
 ) =>
@@ -165,10 +183,16 @@ const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason => {
     : 'upstream_failed';
 };
 
+/** What the browser's RDP client is told when its session ends before it opened. */
+const rdpErrorOf = (reason: ConsoleCloseReason) =>
+  reason === 'workflow'
+    ? rdCleanPathErrors.workflow
+    : rdCleanPathErrors.general;
+
 /**
- * Viewer console sessions of virtual machines: minting, admission of the
- * browser's WebSocket, the pipe with its monitor, and every way a console
- * ends. Sessions live in memory only.
+ * Viewer console sessions of virtual machines, over VNC or RDP: minting,
+ * admission of the browser's WebSocket, the pipe with its monitor, and every
+ * way a console ends. Sessions live in memory only.
  */
 @Injectable()
 export class ConsoleSessionService
@@ -193,7 +217,7 @@ export class ConsoleSessionService
       user: 'You already have the most consoles open you are allowed.',
       total: 'Rebroid already has the most consoles open it allows.',
     },
-    onMint: (outcome) => this.metrics.mint(outcome),
+    onMint: (outcome) => this.metrics.mint(this.mintedProtocol, outcome),
     closeSocket: closeConsoleSocket,
   });
   /**
@@ -201,6 +225,8 @@ export class ConsoleSessionService
    * the owner the machine had then. They end on the same events.
    */
   private readonly watches = new Map<ConsoleRunWatch, string | null>();
+  /** The protocol of the mint that the sessions check and store now, which takes no turn of the event loop. */
+  private mintedProtocol: ConsoleProtocol = 'vnc';
   private isShuttingDown = false;
   private stops: (() => void)[] = [];
 
@@ -216,6 +242,7 @@ export class ConsoleSessionService
     private readonly metrics: ConsoleMetrics,
     private readonly automation: ConsoleAutomationState,
     @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
+    private readonly rdp: RdpAccessService,
   ) {}
 
   onModuleInit() {
@@ -225,6 +252,17 @@ export class ConsoleSessionService
       this.features.subscribe(() => {
         if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
           this.closeAll('revoked');
+      }),
+      // An RDP session is encrypted, so its input cannot be dropped as a VNC viewer's is.
+      this.automation.subscribe(({ hostId, uuid }, { viewerInput }) => {
+        if (viewerInput !== 'block') return;
+        this.sessions.closeWhere(
+          (session) =>
+            session.protocol === 'rdp' &&
+            session.hostId === hostId &&
+            session.uuid === uuid.toLowerCase(),
+          'workflow',
+        );
       }),
       // A host that is disabled or removed has no console transport left. Turning the feature off disables every host too, and closes with `revoked` above.
       this.hosts.subscribe((hostId, state) => {
@@ -308,23 +346,25 @@ export class ConsoleSessionService
    * Takes a single-use session for the caller to open this machine's console.
    * Fails with the errors of the spec: 404 outside the caller's scope, 503 for
    * a host that is not connected, 409 `console_*` for a machine that is not
-   * running or whose console is not ready, 429 over a limit.
+   * running or whose console is not ready, 429 over a limit. RDP does not need
+   * the VNC console, but both capabilities, an address and no workflow on the
+   * machine: 403 and 409 `rdp_*`.
    */
   mint(
     caller: Caller,
     ref: MachineRef,
-    capabilities: ConsoleCapabilities,
+    request: CreateConsoleSession,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
     return this.sessions.mint(caller.userId, (attempt) =>
-      this.mintChecked(caller, ref, capabilities, attempt, signal),
+      this.mintChecked(caller, ref, request, attempt, signal),
     );
   }
 
   private async mintChecked(
     caller: Caller,
     ref: MachineRef,
-    capabilities: ConsoleCapabilities,
+    { capabilities, protocol, duringAutomation }: CreateConsoleSession,
     attempt: ConsoleMintAttempt<VmConsoleSessionData>,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
@@ -332,27 +372,31 @@ export class ConsoleSessionService
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
+    if (protocol === 'rdp') this.assertFullAccess(capabilities);
     const run = await this.consoles.getRun(ref, signal);
     if (!run) throw new LibvirtAdapterError('NotFound');
     if (!isRunning(run.state)) {
-      this.metrics.mint('unavailable_state');
+      this.metrics.mint(protocol, 'unavailable_state');
       throw conflict(
         'console_unavailable_state',
         'The machine is not running.',
       );
     }
     const info = await this.consoles.getConsoleInfo(ref, signal);
-    const refusal = refusalOf(info);
+    const refusal = protocol === 'vnc' ? refusalOf(info) : null;
     if (refusal || info.runId === null) {
-      this.metrics.mint(refusal?.outcome ?? 'unavailable_state');
+      this.metrics.mint(protocol, refusal?.outcome ?? 'unavailable_state');
       throw (
         refusal?.error ??
         conflict('console_unavailable_state', 'The machine is not running.')
       );
     }
+    if (protocol === 'rdp') await this.assertRdpAddress(caller, ref, signal);
+    this.mintedProtocol = protocol;
     // A revocation answers before the host's refusal of forwarding does.
     attempt.assertAllowed();
-    this.refuseWhileForwardingRefused(ref);
+    if (protocol === 'rdp') this.refuseDuringWorkflow(ref, duringAutomation);
+    else this.refuseWhileForwardingRefused(ref);
     const session = attempt.store({
       id: randomUUID(),
       userId: caller.userId,
@@ -362,8 +406,63 @@ export class ConsoleSessionService
       uuid: ref.uuid.toLowerCase(),
       runId: info.runId,
       capabilities: { ...capabilities },
+      protocol,
+      duringAutomation,
     });
     return { session, info };
+  }
+
+  /** The bytes of an RDP session are encrypted between the browser and the guest, so neither right can be withheld. */
+  private assertFullAccess({ control, clipboard }: ConsoleCapabilities) {
+    if (control && clipboard) return;
+    this.metrics.mint('rdp', 'needs_full_access');
+    throw new ForbiddenException(
+      errorBody(
+        'rdp_needs_full_access',
+        'Remote Desktop needs permission to control the machine and use its clipboard.',
+        { statusCode: 403 },
+      ),
+    );
+  }
+
+  private async assertRdpAddress(
+    caller: Caller,
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ) {
+    if (await this.rdp.hasAddress(caller, ref, signal)) return;
+    this.metrics.mint('rdp', 'address_unknown');
+    throw conflict(
+      'rdp_address_unknown',
+      'The network address of the machine is not known.',
+    );
+  }
+
+  /** Whether a workflow on the machine keeps an RDP session from opening, and why. */
+  private workflowHold(
+    { hostId, uuid }: MachineRef,
+    duringAutomation: boolean,
+  ): 'rdp_blocked_by_workflow' | 'rdp_workflow_active' | null {
+    const { automation, viewerInput } = this.automation.viewOf({
+      hostId,
+      uuid: uuid.toLowerCase(),
+    });
+    if (viewerInput === 'block') return 'rdp_blocked_by_workflow';
+    return automation === 'active' && !duringAutomation
+      ? 'rdp_workflow_active'
+      : null;
+  }
+
+  private refuseDuringWorkflow(ref: MachineRef, duringAutomation: boolean) {
+    const hold = this.workflowHold(ref, duringAutomation);
+    if (!hold) return;
+    this.metrics.mint('rdp', 'workflow');
+    throw conflict(
+      hold,
+      hold === 'rdp_blocked_by_workflow'
+        ? 'A workflow is using this machine and blocks input.'
+        : 'A workflow is using this machine.',
+    );
   }
 
   /**
@@ -379,7 +478,7 @@ export class ConsoleSessionService
     ) {
       return;
     }
-    this.metrics.mint('forwarding_refused');
+    this.metrics.mint('vnc', 'forwarding_refused');
     throw new HttpException(
       errorBody(
         'console_forwarding_refused',
@@ -406,13 +505,16 @@ export class ConsoleSessionService
   ): Promise<AdmittedConsole | RefusedConsole> {
     const claimed = this.sessions.claim(id);
     if (!claimed) {
-      this.metrics.admission('refused');
+      this.metrics.admission('unknown', 'refused');
       return { refused: 'denied' };
     }
     const { session, controller } = claimed;
     const refuse = (refused: RefusedConsole['refused']) => {
       this.release(session);
-      this.metrics.admission(refused === 'denied' ? 'refused' : refused);
+      this.metrics.admission(
+        session.protocol,
+        refused === 'denied' ? 'refused' : refused,
+      );
       return { refused };
     };
     if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
@@ -483,6 +585,18 @@ export class ConsoleSessionService
   async connect(socket: WebSocket, admitted: AdmittedConsole) {
     const { session, identity, credentials, controller } = admitted;
     const { signal } = controller;
+    const { protocol } = session;
+    // The browser's RDP client speaks first, so its request can be here already.
+    const exchange =
+      protocol === 'rdp' ? new RdCleanPathExchange(socket) : null;
+    // Before the monitor's own listener, which closes the socket.
+    if (exchange) {
+      signal.addEventListener(
+        'abort',
+        () => exchange.refuse(rdpErrorOf(reasonOfSignal(signal))),
+        { once: true },
+      );
+    }
     // A socket error after the close frame must not crash the process.
     socket.on('error', () => undefined);
     const turnAway = (
@@ -490,7 +604,8 @@ export class ConsoleSessionService
       outcome: 'refused' | 'limit',
     ) => {
       this.release(session);
-      this.metrics.admission(outcome);
+      this.metrics.admission(protocol, outcome);
+      exchange?.refuse(rdpErrorOf(reason));
       closeConsoleSocket(socket, reason);
     };
     if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
@@ -500,6 +615,10 @@ export class ConsoleSessionService
     const failure = await this.runFailure(session, signal);
     if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
     if (failure) return turnAway(failure, 'refused');
+    // A workflow may have come since the mint, which the user was not asked about.
+    if (exchange && this.workflowHold(session, session.duringAutomation)) {
+      return turnAway('workflow', 'refused');
+    }
     const monitor = this.sessions.open(
       admitted,
       socket,
@@ -508,8 +627,8 @@ export class ConsoleSessionService
         this.authorize(session, credentials, reauthorizeSignal),
     );
     if (!monitor) return turnAway('limit', 'limit');
-    this.metrics.admission('admitted');
-    this.metrics.opened(session.hostId);
+    this.metrics.admission(protocol, 'admitted');
+    this.metrics.opened(protocol, session.hostId);
     const policy = consolePolicyOf(session.capabilities);
     const consoleId = randomUUID();
     const startedAt = Date.now();
@@ -522,45 +641,62 @@ export class ConsoleSessionService
       userId: session.userId,
       hostId: session.hostId,
       uuid: session.uuid,
+      protocol,
       control: policy.control,
       clipboard: policy.clipboard,
     });
     let established = false;
     let reason: ConsoleCloseReason = 'closed';
+    const onEstablished = () => {
+      established = true;
+      monitor.startStreaming();
+      this.logger.log({ event: 'vm.console.open', ...details() });
+      this.activity.recordConsoleOpened(
+        ref,
+        session.userId,
+        capabilitiesOfPolicy(policy),
+      );
+    };
+    const onBytes = (direction: ConsoleDirection, bytes: number) => {
+      traffic[direction] += bytes;
+      this.metrics.transferred(protocol, direction, bytes);
+    };
+    const { onInput, onDrained } = monitor;
     let vnc: Awaited<ReturnType<LibvirtConsolePort['openVnc']>> | undefined;
     try {
       // The browser may have gone while the monitor was being attached.
       signal.throwIfAborted();
-      vnc = await this.consoles.openVnc(ref, session.runId, signal);
-      signal.throwIfAborted();
-      reason = await runConsolePipe({
-        socket,
-        upstream: vnc.stream,
-        policy: () => consolePolicyOf(session.capabilities, hold()),
-        onPolicyChange: (listener) =>
-          this.automation.subscribe((changed) => {
-            if (changed.hostId === ref.hostId && changed.uuid === ref.uuid) {
-              listener();
-            }
-          }),
-        signal,
-        onInput: monitor.onInput,
-        onEstablished: () => {
-          established = true;
-          monitor.startStreaming();
-          this.logger.log({ event: 'vm.console.open', ...details() });
-          this.activity.recordConsoleOpened(
-            ref,
-            session.userId,
-            capabilitiesOfPolicy(policy),
-          );
-        },
-        onBytes: (direction: ConsoleDirection, bytes: number) => {
-          traffic[direction] += bytes;
-          this.metrics.transferred(direction, bytes);
-        },
-        onDrained: monitor.onDrained,
-      });
+      if (exchange) {
+        // Its handshake has a deadline of its own, longer than the monitor's.
+        monitor.startStreaming();
+        reason = await this.serveRdp(session, exchange, {
+          socket,
+          signal,
+          onInput,
+          onEstablished,
+          onBytes,
+          onDrained,
+        });
+      } else {
+        vnc = await this.consoles.openVnc(ref, session.runId, signal);
+        signal.throwIfAborted();
+        reason = await runConsolePipe({
+          socket,
+          upstream: vnc.stream,
+          policy: () => consolePolicyOf(session.capabilities, hold()),
+          onPolicyChange: (listener) =>
+            this.automation.subscribe((changed) => {
+              if (changed.hostId === ref.hostId && changed.uuid === ref.uuid) {
+                listener();
+              }
+            }),
+          signal,
+          onInput,
+          onEstablished,
+          onBytes,
+          onDrained,
+        });
+      }
     } catch (error) {
       vnc?.stream.destroy();
       reason = signal.aborted
@@ -570,7 +706,7 @@ export class ConsoleSessionService
       monitor.dispose();
       this.release(session);
       closeConsoleSocket(socket, reason);
-      this.metrics.closed(session.hostId, reason);
+      this.metrics.closed(protocol, session.hostId, reason);
       this.logger.log({
         event: 'vm.console.close',
         ...details(),
@@ -580,6 +716,52 @@ export class ConsoleSessionService
         bytesToBrowser: traffic.to_browser,
         bytesToGuest: traffic.to_guest,
       });
+    }
+  }
+
+  /** Opens the guest's RDP server for a browser and copies bytes until the session ends. Fails only with the signal's reason. */
+  private async serveRdp(
+    { hostId, uuid, runId }: VmConsoleSession,
+    exchange: RdCleanPathExchange,
+    {
+      onEstablished,
+      ...pipe
+    }: Omit<RdpPipeOptions, 'guest' | 'onAccepted'> & {
+      onEstablished: () => void;
+    },
+  ): Promise<ConsoleCloseReason> {
+    const ref = { hostId, uuid };
+    let guest: Duplex | undefined;
+    try {
+      const opened = await performRdpHandshake({
+        request: exchange.request,
+        openGuest: async (within) => {
+          const address = this.rdp.storedAddressOf(ref);
+          return (await this.consoles.openRdp(ref, runId, address, within))
+            .stream;
+        },
+        checkCertificate: (fingerprint) => {
+          if (!this.rdp.accepts(ref, fingerprint)) {
+            throw new RdpHandshakeError(rdCleanPathErrors.certificateChanged);
+          }
+        },
+        signal: pipe.signal,
+      });
+      guest = opened.guest;
+      pipe.signal.throwIfAborted();
+      exchange.accept(opened.answer);
+      onEstablished();
+      return await runRdpPipe({
+        ...pipe,
+        guest,
+        onAccepted: () => this.rdp.pin(ref, opened.fingerprint),
+      });
+    } catch (error) {
+      guest?.destroy();
+      pipe.signal.throwIfAborted();
+      const { code, x224, closeReason } = failureOf(error);
+      exchange.refuse(code, x224);
+      return closeReason;
     }
   }
 

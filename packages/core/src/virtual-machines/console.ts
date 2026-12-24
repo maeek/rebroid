@@ -28,10 +28,22 @@ const capabilitiesSchema = (side: Side) =>
     }),
   });
 
+const protocol = z.enum(["vnc", "rdp"]);
+/** What a console session speaks: VNC of the hypervisor, or RDP of the guest. */
+export type ConsoleProtocol = z.output<typeof protocol>;
+
 export const createConsoleSessionSchema = request("CreateConsoleSessionDto", {
   capabilities: capabilitiesSchema(requestSide).meta({
     description:
-      "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.",
+      "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. `rdp` needs both.",
+  }),
+  protocol: protocol.default("vnc").meta({
+    description:
+      "`vnc`: the machine’s console on its host. `rdp`: Remote Desktop of the guest, which the browser signs in to itself.",
+  }),
+  duringAutomation: z.boolean().default(false).meta({
+    description:
+      "Open `rdp` also while a workflow uses the machine without blocking viewers’ input. Not used for `vnc`.",
   }),
 });
 export type CreateConsoleSession = z.output<typeof createConsoleSessionSchema>;
@@ -45,6 +57,25 @@ export const revokeConsoleSessionsSchema = request("RevokeConsoleSessionsDto", {
 export type RevokeConsoleSessions = z.output<
   typeof revokeConsoleSessionsSchema
 >;
+
+/** The SHA-256 of a certificate, as Rebroid writes it everywhere. */
+const fingerprint = /^[0-9a-f]{64}$/;
+
+export const trustRdpCertificateSchema = request("TrustRdpCertificateDto", {
+  fingerprint: z.string().regex(fingerprint).meta({
+    description:
+      "The SHA-256 fingerprint to trust from now on, in lower-case hexadecimal.",
+  }),
+});
+export type TrustRdpCertificate = z.output<typeof trustRdpCertificateSchema>;
+
+export const updateRdpAddressSchema = request("UpdateRdpAddressDto", {
+  address: z.string().trim().min(1).max(45).nullable().meta({
+    description:
+      "The IP address of the guest. Null uses the addresses that its host finds.",
+  }),
+});
+export type UpdateRdpAddress = z.output<typeof updateRdpAddressSchema>;
 
 // ---------- answers ----------
 
@@ -142,6 +173,10 @@ export type ConsoleSetupResponse = z.output<typeof consoleSetupResponseSchema>;
 
 export const consoleSessionSchema = named("ConsoleSessionDto", {
   sessionId: z.string().meta({ format: "uuid" }),
+  protocol: protocol.meta({
+    description:
+      "What the WebSocket carries: RFB for `vnc`, RDCleanPath and then RDP for `rdp`.",
+  }),
   path: z.string().meta({
     description:
       "The path of the browser WebSocket on the public host, `/console/vm/sessions/<sessionId>`.",
@@ -156,16 +191,59 @@ export const consoleSessionSchema = named("ConsoleSessionDto", {
   }),
   clipboard: clipboardState.meta({
     description:
-      "The clipboard channel. `agent-disconnected` still counts as available: the guest agent may connect later.",
+      "The clipboard channel of the VNC console. `agent-disconnected` still counts as available: the guest agent may connect later.",
   }),
   pointer: pointer.meta({
-    description: "Whether the machine has an absolute pointer.",
+    description:
+      "Whether the machine has an absolute pointer for the VNC console.",
   }),
   resizable: z.enum(["unknown"]).meta({
     description: "Whether the guest follows a resize; not known yet.",
   }),
 });
 export type ConsoleSession = z.output<typeof consoleSessionSchema>;
+
+/** Which certificate of the guest's RDP server Rebroid trusts. */
+export const machineRdpCertificateSchema = named("MachineRdpCertificateDto", {
+  state: z.enum(["none", "pinned", "changed"]).meta({
+    description:
+      "`none`: the first certificate that a session uses is remembered. `changed`: the guest offered another one than `pinned` in the last 10 minutes, and no session opens until `offered` is trusted.",
+  }),
+  pinned: z.string().nullable().meta({
+    description:
+      "The SHA-256 fingerprint of the trusted certificate, in lower-case hexadecimal. Null when there is none.",
+  }),
+  offered: z.string().nullable().meta({
+    description:
+      "The fingerprint of the certificate the guest offered instead. Null unless `state` is `changed`.",
+  }),
+});
+export type MachineRdpCertificate = z.output<
+  typeof machineRdpCertificateSchema
+>;
+
+/** Whether Remote Desktop of a machine's guest can open, and what it needs. */
+export const machineRdpInfoSchema = named("MachineRdpInfoDto", {
+  state: z.enum(["available", "no-address", "unsupported", "off"]).meta({
+    description:
+      "`available`: Rebroid knows an address to try; the guest may still refuse. `no-address`: the host knows none and none is stored. `unsupported`: Rebroid cannot reach the network of the host’s guests. `off`: the machine is not running.",
+  }),
+  addresses: z.array(z.string()).meta({
+    description:
+      "The addresses the host finds for the guest, best first. Empty unless the machine runs on a supported host.",
+  }),
+  storedAddress: z.string().nullable().meta({
+    description:
+      "The address an administrator entered, which is used instead of `addresses`. Null when there is none.",
+  }),
+  certificate: machineRdpCertificateSchema,
+});
+export type MachineRdpInfo = z.output<typeof machineRdpInfoSchema>;
+
+export const rdpAddressSchema = named("RdpAddressDto", {
+  address: z.string().nullable(),
+});
+export type RdpAddress = z.output<typeof rdpAddressSchema>;
 
 export const revokedConsoleSessionsSchema = named("RevokedConsoleSessionsDto", {
   revoked: z.number().meta({

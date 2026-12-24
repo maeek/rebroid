@@ -10,6 +10,7 @@ import {
   type MachineIconKey,
 } from '@rebroid/core/machines/icons';
 import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
+import { isGuestAddress } from '@rebroid/libvirt-adapter/contracts';
 import type { MachineMetadata } from '../persistence/machine-metadata.entity';
 
 /** Rebroid's own view of a machine: who owns it, how it is labelled. */
@@ -120,6 +121,23 @@ export const storedKeyboardLayout = (
 ): KeyboardLayoutId | null =>
   layout === defaultKeyboardLayoutId ? null : layout;
 
+/** What Rebroid stored about Remote Desktop of the machine's guest. */
+export interface MachineRdpSettings {
+  /** The SHA-256 fingerprint of the trusted certificate. */
+  certificate: string | null;
+  address: string | null;
+}
+
+/** A literal address that can be a guest's, or null to clear it. A 400 for any other value. */
+export const parseRdpAddress = (address: string | null): string | null => {
+  if (address !== null && !isGuestAddress(address)) {
+    throw new BadRequestException(
+      'The address must be an IP address of the guest, or null.',
+    );
+  }
+  return address;
+};
+
 /** A row that says nothing is not kept. */
 export const isBlank = (
   record: Pick<
@@ -131,12 +149,16 @@ export const isBlank = (
     | 'displayName'
     | 'icon'
     | 'templateId'
+    | 'rdpCertificate'
+    | 'rdpAddress'
   >,
 ): boolean =>
   record.ownerUserId === null &&
   record.templateId === null &&
   record.displayName === null &&
   record.icon === null &&
+  record.rdpCertificate === null &&
+  record.rdpAddress === null &&
   record.tags.length === 0 &&
   !record.note &&
   record.keyboardLayout === null;
@@ -196,6 +218,8 @@ export const newRecord = (
   keyboardLayout: null,
   displayName: null,
   icon: null,
+  rdpCertificate: null,
+  rdpAddress: null,
   createdAt: now,
   updatedAt: now,
   lastSeenAt: now,

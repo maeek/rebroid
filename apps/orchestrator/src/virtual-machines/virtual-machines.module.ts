@@ -17,12 +17,14 @@ import {
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
+import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
 import { ConsoleAutomationService } from './console/automation/console-automation.service';
 import { ConsoleAutomationState } from './console/automation/console-automation-state';
+import { RdpAccessService } from './console/rdp/rdp-access.service';
 import { VmConsoleService } from './console/vm-console.service';
 import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
 import { VIRTUAL_MACHINE_SETUP_STATE } from './contracts/virtual-machine-setup-state.port';
@@ -52,6 +54,7 @@ import { MachineTuningService } from './tuning/machine-tuning.service';
 import { NetworkActionsService } from './lifecycle/network-actions.service';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
+import { VmConsoleRdpController } from './controllers/vm-console-rdp.controller';
 import { VmConsoleRevocationController } from './controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
@@ -99,6 +102,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     OpenMachineLedgerModule,
     RawRoutesModule,
     SecurityAuditContributionsModule,
+    StreamRelayModule,
     WorkflowTargetsModule,
     TypeOrmModule.forFeature([
       MachineMetadata,
@@ -115,6 +119,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineInsightsController,
     MachineSnapshotsController,
     VmConsoleController,
+    VmConsoleRdpController,
     MachineOwnersController,
     HostInventoryController,
     NetworkActionsController,
@@ -163,6 +168,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineWorkflowTargetProvider,
     VirtualMachineFeed,
+    RdpAccessService,
     ConsoleAuthorizationClient,
     ConsoleMetrics,
     ConsoleSessionService,

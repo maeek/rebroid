@@ -10,7 +10,8 @@ import {
 /**
  * What Rebroid records about a libvirt machine, keyed by host and UUID so it
  * survives a rename or a redefine. A machine without a row has no owner, no
- * tags, no note, no display name, no icon and the default keyboard layout.
+ * tags, no note, no display name, no icon, the default keyboard layout and
+ * no RDP settings.
  */
 @Entity({ name: 'virtual_machine_metadata' })
 export class MachineMetadata {
@@ -41,6 +42,14 @@ export class MachineMetadata {
   /** A key of the machine icon set. Null means the generic desktop icon. */
   @Column({ type: 'varchar', nullable: true })
   icon!: string | null;
+
+  /** The SHA-256 fingerprint, in lower-case hexadecimal, of the certificate the guest's RDP server is trusted with. Null until a session used one. */
+  @Column({ type: 'varchar', nullable: true })
+  rdpCertificate!: string | null;
+
+  /** Where an administrator said the guest answers RDP. Null uses what the host finds. */
+  @Column({ type: 'varchar', nullable: true })
+  rdpAddress!: string | null;
 
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;

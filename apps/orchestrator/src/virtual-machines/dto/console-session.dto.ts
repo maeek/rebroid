@@ -12,6 +12,7 @@ export const consoleSessionDto = ({
   info,
 }: MintedConsole): ConsoleSession => ({
   sessionId: session.id,
+  protocol: session.protocol,
   path: `${consoleSessionsPath}/${session.id}`,
   expiresAt: new Date(session.admitBy).toISOString(),
   capabilities: capabilitiesOfPolicy(consolePolicyOf(session.capabilities)),

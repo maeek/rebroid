@@ -33,6 +33,11 @@ import {
 } from '../host-agents/contracts/host-agents.port';
 import { HostAgentsModule } from '../host-agents/host-agents.module';
 import { MetricsModule } from '../metrics/metrics.module';
+import {
+  STREAM_RELAY,
+  type StreamRelayPort,
+} from '../stream-relay/contracts/stream-relay.port';
+import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
@@ -45,6 +50,7 @@ import {
 import { LibvirtMetrics } from './metrics/libvirt-metrics';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
+import { RelayGuestSockets } from './relay-guest-sockets';
 
 const LIBVIRT_PORTS = Symbol('LIBVIRT_PORTS');
 
@@ -89,6 +95,7 @@ const adapterLog: AgentLog = {
     HostAgentsModule,
     MetricsModule,
     LibvirtPersistenceModule,
+    StreamRelayModule,
   ],
   providers: [
     LibvirtMetrics,
@@ -121,6 +128,7 @@ const adapterLog: AgentLog = {
         LibvirtHostsRepository,
         HostKeyPins,
         HostPrivateKeys,
+        STREAM_RELAY,
       ],
       useFactory:
         (
@@ -130,6 +138,7 @@ const adapterLog: AgentLog = {
           repository: LibvirtHostsRepository,
           pins: HostKeyPins,
           privateKeys: HostPrivateKeys,
+          relay: StreamRelayPort,
         ): LibvirtHostFactory =>
         (record) => {
           const hostId = record.id;
@@ -141,6 +150,9 @@ const adapterLog: AgentLog = {
                 consoleSocketDirs: config.getOrThrow(
                   'app.libvirt.consoleSocketDirs',
                 ),
+                guestSockets: relay.installed
+                  ? new RelayGuestSockets(relay)
+                  : undefined,
                 metrics,
               });
             case 'agent':

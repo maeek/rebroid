@@ -18,10 +18,12 @@ import {
 import {
   LIBVIRT_CONSOLE,
   LIBVIRT_INVENTORY_EVENTS,
+  LIBVIRT_MACHINE_INSIGHTS,
 } from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import type { InMemoryLibvirt } from '@rebroid/libvirt-adapter/testing';
 import { MetricsService } from '../../metrics/metrics.service';
+import { STREAM_RELAY } from '../../stream-relay/contracts/stream-relay.port';
 import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
 import { MachineActivityRecorder } from '../activity/machine-activity.recorder';
@@ -34,8 +36,10 @@ import { ConsoleAutomationService } from '../console/automation/console-automati
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import type { ConsoleAutomationTimings } from '../console/automation/console-automation-timings';
 import { ConsoleMetrics } from '../console/sessions/console-metrics';
+import { RdpAccessService } from '../console/rdp/rdp-access.service';
 import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { VmConsoleRdpController } from '../controllers/vm-console-rdp.controller';
 import { VmConsoleRevocationController } from '../controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from '../controllers/vm-console-sessions.controller';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -114,6 +118,7 @@ interface ConsoleSettingsForTests {
 /** A minted session as the mint answers. */
 export interface MintedSession {
   sessionId: string;
+  protocol: 'vnc' | 'rdp';
   path: string;
   expiresAt: string;
   capabilities: { control: boolean; clipboard: boolean };
@@ -234,6 +239,9 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       return web.hold ? web.hold.then(answer) : Promise.resolve(answer());
     });
 
+  /** Whether this deployment reaches the guests of its own host. */
+  const relay = { installed: true };
+
   const metrics = new MetricsService();
   const sender = { wake: () => undefined } as unknown as ActivityOutboxSender;
   const recorder = new MachineActivityRecorder(
@@ -247,9 +255,14 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   recorder.onModuleInit();
 
   const module = await Test.createTestingModule({
-    controllers: [VmConsoleSessionsController, VmConsoleRevocationController],
+    controllers: [
+      VmConsoleSessionsController,
+      VmConsoleRdpController,
+      VmConsoleRevocationController,
+    ],
     providers: [
       ConsoleSessionService,
+      RdpAccessService,
       ConsoleAuthorizationClient,
       ConsoleMetrics,
       { provide: MetricsService, useValue: metrics },
@@ -257,6 +270,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: InventoryReadModel, useValue: world.model },
       { provide: LIBVIRT_CONSOLE, useValue: consolePort },
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
+      { provide: LIBVIRT_MACHINE_INSIGHTS, useValue: fake.insightsPort },
+      { provide: STREAM_RELAY, useValue: relay },
       { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
@@ -286,6 +301,9 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   await app.init();
   await fastify.ready();
 
+  const machineUrl = ({ hostId, uuid }: { hostId: string; uuid: string }) =>
+    `/virtual-machines/hosts/${hostId}/machines/${uuid}`;
+
   /** Lets events, writes and the read model settle. */
   const flush = async (turns = 8) => {
     for (let turn = 0; turn < turns; turn += 1) {
@@ -303,9 +321,26 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   ) =>
     app.inject({
       method: 'POST',
-      url: `/virtual-machines/hosts/${ref.hostId}/machines/${ref.uuid}/console/sessions`,
+      url: `${machineUrl(ref)}/console/sessions`,
       headers: caller,
       payload: { capabilities },
+    });
+
+  /** Asks for an RDP session, with both rights it needs unless `changes` says otherwise. */
+  const mintRdp = (
+    ref: { hostId: string; uuid: string } = consoleMachines.web,
+    caller: Record<string, string> = consoleCallers.alice,
+    changes: object = {},
+  ) =>
+    app.inject({
+      method: 'POST',
+      url: `${machineUrl(ref)}/console/sessions`,
+      headers: caller,
+      payload: {
+        protocol: 'rdp',
+        capabilities: { control: true, clipboard: true },
+        ...changes,
+      },
     });
 
   /** Mints a session that must succeed. */
@@ -359,7 +394,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       (row) => JSON.parse(row.payload) as ActivityReport,
     );
 
-  /** The current value of a counter or gauge, by labels (0 when it has no series yet). */
+  /** The current value of a counter or gauge: the sum of its series with these labels (0 when it has none yet). */
   const metric = async (
     name: string,
     labels: Record<string, string> = {},
@@ -367,12 +402,13 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     const found = (await metrics.registry.getMetricsAsJSON()).find(
       (candidate) => candidate.name === name,
     );
-    const value = found?.values.find((candidate) =>
-      Object.entries(labels).every(
-        ([key, expected]) => candidate.labels[key] === expected,
-      ),
-    );
-    return value?.value ?? 0;
+    return (found?.values ?? [])
+      .filter((candidate) =>
+        Object.entries(labels).every(
+          ([key, expected]) => candidate.labels[key] === expected,
+        ),
+      )
+      .reduce((sum, { value }) => sum + value, 0);
   };
 
   return {
@@ -380,6 +416,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     consolePort,
     world,
     rfb,
+    relay,
     features,
     settings,
     web,
@@ -389,7 +426,9 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     app,
     fastify,
     flush,
+    machineUrl,
     mint,
+    mintRdp,
     mintOk,
     connect,
     openConsole,

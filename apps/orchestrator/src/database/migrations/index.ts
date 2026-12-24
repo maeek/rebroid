@@ -15,6 +15,7 @@ import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workf
 import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
 import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
 import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
+import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-machine-rdp';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -38,6 +39,7 @@ export const orchestratorMigrations = [
   AddWorkflowTriggerTargetHost1800000023000,
   AddWorkflowWebhookListenerTarget1800000024000,
   AddHostAgentServices1800000025000,
+  AddVirtualMachineRdp1800000026000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -21,12 +21,14 @@ import type {
 import type { Caller } from '../scope/caller';
 import {
   type MachineAnnotation,
+  type MachineRdpSettings,
   newRecord,
   normalizeDisplayName,
   normalizeNote,
   normalizeTags,
   parseIcon,
   parseKeyboardLayout,
+  parseRdpAddress,
   seen,
   storedKeyboardLayout,
   unseen,
@@ -40,7 +42,7 @@ const isLive = (host: HostReadStatus) =>
   host.state === 'connected' && host.available && !host.stale;
 
 /**
- * Owner, tags, note, display name and icon of machines, and what keeps the table honest.
+ * Owner, tags, note, display name, icon and RDP settings of machines, and what keeps the table honest.
  *
  * Writes need the machine in a connected snapshot (`HostUnavailable` while the
  * host is down, `NotFound` for a machine the host does not have or the caller
@@ -194,6 +196,75 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       };
     });
     return this.store.keyboardLayoutOf(ref);
+  }
+
+  /** What is stored for Remote Desktop of the machine's guest. */
+  rdpOf(ref: MachineRef): MachineRdpSettings {
+    return this.store.rdpOf(ref);
+  }
+
+  /**
+   * Sets where the machine's guest answers RDP; null uses what its host finds.
+   * For `all` only, because the host connects there. The trusted certificate
+   * stays: a different one at the new address needs a person's word.
+   */
+  async setRdpAddress(
+    caller: Caller,
+    ref: MachineRef,
+    address: string | null,
+  ): Promise<string | null> {
+    if (caller.scope !== 'all') {
+      throw new ForbiddenException({
+        code: 'scope_forbidden',
+        message: 'Only administrators can set the address of a machine.',
+      });
+    }
+    const rdpAddress = parseRdpAddress(address);
+    this.assertInLiveSnapshot(ref);
+    const now = new Date();
+    await this.store.update([ref], (current) => {
+      if (!current && rdpAddress === null) return undefined;
+      return {
+        ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+        rdpAddress,
+        updatedAt: now,
+      };
+    });
+    return this.store.rdpOf(ref).address;
+  }
+
+  /** Trusts this certificate instead of the one before. The caller made the scope check. */
+  async trustRdpCertificate(
+    ref: MachineRef,
+    fingerprint: string,
+  ): Promise<void> {
+    const now = new Date();
+    await this.store.update([ref], (current) => ({
+      ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+      rdpCertificate: fingerprint,
+      updatedAt: now,
+    }));
+  }
+
+  /**
+   * Trusts the certificate if the machine has none yet. Returns whether it is
+   * the trusted one now: another session may have been first.
+   */
+  async pinRdpCertificate(
+    ref: MachineRef,
+    fingerprint: string,
+  ): Promise<boolean> {
+    const now = new Date();
+    await this.store.update([ref], (current) =>
+      current?.rdpCertificate
+        ? undefined
+        : {
+            ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+            rdpCertificate: fingerprint,
+            updatedAt: now,
+          },
+    );
+    return this.store.rdpOf(ref).certificate === fingerprint;
   }
 
   /** A user was deleted: their machines have no owner. Tags and notes stay. Returns how many machines changed. */

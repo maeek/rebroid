@@ -3,6 +3,7 @@ import type {
   ConsoleSession,
   ConsoleSessionData,
 } from '../../../console-sessions/console-session.store';
+import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console';
 import type { ConsoleCapabilities } from './console-session-policy';
 
 /** The path of a session's browser WebSocket, behind the edge's `/console/vm/sessions/` location. */
@@ -11,6 +12,9 @@ export const consoleSessionsPath = '/console/vm/sessions';
 /** A viewer's session on the console of one run of a machine. */
 export interface VmConsoleSessionData extends ConsoleSessionData {
   readonly scope: 'all' | 'owner';
+  readonly protocol: ConsoleProtocol;
+  /** The user opened `rdp` knowing that a workflow uses the machine. */
+  readonly duringAutomation: boolean;
   readonly hostId: string;
   /** In lower case, as in every event. */
   readonly uuid: string;

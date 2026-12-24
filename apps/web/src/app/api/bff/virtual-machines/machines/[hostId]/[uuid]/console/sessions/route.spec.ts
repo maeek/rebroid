@@ -57,6 +57,7 @@ const signInAs = (ownerUserId: string, permissions: PermissionMap, isPlatformAdm
 
 const minted = {
   sessionId,
+  protocol: 'vnc',
   path: `/console/vm/sessions/${sessionId}`,
   expiresAt: '2026-12-17T10:01:00.000Z',
   capabilities: { control: true, clipboard: true },

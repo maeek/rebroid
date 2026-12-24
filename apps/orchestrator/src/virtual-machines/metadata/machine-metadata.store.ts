@@ -9,6 +9,7 @@ import {
   effectiveKeyboardLayout,
   isBlank,
   type MachineAnnotation,
+  type MachineRdpSettings,
 } from './machine-metadata.rules';
 
 /**
@@ -64,6 +65,14 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
     return effectiveKeyboardLayout(
       this.records.get(keyOf(ref))?.keyboardLayout,
     );
+  }
+
+  rdpOf(ref: MachineRef): MachineRdpSettings {
+    const record = this.records.get(keyOf(ref));
+    return {
+      certificate: record?.rdpCertificate ?? null,
+      address: record?.rdpAddress ?? null,
+    };
   }
 
   get(ref: MachineRef): MachineMetadata | undefined {

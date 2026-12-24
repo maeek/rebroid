@@ -10,6 +10,7 @@ import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workf
 import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
 import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
 import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
+import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-machine-rdp';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -751,6 +752,54 @@ describe('orchestrator migrations', () => {
         await db.undoLastMigration();
 
         expect(await agents(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
+  it('trusts no RDP certificate of a release’s machines, and keeps them on the way back', async () => {
+    const machines = (db: DataSource) =>
+      db.query<object[]>(
+        'SELECT * FROM virtual_machine_metadata ORDER BY hostId, uuid',
+      );
+    const migration = AddVirtualMachineRdp1800000026000;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `rdp-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      await older.query(
+        `INSERT INTO virtual_machine_metadata
+           (hostId, uuid, tags, note, createdAt, updatedAt, lastSeenAt, checkedAt)
+         VALUES ('a', 'uuid', '["prod"]', 'n', '2026-12-01', '2026-12-01', '2026-12-01', '2026-12-01')`,
+      );
+      const released = await machines(older);
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        expect(await machines(db)).toEqual(
+          released.map((machine) => ({
+            ...machine,
+            rdpCertificate: null,
+            rdpAddress: null,
+          })),
+        );
+        await db.query(
+          `UPDATE virtual_machine_metadata
+           SET rdpCertificate = 'fingerprint', rdpAddress = '192.0.2.10'`,
+        );
+
+        await db.undoLastMigration();
+
+        expect(await machines(db)).toEqual(released);
         expect(await tableSql(db)).toEqual(releasedTables);
       } finally {
         await db.destroy();

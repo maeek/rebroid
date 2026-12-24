@@ -104,6 +104,7 @@ describe('the built agent process', () => {
                 hostAgents: {
                   image: 'registry.example/host-agent:v1.2.3',
                 },
+                streamRelay: { socketPath: '', sharedSecret: '' },
               },
             }),
           ],

@@ -92,6 +92,7 @@ describe('console sessions (Seam 1)', () => {
       const session = response.json();
       expect(session).toEqual({
         sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        protocol: 'vnc',
         path: `/console/vm/sessions/${session.sessionId}`,
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
         capabilities: { control: false, clipboard: false },

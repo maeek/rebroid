@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Counter, Gauge } from '@prometheus-io/client';
+import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
 import type { ConsoleDirection } from './console-pipe';
@@ -12,27 +13,33 @@ export type ConsoleMintOutcome =
   | 'restart_required'
   | 'unreachable'
   | 'forwarding_refused'
+  | 'needs_full_access'
+  | 'workflow'
+  | 'address_unknown'
   | 'limit';
 
 export type ConsoleAdmissionOutcome =
   'admitted' | 'refused' | 'unverified' | 'limit';
 
+/** `unknown` for a browser whose session does not exist. */
+type AdmissionProtocol = ConsoleProtocol | 'unknown';
+
 /** Prometheus series of the virtual machine consoles. */
 @Injectable()
 export class ConsoleMetrics {
-  private readonly open: Gauge<'host'>;
+  private readonly open: Gauge<'host' | 'protocol'>;
   private readonly automations: Gauge<'host'>;
-  private readonly mints: Counter<'outcome'>;
-  private readonly admissions: Counter<'outcome'>;
-  private readonly closes: Counter<'reason'>;
-  private readonly bytes: Counter<'direction'>;
+  private readonly mints: Counter<'outcome' | 'protocol'>;
+  private readonly admissions: Counter<'outcome' | 'protocol'>;
+  private readonly closes: Counter<'reason' | 'protocol'>;
+  private readonly bytes: Counter<'direction' | 'protocol'>;
 
   constructor(metrics: MetricsService) {
     const registers = [metrics.registry];
     this.open = new Gauge({
       name: 'rebroid_vm_console_sessions_open',
-      help: 'Viewer consoles open now, by host.',
-      labelNames: ['host'],
+      help: 'Viewer consoles open now, by host and protocol.',
+      labelNames: ['host', 'protocol'],
       registers,
     });
     this.automations = new Gauge({
@@ -43,45 +50,49 @@ export class ConsoleMetrics {
     });
     this.mints = new Counter({
       name: 'rebroid_vm_console_mints_total',
-      help: 'Console sessions asked for, by outcome.',
-      labelNames: ['outcome'],
+      help: 'Console sessions asked for, by outcome and protocol.',
+      labelNames: ['outcome', 'protocol'],
       registers,
     });
     this.admissions = new Counter({
       name: 'rebroid_vm_console_admissions_total',
-      help: 'Browser connections to a console session, by outcome.',
-      labelNames: ['outcome'],
+      help: 'Browser connections to a console session, by outcome and protocol.',
+      labelNames: ['outcome', 'protocol'],
       registers,
     });
     this.closes = new Counter({
       name: 'rebroid_vm_console_closes_total',
-      help: 'Consoles that closed, by reason.',
-      labelNames: ['reason'],
+      help: 'Consoles that closed, by reason and protocol.',
+      labelNames: ['reason', 'protocol'],
       registers,
     });
     this.bytes = new Counter({
       name: 'rebroid_vm_console_bytes_total',
       help: 'Bytes through the consoles, towards the browser or towards the machine.',
-      labelNames: ['direction'],
+      labelNames: ['direction', 'protocol'],
       registers,
     });
   }
 
-  mint(outcome: ConsoleMintOutcome) {
-    this.mints.inc({ outcome });
+  mint(protocol: ConsoleProtocol, outcome: ConsoleMintOutcome) {
+    this.mints.inc({ outcome, protocol });
   }
 
-  admission(outcome: ConsoleAdmissionOutcome) {
-    this.admissions.inc({ outcome });
+  admission(protocol: AdmissionProtocol, outcome: ConsoleAdmissionOutcome) {
+    this.admissions.inc({ outcome, protocol });
   }
 
-  opened(hostId: string) {
-    this.open.inc({ host: hostId });
+  opened(protocol: ConsoleProtocol, hostId: string) {
+    this.open.inc({ host: hostId, protocol });
   }
 
-  closed(hostId: string, reason: ConsoleCloseReason) {
-    this.open.dec({ host: hostId });
-    this.closes.inc({ reason });
+  closed(
+    protocol: ConsoleProtocol,
+    hostId: string,
+    reason: ConsoleCloseReason,
+  ) {
+    this.open.dec({ host: hostId, protocol });
+    this.closes.inc({ reason, protocol });
   }
 
   automationOpened(hostId: string) {
@@ -92,7 +103,11 @@ export class ConsoleMetrics {
     this.automations.dec({ host: hostId });
   }
 
-  transferred(direction: ConsoleDirection, bytes: number) {
-    this.bytes.inc({ direction }, bytes);
+  transferred(
+    protocol: ConsoleProtocol,
+    direction: ConsoleDirection,
+    bytes: number,
+  ) {
+    this.bytes.inc({ direction, protocol }, bytes);
   }
 }

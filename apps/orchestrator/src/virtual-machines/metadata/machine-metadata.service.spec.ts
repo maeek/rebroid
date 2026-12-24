@@ -357,6 +357,98 @@ describe('MachineMetadataService', () => {
     });
   });
 
+  describe('Remote Desktop', () => {
+    const fingerprint = 'ab'.repeat(32);
+    const other = 'cd'.repeat(32);
+
+    it('lets only `all` set the address, which survives a restart and clears with null', async () => {
+      open = await setup();
+      const { service, store, database, restart } = open;
+      await expect(
+        service.setRdpAddress(alice, web, '192.0.2.10'),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(await service.setRdpAddress(admin, web, '192.0.2.10')).toBe(
+        '192.0.2.10',
+      );
+      const again = await restart();
+      expect(again.service.rdpOf(web)).toEqual({
+        certificate: null,
+        address: '192.0.2.10',
+      });
+      again.model.onModuleDestroy();
+
+      expect(await service.setRdpAddress(admin, web, null)).toBeNull();
+      expect(store.get(web)).toBeUndefined();
+      expect(await database.repository.list()).toEqual([]);
+    });
+
+    it.each([
+      'guest.example',
+      '192.0.2.10:3390',
+      '127.0.0.1',
+      '::1',
+      '0.0.0.0',
+      '169.254.1.1',
+      '224.0.0.1',
+    ])('refuses %s as the address of a guest', async (address) => {
+      open = await setup();
+
+      await expect(
+        open.service.setRdpAddress(admin, web, address),
+      ).rejects.toThrow(BadRequestException);
+      expect(open.store.get(web)).toBeUndefined();
+    });
+
+    it('needs the machine in the snapshot of a connected host to set the address', async () => {
+      open = await setup();
+      open.fake.drop('a');
+      await flush();
+
+      await expect(
+        open.service.setRdpAddress(admin, web, '192.0.2.10'),
+      ).rejects.toThrow(LibvirtAdapterError);
+    });
+
+    it('remembers the first certificate only, also when two sessions bring one at once', async () => {
+      open = await setup();
+      const { service } = open;
+
+      expect(
+        await Promise.all([
+          service.pinRdpCertificate(web, fingerprint),
+          service.pinRdpCertificate(web, other),
+          service.pinRdpCertificate(web, fingerprint),
+        ]),
+      ).toEqual([true, false, true]);
+      expect(service.rdpOf(web).certificate).toBe(fingerprint);
+      expect(service.rdpOf(db).certificate).toBeNull();
+    });
+
+    it('trusts another certificate when told to, and keeps it when the address changes', async () => {
+      open = await setup();
+      const { service } = open;
+      await service.pinRdpCertificate(web, fingerprint);
+
+      await service.trustRdpCertificate(web, other);
+      await service.setRdpAddress(admin, web, '192.0.2.10');
+      await service.setRdpAddress(admin, web, null);
+
+      expect(service.rdpOf(web)).toEqual({ certificate: other, address: null });
+    });
+
+    it('keeps the certificate when owner, tags and note are cleared', async () => {
+      open = await setup();
+      const { service } = open;
+      await service.updateMetadata(admin, web, { tags: ['x'] });
+      await service.pinRdpCertificate(web, fingerprint);
+
+      await service.updateMetadata(admin, web, { tags: [] });
+
+      expect(service.rdpOf(web).certificate).toBe(fingerprint);
+    });
+  });
+
   describe('deleted users', () => {
     it('removes the owner, keeps tags and notes, and drops the machine from the user’s view', async () => {
       open = await setup();
