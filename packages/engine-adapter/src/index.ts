@@ -54,3 +54,13 @@ export {
   localEnginePorts,
   type LocalEnginePortsOptions,
 } from './platform/local-engine-ports';
+export {
+  engineAgentService,
+  type EngineAgentServiceOptions,
+} from './remote/agent-service';
+export {
+  RemoteEngineHost,
+  type RemoteEngineReason,
+  type RemoteEngineReasonCode,
+  type RemoteEngineState,
+} from './remote/remote-engine-host';

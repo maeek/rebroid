@@ -10,6 +10,7 @@ describe("hostAgentConfig", () => {
       stateDir: "/var/lib/rebroid-agent",
       socketDir: "/var/run/libvirt",
       consoleSocketDirs: ["/var/lib/libvirt/qemu"],
+      dockerSocketPath: "/var/run/docker.sock",
       logLevel: "info",
     });
   });

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# The agent that runs next to a libvirt daemon and dials Rebroid.
+# The agent that runs on a host, next to its libvirt daemon and container engine, and dials Rebroid.
 # Build from the repository root: docker build -f apps/host-agent/Dockerfile .
 
 FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build

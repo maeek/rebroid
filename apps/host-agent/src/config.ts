@@ -20,6 +20,7 @@ const environmentSchema = z.object({
     .min(1)
     .default(defaultConsoleSocketDir)
     .refine(isConsoleSocketDirList, "must be absolute directories, not /"),
+  DOCKER_SOCKET_PATH: z.string().min(1).default("/var/run/docker.sock"),
   REBROID_LOG_LEVEL: z.string().optional(),
 });
 
@@ -31,6 +32,7 @@ export const hostAgentConfig = (env: NodeJS.ProcessEnv = process.env) => {
     stateDir: values.REBROID_AGENT_STATE_DIR,
     socketDir: values.LIBVIRT_SOCKET_DIR,
     consoleSocketDirs: consoleSocketDirsOf(values.LIBVIRT_CONSOLE_SOCKET_DIRS),
+    dockerSocketPath: values.DOCKER_SOCKET_PATH,
     logLevel: parseLogLevel(values.REBROID_LOG_LEVEL),
   };
 };

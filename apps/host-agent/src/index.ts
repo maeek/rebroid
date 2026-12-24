@@ -6,6 +6,7 @@ import {
   useAdapterLog,
 } from "@rebroid/libvirt-adapter";
 import { hostAgentConfig } from "./config";
+import { localEngineOf } from "./engine";
 import { obtainIdentity } from "./identity";
 import { createLog } from "./log";
 
@@ -36,8 +37,9 @@ const main = async (): Promise<void> => {
     process.exitCode = NOT_CONFIGURED;
     return;
   }
-  signal.throwIfAborted();
   const hostId = hostIdOf(identity.certificate);
+  const engine = await localEngineOf(config, hostId, log);
+  signal.throwIfAborted();
   log.info("Starting", { hostId, version: config.version });
   const host = createLocalLibvirt({
     hostId,
@@ -49,12 +51,13 @@ const main = async (): Promise<void> => {
   const agent = runAgent({
     identity,
     version: config.version,
-    services: [libvirtAgentService(host)],
+    services: [libvirtAgentService(host), ...(engine ? [engine.service] : [])],
     log,
   });
   await new Promise((resolve) => signal.addEventListener("abort", resolve));
   log.info("Stopping");
   await agent.stop(STOP_GRACE_MS);
+  engine?.stop();
   await host.stop();
   process.exit(0);
 };
