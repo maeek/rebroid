@@ -42,7 +42,8 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
     return {
       hosts,
       consoles: ssh ? await readHostConsoleStates() : undefined,
-      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines')
+      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines'),
+      dockerEnabled: isFeatureEffective(features, 'feature.docker')
     }
   })
   if (!result.ok) {
@@ -64,6 +65,7 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
       initialHosts={result.data.hosts}
       initialConsoles={result.data.consoles}
       featureEnabled={result.data.featureEnabled}
+      dockerEnabled={result.data.dockerEnabled}
       view={view}
       inventory={inventory}
     />

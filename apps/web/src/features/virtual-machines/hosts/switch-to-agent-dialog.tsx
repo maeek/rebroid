@@ -11,18 +11,20 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
-import { AgentAddressField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentAddressField, AgentDockerField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
 /** Makes an enrolment command for an SSH host and follows it until the agent took the host over. */
 export const SwitchToAgentDialog = ({
   host,
+  dockerEnabled,
   open,
   onOpenChange,
   initial
 }: {
   host: VirtualMachineHost
+  dockerEnabled: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Opens with a command already made, for previews. */
@@ -31,6 +33,8 @@ export const SwitchToAgentDialog = ({
   const t = useTranslations('virtualMachines.hosts')
   const enrol = useHostEnrolment(initial)
   const [edited, setEdited] = useState<string | null>(null)
+  const [chosenDocker, setChosenDocker] = useState(false)
+  const docker = dockerEnabled && chosenDocker
   const address = (edited ?? defaultAgentAddress()).trim()
   const close = () => onOpenChange(false)
   return (
@@ -42,6 +46,7 @@ export const SwitchToAgentDialog = ({
       onOpenChangeComplete={next => {
         if (next) return
         setEdited(null)
+        setChosenDocker(false)
         enrol.clear()
       }}
     >
@@ -61,6 +66,7 @@ export const SwitchToAgentDialog = ({
               host={host}
               enrol={enrol}
               address={address}
+              docker={docker}
               onClose={close}
               onDone={close}
             />
@@ -69,7 +75,7 @@ export const SwitchToAgentDialog = ({
               className='grid min-w-0 gap-4'
               onSubmit={event => {
                 event.preventDefault()
-                if (address !== '' && !enrol.pending) void enrol.renew(host, address)
+                if (address !== '' && !enrol.pending) void enrol.renew(host, address, docker)
               }}
             >
               <AgentAddressField
@@ -77,6 +83,12 @@ export const SwitchToAgentDialog = ({
                 error={enrol.error?.fieldErrors?.address?.[0]}
                 onChange={setEdited}
               />
+              {dockerEnabled ? (
+                <AgentDockerField
+                  checked={docker}
+                  onChange={setChosenDocker}
+                />
+              ) : null}
               <DialogActions
                 onCancel={close}
                 cancelDisabled={enrol.pending}

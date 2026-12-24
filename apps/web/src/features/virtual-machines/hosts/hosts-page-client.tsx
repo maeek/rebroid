@@ -17,11 +17,14 @@ const refreshedQueries = [virtualMachineHostsQueryKey]
 export const HostsPageClient = ({
   initialHosts,
   agentCommand,
+  dockerAgentCommand,
   featureEnabled
 }: {
   initialHosts: VirtualMachineHost[]
   /** How to start an agent, without a token. */
   agentCommand: VirtualMachineAgentCommand
+  /** The same for one that serves Docker too. Null while Docker is off. */
+  dockerAgentCommand: VirtualMachineAgentCommand | null
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
@@ -63,6 +66,7 @@ export const HostsPageClient = ({
         open={adding}
         hosts={hosts}
         agentCommand={agentCommand}
+        dockerAgentCommand={dockerAgentCommand}
         onOpenChange={setAdding}
       />
     </VmInventoryPage>

@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { DialogFooter } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -50,11 +51,29 @@ export const AgentAddressField = ({
   )
 }
 
+/** Whether the agent serves the Docker engine of the host too. Shown only while Docker is on. */
+export const AgentDockerField = ({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) => {
+  const t = useTranslations('virtualMachines.hosts.addDialog')
+  return (
+    <FormField
+      layout='horizontal'
+      label={t('docker')}
+      description={t('dockerDescription')}
+    >
+      <Checkbox
+        checked={checked}
+        onCheckedChange={next => onChange(next === true)}
+      />
+    </FormField>
+  )
+}
+
 /** A dialog's last step: the command to run on the host, until its agent is connected. */
 export const HostEnrolmentStep = ({
   host,
   enrol,
   address,
+  docker,
   format,
   onClose,
   onDone
@@ -62,6 +81,7 @@ export const HostEnrolmentStep = ({
   host: VirtualMachineHost
   enrol: ReturnType<typeof useHostEnrolment>
   address: string
+  docker: boolean
   /** The format chosen before this step. */
   format?: AgentCommandFormat
   onClose: () => void
@@ -76,7 +96,7 @@ export const HostEnrolmentStep = ({
         enrolment={enrol.enrolment}
         renewing={enrol.pending}
         initialFormat={format}
-        onRenew={() => void enrol.renew(host, address)}
+        onRenew={() => void enrol.renew(host, address, docker)}
       />
       <DialogFooter>
         {enrolledAgentConnected(host) ? (

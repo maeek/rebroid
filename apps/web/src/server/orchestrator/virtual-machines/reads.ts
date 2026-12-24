@@ -92,10 +92,10 @@ export const readHosts = async () => {
   return client.listHosts()
 }
 
-/** How to start a host's agent, without a token. */
-export const readAgentCommand = async () => {
+/** How to start a host's agent, without a token. With `docker` it serves the Docker engine of its host too. */
+export const readAgentCommand = async (docker: boolean) => {
   await authorizeVirtualMachines('admin')
-  return client.getAgentCommand()
+  return client.getAgentCommand(docker)
 }
 
 /** The console channel state of each host, from the libvirt diagnostics. A read that fails leaves the states out. */

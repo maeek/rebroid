@@ -43,31 +43,34 @@ export const agentHost = (
   ...overrides
 })
 
-const agentCommandWith = (token: string): VirtualMachineAgentCommand => ({
+const agentCommandWith = (token: string, docker = false): VirtualMachineAgentCommand => ({
   command: `docker run -d --name rebroid-host-agent --restart unless-stopped \\
+  --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
   -v /var/run/libvirt:/var/run/libvirt \\
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
-  -e REBROID_AGENT_TOKEN=${token} \\
+${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBROID_AGENT_TOKEN=${token} \\
   ghcr.io/maeek/rebroid/host-agent:latest`,
   compose: `services:
   rebroid-host-agent:
     image: ghcr.io/maeek/rebroid/host-agent:latest
     container_name: rebroid-host-agent
     restart: unless-stopped
+    network_mode: host
     environment:
       REBROID_AGENT_TOKEN: ${token}
     volumes:
       - rebroid-host-agent:/var/lib/rebroid-agent
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-volumes:
+${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
   rebroid-host-agent:
 `
 })
 
 /** What the orchestrator shows before there is a token. */
 export const agentCommand = agentCommandWith('<token>')
+export const dockerAgentCommand = agentCommandWith('<token>', true)
 
 export const hostEnrolment = (
   expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()

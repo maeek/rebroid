@@ -5,7 +5,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
-import { agentCommand, agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
+import {
+  agentCommand,
+  agentHost,
+  connectedState,
+  dockerAgentCommand,
+  hostEnrolment,
+  hostKey,
+  localHost,
+  sshHost
+} from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
 import { HostsPageClient } from './hosts-page-client'
@@ -294,12 +303,14 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
         <HostsPageClient
           initialHosts={hosts}
           agentCommand={agentCommand}
+          dockerAgentCommand={dockerAgentCommand}
           featureEnabled
         />
         <AddHostDialog
           open
           hosts={added ? [...hosts, added] : hosts}
           agentCommand={agentCommand}
+          dockerAgentCommand={dockerAgentCommand}
           onOpenChange={() => undefined}
           initial={initial}
         />
@@ -315,6 +326,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           initialHosts={hosts}
           initialConsoles={consoles}
           featureEnabled
+          dockerEnabled
           view={variant === 'host-ssh-settings' || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
           initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
           initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}
@@ -323,6 +335,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
         <HostsPageClient
           initialHosts={hosts}
           agentCommand={agentCommand}
+          dockerAgentCommand={dockerAgentCommand}
           featureEnabled
         />
       )}

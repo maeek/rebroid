@@ -10,7 +10,15 @@ import {
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
-import { agentCommand, agentHost, connectedState, hostEnrolment, localHost, sshHost } from './host-fixtures'
+import {
+  agentCommand,
+  agentHost,
+  connectedState,
+  dockerAgentCommand,
+  hostEnrolment,
+  localHost,
+  sshHost
+} from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -47,11 +55,12 @@ beforeEach(() => {
   })
 })
 
-const renderPage = (featureEnabled = true, initial = hosts) =>
+const renderPage = (featureEnabled = true, initial = hosts, dockerEnabled = true) =>
   render(
     <HostsPageClient
       initialHosts={initial}
       agentCommand={agentCommand}
+      dockerAgentCommand={dockerEnabled ? dockerAgentCommand : null}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -96,6 +105,7 @@ describe('HostsPageClient', () => {
       <HostsPageClient
         initialHosts={hosts}
         agentCommand={agentCommand}
+        dockerAgentCommand={dockerAgentCommand}
         featureEnabled
       />,
       'pl',
@@ -295,7 +305,12 @@ describe('adding a host', () => {
     renderPage()
     const dialog = await submit()
     await issued(dialog)
-    expect(createHostAction).toHaveBeenCalledWith({ kind: 'agent', name: 'Lab 3', address: 'rebroid.example.com' })
+    expect(createHostAction).toHaveBeenCalledWith({
+      kind: 'agent',
+      name: 'Lab 3',
+      address: 'rebroid.example.com',
+      docker: false
+    })
     expect(command(dialog)).toHaveProperty('textContent', hostEnrolment().command)
     expect(current(dialog)).toBe('agent')
     expect(within(dialog).getByRole('button', { name: `Copy ${commandField}` })).toBeInTheDocument()
@@ -325,7 +340,40 @@ describe('adding a host', () => {
       'textContent',
       'docker run second'
     )
-    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com')
+    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com', false)
+  })
+
+  it('shows the command with the Docker socket once Docker is chosen, and asks for it', async () => {
+    serverHosts = [...hosts, waiting]
+    vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
+    renderPage()
+    const box = (shown: HTMLElement) => within(shown).getByRole('checkbox', { name: 'Docker' })
+    const opened = await open()
+    expect(box(opened)).not.toBeChecked()
+    expect(opened).toHaveTextContent(
+      'Rebroid also shows and controls the containers, images, networks and volumes of this host.'
+    )
+    fireEvent.click(box(opened))
+    expect(command(opened)).toHaveProperty('textContent', dockerAgentCommand.command)
+    fireEvent.click(within(opened).getByRole('radio', { name: 'Compose' }))
+    expect(command(opened)).toHaveProperty('textContent', dockerAgentCommand.compose)
+    fireEvent.click(box(opened))
+    expect(command(opened)).toHaveProperty('textContent', agentCommand.compose)
+    fireEvent.click(box(opened))
+
+    const dialog = await submit(new Date(Date.now() - 1000).toISOString())
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'New enrolment command' }))
+    await issued(dialog)
+    expect(createHostAction).toHaveBeenCalledWith(expect.objectContaining({ kind: 'agent', docker: true }))
+    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com', true)
+  })
+
+  it('offers no Docker while it is off', async () => {
+    renderPage(true, hosts, false)
+    const dialog = await submit()
+    expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
+    await issued(dialog)
+    expect(createHostAction).toHaveBeenCalledWith(expect.objectContaining({ docker: false }))
   })
 
   it('drops the command when it closes and starts empty again', async () => {

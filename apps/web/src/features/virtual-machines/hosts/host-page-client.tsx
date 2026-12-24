@@ -63,6 +63,8 @@ type HostPageProps = {
   /** Read for an SSH host only. */
   initialConsoles?: HostConsoleStates
   featureEnabled: boolean
+  /** Whether Docker is on, so that a new agent can be given the engine of its host. */
+  dockerEnabled: boolean
   /** Opens with a key just generated, or with a switch to an agent begun, for previews. */
   initialRekeyed?: RekeyedKey
   initialSwitch?: VirtualMachineHostEnrolment
@@ -75,6 +77,7 @@ export const HostPageClient = ({
   initialHosts,
   initialConsoles,
   featureEnabled,
+  dockerEnabled,
   initialRekeyed,
   initialSwitch,
   view = 'overview',
@@ -150,7 +153,12 @@ export const HostPageClient = ({
         ) : undefined
       }
     >
-      {ssh ? null : <HostAgentSection host={host} />}
+      {ssh ? null : (
+        <HostAgentSection
+          host={host}
+          dockerEnabled={dockerEnabled}
+        />
+      )}
       <HostRemoveSection
         host={host}
         machines={hostMachines}
@@ -189,6 +197,7 @@ export const HostPageClient = ({
       {local ? null : (
         <SwitchToAgentDialog
           host={host}
+          dockerEnabled={dockerEnabled}
           open={switching}
           onOpenChange={setSwitching}
           initial={initialSwitch}

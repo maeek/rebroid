@@ -16,6 +16,10 @@ const stateTones: Record<HostStateName, BadgeTone> = {
 
 export const hostStateTone = (state: HostStateName): BadgeTone => stateTones[state]
 
+/** Whether the agent that is connected now serves the Docker engine of its host. */
+export const agentServesDocker = (host: Pick<VirtualMachineHost, 'agent'>) =>
+  host.agent?.services?.includes('engine') ?? false
+
 export const isLocalHost = (host: Pick<VirtualMachineHost, 'kind'>) => host.kind === 'local'
 
 /** Whether the private key of an SSH host cannot be opened, which only a new key repairs. */

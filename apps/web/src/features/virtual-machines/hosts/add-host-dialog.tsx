@@ -25,7 +25,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
-import { AgentAddressField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentAddressField, AgentDockerField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
 import type { ActionError } from '@/shared/actions/action-result'
@@ -41,6 +41,7 @@ type Draft = {
   name: string
   /** Null until the admin edits it, so the field starts with this page's own host name. */
   agentAddress: string | null
+  docker: boolean
   address: string
   port: string
   username: string
@@ -51,15 +52,21 @@ const emptyDraft: Draft = {
   kind: 'agent',
   name: '',
   agentAddress: null,
+  docker: false,
   address: '',
   port: '22',
   username: '',
   fingerprint: ''
 }
 
-const toInput = (draft: Draft): CreateVirtualMachineHostInput =>
+const toInput = (draft: Draft, docker: boolean): CreateVirtualMachineHostInput =>
   draft.kind === 'agent'
-    ? { kind: 'agent', name: draft.name.trim(), address: (draft.agentAddress ?? defaultAgentAddress()).trim() }
+    ? {
+        kind: 'agent',
+        name: draft.name.trim(),
+        address: (draft.agentAddress ?? defaultAgentAddress()).trim(),
+        docker
+      }
     : {
         kind: 'ssh',
         name: draft.name.trim(),
@@ -178,6 +185,7 @@ export const AddHostDialog = ({
   open,
   hosts,
   agentCommand,
+  dockerAgentCommand,
   onOpenChange,
   initial
 }: {
@@ -185,6 +193,8 @@ export const AddHostDialog = ({
   hosts: VirtualMachineHost[]
   /** How to start an agent, without a token. */
   agentCommand: VirtualMachineAgentCommand
+  /** The same for one that serves Docker too. Null while Docker is off. */
+  dockerAgentCommand: VirtualMachineAgentCommand | null
   onOpenChange: (open: boolean) => void
   /** Opens with a connection chosen or with a host already added, for previews. */
   initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
@@ -200,7 +210,8 @@ export const AddHostDialog = ({
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
-  const input = toInput(draft)
+  const docker = draft.docker && dockerAgentCommand !== null
+  const input = toInput(draft, docker)
   const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
 
   const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
@@ -308,8 +319,14 @@ export const AddHostDialog = ({
                 error={fieldError('address')}
                 onChange={agentAddress => change({ agentAddress })}
               />
+              {dockerAgentCommand ? (
+                <AgentDockerField
+                  checked={docker}
+                  onChange={next => change({ docker: next })}
+                />
+              ) : null}
               <AgentCommandBlock
-                commands={agentCommand}
+                commands={docker ? dockerAgentCommand : agentCommand}
                 format={format}
                 onFormatChange={setFormat}
                 note={t('commandPreview')}
@@ -368,6 +385,7 @@ export const AddHostDialog = ({
           host={host}
           enrol={enrol}
           address={input.address}
+          docker={docker}
           format={format}
           onClose={close}
           onDone={openHost}

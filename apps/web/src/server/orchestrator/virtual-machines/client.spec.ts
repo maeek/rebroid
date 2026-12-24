@@ -43,16 +43,28 @@ it('sends no caller headers on host routes', async () => {
   expect(lastCall().headers.has('x-rebroid-vm-user')).toBe(false)
 })
 
-it('encodes path segments and sends the address of a new command', async () => {
+it('encodes path segments and sends what a new command is for', async () => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(
       Response.json({ command: 'docker run', compose: 'services:', expiresAt: '2026-12-22T10:15:00.000Z' })
     )
   )
-  await client.enrolHost('kvm 1', 'rebroid.example.com')
+  await client.enrolHost('kvm 1', 'rebroid.example.com', true)
   expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/kvm%201/enrolment')
-  expect((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body).toBe('{"address":"rebroid.example.com"}')
-  expect(() => client.enrolHost('..', 'rebroid.example.com')).toThrow('Invalid resource identifier.')
+  expect((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body).toBe(
+    '{"address":"rebroid.example.com","docker":true}'
+  )
+  expect(() => client.enrolHost('..', 'rebroid.example.com', false)).toThrow('Invalid resource identifier.')
+})
+
+it('reads the command of an agent, with Docker or without', async () => {
+  const command = { command: 'docker run', compose: 'services:' }
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json(command)))
+  for (const docker of [true, false]) {
+    expect(await client.getAgentCommand(docker)).toEqual(command)
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/agent-command')
+    expect(lastCall().url.search).toBe(`?docker=${docker}`)
+  }
 })
 
 it('reads the public key of a host', async () => {

@@ -183,8 +183,8 @@ describe('from SSH to an agent', () => {
     const id = await connectedSshHost();
     const before = await read('libvirt_hosts');
 
-    await service.enrol(id, rebroid.address);
-    await service.enrol(id, rebroid.address);
+    await service.enrol(id, rebroid.address, { docker: false });
+    await service.enrol(id, rebroid.address, { docker: false });
 
     expect(await read('libvirt_hosts')).toEqual(before);
     expect(host(id)).toMatchObject({
@@ -212,7 +212,9 @@ describe('from SSH to an agent', () => {
       everMissing ||= host(id) === undefined;
     });
 
-    const { command } = await service.enrol(id, rebroid.address);
+    const { command } = await service.enrol(id, rebroid.address, {
+      docker: false,
+    });
     const { seed } = await startAgent(id, tokenOf(command));
     await until(
       'the agent to take the host over',
@@ -269,14 +271,18 @@ describe('from SSH to an agent', () => {
 
   it('keeps the host on SSH when the command was run on another machine', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address);
+    const { command } = await service.enrol(id, rebroid.address, {
+      docker: false,
+    });
     await startAgent(id, tokenOf(command), { hostname: 'other-host' });
     await staysOnSsh(id, 'other-host');
   });
 
   it('keeps the host on SSH until the agent reaches libvirt', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address);
+    const { command } = await service.enrol(id, rebroid.address, {
+      docker: false,
+    });
     const { daemon } = await startAgent(id, tokenOf(command), 'away');
     await staysOnSsh(id, 'not-ready');
 
@@ -300,7 +306,9 @@ describe('from SSH to an agent', () => {
 
   it('lets no agent of a disabled host in', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, rebroid.address);
+    const { command } = await service.enrol(id, rebroid.address, {
+      docker: false,
+    });
     await service.update(id, { enabled: false });
     await startAgent(id, tokenOf(command));
     await new Promise((resolve) => setTimeout(resolve, 300));

@@ -79,6 +79,8 @@ export interface HostAgentSummary {
   address: string;
   /** The last other agent refused because this one is connected. */
   duplicate: { at: Date; address: string } | null;
+  /** The names of what the agent serves. */
+  services?: readonly string[];
 }
 
 /** A command for a new agent that none has taken the host over with. */

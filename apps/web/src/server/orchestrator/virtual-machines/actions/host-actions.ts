@@ -82,12 +82,12 @@ export const createHostAction = async (input: CreateVirtualMachineHostInput) =>
   )
 
 /** Makes a new command for the host's agent. An older command stops working at once; the current agent or SSH does not. */
-export const enrolHostAction = async (id: string, address: string) =>
+export const enrolHostAction = async (id: string, address: string, docker: boolean) =>
   runSafeAction<VirtualMachineHostEnrolment>(
     async () => {
       const admin = await authorizeAdmin()
-      const parsed = parseActionInput(enrolInput, { hostId: id, address }, agentAddressMessages)
-      const enrolment = await client.enrolHost(parsed.hostId, parsed.address)
+      const parsed = parseActionInput(enrolInput, { hostId: id, address, docker }, agentAddressMessages)
+      const enrolment = await client.enrolHost(parsed.hostId, parsed.address, parsed.docker)
       recordHostEvent(admin, 'enrol', { id: parsed.hostId })
       return enrolment
     },

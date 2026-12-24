@@ -280,6 +280,7 @@ describe('LibvirtHostsService', () => {
     const { host, enrolment } = await service.createAgentHost({
       name: 'Far',
       address: 'rebroid.example.com',
+      docker: false,
     });
 
     expect(host).toMatchObject({ id: 'new', name: 'Far', kind: 'agent' });
@@ -302,9 +303,9 @@ describe('LibvirtHostsService', () => {
       },
       volumes: { 'rebroid-host-agent': null },
     });
-    await expect(service.enrol('new', '192.0.2.1:9')).resolves.toEqual(
-      enrolment,
-    );
+    await expect(
+      service.enrol('new', '192.0.2.1:9', { docker: false }),
+    ).resolves.toEqual(enrolment);
     await service.onModuleDestroy();
   });
 
@@ -312,12 +313,34 @@ describe('LibvirtHostsService', () => {
     const { service, agents, boot } = setup({ featureOn: true });
     await boot();
 
-    const { command, compose } = service.agentCommand();
+    const { command, compose } = service.agentCommand({
+      docker: false,
+    });
 
     expect(command).toContain('-e REBROID_AGENT_TOKEN=<token> ');
     expect(command).toContain('registry.example/host-agent:v1.2.3');
     expect(compose).toContain('REBROID_AGENT_TOKEN: <token>\n');
     expect(agents.issueToken).not.toHaveBeenCalled();
+    await service.onModuleDestroy();
+  });
+
+  it('gives an agent the Docker socket only where that was asked for', async () => {
+    const { service, boot } = setup({ featureOn: true });
+    await boot();
+    const far = { name: 'Far', address: 'rebroid.example.com' };
+
+    for (const docker of [true, false]) {
+      const commands = [
+        service.agentCommand({ docker }),
+        (await service.createAgentHost({ ...far, docker })).enrolment,
+        await service.enrol('new', far.address, { docker }),
+      ];
+      for (const { command, compose } of commands) {
+        expect(command.includes('docker.sock')).toBe(docker);
+        expect(compose.includes('docker.sock')).toBe(docker);
+      }
+      await service.remove('new');
+    }
     await service.onModuleDestroy();
   });
 
@@ -327,7 +350,11 @@ describe('LibvirtHostsService', () => {
     agents.issueToken.mockRejectedValueOnce(new Error('no keyring'));
 
     await expect(
-      service.createAgentHost({ name: 'Far', address: 'rebroid.example.com' }),
+      service.createAgentHost({
+        name: 'Far',
+        address: 'rebroid.example.com',
+        docker: false,
+      }),
     ).rejects.toThrow('no keyring');
 
     expect(records.map(({ id }) => id)).toEqual(['local']);
@@ -359,7 +386,8 @@ describe('LibvirtHostsService', () => {
     for (const act of [
       (id: string) => service.update(id, { name: 'X' }),
       (id: string) => service.remove(id),
-      (id: string) => service.enrol(id, 'rebroid.example.com'),
+      (id: string) =>
+        service.enrol(id, 'rebroid.example.com', { docker: false }),
       (id: string) => service.acceptHostKey(id, 'SHA256:x'),
       (id: string) => service.reconnect(id),
       (id: string) => service.getPublicKey(id),

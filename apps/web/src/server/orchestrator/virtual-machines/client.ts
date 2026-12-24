@@ -273,9 +273,9 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest('/virtual-machines/hosts', hostListSchema)
   },
 
-  /** How to start an agent, without a token. */
-  getAgentCommand() {
-    return emptyRequest('/virtual-machines/hosts/agent-command', hostAgentCommandSchema)
+  /** How to start an agent, without a token. With `docker` it serves the Docker engine of its host too. */
+  getAgentCommand(docker: boolean) {
+    return emptyRequest(`/virtual-machines/hosts/agent-command?docker=${docker}`, hostAgentCommandSchema)
   },
 
   /** The host's live CPU and memory. CPU times are cumulative counters. */
@@ -311,8 +311,8 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   /** A new command for the host's agent. The current agent, or SSH, works until the new agent connects. */
-  enrolHost(hostId: string, address: string) {
-    return jsonRequest(`${hostPath(hostId)}/enrolment`, 'POST', { address }, hostEnrolmentSchema)
+  enrolHost(hostId: string, address: string, docker: boolean) {
+    return jsonRequest(`${hostPath(hostId)}/enrolment`, 'POST', { address, docker }, hostEnrolmentSchema)
   },
 
   removeHost(hostId: string) {

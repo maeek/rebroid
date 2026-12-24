@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceptHostKeySchema,
+  agentCommandQuerySchema,
   createdHostSchema,
   createHostSchema,
   enrolHostSchema,
@@ -57,10 +58,13 @@ test("a new host is what its kind says", () => {
       ["kind", "ssh"],
       ["name", undefined],
       ["address", undefined],
+      ["docker", true],
+      ["docker", "true"],
+      ["docker", null],
       ["username", "root"],
       ["more", 1],
     ]),
-    ["name"],
+    ["name", "docker"],
   );
   assert.deepEqual(
     accepted(createHostSchema, ssh, [
@@ -69,6 +73,7 @@ test("a new host is what its kind says", () => {
       ["address", "fe80::1%eth0"],
       ["username", text(64)],
       ["kind", "agent"],
+      ["docker", true],
       ["username", undefined],
       ...wrongSshValues,
     ]),
@@ -104,7 +109,25 @@ test("the texts of a host are trimmed", () => {
   });
   assert.deepEqual(enrolHostSchema.parse({ address: " rebroid:7443 " }), {
     address: "rebroid:7443",
+    docker: false,
   });
+});
+
+test("an agent serves Docker only when that is asked for", () => {
+  assert.deepEqual(createHostSchema.parse(agent), { ...agent, docker: false });
+  const withDocker = { address: "rebroid", docker: true };
+  assert.deepEqual(enrolHostSchema.parse(withDocker), withDocker);
+  assert.deepEqual(agentCommandQuerySchema.parse({}), { docker: false });
+  for (const docker of [true, false])
+    assert.deepEqual(agentCommandQuerySchema.parse({ docker: `${docker}` }), {
+      docker,
+    });
+  for (const query of [{ docker: "1" }, { docker: "" }, { more: "1" }])
+    assert.equal(
+      agentCommandQuerySchema.safeParse(query).success,
+      false,
+      JSON.stringify(query),
+    );
 });
 
 test("an agent address is an origin whose scheme may be left out", () => {
@@ -212,6 +235,12 @@ test("a host in any state is read, without what it does not know", () => {
       openEnrolment: { refusal: null },
       state: { ...connecting, reason: { code: "newer", message: "m" } },
     },
+    ...[{}, { services: ["libvirt", "newer"] }].map((served) => ({
+      ...host,
+      kind: "agent",
+      agent: { version: "1", address: "a", duplicate: null, ...served },
+      ssh: null,
+    })),
   ];
   for (const value of known)
     assert.deepEqual(

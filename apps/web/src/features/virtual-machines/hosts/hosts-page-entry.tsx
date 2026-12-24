@@ -10,8 +10,18 @@ import { HostsPageLoading } from './hosts-page-loading'
 
 const HostsPageContent = async () => {
   const result = await readOrchestratorPage(async () => {
-    const [hosts, agentCommand, features] = await Promise.all([readHosts(), readAgentCommand(), loadFeatureFlags()])
-    return { hosts, agentCommand, featureEnabled: isFeatureEffective(features, 'feature.virtual-machines') }
+    const [hosts, agentCommand, dockerAgentCommand, features] = await Promise.all([
+      readHosts(),
+      readAgentCommand(false),
+      readAgentCommand(true),
+      loadFeatureFlags()
+    ])
+    return {
+      hosts,
+      agentCommand,
+      dockerAgentCommand: isFeatureEffective(features, 'feature.docker') ? dockerAgentCommand : null,
+      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines')
+    }
   })
   if (!result.ok) {
     const t = await getTranslations('virtualMachines.hosts')
@@ -28,6 +38,7 @@ const HostsPageContent = async () => {
     <HostsPageClient
       initialHosts={result.data.hosts}
       agentCommand={result.data.agentCommand}
+      dockerAgentCommand={result.data.dockerAgentCommand}
       featureEnabled={result.data.featureEnabled}
     />
   )

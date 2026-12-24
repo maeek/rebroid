@@ -48,7 +48,8 @@ const renderHost = (
   host: VirtualMachineHost,
   featureEnabled = true,
   view: HostView = 'settings',
-  inventory: Omit<HostInventory, 'machines'> = { networks: null, pools: null }
+  inventory: Omit<HostInventory, 'machines'> = { networks: null, pools: null },
+  dockerEnabled = true
 ) => {
   served = [localHost, host]
   return render(
@@ -56,6 +57,7 @@ const renderHost = (
       hostId={host.id}
       initialHosts={served}
       featureEnabled={featureEnabled}
+      dockerEnabled={dockerEnabled}
       view={view}
       inventory={inventory}
     />,
@@ -292,7 +294,7 @@ describe('the agent section', () => {
     expect(dialog).toHaveTextContent('The current agent works until the new command runs on the host and replaces it.')
     expect(enrolHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
-    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com'))
+    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
     expect(await within(section()).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
     expect(section()).toHaveTextContent('First remove the agent that runs on the host: docker rm -f rebroid-host-agent')
     // The agent that is connected now is the old one, also after its connection was lost and came back.
@@ -349,6 +351,48 @@ describe('the agent section', () => {
       await screen.findByText('kvm1 is connected from 192.0.2.10.', undefined, { timeout: 5000 })
     ).toBeInTheDocument()
     expect(screen.queryByLabelText(commandField)).toBeNull()
+  })
+
+  describe('and Docker', () => {
+    const box = () => within(section()).queryByRole('checkbox', { name: 'Docker' })
+    const waiting = agentHost('lab-1', { state: 'not-enrolled' })
+    const withDocker = { ...lab, agent: { ...lab.agent!, services: ['libvirt', 'engine'] } }
+
+    beforeEach(() => {
+      vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
+    })
+
+    it('asks for it when it is chosen', async () => {
+      renderHost(waiting)
+      expect(box()).not.toBeChecked()
+      fireEvent.click(box()!)
+      enterAddress()
+      renew()
+      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+    })
+
+    it('keeps it for a host whose agent serves it, also once that agent is gone', async () => {
+      vi.mocked(enrolHostAction).mockImplementation(() => {
+        served = [localHost, agentHost('lab-1', { state: 'unreachable' }, { openEnrolment: { refusal: null } })]
+        return Promise.resolve(actionOk(hostEnrolment()))
+      })
+      renderHost(withDocker)
+      expect(box()).toBeChecked()
+      enterAddress()
+      renew()
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
+      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+      expect(await screen.findByText('Unreachable')).toBeInTheDocument()
+      expect(box()).toBeChecked()
+    })
+
+    it('is not offered while Docker is off', async () => {
+      renderHost({ ...withDocker, state: waiting.state }, true, 'settings', undefined, false)
+      expect(box()).toBeNull()
+      enterAddress()
+      renew()
+      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
+    })
   })
 
   it('names the address of an agent that was refused', () => {
@@ -472,6 +516,7 @@ describe('in Polish', () => {
         hostId='lab-1'
         initialHosts={served}
         featureEnabled
+        dockerEnabled
         view='settings'
       />,
       'pl',

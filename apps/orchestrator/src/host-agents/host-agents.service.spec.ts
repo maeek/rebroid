@@ -155,6 +155,7 @@ describe('HostAgentsService', () => {
       version: 'v1.2.3',
       address: '127.0.0.1',
       duplicate: null,
+      services: ['libvirt'],
     });
 
     await agent.stop(0);

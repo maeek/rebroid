@@ -1327,6 +1327,8 @@
       "fingerprint": "Expected host key fingerprint",
       "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
       "addressDescription": "The agent connects to this address, the same one a browser opens. It can lead through a reverse proxy.",
+      "docker": "Docker",
+      "dockerDescription": "Rebroid also shows and controls the containers, images, networks and volumes of this host.",
       "sshAddress": "Address",
       "submit": "Add host",
       "submitAndCopy": "Add host and copy",

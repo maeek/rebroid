@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Input } from '@/components/ui/input'
@@ -33,7 +34,7 @@ import {
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { HostEnrolment, useHostEnrolment } from './host-enrolment'
-import { hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
+import { agentServesDocker, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
@@ -348,16 +349,22 @@ export const HostConnectionSection = ({
 }
 
 /** The host's agent: a refused second one, and a new command. A host that has an agent asks before making one. */
-export const HostAgentSection = ({ host }: { host: VirtualMachineHost }) => {
+export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachineHost; dockerEnabled: boolean }) => {
   const t = useTranslations('virtualMachines.hosts.agent')
   const addDialog = useTranslations('virtualMachines.hosts.addDialog')
   const enrol = useHostEnrolment()
   const hydrated = useHydrated()
   const [edited, setEdited] = useState<string | null>(null)
   const address = edited ?? (hydrated ? defaultAgentAddress() : '')
+  const [chosenDocker, setChosenDocker] = useState<boolean | null>(null)
+  const docker = dockerEnabled && (chosenDocker ?? agentServesDocker(host))
   const [confirming, setConfirming] = useState(false)
   const duplicate = host.agent?.duplicate
-  const renew = () => enrol.renew(host, address.trim())
+  const renew = () => {
+    // The old agent goes away before the new one connects, and with it what it served.
+    setChosenDocker(docker)
+    return enrol.renew(host, address.trim(), docker)
+  }
   return (
     <SettingsSection
       title={t('title')}
@@ -412,6 +419,19 @@ export const HostAgentSection = ({ host }: { host: VirtualMachineHost }) => {
           onChange={event => setEdited(event.target.value)}
         />
       </SettingsField>
+      {dockerEnabled ? (
+        <SettingsField
+          label={addDialog('docker')}
+          description={addDialog('dockerDescription')}
+          controlId='host-agent-docker'
+        >
+          <Checkbox
+            id='host-agent-docker'
+            checked={docker}
+            onCheckedChange={checked => setChosenDocker(checked === true)}
+          />
+        </SettingsField>
+      ) : null}
       {enrol.enrolment ? (
         <SettingsBlock>
           <HostEnrolment

@@ -4,7 +4,7 @@ import { getBff } from '@/lib/http/bff'
 import { createHostAction, reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { agentCommand, connectedState, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentCommand, connectedState, dockerAgentCommand, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -43,6 +43,7 @@ const renderPage = () =>
     <HostsPageClient
       initialHosts={hosts}
       agentCommand={agentCommand}
+      dockerAgentCommand={dockerAgentCommand}
       featureEnabled
     />,
     { wrapper: QueryClientWrapper }
@@ -93,6 +94,7 @@ describe('adding an SSH host', () => {
     expect(within(dialog).getByText('Step 1 of 3: Details')).toBeInTheDocument()
     expect(within(dialog).queryByLabelText(/^Rebroid address/)).toBeNull()
     expect(within(dialog).queryByRole('group', { name: 'Run this on the host' })).toBeNull()
+    expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
     expect(within(dialog).getByLabelText(/^Port/)).toHaveValue(22)
     expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
     fireEvent.click(within(dialog).getByText('Advanced'))

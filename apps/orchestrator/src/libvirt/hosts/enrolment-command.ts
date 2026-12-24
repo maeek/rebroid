@@ -1,28 +1,40 @@
-import type { AgentCommand } from '../contracts/libvirt-hosts.port';
+import type {
+  AgentCommand,
+  AgentCommandOptions,
+} from '../contracts/libvirt-hosts.port';
 
-/** The least that runs an agent on a libvirt host, for `docker run` and for Compose. */
+const dockerSocket = '/var/run/docker.sock:/var/run/docker.sock';
+
+/**
+ * The least that runs an agent on a libvirt host, for `docker run` and for
+ * Compose. It needs the host's network to reach the guests of a libvirt NAT
+ * network, and listens on nothing there.
+ */
 export const enrolmentCommand = (
   image: string,
   token: string,
+  { docker }: AgentCommandOptions,
 ): AgentCommand => ({
   command: `docker run -d --name rebroid-host-agent --restart unless-stopped \\
+  --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
   -v /var/run/libvirt:/var/run/libvirt \\
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
-  -e REBROID_AGENT_TOKEN=${token} \\
+${docker ? `  -v ${dockerSocket} \\\n` : ''}  -e REBROID_AGENT_TOKEN=${token} \\
   ${image}`,
   compose: `services:
   rebroid-host-agent:
     image: ${image}
     container_name: rebroid-host-agent
     restart: unless-stopped
+    network_mode: host
     environment:
       REBROID_AGENT_TOKEN: ${token}
     volumes:
       - rebroid-host-agent:/var/lib/rebroid-agent
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-volumes:
+${docker ? `      - ${dockerSocket}\n` : ''}volumes:
   rebroid-host-agent:
 `,
 });

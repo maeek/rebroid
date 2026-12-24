@@ -15,6 +15,11 @@ export interface AgentCommand {
   compose: string;
 }
 
+export interface AgentCommandOptions {
+  /** Whether the agent also serves the Docker engine of the host. Not stored: the connected agent says what it serves. */
+  docker: boolean;
+}
+
 /** What an administrator runs on a host to start its agent. It works once, until it expires. */
 export interface HostEnrolment extends AgentCommand {
   expiresAt: Date;
@@ -43,12 +48,11 @@ export interface LibvirtHostsPort {
   /** What the console transport knows about the host, for health. Never throws; an unknown host reads as `n/a`. */
   consoleStatus(hostId: HostId): HostConsoleStatus;
   /** The command that starts an agent, with `<token>` for the token. Changes nothing. */
-  agentCommand(): AgentCommand;
+  agentCommand(options: AgentCommandOptions): AgentCommand;
   /** Adds an agent host. `address` is where its agent reaches Rebroid. */
-  createAgentHost(input: {
-    name: string;
-    address: string;
-  }): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
+  createAgentHost(
+    input: { name: string; address: string } & AgentCommandOptions,
+  ): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
   /** Adds an SSH host with a new key. */
   createSshHost(
     input: SshHostInput,
@@ -58,7 +62,11 @@ export interface LibvirtHostsPort {
    * or its SSH connection, stays until the new one is used. An SSH host turns
    * into an agent host then.
    */
-  enrol(hostId: HostId, address: string): Promise<HostEnrolment>;
+  enrol(
+    hostId: HostId,
+    address: string,
+    options: AgentCommandOptions,
+  ): Promise<HostEnrolment>;
   update(hostId: HostId, input: HostUpdate): Promise<HostSummary>;
   /** Closes the host's connections and deletes its record. */
   remove(hostId: HostId): Promise<void>;

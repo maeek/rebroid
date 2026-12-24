@@ -174,7 +174,8 @@ export class HostAgentsService
     const status = this.accepted.get(hostId)?.status;
     if (status?.status !== 'connected') return null;
     const { session, duplicate } = status;
-    return { version: session.version, address: session.address, duplicate };
+    const { version, address, services } = session;
+    return { version, address, duplicate, services };
   }
 
   openEnrolment(hostId: string): OpenEnrolment | null {

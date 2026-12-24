@@ -32,11 +32,11 @@ export const useHostEnrolment = (initial?: VirtualMachineHostEnrolment) => {
   const [enrolment, setEnrolment] = useState(initial ?? null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
-  const renew = async (host: VirtualMachineHost, address: string) => {
+  const renew = async (host: VirtualMachineHost, address: string, docker: boolean) => {
     setPending(true)
     setError(null)
     try {
-      const result = await enrolHostAction(host.id, address)
+      const result = await enrolHostAction(host.id, address, docker)
       if (result.ok) {
         // A read from before the command would show the agent it replaces as the new one.
         await queryClient.cancelQueries({ queryKey: virtualMachineHostsQueryKey })

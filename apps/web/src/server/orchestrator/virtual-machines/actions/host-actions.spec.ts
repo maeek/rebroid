@@ -81,7 +81,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const newHost = { kind: 'agent' as const, name: ' Lab ', address: 'rebroid.example.com' }
+const newHost = { kind: 'agent' as const, name: ' Lab ', address: 'rebroid.example.com', docker: true }
 const newSshHost = { kind: 'ssh' as const, name: ' Lab ', address: 'kvm.example.com', port: 22, username: 'root' }
 const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
 
@@ -94,7 +94,8 @@ describe('host actions', () => {
     expect(JSON.parse(String(lastCall().init.body))).toEqual({
       kind: 'agent',
       name: 'Lab',
-      address: 'rebroid.example.com'
+      address: 'rebroid.example.com',
+      docker: true
     })
     expect(audited()).toEqual([
       expect.objectContaining({
@@ -118,7 +119,7 @@ describe('host actions', () => {
         fieldErrors: { address: ['Enter the address of Rebroid, such as https://rebroid.example.com.'] }
       }
     })
-    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com/agents')).toMatchObject({ ok: false })
+    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com/agents', false)).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
@@ -206,9 +207,12 @@ describe('host actions', () => {
 
   it('makes a new command and records it without the command', async () => {
     answer(enrolment)
-    expect(await enrolHostAction('lab-1', 'rebroid.example.com:7443')).toMatchObject({ ok: true, data: enrolment })
+    expect(await enrolHostAction('lab-1', 'rebroid.example.com:7443', true)).toMatchObject({
+      ok: true,
+      data: enrolment
+    })
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/enrolment')
-    expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443' })
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443', docker: true })
     expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.enrol', resourceId: 'lab-1' })])
     expect(JSON.stringify(audited())).not.toContain('example-token')
   })
@@ -288,7 +292,7 @@ describe('host actions for an account that is not an administrator', () => {
   it.each([
     ['createHost', () => createHostAction(newHost)],
     ['updateHost', () => updateHostAction('lab-1', { enabled: false })],
-    ['enrolHost', () => enrolHostAction('lab-1', 'rebroid.example.com')],
+    ['enrolHost', () => enrolHostAction('lab-1', 'rebroid.example.com', false)],
     ['acceptHostKey', () => acceptHostKeyAction('lab-1', newKey)],
     ['rekeyHost', () => rekeyHostAction('lab-1')],
     ['reconnectHost', () => reconnectHostAction('lab-1')],

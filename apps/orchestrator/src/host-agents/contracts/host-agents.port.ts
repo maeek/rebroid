@@ -10,7 +10,7 @@ export const HOST_AGENTS = Symbol('HOST_AGENTS');
 export type ConnectedAgent = Pick<
   Extract<AgentStatus, { status: 'connected' }>,
   'duplicate'
-> & { version: string; address: string };
+> & { version: string; address: string; services: readonly string[] };
 
 /** A command given for a host that no agent has taken it over with. */
 export interface OpenEnrolment {

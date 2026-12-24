@@ -174,6 +174,7 @@ describe('the built agent process', () => {
       const child = spawn(process.execPath, [AGENT], {
         env: {
           LIBVIRT_SOCKET_DIR: machineDir,
+          DOCKER_SOCKET_PATH: join(machineDir, 'docker.sock'),
           REBROID_AGENT_STATE_DIR: join(machineDir, 'state'),
           REBROID_AGENT_TOKEN: token,
           REBROID_VERSION: 'v1.2.3',
@@ -224,10 +225,15 @@ describe('the built agent process', () => {
     const cable = await startCable(port);
     cleanups.push(() => cable.close());
     // Keeps the link open after the other host is removed.
-    await hosts().createAgentHost({ name: 'Spare', address: address() });
+    await hosts().createAgentHost({
+      name: 'Spare',
+      address: address(),
+      docker: false,
+    });
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
       address: cable.address,
+      docker: false,
     });
     const { id } = added;
     expect(added.state.state).toBe('not-enrolled');
@@ -270,6 +276,7 @@ describe('the built agent process', () => {
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
       address: address(),
+      docker: false,
     });
     const { id } = added;
     const [{ uuid }] = daemon.machines;
@@ -319,7 +326,7 @@ describe('the built agent process', () => {
     await until('SSH', () => host(id)?.state.state === 'connected', 10_000);
     expect(await machinesOf(id)).toEqual(['vm-0']);
 
-    const { command } = await hosts().enrol(id, address());
+    const { command } = await hosts().enrol(id, address(), { docker: false });
     expect(host(id)).toMatchObject({ kind: 'ssh', agent: null });
     startAgent(command);
     await connected(id);

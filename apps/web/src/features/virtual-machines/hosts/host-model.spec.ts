@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { agentHost, connectedState, localHost, sshHost } from './host-fixtures'
 import {
+  agentServesDocker,
   authorizedKeysCommand,
   connectStages,
   filterHosts,
@@ -17,6 +18,14 @@ import {
 
 const line =
   'restrict,port-forwarding,from="10.0.0.5",command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-lab'
+
+it('knows whether the agent that is connected now serves Docker', () => {
+  const agent = { version: '0.9.0', address: '192.0.2.10', duplicate: null }
+  expect(agentServesDocker({ agent: { ...agent, services: ['libvirt', 'engine'] } })).toBe(true)
+  expect(agentServesDocker({ agent: { ...agent, services: ['libvirt'] } })).toBe(false)
+  expect(agentServesDocker({ agent })).toBe(false)
+  expect(agentServesDocker({ agent: null })).toBe(false)
+})
 
 describe('authorizedKeysCommand', () => {
   it('creates the directory and file with the right permissions and adds the line once', () => {

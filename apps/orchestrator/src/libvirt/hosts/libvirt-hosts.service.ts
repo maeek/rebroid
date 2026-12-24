@@ -38,6 +38,7 @@ import {
 } from '../../host-agents/contracts/host-agents.port';
 import type {
   AgentCommand,
+  AgentCommandOptions,
   HostEnrolment,
   HostUpdate,
   LibvirtHostsPort,
@@ -166,15 +167,19 @@ export class LibvirtHostsService
     );
   }
 
-  agentCommand(): AgentCommand {
-    return this.commandWith('<token>');
+  agentCommand(options: AgentCommandOptions): AgentCommand {
+    return this.commandWith('<token>', options);
   }
 
-  async createAgentHost(input: { name: string; address: string }) {
-    const id = await this.repository.createAgentHost(input.name);
+  async createAgentHost({
+    name,
+    address,
+    docker,
+  }: { name: string; address: string } & AgentCommandOptions) {
+    const id = await this.repository.createAgentHost(name);
     let enrolment: HostEnrolment;
     try {
-      enrolment = await this.issueCommand(id, input.address);
+      enrolment = await this.issueCommand(id, address, { docker });
     } catch (error) {
       await this.repository.remove(id);
       throw error;
@@ -204,9 +209,13 @@ export class LibvirtHostsService
     };
   }
 
-  async enrol(hostId: HostId, address: string): Promise<HostEnrolment> {
+  async enrol(
+    hostId: HostId,
+    address: string,
+    options: AgentCommandOptions,
+  ): Promise<HostEnrolment> {
     await this.managedRecord(hostId);
-    return this.issueCommand(hostId, address);
+    return this.issueCommand(hostId, address, options);
   }
 
   async update(
@@ -360,14 +369,18 @@ export class LibvirtHostsService
   private async issueCommand(
     hostId: HostId,
     address: string,
+    options: AgentCommandOptions,
   ): Promise<HostEnrolment> {
     const { token, expiresAt } = await this.agents.issueToken(hostId, address);
-    return { ...this.commandWith(token), expiresAt };
+    return { ...this.commandWith(token, options), expiresAt };
   }
 
-  private commandWith(token: string): AgentCommand {
+  private commandWith(
+    token: string,
+    options: AgentCommandOptions,
+  ): AgentCommand {
     const image = this.config.getOrThrow<string>('app.hostAgents.image');
-    return enrolmentCommand(image, token);
+    return enrolmentCommand(image, token, options);
   }
 
   private summaryOf(record: HostRecord): HostSummary {

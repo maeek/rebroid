@@ -45,7 +45,7 @@ beforeEach(() => {
   })
 })
 
-const page = (host: VirtualMachineHost, view: HostView, consoles: HostConsoleStates = {}) => {
+const page = (host: VirtualMachineHost, view: HostView, consoles: HostConsoleStates = {}, dockerEnabled = true) => {
   served = [localHost, host]
   servedConsoles = consoles
   return (
@@ -54,6 +54,7 @@ const page = (host: VirtualMachineHost, view: HostView, consoles: HostConsoleSta
       initialHosts={served}
       initialConsoles={consoles}
       featureEnabled
+      dockerEnabled={dockerEnabled}
       view={view}
     />
   )
@@ -407,11 +408,31 @@ describe('switching an SSH host to an agent', () => {
     expect(dialog).toHaveTextContent('The host stays on SSH until the agent connects.')
     createCommand(dialog)
     expect(await within(dialog).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
-    expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com')
+    expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false)
     const reads = () => vi.mocked(getBff).mock.calls.filter(([url]) => String(url).endsWith('/hosts')).length
     const before = reads()
     await waitFor(() => expect(reads()).toBeGreaterThan(before), { timeout: 5000 })
     expect(dialog).toHaveTextContent('Waiting for the agent to connect.')
+  })
+
+  it('asks for Docker when it is chosen', async () => {
+    vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
+    renderOverview(lab)
+    const dialog = await openDialog()
+    const box = within(dialog).getByRole('checkbox', { name: 'Docker' })
+    expect(box).not.toBeChecked()
+    fireEvent.click(box)
+    createCommand(dialog)
+    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+  })
+
+  it('offers no Docker while it is off', async () => {
+    vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
+    render(page(lab, 'overview', undefined, false), { wrapper: QueryClientWrapper })
+    const dialog = await openDialog()
+    expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
+    createCommand(dialog)
+    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', false))
   })
 
   it('shows the agent once it took the host over, and the page becomes one of an agent host', async () => {

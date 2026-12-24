@@ -31,6 +31,7 @@ const host: HostSummary = {
     version: '0.8.0',
     address: '192.0.2.10',
     duplicate: { at: since, address: '192.0.2.11' },
+    services: ['libvirt', 'engine'],
   },
   openEnrolment: {
     refusal: { reason: 'incompatible', at: since, address: '192.0.2.12' },
@@ -181,16 +182,27 @@ describe('HostsController', () => {
       compose: 'services: <token>',
     });
 
-    const response = await server.inject({
-      method: 'GET',
-      url: '/virtual-machines/hosts/agent-command',
-    });
+    const url = '/virtual-machines/hosts/agent-command';
+    for (const [query, docker] of [
+      ['', false],
+      ['?docker=false', false],
+      ['?docker=true', true],
+    ]) {
+      const response = await server.inject({
+        method: 'GET',
+        url: `${url}${query}`,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        command: 'docker run <token>',
+        compose: 'services: <token>',
+      });
+      expect(hosts.agentCommand).toHaveBeenLastCalledWith({ docker });
+    }
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      command: 'docker run <token>',
-      compose: 'services: <token>',
-    });
+    const bad = await server.inject({ method: 'GET', url: `${url}?docker=1` });
+    expect(bad.statusCode).toBe(400);
+    expect(hosts.agentCommand).toHaveBeenCalledTimes(3);
   });
 
   it('adds a host and answers with its enrolment command', async () => {
@@ -215,6 +227,32 @@ describe('HostsController', () => {
     expect(hosts.createAgentHost).toHaveBeenCalledWith({
       name: 'KVM 1',
       address: 'rebroid.example.com',
+      docker: false,
+    });
+  });
+
+  it('passes on that an agent gets the Docker engine of its host', async () => {
+    hosts.createAgentHost.mockResolvedValue({ host, enrolment });
+    hosts.enrol.mockResolvedValue(enrolment);
+    const address = 'rebroid.example.com';
+    for (const [path, payload] of [
+      ['', { kind: 'agent', name: 'KVM 1', address, docker: true }],
+      ['/host-1/enrolment', { address, docker: true }],
+    ] as const) {
+      const response = await server.inject({
+        method: 'POST',
+        url: `/virtual-machines/hosts${path}`,
+        payload,
+      });
+      expect(response.statusCode).toBeLessThan(300);
+    }
+    expect(hosts.createAgentHost).toHaveBeenCalledWith({
+      name: 'KVM 1',
+      address,
+      docker: true,
+    });
+    expect(hosts.enrol).toHaveBeenCalledWith('host-1', address, {
+      docker: true,
     });
   });
 
@@ -387,7 +425,9 @@ describe('HostsController', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(enrolmentDto);
-    expect(hosts.enrol).toHaveBeenCalledWith('host-1', '[2001:db8::1]:8444');
+    expect(hosts.enrol).toHaveBeenCalledWith('host-1', '[2001:db8::1]:8444', {
+      docker: false,
+    });
   });
 
   it('refuses an enrolment without an agent address', async () => {

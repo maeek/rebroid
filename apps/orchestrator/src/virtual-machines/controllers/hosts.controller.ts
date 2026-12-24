@@ -22,6 +22,8 @@ import {
 import {
   type AcceptHostKey,
   acceptHostKeySchema,
+  type AgentCommandQuery,
+  agentCommandQuerySchema,
   type CreatedHost,
   createdHostSchema,
   type CreateHost,
@@ -85,8 +87,10 @@ export class HostsController {
       'Show the command and the Compose file that start an agent, without a token.',
   })
   @ApiOkResponse({ standardSchema: hostAgentCommandSchema })
-  agentCommand(): HostAgentCommand {
-    return this.hosts.agentCommand();
+  agentCommand(
+    @Query({ schema: agentCommandQuerySchema }) { docker }: AgentCommandQuery,
+  ): HostAgentCommand {
+    return this.hosts.agentCommand({ docker });
   }
 
   @Post()
@@ -103,10 +107,11 @@ export class HostsController {
       const { host, publicKey } = await this.hosts.createSshHost(input);
       return { host: hostDto(host), enrolment: null, publicKey };
     }
-    const { name, address } = dto;
+    const { name, address, docker } = dto;
     const { host, enrolment } = await this.hosts.createAgentHost({
       name,
       address,
+      docker,
     });
     return {
       host: hostDto(host),
@@ -124,9 +129,11 @@ export class HostsController {
   @ApiOkResponse({ standardSchema: hostEnrolmentSchema })
   async enrol(
     @Param('hostId') hostId: string,
-    @Body({ schema: enrolHostSchema }) dto: EnrolHost,
+    @Body({ schema: enrolHostSchema }) { address, docker }: EnrolHost,
   ): Promise<HostEnrolment> {
-    return hostEnrolmentDto(await this.hosts.enrol(hostId, dto.address));
+    return hostEnrolmentDto(
+      await this.hosts.enrol(hostId, address, { docker }),
+    );
   }
 
   @Patch(':hostId')

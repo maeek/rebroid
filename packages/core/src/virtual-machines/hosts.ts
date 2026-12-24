@@ -43,6 +43,12 @@ const agentAddress = z
       "Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https.",
   });
 
+const dockerMeta = {
+  description:
+    "Whether the command also gives the agent the Docker engine of the host.",
+};
+const servesDocker = z.boolean().default(false).meta(dockerMeta);
+
 const sshAddress = z
   .string()
   .trim()
@@ -61,6 +67,7 @@ export const createAgentHostSchema = request("CreateAgentHostDto", {
   kind: z.literal("agent"),
   name: hostName,
   address: agentAddress,
+  docker: servesDocker,
 });
 
 export const createSshHostSchema = request("CreateSshHostDto", {
@@ -94,8 +101,19 @@ export type CreateHost = z.output<typeof createHostSchema>;
 
 export const enrolHostSchema = request("EnrolHostDto", {
   address: agentAddress,
+  docker: servesDocker,
 });
 export type EnrolHost = z.output<typeof enrolHostSchema>;
+
+/** Without an id, as every query: see `publicKeyQuerySchema`. */
+export const agentCommandQuerySchema = z.strictObject({
+  docker: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true")
+    .meta(dockerMeta),
+});
+export type AgentCommandQuery = z.output<typeof agentCommandQuerySchema>;
 
 /** The caller refuses a change without a field. Everything but the name and enabled belongs to an SSH host. */
 export const updateHostSchema = request("UpdateHostDto", {
@@ -172,6 +190,14 @@ const hostAgentSchema = named("HostAgentDto", {
     .meta({
       description:
         "The last other agent refused because this one is connected.",
+    }),
+  services: z
+    .array(z.string())
+    .optional()
+    .meta({
+      description:
+        "What the agent serves: libvirt, and engine when it has the Docker engine of the host.",
+      example: ["libvirt", "engine"],
     }),
 });
 
