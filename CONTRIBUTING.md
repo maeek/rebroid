@@ -437,7 +437,7 @@ The orchestrator describes requests and answers with zod schemas, one per reques
 - Put limits on the fields. `.extend(schema.shape)` drops the rules of a whole object without an error, so those stay in the service or in web's action.
 - Trim text before checking its length. A field takes `null` or may be left out only where the document says so.
 - The browser does not check live events. It ignores a kind it does not know, so a new kind is safe to add.
-- Browser code imports the types with `import type`. The files it may load are `settings-forms`, `backup-files` and `error-codes` in `contracts` and `limits` in `virtual-machines`. `pnpm boundaries` keeps the schemas and helpers out of it.
+- Browser code imports the types with `import type`. The files it may load are `settings-forms`, `backup-files`, `container-workspace-values` and `error-codes` in `contracts` and `limits` in `virtual-machines`. `pnpm boundaries` keeps the schemas and helpers out of it.
 - The agent protocol keeps its own schemas, in `operations` of `packages/libvirt-adapter` and `packages/engine-adapter`. They limit what an untrusted agent may answer and leave refusals to the adapter, so do not replace them with these.
 
 ### Dependencies

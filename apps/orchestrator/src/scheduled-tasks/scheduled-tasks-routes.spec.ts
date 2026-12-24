@@ -3,17 +3,17 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { withRetention } from '../contracts/scheduled-task-retention-payload';
-import type { ScheduledTask } from '../entities/scheduled-task.entity';
-import { ScheduledTasksRepository } from '../persistence/scheduled-tasks.repository';
-import { ScheduledTaskActionsService } from '../services/scheduled-task-actions.service';
-import { ScheduledTaskCronRegistryService } from '../services/scheduled-task-cron-registry.service';
-import { ScheduledTaskPredefinedSeederService } from '../services/scheduled-task-predefined-seeder.service';
-import { ScheduledTaskRunnerService } from '../services/scheduled-task-runner.service';
-import { ScheduledTasksService } from '../services/scheduled-tasks.service';
-import { ScheduledTasksController } from './scheduled-tasks.controller';
+import { HttpValidationPipe } from '../common/http-validation.pipe';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { withRetention } from './contracts/scheduled-task-retention-payload';
+import type { ScheduledTask } from './entities/scheduled-task.entity';
+import { ScheduledTasksRepository } from './persistence/scheduled-tasks.repository';
+import { ScheduledTaskActionsService } from './services/scheduled-task-actions.service';
+import { ScheduledTaskCronRegistryService } from './services/scheduled-task-cron-registry.service';
+import { ScheduledTaskPredefinedSeederService } from './services/scheduled-task-predefined-seeder.service';
+import { ScheduledTaskRunnerService } from './services/scheduled-task-runner.service';
+import { ScheduledTasksService } from './services/scheduled-tasks.service';
+import { ScheduledTasksController } from './controllers/scheduled-tasks.controller';
 
 const request = {
   name: 'Log retention',

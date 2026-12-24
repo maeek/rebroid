@@ -482,13 +482,14 @@ module.exports = {
       to: { path: "^packages/core/src/virtual-machines/(?!limits\\.ts$)" },
     },
     {
-      // zod and the schemas would grow the client bundle. Exempt are the
-      // files forms check with, and the error codes, which have no zod.
+      // zod and the schemas would grow the client bundle. Exempt are route
+      // handlers, which run on the server, the files forms check with, and the
+      // values and error codes, which have no zod.
       name: "contract-helpers-only-through-the-servers",
       severity: "error",
-      from: { path: "^apps/web/src/(?!server/)" },
+      from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

@@ -12,7 +12,7 @@ import { streamTicketRefused, uploadTooLarge } from './workspace-stream-errors';
 import type { WorkspaceStreamsService } from './workspace-streams.service';
 
 /** The edge serves these below the stream origin only. */
-export const workspaceStreamsPath = '/container-workspaces/streams';
+const workspaceStreamsPath = '/container-workspaces/streams';
 
 const aliveEveryMs = 15_000;
 

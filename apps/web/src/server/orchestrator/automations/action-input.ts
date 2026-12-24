@@ -11,7 +11,7 @@ import {
 } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { z } from 'zod'
-import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
+import { cronExpressionSchema, displayNameSchema } from '@/server/input-schemas'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,

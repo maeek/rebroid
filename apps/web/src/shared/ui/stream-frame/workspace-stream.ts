@@ -1,7 +1,7 @@
 import {
   workspaceStreamEndReasons,
   type WorkspaceStreamEndReason
-} from '@rebroid/core/contracts/container-workspace-streams'
+} from '@rebroid/core/contracts/container-workspace-values'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { containerWorkspacesBffPath } from '@/shared/model/machines/container-workspace'

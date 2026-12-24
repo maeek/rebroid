@@ -1,4 +1,4 @@
-import { workspaceSizeRange } from '@rebroid/core/contracts/container-workspaces'
+import { workspaceSizeRange } from '@rebroid/core/contracts/container-workspace-values'
 import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
 
 const mbPerGib = 1024

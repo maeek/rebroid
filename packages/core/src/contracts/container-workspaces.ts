@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
+import { workspaceSizeRange } from "./container-workspace-values";
 import { displayNameField, isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
@@ -8,12 +9,6 @@ import { engineUnavailableSchema } from "./shared-answers";
 
 /** The id of an image Rebroid offers. A newer orchestrator may offer others. */
 const imageIdField = z.string().min(1).max(64);
-
-/** The smallest and largest size a request may ask for. What an account may use is up to its limits. */
-export const workspaceSizeRange = {
-  memoryMb: { min: 512, max: 1_048_576 },
-  cpus: { min: 0.5, max: 256 },
-} as const;
 
 const memoryField = z
   .int()
@@ -86,7 +81,7 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
   lastViewedAt: isoDateTimeField.nullable(),
   stopsAt: isoDateTimeField.nullable().meta({
     description:
-      "When the workspace stops because nobody watches it. Null until 5 minutes before.",
+      "When the workspace stops because nobody watches it. Null until 5 minutes before, or half of an idle time under 10 minutes.",
   }),
   createdAt: isoDateTimeField,
   updatedAt: isoDateTimeField,

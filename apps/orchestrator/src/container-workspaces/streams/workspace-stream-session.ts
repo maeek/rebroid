@@ -1,8 +1,8 @@
 import {
   type WorkspaceStreamEndReason,
   workspaceStreamEndReasons,
-  type WorkspaceStreamRights,
-} from '@rebroid/core/contracts/container-workspace-streams';
+} from '@rebroid/core/contracts/container-workspace-values';
+import type { WorkspaceStreamRights } from '@rebroid/core/contracts/container-workspace-streams';
 import type {
   ConsoleSession,
   ConsoleSessionData,

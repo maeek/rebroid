@@ -4,7 +4,7 @@ import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { requireFeature } from '@/server/orchestrator/features'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
-import { trimmedCronExpressionSchema } from '@/shared/contracts/input-schemas'
+import { trimmedCronExpressionSchema } from '@/server/input-schemas'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 const expression = trimmedCronExpressionSchema

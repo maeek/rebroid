@@ -15,7 +15,7 @@ import {
   uploadTooLarge,
 } from './workspace-stream-errors';
 
-export const maxUploadBytes = 64 * 1024 ** 2;
+const maxUploadBytes = 64 * 1024 ** 2;
 const maxUploadsAtOnce = 4;
 
 /** A file on its way from a browser. */
