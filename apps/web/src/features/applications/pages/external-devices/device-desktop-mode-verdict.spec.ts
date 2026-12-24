@@ -59,7 +59,7 @@ describe('desktopModeVerdict', () => {
       report({ ...pixel, recordedVirtualDisplays: false, attachmentVirtualDisplays: false })
     )
     expect(verdict).toMatchObject({ tone: 'warning', title: 'A second display is supported but not offered yet' })
-    expect(verdict.description).toMatch(/Disconnect and connect the device again/)
+    expect(verdict.description).toMatch(/Reconnect the device/)
   })
 
   it('explains when only the phone screen is available', () => {

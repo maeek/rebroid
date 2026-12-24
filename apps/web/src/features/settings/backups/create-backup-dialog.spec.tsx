@@ -79,7 +79,7 @@ describe('CreateBackupDialog', () => {
   it('creates a backup without a passphrase and warns that the keys are unprotected', async () => {
     const { onCreate } = renderDialog()
     await screen.findByText(/Estimated size/)
-    expect(screen.getByText(/Anyone with the file gets the keys too/)).toBeInTheDocument()
+    expect(screen.getByText(/anyone who has the backup can access its keys and all included data/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
 
@@ -132,7 +132,7 @@ describe('CreateBackupDialog', () => {
 
   it('says what the backup holds for agents only while a host has one', () => {
     const line =
-      'The backup holds the authority that agents trust, and the keyring in it opens that authority. Agents enrolled before the backup reconnect after a restore when their address leads to this instance.'
+      'The backup includes the host agent certificate authority and the keyring needed to decrypt it. Agents enrolled before the backup can reconnect if their configured address points to the restored instance.'
     const { unmount } = render(
       <CreateBackupDialog
         open
@@ -154,7 +154,7 @@ describe('CreateBackupDialog', () => {
   it('says the keyring also opens SSH keys only while an SSH host exists', () => {
     renderDialog(undefined, ['local', 'ssh'])
     expect(screen.getByText(sshLine)).toBeInTheDocument()
-    expect(screen.queryByText(/authority that agents trust/)).toBeNull()
+    expect(screen.queryByText(/host agent certificate authority/)).toBeNull()
   })
 
   it('says it in Polish', () => {
@@ -170,7 +170,7 @@ describe('CreateBackupDialog', () => {
     )
     expect(
       screen.getByText(
-        'Kopia zawiera urząd certyfikacji, któremu ufają agenci, a pęk kluczy w kopii go otwiera. Agenci zarejestrowani przed utworzeniem kopii łączą się po przywróceniu, gdy ich adres prowadzi do tej instancji.'
+        'Kopia zawiera urząd certyfikacji agentów hostów i pęk kluczy potrzebny do jego odszyfrowania. Agenci zarejestrowani przed utworzeniem kopii mogą połączyć się ponownie, jeśli ich skonfigurowany adres wskazuje na przywróconą instancję.'
       )
     ).toBeInTheDocument()
     expect(

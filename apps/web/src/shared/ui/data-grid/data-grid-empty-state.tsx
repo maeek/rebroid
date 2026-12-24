@@ -51,7 +51,7 @@ export const DataGridEmptyState = ({
       headingLevel={headingLevel}
       kind={filtered ? 'no-results' : 'empty'}
       title={filtered ? t('noResultsTitle') : (title ?? t('title'))}
-      description={filtered ? t('noResultsDescription') : (description ?? t('description'))}
+      description={filtered ? t('noResultsDescription') : description}
       actions={filtered ? recovery : actions}
     />
   )

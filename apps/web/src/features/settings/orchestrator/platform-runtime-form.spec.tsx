@@ -80,7 +80,7 @@ describe('Runtime defaults workflow', () => {
     const lifecycle = screen.getByRole('region', { name: 'Lifecycle' })
     const toggle = within(lifecycle).getByRole('switch', { name: 'Free Docker resources when an app stops' })
     expect(toggle).not.toBeChecked()
-    expect(toggle).toHaveAccessibleDescription(/Persistent profiles are kept/)
+    expect(toggle).toHaveAccessibleDescription(/Persistent profiles are retained/)
     fireEvent.click(toggle)
     fireEvent.click(saveButton())
     await waitFor(() =>
@@ -225,7 +225,7 @@ describe('Runtime defaults workflow', () => {
     expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('2 unsaved changes')
     fireEvent.click(saveButton())
     const dialog = await screen.findByRole('dialog', { name: 'Save Android rendering changes?' })
-    expect(dialog).toHaveAccessibleDescription(/Stop and start affected Redroid apps.*clear temporary data/)
+    expect(dialog).toHaveAccessibleDescription(/Stop and start affected devices.*Temporary container data may be lost/)
     const recovery = within(dialog).getByText(/Restart display service/)
     expect(recovery).not.toBeVisible()
     fireEvent.click(within(dialog).getByText('ADB recovery steps'))
