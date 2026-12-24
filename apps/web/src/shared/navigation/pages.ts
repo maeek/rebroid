@@ -4,6 +4,7 @@ import { androidArea } from './areas/android'
 import { androidMachinesArea } from './areas/android-machines'
 import { apksArea } from './areas/apks'
 import { automationsArea } from './areas/automations'
+import { containerWorkspacesArea } from './areas/container-workspaces'
 import { dockerArea } from './areas/docker'
 import { externalDevicesArea } from './areas/external-devices'
 import { integrationsArea } from './areas/integrations'
@@ -22,6 +23,7 @@ const areas = [
   androidMachinesArea,
   externalDevicesArea,
   virtualMachinePagesArea,
+  containerWorkspacesArea,
   apksArea,
   machineTemplatesArea,
   automationsArea,

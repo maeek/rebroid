@@ -55,7 +55,8 @@ describe('the page registry', () => {
   it.each([
     ['feature.android', /^\/(?:machines\/(?:new\/)?android|viewer\/devices|registry\/apks)(?:\/|$)/],
     ['feature.external-devices', /^\/machines\/external\//],
-    ['feature.virtual-machines', /^\/(?:machines\/(?:new\/)?vm|viewer\/vm|registry\/templates)(?:\/|$)/]
+    ['feature.virtual-machines', /^\/(?:machines\/(?:new\/)?vm|viewer\/vm|registry\/templates)(?:\/|$)/],
+    ['feature.container-workspaces', /^\/machines\/(?:new\/container|containers)(?:\/|$)/]
   ])('puts every page of machines behind %s', (feature, paths) => {
     const pages = appPages.filter(page => paths.test(page.path))
     expect(pages).not.toHaveLength(0)
@@ -72,6 +73,8 @@ describe('the page registry', () => {
     ['/machines', []],
     ['/machines/new/vm/custom', ['/machines', '/machines/new', '/machines/new/vm']],
     ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
+    ['/machines/new/container', ['/machines', '/machines/new']],
+    ['/machines/containers/[id]', ['/machines']],
     ['/registry/apks/[id]', ['/registry/apks']],
     ['/automations/schedules', []],
     ['/automations/runs/active', ['/automations/runs']],

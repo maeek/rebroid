@@ -3,6 +3,7 @@
 import {
   IconActivity,
   IconAdjustments,
+  IconAppWindow,
   IconBox,
   IconPackage,
   IconBrandAndroid,
@@ -52,6 +53,7 @@ const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem
   runs: IconHistory,
   runHistory: IconHistory,
   containers: IconBox,
+  containerWorkspaces: IconAppWindow,
   images: IconStack2,
   networks: IconNetwork,
   users: IconUser,

@@ -1,0 +1,270 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast } from '@/hooks/use-toast'
+import { getBff } from '@/lib/http/bff'
+import {
+  deleteContainerWorkspaceAction,
+  startContainerWorkspaceAction,
+  stopContainerWorkspaceAction
+} from '@/server/orchestrator/container-workspaces/actions'
+import { actionError, actionOk, ActionResultError } from '@/shared/actions/action-result'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
+import { previewCatalog, previewWorkspace } from '../preview-data'
+import { WorkspacePage } from './workspace-page'
+import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type { WorkspaceScreenProps } from '@/shared/ui/stream-frame/workspace-screen'
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', async original => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/machines/containers/workspace',
+  useRouter: () => router
+}))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', async original => ({
+  ...(await original<typeof import('@/hooks/use-toast')>()),
+  toastFailure: vi.fn(),
+  toast: vi.fn()
+}))
+vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
+  startContainerWorkspaceAction: vi.fn(),
+  stopContainerWorkspaceAction: vi.fn(),
+  deleteContainerWorkspaceAction: vi.fn()
+}))
+vi.mock('@/shared/ui/stream-frame/workspace-screen', () => ({
+  WorkspaceScreen: ({ name, canControl, onEnded }: WorkspaceScreenProps) => (
+    <button
+      type='button'
+      onClick={() => onEnded?.('machine_stopped')}
+    >
+      {`screen of ${name}, ${canControl ? 'controlled' : 'watched'}`}
+    </button>
+  )
+}))
+
+const administrator = containerWorkspaceAbilities({}, true)
+type Shown = {
+  abilities?: typeof administrator
+  catalog?: ContainerWorkspaceCatalog | null
+  owner?: { name: string | null }
+}
+const page = (
+  changes: Partial<ContainerWorkspace>,
+  { abilities = administrator, catalog = previewCatalog, owner }: Shown = {}
+) => (
+  <TooltipProvider>
+    <WorkspacePage
+      initial={{ ...previewWorkspace, ...changes }}
+      catalog={catalog}
+      abilities={abilities}
+      owner={owner}
+    />
+  </TooltipProvider>
+)
+const show = (changes: Partial<ContainerWorkspace> = {}, options?: Shown) =>
+  render(page(changes, options), { wrapper: QueryClientWrapper })
+const refusal = (code: 'open_machine_quota_exceeded' | 'workspace_needs_firewall') =>
+  actionError({ code: 'conflict', message: 'Refused.', messageKey: `errors.orchestrator.${code}` })
+/** What takes the place of the screen. */
+const stage = () => screen.getByRole('region', { name: 'Screen of Research browser' })
+const problem = (code: string, message = 'Said by the orchestrator.') => ({ code, message })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
+})
+
+describe('the place of the screen', () => {
+  it('is the screen while the container runs, with control only where the account has it', () => {
+    show()
+    expect(screen.getByText('screen of Research browser, controlled')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Screen of Research browser' })).toBeNull()
+  })
+
+  it('is a watched screen without control and none at all without access', () => {
+    const view = show({}, { abilities: { ...administrator, control: false } })
+    expect(screen.getByText('screen of Research browser, watched')).toBeInTheDocument()
+    view.unmount()
+
+    show({}, { abilities: { ...administrator, open: false, control: false } })
+    expect(screen.queryByText(/^screen of/)).toBeNull()
+    expect(screen.getByText('Screen not available to you')).toBeInTheDocument()
+  })
+
+  it.each<[string, Partial<ContainerWorkspace>, string]>([
+    ['stopped', { state: 'stopped' }, 'The home folder is kept while the container is stopped.'],
+    ['starting', { state: 'starting' }, 'The screen opens when the container runs.'],
+    ['stopping', { state: 'stopping' }, 'The home folder is kept.'],
+    ['removing', { state: 'removing' }, 'The container and its network are being removed.'],
+    ['unknown', { state: 'unknown' }, 'The container engine does not answer'],
+    [
+      'firewallNeeded',
+      { state: 'stopped', problem: problem('workspace_needs_firewall') },
+      'Containers start only while the firewall service is available, and it is not.'
+    ],
+    [
+      'stoppedByItself',
+      { state: 'stopped', problem: problem('workspace_not_running') },
+      'The container stopped by itself'
+    ],
+    [
+      'limitReached',
+      { state: 'stopped', problem: problem('workspace_limit_reached') },
+      'The CPU or memory limit for your containers has been reached.'
+    ],
+    [
+      'failed',
+      { state: 'stopped', problem: problem('workspace_host_memory') },
+      'The server does not have enough free memory to start this container.'
+    ],
+    ['failed', { state: 'stopped', problem: problem('not_a_known_code') }, 'Said by the orchestrator.']
+  ])('says it is %s', (state, changes, text) => {
+    show(changes)
+    expect(stage()).toHaveAttribute('data-state', state)
+    expect(within(stage()).getByText(text)).toBeInTheDocument()
+  })
+
+  it('shows how far the image download is', () => {
+    show({ state: 'starting', pull: { phase: 'transferring-layers', layersDone: 3, layersTotal: 12 } })
+    expect(stage()).toHaveAttribute('data-state', 'downloading')
+    expect(screen.getByText('3 of 12 layers')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+    expect(screen.getAllByText('Downloading image').length).toBeGreaterThan(0)
+  })
+
+  it('names a missing firewall before a start is tried', () => {
+    show({ state: 'stopped' }, { catalog: { ...previewCatalog, firewallMissing: true } })
+    expect(stage()).toHaveAttribute('data-state', 'firewallNeeded')
+  })
+
+  it('speaks Polish', () => {
+    renderWithLocale(page({ state: 'stopped' }), 'pl', { wrapper: QueryClientWrapper })
+    const place = screen.getByRole('region', { name: 'Ekran kontenera Research browser' })
+    expect(within(place).getByRole('button', { name: 'Uruchom' })).toBeInTheDocument()
+  })
+})
+
+describe('switching it', () => {
+  it('starts from the place of the screen and shows the state of the answer', async () => {
+    vi.mocked(startContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'starting' }))
+    show({ state: 'stopped' })
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'starting'))
+    expect(startContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id)
+  })
+
+  it('says in the same place why a start was refused', async () => {
+    vi.mocked(startContainerWorkspaceAction).mockResolvedValue(refusal('open_machine_quota_exceeded'))
+    show({ state: 'stopped' })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'limitReached'))
+    expect(within(stage()).getByText(/Open machine limit reached\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+  })
+
+  it('stops a running container', async () => {
+    vi.mocked(stopContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'stopping' }))
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'stopping'))
+  })
+
+  it('offers no change to an account that may only look', () => {
+    show({ state: 'stopped' }, { abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false) })
+    for (const name of ['Start', 'Stop', 'Delete…']) expect(screen.queryByRole('button', { name })).toBeNull()
+  })
+})
+
+describe('news about it', () => {
+  it('says when it stops because nobody watches', () => {
+    show({ stopsAt: '2026-12-24T10:35:00.000Z' })
+    expect(screen.getByText(/^Stops at /)).toBeInTheDocument()
+    expect(screen.getByText('Stopping soon')).toBeInTheDocument()
+  })
+
+  it('keeps the screen and names a change that failed while it runs', () => {
+    show({ problem: problem('not_a_known_code', 'The container did not stop.') })
+    expect(screen.getByText(/^screen of/)).toBeInTheDocument()
+    expect(screen.getByText('The last change did not finish')).toBeInTheDocument()
+    expect(screen.getByText('The container did not stop.')).toBeInTheDocument()
+  })
+
+  it('reads the container again when its screen ends', async () => {
+    vi.mocked(getBff).mockResolvedValue(previewWorkspace)
+    show()
+    await waitFor(() => expect(getBff).toHaveBeenCalledTimes(1))
+    vi.mocked(getBff).mockResolvedValue({ ...previewWorkspace, state: 'stopped' })
+    fireEvent.click(screen.getByText(/^screen of/))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'stopped'))
+  })
+
+  it('keeps an open screen while the container engine is silent', async () => {
+    vi.mocked(getBff).mockResolvedValue({ ...previewWorkspace, state: 'unknown' })
+    show()
+    expect(await screen.findByText('The container engine does not answer')).toBeInTheDocument()
+    expect(screen.getByText(/^screen of/)).toBeInTheDocument()
+  })
+
+  it('leaves for the machines when it is gone', async () => {
+    vi.mocked(getBff).mockRejectedValue(
+      new ActionResultError({ code: 'not_found', message: 'Gone.', requestId: 'request' })
+    )
+    show()
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/machines'))
+  })
+})
+
+describe('its details', () => {
+  it('names the image with its date, the limits, the idle stop and what is kept', () => {
+    show({}, { owner: { name: 'Alex Kim' } })
+    for (const text of ['Browser · Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
+      expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.getByText(/Home folders are not part of Rebroid backups\./)).toBeInTheDocument()
+    expect(screen.queryByText('Newer image')).toBeNull()
+  })
+
+  it('gives no date for a digest that is no longer offered', () => {
+    show({ image: { ...previewWorkspace.image, digest: 'sha256:old', updateAvailable: true } })
+    expect(screen.queryByText('Image from')).toBeNull()
+    expect(screen.getByText('Newer image')).toBeInTheDocument()
+  })
+
+  it('keeps what the container itself says when the images could not be read', () => {
+    show({}, { catalog: null })
+    expect(screen.queryByText('Stops when nobody watches')).toBeNull()
+    expect(screen.getByText('Memory limit')).toBeInTheDocument()
+  })
+})
+
+describe('deleting it', () => {
+  const ask = async () => {
+    show({ state: 'stopped' })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    return screen.findByRole('dialog', { name: 'Delete Research browser?' })
+  }
+
+  it('keeps the home folder unless it is ticked', async () => {
+    vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'removing' }))
+    const dialog = await ask()
+    expect(within(dialog).getByRole('checkbox', { name: 'Also delete the home folder' })).not.toBeChecked()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/machines'))
+    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: false })
+    expect(toast).toHaveBeenCalledWith({ title: 'Deleting Research browser', variant: 'info' })
+  })
+
+  it('deletes the home folder when it is ticked, and stays open when it is refused', async () => {
+    vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(refusal('workspace_needs_firewall'))
+    const dialog = await ask()
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Also delete the home folder' }))
+    expect(within(dialog).getByText(/^Its files cannot be brought back\./)).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await within(dialog).findByText(/the firewall service is not available/)).toBeInTheDocument()
+    expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+})

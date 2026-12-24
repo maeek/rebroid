@@ -2,6 +2,7 @@ import {
   inventoryPreviewExternal,
   inventoryPreviewManaged
 } from '@/features/applications/inventory/inventory-preview-data'
+import { previewContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/container-workspace-inventory-preview-data'
 import { inventoryPreviewVirtualMachineInventory } from '@/features/virtual-machines/inventory/virtual-machine-inventory-preview-data'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { MachineInventory } from './machine-inventory'
@@ -25,10 +26,13 @@ export const MachineInventoryPreview = ({
   enrollOnly = false,
   snapshots = false,
   virtualMachines = 'hidden',
+  containers = false,
   admin = true
 }: {
   /** `ready` lists a mixed inventory of machines, `outage` fails their read, `hidden` leaves them out. */
   virtualMachines?: VirtualMachineInventory | 'hidden' | 'ready' | 'outage'
+  /** Lists containers too, which the page otherwise says nothing about. */
+  containers?: boolean
   admin?: boolean
   empty?: boolean
   outage?: boolean
@@ -38,9 +42,11 @@ export const MachineInventoryPreview = ({
 }) => (
   <MachineInventory
     virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
+    containerWorkspaces={containers ? previewContainerWorkspaceInventory({ admin }) : { status: 'hidden' }}
     addable={[
       ...(enrollOnly ? [] : (['android'] as const)),
       ...(virtualMachines === 'hidden' ? [] : (['virtual-machine'] as const)),
+      ...(containers ? (['container-workspace'] as const) : []),
       'external'
     ]}
     managed={{

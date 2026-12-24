@@ -6,6 +6,7 @@ import type { PermissionMap } from '@/shared/permissions/permissions'
 const create: PermissionMap = { 'applications:create': true }
 const enrol: PermissionMap = { 'devices:enroll-external': true }
 const machines: PermissionMap = { 'virtual-machines:view': true, 'virtual-machines:create': true }
+const containers: PermissionMap = { 'container-workspaces:view': true, 'container-workspaces:create': true }
 const addable = (permissions: PermissionMap, off: FeatureFlagKey[] = [], isPlatformAdmin = false) =>
   addableKinds({ permissions, isPlatformAdmin }, feature => !off.includes(feature))
 
@@ -18,13 +19,22 @@ describe('machine kinds', () => {
     expect(addable(enrol, ['feature.external-devices'])).toEqual([])
     expect(addable(machines)).toEqual(['virtual-machine'])
     expect(addable(machines, ['feature.virtual-machines'])).toEqual([])
-    expect(addable({ ...create, ...enrol, ...machines })).toEqual(['android', 'virtual-machine', 'external'])
+    expect(addable(containers)).toEqual(['container-workspace'])
+    expect(addable(containers, ['feature.container-workspaces'])).toEqual([])
+    expect(addable({ ...create, ...enrol, ...machines, ...containers })).toEqual([
+      'android',
+      'virtual-machine',
+      'container-workspace',
+      'external'
+    ])
   })
 
-  it('lets administrators add virtual machines, and others only with both permissions', () => {
-    expect(addable({}, [], true)).toEqual(['virtual-machine'])
+  it('lets administrators add virtual machines and containers, and others only with both permissions', () => {
+    expect(addable({}, [], true)).toEqual(['virtual-machine', 'container-workspace'])
     expect(addable({ 'virtual-machines:create': true })).toEqual([])
     expect(addable({ 'virtual-machines:view': true })).toEqual([])
+    expect(addable({ 'container-workspaces:create': true })).toEqual([])
+    expect(addable({ 'container-workspaces:view': true })).toEqual([])
   })
 
   it('links New straight to a single kind, to the chooser for several, and nowhere for none', () => {
@@ -32,6 +42,7 @@ describe('machine kinds', () => {
     expect(newMachineDestination(['android'])).toBe('/machines/new/android')
     expect(newMachineDestination(['external'])).toBe('/machines?connect=external')
     expect(newMachineDestination(['virtual-machine'])).toBe('/machines/new/vm')
+    expect(newMachineDestination(['container-workspace'])).toBe('/machines/new/container')
     expect(newMachineDestination(['android', 'external'])).toBe('/machines/new')
     expect(newMachineDestination(['android', 'virtual-machine'])).toBe('/machines/new')
   })

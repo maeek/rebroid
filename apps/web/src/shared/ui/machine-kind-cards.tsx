@@ -11,7 +11,7 @@ import artwork from './machine-kind-cards.module.css'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { Route } from 'next'
 
-/** Containers are not listed as machines, but workflows run on them. */
+/** Docker containers are not listed as machines, but workflows run on them. */
 type PictureId = MachineKindId | 'docker'
 
 export type MachineKindCard = {
@@ -76,6 +76,29 @@ const VirtualMachineArtwork = () => (
   </span>
 )
 
+/** A browser in a window: its tab, its address and the page it shows. */
+const ContainerWorkspaceArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.window}>
+      <span className={artwork.bar}>
+        <span className={artwork.indicator} />
+      </span>
+      <span className={artwork.browser}>
+        <span className={artwork.tab} />
+        <span className={artwork.address} />
+        <span className={artwork.webPage}>
+          <span className={artwork.webPicture} />
+          <span className={artwork.desktopLine} />
+          <span className={artwork.desktopLineShort} />
+        </span>
+      </span>
+    </span>
+  </span>
+)
+
 /** Stacked freight containers, one of them in use. */
 const ContainerArtwork = () => (
   <span
@@ -100,6 +123,7 @@ const ContainerArtwork = () => (
 const kindArtwork: Record<PictureId, ReactNode> = {
   android: <VirtualDeviceArtwork />,
   'virtual-machine': <VirtualMachineArtwork />,
+  'container-workspace': <ContainerWorkspaceArtwork />,
   docker: <ContainerArtwork />,
   external: (
     <StateIllustration

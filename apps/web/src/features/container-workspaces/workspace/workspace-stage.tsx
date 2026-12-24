@@ -1,0 +1,103 @@
+'use client'
+
+import type { ComponentProps } from 'react'
+import { useTranslations } from 'next-intl'
+import { consoleHeightStyle } from '@/shared/ui/console-player/console-height'
+import { useConsoleHeight } from '@/shared/ui/console-player/console-preferences'
+import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
+import { StateView } from '@/shared/ui/state-view'
+import { PullProgress } from './pull-progress'
+import { stageMoods, type StageView } from './stage-view'
+import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
+
+type Words = Pick<ComponentProps<typeof StateView>, 'kind' | 'title' | 'description'>
+
+/** Takes the screen's place while the workspace does not run or its screen is not for this account. */
+export const WorkspaceStage = ({
+  name,
+  view,
+  pull,
+  reason,
+  onStart,
+  starting
+}: {
+  name: string
+  view: Exclude<StageView, 'screen'>
+  pull: ContainerWorkspace['pull']
+  /** What the orchestrator or the refused start said, in the active language. */
+  reason: string | null
+  /** Left out while it cannot be started, or not by this account. */
+  onStart?: () => void
+  starting: boolean
+}) => {
+  const t = useTranslations('containerWorkspaces')
+  const [height] = useConsoleHeight()
+
+  const words = (): Words => {
+    switch (view) {
+      case 'downloading':
+        return { kind: 'loading', title: t('pull.title'), description: t('pull.description') }
+      case 'failed':
+        return { kind: 'error', title: t('page.changeFailed'), description: reason }
+      case 'limitReached':
+        return { kind: 'error', title: t('page.stage.limitReached'), description: reason }
+      case 'firewallNeeded':
+      case 'stoppedByItself':
+      case 'unknown':
+        return {
+          kind: 'unavailable',
+          title: t(`page.stage.${view}.title`),
+          description: t(`page.stage.${view}.description`)
+        }
+      case 'starting':
+      case 'stopping':
+      case 'removing':
+        return {
+          kind: 'loading',
+          title: t(`page.stage.${view}.title`),
+          description: t(`page.stage.${view}.description`)
+        }
+      default:
+        return {
+          kind: 'not-applicable',
+          title: t(`page.stage.${view}.title`),
+          description: t(`page.stage.${view}.description`)
+        }
+    }
+  }
+  return (
+    <div
+      role='region'
+      aria-label={t('page.screen', { name })}
+      data-slot='workspace-stage'
+      data-state={view}
+      className='relative w-full min-w-0 overflow-hidden rounded-panel border border-border/60'
+      style={consoleHeightStyle(height)}
+    >
+      <ScreenStage
+        mood={stageMoods[view]}
+        state={view}
+        emblem='desktop'
+      >
+        <StateView
+          {...words()}
+          scope='grid'
+          icon={null}
+          detail={view === 'downloading' && pull ? <PullProgress pull={pull} /> : undefined}
+          actions={
+            onStart
+              ? [
+                  {
+                    label: t('actions.start'),
+                    onClick: onStart,
+                    pending: starting,
+                    pendingLabel: t('actions.starting')
+                  }
+                ]
+              : undefined
+          }
+        />
+      </ScreenStage>
+    </div>
+  )
+}

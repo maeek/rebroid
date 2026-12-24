@@ -242,6 +242,7 @@
       "runs": "Uruchomienia",
       "runHistory": "Historia uruchomień",
       "containers": "Kontenery",
+      "containerWorkspaces": "Kontenery",
       "images": "Obrazy",
       "networks": "Sieci",
       "volumes": "Woluminy",
@@ -266,7 +267,8 @@
         "file": "Plik",
         "sha256": "SHA-256",
         "description": "Opis",
-        "tag": "Tag"
+        "tag": "Tag",
+        "image": "Obraz"
       }
     }
   },

@@ -51,6 +51,12 @@
     "endpoint": "Zarządzane wewnętrznie",
     "summary": "Zarządzanie sesjami podglądu"
   },
+  "streamRelay": {
+    "title": "Przekaźnik strumieni",
+    "description": "Przekazuje do przeglądarki ekrany kontenerów i Pulpitu zdalnego.",
+    "endpoint": "Zarządzany przez wdrożenie",
+    "summary": "Strumienie do przeglądarki"
+  },
   "unavailable": {
     "title": "Usługi są niedostępne",
     "description": "Nie udało się wczytać połączeń i stanu usług z orkiestratora.",

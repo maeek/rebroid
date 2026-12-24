@@ -1,0 +1,149 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast } from '@/hooks/use-toast'
+import { getBff } from '@/lib/http/bff'
+import {
+  startContainerWorkspaceAction,
+  stopContainerWorkspaceAction
+} from '@/server/orchestrator/container-workspaces/actions'
+import { actionOk } from '@/shared/actions/action-result'
+import { readFilters } from '@/shared/model/machines/machine-inventory'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
+import { previewWorkspace } from '../preview-data'
+import { previewContainerWorkspaceInventory } from './container-workspace-inventory-preview-data'
+import { useContainerWorkspaceInventory } from './use-container-workspace-inventory'
+import type { ContainerWorkspaceInventory } from './container-workspace-inventory'
+
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', async original => ({
+  ...(await original<typeof import('@/hooks/use-toast')>()),
+  toastFailure: vi.fn(),
+  toast: vi.fn()
+}))
+vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
+  startContainerWorkspaceAction: vi.fn(),
+  stopContainerWorkspaceAction: vi.fn()
+}))
+
+type Shown = { query?: string; inventory?: ContainerWorkspaceInventory; selecting?: boolean; list?: boolean }
+
+/** The containers the way the Machines page draws them. */
+const Machines = ({ query = '', inventory = previewContainerWorkspaceInventory(), selecting = false, list }: Shown) => {
+  const kind = useContainerWorkspaceInventory({
+    inventory,
+    filters: readFilters(new URLSearchParams(query)),
+    userId: 'preview-owner',
+    showOwner: true,
+    selecting
+  })
+  return (
+    <>
+      <p>{`${kind.shown ? 'shown' : 'hidden'}, ${kind.failed ? 'failed' : 'read'}`}</p>
+      {kind.notices}
+      {list ? (
+        <ul>{kind.rows.map(kind.row)}</ul>
+      ) : (
+        <DeviceGallery
+          label='Machines'
+          items={kind.rows.map(item => ({
+            key: item.id,
+            ratio: kind.ratio(item, undefined),
+            node: kind.tile(item, undefined)
+          }))}
+        />
+      )}
+    </>
+  )
+}
+const show = (props: Shown = {}) =>
+  render(
+    <TooltipProvider>
+      <Machines {...props} />
+    </TooltipProvider>,
+    { wrapper: QueryClientWrapper }
+  )
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
+})
+
+it('describes each container by its state, image and owner and links its page', () => {
+  show()
+  const tile = screen.getByRole('link', { name: 'Open Research browser' })
+  expect(tile).toHaveAttribute('href', `/machines/containers/${previewWorkspace.id}`)
+  expect(tile).toHaveAccessibleDescription('Running')
+  expect(screen.getByText('Desktop · Alex Kim')).toBeInTheDocument()
+})
+
+it('filters by search, state and owner', () => {
+  show({ query: 'q=xfce&status=stopped' })
+  expect(screen.getAllByRole('link').map(link => link.getAttribute('aria-label'))).toEqual(['Open Office desktop'])
+})
+
+it('asks nothing and shows nothing while it is hidden', () => {
+  show({ inventory: { status: 'hidden' } })
+  expect(screen.getByText('hidden, read')).toBeInTheDocument()
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(getBff).not.toHaveBeenCalled()
+})
+
+it('reports a failed read until the browser has the list itself', async () => {
+  const { abilities, list } = previewContainerWorkspaceInventory()
+  vi.mocked(getBff).mockResolvedValue(list)
+  show({ inventory: { status: 'unavailable', abilities } })
+  expect(screen.getByText('shown, failed')).toBeInTheDocument()
+
+  expect(await screen.findByRole('link', { name: 'Open Research browser' })).toBeInTheDocument()
+  expect(screen.getByText('shown, read')).toBeInTheDocument()
+})
+
+it('says that states may be old while the container engine is silent', () => {
+  const inventory = previewContainerWorkspaceInventory()
+  show({
+    inventory: {
+      ...inventory,
+      list: {
+        workspaces: [{ ...previewWorkspace, state: 'unknown' }],
+        unavailable: 'container_engine_unavailable'
+      } as typeof inventory.list
+    }
+  })
+  expect(screen.getByText('The container engine does not answer')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Open Research browser' })).toHaveAccessibleDescription('Unknown')
+  expect(screen.queryByRole('button', { name: /^(Start|Stop) — / })).toBeNull()
+})
+
+it('starts and stops from the list and shows the state the answer names', async () => {
+  vi.mocked(stopContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'stopping' }))
+  show({ list: true })
+  expect(screen.getByRole('button', { name: 'Start — Office desktop' })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Stop — Research browser' }))
+
+  expect(await screen.findByText('Stopping')).toBeInTheDocument()
+  expect(stopContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id)
+  expect(startContainerWorkspaceAction).not.toHaveBeenCalled()
+  expect(toast).not.toHaveBeenCalled()
+})
+
+it('offers no switch to an account that may only look', async () => {
+  show({
+    list: true,
+    inventory: {
+      ...previewContainerWorkspaceInventory(),
+      abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false)
+    }
+  })
+  await waitFor(() => expect(getBff).toHaveBeenCalled())
+  expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('steps aside while other machines are selected', () => {
+  show({ selecting: true })
+  for (const tile of screen.getAllByRole('listitem', { hidden: true })) expect(tile).toHaveAttribute('inert')
+  expect(screen.queryByRole('button', { name: /^(Start|Stop) — / })).toBeNull()
+})

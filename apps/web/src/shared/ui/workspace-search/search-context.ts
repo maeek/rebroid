@@ -27,6 +27,7 @@ export const searchCategories = [
   'runs',
   'runHistory',
   'containers',
+  'containerWorkspaces',
   'images',
   'networks',
   'volumes',
@@ -38,6 +39,7 @@ export type SearchCategory = (typeof searchCategories)[number]
 const areaCategories = {
   Devices: 'devices',
   'Virtual machines': 'virtualMachines',
+  'Container workspaces': 'containerWorkspaces',
   Workflows: 'workflows',
   'APK library': 'apkLibrary',
   Schedules: 'schedules',

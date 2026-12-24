@@ -1,0 +1,44 @@
+import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+
+const browserDigest = 'sha256:3f1c9a52b8d04e6f9a7c1b2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607'
+
+export const previewWorkspace: ContainerWorkspace = {
+  id: '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01',
+  name: 'Research browser',
+  ownerUserId: 'preview-owner',
+  state: 'running',
+  image: { id: 'browser', name: 'Chromium', digest: browserDigest, selkiesVersion: '1.6.2', updateAvailable: false },
+  memoryMb: 2048,
+  cpus: 1,
+  pull: null,
+  problem: null,
+  lastViewedAt: '2026-12-24T09:30:00.000Z',
+  stopsAt: null,
+  createdAt: '2026-12-24T09:00:00.000Z',
+  updatedAt: '2026-12-24T09:30:00.000Z'
+}
+
+export const previewCatalog: ContainerWorkspaceCatalog = {
+  images: [
+    {
+      id: 'browser',
+      name: 'Chromium',
+      digest: browserDigest,
+      pinnedOn: '2026-12-22',
+      selkiesVersion: '1.6.2',
+      defaults: { memoryMb: 2048, cpus: 1 }
+    },
+    {
+      id: 'desktop',
+      name: 'Debian with Xfce',
+      digest: 'sha256:9b2d',
+      pinnedOn: '2026-12-22',
+      selkiesVersion: '1.6.2',
+      defaults: { memoryMb: 4096, cpus: 2 }
+    }
+  ],
+  limits: { maxOpen: 3, maxCpus: 4, maxMemoryMb: 8192 },
+  idleMinutes: 60,
+  firewallMissing: false,
+  relayInstalled: true
+}

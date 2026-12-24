@@ -1,5 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { getAppsListPageData } from '@/features/applications/pages/apps-list/page-data.server'
+import { loadContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/container-workspace-inventory.server'
 import { loadVirtualMachineInventory } from '@/features/virtual-machines/inventory/virtual-machine-inventory.server'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
@@ -28,10 +29,11 @@ async function readExternalInventory(flags: Awaited<ReturnType<typeof loadFeatur
 
 export default async function MachinesPage() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
-  const [managed, external, virtualMachines, addable] = await Promise.all([
+  const [managed, external, virtualMachines, containerWorkspaces, addable] = await Promise.all([
     getAppsListPageData(),
     readExternalInventory(flags),
     loadVirtualMachineInventory(user),
+    loadContainerWorkspaceInventory(user),
     loadAddableKinds(user)
   ])
   const visibleIds = new Set(
@@ -48,12 +50,17 @@ export default async function MachinesPage() {
       .filter(visit => visibleIds.has(visit.id))
       .map(visit => [visit.id, visit.openedAt])
   )
+  // The orchestrator remembers when a container was last watched, almost always by its owner.
+  if (containerWorkspaces.status === 'ready')
+    for (const { id, ownerUserId, lastViewedAt } of containerWorkspaces.list.workspaces)
+      if (lastViewedAt && ownerUserId === managed.currentOwnerUserId) openedAt[id] = Date.parse(lastViewedAt)
   return (
     <MachineInventory
       key={managed.currentOwnerUserId + (managed.canFilterByOwner ? '/admin' : '/own')}
       managed={managed}
       {...external}
       virtualMachines={virtualMachines}
+      containerWorkspaces={containerWorkspaces}
       addable={addable}
       openedAt={openedAt}
     />

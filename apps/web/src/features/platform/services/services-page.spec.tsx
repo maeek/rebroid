@@ -128,6 +128,29 @@ describe('PlatformServicesPage', () => {
     expect(screen.queryByRole('navigation', { name: 'Services sections' })).toBeNull()
   })
 
+  it('shows the stream relay only where one is installed', () => {
+    const page = (health: OrchestratorHealth) => (
+      <FeatureFlagsProvider manifest={manifest}>
+        <PlatformServicesPage
+          initialSettings={defaultOrchestratorUiSettings}
+          initialHealth={health}
+        />
+      </FeatureFlagsProvider>
+    )
+    const withRelay = (relay: ServiceHealth): OrchestratorHealth => ({
+      ...servicesPreviewHealth,
+      services: { ...servicesPreviewHealth.services, 'stream-relay': { 'stream-relay': relay } }
+    })
+    const { rerender } = render(page(servicesPreviewHealth))
+    expect(screen.queryByRole('row', { name: /Stream relay/ })).toBeNull()
+
+    rerender(page(withRelay({ ok: true, status: 'healthy', message: 'The stream relay is responding.' })))
+    expect(screen.getByRole('row', { name: 'View details for Stream relay' })).toHaveTextContent('Healthy')
+
+    rerender(page(withRelay({ ok: false, status: 'unhealthy', message: 'The stream relay does not answer.' })))
+    expect(screen.getByRole('row', { name: 'View details for Stream relay' })).toHaveTextContent('Unhealthy')
+  })
+
   it('opens the service destination when its row is activated', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>

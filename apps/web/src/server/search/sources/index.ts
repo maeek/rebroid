@@ -1,6 +1,7 @@
 import 'server-only'
 import { androidDevicesSource } from './android-devices'
 import { apksSource } from './apks'
+import { containerWorkspacesSource } from './container-workspaces'
 import { dockerPagesSource } from './docker-pages'
 import { externalDevicesSource } from './external-devices'
 import { virtualMachinesSource } from './virtual-machines'
@@ -13,6 +14,7 @@ export const workspaceSearchSources: readonly WorkspaceSearchSource[] = [
   androidDevicesSource,
   externalDevicesSource,
   virtualMachinesSource,
+  containerWorkspacesSource,
   apksSource,
   workflowsSource
 ]

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconCast, IconServer, IconBrandDocker, IconDeviceDesktop } from '@tabler/icons-react'
+import { IconBroadcast, IconCast, IconServer, IconBrandDocker, IconDeviceDesktop } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
@@ -17,6 +17,7 @@ import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds, type ServicesTranslator } from './service-definitions'
 import { ServicesGrid } from './services-grid'
 import { ServicesPageLayout, ServicesSection } from './services-page-layout'
+import { streamRelayHealth } from './stream-relay-health'
 import type { ServiceRow } from './service-row'
 import type { OrchestratorHealth, ServiceContainers } from '@/shared/contracts/diagnostics'
 import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
@@ -68,6 +69,25 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
     state: translatedHealthState(host.health, t),
     href: pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.hostId })
   }))
+}
+
+/** The stream relay, where this deployment has one. */
+const streamRelayRows = (services: object | undefined, t: ServicesTranslator): ServiceRow[] => {
+  const health = streamRelayHealth(services)
+  if (!health) return []
+  return [
+    {
+      id: 'stream-relay',
+      title: t('streamRelay.title'),
+      description: t('streamRelay.description'),
+      icon: <IconBroadcast className='size-5' />,
+      endpoint: t('streamRelay.endpoint'),
+      timeoutMs: null,
+      settingsSummary: t('streamRelay.summary'),
+      state: translatedHealthState(health, t),
+      href: pagePath('/admin/system/logs')
+    }
+  ]
 }
 
 export const PlatformServicesPage = ({
@@ -149,7 +169,8 @@ export const PlatformServicesPage = ({
         settingsSummary: t('display.summary'),
         state: translatedHealthState(initialHealth?.services.display, t),
         href: pagePath('/admin/android/display')
-      }
+      },
+      ...streamRelayRows(initialHealth?.services, t)
     ]
     // The orchestrator does not check what is not in use here, and its page is closed.
     const unused = (['docker', 'display'] as const).filter(id => initialHealth?.services[id]?.status === 'disabled')

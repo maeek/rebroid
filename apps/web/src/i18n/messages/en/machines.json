@@ -11,7 +11,8 @@
   "source": {
     "managed": "Virtual device",
     "external": "External",
-    "vm": "Virtual machine"
+    "vm": "Virtual machine",
+    "container": "Container"
   },
   "packageMatch": {
     "apk": "APK · {value}",
@@ -28,7 +29,8 @@
     "any": "Add device",
     "android": "Create virtual device",
     "external": "Connect existing device",
-    "virtual-machine": "Add virtual machine"
+    "virtual-machine": "Add virtual machine",
+    "container-workspace": "Create container"
   },
   "addTile": {
     "android": "New virtual device",
@@ -37,7 +39,8 @@
   "sections": {
     "managed": "Virtual devices",
     "external": "External devices",
-    "vm": "Virtual machines"
+    "vm": "Virtual machines",
+    "container": "Containers"
   },
   "selection": {
     "done": "Done",
@@ -57,7 +60,8 @@
       "all": "All sources",
       "managed": "Virtual device",
       "external": "External",
-      "vm": "Virtual machine"
+      "vm": "Virtual machine",
+      "container": "Container"
     },
     "status": {
       "label": "Status",
@@ -112,7 +116,8 @@
     "refreshFailed": "Device list could not be refreshed",
     "partialDescription": "Showing available machines. Status may be out of date.",
     "description": "Try again to load the device list.",
-    "vm": "Virtual machines could not be loaded"
+    "vm": "Virtual machines could not be loaded",
+    "container": "Containers could not be loaded"
   },
   "empty": {
     "title": "No devices yet",
@@ -121,7 +126,8 @@
       "any": "Create a virtual Android device or connect a phone or VM you already use.",
       "android": "Create a virtual Android device for your work. You can choose an APK to install.",
       "external": "Connect an Android phone or VM you already have.",
-      "virtual-machine": "Create a virtual machine on one of your hosts."
+      "virtual-machine": "Create a virtual machine on one of your hosts.",
+      "container-workspace": "Create a browser or a desktop that runs in a container."
     }
   },
   "noResults": {
@@ -159,6 +165,10 @@
     "virtual-machine": {
       "title": "Virtual machine",
       "description": "Create a virtual machine on a libvirt host, from a template or from scratch."
+    },
+    "container-workspace": {
+      "title": "Container",
+      "description": "Run a browser or a Linux desktop in a container and use it from this console."
     }
   },
   "vm": {

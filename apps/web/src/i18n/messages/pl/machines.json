@@ -11,7 +11,8 @@
   "source": {
     "managed": "Urządzenie wirtualne",
     "external": "Zewnętrzne",
-    "vm": "Maszyna wirtualna"
+    "vm": "Maszyna wirtualna",
+    "container": "Kontener"
   },
   "packageMatch": {
     "apk": "APK · {value}",
@@ -28,7 +29,8 @@
     "any": "Dodaj urządzenie",
     "android": "Utwórz urządzenie wirtualne",
     "external": "Połącz istniejące urządzenie",
-    "virtual-machine": "Dodaj maszynę wirtualną"
+    "virtual-machine": "Dodaj maszynę wirtualną",
+    "container-workspace": "Utwórz kontener"
   },
   "addTile": {
     "android": "Nowe urządzenie wirtualne",
@@ -37,7 +39,8 @@
   "sections": {
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
-    "vm": "Maszyny wirtualne"
+    "vm": "Maszyny wirtualne",
+    "container": "Kontenery"
   },
   "selection": {
     "done": "Gotowe",
@@ -57,7 +60,8 @@
       "all": "Wszystkie źródła",
       "managed": "Urządzenie wirtualne",
       "external": "Zewnętrzne",
-      "vm": "Maszyna wirtualna"
+      "vm": "Maszyna wirtualna",
+      "container": "Kontener"
     },
     "status": {
       "label": "Stan",
@@ -112,7 +116,8 @@
     "refreshFailed": "Nie udało się odświeżyć listy urządzeń",
     "partialDescription": "Wyświetlane są dostępne maszyny. Stan może być nieaktualny.",
     "description": "Spróbuj ponownie wczytać listę urządzeń.",
-    "vm": "Nie udało się wczytać maszyn wirtualnych"
+    "vm": "Nie udało się wczytać maszyn wirtualnych",
+    "container": "Nie udało się wczytać kontenerów"
   },
   "empty": {
     "title": "Brak urządzeń",
@@ -121,7 +126,8 @@
       "any": "Utwórz wirtualne urządzenie z Androidem albo połącz telefon lub maszynę wirtualną, których już używasz.",
       "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
       "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
-      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów."
+      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów.",
+      "container-workspace": "Utwórz przeglądarkę lub pulpit działające w kontenerze."
     }
   },
   "noResults": {
@@ -159,6 +165,10 @@
     "virtual-machine": {
       "title": "Maszyna wirtualna",
       "description": "Utwórz maszynę wirtualną na hoście libvirt, z szablonu albo od zera."
+    },
+    "container-workspace": {
+      "title": "Kontener",
+      "description": "Uruchom przeglądarkę lub pulpit Linuksa w kontenerze i korzystaj z nich w tej konsoli."
     }
   },
   "vm": {

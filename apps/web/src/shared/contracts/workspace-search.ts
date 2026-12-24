@@ -1,6 +1,12 @@
 import type { Route } from 'next'
 
-export const workspaceCatalogAreas = ['Devices', 'Virtual machines', 'Workflows', 'APK library'] as const
+export const workspaceCatalogAreas = [
+  'Devices',
+  'Virtual machines',
+  'Container workspaces',
+  'Workflows',
+  'APK library'
+] as const
 export type WorkspaceCatalogArea = (typeof workspaceCatalogAreas)[number]
 
 export type SearchArtwork =

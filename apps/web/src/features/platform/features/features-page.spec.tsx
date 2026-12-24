@@ -502,6 +502,27 @@ describe('FeaturesPage', () => {
       expect(await screen.findByText('Saved. Stopping and removing what it ran.')).toBeVisible()
     })
 
+    it('says before turning off containers that they stop and keep their home folders', async () => {
+      const containers = createFeature({
+        key: 'feature.container-workspaces',
+        owner: 'container-workspaces',
+        disablePolicy: 'stop_active'
+      })
+      vi.mocked(previewFeatureImpactAction).mockResolvedValue(
+        actionOk({
+          revision: 7,
+          features: ['feature.container-workspaces'],
+          impacts: [{ feature: 'feature.container-workspaces', items: [{ kind: 'container-workspace', count: 2 }] }]
+        })
+      )
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [containers] }} />)
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Disable Containers' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Turn off Containers?' })
+      expect(within(dialog).getByText('Stops 2 containers and keeps their home folders.')).toBeVisible()
+      expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
+    })
+
     it('turns off without asking when nothing would stop', async () => {
       vi.mocked(previewFeatureImpactAction).mockResolvedValue(
         actionOk({ revision: 7, features: ['feature.android'], impacts: [] })

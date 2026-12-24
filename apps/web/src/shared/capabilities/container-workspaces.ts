@@ -1,14 +1,25 @@
 import { IconAppWindow } from '@tabler/icons-react'
+import { pagePath } from '@/shared/navigation/path'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import type { CapabilityPresentation } from './definition'
 import type * as capability from '@rebroid/core/capabilities/container-workspaces'
 
-export const containerWorkspaces: CapabilityPresentation<typeof capability.containerWorkspaces> = {
-  features: {
-    'feature.container-workspaces': {
-      name: 'containerWorkspaces',
-      Icon: IconAppWindow,
-      order: 95,
-      group: 'usage'
+export const containerWorkspaces: CapabilityPresentation<typeof capability.containerWorkspaces, 'container-workspace'> =
+  {
+    features: {
+      'feature.container-workspaces': {
+        name: 'containerWorkspaces',
+        Icon: IconAppWindow,
+        order: 95,
+        group: 'usage'
+      }
+    },
+    machineKinds: {
+      'container-workspace': {
+        feature: 'feature.container-workspaces',
+        order: 25,
+        newHref: pagePath('/machines/new/container'),
+        mayAdd: account => containerWorkspaceAbilities(account.permissions, account.isPlatformAdmin).create
+      }
     }
   }
-}

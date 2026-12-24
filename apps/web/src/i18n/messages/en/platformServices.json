@@ -51,6 +51,12 @@
     "endpoint": "Managed internally",
     "summary": "Viewer session management"
   },
+  "streamRelay": {
+    "title": "Stream relay",
+    "description": "Carries the screens of containers and Remote Desktop to the browser.",
+    "endpoint": "Managed by deployment",
+    "summary": "Streams to the browser"
+  },
   "unavailable": {
     "title": "Services unavailable",
     "description": "Service connections and health could not be loaded from the orchestrator.",

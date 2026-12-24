@@ -1,0 +1,168 @@
+{
+  "state": {
+    "running": "Running",
+    "stoppingSoon": "Stopping soon",
+    "starting": "Starting",
+    "downloading": "Downloading image",
+    "stopping": "Stopping",
+    "removing": "Deleting",
+    "stopped": "Stopped",
+    "failed": "Failed",
+    "unknown": "Unknown"
+  },
+  "images": {
+    "browser": {
+      "title": "Browser",
+      "description": "Chromium, without a desktop around it."
+    },
+    "desktop": {
+      "title": "Desktop",
+      "description": "Debian with the Xfce desktop."
+    }
+  },
+  "actions": {
+    "open": "Open",
+    "start": "Start",
+    "starting": "Starting…",
+    "stop": "Stop",
+    "stopping": "Stopping…",
+    "delete": "Delete…",
+    "startFailed": "Could not start {name}",
+    "stopFailed": "Could not stop {name}"
+  },
+  "engineSilent": {
+    "title": "The container engine does not answer",
+    "description": "The state of containers may be out of date."
+  },
+  "pull": {
+    "title": "Downloading the image",
+    "description": "This happens once for each image. The container starts when the download ends.",
+    "phase": {
+      "contacting-registry": "Contacting registry…",
+      "transferring-layers": "Downloading and extracting layers…",
+      "registering": "Registering image locally…"
+    },
+    "layers": "{done, number} of {total, number} layers"
+  },
+  "create": {
+    "description": "A browser or a desktop that runs in a container. Its screen opens in this console.",
+    "name": "Name",
+    "namePlaceholder": "Research browser",
+    "imageTitle": "Image",
+    "size": {
+      "title": "Size",
+      "description": "The running containers of your account share up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}}.",
+      "memory": "Memory",
+      "cpus": "CPUs",
+      "outOfRange": "Enter a number from {min} to {max}."
+    },
+    "firewallMissing": {
+      "title": "Containers cannot start now",
+      "description": "The firewall service is not available, and Rebroid starts containers only behind it. A container can still be created."
+    },
+    "relayMissing": {
+      "title": "Container screens cannot be shown",
+      "description": "The stream relay is not installed in this deployment."
+    },
+    "noImages": "No images are offered.",
+    "loadFailed": {
+      "title": "Container images could not be loaded",
+      "description": "The images and limits could not be read from the orchestrator."
+    },
+    "summary": {
+      "title": "New container",
+      "image": "Image",
+      "size": "Size",
+      "sizeValue": "{memory} · {cpus, plural, one {# CPU} other {# CPUs}}",
+      "start": "Start after creating",
+      "download": "The first start of an image downloads 700–900 MB.",
+      "nameMissing": "Enter a name",
+      "sizeInvalid": "Correct the size",
+      "create": "Create container",
+      "createShort": "Create",
+      "creating": "Creating…"
+    }
+  },
+  "page": {
+    "refresh": "Refresh container",
+    "screen": "Screen of {name}",
+    "backToMachines": "Back to Machines",
+    "loadFailed": {
+      "title": "Container unavailable",
+      "description": "This container could not be loaded from the orchestrator."
+    },
+    "updateFailed": {
+      "title": "The state could not be refreshed",
+      "description": "The page shows what was last read."
+    },
+    "stoppingSoon": {
+      "title": "Stops at {time}",
+      "description": "Nobody is watching this container. Opening its screen keeps it running."
+    },
+    "changeFailed": "The last change did not finish",
+    "stage": {
+      "stopped": {
+        "title": "Stopped",
+        "description": "The home folder is kept while the container is stopped."
+      },
+      "starting": {
+        "title": "Starting…",
+        "description": "The screen opens when the container runs."
+      },
+      "stopping": {
+        "title": "Stopping…",
+        "description": "The home folder is kept."
+      },
+      "removing": {
+        "title": "Deleting…",
+        "description": "The container and its network are being removed."
+      },
+      "unknown": {
+        "title": "The container engine does not answer",
+        "description": "The container may still be running. The page updates when the engine answers."
+      },
+      "stoppedByItself": {
+        "title": "The container stopped by itself",
+        "description": "Its processes ended, or something outside Rebroid stopped it."
+      },
+      "limitReached": "Limit reached",
+      "firewallNeeded": {
+        "title": "Firewall needed",
+        "description": "Containers start only while the firewall service is available, and it is not."
+      },
+      "noAccess": {
+        "title": "Screen not available to you",
+        "description": "Your account can see this container, but not open its screen."
+      }
+    },
+    "details": {
+      "title": "Details",
+      "image": "Image",
+      "imageDate": "Image from",
+      "imageUpdate": "Newer image",
+      "imageUpdateValue": "Available. The next start downloads and uses it.",
+      "digest": "Image digest",
+      "memory": "Memory limit",
+      "cpus": "CPU limit",
+      "cpusValue": "{cpus, plural, one {# CPU} other {# CPUs}}",
+      "idleStop": "Stops when nobody watches",
+      "idleStopAfter": "After {minutes, plural, one {# minute} other {# minutes}}",
+      "idleStopNever": "Never",
+      "owner": "Owner",
+      "ownerNone": "No account",
+      "created": "Created",
+      "home": "Home folder",
+      "homeValue": "Files and settings in it are kept when the container stops or gets a newer image. Changes outside it are not kept. Home folders are not part of Rebroid backups."
+    }
+  },
+  "delete": {
+    "title": "Delete {name}?",
+    "description": "The container is stopped and removed.",
+    "home": "Also delete the home folder",
+    "homeKept": "Without this, its volume stays on the container engine.",
+    "homeDeleted": "Its files cannot be brought back. Home folders are not part of Rebroid backups.",
+    "confirm": "Delete",
+    "pending": "Deleting…",
+    "started": "Deleting {name}"
+  }
+}

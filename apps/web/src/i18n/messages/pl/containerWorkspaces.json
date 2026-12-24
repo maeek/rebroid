@@ -1,0 +1,168 @@
+{
+  "state": {
+    "running": "Uruchomiony",
+    "stoppingSoon": "Wkrótce się zatrzyma",
+    "starting": "Uruchamianie",
+    "downloading": "Pobieranie obrazu",
+    "stopping": "Zatrzymywanie",
+    "removing": "Usuwanie",
+    "stopped": "Zatrzymany",
+    "failed": "Błąd",
+    "unknown": "Nieznany"
+  },
+  "images": {
+    "browser": {
+      "title": "Przeglądarka",
+      "description": "Chromium, bez pulpitu wokół."
+    },
+    "desktop": {
+      "title": "Pulpit",
+      "description": "Debian z pulpitem Xfce."
+    }
+  },
+  "actions": {
+    "open": "Otwórz",
+    "start": "Uruchom",
+    "starting": "Uruchamianie…",
+    "stop": "Zatrzymaj",
+    "stopping": "Zatrzymywanie…",
+    "delete": "Usuń…",
+    "startFailed": "Nie udało się uruchomić: {name}",
+    "stopFailed": "Nie udało się zatrzymać: {name}"
+  },
+  "engineSilent": {
+    "title": "Silnik kontenerów nie odpowiada",
+    "description": "Stan kontenerów może być nieaktualny."
+  },
+  "pull": {
+    "title": "Pobieranie obrazu",
+    "description": "Dzieje się to raz dla każdego obrazu. Kontener uruchomi się po zakończeniu pobierania.",
+    "phase": {
+      "contacting-registry": "Łączenie z rejestrem…",
+      "transferring-layers": "Pobieranie i rozpakowywanie warstw…",
+      "registering": "Rejestrowanie obrazu lokalnie…"
+    },
+    "layers": "Warstwy: {done, number} z {total, number}"
+  },
+  "create": {
+    "description": "Przeglądarka lub pulpit działające w kontenerze. Ich ekran otwiera się w tej konsoli.",
+    "name": "Nazwa",
+    "namePlaceholder": "Przeglądarka do badań",
+    "imageTitle": "Obraz",
+    "size": {
+      "title": "Rozmiar",
+      "description": "Uruchomione kontenery Twojego konta mają łącznie do {memory} pamięci i {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
+      "memory": "Pamięć",
+      "cpus": "Procesory",
+      "outOfRange": "Wpisz liczbę od {min} do {max}."
+    },
+    "firewallMissing": {
+      "title": "Kontenerów nie można teraz uruchomić",
+      "description": "Usługa zapory jest niedostępna, a Rebroid uruchamia kontenery tylko za nią. Kontener można mimo to utworzyć."
+    },
+    "relayMissing": {
+      "title": "Ekranów kontenerów nie można pokazać",
+      "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni."
+    },
+    "noImages": "Nie ma dostępnych obrazów.",
+    "loadFailed": {
+      "title": "Nie udało się wczytać obrazów kontenerów",
+      "description": "Nie udało się odczytać obrazów i limitów z orkiestratora."
+    },
+    "summary": {
+      "title": "Nowy kontener",
+      "image": "Obraz",
+      "size": "Rozmiar",
+      "sizeValue": "{memory} · {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+      "start": "Uruchom po utworzeniu",
+      "download": "Pierwsze uruchomienie obrazu pobiera 700–900 MB.",
+      "nameMissing": "Wpisz nazwę",
+      "sizeInvalid": "Popraw rozmiar",
+      "create": "Utwórz kontener",
+      "createShort": "Utwórz",
+      "creating": "Tworzenie…"
+    }
+  },
+  "page": {
+    "refresh": "Odśwież kontener",
+    "screen": "Ekran kontenera {name}",
+    "backToMachines": "Wróć do maszyn",
+    "loadFailed": {
+      "title": "Kontener jest niedostępny",
+      "description": "Nie udało się wczytać tego kontenera z orkiestratora."
+    },
+    "updateFailed": {
+      "title": "Nie udało się odświeżyć stanu",
+      "description": "Strona pokazuje ostatnio odczytane dane."
+    },
+    "stoppingSoon": {
+      "title": "Zatrzyma się o {time}",
+      "description": "Nikt nie ogląda tego kontenera. Otwarcie jego ekranu utrzyma go uruchomionym."
+    },
+    "changeFailed": "Ostatnia zmiana nie została ukończona",
+    "stage": {
+      "stopped": {
+        "title": "Zatrzymany",
+        "description": "Folder domowy jest zachowany, gdy kontener jest zatrzymany."
+      },
+      "starting": {
+        "title": "Uruchamianie…",
+        "description": "Ekran otworzy się, gdy kontener będzie działać."
+      },
+      "stopping": {
+        "title": "Zatrzymywanie…",
+        "description": "Folder domowy zostaje zachowany."
+      },
+      "removing": {
+        "title": "Usuwanie…",
+        "description": "Kontener i jego sieć są usuwane."
+      },
+      "unknown": {
+        "title": "Silnik kontenerów nie odpowiada",
+        "description": "Kontener może nadal działać. Strona zaktualizuje się, gdy silnik odpowie."
+      },
+      "stoppedByItself": {
+        "title": "Kontener sam się zatrzymał",
+        "description": "Jego procesy się zakończyły albo zatrzymało go coś spoza Rebroid."
+      },
+      "limitReached": "Osiągnięto limit",
+      "firewallNeeded": {
+        "title": "Potrzebna zapora",
+        "description": "Kontenery uruchamiają się tylko wtedy, gdy usługa zapory jest dostępna, a teraz nie jest."
+      },
+      "noAccess": {
+        "title": "Ekran nie jest dla Ciebie dostępny",
+        "description": "Twoje konto widzi ten kontener, ale nie może otworzyć jego ekranu."
+      }
+    },
+    "details": {
+      "title": "Szczegóły",
+      "image": "Obraz",
+      "imageDate": "Obraz z dnia",
+      "imageUpdate": "Nowszy obraz",
+      "imageUpdateValue": "Dostępny. Następne uruchomienie pobierze go i użyje.",
+      "digest": "Skrót obrazu",
+      "memory": "Limit pamięci",
+      "cpus": "Limit procesora",
+      "cpusValue": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
+      "idleStop": "Zatrzymanie, gdy nikt nie ogląda",
+      "idleStopAfter": "Po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}}",
+      "idleStopNever": "Nigdy",
+      "owner": "Właściciel",
+      "ownerNone": "Brak konta",
+      "created": "Utworzono",
+      "home": "Folder domowy",
+      "homeValue": "Pliki i ustawienia w nim pozostają, gdy kontener się zatrzymuje lub dostaje nowszy obraz. Zmiany poza nim nie są zachowywane. Kopie zapasowe Rebroid nie obejmują folderów domowych."
+    }
+  },
+  "delete": {
+    "title": "Usunąć {name}?",
+    "description": "Kontener zostanie zatrzymany i usunięty.",
+    "home": "Usuń też folder domowy",
+    "homeKept": "Bez tego jego wolumin pozostanie w silniku kontenerów.",
+    "homeDeleted": "Jego plików nie da się przywrócić. Kopie zapasowe Rebroid nie obejmują folderów domowych.",
+    "confirm": "Usuń",
+    "pending": "Usuwanie…",
+    "started": "Usuwanie: {name}"
+  }
+}

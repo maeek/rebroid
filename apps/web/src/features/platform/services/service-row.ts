@@ -4,7 +4,7 @@ import type { BadgeTone } from '@/components/ui/badge'
 import type { Route } from 'next'
 
 export type ServiceRow = {
-  id: ServiceId | 'display' | 'orchestrator' | 'docker' | `libvirt:${string}`
+  id: ServiceId | 'display' | 'orchestrator' | 'docker' | 'stream-relay' | `libvirt:${string}`
   title: string
   description: string
   icon: ReactNode

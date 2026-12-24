@@ -38,6 +38,15 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
   stopApplicationsAction: vi.fn(),
   deleteApplicationsAction: vi.fn()
 }))
+vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
+  startContainerWorkspaceAction: vi.fn(),
+  stopContainerWorkspaceAction: vi.fn()
+}))
+vi.mock('@/lib/http/bff', async original => ({
+  ...(await original<typeof import('@/lib/http/bff')>()),
+  // What the page was given stays: the lists read themselves again when they mount.
+  getBff: vi.fn(() => new Promise(() => {}))
+}))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
   useRouter: () => ({ refresh: navigation.refresh }),
@@ -301,4 +310,26 @@ it('shows virtual machines as a section of rows in list view, with owners for ad
   expect(within(section).getAllByText('ci')).toHaveLength(2)
   expect(within(section).getByText('Running · Stale')).toBeVisible()
   expect(within(section).getByRole('button', { name: 'Start — Windows 11 test' })).toBeVisible()
+})
+
+it('lists containers with the other machines only when the page has them', () => {
+  navigation.params = new URLSearchParams({ q: 'research browser' })
+  inventory()
+  expect(screen.queryByRole('link', { name: 'Open Research browser' })).toBeNull()
+  unmount?.()
+
+  show(<MachineInventoryPreview containers />)
+  expect(screen.getByRole('link', { name: 'Open Research browser' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/machines\/containers\//)
+  )
+})
+
+it('shows containers as a section of rows in list view and leaves them out of a selection', () => {
+  navigation.params = new URLSearchParams({ view: 'list' })
+  show(<MachineInventoryPreview containers />)
+  const section = screen.getByRole('region', { name: 'Containers' })
+  expect(within(section).getByText(/Container · Desktop · Alex Kim/)).toBeVisible()
+  expect(within(section).getByRole('button', { name: 'Start — Office desktop' })).toBeVisible()
+  expect(within(section).queryByRole('checkbox')).toBeNull()
 })

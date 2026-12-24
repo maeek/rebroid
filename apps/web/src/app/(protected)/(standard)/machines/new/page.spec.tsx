@@ -3,6 +3,7 @@ import { loadOverviewAddDevice } from '@/features/platform/pages/platform-overvi
 import { toShellUser } from '@/server/auth/shell-user'
 import { enabledKinds, newMachineDestination } from '@/shared/model/machines/machine-kinds'
 import AddDevicePage from './android/page'
+import NewContainerWorkspacePage from './container/page'
 import NewMachinePage from './page'
 import NewVirtualMachinePage from './vm/page'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -23,6 +24,11 @@ vi.mock('@/server/orchestrator/features', () => ({
   }
 }))
 vi.mock('@/server/orchestrator/virtual-machines/provisioning-reads', () => ({ readMachineTemplates: async () => [] }))
+vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({ readContainerWorkspaceCatalog: async () => ({}) }))
+vi.mock('@/features/container-workspaces/create/new-workspace-page', () => ({
+  NewWorkspacePage: () => null,
+  NewWorkspacePageFailure: () => null
+}))
 vi.mock('@/features/applications/pages/create-app/page-entry', () => ({ CreateAppPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/provisioning/template-gallery', () => ({ TemplateGallery: () => null }))
 vi.mock('@/features/machines/add-device-chooser', () => ({ AddDeviceChooser: () => null }))
@@ -30,9 +36,11 @@ vi.mock('@/features/machines/add-device-chooser', () => ({ AddDeviceChooser: () 
 const android = 'feature.android'
 const external = 'feature.external-devices'
 const vm = 'feature.virtual-machines'
-const all: FeatureFlagKey[] = [android, external, vm]
+const container = 'feature.container-workspaces'
+const all: FeatureFlagKey[] = [android, external, vm, container]
 const devices: PermissionMap = { 'applications:create': true, 'devices:enroll-external': true }
 const machines: PermissionMap = { 'virtual-machines:view': true, 'virtual-machines:create': true }
+const containers: PermissionMap = { 'container-workspaces:view': true, 'container-workspaces:create': true }
 
 const chooser = async () => {
   try {
@@ -56,7 +64,17 @@ it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | nu
   ['devices', devices, false, all, ['android', 'external'], '/machines/new'],
   ['virtual machines', machines, false, all, ['virtual-machine'], '/machines/new/vm'],
   ['virtual machines while they are off', machines, false, [android, external], [], null],
-  ['everything', devices, true, all, ['android', 'virtual-machine', 'external'], '/machines/new'],
+  ['containers', containers, false, all, ['container-workspace'], '/machines/new/container'],
+  ['containers while they are off', containers, false, [android, external, vm], [], null],
+  ['containers without seeing them', { 'container-workspaces:create': true }, false, all, [], null],
+  [
+    'everything',
+    devices,
+    true,
+    all,
+    ['android', 'virtual-machine', 'container-workspace', 'external'],
+    '/machines/new'
+  ],
   ['everything while only virtual machines are on', devices, true, [vm], ['virtual-machine'], '/machines/new/vm']
 ])(
   'offers the same kinds in the shell, the chooser, Overview and the pages behind them to an account that may add %s',
@@ -71,6 +89,7 @@ it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | nu
     expect(await chooser()).toEqual(kinds.length > 1 ? kinds : `redirect:${href ?? '/machines'}`)
     expect(await opens(AddDevicePage({ searchParams: Promise.resolve({}) }))).toBe(kinds.includes('android'))
     expect(await opens(NewVirtualMachinePage())).toBe(kinds.includes('virtual-machine'))
+    expect(await opens(NewContainerWorkspacePage())).toBe(kinds.includes('container-workspace'))
     expect(await loadOverviewAddDevice()).toEqual(href && { href, label: kinds.length === 1 ? kinds[0] : 'any' })
   }
 )

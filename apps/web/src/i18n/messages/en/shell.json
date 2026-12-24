@@ -242,6 +242,7 @@
       "runs": "Runs",
       "runHistory": "Run history",
       "containers": "Containers",
+      "containerWorkspaces": "Containers",
       "images": "Images",
       "networks": "Networks",
       "volumes": "Volumes",
@@ -266,7 +267,8 @@
         "file": "File",
         "sha256": "SHA-256",
         "description": "Description",
-        "tag": "Tag"
+        "tag": "Tag",
+        "image": "Image"
       }
     }
   },
