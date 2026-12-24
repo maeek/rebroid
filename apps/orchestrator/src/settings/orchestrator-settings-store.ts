@@ -248,7 +248,11 @@ export class OrchestratorSettingsStore
   private async persistSettings(settings: StoredOrchestratorSettings) {
     const path = this.settingsPath();
     await mkdir(dirname(path), { recursive: true });
-    const file = { formatVersion: currentSettingsFileFormat, ...settings };
+    const file = {
+      formatVersion: currentSettingsFileFormat,
+      ...settings,
+      services: this.chosenServices(settings.services),
+    };
     await writePrivateFile(path, `${JSON.stringify(file, null, 2)}\n`);
     this.generation += 1;
     this.snapshot = structuredClone(settings);
@@ -446,6 +450,22 @@ export class OrchestratorSettingsStore
         ),
         timeoutMs: 5_000,
       },
+    };
+  }
+
+  /** The services without the endpoints of the deployment, which are read from it on every start. */
+  private chosenServices(services: ServicesSettings) {
+    const defaults = this.defaultServices();
+    const chosen = <T extends OptionalServiceSettings>(
+      { endpoint, ...service }: T,
+      { endpoint: deployed }: OptionalServiceSettings,
+    ) =>
+      endpoint === null || endpoint === deployed
+        ? service
+        : { endpoint, ...service };
+    return {
+      ocr: chosen(services.ocr, defaults.ocr),
+      firewall: chosen(services.firewall, defaults.firewall),
     };
   }
 

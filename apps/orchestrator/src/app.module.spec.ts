@@ -722,7 +722,7 @@ describe('AppModule', () => {
     const settings = await readFile(settingsPath, 'utf8');
     expect(settings).not.toContain('plain-test-key');
     expect(JSON.parse(settings)).toMatchObject({
-      formatVersion: 2,
+      formatVersion: 3,
       aiProviders: [{ id: 'primary', apiKey: { data: expect.any(String) } }],
     });
   });

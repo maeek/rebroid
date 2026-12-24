@@ -94,6 +94,38 @@ describe('OrchestratorSettingsStore', () => {
     unsubscribe();
   });
 
+  it('follows the deployment when it moves or removes a service, and keeps a chosen endpoint', async () => {
+    await store.updateSettings((current) => ({
+      ...current,
+      services: {
+        ...current.services,
+        firewall: { endpoint: '/run/chosen.sock', timeoutMs: 6000 },
+      },
+    }));
+    const endpoints = async (baseUrl: string) => {
+      const { services } = await new OrchestratorSettingsStore(
+        new ConfigService({
+          app: {
+            settingsPath,
+            container: { image: 'rebroid:test' },
+            redroid: {
+              defaultInactivityTimeoutSeconds: 900,
+              maxApkUploadSizeMb: 64,
+            },
+            ocr: { baseUrl },
+            firewallAgent: { socketPath: '' },
+          },
+        }),
+      ).getStoredSettings();
+      return [services.ocr.endpoint, services.firewall.endpoint];
+    };
+    await expect(endpoints('')).resolves.toEqual([null, '/run/chosen.sock']);
+    await expect(endpoints('http://moved.test')).resolves.toEqual([
+      'http://moved.test',
+      '/run/chosen.sock',
+    ]);
+  });
+
   it('drops unknown services and levels from saved log levels', async () => {
     await writeFile(
       settingsPath,

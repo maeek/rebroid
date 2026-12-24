@@ -8,14 +8,42 @@ import {
 /**
  * Settings files written before formats were recorded have none and are format 1.
  * Since format 2 the `apiKey` of an AI provider is sealed (`SealedSecret`).
+ * Since format 3 a service has an `endpoint` only when somebody chose one. The
+ * deployment names the others, so that a service it no longer has is not found here.
  */
-export const currentSettingsFileFormat = 2;
+export const currentSettingsFileFormat = 3;
+
+/** The endpoints compose.yaml has given the services so far. Every save copied them into the file. */
+const composeEndpoints: Record<string, string> = {
+  ocr: 'http://ocr-sidecar:8100',
+  firewall: '/run/rebroid-firewall/agent.sock',
+};
+
+const withoutComposeEndpoint = (name: string, service: unknown) => {
+  const { endpoint, ...rest } = asRecord(service) ?? {};
+  return endpoint === null || endpoint === composeEndpoints[name]
+    ? rest
+    : service;
+};
 
 /** Upgrades the settings file from format N to N + 1. */
 const settingsFileUpgrades: StoredFormatUpgrades = {
   // Sealing needs the keyring, which reading does not: a restore reads the file of
   // another host. Plain keys stay readable here and are sealed when the app starts.
   1: (settings) => settings,
+  2: (settings) => {
+    const services = asRecord(settings.services);
+    if (!services) return settings;
+    return {
+      ...settings,
+      services: Object.fromEntries(
+        Object.entries(services).map(([name, service]) => [
+          name,
+          withoutComposeEndpoint(name, service),
+        ]),
+      ),
+    };
+  },
 };
 
 const parseSettingsFile = (content: string) => {

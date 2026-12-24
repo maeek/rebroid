@@ -144,7 +144,7 @@ describe('API keys of AI providers', () => {
     const { service } = await start();
     expect(await file()).not.toContain(API_KEY);
     expect(JSON.parse(await file())).toMatchObject({
-      formatVersion: 2,
+      formatVersion: 3,
       maxApkUploadSizeMb: 80,
     });
     await expect(

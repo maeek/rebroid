@@ -19,13 +19,38 @@ describe('readSettingsFile', () => {
     ).toEqual({ logLevel: 'warn' });
   });
 
+  it.each([
+    ['ocr', 'http://ocr-sidecar:8100'],
+    ['firewall', '/run/rebroid-firewall/agent.sock'],
+  ])(
+    'forgets the Compose endpoint of %s and keeps a chosen one',
+    (name, own) => {
+      const services = (endpoint: string | null, formatVersion: number) =>
+        readSettingsFile(
+          JSON.stringify({
+            formatVersion,
+            services: { [name]: { endpoint, timeoutMs: 5000 } },
+          }),
+        ).services;
+      expect(services(own, 2)).toEqual({ [name]: { timeoutMs: 5000 } });
+      expect(services(null, 2)).toEqual({ [name]: { timeoutMs: 5000 } });
+      expect(services('/chosen', 2)).toEqual({
+        [name]: { endpoint: '/chosen', timeoutMs: 5000 },
+      });
+      // From format 3 on, a stored endpoint is always a chosen one.
+      expect(services(own, 3)).toEqual({
+        [name]: { endpoint: own, timeoutMs: 5000 },
+      });
+    },
+  );
+
   it('refuses a file from a newer release or one that is not an object', () => {
     expect(() =>
       readSettingsFile(
         JSON.stringify({ formatVersion: currentSettingsFileFormat + 1 }),
       ),
     ).toThrow(
-      /The settings file uses format 3, written by a newer Rebroid release/,
+      /The settings file uses format 4, written by a newer Rebroid release/,
     );
     expect(() => readSettingsFile('[]')).toThrow('not a JSON object');
   });
