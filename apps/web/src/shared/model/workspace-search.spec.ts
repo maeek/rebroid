@@ -33,3 +33,32 @@ it('only provides complete, bounded refinement sets when requested', () => {
   ).toBeUndefined()
   expect(searchWorkspaceCandidates(many, 'absent', { refine: true }).refinement).toEqual([])
 })
+
+it('ranks the exact name first, then the start of a name, then the rest, and never by part of an id', () => {
+  const named = (id: string, title: string): WorkspaceSearchCandidate => ({ ...workflow(1), id, title, fields: [] })
+  const titles = searchWorkspaceCandidates(
+    [named('ab12', 'Zulu'), named('c1', 'Lab'), named('c2', 'Abacus'), named('c3', 'AB')],
+    'ab'
+  ).items.map(item => item.title)
+  expect(titles).toEqual(['AB', 'Abacus', 'Lab', 'Zulu'])
+  expect(searchWorkspaceCandidates([named('c1', 'ab12 copy'), named('ab12', 'Zulu')], 'ab12').items[0]?.title).toBe(
+    'Zulu'
+  )
+})
+
+it('keeps the state in front of a matched field', () => {
+  const machine: WorkspaceSearchCandidate = {
+    ...workflow(1),
+    title: 'Build server',
+    detail: 'Running · Lab',
+    state: 'Running',
+    fields: [['Operating system', 'Ubuntu']]
+  }
+  expect(searchWorkspaceCandidates([machine], 'build').items[0]?.detail).toBe('Running · Lab')
+  expect(searchWorkspaceCandidates([machine], 'ubuntu').items[0]?.detail).toBe('Running · Operating system · Ubuntu')
+})
+
+it('names the matched field even when the random id contains the term as well', () => {
+  const machine: WorkspaceSearchCandidate = { ...workflow(1), id: '3fed', fields: [['Operating system', 'Fedora']] }
+  expect(searchWorkspaceCandidates([machine], 'fed').items[0]?.detail).toBe('Operating system · Fedora')
+})

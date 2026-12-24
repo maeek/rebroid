@@ -21,36 +21,23 @@ import { WorkspaceSearchPopup } from './workspace-search-dialog'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 import type { Route } from 'next'
 
-/** Headings and in-page links, with the search category whose translated name a title matches, for its icon. */
-function pageSections(details: {
-  onThisPage: string
-  pageSection: string
-  categoryOf: (title: string) => SearchCategory | undefined
-}): LocalSearchItem[] {
+const sectionSelector = 'a[data-resource-item],[data-slot="settings-section"] h2'
+
+/** The other tabs of the resource on the page and its settings panels. Other headings only name lists or dates. */
+function pageSections(categoryOf: (title: string) => SearchCategory | undefined): LocalSearchItem[] {
   const main = document.querySelector('main') ?? document.body
-  return Array.from(main.querySelectorAll<HTMLElement>('h2,h3,nav a[href]')).flatMap<LocalSearchItem>((node, index) => {
+  return Array.from(main.querySelectorAll<HTMLElement>(sectionSelector)).flatMap<LocalSearchItem>((node, index) => {
     const title = node.textContent?.trim()
     if (!title || !node.getClientRects().length || node.closest('[role="dialog"],[aria-hidden="true"]')) return []
+    const section = { title, detail: '', navigation: 'section', category: categoryOf(title) } as const
     if (node instanceof HTMLAnchorElement) {
-      if (node.origin !== location.origin || node.pathname.startsWith('/api/')) return []
-      return [
-        {
-          key: node.href,
-          title,
-          detail: details.onThisPage,
-          navigation: 'section',
-          category: details.categoryOf(title),
-          href: (node.pathname + node.search + node.hash) as Route
-        }
-      ]
+      if (node.hasAttribute('aria-current')) return []
+      return [{ ...section, key: node.href, href: (node.pathname + node.search + node.hash) as Route }]
     }
     return [
       {
+        ...section,
         key: 'section-' + index,
-        title,
-        detail: details.pageSection,
-        navigation: 'section',
-        category: details.categoryOf(title),
         open: () => {
           node.tabIndex = -1
           node.focus({ preventScroll: true })
@@ -120,13 +107,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
       return {
         pathname,
         opener,
-        sections: pageScopes.length
-          ? []
-          : pageSections({
-              onThisPage: t('onThisPage'),
-              pageSection: t('pageSection'),
-              categoryOf: title => searchCategories.find(category => categoryName(category) === title)
-            }),
+        sections: pageSections(title => searchCategories.find(category => categoryName(category) === title)),
         scopes: pageScopes.length ? pageScopes : [{ label, value: '' }],
         initialScope: selected ? available.indexOf(selected) : 0
       }
@@ -190,7 +171,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     key: href,
     title: pageName(title),
     Icon,
-    detail: t('page'),
+    detail: '',
     navigation: 'page',
     href
   }))

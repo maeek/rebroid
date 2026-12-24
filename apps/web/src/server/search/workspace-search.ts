@@ -3,7 +3,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
+import { IncompleteSearchError, searchWorkspaceCandidates } from '@/shared/model/workspace-search'
 import { searchText } from './source'
 import { workspaceSearchSources } from './sources'
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
@@ -20,12 +20,12 @@ const settleCandidates = async (reads: Promise<WorkspaceSearchCandidate[]>[]) =>
       if (error.status === 403 || error.status === 404) return []
     }
     partial = true
-    return []
+    return error instanceof IncompleteSearchError ? error.candidates : []
   })
   return { candidates, partial }
 }
 
-/** Searches devices, APKs and workflows the user may see, for the workspace search menu. */
+/** Searches the machines, APKs and workflows the user may see, for the workspace search menu. */
 export async function searchWorkspace(params: URLSearchParams): Promise<WorkspaceSearchResponse> {
   const user = await getCurrentUserContext('api')
   const term = params.get('q')?.trim() ?? ''

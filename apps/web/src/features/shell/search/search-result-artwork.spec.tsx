@@ -24,6 +24,13 @@ describe('SearchResultArtwork', () => {
     expect(icon(container)).toContain('tabler-icon-calendar-time')
   })
 
+  it('has an icon for the area of virtual machines', () => {
+    const { container } = render(
+      <SearchResultArtwork item={{ key: 'e', title: 'build-02', detail: '', area: 'Virtual machines' }} />
+    )
+    expect(icon(container)).toContain('tabler-icon-device-desktop')
+  })
+
   it('uses the icon of a page section by its category, not its heading text', () => {
     const { container } = render(
       <SearchResultArtwork item={{ key: 'c', title: 'Pliki', detail: '', navigation: 'section', category: 'files' }} />

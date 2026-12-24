@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { searchWorkspace } from './workspace-search'
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   features: vi.fn(),
   devices: vi.fn(),
   external: vi.fn(),
+  virtualMachines: vi.fn(),
   apks: vi.fn(),
   workflows: vi.fn()
 }))
@@ -25,6 +26,9 @@ vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
   listApplicationGallery: mocks.devices
 }))
 vi.mock('@/server/orchestrator/external-devices/operations', () => ({ loadExternalDeviceInventory: mocks.external }))
+vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
+  orchestratorVirtualMachinesClient: { listMachines: mocks.virtualMachines }
+}))
 vi.mock('@/server/orchestrator/applications/apk-client', () => ({
   orchestratorApkUploadsClient: { listChoices: mocks.apks }
 }))
@@ -150,4 +154,77 @@ it('marks the result partial when feature flags cannot load and rethrows lost se
 
   mocks.devices.mockRejectedValue(new OrchestratorRequestError('Unauthenticated.', 401))
   await expect(search('q=scan')).rejects.toMatchObject({ status: 401 })
+})
+
+describe('virtual machines', () => {
+  const host = { hostId: 'lab', name: 'Lab host', state: 'connected', available: true, stale: false }
+  const machine = {
+    hostId: 'lab',
+    uuid: 'uuid-1',
+    name: 'vm-1',
+    displayName: 'Scan server',
+    state: 'running',
+    stateReason: 'booted',
+    icon: null,
+    osIcon: 'ubuntu',
+    ownerUserId: 'operator',
+    tags: [],
+    note: ''
+  }
+  const titles = async (query: string) => (await search(query)).items.map(item => item.title).toSorted()
+
+  beforeEach(() => {
+    mocks.user.mockResolvedValue({
+      ownerUserId: 'operator',
+      isPlatformAdmin: false,
+      permissions: { 'virtual-machines:view': true }
+    })
+    mocks.features.mockResolvedValue({
+      features: [
+        { key: 'feature.android', effective: true },
+        { key: 'feature.virtual-machines', effective: true }
+      ]
+    })
+    mocks.virtualMachines.mockResolvedValue({ hosts: [host], machines: [machine] })
+  })
+
+  it.each(['scan server', 'ubuntu', 'lab host'])('finds a machine by "%s"', async term => {
+    const { items, partial } = await search(`q=${encodeURIComponent(term)}`)
+    expect(partial).toBe(false)
+    expect(items).toEqual([
+      expect.objectContaining({
+        area: 'Virtual machines',
+        title: 'Scan server',
+        href: '/machines/vm/lab/uuid-1',
+        detail: expect.stringContaining('Running')
+      })
+    ])
+    expect(mocks.virtualMachines).toHaveBeenCalledWith({ userId: 'operator', scope: 'owner' })
+  })
+
+  it('does not read them without the permission or while the feature is off', async () => {
+    mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: true }] })
+    await expect(search('q=scan')).resolves.toMatchObject({ partial: false, items: [{ title: 'Scanner' }] })
+
+    mocks.user.mockResolvedValue({ ownerUserId: 'operator', isPlatformAdmin: false, permissions: {} })
+    await expect(search('q=scan')).resolves.toMatchObject({ partial: false, items: [{ title: 'Scanner' }] })
+    expect(mocks.virtualMachines).not.toHaveBeenCalled()
+  })
+
+  it('keeps the other results and calls them partial when the machines cannot be read', async () => {
+    mocks.virtualMachines.mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503))
+    expect(await titles('q=scan')).toEqual(['Scanner'])
+    expect((await search('q=scan')).partial).toBe(true)
+  })
+
+  it('keeps the last known machines of an unreachable host in a partial result', async () => {
+    mocks.virtualMachines.mockResolvedValue({
+      hosts: [{ ...host, state: 'unreachable', stale: true }],
+      machines: [machine]
+    })
+    expect(await titles('q=scan')).toEqual(['Scan server', 'Scanner'])
+    const result = await search('q=scan&refine=1')
+    expect(result.partial).toBe(true)
+    expect(result.refinement).toBeUndefined()
+  })
 })

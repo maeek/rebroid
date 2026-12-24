@@ -1,6 +1,6 @@
 # Search finds machines and shows useful results
 
-Status: ready-for-agent
+Status: resolved
 
 Reported by the owner on 2026-12-23: Ctrl+K does not find virtual machines and seems broken.
 

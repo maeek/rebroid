@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useLayoutEffect, useRef, type ElementType, type RefObject } from 'react'
+import { nameRank } from '@/shared/model/workspace-search'
 import type { SearchArtwork, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
 import type { Route } from 'next'
 
@@ -10,6 +11,7 @@ import type { Route } from 'next'
  */
 export const searchCategories = [
   'devices',
+  'virtualMachines',
   'overview',
   'workflows',
   'aiAgent',
@@ -35,6 +37,7 @@ export type SearchCategory = (typeof searchCategories)[number]
 
 const areaCategories = {
   Devices: 'devices',
+  'Virtual machines': 'virtualMachines',
   Workflows: 'workflows',
   'APK library': 'apkLibrary',
   Schedules: 'schedules',
@@ -129,16 +132,16 @@ export function useGridSearchRows(readRows: GridReader) {
   }, [readers, anchor, readRows])
 }
 
+/** How well an item's name matches; 3 when only something else about it does. */
+export const searchNameRank = (item: LocalSearchItem, query: string) => nameRank(item.title, query.trim().toLowerCase())
+
 export function rankSearchItems(items: Iterable<LocalSearchItem>, query: string, limit = 8) {
-  const term = query.trim().toLocaleLowerCase()
+  const term = query.trim().toLowerCase()
   const rank = (item: LocalSearchItem) => {
     if (!term) return 0
-    const title = item.title.toLocaleLowerCase()
-    if (title === term) return 0
-    if (title.startsWith(term)) return 1
-    if (title.includes(term)) return 2
-    if ([item.detail, item.keywords].some(value => value?.toLocaleLowerCase().includes(term))) return 3
-    return 4
+    const byName = nameRank(item.title, term)
+    if (byName < 3) return byName
+    return [item.detail, item.keywords].some(value => value?.toLowerCase().includes(term)) ? 3 : 4
   }
   // Within a rank, input order wins. Only the first N distinct destinations
   // in each rank can appear in the final N, even when ranks share a URL.
@@ -159,3 +162,9 @@ export function rankSearchItems(items: Iterable<LocalSearchItem>, query: string,
   }
   return Array.from(best.values())
 }
+
+/** Ranks each group by itself, so that none takes the places of another, and then all of them together. */
+export const rankSearchGroups = (groups: LocalSearchItem[][], query: string, limit: number) =>
+  groups
+    .flatMap(items => rankSearchItems(items, query, limit))
+    .toSorted((left, right) => searchNameRank(left, query) - searchNameRank(right, query))

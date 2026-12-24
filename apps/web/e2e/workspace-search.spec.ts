@@ -226,7 +226,7 @@ test('prioritizes current devices and shares the selected query with grid filter
           partial: false,
           items: [
             {
-              title: 'Scanner Client',
+              title: 'Client Scanner',
               detail: 'com.example.scanner',
               href: '/registry/apks/example',
               area: 'APK library',
@@ -260,7 +260,7 @@ test('prioritizes current devices and shares the selected query with grid filter
   const local = dialog.getByRole('group', { name: 'In Devices' })
   await expect(local.getByRole('option').first()).toContainText('Warehouse scanner')
   const elsewhere = dialog.getByRole('group', { name: 'Elsewhere in Rebroid' })
-  await expect(elsewhere.getByRole('option')).toContainText('Scanner Client')
+  await expect(elsewhere.getByRole('option')).toContainText('Client Scanner')
   await expect(elsewhere).toHaveCSS('border-top-width', '1px')
   const thumbnail = elsewhere.locator('img[alt=""]')
   await expect(thumbnail).toBeVisible()

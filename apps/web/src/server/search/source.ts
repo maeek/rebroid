@@ -24,7 +24,10 @@ export type SearchText = Awaited<ReturnType<typeof searchText>>
 export interface WorkspaceSearchSource {
   area: WorkspaceCatalogArea
   allowed: (user: SearchUser) => boolean
-  /** Reads only while the feature that owns the catalog is on. */
+  /**
+   * Reads only while the feature that owns the catalog is on. Rejects with `IncompleteSearchError` when only part of
+   * the catalog could be read.
+   */
   read: (user: SearchUser, text: SearchText) => Promise<WorkspaceSearchCandidate[]>
 }
 

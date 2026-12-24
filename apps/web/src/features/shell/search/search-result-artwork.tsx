@@ -8,6 +8,7 @@ import {
   IconBrandAndroid,
   IconStack2,
   IconCalendarTime,
+  IconDeviceDesktop,
   IconDevices,
   IconFile,
   IconFolder,
@@ -35,6 +36,7 @@ import {
 
 const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem['Icon']>>>> = {
   devices: IconDevices,
+  virtualMachines: IconDeviceDesktop,
   overview: IconLayoutDashboard,
   workflows: IconSchema,
   aiAgent: GradientSparklesIcon,

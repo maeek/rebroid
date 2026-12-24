@@ -3,6 +3,7 @@ import { androidDevicesSource } from './android-devices'
 import { apksSource } from './apks'
 import { dockerPagesSource } from './docker-pages'
 import { externalDevicesSource } from './external-devices'
+import { virtualMachinesSource } from './virtual-machines'
 import { workflowPagesSource } from './workflow-pages'
 import { workflowsSource } from './workflows'
 import type { PageSearchSource, WorkspaceSearchSource } from '../source'
@@ -11,6 +12,7 @@ import type { PageSearchSource, WorkspaceSearchSource } from '../source'
 export const workspaceSearchSources: readonly WorkspaceSearchSource[] = [
   androidDevicesSource,
   externalDevicesSource,
+  virtualMachinesSource,
   apksSource,
   workflowsSource
 ]

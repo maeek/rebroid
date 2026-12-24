@@ -1,5 +1,20 @@
 import type { WorkspaceSearchCandidate, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
 
+/** Thrown by a source that could read only part of its catalog: the search keeps what it has and says it is partial. */
+export class IncompleteSearchError extends Error {
+  constructor(readonly candidates: WorkspaceSearchCandidate[]) {
+    super('Part of the catalog could not be read.')
+  }
+}
+
+/** How well a name matches a lower case term: exactly, at its start, anywhere, or not at all, from 0 to 3. */
+export const nameRank = (name: string, term: string) => {
+  const folded = name.toLowerCase()
+  if (folded === term) return 0
+  if (folded.startsWith(term)) return 1
+  return folded.includes(term) ? 2 : 3
+}
+
 export function searchWorkspaceCandidates(
   candidates: WorkspaceSearchCandidate[],
   query: string,
@@ -8,17 +23,14 @@ export function searchWorkspaceCandidates(
   const term = query.toLowerCase()
   const matches: { candidate: WorkspaceSearchCandidate; priority: number; detail: string }[] = []
   for (const candidate of candidates) {
-    const title = candidate.title.toLowerCase()
     const id = candidate.id.toLowerCase()
-    let priority = 3
+    const priority = id === term ? 0 : nameRank(candidate.title, term)
     let detail = candidate.detail
-    if (title === term || id === term) priority = 0
-    else if (title.startsWith(term) || id.startsWith(term)) priority = 1
-    else if (title.includes(term) || id.includes(term)) priority = 2
-    else {
+    // Ids are random, so part of one says less than any part of a name.
+    if (priority === 3) {
       const field = candidate.fields?.find(([, value]) => value?.toLowerCase().includes(term))
-      if (!field) continue
-      detail = `${field[0]} · ${field[1]}`
+      if (field) detail = [candidate.state, ...field].filter(Boolean).join(' · ')
+      else if (!id.includes(term)) continue
     }
     matches.push({ candidate, priority, detail })
   }

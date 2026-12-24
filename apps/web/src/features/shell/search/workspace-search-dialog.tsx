@@ -1,16 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject
-} from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { IconArrowUpRight, IconCompass, IconSearch } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -22,12 +12,16 @@ import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { workspaceCatalogAreas, type WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
 import { hasSearchableList } from '@/shared/navigation/navigation'
 import {
+  rankSearchGroups,
   rankSearchItems,
   searchCategoryForArea,
+  searchNameRank,
   type LocalSearchItem,
   type SearchScope
 } from '@/shared/ui/workspace-search/search-context'
 import { SearchResultArtwork } from './search-result-artwork'
+import { useAreaName } from './use-area-name'
+import { useRecentMachines } from './use-recent-machines'
 import { useWorkspaceResults } from './use-workspace-results'
 import motion from './workspace-search-motion.module.css'
 
@@ -50,11 +44,14 @@ const asOption = (
   detail: areaName(item.area) + ' · ' + item.detail
 })
 
-/** A workspace result's area, named in the active language. */
-const useAreaName = () => {
-  const t = useTranslations('shell.search.categories')
-  return useCallback((area: WorkspaceSearchItem['area']) => t(searchCategoryForArea(area)), [t])
+type ResultGroup = {
+  id: 'page' | 'elsewhere' | 'sections' | 'recent' | 'pages'
+  title: string
+  items: LocalSearchItem[]
 }
+
+/** How well the best name in a list matches, or infinity for an empty list. */
+const bestRank = (items: LocalSearchItem[], term: string) => Math.min(...items.map(item => searchNameRank(item, term)))
 
 function useRemoteResults(
   term: string,
@@ -68,7 +65,11 @@ function useRemoteResults(
   const [local, setLocal] = useState<{ key: string; items?: LocalSearchItem[] }>()
   const { loadItems } = scope
   const areaName = useAreaName()
-  const exclude = workspaceCatalogAreas.find(area => searchCategoryForArea(area) === scope.category)
+  // The Machines list gives its results links, which tell them apart from the rest. The search then also finds a
+  // machine that the list's filters hide.
+  const exclude = workspaceCatalogAreas.find(
+    area => area !== 'Devices' && searchCategoryForArea(area) === scope.category
+  )
   const context = JSON.stringify([pathname, params, scopeIndex, exclude, retry])
   const key = JSON.stringify([term, context])
   const global = useWorkspaceResults(includeWorkspace ? term : '', context, exclude)
@@ -189,32 +190,62 @@ export function WorkspaceSearchContent({
   const term = query.trim()
   const areaName = useAreaName()
   const remote = useRemoteResults(term, pathname, params, globalEnabled, scope, scopeIndex)
-  const local = useMemo(() => {
-    if (scope.disabled || (inDrawer && !term)) return []
-    return rankSearchItems(scope.items ? scope.items(term) : sections, term, 5)
-  }, [scope, sections, term, inDrawer])
+  // The drawer shows the shortcuts while the field is empty.
+  const idle = inDrawer && !term
+  const recent = useRecentMachines(!inDrawer && !term)
+  const partial = term ? remote.partial : recent.failed
+  const pending = term ? remote.pending : recent.pending
+  const local = useMemo(() => (term && !scope.disabled ? (scope.items?.(term) ?? []) : []), [scope, term])
   // The page endpoint covers every matching page and the owning grid's committed facets.
-  const localResults = remote.local ?? local
-  const used = new Set(localResults.map(item => item.href ?? item.key))
-  const catalog = remote.global
-    .filter(item => searchCategoryForArea(item.area) !== scope.category)
-    .map(item => ({ ...asOption(item, areaName), keywords: term }))
-  const other = globalEnabled
-    ? rankSearchItems(
-        [...catalog, ...pages].filter(item => item.href !== pathname && !used.has(item.href ?? item.key)),
-        term,
-        5
-      )
-    : []
-  const all = [...localResults, ...other]
-  const active = all.some(item => item.key === selected) ? selected : all[0]?.key
+  const localResults = remote.local ?? rankSearchItems(local, term, 5)
+  const onPage = new Set([...local, ...localResults].map(item => item.href))
+  const isElsewhere = (item: LocalSearchItem) => item.href !== pathname && !onPage.has(item.href)
+  const resultGroups = (): ResultGroup[] => {
+    if (idle) return []
+    if (!term)
+      return [
+        { id: 'recent', title: t('recentMachines'), items: recent.items.filter(isElsewhere) },
+        { id: 'pages', title: t('pages'), items: pages.filter(isElsewhere) }
+      ]
+    // Every area and the pages have places of their own.
+    const catalog = workspaceCatalogAreas.map(area =>
+      remote.global.filter(item => item.area === area).map(item => ({ ...asOption(item, areaName), keywords: term }))
+    )
+    const elsewhere = [...catalog, pages].map(items => items.filter(isElsewhere))
+    const page: ResultGroup = {
+      id: 'page',
+      title: scope.label === t('thisPage') ? t('onThisPage') : t('inScope', { scope: scope.label }),
+      items: localResults
+    }
+    const rest: ResultGroup = {
+      id: 'elsewhere',
+      title: t('elsewhere'),
+      items: globalEnabled ? rankSearchGroups(elsewhere, term, 5) : []
+    }
+    return [
+      ...(bestRank(rest.items, term) < bestRank(page.items, term) ? [rest, page] : [page, rest]),
+      // Sections are known at once, so they wait for the rest and do not take its place.
+      { id: 'sections', title: t('onThisPage'), items: remote.pending ? [] : rankSearchItems(sections, term, 5) }
+    ]
+  }
+  const groups = resultGroups().filter(({ items }) => items.length > 0)
+  const all = groups.flatMap(({ items }) => items)
+  // The page's list keeps the order of its source, so its best name need not come first.
+  const best = groups[0]?.items.find(item => searchNameRank(item, term) === bestRank(groups[0].items, term))
+  const active = all.some(item => item.key === selected) ? selected : best?.key
+  const emptyText = () => {
+    if (pending) return all.length && !remote.localPending ? null : t('searching')
+    if (all.length || partial) return null
+    return globalEnabled ? t('noResults') : t('noLocalMatches')
+  }
+  const note = emptyText()
   const optionId = (index: number) => id + '-option-' + index
   function perform(action: () => void) {
     onClose()
     afterClosingBackEntry(action)
   }
   const keydown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if ((inDrawer && !term) || !all.length || event.nativeEvent.isComposing) return
+    if (!all.length || event.nativeEvent.isComposing) return
     const current = all.findIndex(item => item.key === active)
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -226,22 +257,23 @@ export function WorkspaceSearchContent({
       document.getElementById(optionId(next))?.scrollIntoView?.({ block: 'nearest' })
     }
   }
-  const group = (title: string, items: LocalSearchItem[], start: number, elsewhere = false) => (
+  const renderGroup = ({ id: groupId, title, items }: ResultGroup, position: number) => (
     <div
+      key={groupId}
       role='group'
       aria-label={title}
-      className={elsewhere ? 'mt-2 grid gap-0.5 border-t border-surface-border pt-1' : 'grid gap-0.5'}
+      className={position > 0 ? 'mt-2 grid gap-0.5 border-t border-surface-border pt-1' : 'grid gap-0.5'}
     >
       <div
         aria-hidden
         className='flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-xs font-medium text-foreground-muted'
       >
-        {elsewhere && <IconCompass className='size-3.5' />}
+        {groupId === 'elsewhere' && <IconCompass className='size-3.5' />}
         {title}
       </div>
-      {items.map((item, index) => {
+      {items.map(item => {
         const props = {
-          id: optionId(start + index),
+          id: optionId(all.indexOf(item)),
           role: 'option',
           'aria-selected': active === item.key,
           tabIndex: -1,
@@ -253,7 +285,7 @@ export function WorkspaceSearchContent({
           <>
             <SearchResultArtwork
               item={item}
-              scope={elsewhere ? undefined : scope}
+              scope={groupId === 'page' ? scope : undefined}
             />
             <span className='grid min-w-0 flex-1'>
               <span className='truncate text-sm font-medium max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]'>
@@ -305,12 +337,10 @@ export function WorkspaceSearchContent({
           type='text'
           role='combobox'
           aria-label={t('title')}
-          aria-expanded={!inDrawer || Boolean(term)}
+          aria-expanded={!idle}
           aria-controls={id}
           aria-autocomplete='list'
-          aria-activedescendant={
-            (!inDrawer || term) && active ? optionId(all.findIndex(item => item.key === active)) : undefined
-          }
+          aria-activedescendant={active ? optionId(all.findIndex(item => item.key === active)) : undefined}
           autoComplete='off'
           inputMode='search'
           enterKeyHint='go'
@@ -351,13 +381,13 @@ export function WorkspaceSearchContent({
       </div>
       {inDrawer && (
         <div
-          hidden={Boolean(term)}
+          hidden={!idle}
           className='min-h-0 overflow-y-auto pt-3'
         >
           {shortcuts}
         </div>
       )}
-      {(!inDrawer || term) && scopes.length > 1 && (
+      {!idle && scopes.length > 1 && (
         <label className='flex shrink-0 items-center gap-2 px-4 pt-2 text-sm text-foreground-muted'>
           {t('searchIn')}
           <select
@@ -382,7 +412,7 @@ export function WorkspaceSearchContent({
         </label>
       )}
       <div
-        hidden={inDrawer && !term}
+        hidden={idle}
         className='scrollbar-thin min-h-0 overflow-y-auto overscroll-contain px-2 pb-2'
       >
         <div
@@ -390,28 +420,23 @@ export function WorkspaceSearchContent({
           role='listbox'
           aria-label={t('results')}
         >
-          {group(
-            scope.label === t('thisPage') ? t('onThisPage') : t('inScope', { scope: scope.label }),
-            localResults,
-            0
-          )}
-          {!localResults.length && (
+          {groups.map(renderGroup)}
+          {note && (
             <p
               role='presentation'
               className='px-3 py-2 text-sm text-foreground-muted'
             >
-              {remote.localPending ? t('searching') : t('noLocalMatches')}
+              {note}
             </p>
           )}
-          {other.length > 0 && group(t('elsewhere'), other, localResults.length, true)}
         </div>
-        {remote.partial && (
+        {partial && (
           <div className='flex items-center justify-between gap-2 px-3 text-xs text-foreground-muted'>
             {t('partial')}
             <Button
               variant='ghost'
               size='sm'
-              onClick={remote.retry}
+              onClick={term ? remote.retry : recent.retry}
             >
               {t('retry')}
             </Button>
@@ -422,7 +447,7 @@ export function WorkspaceSearchContent({
         role='status'
         className='sr-only'
       >
-        {(!inDrawer || term) && (remote.pending ? t('statusSearching') : t('statusResults', { count: all.length }))}
+        {!idle && (pending ? t('statusSearching') : t('statusResults', { count: all.length }))}
       </span>
       {term && ((scope.apply && !scope.disabled) || !globalEnabled) && (
         <div className='flex shrink-0 flex-wrap justify-end gap-1 border-t border-surface-border px-3 py-2'>
