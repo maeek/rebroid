@@ -51,6 +51,8 @@ test('a removed-device filter lists only their volumes and offers the way back',
 
 test('measuring shows how many sizes are left and fills them in as they arrive', async ({ page }) => {
   const measured = {
+    hostId: 'local',
+    hostName: 'This host',
     name: 'rebroid-app-6a0d2f51-data',
     driver: 'local',
     scope: 'local',
@@ -77,6 +79,8 @@ test('measuring shows how many sizes are left and fills them in as they arrive',
         requestId: 'preview',
         data: {
           items: [measured],
+          hosts: [{ id: 'local', name: 'This host' }],
+          unavailableHosts: [],
           summary: { orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 },
           facets: { drivers: ['local'], applications: [], applicationNames: {} }
         }

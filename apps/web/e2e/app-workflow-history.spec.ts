@@ -228,7 +228,7 @@ test('Summary follows a cold workflow run and retains its live events across tab
   publish(1, 'run.preparing', 'Waiting for Android to be ready.', { phase: 'waiting-for-android' })
   await expect(page.getByText('Waiting for Android…')).toBeVisible(nextRead)
   await page.getByRole('tab', { name: 'Events' }).click()
-  await expect(page.getByRole('log').getByText('Waiting for Android to be ready.')).toBeVisible()
+  await expect(page.getByRole('log').getByText('Waiting for Android…')).toBeVisible()
   await page.getByRole('tab', { name: 'Summary' }).click()
   publish(2, 'run.started', 'Workflow started.')
   publish(3, 'step.started', 'Starting android.launchPackage.', { uses: 'android.launchPackage' }, 'launch')

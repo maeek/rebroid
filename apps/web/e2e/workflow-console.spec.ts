@@ -443,14 +443,16 @@ test('mobile workflow keeps core actions visible and fits YAML above the dock', 
   }
 })
 
-test('workflow details opens from the keyboard and closes back to the menu button', async ({ page }) => {
+test('workflow details opens from the keyboard and closes back to the menu button', async ({ page, isMobile }) => {
   await page.goto('/skeleton-contract-test?editor=workflow-create')
   const actions = page.getByRole('button', { name: 'More workflow actions' })
   await actions.press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Run history' })).toHaveCount(0)
   await page.getByRole('menuitem', { name: 'Workflow details' }).press('Enter')
   const details = page.getByRole('dialog', { name: 'Workflow details' })
-  await expect(details.getByRole('textbox', { name: 'Name' })).toBeFocused()
+  // A drawer takes the focus itself, so that a phone does not open its keyboard over it.
+  if (isMobile) await expect.poll(() => details.evaluate(node => node.contains(document.activeElement))).toBe(true)
+  else await expect(details.getByRole('textbox', { name: 'Name' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(details).not.toBeVisible()
   await expect(actions).toBeFocused()
