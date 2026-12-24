@@ -23,7 +23,7 @@ import { egressRouteSchema, networkPolicyResultSchema } from "./shared-answers";
 
 /** The requests and answers of managed Android devices: catalogue, configuration, lifecycle and network. */
 
-const deviceStatuses = [
+export const deviceStatuses = [
   "provisioning",
   "running",
   "stopped",

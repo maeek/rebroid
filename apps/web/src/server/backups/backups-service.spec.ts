@@ -105,6 +105,13 @@ describe('backups service', () => {
     expect(createBackupInput.safeParse({ options, passphrase: 'eleven char' }).success).toBe(false)
   })
 
+  it('takes a backup only with every option chosen', () => {
+    for (const option of Object.keys(options))
+      expect(
+        createBackupInput.safeParse({ options: { ...options, [option]: undefined }, passphrase: '' }).success
+      ).toBe(false)
+  })
+
   it('cancels the job when the web snapshot cannot be handed over', async () => {
     vi.mocked(sendWebSnapshot).mockRejectedValue(new OrchestratorRequestError('Gone', 503))
 

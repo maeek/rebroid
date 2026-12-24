@@ -1,7 +1,4 @@
-import { z } from 'zod'
-import { backupFileSchema, type BackupOptions, type RestoreEntryPoint } from '@/shared/contracts/backups'
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid } from '../request'
+import { backupFileSchema, type BackupOptions } from '@rebroid/core/contracts/backup-files'
 import {
   backupEstimateSchema,
   backupJobSchema,
@@ -9,22 +6,14 @@ import {
   restorePreflightSchema,
   restoreRequestedSchema,
   restoreResultSchema,
-  restoreStatusSchema
-} from './schemas'
-
-export interface CreateBackupJobRequest {
-  options: BackupOptions
-  /** Absent stores the keys without passphrase protection. */
-  passphrase?: string
-  requestedBy: { userId: string; label: string }
-}
-
-export interface RequestRestoreRequest {
-  preflightId: string
-  keepCurrentDeviceData: boolean
-  entryPoint: RestoreEntryPoint
-  requestedBy: { userId: string; label: string }
-}
+  restoreStatusSchema,
+  type CreateBackupJob,
+  type RequestRestore,
+  type StartRestorePreflight
+} from '@rebroid/core/contracts/backups'
+import { z } from 'zod'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid } from '../request'
 
 const jobPath = (id: string) => `/backups/jobs/${encodePathSegment(id)}`
 
@@ -39,7 +28,7 @@ export const orchestratorBackupsClient = {
     return jsonRequest('/backups/estimate', 'POST', options, backupEstimateSchema)
   },
 
-  createJob(request: CreateBackupJobRequest) {
+  createJob(request: CreateBackupJob) {
     return jsonRequest('/backups/jobs', 'POST', request, backupJobSchema)
   },
 
@@ -63,12 +52,7 @@ export const orchestratorBackupsClient = {
     return requestVoid(`/backups/files/${encodePathSegment(fileName)}`, { method: 'DELETE' })
   },
 
-  startRestorePreflight(request: {
-    fileName: string
-    /** Absent for a backup without a passphrase. */
-    passphrase?: string
-    requestedBy: { userId: string; label: string }
-  }) {
+  startRestorePreflight(request: StartRestorePreflight) {
     // Staging starts in the background; the answer only names the check.
     return jsonRequest('/backups/restore/preflights', 'POST', request, restorePreflightSchema)
   },
@@ -77,7 +61,7 @@ export const orchestratorBackupsClient = {
     return emptyRequest(`/backups/restore/preflights/${encodePathSegment(id)}`, restorePreflightSchema)
   },
 
-  requestRestore(request: RequestRestoreRequest) {
+  requestRestore(request: RequestRestore) {
     return jsonRequest('/backups/restore', 'POST', request, restoreRequestedSchema, { timeoutMs: 60_000 })
   },
 

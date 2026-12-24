@@ -49,6 +49,7 @@ import {
   RESTORE_STAGER,
   RESTORE_STAGING_PHASES,
   RestoreRefusedError,
+  type RestoreRefusalCode,
   type RestoreStagerPort,
   type RestoreStagingResult,
 } from '../restore-stager.port';
@@ -64,12 +65,12 @@ import {
 } from './restore-space';
 
 interface RestorePreflightError {
-  code: string;
+  code: RestoreRefusalCode | 'internal';
   message: string;
   details?: Record<string, unknown>;
 }
 
-export const RESTORE_PREFLIGHT_PHASES = [
+const RESTORE_PREFLIGHT_PHASES = [
   'starting',
   ...RESTORE_STAGING_PHASES,
   'reporting',

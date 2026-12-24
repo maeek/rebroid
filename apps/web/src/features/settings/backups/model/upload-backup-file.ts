@@ -1,5 +1,6 @@
+import { backupFileSchema } from '@rebroid/core/contracts/backup-files'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { backupFileSchema, backupUploadUrl, type BackupFile } from '@/shared/contracts/backups'
+import { backupUploadUrl, type BackupFile } from '@/shared/contracts/backups'
 import { orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
 
 /** The upload's own failure, in English with the key the console translates it with. */

@@ -1,8 +1,6 @@
-/** Finished backups in the backups directory. Every name from outside is checked against it. */
-const BACKUP_FILE_NAME_PATTERN = /^rebroid-backup-\d{8}T\d{6}Z(-\d+)?\.zip$/;
+import { isBackupFileName } from '@rebroid/core/contracts/backup-files';
 
-export const isBackupFileName = (name: string) =>
-  BACKUP_FILE_NAME_PATTERN.test(name);
+export { isBackupFileName };
 
 /** `YYYYMMDDTHHMMSSZ` for the UTC time. */
 export const compactTimestamp = (at: Date) =>

@@ -6,7 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export const backupJobStatuses = [
+const backupJobStatuses = [
   'queued',
   'running',
   'completed',
@@ -21,7 +21,7 @@ export const activeBackupJobStatuses: readonly BackupJobStatus[] = [
   'running',
 ];
 
-export const backupJobPhases = [
+const backupJobPhases = [
   'awaiting_web_snapshot',
   'preparing',
   'stopping_devices',

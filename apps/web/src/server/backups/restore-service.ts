@@ -1,3 +1,5 @@
+import { isBackupFileName } from '@rebroid/core/contracts/backup-files'
+import { backupPassphraseField, requestRestoreSchema } from '@rebroid/core/contracts/backups'
 import 'server-only'
 import { z } from 'zod'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -6,7 +8,6 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import {
-  isBackupFileName,
   restoreConfirmationText,
   type ConsoleRestoreStatus,
   type RequestRestoreInput,
@@ -18,12 +19,11 @@ import { findSetupAdministrator } from './setup-administrator'
 
 export const startRestorePreflightInput = z.strictObject({
   fileName: z.string().refine(isBackupFileName),
-  passphrase: z.string().max(1024)
+  passphrase: backupPassphraseField
 }) satisfies z.ZodType<StartRestorePreflightInput>
 
 export const requestRestoreInput = z.strictObject({
-  preflightId: z.uuid(),
-  keepCurrentDeviceData: z.boolean(),
+  ...requestRestoreSchema.pick({ preflightId: true, keepCurrentDeviceData: true }).shape,
   password: z.string().max(1024),
   confirmation: z.string().max(100)
 }) satisfies z.ZodType<RequestRestoreInput>

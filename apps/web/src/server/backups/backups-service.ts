@@ -1,38 +1,27 @@
+import {
+  backupPassphraseMinLength,
+  isBackupFileName,
+  isTooShortBackupPassphrase
+} from '@rebroid/core/contracts/backup-files'
+import { backupOptionsRequestSchema, backupPassphraseField } from '@rebroid/core/contracts/backups'
 import 'server-only'
 import { z } from 'zod'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { requireAdmin } from '@/server/auth/authorization'
 import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
-import {
-  backupPassphraseMinLength,
-  isTooShortBackupPassphrase,
-  isBackupFileName,
-  type BackupOptions,
-  type BackupsOverview,
-  type CreateBackupInput
-} from '@/shared/contracts/backups'
 import { recordBackupAudit } from './backup-audit'
 import { sendWebSnapshot } from './web-snapshot'
+import type { BackupOptions, BackupsOverview, CreateBackupInput } from '@/shared/contracts/backups'
 
-export const backupOptionsInput = z.strictObject({
-  includeDeviceData: z.boolean(),
-  skipUserFiles: z.boolean(),
-  profiles: z.enum(['all', 'active']),
-  deviceIds: z.array(z.string().min(1).max(200)).max(10_000).nullable(),
-  runningDevices: z.enum(['stop', 'skip']),
-  includeApks: z.boolean(),
-  includeExternalAdbKey: z.boolean()
-}) satisfies z.ZodType<BackupOptions>
+/** The console sends every option, so that a default never decides for the administrator. */
+export const backupOptionsInput = backupOptionsRequestSchema.required() satisfies z.ZodType<BackupOptions>
 
 export const createBackupInput = z.strictObject({
   options: backupOptionsInput,
-  passphrase: z
-    .string()
-    .max(1024)
-    .refine(passphrase => !isTooShortBackupPassphrase(passphrase), {
-      message: `Use at least ${backupPassphraseMinLength} characters, or leave the passphrase empty.`
-    })
+  passphrase: backupPassphraseField.refine(passphrase => !isTooShortBackupPassphrase(passphrase), {
+    message: `Use at least ${backupPassphraseMinLength} characters, or leave the passphrase empty.`
+  })
 }) satisfies z.ZodType<CreateBackupInput>
 
 export const backupJobIdInput = z.uuid()

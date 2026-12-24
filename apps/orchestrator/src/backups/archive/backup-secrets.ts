@@ -1,3 +1,4 @@
+import { backupPassphraseMinLength } from '@rebroid/core/contracts/backup-files';
 import {
   createCipheriv,
   createDecipheriv,
@@ -11,7 +12,7 @@ import type { BackupOptions } from './backup-options';
 
 /** The archive entry that holds the sealed secrets. */
 export const BACKUP_SECRETS_ENTRY = 'secrets.sealed';
-export const BACKUP_PASSPHRASE_MIN_LENGTH = 12;
+export const BACKUP_PASSPHRASE_MIN_LENGTH = backupPassphraseMinLength;
 
 export type BackupSecretsContent =
   'workflowKeyring' | 'mfaKey' | 'externalAdbKey';

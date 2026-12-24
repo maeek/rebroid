@@ -6,7 +6,11 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { BackupFileDto } from '../dto/backup-file.dto';
+import {
+  backupFileSchema,
+  type BackupFile,
+} from '@rebroid/core/contracts/backup-files';
+import { z } from 'zod';
 import { BackupFilesService } from '../backup-files.service';
 
 @ApiTags('backups')
@@ -18,8 +22,8 @@ export class BackupFilesController {
   @ApiOperation({
     summary: 'List finished backups in the backups directory, newest first.',
   })
-  @ApiOkResponse({ type: [BackupFileDto] })
-  list() {
+  @ApiOkResponse({ standardSchema: z.array(backupFileSchema) })
+  list(): Promise<BackupFile[]> {
     return this.files.list();
   }
 

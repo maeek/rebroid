@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { isoDateTimeField } from "./fields";
+import { named } from "./schema";
+
+/**
+ * Backup files: their names, their passphrase and what a stored one answers.
+ * Browser code may import this file.
+ */
+
+export const backupFileNamePattern =
+  /^rebroid-backup-\d{8}T\d{6}Z(-\d+)?\.zip$/;
+
+/** Whether the name is one of a finished backup. Every name from outside is checked against it. */
+export const isBackupFileName = (name: string) =>
+  backupFileNamePattern.test(name);
+
+export const backupPassphraseMinLength = 12;
+
+/** True for a passphrase that is set but shorter than the minimum; empty means no passphrase. */
+export const isTooShortBackupPassphrase = (passphrase: string) =>
+  passphrase !== "" && [...passphrase].length < backupPassphraseMinLength;
+
+export const backupProfileChoices = ["all", "active"] as const;
+export const backupRunningDeviceChoices = ["stop", "skip"] as const;
+
+/** The options a backup was made with, defaults filled in. */
+export const backupOptionsSchema = named("BackupOptionsResponseDto", {
+  includeDeviceData: z.boolean(),
+  skipUserFiles: z.boolean(),
+  profiles: z.enum(backupProfileChoices),
+  deviceIds: z.array(z.string()).nullable(),
+  runningDevices: z.enum(backupRunningDeviceChoices),
+  includeApks: z.boolean(),
+  includeExternalAdbKey: z.boolean(),
+});
+export type BackupOptions = z.output<typeof backupOptionsSchema>;
+
+/** A device whose data a backup left out. */
+export const backupSkippedDeviceSchema = named("BackupSkippedDeviceDto", {
+  applicationId: z.string(),
+  name: z.string(),
+  reason: z.enum(["running", "busy", "stop_failed", "volume_missing"]),
+  message: z.string(),
+});
+export type BackupSkippedDevice = z.output<typeof backupSkippedDeviceSchema>;
+
+export const backupManifestSummarySchema = named("BackupManifestSummaryDto", {
+  rebroidVersion: z.string().meta({ example: "v0.8.0" }),
+  createdAt: isoDateTimeField,
+  options: backupOptionsSchema,
+  deviceCount: z
+    .number()
+    .meta({ description: "Devices whose data the backup holds." }),
+  volumeCount: z.number(),
+  apkCount: z.number(),
+  skippedDevices: z.array(backupSkippedDeviceSchema),
+  passphraseProtected: z.boolean().meta({
+    description:
+      "Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase.",
+  }),
+});
+
+/** A backup file the orchestrator lists or just stored from an upload. */
+export const backupFileSchema = named("BackupFileDto", {
+  fileName: z
+    .string()
+    .regex(backupFileNamePattern)
+    .meta({ example: "rebroid-backup-20261213T100000Z.zip" }),
+  sizeBytes: z.number(),
+  modifiedAt: isoDateTimeField,
+  manifest: backupManifestSummarySchema.nullable().meta({
+    description: "Null when the file cannot be read as a backup.",
+  }),
+});
+export type BackupFile = z.output<typeof backupFileSchema>;

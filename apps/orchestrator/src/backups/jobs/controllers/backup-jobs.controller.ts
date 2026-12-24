@@ -19,13 +19,18 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { FastifyRequest } from 'fastify';
-import { BackupOptionsDto } from '../dto/backup-options.dto';
 import {
-  BackupEstimateDto,
-  BackupJobDto,
-  CreateBackupJobDto,
-} from '../dto/backup-job.dto';
+  backupEstimateSchema,
+  backupJobSchema,
+  backupOptionsRequestSchema,
+  createBackupJobSchema,
+  type BackupEstimate,
+  type BackupJob,
+  type BackupOptionsRequest,
+  type CreateBackupJob,
+} from '@rebroid/core/contracts/backups';
+import type { FastifyRequest } from 'fastify';
+import { z } from 'zod';
 import { BackupJobService } from '../services/backup-job.service';
 
 const webSnapshotBody = {
@@ -55,8 +60,10 @@ export class BackupJobsController {
   @ApiOperation({
     summary: 'Estimate the size of a backup and the free space for it.',
   })
-  @ApiOkResponse({ type: BackupEstimateDto })
-  estimate(@Body() options: BackupOptionsDto) {
+  @ApiOkResponse({ standardSchema: backupEstimateSchema })
+  estimate(
+    @Body({ schema: backupOptionsRequestSchema }) options: BackupOptionsRequest,
+  ): Promise<BackupEstimate> {
     return this.jobs.estimate(options);
   }
 
@@ -65,7 +72,7 @@ export class BackupJobsController {
     summary:
       'Create a backup job. It waits for web to upload its database snapshot.',
   })
-  @ApiCreatedResponse({ type: BackupJobDto })
+  @ApiCreatedResponse({ standardSchema: backupJobSchema })
   @ApiConflictResponse({
     description: 'Another backup or a restore is in progress.',
   })
@@ -73,27 +80,22 @@ export class BackupJobsController {
     status: 507,
     description: 'The backup will not fit in the backups directory.',
   })
-  create(@Body() dto: CreateBackupJobDto) {
-    return this.jobs.create({
-      options: dto.options ?? {},
-      passphrase: dto.passphrase,
-      requestedBy: {
-        userId: dto.requestedBy.userId,
-        label: dto.requestedBy.label,
-      },
-    });
+  create(
+    @Body({ schema: createBackupJobSchema }) dto: CreateBackupJob,
+  ): Promise<BackupJob> {
+    return this.jobs.create({ ...dto, options: dto.options ?? {} });
   }
 
   @Get('jobs')
   @ApiOperation({ summary: 'List recent backup jobs, newest first.' })
-  @ApiOkResponse({ type: [BackupJobDto] })
-  list() {
+  @ApiOkResponse({ standardSchema: z.array(backupJobSchema) })
+  list(): Promise<BackupJob[]> {
     return this.jobs.list();
   }
 
   @Get('jobs/:id')
-  @ApiOkResponse({ type: BackupJobDto })
-  get(@Param('id', new ParseUUIDPipe()) id: string) {
+  @ApiOkResponse({ standardSchema: backupJobSchema })
+  get(@Param('id', new ParseUUIDPipe()) id: string): Promise<BackupJob> {
     return this.jobs.get(id);
   }
 
@@ -103,14 +105,14 @@ export class BackupJobsController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody(webSnapshotBody)
-  @ApiOkResponse({ type: BackupJobDto })
+  @ApiOkResponse({ standardSchema: backupJobSchema })
   @ApiConflictResponse({
     description: 'The job is not waiting for a web snapshot.',
   })
   uploadWebSnapshot(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Req() request: FastifyRequest,
-  ) {
+  ): Promise<BackupJob> {
     return this.jobs.receiveWebSnapshot(id, request.raw);
   }
 
@@ -120,9 +122,9 @@ export class BackupJobsController {
     summary:
       'Cancel a backup job. Its partial file is removed and stopped devices start again.',
   })
-  @ApiOkResponse({ type: BackupJobDto })
+  @ApiOkResponse({ standardSchema: backupJobSchema })
   @ApiConflictResponse({ description: 'The job is no longer active.' })
-  cancel(@Param('id', new ParseUUIDPipe()) id: string) {
+  cancel(@Param('id', new ParseUUIDPipe()) id: string): Promise<BackupJob> {
     return this.jobs.cancel(id);
   }
 }
