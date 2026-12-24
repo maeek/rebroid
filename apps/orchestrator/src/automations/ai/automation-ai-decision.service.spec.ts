@@ -132,6 +132,7 @@ const turn = (
   deadline: Date.now() + 10_000,
   state: base.state,
   capabilities: [],
+  withheld: { unclear: [], notAllowed: [] },
   terminalOnly: overrides.terminalOnly ?? false,
 });
 

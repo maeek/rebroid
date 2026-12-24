@@ -306,7 +306,13 @@
     "currentModel": "Model sterowania urządzeniem: {model}",
     "workflowDefault": "Domyślny dla przepływu",
     "capabilities": "Dozwolone możliwości",
-    "capabilitiesDescription": "Wartości domyślne wynikają z Twoich uprawnień. Agent otrzymuje w każdym uruchomieniu do pięciu odpowiednich możliwości.",
+    "capabilitiesDescription": "Wartości domyślne wynikają z Twoich uprawnień. Możliwości spoza domyślnych dostaje tylko wtedy, gdy zadanie prosi o nie po polsku lub angielsku.",
+    "capabilityEffects": {
+      "look": "Podgląd",
+      "control": "Sterowanie urządzeniem",
+      "files": "Zmiany plików",
+      "network": "Zmiany sieci"
+    },
     "resetCapabilities": "Przywróć domyślne dozwolone możliwości",
     "customize": "Dostosuj możliwości",
     "capabilityUnavailable": "Niedostępne dla tego konta.",

@@ -33,6 +33,8 @@ export interface AutomationCommandContext {
   withTarget?: AutomationTargetExecutor;
   /** The device agent of an AI step chose this command. */
   aiDriven?: boolean;
+  /** The workflow declares a secret input. */
+  hasSecretInput?: boolean;
 }
 
 /** Reads the screen while the target is held, for commands that go on without it. */

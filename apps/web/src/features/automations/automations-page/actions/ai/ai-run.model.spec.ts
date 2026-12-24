@@ -82,20 +82,28 @@ spec:
     )
   })
 
-  it('lists permitted defaults and excludes unsupported commands', () => {
+  it('lists tools by effect, names the defaults and excludes unsupported commands', () => {
     const commands = selectableAiRunCommands([
       command('ai.run'),
       command('android.adbShell'),
       command('android.tap'),
       command('android.tapText'),
       command('flow.wait'),
+      command('android.network.resetPolicy'),
+      command('android.deleteFile'),
       command('clipboard.read'),
       command('android.waitForText'),
       command('flow.stop'),
       command('vision.locate')
     ])
 
-    expect(commands.map(item => item.uses)).toEqual(['clipboard.read', 'flow.wait', 'vision.locate'])
-    expect(defaultAiRunCapabilities(commands)).toEqual(['clipboard.read', 'flow.wait', 'vision.locate'])
+    expect(commands.map(item => item.uses)).toEqual([
+      'clipboard.read',
+      'vision.locate',
+      'flow.wait',
+      'android.deleteFile',
+      'android.network.resetPolicy'
+    ])
+    expect(defaultAiRunCapabilities(commands)).toEqual(['vision.locate', 'flow.wait'])
   })
 })

@@ -406,6 +406,7 @@ describe('AutomationAiHarnessService', () => {
         type: 'ai.model.started',
         data: expect.objectContaining({
           routedCapabilities: ['android.listPackages', 'vision.locate'],
+          withheldCapabilities: { unclear: [], notAllowed: [] },
         }),
       }),
     );

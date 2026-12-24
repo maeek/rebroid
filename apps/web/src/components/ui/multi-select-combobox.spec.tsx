@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MultiSelectCombobox } from './multi-select-combobox'
 
@@ -51,6 +51,30 @@ describe('MultiSelectCombobox', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Users/ }))
     expect(screen.getByRole('button', { name: 'Remove Administrators' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Remove Users' })).toBeVisible()
+  })
+
+  it('lists options under their group and drops groups the search leaves empty', async () => {
+    render(
+      <MultiSelectCombobox
+        value={[]}
+        options={[
+          { value: 'read', label: 'Read clipboard', group: 'Look' },
+          { value: 'delete', label: 'Delete file', group: 'Change files' }
+        ]}
+        placeholder='Search tools'
+        onValueChange={() => {}}
+      />
+    )
+    const input = screen.getByPlaceholderText('Search tools')
+    fireEvent.click(input)
+
+    const files = await screen.findByRole('group', { name: 'Change files' })
+    expect(within(files).getAllByRole('option')).toHaveLength(1)
+    expect(within(files).getByRole('option', { name: 'Delete file' })).toBeVisible()
+
+    fireEvent.input(input, { target: { value: 'clipboard' }, inputType: 'insertText' })
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Change files' })).toBeNull())
+    expect(screen.getByRole('group', { name: 'Look' })).toBeVisible()
   })
 
   it('supports keyboard navigation', async () => {

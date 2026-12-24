@@ -146,6 +146,7 @@ export class AiAutomationCommandsService {
             ownerUserId: context.ownerUserId,
             stepId: context.stepId,
             parentStepId: context.parentStepId,
+            hasSecretInput: context.hasSecretInput,
             executeCommand: context.executeCommand,
             withTarget: context.withTarget,
           });

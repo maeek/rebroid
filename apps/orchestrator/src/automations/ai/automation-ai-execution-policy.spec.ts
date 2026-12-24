@@ -102,7 +102,7 @@ describe('automation AI execution policy', () => {
     ).toEqual([command('android.deleteFile')]);
   });
 
-  it.each(['Delete /storage/emulated/0/report.txt', 'Usuń zbędny raport'])(
+  it.each(['Delete /storage/emulated/0/report.txt', 'Usuń zbędny plik'])(
     'keeps an explicitly granted file capability eligible for "%s"',
     (goal) => {
       const commands = ['android.deleteFile', 'vision.locate'].map(command);

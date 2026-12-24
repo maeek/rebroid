@@ -1,4 +1,9 @@
-import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
+import {
+  aiCapabilityEffect,
+  aiCapabilityEffects,
+  isDefaultAiCapability,
+  isSelectableAiCapability
+} from '@rebroid/core/automation/ai-run'
 import { cutText } from '@rebroid/core/text/cut-text'
 import type { AutomationActionTranslator } from '../automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -45,10 +50,16 @@ export const summarizeAiRunInput = (input: Record<string, unknown>, t: Automatio
   })
 }
 
+/** The tools the agent may be given, from those that only look to those that change the network. */
 export const selectableAiRunCommands = (commands: AutomationCommand[]) =>
   commands
     .filter(command => isSelectableAiCapability(command.uses))
-    .sort((left, right) => left.uses.localeCompare(right.uses))
+    .sort((left, right) => effectOrder(left) - effectOrder(right) || left.uses.localeCompare(right.uses))
+
+const effectOrder = ({ uses }: AutomationCommand) => {
+  const effect = aiCapabilityEffect(uses)
+  return effect ? aiCapabilityEffects.indexOf(effect) : aiCapabilityEffects.length
+}
 
 export const defaultAiRunCapabilities = (commands: AutomationCommand[]) =>
   commands.filter(command => isDefaultAiCapability(command.uses)).map(command => command.uses)

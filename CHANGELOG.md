@@ -19,6 +19,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The API keys of AI providers are encrypted on the first start. Backups made before this release, and the state that an earlier restore kept in `pre-restore-<time>` folders, still hold them in plain text.
 - `deploy/compose.yaml` publishes a second HTTPS port, `3444`, for the screens of containers. The stack does not start if something else on the host uses it: set `REBROID_STREAM_PORT` to a free port. The new `stream-relay` service starts by default and is [optional](docs/deployment.md#components).
 - Docker detail pages have the host in their address: `/admin/docker/<kind>/<host>/<id>`, where the host is `local` for the machine Rebroid runs on, for example `/admin/docker/containers/local/<id>`. Addresses without the host no longer open or redirect.
+- The AI agent no longer reads the clipboard by default, also in saved workflows whose AI step has no list of allowed capabilities, and in the AI chat of the viewer. To keep it in a workflow, choose **Customize capabilities** in the AI step and add **Read clipboard**.
 
 ### Added
 
@@ -68,6 +69,9 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - When a session ends, its open tabs show the sign-in page at once instead of after up to 15 seconds: after signing out in one of them, after it was ended from another device or by an administrator, and when a new sign-in passed the session limit.
 - The health status in the sidebar is checked every 30 seconds instead of every 10, and at once when the live connection drops or returns.
 - The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
+- The AI agent gets a capability beyond the defaults, such as deleting a file or changing the network, only when the task asks for it in English or Polish. Before, a task that matched nothing could hand it any capability the step allowed. The run's event data names the capabilities it did not get.
+- The AI step lists its capabilities by what they do: look, control the device, change files, change the network.
+- In a workflow with a secret input, the run history keeps only the length of the text the AI agent types.
 - **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
 
 ### Fixed

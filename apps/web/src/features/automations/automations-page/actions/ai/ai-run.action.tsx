@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
+import { aiCapabilityEffect } from '@rebroid/core/automation/ai-run'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -44,6 +45,10 @@ const AiRunEditor = ({ commands, input, patchInput }: Parameters<AutomationActio
   const capabilities = Array.isArray(input.capabilities) ? stringArrayValue(input, 'capabilities') : undefined
   const canAllowShell = commands.some(command => command.uses === 'android.adbShell')
   const selectableCommands = useMemo(() => selectableAiRunCommands(commands), [commands])
+  const effectLabel = (uses: string) => {
+    const effect = aiCapabilityEffect(uses)
+    return effect && t(`capabilityEffects.${effect}`)
+  }
   const selectedCapabilities = capabilities ?? defaultAiRunCapabilities(selectableCommands)
   const loadCatalog = useCallback(
     () =>
@@ -135,7 +140,8 @@ const AiRunEditor = ({ commands, input, patchInput }: Parameters<AutomationActio
                   automationActionPresentation[command.uses]?.[1] ?? command.label
                 ),
                 description: catalogLabel('actionDescription', command.uses, command.description),
-                keywords: [command.uses]
+                keywords: [command.uses],
+                group: effectLabel(command.uses)
               }))
               .concat(
                 selectedCapabilities
@@ -144,7 +150,8 @@ const AiRunEditor = ({ commands, input, patchInput }: Parameters<AutomationActio
                     value: uses,
                     label: uses,
                     description: t('capabilityUnavailable'),
-                    keywords: [uses]
+                    keywords: [uses],
+                    group: effectLabel(uses)
                   }))
               )}
             placeholder={t('searchCapabilities')}

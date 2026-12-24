@@ -328,6 +328,7 @@ export class AutomationStepExecutorService {
           ...commandContext,
           ...ports,
           aiHarness: this.aiHarness,
+          hasSecretInput: Boolean(state.secretInputs?.size),
           runId: state.runId,
           ownerUserId: run.ownerUserId,
           stepId: step.id,

@@ -11,6 +11,7 @@ import {
   expectsScreenChange,
   outcomeAllowsEvidence,
   screenFingerprint,
+  withoutTypedText,
   type ResolvedAiAction,
 } from './automation-ai-action-policy';
 import {
@@ -56,11 +57,14 @@ export class AutomationAiActionExecutor {
     if (!resolved) return;
 
     const beforeFingerprint = screenFingerprint(state.observation);
+    const recorded = context.hasSecretInput
+      ? withoutTypedText(decision)
+      : decision;
     await emitAutomationAiEvent(
       this.events,
       context,
       'ai.tool.started',
-      decision.intent,
+      recorded.intent,
       {
         uses: resolved.uses,
         targetFingerprint: state.target.fingerprint,
@@ -71,8 +75,13 @@ export class AutomationAiActionExecutor {
       this.events,
       context,
       'ai.tool.arguments',
-      decision.expectedOutcome,
-      { uses: resolved.uses, input: resolved.input },
+      recorded.expectedOutcome,
+      {
+        uses: resolved.uses,
+        input: context.hasSecretInput
+          ? withTextLength(resolved.input)
+          : resolved.input,
+      },
     );
     context.abortSignal?.throwIfAborted();
     let dispatch: ActionDispatch;
@@ -177,7 +186,7 @@ export class AutomationAiActionExecutor {
         context,
         state,
         decision,
-        `Capability ${resolved.uses} was not routed into this run.`,
+        `Tool ${resolved.uses} is not offered in this run because the goal does not clearly ask for it.`,
       );
       return null;
     }
@@ -408,6 +417,9 @@ export class AutomationAiActionExecutor {
     );
   }
 }
+
+const withTextLength = ({ text, ...input }: Record<string, unknown>) =>
+  typeof text === 'string' ? { ...input, textLength: text.length } : input;
 
 const commandFailureMessage = (error: unknown) => {
   if (error instanceof ZodError) {

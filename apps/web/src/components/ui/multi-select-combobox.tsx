@@ -18,8 +18,10 @@ export type MultiSelectComboboxOption = {
   label: string
   description?: string
   keywords?: string[]
+  group?: string
   disabled?: boolean
 }
+type OptionGroup = { label: string; items: string[] }
 
 type MultiSelectComboboxProps = {
   'aria-describedby'?: string
@@ -89,6 +91,48 @@ export const MultiSelectCombobox = ({
     [items, query, searchableText]
   )
 
+  const groupItems = React.useCallback(
+    (values: string[]) => {
+      if (!options.some(option => option.group)) return null
+      const byLabel = new Map<string, string[]>()
+      for (const item of values) {
+        const label = optionsByValue.get(item)?.group ?? t('combobox.otherGroup')
+        byLabel.set(label, [...(byLabel.get(label) ?? []), item])
+      }
+      return Array.from(byLabel, ([label, members]): OptionGroup => ({ label, items: members }))
+    },
+    [options, optionsByValue, t]
+  )
+  const groups = React.useMemo(() => groupItems(items), [groupItems, items])
+  const filteredGroups = React.useMemo(() => groupItems(filteredItems), [groupItems, filteredItems])
+
+  const renderItem = (optionValue: string) => {
+    const option = optionsByValue.get(optionValue)
+
+    if (!option) return null
+
+    return (
+      <Combobox.Item
+        key={option.value}
+        value={option.value}
+        disabled={option.disabled}
+        className={cn('relative flex cursor-default items-start gap-3 px-3 py-2 pr-9', selectableItemClassName)}
+      >
+        <span className='grid min-w-0 flex-1 gap-0.5'>
+          <span className='truncate text-sm font-medium'>
+            {option.value === customOption?.value ? t('combobox.create', { label: option.label }) : option.label}
+          </span>
+          {option.description ? (
+            <span className='text-xs leading-5 text-foreground-muted'>{option.description}</span>
+          ) : null}
+        </span>
+        <Combobox.ItemIndicator className='absolute right-3 top-2.5 text-primary'>
+          <IconCheck className='size-4' />
+        </Combobox.ItemIndicator>
+      </Combobox.Item>
+    )
+  }
+
   return (
     <Combobox.Root
       multiple
@@ -97,8 +141,8 @@ export const MultiSelectCombobox = ({
       open={open}
       onOpenChange={setOpen}
       autoHighlight
-      items={items}
-      filteredItems={filteredItems}
+      items={groups ?? items}
+      filteredItems={filteredGroups ?? filteredItems}
       inputValue={query}
       onInputValueChange={setQuery}
       value={value}
@@ -171,38 +215,20 @@ export const MultiSelectCombobox = ({
               <span className='block px-3 py-6'>{emptyLabel ?? t('combobox.empty')}</span>
             </Combobox.Empty>
             <Combobox.List className='scrollbar-thin max-h-[min(var(--available-height),20rem)] overflow-y-auto transform-gpu p-1'>
-              {(optionValue: string, index: number) => {
-                const option = optionsByValue.get(optionValue)
-
-                if (!option) return null
-
-                return (
-                  <Combobox.Item
-                    key={option.value}
-                    index={index}
-                    value={option.value}
-                    disabled={option.disabled}
-                    className={cn(
-                      'relative flex cursor-default items-start gap-3 px-3 py-2 pr-9',
-                      selectableItemClassName
-                    )}
-                  >
-                    <span className='grid min-w-0 flex-1 gap-0.5'>
-                      <span className='truncate text-sm font-medium'>
-                        {option.value === customOption?.value
-                          ? t('combobox.create', { label: option.label })
-                          : option.label}
-                      </span>
-                      {option.description ? (
-                        <span className='text-xs leading-5 text-foreground-muted'>{option.description}</span>
-                      ) : null}
-                    </span>
-                    <Combobox.ItemIndicator className='absolute right-3 top-2.5 text-primary'>
-                      <IconCheck className='size-4' />
-                    </Combobox.ItemIndicator>
-                  </Combobox.Item>
-                )
-              }}
+              {groups
+                ? (group: OptionGroup) => (
+                    <Combobox.Group
+                      key={group.label}
+                      items={group.items}
+                      className='pb-1 [&+&]:border-t [&+&]:border-surface-border/60'
+                    >
+                      <Combobox.GroupLabel className='px-3 pt-2 pb-1 text-xs font-medium text-foreground-muted'>
+                        {group.label}
+                      </Combobox.GroupLabel>
+                      <Combobox.Collection>{renderItem}</Combobox.Collection>
+                    </Combobox.Group>
+                  )
+                : renderItem}
             </Combobox.List>
           </Combobox.Popup>
         </Combobox.Positioner>

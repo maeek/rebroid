@@ -25,7 +25,9 @@ import { permittedActionPrompt } from './automation-ai-action-policy';
 import {
   capabilityPrompt,
   commandAllowedForRun,
+  withheldPrompt,
   type RoutedAiCapabilities,
+  type WithheldAiCapabilities,
 } from './automation-ai-capability-policy';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 import { emitAutomationAiEvent } from './automation-ai-events';
@@ -55,6 +57,7 @@ export type AutomationAiDecisionContext = {
 
 type ControllerTurn = AutomationAiDecisionContext & {
   capabilities: RoutedAiCapabilities;
+  withheld: WithheldAiCapabilities;
   terminalOnly: boolean;
 };
 
@@ -225,7 +228,14 @@ export class AutomationAiDecisionService {
   }
 
   private controllerMessages(
-    { input, model, state, capabilities, terminalOnly }: ControllerTurn,
+    {
+      input,
+      model,
+      state,
+      capabilities,
+      withheld,
+      terminalOnly,
+    }: ControllerTurn,
     validationError: string,
     nativeOllama: boolean,
   ) {
@@ -239,7 +249,10 @@ export class AutomationAiDecisionService {
       actions: [
         permittedActionPrompt((uses) => commandAllowedForRun(input, uses)),
         boundedAiText(capabilityPrompt(capabilities), 8_000),
-      ].join('\n'),
+        withheldPrompt(withheld),
+      ]
+        .filter(Boolean)
+        .join('\n'),
       plan: devicePlanText(state.subgoals),
       feedback: [
         terminalOnly

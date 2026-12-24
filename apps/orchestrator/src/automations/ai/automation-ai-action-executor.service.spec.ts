@@ -174,10 +174,46 @@ describe('AutomationAiActionExecutor', () => {
       expect(executeCommand).not.toHaveBeenCalled();
       expect(emitted.map(({ message }) => message)).toEqual([
         "Tool android.pushFile is outside this run's capability policy.",
-        'Capability android.listPackages was not routed into this run.',
+        'Tool android.listPackages is not offered in this run because the goal does not clearly ask for it.',
       ]);
       expect(state.consecutiveFailures).toBe(2);
     });
+
+    it.each([
+      [true, { textLength: 7 }, 'Type [7 characters]'],
+      [false, { text: 'hunter2' }, 'Type hunter2'],
+    ])(
+      'records what it typed in a run with a secret (%s) as %j',
+      async (hasSecretInput, input, intent) => {
+        const { executor, context, state, emitted, executeCommand } = setup();
+        await executor.executeAction({
+          input: runInput(),
+          context: { ...context, hasSecretInput },
+          state,
+          decision: {
+            ...actDecision({ type: 'input_text', text: 'hunter2' }),
+            intent: 'Type hunter2',
+          },
+          deadline: Date.now() + 10_000,
+          capabilities: [],
+        });
+
+        expect(executeCommand).toHaveBeenCalledWith(
+          expect.objectContaining({ input: { text: 'hunter2' } }),
+        );
+        expect(emitted[0]).toMatchObject({
+          type: 'ai.tool.started',
+          message: intent,
+        });
+        expect(emitted[1]).toMatchObject({
+          type: 'ai.tool.arguments',
+          data: { uses: 'screen.typeText', input },
+        });
+        expect(JSON.stringify(emitted).includes('hunter2')).toBe(
+          !hasSecretInput,
+        );
+      },
+    );
 
     it('throws when the target application changed since the run started', async () => {
       const { executor, context, state, executeCommand } = setup({

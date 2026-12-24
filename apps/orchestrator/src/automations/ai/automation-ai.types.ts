@@ -14,6 +14,8 @@ export interface AutomationAiHarnessContext extends Pick<
   runId: string;
   ownerUserId: string;
   stepId: string;
+  /** The run was given a secret, so its history keeps only the length of what the agent types. */
+  hasSecretInput?: boolean;
   executeCommand: AutomationCommandExecutor;
   withTarget: AutomationTargetExecutor;
 }

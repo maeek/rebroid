@@ -306,7 +306,13 @@
     "currentModel": "Device control model: {model}",
     "workflowDefault": "Workflow default",
     "capabilities": "Allowed capabilities",
-    "capabilitiesDescription": "Defaults follow your permissions. The agent receives up to five relevant routed capabilities per run.",
+    "capabilitiesDescription": "Defaults follow your permissions. Capabilities beyond the defaults are offered only when the task asks for them in English or Polish.",
+    "capabilityEffects": {
+      "look": "Look",
+      "control": "Control the device",
+      "files": "Change files",
+      "network": "Change the network"
+    },
     "resetCapabilities": "Reset allowed capabilities to defaults",
     "customize": "Customize capabilities",
     "capabilityUnavailable": "Unavailable to this account.",

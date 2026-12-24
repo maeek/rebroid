@@ -1,8 +1,15 @@
 import {
+  aiCapabilities,
+  aiCapabilityEffect,
+  isRoutedAiCapability,
+} from '@rebroid/core/automation/ai-run';
+import {
   capabilityPrompt,
   commandAllowedForRun,
   routeCapabilities,
   validatedEscalationCommand,
+  withheldCapabilities,
+  withheldPrompt,
 } from './automation-ai-capability-policy';
 import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
@@ -33,11 +40,22 @@ const route = (
     input: capabilities ? { capabilities } : {},
   }).map(({ uses: value }) => value);
 
+const defaultTools = [
+  'vision.locate',
+  'vision.observe',
+  'android.listPackages',
+  'android.getSetting',
+];
+const optionalTools = aiCapabilities.filter(
+  (uses) => isRoutedAiCapability(uses) && !defaultTools.includes(uses),
+);
+
 describe('commandAllowedForRun', () => {
   it('allows only default capabilities when the run grants none explicitly', () => {
     expect(commandAllowedForRun({}, 'vision.observe')).toBe(true);
     expect(commandAllowedForRun({}, 'screen.tap')).toBe(true);
     expect(commandAllowedForRun({}, 'android.rotateDisplay')).toBe(false);
+    expect(commandAllowedForRun({}, 'clipboard.read')).toBe(false);
   });
 
   it('honours an explicit grant list, including an empty one', () => {
@@ -60,7 +78,7 @@ describe('commandAllowedForRun', () => {
 });
 
 describe('routeCapabilities', () => {
-  it('keeps the five best matches, ordered by score and then name', () => {
+  it('offers every match, ordered by score and then name', () => {
     expect(
       route(
         [
@@ -87,6 +105,7 @@ describe('routeCapabilities', () => {
       'android.getSetting',
       'android.rotateDisplay',
       'clipboard.read',
+      'vision.observe',
     ]);
   });
 
@@ -100,7 +119,7 @@ describe('routeCapabilities', () => {
     ).toEqual(['android.getSetting', 'clipboard.write']);
   });
 
-  it('matches network policy verbs only with network context, else offers every grant', () => {
+  it('matches network policy verbs only with network context', () => {
     const uses = [
       'android.network.allowCidr',
       'android.network.setRestrictions',
@@ -109,11 +128,14 @@ describe('routeCapabilities', () => {
     expect(route(uses, 'Allow 10.0.0.0/8 through the firewall', uses)).toEqual([
       'android.network.allowCidr',
     ]);
-    expect(route(uses, 'Allow notifications', uses)).toEqual([
-      'android.network.allowCidr',
-      'android.network.setRestrictions',
-      'vision.locate',
-    ]);
+    expect(route(uses, 'Allow notifications', uses)).toEqual(['vision.locate']);
+    expect(
+      route(
+        ['android.network.setEgressGateway', 'vision.locate'],
+        'Exit the game',
+        ['android.network.setEgressGateway', 'vision.locate'],
+      ),
+    ).toEqual(['vision.locate']);
   });
 
   it('treats an absolute path in the goal as file context', () => {
@@ -121,24 +143,74 @@ describe('routeCapabilities', () => {
     expect(
       route(uses, 'Check that "/data/local/tmp/a.txt" exists', uses),
     ).toEqual(['android.fileExists']);
-    expect(route(uses, 'Check that it exists', uses)).toEqual(uses);
+    expect(route(uses, 'Check that it exists', uses)).toEqual([]);
   });
 
-  it('offers granted optional capabilities before defaults when nothing matches', () => {
-    expect(
-      route(
-        ['vision.observe', 'android.rotateDisplay', 'android.getSetting'],
-        'Do something helpful',
-        ['vision.observe', 'android.rotateDisplay', 'android.getSetting'],
-      ),
-    ).toEqual([
-      'android.rotateDisplay',
-      'vision.observe',
-      'android.getSetting',
-    ]);
+  it.each([
+    ['is unclear', 'Do something helpful'],
+    ['is in another language', 'Elimina el archivo y restablece la red'],
+  ])('offers exactly the defaults when the goal %s', (_case, goal) => {
+    const all = [...optionalTools, ...defaultTools];
+    expect(route(all, goal, all)).toEqual(defaultTools);
+    expect(route(all, goal)).toEqual(defaultTools);
+    expect(route(all, goal, optionalTools)).toEqual([]);
   });
 
-  it('falls back to discovery tools when the matching capability is denied', () => {
+  it.each([
+    ['android.deleteFile', 'Delete the file', 'Usuń plik'],
+    [
+      'android.network.allowCidr',
+      'Allow 10.0.0.0/8 through the firewall',
+      'Dodaj 10.0.0.0/8 do zapory',
+    ],
+    [
+      'android.network.removeAllowedCidr',
+      'Revoke 10.0.0.0/8 in the firewall',
+      'Usuń 10.0.0.0/8 z zapory',
+    ],
+    [
+      'android.network.clearAllowedCidrs',
+      'Clear the allowlist',
+      'Wyczyść listę sieci',
+    ],
+    [
+      'android.network.setRestrictions',
+      'Block the internet',
+      'Wyłącz dostęp do sieci',
+    ],
+    [
+      'android.network.resetPolicy',
+      'Reset the network policy',
+      'Przywróć zasady sieci',
+    ],
+    [
+      'android.network.setEgressGateway',
+      'Route traffic through the VPN',
+      'Zmień kraj bramy',
+    ],
+  ])(
+    'offers %s only when it is chosen and the goal asks for it',
+    (uses, english, polish) => {
+      const all = [...optionalTools, ...defaultTools];
+      for (const goal of [english, polish]) {
+        expect(route(all, goal, [uses, ...defaultTools])).toContain(uses);
+        expect(route(all, goal)).not.toContain(uses);
+      }
+      for (const goal of ['Open the app', 'Do something helpful'])
+        expect(route(all, goal, all)).not.toContain(uses);
+    },
+  );
+
+  it('covers every tool that deletes files or changes the network', () => {
+    const goal = 'Open the app, find the text on the screen';
+    const dangerous = aiCapabilities.filter((uses) =>
+      ['files', 'network'].includes(aiCapabilityEffect(uses) ?? ''),
+    );
+    for (const uses of dangerous)
+      expect(route([uses], goal, [uses])).toEqual([]);
+  });
+
+  it('falls back to the defaults when the matching capability is denied', () => {
     expect(
       route(
         [
@@ -149,7 +221,7 @@ describe('routeCapabilities', () => {
         ],
         'Rotate the device',
       ),
-    ).toEqual(['vision.observe']);
+    ).toEqual(['vision.observe', 'android.getSetting']);
   });
 
   it('does not offer unrelated optional grants when the goal pointed at a denied capability', () => {
@@ -174,6 +246,60 @@ describe('routeCapabilities', () => {
         'android.adbShell',
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('withheldCapabilities', () => {
+  const withheld = (goal: string, capabilities?: string[]) => {
+    const request = {
+      commands: [...optionalTools, ...defaultTools].map((uses) =>
+        command(uses),
+      ),
+      goal,
+      input: capabilities ? { capabilities } : {},
+    };
+    return withheldCapabilities(request, routeCapabilities(request));
+  };
+
+  it('names a chosen tool that the goal does not ask for', () => {
+    expect(
+      withheld('Restablece la red', [
+        'android.network.resetPolicy',
+        'vision.locate',
+      ]),
+    ).toEqual({ unclear: ['android.network.resetPolicy'], notAllowed: [] });
+  });
+
+  it('does not call a tool unclear when a goal asks for many', () => {
+    const goal =
+      'Open the app, find the export file, read it, save a copy to the folder, then delete the file';
+    const { unclear } = withheld(goal, [...optionalTools, ...defaultTools]);
+    expect(unclear).not.toContain('android.pushFile');
+    expect(unclear).not.toContain('android.deleteFile');
+  });
+
+  it('names a tool the goal asks for but the step does not allow', () => {
+    expect(withheld('Read the clipboard')).toEqual({
+      unclear: [],
+      notAllowed: ['clipboard.read'],
+    });
+  });
+
+  it('tells the agent the reason, and nothing when no tool is missing', () => {
+    expect(withheldPrompt(withheld('Open the app'))).toBe('');
+    expect(
+      withheldPrompt({
+        unclear: ['android.network.resetPolicy'],
+        notAllowed: ['clipboard.read'],
+      }),
+    ).toBe(
+      [
+        'Capabilities that this run does not offer and that cannot be invoked:',
+        '- The goal does not clearly ask for: android.network.resetPolicy',
+        '- The step does not allow: clipboard.read',
+        'If the goal cannot be reached without one of them, finish blocked and name it.',
+      ].join('\n'),
+    );
   });
 });
 

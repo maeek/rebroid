@@ -33,6 +33,10 @@ const fileTerms = [
   'downloads',
   'plik',
   'pliki',
+  'pliku',
+  'folderu',
+  'katalog',
+  'katalogu',
 ];
 const networkTerms = [
   'network',
@@ -41,14 +45,15 @@ const networkTerms = [
   'allowlist',
   'restrictions',
   'internet',
+  'internetu',
+  'siec',
+  'sieci',
+  'zapora',
+  'zapory',
 ];
-const clipboardTerms = ['clipboard', 'schowek', 'schowka'];
-const discoveryTools = new Set<string>([
-  'vision.locate',
-  'android.listPackages',
-  'vision.observe',
-]);
+const clipboardTerms = ['clipboard', 'schowek', 'schowka', 'schowku'];
 
+/** Words are compared without accents, but the Polish "ł" is a letter of its own and stays. */
 const routingHints: Record<
   RoutedAiCapability,
   {
@@ -96,11 +101,11 @@ const routingHints: Record<
   },
   'clipboard.read': { terms: clipboardTerms },
   'clipboard.write': {
-    terms: ['set', 'write', 'copy', 'replace', 'clear', 'zapisz'],
+    terms: ['set', 'write', 'copy', 'replace', 'clear', 'zapisz', 'skopiuj'],
     context: clipboardTerms,
   },
   'android.collapsePanels': {
-    terms: ['collapse', 'dismiss', 'close', 'hide'],
+    terms: ['collapse', 'dismiss', 'close', 'hide', 'zwin', 'zamknij'],
     context: ['panel', 'panels', 'quick settings', 'shade'],
   },
   'android.rotateDisplay': {
@@ -114,19 +119,35 @@ const routingHints: Record<
     ],
   },
   'android.fileExists': {
-    terms: ['find', 'check', 'exists', 'verify', 'present'],
+    terms: ['find', 'check', 'exists', 'verify', 'present', 'sprawdz'],
     context: fileTerms,
   },
   'android.listFiles': {
-    terms: ['list', 'show', 'browse', 'enumerate', 'contents'],
+    terms: [
+      'list',
+      'show',
+      'browse',
+      'enumerate',
+      'contents',
+      'pokaz',
+      'wypisz',
+    ],
     context: fileTerms,
   },
   'android.pullFile': {
-    terms: ['pull', 'read', 'export', 'download', 'retrieve'],
+    terms: [
+      'pull',
+      'read',
+      'export',
+      'download',
+      'retrieve',
+      'pobierz',
+      'odczytaj',
+    ],
     context: fileTerms,
   },
   'android.pushFile': {
-    terms: ['push', 'write', 'upload', 'save', 'import'],
+    terms: ['push', 'write', 'upload', 'save', 'import', 'zapisz', 'wgraj'],
     context: fileTerms,
   },
   'android.deleteFile': {
@@ -134,23 +155,36 @@ const routingHints: Record<
     context: fileTerms,
   },
   'android.network.allowCidr': {
-    terms: ['allow', 'add', 'permit'],
+    terms: ['allow', 'add', 'permit', 'dodaj', 'zezwol'],
     context: networkTerms,
   },
   'android.network.removeAllowedCidr': {
-    terms: ['remove', 'revoke', 'delete'],
+    terms: ['remove', 'revoke', 'delete', 'usun'],
     context: networkTerms,
   },
   'android.network.clearAllowedCidrs': {
-    terms: ['clear', 'empty'],
+    terms: ['clear', 'empty', 'wyczysc'],
     context: networkTerms,
   },
   'android.network.setRestrictions': {
-    terms: ['set', 'enable', 'disable', 'restrict', 'unrestrict'],
+    terms: [
+      'set',
+      'enable',
+      'disable',
+      'restrict',
+      'unrestrict',
+      'block',
+      'unblock',
+      'ustaw',
+      'włacz',
+      'wyłacz',
+      'zablokuj',
+      'odblokuj',
+    ],
     context: networkTerms,
   },
   'android.network.resetPolicy': {
-    terms: ['reset', 'restore'],
+    terms: ['reset', 'restore', 'przywroc', 'zresetuj'],
     context: networkTerms,
   },
   'android.network.setEgressGateway': {
@@ -163,20 +197,68 @@ const routingHints: Record<
       'route',
       'direct',
       'location',
+      'kraj',
+      'bramy',
     ],
-    context: [...networkTerms, 'gateway', 'egress', 'vpn', 'country', 'exit'],
+    context: [...networkTerms, 'gateway', 'egress', 'vpn', 'country', 'bramy'],
   },
 };
 
-export const routeCapabilities = ({
-  commands,
-  goal,
-  input,
-}: {
+type RoutingRequest = {
   commands: readonly AutomationCommandDto[];
   goal: string;
   input: Pick<AutomationAiRunInput, 'capabilities'>;
-}): RoutedAiCapabilities => {
+};
+
+/**
+ * The tools offered for a goal: those that its words match, best first, or only
+ * the defaults when they match none. The words are English and Polish, so a goal in
+ * another language gets the defaults.
+ */
+export const routeCapabilities = (
+  request: RoutingRequest,
+): RoutedAiCapabilities => {
+  const allowed = scoredCapabilities(request).filter(({ command }) =>
+    commandAllowedForRun(request.input, command.uses),
+  );
+  const relevant = allowed.filter(({ score }) => score > 0);
+  if (relevant.length === 0) {
+    return allowed
+      .map(({ command }) => command)
+      .filter(({ uses }) => isDefaultAiCapability(uses));
+  }
+  return relevant
+    .sort(
+      (left, right) =>
+        right.score - left.score ||
+        left.command.uses.localeCompare(right.command.uses),
+    )
+    .map(({ command }) => command);
+};
+
+/** Tools somebody may expect in a run that does not offer them, and why. */
+export interface WithheldAiCapabilities {
+  /** The step allows them, but the goal does not clearly ask for them. */
+  unclear: string[];
+  /** The goal asks for them, but the step does not allow them. */
+  notAllowed: string[];
+}
+
+export const withheldCapabilities = (
+  request: RoutingRequest,
+  offered: RoutedAiCapabilities,
+): WithheldAiCapabilities => {
+  const withheld: WithheldAiCapabilities = { unclear: [], notAllowed: [] };
+  for (const { command, score } of scoredCapabilities(request)) {
+    const { uses } = command;
+    if (offered.includes(command) || isDefaultAiCapability(uses)) continue;
+    if (commandAllowedForRun(request.input, uses)) withheld.unclear.push(uses);
+    else if (score > 0) withheld.notAllowed.push(uses);
+  }
+  return withheld;
+};
+
+const scoredCapabilities = ({ commands, goal }: RoutingRequest) => {
   const terms = new Set(
     goal
       .normalize('NFD')
@@ -185,37 +267,11 @@ export const routeCapabilities = ({
       .match(/[\p{L}\p{N}]+/gu),
   );
   if (/(?:^|[\s"'(])\/[\p{L}\p{N}._-]/u.test(goal)) terms.add('file');
-  const ranked = commands.flatMap((command) => {
+  return commands.flatMap((command) => {
     const { uses } = command;
     if (!isRoutedAiCapability(uses)) return [];
     return [{ command, score: scoreCapability(uses, terms) }];
   });
-  const allowed = ranked.filter(({ command }) =>
-    commandAllowedForRun(input, command.uses),
-  );
-  const relevant = allowed.filter(({ score }) => score > 0);
-  if (relevant.length > 0) {
-    return relevant
-      .sort(
-        (left, right) =>
-          right.score - left.score ||
-          left.command.uses.localeCompare(right.command.uses),
-      )
-      .slice(0, 5)
-      .map(({ command }) => command);
-  }
-  const defaults = allowed
-    .map(({ command }) => command)
-    .filter(({ uses }) => isDefaultAiCapability(uses));
-  const optional = allowed
-    .map(({ command }) => command)
-    .filter(({ uses }) => !isDefaultAiCapability(uses));
-  if (optional.length && !ranked.some(({ score }) => score > 0)) {
-    return [...optional, ...defaults].slice(0, 5);
-  }
-  const discovery = defaults.filter(({ uses }) => discoveryTools.has(uses));
-  if (discovery.length > 0) return discovery;
-  return defaults.slice(0, 5);
 };
 
 export const capabilityPrompt = (capabilities: RoutedAiCapabilities) => {
@@ -226,6 +282,24 @@ export const capabilityPrompt = (capabilities: RoutedAiCapabilities) => {
       (capability) =>
         `- ${capability.uses}: ${capability.description}; input=${JSON.stringify(capability.inputSchema)}`,
     ),
+  ].join('\n');
+};
+
+/** Lets the agent name the tool it lacks when it has to give up. */
+export const withheldPrompt = ({
+  unclear,
+  notAllowed,
+}: WithheldAiCapabilities) => {
+  if (!unclear.length && !notAllowed.length) return '';
+  return [
+    'Capabilities that this run does not offer and that cannot be invoked:',
+    ...(unclear.length
+      ? [`- The goal does not clearly ask for: ${unclear.join(', ')}`]
+      : []),
+    ...(notAllowed.length
+      ? [`- The step does not allow: ${notAllowed.join(', ')}`]
+      : []),
+    'If the goal cannot be reached without one of them, finish blocked and name it.',
   ].join('\n');
 };
 

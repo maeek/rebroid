@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
-import type { DeviceAgentAction } from './core/device-decision';
+import type {
+  DeviceAgentAction,
+  DeviceAgentDecision,
+} from './core/device-decision';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 
 const SCREEN_MUTATING_COMMANDS = new Set([
@@ -121,6 +124,30 @@ const candidateCenter = (
   return {
     x: clamp(candidate.bounds.left + candidate.bounds.width / 2),
     y: clamp(candidate.bounds.top + candidate.bounds.height / 2),
+  };
+};
+
+const typedText = (decision: DeviceAgentDecision) => {
+  if (decision.kind !== 'act') return undefined;
+  const { action } = decision;
+  if (action.type === 'input_text') return action.text;
+  if (action.type !== 'invoke_capability') return undefined;
+  const { text } = action.input;
+  return typeof text === 'string' ? text : undefined;
+};
+
+/** The decision as history keeps it when the text the agent types may be a secret: with its length only. */
+export const withoutTypedText = <Decision extends DeviceAgentDecision>(
+  decision: Decision,
+): Decision => {
+  const text = typedText(decision);
+  if (!text || decision.kind !== 'act') return decision;
+  const hide = (value: string) =>
+    value.replaceAll(text, `[${text.length} characters]`);
+  return {
+    ...decision,
+    intent: hide(decision.intent),
+    expectedOutcome: hide(decision.expectedOutcome),
   };
 };
 
