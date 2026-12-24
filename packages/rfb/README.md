@@ -107,7 +107,7 @@ const stream = server.connect(); // the client's end, a Duplex
 
 It speaks 3.3, 3.7 and 3.8, can require VNC Authentication, records client messages, and sends Raw updates, DesktopSize, ExtendedDesktopSize (including status 4, "request forwarded", with a scripted follow-up size) and extended clipboard notify and provide. It sends what a test tells it to at once, without waiting for a FramebufferUpdateRequest; `sendRaw` writes arbitrary bytes. With `qemuLike: true` it answers the first update request like QEMU (key extension acknowledgement, initial ExtendedDesktopSize, a black frame), which `RfbClient.connect` needs. `createDuplexPair()` gives two connected in-memory streams.
 
-`fixtures/` holds Raw, CopyRect, Zlib and ZRLE frame sequences (`*.rfb`, the bytes a server sends after the handshake), the framebuffer each must produce (`*.rgb`) and a golden PNG. `fixtures/generate.mjs` makes them with its own encoders and imports nothing from `src`. They are synthetic: ticket 04's captures from a real QEMU replace or augment them.
+`fixtures/` holds Raw, CopyRect, Zlib and ZRLE frame sequences (`*.rfb`, the bytes a server sends after the handshake), the framebuffer each must produce (`*.rgb`) and a golden PNG. `fixtures/generate.mjs` makes them with its own encoders and imports nothing from `src`. These are synthetic. `fixtures/qemu/` holds frames recorded from a real QEMU; `pnpm test:console-integration --capture-fixtures` rewrites them. [`fixtures/README.md`](fixtures/README.md) describes every file.
 
 ## Development
 

@@ -75,7 +75,7 @@ The second address of Rebroid, a port or a host name, that shows the screens of 
 _Avoid_: Second console, stream server
 
 **Registry**:
-The catalogue of what machines are made from or run: APKs and machine templates today, later VM OS images.
+The catalogue of what machines are made from or run: APKs and machine templates.
 _Avoid_: APK library (now one section of it)
 
 ### Access
@@ -96,7 +96,7 @@ One user's permission to open the screen of one **Virtual machine** or **Contain
 _Avoid_: Connection, terminal session
 
 **Workflow target**:
-What a workflow run works on: a **Device**, a **Virtual machine** or a **Workload container**. Later kinds are planned (ADR-0011).
+What a workflow run works on: a **Device**, a **Virtual machine** or a **Workload container**. See ADR-0011.
 _Avoid_: Target device (when other kinds count too)
 
 **Machine type**:

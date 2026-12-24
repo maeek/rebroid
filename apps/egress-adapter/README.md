@@ -6,12 +6,27 @@ Runs in a VPN container's network namespace and forwards traffic from an egress 
 
 [`egress-adapter`](egress-adapter) is a POSIX shell script on Alpine with iptables (nft and legacy), iproute2, curl and jq.
 
-- `run` (default) installs the rules and restores them every `CHECK_INTERVAL_SECONDS` (5). Chain `REBROID_EGRESS`, jumped first from `FORWARD`, drops traffic from the egress interface to every Docker interface (tunnel fallback and hairpin between devices) and accepts the rest with its replies. Chain `REBROID_EGRESS_OUT`, jumped first from `OUTPUT`, accepts related ICMP out of the egress interface, so path MTU errors reach devices past the VPN's own drop policy. Chain `REBROID_EGRESS_NAT`, jumped first from `POSTROUTING`, masquerades `EGRESS_SUBNET` except out of Docker interfaces. Chain `REBROID_EGRESS_MSS`, jumped first from the mangle table's `FORWARD`, clamps the MSS of devices' SYNs to the path MTU and of servers' SYN-ACKs to the tunnel MTU minus 40. Interfaces are found by `EGRESS_MAC` and `DOCKER_MACS`. Each table is rebuilt in one `iptables-restore --noflush` commit, with the backend that holds the VPN's own rules. The ip rule `to EGRESS_SUBNET lookup main priority 100` keeps replies to the egress network out of VPN tunnel tables that take all unmarked traffic (wg-quick and gluetun style), and is restored the same way. The rules stay in place when the adapter stops.
+- `run` (default) installs the rules and restores them every `CHECK_INTERVAL_SECONDS` (5). The rules stay in place when the adapter stops. Interfaces are found by `EGRESS_MAC` and `DOCKER_MACS`. Each table is rebuilt in one `iptables-restore --noflush` commit, with the backend that holds the VPN's own rules.
+  - `REBROID_EGRESS`, first in `FORWARD`, drops traffic from the egress interface to every Docker interface (tunnel fallback and hairpin between devices) and accepts the rest with its replies.
+  - `REBROID_EGRESS_OUT`, first in `OUTPUT`, accepts related ICMP out of the egress interface, so path MTU errors reach devices past the VPN's own drop policy.
+  - `REBROID_EGRESS_NAT`, first in `POSTROUTING`, masquerades `EGRESS_SUBNET` except out of Docker interfaces.
+  - `REBROID_EGRESS_MSS`, first in the mangle table's `FORWARD`, clamps the MSS of devices' SYNs to the path MTU and of servers' SYN-ACKs to the tunnel MTU minus 40.
+  - The ip rule `to EGRESS_SUBNET lookup main priority 100` keeps replies to the egress network out of VPN tunnel tables that take all unmarked traffic (wg-quick and gluetun style).
 - `/run/egress-adapter/status.json` holds `rules`, `route` (`tunnel`, `docker` or `none`, from `ip route get 1.1.1.1 from EGRESS_HOST_IP iif <egress>`), `replyRoute` (whether `ip route get EGRESS_HOST_IP from 1.1.1.1 iif <tunnel>` leaves through the egress interface), `forwarding` and `checkedAt`. `health`, the image's `HEALTHCHECK`, prints it and passes only when it is fresh and all good.
-- `routes` prints the main routing table as `ip -4 -j route` JSON. `route-apply` adds each route in `ROUTE_ADD` (one `ip route` spec per line: an optional `blackhole`, `unreachable`, `prohibit` or `throw`, the destination, then `via`, `dev`, `proto`, `scope`, `metric`, `src` or `onlink`) with `ip route add`, which fails rather than replace a route already there, then deletes each in `ROUTE_DELETE`, then flushes routes with protocol `ROUTE_FLUSH_PROTO` when set, and prints the table. Specs are validated first; nothing else is passed to `ip`. The orchestrator runs these in a short-lived helper container in the VPN container's namespace with only `NET_ADMIN` to attach an egress network while an OpenVPN tunnel's `0.0.0.0/1` and `128.0.0.0/1` routes cover its subnet: it refuses covering routes with attributes it can't put back exactly (multipath next hops, route metrics such as `mtu`), adds the covering routes' complement minus the subnet (protocol 211), leaving out any range that already has a route of its own, deletes the covering routes, connects the network, then adds back the covering routes that are missing and deletes the protocol 211 routes it added. Leftover protocol 211 routes from an interrupted attach are merged back the next time.
+- `routes` prints the main routing table as `ip -4 -j route` JSON.
+- `route-apply` adds each route in `ROUTE_ADD` with `ip route add`, which fails rather than replace a route already there, then deletes each in `ROUTE_DELETE`, then flushes routes with protocol `ROUTE_FLUSH_PROTO` when set, and prints the table. A route is one `ip route` spec per line: an optional `blackhole`, `unreachable`, `prohibit` or `throw`, the destination, then `via`, `dev`, `proto`, `scope`, `metric`, `src` or `onlink`. Specs are validated first; nothing else is passed to `ip`.
 - `reconcile` runs one pass and prints the status. `exit-ip [url]` prints `{"ip": ..., "country": ...}` from `https://ipinfo.io/json` or the given URL, and refuses while forwarded traffic wouldn't use the tunnel.
 
 `pnpm test:egress-adapter` runs the script against fake `iptables`, `ip` and `curl` commands.
+
+### Attach for me
+
+An OpenVPN tunnel's `0.0.0.0/1` and `128.0.0.0/1` routes cover the subnet of a new egress network, so the engine refuses to attach it. The orchestrator then runs `routes` and `route-apply` in a short-lived helper container in the VPN container's namespace, with only `NET_ADMIN`:
+
+1. It refuses covering routes with attributes it can't put back exactly (multipath next hops, route metrics such as `mtu`).
+2. It adds the covering routes' complement minus the subnet (protocol 211), leaving out any range that already has a route of its own, and deletes the covering routes.
+3. It connects the network.
+4. It adds back the covering routes that are missing and deletes the protocol 211 routes it added. Leftovers of an interrupted attach are merged back the next time.
 
 ## Manual verification
 

@@ -27,10 +27,7 @@ Transports:
 
 - `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
 - `connectTls({ host, port, ca, cert, key, ...tls }, options)` connects to `listen_tls` (port 16514 by default) with a client certificate. The target takes Node's TLS options; `servername` defaults to `host` when that is a name. For an IP address host it is left unset and the daemon's certificate must list the address as a subject alternative name. TCP keepalive probes are on, so a vanished daemon ends the connection eventually. An empty host, a host with whitespace or a port outside 1-65535 rejects with a `RangeError`.
-- `connectSsh({ host, port, username, privateKey, passphrase, hostKey, socketPath }, options)`, from `@rebroid/libvirt-rpc/ssh`, connects over SSH with the `ssh2` library, as `qemu+ssh://` does. `ssh2` is an optional peer dependency: install it to use this entry point. The main entry never loads it, and its `SshHostKeyMismatchError` and `SshAuthenticationError` are exported from both entries. The remote host runs `virt-ssh-helper <uri>` (`-r` when read-only) or, without it, `nc -U <socketPath>` (default `/var/run/libvirt/libvirt-sock`, or `libvirt-sock-ro` when read-only). Only the given key is used; nothing is read from `~/.ssh` or an SSH agent. `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line. A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match. There is no way to skip host key checking: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm. A rejected key fails with `SshAuthenticationError`. The connection turns Nagle's algorithm off (`ssh2` writes a packet in pieces, which would otherwise wait out the server's delayed ACK on every call) and offers `zlib@openssh.com` compression, which the XML and parameter lists of libvirt replies take well. SSH keepalive probes (30 s, 3 misses) end a connection whose host vanished. Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr. Closing the client closes the SSH connection, and losing it ends the client with `ConnectionClosedError`.
-- `openSshSession({ host, port, username, privateKey, passphrase, hostKey }, { timeout, signal })`, also from `@rebroid/libvirt-rpc/ssh`, opens an SSH session that runs no command, with the host key pinning, algorithm selection, keepalive and errors of `connectSsh`. `session.openStreamLocal(socketPath, signal?)` opens a `direct-streamlocal@openssh.com` channel to a Unix socket on the host and resolves to a `Duplex` once the server has confirmed the channel, so writes can start at once and keep their order. A refusal rejects with `SshChannelRefusedError`, whose `reason` is the SSH reason code (1 administratively prohibited, 2 connect failed, 3 unknown channel type, 4 resource shortage; OpenSSH answers forwarding it refuses with 2, as it does for a socket it cannot connect to); the server's own text is dropped. Losing the session rejects an opening channel with `ConnectionClosedError`. An aborted `signal` rejects an opening channel with its reason and destroys an open one. `session.openTcp(host, port, signal?)` opens a `direct-tcpip` channel to a TCP port as the host sees it, and settles, fails and aborts in the same way, except that OpenSSH answers TCP forwarding it refuses with 1. The `Duplex` ends when the peer closes the channel or the session ends; destroying it closes the channel. `session.closed` resolves when the SSH connection has ended, however it ended, and `session.close()` closes every channel and the connection. The SSH session ends at once if the host stops answering keepalive probes. `socketPath` is not used.
-
-  The host's OpenSSH must allow the channel: the key's `authorized_keys` options need `port-forwarding` when they include `restrict` (`restrict` alone turns off all forwarding, Unix sockets included, and `port-forwarding` turns TCP and Unix-socket forwarding back on together), a `permitopen` entry restricts Unix-socket channels too, and `sshd_config` must not set `AllowStreamLocalForwarding no` (it defaults to `yes`) or `DisableForwarding yes`. A forced `command` does not affect forwarding channels. The user also needs permission to connect to the socket itself.
+- `connectSsh(target, options)` connects over [SSH](#ssh), as `qemu+ssh://` does.
 
 Every connect function takes `options.timeout` (20 s by default, `Infinity` for none) and `options.signal`. They cover the whole attempt, from the transport's connect through the libvirt handshake. A timeout rejects with a `ConnectionClosedError` whose cause is a `TimeoutError`; an abort rejects with the signal's reason. Both close the transport. Neither limits the connection afterwards.
 
@@ -40,24 +37,38 @@ Protocol limits callers must plan for:
 - **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
 - **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
 
+## SSH
+
+`@rebroid/libvirt-rpc/ssh` is an entry point of its own that uses the `ssh2` library, an optional peer dependency: install it to use this entry point. The main entry never loads it. `SshHostKeyMismatchError` and `SshAuthenticationError` are exported from both entries.
+
+**`connectSsh({ host, port, username, privateKey, passphrase, hostKey, socketPath }, options)`** runs `virt-ssh-helper <uri>` on the host (`-r` when read-only) or, without it, `nc -U <socketPath>` (default `/var/run/libvirt/libvirt-sock`, or `libvirt-sock-ro` when read-only).
+
+- Only the given key is used; nothing is read from `~/.ssh` or an SSH agent. A rejected key fails with `SshAuthenticationError`.
+- `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line. There is no way to skip the check: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm. A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match.
+- Nagle's algorithm is off, because `ssh2` writes a packet in pieces, which would otherwise wait out the server's delayed ACK on every call. `zlib@openssh.com` compression is offered, which libvirt's XML replies take well.
+- Keepalive probes (30 s, 3 misses) end a connection whose host vanished. Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr.
+- Closing the client closes the SSH connection, and losing it ends the client.
+
+**`openSshSession({ host, port, username, privateKey, passphrase, hostKey }, { timeout, signal })`** opens an SSH session that runs no command, with the same host key pinning, keepalive and errors.
+
+- `session.openStreamLocal(socketPath, signal?)` opens a `direct-streamlocal@openssh.com` channel to a Unix socket on the host, and `session.openTcp(host, port, signal?)` a `direct-tcpip` channel to a TCP port as the host sees it. Each resolves to a `Duplex` once the server has confirmed the channel, so writes can start at once and keep their order. The `Duplex` ends when the peer closes the channel or the session ends; destroying it closes the channel.
+- A refusal rejects with `SshChannelRefusedError`, whose `reason` is the SSH reason code: 1 administratively prohibited, 2 connect failed, 3 unknown channel type, 4 resource shortage. When forwarding is not allowed, OpenSSH answers 2 for a Unix socket, as it does for one it cannot connect to, and 1 for TCP. The server's own text is dropped.
+- Losing the session rejects an opening channel with `ConnectionClosedError`. An aborted `signal` rejects an opening channel with its reason and destroys an open one.
+- `session.closed` resolves when the SSH connection has ended, however it ended, and `session.close()` closes every channel and the connection.
+
+The host's OpenSSH must allow the channel, and the user needs permission to connect to the socket itself:
+
+- `sshd_config` must not set `AllowStreamLocalForwarding no` (it defaults to `yes`) or `DisableForwarding yes`.
+- The key's `authorized_keys` options need `port-forwarding` when they include `restrict`. `restrict` alone turns off all forwarding, and `port-forwarding` turns TCP and Unix-socket forwarding back on together.
+- A `permitopen` entry restricts Unix-socket channels too. A forced `command` does not affect forwarding channels.
+
 ## Procedures
 
 The client has one method per procedure in `scripts/allowlist.txt`, named after the procedure (`REMOTE_PROC_DOMAIN_GET_XML_DESC` is `domainGetXmlDesc`) and taking libvirt's own arguments. Each method's comment names the public libvirt function and the release that introduced it; `remoteProcedures.<method>.since` holds the same version for gating a call on `client.libVersion`. A generated method says only that the protocol has the call: the driver and the host decide whether it works.
 
 For hardware discovery, call `connectListAllNodeDevices` and `nodeDeviceGetXmlDesc`. To change a single device, use `domainAttachDeviceFlags`, `domainUpdateDeviceFlags`, `domainDetachDeviceFlags` or `domainDetachDeviceAlias`. Choose the live or persistent configuration with `DomainDeviceModifyFlags` where supported. The generated API also covers vCPU and emulator affinity, memory statistics, I/O threads, disk information and resizing. Check host and guest support before changing live hardware.
 
-The other groups:
-
-- **Compatibility**: `connectGetDomainCapabilities`, `connectGetCpuModelNames`, `connectCompareHypervisorCpu`, `connectBaselineHypervisorCpu`, `connectGetMaxVcpus`, `connectGetSysinfo`, `connectGetStoragePoolCapabilities`, and `domainIsUpdated`, which tells whether the stored definition changed since the domain started.
-- **Health**: `domainGetMessages`, `domainGetControlInfo`, `domainGetDiskErrors`, `domainGetJobStats`, `domainAbortJob` and `domainAbortJobFlags`, `domainSetBlockThreshold`.
-- **Placement**: `nodeGetCpuMap`, `nodeGetFreeMemory`, `nodeGetCellsFreeMemory`, `nodeGetFreePages`, `domainGetVcpus`, `domainSetIothreadParams`, and the scheduler, NUMA and memory parameters.
-- **Limits**: `domainGetBlockIoTune` and `domainSetBlockIoTune`, `domainGetInterfaceParameters` and `domainSetInterfaceParameters`.
-- **Guest information**: `domainGetGuestInfo`, `domainInterfaceAddresses`, `domainGetFsinfo`, `domainGetHostname`, `domainGetTime`, `domainAgentSetResponseTimeout`, `networkGetDhcpLeases`. Most need the guest agent and fail with `ErrorNumber.ERR_AGENT_UNRESPONSIVE` or `ERR_ARGUMENT_UNSUPPORTED` without it. An agent call waits for the guest, so bound it with `domainAgentSetResponseTimeout`.
-- **Backup**: `domainBackupBegin`, `domainBackupGetXmlDesc`, the `domainCheckpoint*` calls and `domainListAllCheckpoints`, `domainFsfreeze` and `domainFsthaw`.
-- **Block jobs**: `domainBlockCopy`, `domainBlockPull`, `domainBlockRebase`, `domainBlockCommit`, `domainGetBlockJobInfo`, `domainBlockJobAbort`, `domainBlockJobSetSpeed`.
-- **Networks**: `networkUpdate`, the `networkPort*` calls and `networkListAllPorts`, the `nwfilter*` and `nwfilterBinding*` calls with their listings.
-- **Migration**: `domainMigratePerform3Params` and the maximum downtime and speed calls.
-- **Confidential guests**: `nodeGetSevInfo`, `domainGetLaunchSecurityInfo`.
+`scripts/allowlist.txt` groups every other procedure by purpose. Most calls that read guest information, such as `domainGetGuestInfo`, need the guest agent and fail with `ErrorNumber.ERR_AGENT_UNRESPONSIVE` or `ERR_ARGUMENT_UNSUPPORTED` without it. An agent call waits for the guest, so bound it with `domainAgentSetResponseTimeout`.
 
 Where the wire contract differs from the public function, the method's comment says how:
 
@@ -119,13 +130,7 @@ Each subscription keeps the daemon's order, but separate subscriptions are read 
 - The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`). `pnpm test`, `record` and `test:integration` compile them first.
 - The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest. `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
 - `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version. The root `pnpm libvirt-rpc:check` runs it.
-- The package stays `private` until a publishing policy is approved (`pnpm packages:check` enforces it). Open before a first release:
-  - A public name, a changelog and a release process with npm provenance, including how a libvirt update maps to a version.
-  - Optional `flags` (default 0) and `needResults` (default 1) in call arguments. Changing them later breaks callers.
-  - Narrower exports: only argument, result and handle types from `generated/protocol`, and `LibvirtClient` as a type, because its constructor takes an internal connection.
-  - A limit on concurrent calls inside the client. Today each caller keeps its own.
-  - A published fake daemon for consumers' tests. Today it is in `packages/libvirt-adapter/src/testing`.
-  - SASL authentication, which libvirt's plain TCP listener uses by default.
+- The package stays `private` until a publishing policy is approved; `pnpm packages:check` enforces it.
 
 ## Fixtures
 

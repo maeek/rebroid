@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: Rebroid version
-      description: Shown under Administration → Server → System health → This host, or `REBROID_IMAGE_TAG` in deploy/.env.
-      placeholder: v1.0.0
+      description: Shown under Administration → System → Health → This host, or `REBROID_IMAGE_TAG` in deploy/.env.
+      placeholder: v0.8.0
     validations:
       required: true
   - type: dropdown

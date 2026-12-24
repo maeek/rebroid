@@ -1344,4 +1344,89 @@ assert.match(
     ["rebroid.example.com", "localhost", "127.0.0.1", "stream.example.com"],
   );
 }
+
+// The Compose files people copy from the README are smaller, but each service in
+// them is wired as in compose.yaml.
+{
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const samples = [
+    ...readme.matchAll(/^```yaml\n(services:\n[\s\S]*?)^```$/gm),
+  ];
+  assert.equal(samples.length, 3, "Compose files in README.md");
+  const mountsOf = ({ volumes = [] }) =>
+    volumes.map(({ type, source, target, read_only: readOnly = false }) =>
+      [type, source, target, readOnly].join(" "),
+    );
+  // Only the host's libvirt is not part of compose.yaml.
+  const libvirtMounts = [
+    "bind /var/run/libvirt /var/run/libvirt false",
+    "bind /var/lib/libvirt/qemu /var/lib/libvirt/qemu true",
+  ];
+  for (const [, sample] of samples) {
+    const { services } = loadCompose(["-"], {}, sample);
+    for (const [name, service] of Object.entries(services)) {
+      const full = production.services[name];
+      assert(full, `README.md names an unknown service: ${name}`);
+      for (const key of [
+        "image",
+        "command",
+        "container_name",
+        "init",
+        "restart",
+        "network_mode",
+        "cap_drop",
+        "cap_add",
+        "sysctls",
+      ]) {
+        assert.deepEqual(service[key], full[key], `README.md: ${name}.${key}`);
+      }
+      // The display image already runs as the user compose.yaml names.
+      if (name !== "display-sidecar") assert.equal(service.user, full.user);
+      const knownMounts = [...mountsOf(full), ...libvirtMounts];
+      for (const mount of mountsOf(service)) {
+        assert(knownMounts.includes(mount), `README.md: ${name} ${mount}`);
+      }
+      for (const { target, published, protocol } of service.ports ?? []) {
+        assert(
+          full.ports.some(
+            (port) =>
+              port.target === target &&
+              port.published === published &&
+              port.protocol === protocol,
+          ),
+          `README.md: ${name} port ${published}`,
+        );
+      }
+    }
+    const { rebroid } = services;
+    // Every volume of the console's state is there, or an update loses data.
+    for (const target of [
+      "/app/data",
+      "/app/workflow-secrets",
+      "/app/uploads",
+      "/app/web-data",
+      "/app/secrets",
+      "/app/backups",
+    ]) {
+      assert(
+        rebroid.volumes.some((mount) => mount.target === target),
+        `README.md: ${target} has no volume`,
+      );
+    }
+    // A socket is named exactly when its service is there.
+    for (const [service, variable] of [
+      ["firewall-agent", "FIREWALL_AGENT_SOCKET"],
+      ["stream-relay", "STREAM_RELAY_SOCKET"],
+    ]) {
+      assert.equal(
+        rebroid.environment?.[variable],
+        services[service] && production.services.rebroid.environment[variable],
+      );
+    }
+    assert.equal(
+      rebroid.environment?.LIBVIRT_LOCAL_HOST_ENABLED === "true",
+      mountsOf(rebroid).includes(libvirtMounts[0]),
+    );
+  }
+}
 console.log("Compose wiring checks passed.");

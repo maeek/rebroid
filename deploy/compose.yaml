@@ -12,7 +12,7 @@
 # required.
 #
 # `up --build` builds the images from this checkout; `pull` downloads the
-# release named by REBROID_IMAGE_TAG in .env, such as v1.0.0, or the newest
+# release named by REBROID_IMAGE_TAG in .env, such as v0.8.0, or the newest
 # release while it is unset.
 
 # Settings display-sidecar and external-adb take from .env. A name without a
