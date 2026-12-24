@@ -76,6 +76,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The AI step lists its capabilities by what they do: look, control the device, change files, change the network.
 - In a workflow with a secret input, the run history keeps only the length of the text the AI agent types.
 - **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
+- The browser loads the console's texts once and keeps them, instead of receiving them with every page. Pages are about 150 KB smaller.
 
 ### Fixed
 

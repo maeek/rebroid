@@ -10,6 +10,8 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
+import { ClientMessagesProvider } from '@/i18n/client-messages-provider'
+import { localeCookie, pseudoLocale } from '@/i18n/locales'
 import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
 import { ZodErrorMap } from '@/i18n/zod-error-map'
 import { getServerAuthSession } from '@/server/auth/auth'
@@ -82,6 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = session?.user
   const accentColor = user?.id ? (user.accentColor ?? defaultAccentColor) : null
   const nonce = requestHeaders.get('x-nonce') ?? undefined
+  const pseudo = process.env.NODE_ENV === 'development' && requestCookies.get(localeCookie)?.value === pseudoLocale
   const viewerPlacement = requestCookies.get(viewerPlacementCookie)?.value
 
   return (
@@ -118,21 +121,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
             <ThemeColorMeta />
             <div id='modal-root' />
-            <NextIntlClientProvider>
-              <TimeZoneCookie />
-              <ZodErrorMap />
-              <Providers>
-                <ViewerPlacementProvider
-                  initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
-                >
-                  <ConsoleHeightProvider
-                    initialHeight={parseConsoleHeight(requestCookies.get(consoleHeightCookie)?.value)}
+            <NextIntlClientProvider messages={null}>
+              <ClientMessagesProvider catalog={pseudo ? pseudoLocale : locale}>
+                <TimeZoneCookie />
+                <ZodErrorMap />
+                <Providers>
+                  <ViewerPlacementProvider
+                    initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
                   >
-                    {children}
-                  </ConsoleHeightProvider>
-                </ViewerPlacementProvider>
-              </Providers>
-              <Toaster />
+                    <ConsoleHeightProvider
+                      initialHeight={parseConsoleHeight(requestCookies.get(consoleHeightCookie)?.value)}
+                    >
+                      {children}
+                    </ConsoleHeightProvider>
+                  </ViewerPlacementProvider>
+                </Providers>
+                <Toaster />
+              </ClientMessagesProvider>
             </NextIntlClientProvider>
           </ThemeProvider>
         </div>

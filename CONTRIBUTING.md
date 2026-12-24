@@ -379,6 +379,7 @@ Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json
 - **Whole sentences only.** Don't join fragments; use `t.rich` for a link or emphasis inside a sentence.
 - **Dates and numbers** use the named formats in `i18n/formats.ts` through `useFormatter` or `getFormatter`. CSV exports and file names stay the same in every language.
 - **Not translated:** logs, messages from the orchestrator and text that users wrote.
+- **Loading.** The browser gets the messages as one cached script per language (`i18n/client-messages.ts`), not inside each page. Server components read them from the files. A test that renders `ClientMessagesProvider` waits for that script.
 - **Checking.** Tests render in English; use `renderWithLocale(ui, 'pl')` from `@/test/i18n` for Polish. In development, set the cookie `rebroid-locale=en-XA` to see stretched text, in which hard-coded copy stands out.
 
 ## Local development
