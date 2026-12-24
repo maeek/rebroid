@@ -46,6 +46,8 @@ export const workspaceContainerSpec = ({
     'SELKIES_ENABLE_BASIC_AUTH=false',
     // The first is the default. A browser that cannot decode it asks for the second.
     'SELKIES_ENCODER=h264enc,jpeg',
+    // Constant quality, the default of the images, follows the speed of the link
+    // only with some encoders.
     'SELKIES_RATE_CONTROL_MODE=cbr',
     'SELKIES_FILE_TRANSFERS=upload',
     'SELKIES_COMMAND_ENABLED=false|locked',

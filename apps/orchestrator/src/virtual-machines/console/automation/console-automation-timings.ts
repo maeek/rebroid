@@ -1,6 +1,10 @@
 /** The automation console's waits, in milliseconds. Production uses the defaults; specs shorten them. */
 export interface ConsoleAutomationTimings {
-  /** The least time between two frames asked of the machine: decoding runs on the main thread. */
+  /**
+   * The least time between two frames asked of the machine: decoding runs on
+   * the main thread. Move it to a worker if the event-loop delay passes 20 ms at
+   * p99. Measured with four busy consoles: about 15 ms, on a fast machine.
+   */
   frameIntervalMs: number;
   /** After an input, how long a screenshot waits for a newer frame, and a clipboard read for newer text. */
   inputLandMs: number;

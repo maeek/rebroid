@@ -23,6 +23,8 @@ One concept is shared on purpose: the owner's open-machine limit. A running VM, 
 - **The domain module calls the RPC client directly.** Less code at first. But libvirt types, error numbers and XML would leak into domain logic and its tests. Every libvirt quirk would become a domain change, and a second backend later would mean rewriting the domain.
 - **Platform modules keep importing each domain, as scheduled tasks and health did before.** Every new domain would edit the hub, the hub would load VM code even with the feature off, and the hub would risk circular imports with the domains.
 - **One registry of providers, where each kind hands over an object with everything it can do.** Not built. Each platform module already has a small list of its own, and one object for all of them would tie them together again.
+- **A service for each capability.** They would share one SQLite database with one writer at a time, and the open-machine ledger, admission, sessions and automations rely on one process. nginx already sends streams straight to the orchestrator, so a split would gain no speed. If a measurement ever asks for one, the copying of stream bytes moves out first. (Added 2026-12-24.)
+- **One database for web and the orchestrator.** It would put password hashes in the process that holds the engine socket. (Added 2026-12-24.)
 - **Each domain counts the other's open machines.** Fewer moving parts, but it needs exactly the cross-domain table reads this ADR forbids.
 
 ## Consequences

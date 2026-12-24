@@ -1,4 +1,4 @@
-/** The numbers both ends of an agent connection share. docs/research/host-agent-spec.md has the reasons. */
+/** The numbers both ends of an agent connection share. ADR-0010 has the design. */
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -12,17 +12,19 @@ export const PROTOCOL_VERSION = 1;
 /** The versions the orchestrator accepts. */
 export const SUPPORTED_PROTOCOLS = { min: 1, max: 1 } as const;
 
+/** About 17 MB/s for one stream over a round trip of 60 ms. */
 export const STREAM_WINDOW = 1 * MIB;
-/** For consoles, where a larger window only holds older pictures. */
+/** For consoles, where a larger window only holds older pictures. About 8 MB/s at 60 ms. */
 export const LIVE_STREAM_WINDOW = 512 * KIB;
 export const MAX_STREAMS = 64;
 /** Room for every stream, so paused consoles cannot take the window from the others. */
 export const CONNECTION_WINDOW = 64 * MIB;
-/** In MB, as Node's `maxSessionMemory` counts. */
+/** In MB, as Node's `maxSessionMemory` counts. Its default of 10 refuses new streams once windows this large fill. */
 export const MAX_SESSION_MEMORY = 128;
 
+/** Fits the snapshot of about 1,000 machines. */
 export const MAX_MESSAGE_BYTES = 4 * MIB;
-/** What one message may hold, counted before parsing. */
+/** What one message may hold, counted before parsing. Twice as many held the event loop for about half a second. */
 export const MAX_JSON_VALUES = 100_000;
 /** The reply to `agent.hello`. */
 export const MAX_HELLO_BYTES = 1 * KIB;

@@ -1,7 +1,4 @@
 {
-  "ignore": [
-    "docs/research/**"
-  ],
   "ignoreDependencies": [
     "openapi-typescript"
   ],

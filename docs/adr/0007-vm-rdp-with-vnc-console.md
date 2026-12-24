@@ -1,11 +1,11 @@
 # VMs are controlled over RDP, with QEMU's VNC as the console and recovery path
 
-Status: accepted. The VNC console and RDP are built. RDP has not been tried on a real guest yet; the [checklist](../research/platform-redesign.md#still-to-verify-by-hand) says what to try. (Amended 2026-12-22: SPICE used to be a second everyday protocol. Amended 2026-12-24: RDP was built without the prototype that was planned first.)
+Status: accepted. The VNC console and RDP are built. RDP has not been tried on a real guest yet. (Amended 2026-12-22: SPICE used to be a second everyday protocol. Amended 2026-12-24: RDP was built without the prototype that was planned first.)
 
 People control a **Virtual machine** in the browser in two ways:
 
-- **VNC, the console.** QEMU's built-in VNC server shows the machine's own screen. It needs nothing in the guest, so it serves the operating system install, the firmware and boot screens, and repair when the guest has no network. Any QEMU machine can have it. It has no sound in the browser, shows one screen and is lossless, because libvirt's XML can't turn on QEMU's lossy mode. That is too slow for everyday work over the internet.
-- **RDP, the better path where the guest offers it.** The guest's own RDP server sends compressed video and sound, played by IronRDP's WebAssembly client. Windows Pro, Enterprise, Education and Server have one built in. A Linux guest needs GNOME Remote Desktop or xrdp. The console stays one switch away on the same page.
+- **VNC, the console.** QEMU's built-in VNC server shows the machine's own screen. It needs nothing in the guest, so it serves the operating system install, the firmware and boot screens, and repair when the guest has no network. Any QEMU machine can have it. It has no sound in the browser, shows one screen and is lossless, because libvirt's XML can't turn on QEMU's lossy mode. That is too slow for everyday work over the internet. QEMU sends about 33 frames a second at most, one for each round trip, and looks for changes less and less often while the picture stands still, down to once every 3 seconds.
+- **RDP, the better path where the guest offers it.** The guest's own RDP server sends compressed video and sound, played by IronRDP's WebAssembly client. Windows Pro, Enterprise, Education and Server have one built in. A Linux guest needs GNOME Remote Desktop in its headless single-user mode, because IronRDP refuses the redirection of the multi-user mode, or xrdp 0.10.7 or newer, because older ones have known holes. The console stays one switch away on the same page.
 
 Rebroid installs and changes nothing in a guest: the user turns its RDP server on. Windows Home can't host RDP and keeps the console.
 
@@ -38,9 +38,9 @@ IronRDP signs in from the browser, so a saved password still reaches that browse
 
 ## Automations use VNC
 
-Automations drive the console: it shows the physical screen before and without a sign-in and needs no credentials. The orchestrator opens its own shared VNC connection and offers it as a lease with screenshots, keys, text, an absolute pointer and the clipboard, at a fixed resolution. Workflows use it at 1280×800, and nobody else can give input until the run ends ([plan](../research/workflows-any-machine.md)).
+Automations drive the console: it shows the physical screen before and without a sign-in and needs no credentials. The orchestrator opens its own shared VNC connection and offers it as a lease with screenshots, keys, text, an absolute pointer and the clipboard, at a fixed resolution. Workflows use it at 1280×800, and nobody else can give input until the run ends.
 
-Text is entered with keys from the table of the guest's keyboard layout (a VM setting, US by default), including Shift, AltGr and dead keys. When the layout can't produce a character, the step fails with a clear error before it types anything. It never types something else and never pastes by itself: the clipboard has its own permission, and not every program pastes with Ctrl+V. A workflow that wants to paste has steps for it. (Changed on 2026-12-23. Before, such characters were pasted.)
+Text is entered with keys from the table of the guest's keyboard layout (a VM setting, US by default), including Shift, AltGr and dead keys. When the layout can't produce a character, the step fails with a clear error before it types anything. It never types something else and never pastes by itself: the clipboard has its own permission, and not every program pastes with Ctrl+V. A workflow that wants to paste has steps for it. A `keymap` in the machine's XML makes QEMU translate the keys once more, so the text comes out wrong. (Changed on 2026-12-23. Before, such characters were pasted.)
 
 The clipboard needs libvirt 8.4 and QEMU 6.1 on the host, and a clipboard agent already running in the guest. It is offered only while that agent is connected.
 

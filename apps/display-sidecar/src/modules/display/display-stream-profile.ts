@@ -25,6 +25,8 @@ export function resolveDisplayStreamProfile(options: {
       Math.max(profileNumber(options.bitrate, 16_000_000), 100_000),
       100_000_000,
     ),
+    // The recovery timers of the viewer and the WebRTC bridge count on a key
+    // frame every second. A longer interval makes them reset the encoder.
     iFrameInterval: 1,
   };
 }

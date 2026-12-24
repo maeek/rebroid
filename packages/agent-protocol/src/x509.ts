@@ -16,7 +16,8 @@ import {
 
 /**
  * Writes the three certificates of an agent connection. It only encodes:
- * everything that reads a certificate or a key uses `node:crypto`.
+ * everything that reads a certificate or a key uses `node:crypto`. A library
+ * would add about ten packages to the process that holds the engine socket.
  */
 
 export interface Authority {

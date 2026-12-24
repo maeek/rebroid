@@ -19,13 +19,13 @@ Rebroid runs and controls Android devices, virtual machines, container workspace
 
 ## Direction
 
-Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-redesign.md) and [streaming plan](docs/research/streaming-and-capabilities.md) say what comes next; treat a step as planned until you find it in the code.
+Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what comes next, and treat something an ADR calls planned as not built until you find it in the code.
 
 - Android, Docker, virtual machines and container workspaces are separate capabilities, enabled in any mix. Do not merge the kinds of machine into one instance model (ADR-0002); extract shared code when two of them need it.
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another host's libvirt, and the only way to its Docker engine. SSH stays for libvirt, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is the better path where the guest offers it ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices, virtual machines and, for administrators, Docker containers, not yet on container workspaces. Webhooks and API tokens never start one on a container. On a virtual machine they use its screen over VNC. The AI agent works on Android only. A workflow declares its machine type and never one machine. More is planned ([plan](docs/research/workflows-any-machine.md), ADR-0011).
+- Workflows run on Android devices, virtual machines and, for administrators, Docker containers, not yet on container workspaces. Webhooks and API tokens never start one on a container. On a virtual machine they use its screen over VNC. The AI agent works on Android only. A workflow declares its machine type and never one machine. See ADR-0011.
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement
@@ -54,7 +54,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 
 - `app/` holds routes, `features/<domain>` the UI, `server/` clients, reads and actions, and `shared/` code used across features. Features do not import each other. Browser/server DTOs live in `apps/web/src/shared/contracts`.
 - Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, host agents, backup transfers, volume uploads and the paths of the stream origin past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
-- Register every page in `apps/web/src/shared/navigation/areas`, title it in `i18n/messages/en/shell.json` and export `pageMetadata('/its/path')`. The path is the breadcrumb trail. Build links with `pagePath`, `withQuery` and `withHash`. The registry does not guard access: the page checks the feature and permission on the server.
+- Register every page in `apps/web/src/shared/navigation/areas`, title it in `i18n/messages/en/shell.json` and export `pageMetadata('/its/path')`. The path is the breadcrumb trail: a section of a page is a path segment, and query parameters are only for filters and one-off actions. Build links with `pagePath`, `withQuery` and `withHash`. The registry does not guard access: the page checks the feature and permission on the server.
 - `shared/capabilities` says how the console shows each capability of core. The kinds of machine are in `shared/model/machines/machine-kinds.ts`. Ask `addableKinds` what an account may create.
 - All copy goes through next-intl. English is the typed source; add the Polish text with it.
 - UI work follows [DESIGN.md](apps/web/DESIGN.md) and [PRODUCT.md](apps/web/PRODUCT.md).
@@ -114,7 +114,8 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 
 - `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
 - Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`. Record a decision that is hard to reverse in `docs/adr/`.
-- Keep research, proposals and review notes in `docs/research/`.
+- Keep research, proposals and review notes in `docs/research/` only while the work is open. When it is built or dropped, move lasting facts to `CONTRIBUTING.md` or an ADR and delete the file. Nothing else links to a research file.
+- `README.md` holds the smallest Compose files that work. `pnpm test:compose` checks them against `deploy/compose.yaml`; change both together.
 - When a change makes a rule here, in `CONTRIBUTING.md` or in `DESIGN.md` untrue, update it in the same change.
 
 ## Agent skills

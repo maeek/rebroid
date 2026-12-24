@@ -8,7 +8,8 @@ const dockerSocket = '/var/run/docker.sock:/var/run/docker.sock';
 /**
  * The least that runs an agent on a libvirt host, for `docker run` and for
  * Compose. It needs the host's network to reach the guests of a libvirt NAT
- * network, and listens on nothing there.
+ * network, and listens on nothing there. It has no `--cap-drop` or
+ * `--read-only`, because nobody has tried an agent with them on a real host.
  */
 export const enrolmentCommand = (
   image: string,

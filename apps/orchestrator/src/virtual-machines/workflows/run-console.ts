@@ -138,6 +138,8 @@ export class RunConsole {
           capturedAt: new Date().toISOString(),
         };
       }),
+    // A restart from inside the guest keeps the run id, so this alone does not
+    // tell a picture from before it.
     identity: () => {
       const { hostId, uuid } = this.world.ref;
       return [hostId, uuid, this.lease?.runId ?? 'no-console'].join('|');

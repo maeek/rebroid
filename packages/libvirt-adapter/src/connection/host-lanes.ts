@@ -32,6 +32,10 @@ import type { CallPoolLimits } from './call-pool';
  *   place of its own so that machines that hang cannot stop a host snapshot.
  * - `power`: `domainDestroyFlags` ends QEMU before it waits for the machine's
  *   job, so it works while a change of the machine hangs, and frees it.
+ *
+ * Lanes do not help when the storage of a host hangs: libvirt then holds the
+ * lock of a machine while it opens its files, and listing the machines takes
+ * every lock.
  */
 export type HostLane =
   'events' | 'read' | 'slow' | 'pools' | 'change' | 'long' | 'power';
