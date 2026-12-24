@@ -1,1 +1,1 @@
-export { AddDeviceChooserLoading as default } from '@/features/applications/pages/devices/add-device-chooser'
+export { AddDeviceChooserLoading as default } from '@/features/machines/add-device-chooser'

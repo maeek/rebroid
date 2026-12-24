@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
+import { AddDeviceChooser } from '@/features/machines/add-device-chooser'
 import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { newMachineDestination } from '@/shared/model/machines/machine-kinds'

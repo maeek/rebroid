@@ -6,7 +6,7 @@ import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/s
 import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
-import { AvailabilityNotice } from '../external-devices/availability-notice'
+import { AvailabilityNotice } from '../pages/external-devices/availability-notice'
 import { externalDeviceAction, externalDeviceModel } from './external-device-model'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
 import { InventoryRow } from './inventory-row'

@@ -2,9 +2,9 @@ import { isValidElement, Suspense, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import MachinesPage from '@/app/(protected)/(standard)/machines/(inventory)/page'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
-import { DevicesPageEntry } from '@/features/applications/pages/devices/page-entry'
 import { AutomationTracesPageEntry } from '@/features/automations/pages/automation-traces/page-entry'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import PlatformFeaturesPageEntry from '@/features/platform/pages/platform-features/page-entry'
@@ -58,7 +58,7 @@ vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => 
 }))
 vi.mock('@/features/applications/pages/create-app/page-data.server', () => ({ getCreateAppPageData: load }))
 vi.mock('@/features/applications/pages/apps-list/page-data.server', () => ({ getAppsListPageData: machines.apps }))
-vi.mock('@/features/applications/pages/devices/virtual-machine-inventory.server', () => ({
+vi.mock('@/features/virtual-machines/inventory/virtual-machine-inventory.server', () => ({
   loadVirtualMachineInventory: machines.virtualMachines
 }))
 vi.mock('@/server/orchestrator/external-devices/operations', () => ({ loadExternalDeviceInventory: machines.external }))
@@ -192,7 +192,7 @@ describe('runtime page outage matrix', () => {
   })
 
   it('keeps devices on the Machines page and shows a notice in place of the machines when their read fails', async () => {
-    const { inventoryPreviewManaged } = await import('@/features/applications/pages/devices/inventory-preview-data')
+    const { inventoryPreviewManaged } = await import('@/features/applications/inventory/inventory-preview-data')
     const { virtualMachineAbilities } = await import('@/shared/permissions/virtual-machines')
     machines.apps.mockResolvedValue(inventoryPreviewManaged)
     machines.flags.mockResolvedValue({ revision: 1, features: [] })
@@ -206,7 +206,7 @@ describe('runtime page outage matrix', () => {
           <WorkspaceSearchContext.Provider
             value={{ register: () => () => {}, open: vi.fn(), host: null, gridReaders: new Map() }}
           >
-            {await DevicesPageEntry()}
+            {await MachinesPage()}
           </WorkspaceSearchContext.Provider>
         </TooltipProvider>
       </QueryClientProvider>

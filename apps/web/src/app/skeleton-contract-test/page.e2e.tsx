@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { MachineInventoryPreview } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory-preview'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
 import { RegistryApksFrame } from '@/features/applications/apks/pages/registry/registry-apks-frame'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
@@ -8,10 +9,7 @@ import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loa
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
 import { appResourcePreviewFeatures } from '@/features/applications/detail/app-resource-preview-data'
-import { AddDeviceChooser } from '@/features/applications/pages/devices/add-device-chooser'
-import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
-import { inventoryPreviewExternal } from '@/features/applications/pages/devices/inventory-preview-data'
-import { DevicesLoading } from '@/features/applications/pages/devices/loading'
+import { inventoryPreviewExternal } from '@/features/applications/inventory/inventory-preview-data'
 import { DeviceDetailShell, DeviceDetails } from '@/features/applications/pages/external-devices/device-detail-layout'
 import {
   ExternalDetailConnection,
@@ -36,6 +34,8 @@ import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-work
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
 import { WorkflowStepToolsProvider } from '@/features/automations/step-trial/workflow-step-tools-provider'
+import { AddDeviceChooser } from '@/features/machines/add-device-chooser'
+import { MachineListLoading } from '@/features/machines/loading'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -208,7 +208,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workspace-search' || editor === 'workspace-search-baseline')
     return (
       <WorkspaceSearchPreview enabled={editor === 'workspace-search'}>
-        <InventoryPreview />
+        <MachineInventoryPreview />
       </WorkspaceSearchPreview>
     )
   if (editor === 'apk-library-empty')
@@ -336,7 +336,7 @@ export default async function SkeletonContractPage({
         enableQueries
         shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}
       >
-        <InventoryPreview />
+        <MachineInventoryPreview />
       </ConsoleShellPreview>
     )
   }
@@ -346,7 +346,7 @@ export default async function SkeletonContractPage({
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <DevicesLoading />
+        <MachineListLoading />
       </ConsoleShellPreview>
     )
   if (
@@ -364,7 +364,7 @@ export default async function SkeletonContractPage({
         canEnrollExternalDevices
         enableQueries={editor === 'device-inventory-snapshot'}
       >
-        <InventoryPreview
+        <MachineInventoryPreview
           empty={editor.startsWith('device-inventory-empty')}
           outage={editor === 'device-inventory-outage'}
           partial={editor === 'device-inventory-empty-partial'}

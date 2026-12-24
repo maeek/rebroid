@@ -25,7 +25,7 @@ vi.mock('@/server/orchestrator/features', () => ({
 vi.mock('@/server/orchestrator/virtual-machines/provisioning-reads', () => ({ readMachineTemplates: async () => [] }))
 vi.mock('@/features/applications/pages/create-app/page-entry', () => ({ CreateAppPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/provisioning/template-gallery', () => ({ TemplateGallery: () => null }))
-vi.mock('@/features/applications/pages/devices/add-device-chooser', () => ({ AddDeviceChooser: () => null }))
+vi.mock('@/features/machines/add-device-chooser', () => ({ AddDeviceChooser: () => null }))
 
 const android = 'feature.android'
 const external = 'feature.external-devices'

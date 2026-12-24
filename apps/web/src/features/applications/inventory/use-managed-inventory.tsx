@@ -10,7 +10,7 @@ import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { managedDeviceAction, managedDeviceModel, packageMatch } from './managed-device-model'
 import { ManagedDeviceRow } from './managed-device-row'
-import type { getAppsListPageData } from '../apps-list/page-data.server'
+import type { getAppsListPageData } from '../pages/apps-list/page-data.server'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 export type ManagedInventory = Omit<

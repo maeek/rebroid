@@ -13,7 +13,9 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
 const noop = () => {}
-export function DevicesLoading() {
+
+/** The Machines page while its machines load. */
+export function MachineListLoading() {
   const t = useTranslations('machines')
   const params = useSearchParams()
   const gallery = params.get('view') !== 'list'

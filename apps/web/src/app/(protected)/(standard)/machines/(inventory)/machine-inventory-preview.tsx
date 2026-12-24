@@ -1,11 +1,12 @@
-import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import { DeviceInventory } from './device-inventory'
 import {
   inventoryPreviewExternal,
-  inventoryPreviewManaged,
-  inventoryPreviewVirtualMachineInventory
-} from './inventory-preview-data'
+  inventoryPreviewManaged
+} from '@/features/applications/inventory/inventory-preview-data'
+import { inventoryPreviewVirtualMachineInventory } from '@/features/virtual-machines/inventory/virtual-machine-inventory-preview-data'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { MachineInventory } from './machine-inventory'
 import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
+
 const owner = inventoryPreviewManaged.currentOwnerUserId
 const resolveVirtualMachines = (
   value: VirtualMachineInventory | 'hidden' | 'ready' | 'outage',
@@ -15,7 +16,9 @@ const resolveVirtualMachines = (
   if (value === 'outage') return { status: 'unavailable', abilities: virtualMachineAbilities({}, admin) }
   return value === 'hidden' ? { status: 'hidden' } : value
 }
-export const InventoryPreview = ({
+
+/** The whole Machines page with example machines. */
+export const MachineInventoryPreview = ({
   partial = false,
   outage = false,
   empty = false,
@@ -33,7 +36,7 @@ export const InventoryPreview = ({
   enrollOnly?: boolean
   snapshots?: boolean
 }) => (
-  <DeviceInventory
+  <MachineInventory
     virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
     addable={[
       ...(enrollOnly ? [] : (['android'] as const)),

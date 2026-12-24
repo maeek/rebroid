@@ -1,1 +1,1 @@
-export { DevicesLoading as default } from '@/features/applications/pages/devices/loading'
+export { MachineListLoading as default } from '@/features/machines/loading'

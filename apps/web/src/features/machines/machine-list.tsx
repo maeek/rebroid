@@ -6,10 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { ImportDefinitionButton } from '@/features/applications/definition/import-definition-button'
-import { GalleryChoices } from '@/features/applications/list/components/apps-gallery-toolbar'
-import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
-import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import {
   defaultSort,
@@ -26,6 +22,7 @@ import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-ref
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { GalleryChoices } from '@/shared/ui/data-grid/gallery-choices'
 import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -33,22 +30,41 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 import { InventorySection } from './inventory-section'
 import { useInventoryChoices } from './inventory-text'
-import { useExternalInventory, type ExternalInventory } from './use-external-inventory'
-import { useInventorySelection } from './use-inventory-selection'
-import { useManagedInventory, type ManagedInventory } from './use-managed-inventory'
-import { useVirtualMachineInventory } from './use-virtual-machine-inventory'
-import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 
 type Props = {
+  /** In the order list view shows their sections. */
+  kinds: InventoryKind<InventoryDevice>[]
+  /** When the account last opened each machine, by machine id. */
   openedAt: Record<string, number>
-  managed: ManagedInventory
-  external: ExternalInventory | null
-  externalError: boolean
-  virtualMachines: VirtualMachineInventory
+  userId: string
+  canFilterByOwner: boolean
   /** The kinds of machine the account may add. */
   addable: MachineKindId[]
+  /** The selection over all kinds. */
+  selection: { active: boolean; count: number; start: () => void; end: () => void; disabled: boolean }
+  /** What can be done with the selected machines. */
+  selectionActions: ReactNode
+  /** Page actions placed before the one that adds a machine. */
+  headerActions: ReactNode
+  /** Reads again what the browser holds itself; the list already refreshes the page. */
+  onRetry: () => Promise<void>
+  refreshResult: RefreshResult
 }
-export function DeviceInventory({ managed, external, externalError, virtualMachines, addable, openedAt }: Props) {
+
+/** The Machines page. It knows no kind of machine: each one brings its machines and how to draw them. */
+export function MachineList({
+  kinds,
+  openedAt,
+  userId,
+  canFilterByOwner,
+  addable,
+  selection,
+  selectionActions,
+  headerActions,
+  onRetry,
+  refreshResult
+}: Props) {
   const t = useTranslations('machines')
   const labels = useInventoryChoices()
   const router = useRouter()
@@ -58,29 +74,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
   const gallery = params.get('view') !== 'list'
   const requestedSort = params.get('sort') ?? ''
   const sort = isInventoryChoice('sort', requestedSort) ? requestedSort : defaultSort
-  const userId = managed.currentOwnerUserId
   const screenRatios = useDeviceScreenRatios()
-
-  const offered = addable.filter(kind => kind !== 'external' || external?.availability.enabled)
-  const mayAddAndroid = offered.includes('android')
-  const devices = useManagedInventory(managed, filters, mayAddAndroid)
-  const selection = useInventorySelection(devices.context)
-  const machines = useVirtualMachineInventory({
-    inventory: virtualMachines,
-    filters,
-    userId,
-    showOwner: managed.canFilterByOwner,
-    selection
-  })
-  const externalKind = useExternalInventory({
-    inventory: external,
-    failed: externalError,
-    filters,
-    userId,
-    selecting: selection.active,
-    mayAdd: offered.includes('external')
-  })
-  const kinds: InventoryKind<InventoryDevice>[] = [devices.kind, externalKind, machines.kind]
   const kindById = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
   const pageKeys = new Set(kinds.map(kind => kind.pageParam))
   const all = kinds.flatMap(kind => kind.all)
@@ -128,12 +122,12 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
     const saved = state?.deviceInventoryScroll
     if (typeof saved === 'number' && saved > 0) window.scrollTo(0, saved)
   }, [])
-  const addHref = newMachineDestination(offered)
-  const addKind = offered.length === 1 ? offered[0] : 'any'
+  const addHref = newMachineDestination(addable)
+  const addKind = addable.length === 1 ? addable[0] : 'any'
   const retryInventory = () =>
     retry(async () => {
       router.refresh()
-      if (devices.kind.failed) await devices.refetch()
+      await onRetry()
     })
   const retryButton = (
     <Button
@@ -205,7 +199,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
       : []),
     { label: t('filters.status.label'), param: 'status', value: filters.status, choices: statusChoices },
     ...kinds.flatMap(kind => kind.filterDefinitions ?? []),
-    ...(managed.canFilterByOwner
+    ...(canFilterByOwner
       ? [{ label: t('filters.owner.label'), param: 'owner', value: filters.owner, choices: labels.owner }]
       : []),
     { label: t('filters.sort.label'), param: 'sort', value: sort, choices: labels.sort },
@@ -226,7 +220,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
         breadcrumbTools={toolbar}
         actions={
           <>
-            {mayAddAndroid && <ImportDefinitionButton />}
+            {headerActions}
             {addHref && (
               <Button asChild>
                 {addHref === connectDeviceHref ? (
@@ -296,7 +290,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
   const selectionBar = (heading: ReactNode) => (
     <DataGridSelectionBar
       active={selection.active}
-      count={selection.deviceCount + machines.selectedCount}
+      count={selection.count}
       heading={heading}
       idle={null}
       toggle={
@@ -305,19 +299,19 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
           size='sm'
           aria-label={selection.active ? t('selection.done') : t('selection.selectMachines')}
           aria-pressed={selection.active}
-          disabled={devices.context.isBulkWorking || machines.working}
-          onClick={selection.active ? selection.end : () => selection.start()}
+          disabled={selection.disabled}
+          onClick={selection.active ? selection.end : selection.start}
         >
           {!selection.active && <IconListCheck aria-hidden />}
           {selection.active ? t('selection.done') : t('selection.select')}
         </Button>
       }
     >
-      <AppsSelectionActions machines={machines.selectionActions} />
+      {selectionActions}
     </DataGridSelectionBar>
   )
   return (
-    <AppsListProvider value={devices.context}>
+    <>
       {hasInventory ? (
         <DataGridWorkspace
           renderPage={renderPage}
@@ -358,7 +352,7 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
             <PlatformPageRefreshButton
               label={t('refresh')}
               isRefreshing={retrying}
-              refreshResult={{ version: managed, succeeded: !managed.orchestratorError && !externalError }}
+              refreshResult={refreshResult}
               onRefresh={() => retry(() => router.refresh())}
             />
           }
@@ -420,6 +414,6 @@ export function DeviceInventory({ managed, external, externalError, virtualMachi
       {kinds.map(kind => (
         <Fragment key={kind.id}>{kind.dialogs}</Fragment>
       ))}
-    </AppsListProvider>
+    </>
   )
 }

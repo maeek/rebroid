@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MachineInventoryPreview } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory-preview'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { getBff } from '@/lib/http/bff'
 import {
   deleteShortcutsAction,
@@ -213,7 +213,7 @@ it('keeps the shortcut available when device search hides its target', async () 
           canPinProfile
           initial={actionOk([first])}
         />
-        <InventoryPreview />
+        <MachineInventoryPreview />
       </TooltipProvider>
     </QueryClientProvider>
   )
