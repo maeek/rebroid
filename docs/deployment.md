@@ -158,7 +158,7 @@ Your proxy must:
 - Pass on the browser's `Host` and `Origin` headers, path and query.
 - Allow WebSockets and long-lived connections.
 - Not buffer, cache or compress responses.
-- Accept request bodies up to 513 MiB for APK uploads, and larger ones if you upload backups or virtual disks. On nginx with HTTP/2, also set `client_body_buffer_size 4m;`. Its default of 16 KB slows uploads to about 1 MB/s on connections with high latency, such as a VPN.
+- Accept request bodies up to 513 MiB for APK uploads, and of any size under `/backups/transfer/` and `/virtual-machines/transfer/`, for backups and virtual disks. On nginx with HTTP/2, also set `client_body_buffer_size 4m;`. Its default of 16 KB slows uploads to about 1 MB/s on connections with high latency, such as a VPN.
 - Keep the site out of CDN caches, and query strings out of access logs, because some hold short-lived tokens.
 
 Agents of [other hosts](#virtual-machine-hosts) connect through the proxy too, with a WebSocket at `/host-agents/connect`. Several proxies in a row work. If the proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses.
@@ -175,7 +175,7 @@ The proxy must replace any `X-Forwarded-For` header that arrives from the intern
 
 Leave out `stream.example.com` if you do not use containers.
 
-**nginx:** use [deploy/examples/nginx-reverse-proxy.conf](../deploy/examples/nginx-reverse-proxy.conf). It accepts up to 513 MiB: raise `client_max_body_size` to upload larger backups or virtual disks.
+**nginx:** use [deploy/examples/nginx-reverse-proxy.conf](../deploy/examples/nginx-reverse-proxy.conf).
 
 **Caddy** on the same host, with the Rebroid certificate copied to `/etc/caddy/rebroid-web.crt`:
 
@@ -251,13 +251,15 @@ On a computer with internet access, [deploy/save-docker-images.sh](../deploy/sav
 docker compose up -d --no-build --pull never
 ```
 
-Leave `REBROID_IMAGE_TAG` unset on both. The archives go to `deploy/docker-images`, or to the folder you pass to both scripts. The scripts use Docker, or Podman when Docker is missing. Set `CONTAINER_ENGINE` to choose. Archives made by older versions must be made again.
+If you set `REBROID_IMAGE_TAG`, use the same value on both. The archives go to `deploy/docker-images`, or to the folder you pass to both scripts. The scripts use Docker, or Podman when Docker is missing. Set `CONTAINER_ENGINE` to choose. Archives made by older versions must be made again.
 
 The offline host still needs the Android images, the text recognition models and any Google Play packages it uses. The first Google Play image build also downloads packages for a helper image, which it builds on the host.
 
 ## Components
 
 All services of [`deploy/compose.yaml`](../deploy/compose.yaml) start by default. Only `rebroid` is always needed.
+
+The `docker.sock` mount of `rebroid` is optional too. Without it, Docker, Android and containers are unavailable, and Rebroid manages virtual machines and other hosts only.
 
 | Service           | What it does                                                                                 | Without it                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |

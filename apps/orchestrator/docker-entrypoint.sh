@@ -66,8 +66,7 @@ export RUNTIME_LOGS_DIR="${RUNTIME_LOGS_DIR:-/app/data/runtime-logs}"
 export DOCKER_SOCKET_PATH="${DOCKER_SOCKET_PATH:-/var/run/docker.sock}"
 
 if [ -z "${DOCKER_HOST:-}" ] && [ ! -S "$DOCKER_SOCKET_PATH" ]; then
-  echo "No external Docker-compatible engine socket found at $DOCKER_SOCKET_PATH" >&2
-  exit 1
+  echo "No container engine socket at $DOCKER_SOCKET_PATH. Docker, Android and containers are unavailable; mount the socket there to use them." >&2
 fi
 
 # external-adb is optional: compose.yaml sets its URL only when it is installed.

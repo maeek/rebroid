@@ -71,6 +71,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Fixed
 
+- Rebroid starts without a Docker socket, for example to manage only virtual machines. Docker, Android and containers are then unavailable.
+- Text recognition no longer shows as available after its service and `OCR_SIDECAR_BASE_URL` are removed. The same goes for the firewall service and `FIREWALL_AGENT_SOCKET`.
+- The example nginx configuration passes on backup and virtual disk uploads of any size. It refused those over 513 MiB. If you copied it, add the new `location` block.
+- `load-docker-images.sh` loads archives that were made with `REBROID_IMAGE_TAG` set.
 - The web process no longer receives the variables in `deploy/.env` that only the orchestrator uses, such as the location of the keyring.
 - Android 16 devices start with the **Restricted** and **Hardened** container security profiles. They stopped right away with exit code 0. Both profiles now also give Android the host's loop devices. See [Android container profiles](docs/deployment.md#android-container-profiles).
 - Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.

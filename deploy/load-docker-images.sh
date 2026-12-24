@@ -25,7 +25,7 @@ if [[ ! -f "${manifest}" ]]; then
 fi
 # Exports made before the orchestrator, web, edge and firewall agent shared the
 # app image do not match deploy/compose.yaml.
-if ! grep -q ' ghcr\.io/maeek/rebroid/app:latest$' "${manifest}"; then
+if ! grep -Eq ' ghcr\.io/maeek/rebroid/app:[^ ]+$' "${manifest}"; then
   echo "${manifest} is from an older Rebroid version without the app image. Export the images again with save-docker-images.sh." >&2
   exit 1
 fi

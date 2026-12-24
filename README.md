@@ -104,7 +104,6 @@ services:
     volumes:
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-      - /var/run/docker.sock:/var/run/docker.sock
       - orchestrator-data:/app/data
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
@@ -122,6 +121,8 @@ volumes:
 ```
 
 Choose **Virtual machines** when you first sign in, or turn it on later under **Administration → System → Features**.
+
+This file does not give Rebroid the Docker socket, so Docker and Android are unavailable. To use them too, choose **Everything**.
 
 - **Machines on other servers** need no entry here: remove `environment` and the two `libvirt` lines, and [add each server](docs/deployment.md#virtual-machine-hosts) in the console.
 - **[Remote Desktop](docs/deployment.md#remote-desktop)** to machines on this server needs one more service. Use **Everything** for it.
