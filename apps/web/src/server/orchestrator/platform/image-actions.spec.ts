@@ -1,16 +1,23 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST as cancelBuildJob } from '@/app/api/bff/platform/image-builds/[jobId]/cancel/route'
 import { GET as readBuildJob } from '@/app/api/bff/platform/image-builds/[jobId]/route'
 import { DELETE as clearCache } from '@/app/api/bff/platform/image-builds/gapps/cache/route'
 import { POST as startBuild } from '@/app/api/bff/platform/image-builds/gapps/route'
+import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { clearGappsCache, startGappsBuild } from '@/server/platform/image-build-service'
 import { requireFeature } from '../features'
 import { orchestratorPlatformClient } from './client'
-import { createImageBuildRecipeAction, removeImageBuildContextFileAction, startImageBuildAction } from './image-actions'
+import {
+  createImageBuildRecipeAction,
+  pullPlatformImageAction,
+  removeImageBuildContextFileAction,
+  startImageBuildAction
+} from './image-actions'
 import type { ContainerImageRecipeInput } from '@/shared/contracts/platform'
 
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../shared', () => ({ revalidateOrchestratorPages: vi.fn() }))
@@ -19,6 +26,7 @@ vi.mock('./client', () => ({
     createImageBuildRecipe: vi.fn(),
     removeImageBuildContextFile: vi.fn(),
     startImageBuild: vi.fn(),
+    startPlatformImagePull: vi.fn(),
     startGappsBuild: vi.fn(),
     clearGappsCache: vi.fn()
   }
@@ -89,4 +97,34 @@ it.each([
   expect((await invoke()).ok).toBe(false)
   expect(requireFeature).toHaveBeenCalledWith('feature.image-builder', undefined)
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
+})
+
+describe('pulling an image', () => {
+  const remoteHostId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
+  const image = 'docker.io/alpine:3'
+
+  beforeEach(() => {
+    vi.mocked(requireAdmin).mockResolvedValue({ id: 'admin', username: 'admin' } as Awaited<
+      ReturnType<typeof requireAdmin>
+    >)
+  })
+
+  it.each([
+    [undefined, 'local'],
+    [remoteHostId, remoteHostId]
+  ])('with host %s pulls it on %s', async (requested, hostId) => {
+    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', requested)).resolves.toMatchObject({ ok: true })
+    expect(orchestratorPlatformClient.startPlatformImagePull).toHaveBeenCalledExactlyOnceWith(hostId, image)
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'docker.image.pull', resourceId: image, details: { hostId } })
+    )
+  })
+
+  it('refuses a host that cannot exist before any request', async () => {
+    await expect(pullPlatformImageAction('docker-hub', 'alpine:3', 'attic')).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(orchestratorPlatformClient.startPlatformImagePull).not.toHaveBeenCalled()
+  })
 })

@@ -123,6 +123,6 @@ describe('service connection containers', () => {
 
     await expect(loadServiceContainers(health)).resolves.toEqual({})
     expect(requireAdmin).toHaveBeenCalledOnce()
-    expect(orchestratorPlatformClient.listPlatformContainers).toHaveBeenCalledWith(expect.any(AbortSignal))
+    expect(orchestratorPlatformClient.listPlatformContainers).toHaveBeenCalledWith('local', expect.any(AbortSignal))
   })
 })

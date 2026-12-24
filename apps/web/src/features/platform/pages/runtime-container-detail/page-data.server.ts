@@ -7,6 +7,7 @@ import {
 } from '@/server/orchestrator/platform/container-actions'
 import { loadDeviceEgressPolicy } from '@/server/orchestrator/platform/device-egress-policy'
 import { getPlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 import type { ContainerResourceView } from '@/shared/model/container-resource-href'
 
@@ -36,7 +37,7 @@ export const loadRuntimeContainerDetailPageData = async (id: string, view: Conta
   if (view === 'inspect') return { view, details: await getPlatformContainerAction(id) }
 
   await requireAdmin()
-  const summary = await orchestratorPlatformClient.getPlatformContainerSummary(id)
+  const summary = await orchestratorPlatformClient.getPlatformContainerSummary(localDockerHostId, id)
   if (view === 'logs') return { view, summary, pendingLogs: getPlatformContainerLogsAction(summary.container.id) }
   return { view, summary }
 }

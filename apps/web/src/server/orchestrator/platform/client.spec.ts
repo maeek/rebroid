@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi, type MockedFunction } from 'vitest'
 import { orchestratorPlatformClient } from './client'
 
+const remoteHostId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
+
 const okResponse = (body: unknown = { id: 'resource-1', removed: true }) =>
   new Response(JSON.stringify(body), {
     status: 200,
@@ -27,18 +29,18 @@ describe('orchestrator platform client', () => {
   it.each([
     [
       'networks',
-      () => orchestratorPlatformClient.removePlatformNetwork('network-1'),
-      '/api/v1/platform/docker/networks/network-1'
+      () => orchestratorPlatformClient.removePlatformNetwork('local', 'network-1'),
+      '/api/v1/platform/docker/hosts/local/networks/network-1'
     ],
     [
       'images',
-      () => orchestratorPlatformClient.removePlatformImage('redroid/redroid:latest', true),
-      '/api/v1/platform/docker/images/redroid%2Fredroid%3Alatest?force=true'
+      () => orchestratorPlatformClient.removePlatformImage(remoteHostId, 'redroid/redroid:latest', true),
+      `/api/v1/platform/docker/hosts/${remoteHostId}/images/redroid%2Fredroid%3Alatest?force=true`
     ],
     [
       'containers',
-      () => orchestratorPlatformClient.removePlatformContainer('container-1', false),
-      '/api/v1/platform/docker/containers/container-1?force=false'
+      () => orchestratorPlatformClient.removePlatformContainer('local', 'container-1', false),
+      '/api/v1/platform/docker/hosts/local/containers/container-1?force=false'
     ]
   ] as const)('removes %s with a bodyless platform DELETE request', async (_kind, remove, path) => {
     await remove()
@@ -71,9 +73,42 @@ describe('orchestrator platform client', () => {
     }
     const fetchMock = global.fetch as MockedFunction<typeof fetch>
     fetchMock.mockResolvedValueOnce(okResponse([container]))
-    await expect(orchestratorPlatformClient.listPlatformContainers()).resolves.toEqual([container])
+    await expect(orchestratorPlatformClient.listPlatformContainers('local')).resolves.toEqual([container])
 
     fetchMock.mockResolvedValueOnce(okResponse([{ ...container, ports: ['5432/tcp'] }]))
-    await expect(orchestratorPlatformClient.listPlatformContainers()).rejects.toThrow()
+    await expect(orchestratorPlatformClient.listPlatformContainers('local')).rejects.toThrow()
+  })
+
+  it('sends the host of an image pull in the request', async () => {
+    const job = { id: remoteHostId, image: 'docker.io/alpine:3', hostId: remoteHostId, phase: 'queued' }
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse(job))
+    await expect(orchestratorPlatformClient.startPlatformImagePull(remoteHostId, job.image)).resolves.toEqual(job)
+
+    const [url, init] = lastFetch()
+    expect(urlString(url)).toContain('/api/v1/platform/container-images/pulls')
+    expect(JSON.parse(init.body as string)).toEqual({ hostId: remoteHostId, image: job.image })
+  })
+
+  it('measures volumes only on the host Rebroid runs on', async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse({ queued: true, volumeCount: 1 }))
+    await orchestratorPlatformClient.measurePlatformVolumeSizes(['data'])
+    expect(urlString(lastFetch()[0])).toContain('/api/v1/platform/docker/hosts/local/volumes/sizes/refresh')
+
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse({ cancelled: true, volumeCount: 1 }))
+    await orchestratorPlatformClient.cancelPlatformVolumeSizeMeasurement()
+    expect(urlString(lastFetch()[0])).toContain('/api/v1/platform/docker/hosts/local/volumes/sizes/cancel')
+  })
+
+  it.each([
+    ['local', 'container_engine_unavailable'],
+    [remoteHostId, 'host_unavailable']
+  ])('reports the engine of host %s that does not answer as %s', async (hostId, code) => {
+    const refusal = { code: 'container_engine_unavailable', message: "The host's agent is not connected." }
+    vi.mocked(global.fetch).mockResolvedValueOnce(new Response(JSON.stringify(refusal), { status: 503 }))
+    const failure = { status: 503, message: refusal.message, details: { code } }
+    await expect(orchestratorPlatformClient.getPlatformNetwork(hostId, 'lab')).rejects.toMatchObject(failure)
+
+    vi.mocked(global.fetch).mockResolvedValueOnce(new Response(JSON.stringify(refusal), { status: 503 }))
+    await expect(orchestratorPlatformClient.startPlatformImagePull(hostId, 'alpine:3')).rejects.toMatchObject(failure)
   })
 })

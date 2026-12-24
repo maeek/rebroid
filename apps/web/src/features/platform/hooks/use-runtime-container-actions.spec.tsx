@@ -35,7 +35,7 @@ it('leaves failed containers selected and retries only those containers', async 
       ])
     )
     .mockRejectedValueOnce(new Error('Could not reach the server'))
-    .mockImplementation(async ids => actionOk(ids.map(id => actionOk({ id, stopped: true }))))
+    .mockImplementation(async ids => actionOk(ids.map(id => actionOk({ id: String(id), stopped: true }))))
 
   const selected = new Set(containers.map(container => container.id))
   const deselectItems = (ids: ReadonlySet<string>) => ids.forEach(id => selected.delete(id))

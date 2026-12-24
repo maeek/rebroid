@@ -39,7 +39,9 @@ const grid = (
   items: PlatformVolume[],
   summary: Partial<PlatformVolumesGridResult['summary']> = {}
 ): PlatformVolumesGridResult => ({
-  items,
+  items: items.map(item => ({ ...item, hostId: 'local', hostName: 'This host' })),
+  hosts: [{ id: 'local', name: 'This host' }],
+  unavailableHosts: [],
   summary: {
     orphanedCount: items.filter(item => item.orphaned).length,
     orphanedBytes: 0,

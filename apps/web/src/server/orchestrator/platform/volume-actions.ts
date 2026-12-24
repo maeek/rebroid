@@ -5,11 +5,11 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import { platformResourceTarget } from './action-input'
+import { platformResourceTarget, resourceOnHost, type PlatformResourceInput } from './action-input'
 import { orchestratorPlatformClient } from './client'
-import { runAuditedPlatformAction } from './platform-audit'
+import { runAuditedDockerHostAction } from './platform-audit'
 
-/** Starts measuring the named volumes, or every volume, in the background. Returns before it runs. */
+/** Starts measuring the named volumes of Rebroid's own host, or all of them, and returns before it is done. */
 export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =>
   runSafeAction(
     async () => {
@@ -21,22 +21,22 @@ export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =
   )
 
 /** Removes a volume and its data. The orchestrator refuses one in use or holding an existing device's data. */
-export const removePlatformVolumeAction = async (volumeName: string) =>
+export const removePlatformVolumeAction = async (volume: PlatformResourceInput) =>
   runSafeAction(
     () => {
-      const { id } = parseActionInput(platformResourceTarget, { id: volumeName })
-      return runAuditedPlatformAction({
+      const { hostId, id } = parseActionInput(platformResourceTarget, resourceOnHost(volume))
+      return runAuditedDockerHostAction({
         action: 'docker.volume.remove',
-        operation: () => orchestratorPlatformClient.removePlatformVolume(id),
+        operation: () => orchestratorPlatformClient.removePlatformVolume(hostId, id),
         resourceType: 'docker_volume',
-        resourceId: id
+        target: { hostId, id }
       })
     },
     { fallbackMessage: 'Could not remove volume.', logLabel: 'removePlatformVolumeAction failed' }
   )
 
-export const removePlatformVolumesAction = async (volumeNames: string[]) =>
-  runBulk(volumeNames, removePlatformVolumeAction)
+export const removePlatformVolumesAction = async (volumes: PlatformResourceInput[]) =>
+  runBulk(volumes, removePlatformVolumeAction)
 
 /** Stops the running measurement and drops the volumes waiting for it. Measured volumes keep their sizes. */
 export const cancelPlatformVolumeSizeMeasurementAction = async () =>

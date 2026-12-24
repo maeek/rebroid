@@ -85,7 +85,7 @@ export class ContainerImagesController {
   startPull(
     @Body({ schema: pullImageSchema }) dto: PullImage,
   ): Promise<ImagePull> {
-    return this.pulls.start(dto.image);
+    return this.pulls.start(dto);
   }
 
   @Get('pulls/:id')

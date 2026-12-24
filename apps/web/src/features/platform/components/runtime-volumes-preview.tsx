@@ -97,9 +97,14 @@ const volumesFor = (state: RuntimeVolumesPreviewState) => {
 export const RuntimeVolumesPreview = ({ state }: { state: RuntimeVolumesPreviewState }) => {
   const gridQuery: PlatformVolumesGridQuery =
     state === 'removed' ? { ownership: 'managed', deviceStatus: 'removed' } : { ownership: 'managed' }
+  const volumes = volumesFor(state).map(volume => ({ ...volume, hostId: 'local', hostName: 'This host' }))
   return (
     <RuntimeVolumesPageClient
-      volumesGrid={platformVolumesGridResult(volumesFor(state), gridQuery)}
+      volumesGrid={{
+        ...platformVolumesGridResult(volumes, gridQuery),
+        hosts: [{ id: 'local', name: 'This host' }],
+        unavailableHosts: []
+      }}
       gridQuery={gridQuery}
     />
   )

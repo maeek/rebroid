@@ -1,29 +1,61 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import type {
+  ImagePull,
+  PullImage,
+} from '@rebroid/core/contracts/container-images';
+import {
+  EngineError,
+  LOCAL_ENGINE_HOST,
+  type EngineErrorKind,
+  type EnginePorts,
+} from '@rebroid/engine-adapter/contracts';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { resolveContainerImage } from '../../common/container-image-reference';
+import { RequestRejectedError } from '../../common/errors/request-rejected.error';
+import {
+  DOCKER_HOSTS,
+  type DockerHostsPort,
+} from '../../docker/contracts/docker-hosts.port';
 import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
 import {
-  CONTAINER_IMAGE_REGISTRY_SETTINGS,
-  type ContainerImageRegistrySettings,
-} from '../../settings/contracts/settings-ports';
-import type { ImagePull } from '@rebroid/core/contracts/container-images';
-import { RequestRejectedError } from '../../common/errors/request-rejected.error';
-import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
+import {
+  CONTAINER_IMAGE_REGISTRY_SETTINGS,
+  type ContainerImageRegistrySettings,
+} from '../../settings/contracts/settings-ports';
 
 const maxActivePulls = 32;
 const maxFinishedPulls = 128;
+const remotePollMs = 2_000;
+/** How long another host may leave a pull unanswered before it counts as failed. */
+const remoteSilenceMs = 60_000;
+
+/** The host was out of reach when it was asked, and may answer when it is asked again. */
+const silences: readonly EngineErrorKind[] = [
+  'unavailable',
+  'timeout',
+  'connection-lost',
+];
+const isSilence = (error: unknown) =>
+  error instanceof EngineError && silences.includes(error.kind);
 
 @Injectable()
-export class ContainerImagePullService {
+export class ContainerImagePullService implements OnModuleDestroy {
   private readonly logger = new Logger(ContainerImagePullService.name);
   private readonly active = new Map<string, ImagePull>();
   private readonly finished = new Map<string, ImagePull>();
+  private readonly stopping = new AbortController();
 
   constructor(
     @Inject(DOCKER_IMAGE_RUNTIME)
@@ -32,39 +64,74 @@ export class ContainerImagePullService {
     private readonly settings: ContainerImageRegistrySettings,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
+    @Inject(DOCKER_HOSTS)
+    private readonly hosts: DockerHostsPort,
   ) {}
 
-  start(reference: string): Promise<ImagePull> {
-    return this.admission.admit('upload', async () => ({
-      ...this.admit(await this.resolveImage(reference)),
-    }));
+  onModuleDestroy() {
+    this.stopping.abort(
+      new Error('Rebroid stopped while another host was pulling.'),
+    );
   }
 
-  private admit(image: string): ImagePull {
-    const existing = [...this.active.values()].find(
-      (job) => job.image === image,
-    );
-    if (existing) return existing;
-    if (this.active.size >= maxActivePulls) {
-      throw new RequestRejectedError(
-        'unavailable',
-        'Too many image pulls are active.',
-      );
-    }
+  start({ image, hostId }: PullImage): Promise<ImagePull> {
+    return hostId === LOCAL_ENGINE_HOST
+      ? this.admission.admit('upload', () => this.startLocal(image))
+      : this.startRemote(hostId, image);
+  }
 
-    const job: ImagePull = {
-      id: randomUUID(),
-      image,
-      phase: 'queued',
-    };
-    const completion = Promise.resolve().then(() => this.run(job));
-    void completion.catch(() => undefined);
+  private async startLocal(reference: string): Promise<ImagePull> {
+    const image = await this.resolveImage(reference);
+    const existing = this.findActive(LOCAL_ENGINE_HOST, image);
+    if (existing) return { ...existing };
+    const job = this.createJob(LOCAL_ENGINE_HOST, image);
+    const completion = this.run(job, () =>
+      this.images.pullImage(image, undefined, (phase) => {
+        job.phase = phase;
+      }),
+    );
     // Admitted by start(); a restore waits for the pull itself.
     this.admission.track(
       'upload',
       `image pull ${job.id} (${image})`,
       completion,
     );
+    return { ...job };
+  }
+
+  /** Writes nothing of this installation, so a restore neither stops it nor waits for it. */
+  private async startRemote(
+    hostId: string,
+    reference: string,
+  ): Promise<ImagePull> {
+    const image = await this.resolveImage(reference);
+    const existing = this.findActive(hostId, image);
+    if (existing) return { ...existing };
+    const { images } = this.hosts.remote(hostId).ports;
+    const job = this.createJob(hostId, image);
+    void this.run(job, () => this.pullRemotely(job, images));
+    return { ...job };
+  }
+
+  private findActive(hostId: string, image: string) {
+    return [...this.active.values()].find(
+      (job) => job.hostId === hostId && job.image === image,
+    );
+  }
+
+  private createJob(hostId: string, image: string): ImagePull {
+    if (this.active.size >= maxActivePulls) {
+      throw new RequestRejectedError(
+        'unavailable',
+        'Too many image pulls are active.',
+      );
+    }
+    const job: ImagePull = {
+      id: randomUUID(),
+      image,
+      hostId,
+      phase: 'queued',
+    };
     this.active.set(job.id, job);
     return job;
   }
@@ -84,24 +151,47 @@ export class ContainerImagePullService {
     return resolveContainerImage(reference, settings.dockerImageRegistry);
   }
 
-  private async run(job: ImagePull) {
+  private async run(job: ImagePull, pull: () => Promise<void>) {
     try {
-      await this.images.pullImage(job.image, undefined, (phase) => {
-        job.phase = phase;
-      });
+      await pull();
       job.phase = 'pulled';
     } catch (error) {
       job.phase = 'failed';
       this.logger.warn(
         `Image pull ${job.id} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      throw error;
     } finally {
       this.finished.set(job.id, job);
       this.active.delete(job.id);
       if (this.finished.size > maxFinishedPulls) {
         const oldest = this.finished.keys().next();
         if (!oldest.done) this.finished.delete(oldest.value);
+      }
+    }
+  }
+
+  /** Asks for the pull once, whatever comes back, and then only how it is going. */
+  private async pullRemotely(job: ImagePull, images: EnginePorts['images']) {
+    const { hostId, image } = job;
+    const { signal } = this.stopping;
+    const { id } = await images.startPull(hostId, image);
+    let answeredAt = performance.now();
+    for (;;) {
+      await delay(remotePollMs, undefined, { signal });
+      try {
+        const { phase, message } = await images.pullProgress(
+          { hostId, id },
+          signal,
+        );
+        // An `EngineError` makes the agent's text one short line.
+        if (phase === 'failed')
+          throw new EngineError('failed', message ?? undefined);
+        if (phase === 'pulled') return;
+        job.phase = phase;
+        answeredAt = performance.now();
+      } catch (error) {
+        const silentFor = performance.now() - answeredAt;
+        if (!isSilence(error) || silentFor >= remoteSilenceMs) throw error;
       }
     }
   }

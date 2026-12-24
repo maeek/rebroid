@@ -45,6 +45,7 @@ describe('device live resources endpoint', () => {
     const response = await getStats()
     await expect(response.json()).resolves.toMatchObject({ ok: true, data: stats })
     expect(orchestratorPlatformClient.getPlatformContainerStats).toHaveBeenCalledWith(
+      'local',
       'stored-container',
       expect.any(AbortSignal)
     )

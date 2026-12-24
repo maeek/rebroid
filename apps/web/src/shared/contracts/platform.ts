@@ -16,6 +16,7 @@ import type {
   DockerContainerLog,
   DockerContainerStats,
   DockerContainerSummary,
+  DockerHost,
   DockerImage,
   DockerImageDetails,
   DockerInventoryImage,
@@ -25,6 +26,30 @@ import type {
   DockerVolumeDetails,
   DockerVolumeSize
 } from '@rebroid/core/contracts/docker'
+
+export type { DockerHost }
+
+/** A container, image or network by its id, or a volume by its name, on one Docker host. */
+export interface DockerResourceRef {
+  hostId: string
+  id: string
+}
+
+/** A host whose resources are missing from a list, and why when that is known. */
+export interface DockerHostUnavailable {
+  id: string
+  name: string
+  reason: string | null
+}
+
+/** A row of a list that holds the resources of every Docker host. */
+export type OnDockerHost<Row> = Row & { hostId: string; hostName: string }
+
+/** The hosts a list was read from, Rebroid's own first. */
+export interface DockerHostsRead {
+  hosts: { id: string; name: string }[]
+  unavailableHosts: DockerHostUnavailable[]
+}
 
 export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
@@ -61,6 +86,8 @@ type PlatformAttachmentFilter = 'all' | 'attached' | 'unattached'
 
 interface PlatformGridQuery {
   q?: string
+  /** Id of a Docker host. Without it the list shows every host. */
+  host?: string
   ownership?: PlatformResourceOwnership
   sort?: string
 }
@@ -73,8 +100,8 @@ export interface PlatformImagesGridQuery extends PlatformGridQuery {
   gmsMode?: 'all' | 'none' | 'microg' | 'gapps'
 }
 
-export interface PlatformImagesGridResult {
-  items: PlatformInventoryImage[]
+export interface PlatformImagesGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformInventoryImage>[]
   facets: {
     androidVersions: string[]
     architectures: string[]
@@ -88,8 +115,8 @@ export interface PlatformContainersGridQuery extends PlatformGridQuery {
   network?: string
 }
 
-export interface PlatformContainersGridResult {
-  items: PlatformContainer[]
+export interface PlatformContainersGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformContainer>[]
   orphanedCount: number
   facets: {
     states: string[]
@@ -107,8 +134,8 @@ export interface PlatformNetworksGridQuery extends PlatformGridQuery {
   attachment?: PlatformAttachmentFilter
 }
 
-export interface PlatformNetworksGridResult {
-  items: PlatformNetwork[]
+export interface PlatformNetworksGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformNetwork>[]
   facets: {
     drivers: string[]
     scopes: string[]
@@ -124,8 +151,8 @@ export interface PlatformVolumesGridQuery extends PlatformGridQuery {
   attachment?: PlatformAttachmentFilter
 }
 
-export interface PlatformVolumesGridResult {
-  items: PlatformVolume[]
+export interface PlatformVolumesGridResult extends DockerHostsRead {
+  items: OnDockerHost<PlatformVolume>[]
   summary: {
     /** Volumes in the ownership scope whose device no longer exists, before the other filters. */
     orphanedCount: number

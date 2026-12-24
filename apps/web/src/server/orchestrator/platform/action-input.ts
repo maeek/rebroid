@@ -3,8 +3,10 @@ import { createImageBuildRecipeSchema, startImageBuildSchema } from '@rebroid/co
 import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import type {
   ContainerImageRecipeInput,
+  DockerResourceRef,
   PlatformContainersGridQuery,
   PlatformImagesGridQuery,
   PlatformNetworksGridQuery,
@@ -12,14 +14,29 @@ import type {
   StartContainerImageBuildInput
 } from '@/shared/contracts/platform'
 
-/** A Docker container, image, network or build context file. */
-export const platformResourceTarget = z.object({ id: actionId })
+export const dockerHostId = z.union([z.literal(localDockerHostId), z.uuid()])
+
+/** A container, image or network by its id, or a volume by its name, on one Docker host. */
+export const platformResourceTarget = z.object({
+  hostId: dockerHostId,
+  id: actionId
+}) satisfies z.ZodType<DockerResourceRef>
 export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
-export const platformNetworkDetachInput = z.object({ networkId: actionId, containerId: actionId })
+export const platformNetworkDetachInput = platformResourceTarget.extend({ containerId: actionId })
+
+/** What an action is called with. An id alone means Rebroid's own host. */
+export type PlatformResourceInput = DockerResourceRef | string
+
+/** Reads the target as it was sent, to be parsed next. */
+export const resourceOnHost = (target: PlatformResourceInput) =>
+  typeof target === 'string' ? { hostId: localDockerHostId, id: target } : target
+
+export const buildContextFileTarget = z.object({ id: actionId })
 
 const gridText = z.string().max(512).optional()
 const gridQuery = {
   q: gridText,
+  host: gridText,
   ownership: z.enum(['managed', 'all']).optional(),
   sort: gridText
 }

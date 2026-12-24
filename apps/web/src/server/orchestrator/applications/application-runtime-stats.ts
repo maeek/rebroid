@@ -2,6 +2,7 @@ import 'server-only'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { getAccessibleApplication, requireApplicationPermissions } from './actions/common/action-helpers'
 import { applicationTarget } from './actions/common/action-input'
 
@@ -25,5 +26,5 @@ export const readApplicationRuntimeStats = async (
   if (app.status.currentStatus !== 'running' || !containerId) {
     throw new PublicActionError('Start the device to see its live resources.', { code: 'conflict', status: 409 })
   }
-  return orchestratorPlatformClient.getPlatformContainerStats(containerId, signal)
+  return orchestratorPlatformClient.getPlatformContainerStats(localDockerHostId, containerId, signal)
 }

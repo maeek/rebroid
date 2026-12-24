@@ -19,7 +19,7 @@ describe('RuntimeImagePullForm', () => {
     const pull = Promise.withResolvers<Awaited<ReturnType<typeof pullPlatformImageAction>>>()
     vi.mocked(pullPlatformImageAction)
       .mockReturnValueOnce(pull.promise)
-      .mockResolvedValueOnce(actionOk({ id: 'job', image: 'docker.io/alpine:3', phase: 'queued' }))
+      .mockResolvedValueOnce(actionOk({ id: 'job', image: 'docker.io/alpine:3', hostId: 'local', phase: 'queued' }))
     const progress = Promise.withResolvers<{ id: string; image: string; phase: string }>()
     vi.mocked(getBff)
       .mockReturnValueOnce(progress.promise)

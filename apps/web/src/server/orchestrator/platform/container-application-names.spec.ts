@@ -3,14 +3,16 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { platformContainersGridResult } from './platform-grid-utils'
-import type { PlatformContainer } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
 }))
-const container: PlatformContainer = {
+const container: OnDockerHost<PlatformContainer> = {
+  hostId: 'local',
+  hostName: 'This host',
   id: 'container',
   shortId: 'short',
   names: ['Worker'],
@@ -37,7 +39,7 @@ beforeEach(() => {
 describe('container application names', () => {
   it('checks authorization before reading names', async () => {
     vi.mocked(requireAdmin).mockRejectedValue(new Error('Forbidden'))
-    await expect(resolveContainerApplicationNames([container])).rejects.toThrow('Forbidden')
+    await expect(resolveContainerApplicationNames('local', [container])).rejects.toThrow('Forbidden')
     expect(orchestratorAppCatalogClient.listApplicationSummaries).not.toHaveBeenCalled()
   })
 
@@ -45,7 +47,7 @@ describe('container application names', () => {
     vi.mocked(orchestratorAppCatalogClient.listApplicationSummaries).mockResolvedValue([
       { id: 'app-id', name: 'Inventory worker' }
     ] as Awaited<ReturnType<typeof orchestratorAppCatalogClient.listApplicationSummaries>>)
-    const result = await resolveContainerApplicationNames([
+    const result = await resolveContainerApplicationNames('local', [
       container,
       { ...container, id: 'other', applicationId: 'deleted' }
     ])
@@ -54,6 +56,12 @@ describe('container application names', () => {
     expect(orchestratorAppCatalogClient.listApplicationSummaries).toHaveBeenCalledOnce()
     expect(platformContainersGridResult(result, { q: 'Inventory worker' }).items).toHaveLength(1)
     expect(platformContainersGridResult(result).facets.applicationNames).toEqual({ 'app-id': 'Inventory worker' })
+  })
+
+  it('gives no device name to the containers of another host', async () => {
+    const remote = { ...container, hostId: '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01', hostName: 'Attic' }
+    await expect(resolveContainerApplicationNames(remote.hostId, [remote])).resolves.toEqual([remote])
+    expect(orchestratorAppCatalogClient.listApplicationSummaries).not.toHaveBeenCalled()
   })
 
   it('retains the complete naturally ordered filters when ownership, relationship and text searches narrow the rows', () => {
@@ -82,9 +90,9 @@ describe('container application names', () => {
 
   it('preserves inventory when names are unavailable and skips lookup for unmanaged containers', async () => {
     vi.mocked(orchestratorAppCatalogClient.listApplicationSummaries).mockRejectedValue(new Error('Unavailable'))
-    expect((await resolveContainerApplicationNames([container]))[0]).toMatchObject({ applicationName: null })
+    expect((await resolveContainerApplicationNames('local', [container]))[0]).toMatchObject({ applicationName: null })
     vi.mocked(orchestratorAppCatalogClient.listApplicationSummaries).mockClear()
-    await resolveContainerApplicationNames([{ ...container, applicationId: null }])
+    await resolveContainerApplicationNames('local', [{ ...container, applicationId: null }])
     expect(orchestratorAppCatalogClient.listApplicationSummaries).not.toHaveBeenCalled()
   })
 })

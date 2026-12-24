@@ -26,6 +26,8 @@ vi.mock('./client', () => ({
   }
 }))
 
+const remoteHostId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
+
 const actions = [
   ['startPlatformContainer', startPlatformContainersAction],
   ['stopPlatformContainer', stopPlatformContainersAction],
@@ -63,9 +65,55 @@ it.each(actions)('checks administrator access for each item of %s', async (metho
   expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
 })
 
+it.each(actions)('runs %s for equal ids on two hosts and audits each host', async (method, action) => {
+  vi.mocked(orchestratorPlatformClient[method]).mockResolvedValue({} as never)
+  await expect(
+    action([
+      { hostId: 'local', id: 'same' },
+      { hostId: remoteHostId, id: 'same' }
+    ])
+  ).resolves.toMatchObject({ data: [{ ok: true }, { ok: true }] })
+  expect(vi.mocked(orchestratorPlatformClient[method]).mock.calls.map(([hostId, id]) => [hostId, id])).toEqual([
+    ['local', 'same'],
+    [remoteHostId, 'same']
+  ])
+  expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)).toEqual([
+    expect.objectContaining({ resourceId: 'same', details: expect.objectContaining({ hostId: 'local' }) }),
+    expect.objectContaining({ resourceId: 'same', details: expect.objectContaining({ hostId: remoteHostId }) })
+  ])
+})
+
+it.each(actions)('refuses a host that cannot exist before %s asks anyone', async (method, action) => {
+  await expect(
+    action([
+      { hostId: 'attic', id: 'a' },
+      { hostId: '', id: 'b' }
+    ])
+  ).resolves.toMatchObject({
+    data: [
+      { ok: false, error: { code: 'validation' } },
+      { ok: false, error: { code: 'validation' } }
+    ]
+  })
+  expect(orchestratorPlatformClient[method]).not.toHaveBeenCalled()
+  expect(requireAdmin).not.toHaveBeenCalled()
+})
+
+it('says that a change on another host may have been made when its answer was lost', async () => {
+  const message = 'The host did not answer, so the change may have been made. Refresh to see the current state.'
+  vi.mocked(orchestratorPlatformClient.stopPlatformContainer).mockRejectedValue(
+    new OrchestratorRequestError(message, 503, 'request', { code: 'unavailable' })
+  )
+  await expect(stopPlatformContainersAction([{ hostId: remoteHostId, id: 'db' }])).resolves.toMatchObject({
+    data: [{ ok: false, error: { message, code: 'upstream_unavailable' } }]
+  })
+  expect(orchestratorPlatformClient.stopPlatformContainer).toHaveBeenCalledOnce()
+  expect(recordAuditEvent).not.toHaveBeenCalled()
+})
+
 it('removes images one at a time, in order and without force', async () => {
   let running = 0
-  vi.mocked(orchestratorPlatformClient.removePlatformImage).mockImplementation(async id => {
+  vi.mocked(orchestratorPlatformClient.removePlatformImage).mockImplementation(async (_hostId, id) => {
     expect(++running).toBe(1)
     await new Promise(resolve => setTimeout(resolve))
     running--
@@ -75,9 +123,9 @@ it('removes images one at a time, in order and without force', async () => {
     data: [{ ok: true }, { ok: true }, { ok: true }]
   })
   expect(vi.mocked(orchestratorPlatformClient.removePlatformImage).mock.calls).toEqual([
-    ['child', false],
-    ['parent', false],
-    ['other', false]
+    ['local', 'child', false],
+    ['local', 'parent', false],
+    ['local', 'other', false]
   ])
   expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.resourceId)).toEqual([
     'child',

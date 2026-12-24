@@ -20,12 +20,22 @@ export const pullImageSchema = request("PullContainerImageDto", {
     .min(3)
     .max(512)
     .meta({ example: "redroid/redroid:14.0.0-latest" }),
+  hostId: z
+    .union([z.literal("local"), z.uuid()])
+    .default("local")
+    .meta({
+      description:
+        "The Docker host that pulls the image. `local` is the host Rebroid runs on.",
+    }),
 });
 export type PullImage = z.output<typeof pullImageSchema>;
 
 export const imagePullSchema = named("ContainerImagePullJobDto", {
   id: z.uuid(),
   image: z.string(),
+  hostId: z.string().meta({
+    description: "`local` for the host Rebroid runs on, else a UUID.",
+  }),
   phase: z.enum([
     "queued",
     "contacting-registry",

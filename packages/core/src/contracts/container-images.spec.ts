@@ -196,6 +196,23 @@ test("an image to pull, a context path and a build kind keep their limits", () =
   refuses(latestImageBuildQuerySchema, [{}, { buildKind: "gapps" }]);
 });
 
+test("a pull is for the host Rebroid runs on unless it names another", () => {
+  const image = "alpine:3";
+  assert.deepEqual(pullImageSchema.parse({ image }), {
+    image,
+    hostId: "local",
+  });
+  accepts(pullImageSchema, [
+    { image, hostId: "local" },
+    { image, hostId: id },
+  ]);
+  refuses(pullImageSchema, [
+    { image, hostId: "" },
+    { image, hostId: "lab" },
+    { image, hostId: null },
+  ]);
+});
+
 test("answers are read as they are sent, without fields that are not known", () => {
   const file = {
     id,
@@ -207,7 +224,10 @@ test("answers are read as they are sent, without fields that are not known", () 
     createdAt: at,
   };
   for (const [schema, value] of [
-    [imagePullSchema, { id, image: "alpine:3", phase: "registering" }],
+    [
+      imagePullSchema,
+      { id, image: "alpine:3", hostId: "local", phase: "registering" },
+    ],
     [imageBuildContextFileSchema, file],
     [imageBuildRecipeSchema, { ...definition, name: recipe.name }],
     [imageBuildJobSchema, job],

@@ -455,6 +455,8 @@ export default async function SkeletonContractPage({
     const items = Array.from({ length: 240 }, (_, index) => {
       const shortId = (index + 1).toString(16).padStart(12, '0')
       return {
+        hostId: 'local',
+        hostName: 'This host',
         id: shortId.padEnd(64, '0'),
         shortId,
         names: [`worker-${String(index + 1).padStart(3, '0')}`],
@@ -479,6 +481,8 @@ export default async function SkeletonContractPage({
           gridQuery={{ ownership: 'all' }}
           containersGrid={{
             items,
+            hosts: [{ id: 'local', name: 'This host' }],
+            unavailableHosts: [],
             orphanedCount: 0,
             facets: { states: ['running'], applications: [], images: ['local/worker:latest'], networks: ['bridge'] }
           }}

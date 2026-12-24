@@ -1,8 +1,11 @@
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage } from '@/shared/model/runtime-image/image-usage'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import type {
+  DockerHostsRead,
+  OnDockerHost,
   PlatformContainer,
   PlatformContainersGridResult,
   PlatformContainersGridQuery,
@@ -17,7 +20,8 @@ import type {
   PlatformVolumesGridResult
 } from '@/shared/contracts/platform'
 
-const byId = (item: { id: string }) => item.id
+/** The part of a grid that comes from its rows. The reader of the hosts adds the hosts. */
+type FromRows<Result extends DockerHostsRead> = Omit<Result, keyof DockerHostsRead>
 
 /** Sorts by the requested fields, then by `identity` so equal rows keep a stable order. */
 const sortInventory = <T>(
@@ -63,12 +67,13 @@ const containerPriority = (left: PlatformContainer, right: PlatformContainer) =>
   Number(right.orphaned) - Number(left.orphaned) || Number(right.managed) - Number(left.managed)
 
 export const platformContainersGridResult = (
-  containers: PlatformContainer[],
+  containers: OnDockerHost<PlatformContainer>[],
   query: PlatformContainersGridQuery = {}
-): PlatformContainersGridResult => {
+): FromRows<PlatformContainersGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const orphanedCount = containers.filter(container => container.orphaned).length
   const filtered = containers.filter(container => {
+    if (query.host && container.hostId !== query.host) return false
     if (query.ownership !== 'all' && !container.managed) return false
     if (query.state && container.state !== query.state) return false
     if (query.application && container.applicationId !== query.application) return false
@@ -95,7 +100,7 @@ export const platformContainersGridResult = (
       .includes(search)
   })
   return {
-    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority, byId),
+    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority, dockerRowId),
     orphanedCount,
     facets: {
       states: uniqueValues(containers.map(container => container.state)),
@@ -122,14 +127,15 @@ const compareImages = (field: string, left: PlatformInventoryImage, right: Platf
 }
 
 export const platformImagesGridResult = (
-  images: PlatformInventoryImage[],
+  images: OnDockerHost<PlatformInventoryImage>[],
   query: PlatformImagesGridQuery = {}
-): PlatformImagesGridResult => {
+): FromRows<PlatformImagesGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const imageDetails = images.map(image => ({ image, metadata: resolvePlatformImageRuntimeMetadata(image).metadata }))
   const scoped = query.ownership === 'all' ? imageDetails : imageDetails.filter(({ image }) => image.managed)
   const structured = scoped
     .filter(({ image, metadata }) => {
+      if (query.host && image.hostId !== query.host) return false
       if (query.usage && query.usage !== 'all' && imageUsage(image) !== query.usage) return false
       if (query.runtimeKind && query.runtimeKind !== 'all' && metadata.runtimeKind !== query.runtimeKind) return false
       if (query.androidVersion && metadata.androidVersion !== query.androidVersion) return false
@@ -156,7 +162,7 @@ export const platformImagesGridResult = (
       )
     : structured
   return {
-    items: sortInventory(filtered, query.sort, 'images', compareImages, undefined, byId),
+    items: sortInventory(filtered, query.sort, 'images', compareImages, undefined, dockerRowId),
     facets: {
       androidVersions: uniqueValues(imageDetails.map(({ metadata }) => metadata.androidVersion)),
       architectures: uniqueValues(imageDetails.map(({ metadata }) => metadata.architecture))
@@ -170,12 +176,13 @@ const compareNetworks = (field: string, left: PlatformNetwork, right: PlatformNe
 }
 
 export const platformNetworksGridResult = (
-  networks: PlatformNetwork[],
+  networks: OnDockerHost<PlatformNetwork>[],
   query: PlatformNetworksGridQuery = {}
-): PlatformNetworksGridResult => {
+): FromRows<PlatformNetworksGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const scoped = query.ownership === 'all' ? networks : networks.filter(network => network.managed)
   const structured = scoped.filter(network => {
+    if (query.host && network.hostId !== query.host) return false
     if (query.driver && network.driver !== query.driver) return false
     if (query.dockerScope && network.scope !== query.dockerScope) return false
     if (query.trait === 'internal' && !network.internal) return false
@@ -209,7 +216,7 @@ export const platformNetworksGridResult = (
       'networks',
       compareNetworks,
       (left, right) => Number(right.managed) - Number(left.managed),
-      byId
+      dockerRowId
     ),
     facets: {
       drivers: uniqueValues(networks.map(network => network.driver)),
@@ -229,13 +236,14 @@ const compareVolumes = (field: string, left: PlatformVolume, right: PlatformVolu
 }
 
 export const platformVolumesGridResult = (
-  volumes: PlatformVolume[],
+  volumes: OnDockerHost<PlatformVolume>[],
   query: PlatformVolumesGridQuery = {}
-): PlatformVolumesGridResult => {
+): FromRows<PlatformVolumesGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const scoped = query.ownership === 'all' ? volumes : volumes.filter(volume => volume.managed)
   const orphaned = scoped.filter(volume => volume.orphaned)
   const filtered = scoped.filter(volume => {
+    if (query.host && volume.hostId !== query.host) return false
     if (query.driver && volume.driver !== query.driver) return false
     if (query.application && volume.applicationId !== query.application) return false
     if (query.deviceStatus === 'removed' && !volume.orphaned) return false
@@ -263,7 +271,7 @@ export const platformVolumesGridResult = (
       compareVolumes,
       // Unmeasured volumes have no size to rank, so they follow the measured ones either way.
       (left, right) => (sortsBySize ? Number(left.size.bytes === null) - Number(right.size.bytes === null) : 0),
-      volume => volume.name
+      ({ hostId, name }) => dockerRowId({ hostId, id: name })
     ),
     summary: {
       orphanedCount: orphaned.length,

@@ -4,6 +4,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { getOrchestratorBaseUrl } from '@/server/orchestrator/config'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { orchestratorPlatformClient } from './client'
 import type {
   OrchestratorHealth,
@@ -107,7 +108,7 @@ const loadConnectionContainers = async (health: OrchestratorHealth | null) => {
     () =>
       readWhileOn(
         'feature.docker',
-        () => orchestratorPlatformClient.listPlatformContainers(AbortSignal.timeout(2_000)),
+        () => orchestratorPlatformClient.listPlatformContainers(localDockerHostId, AbortSignal.timeout(2_000)),
         []
       ),
     { allowMissing: true }

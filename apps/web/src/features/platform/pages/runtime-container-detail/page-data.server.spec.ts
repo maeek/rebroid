@@ -72,7 +72,7 @@ describe('container section loading', () => {
   it('loads logs immediately for the logs destination', async () => {
     const result = await loadRuntimeContainerDetailPageData('container', 'logs')
     expect(requireAdmin).toHaveBeenCalledOnce()
-    expect(getSummary).toHaveBeenCalledWith('container')
+    expect(getSummary).toHaveBeenCalledWith('local', 'container')
     expect(getContainer).not.toHaveBeenCalled()
     expect(getLogs).toHaveBeenCalledWith('container')
     if (result.view !== 'logs') throw new Error('Expected logs data')

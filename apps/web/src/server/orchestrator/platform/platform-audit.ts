@@ -3,7 +3,9 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { requireFeature } from '../features'
 import { revalidateOrchestratorPages } from '../shared'
+import { askDockerHost } from './docker-hosts'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 export const runAuditedPlatformAction = async <T>({
   action,
@@ -37,3 +39,23 @@ export const runAuditedPlatformAction = async <T>({
   revalidateOrchestratorPages()
   return result
 }
+
+/** Changes a resource of one Docker host and audits it with the host. */
+export const runAuditedDockerHostAction = <T>({
+  target,
+  details,
+  operation,
+  ...event
+}: {
+  action: string
+  details?: Record<string, unknown>
+  operation: () => Promise<T>
+  resourceType: string
+  target: DockerResourceRef
+}) =>
+  runAuditedPlatformAction({
+    ...event,
+    details: { ...details, hostId: target.hostId },
+    operation: () => askDockerHost(target.hostId, operation),
+    resourceId: target.id
+  })

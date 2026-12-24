@@ -4,27 +4,35 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { readContainerLogTail, readContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 import { containerLogsInput, platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
+import { askDockerHost } from './docker-hosts'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 type LiveReadOptions = { response?: 'api'; signal?: AbortSignal }
 
 /** Reads a container's current resource usage for an administrator. */
-export const readPlatformContainerStats = async (containerId: string, { response, signal }: LiveReadOptions = {}) => {
-  const { id } = parseActionInput(platformResourceTarget, { id: containerId })
+export const readPlatformContainerStats = async (
+  container: DockerResourceRef,
+  { response, signal }: LiveReadOptions = {}
+) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, container)
   await requireAdmin(response)
-  return orchestratorPlatformClient.getPlatformContainerStats(id, signal)
+  return askDockerHost(hostId, () => orchestratorPlatformClient.getPlatformContainerStats(hostId, id, signal))
 }
 
 /** Reads a container's newest log lines for an administrator. */
 export const readPlatformContainerLogs = async (
-  input: { id: string; tail: number; sinceSeconds: number | null },
+  input: DockerResourceRef & { tail: number; sinceSeconds: number | null },
   { response, signal }: LiveReadOptions = {}
 ) => {
-  const { id, tail, sinceSeconds } = parseActionInput(containerLogsInput, input)
+  const { hostId, id, tail, sinceSeconds } = parseActionInput(containerLogsInput, input)
   await requireAdmin(response)
-  return orchestratorPlatformClient.getPlatformContainerLogs(
-    id,
-    readContainerLogTail(tail),
-    readContainerLogWindow(sinceSeconds),
-    signal
+  return askDockerHost(hostId, () =>
+    orchestratorPlatformClient.getPlatformContainerLogs(
+      hostId,
+      id,
+      readContainerLogTail(tail),
+      readContainerLogWindow(sinceSeconds),
+      signal
+    )
   )
 }

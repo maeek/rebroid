@@ -99,7 +99,7 @@ describe('runtime resource header actions', () => {
     const pull = Promise.withResolvers<Awaited<ReturnType<typeof pullPlatformImageAction>>>()
     vi.mocked(pullPlatformImageAction)
       .mockReturnValueOnce(pull.promise)
-      .mockResolvedValueOnce(actionOk({ id: 'job', image: reference, phase: 'queued' }))
+      .mockResolvedValueOnce(actionOk({ id: 'job', image: reference, hostId: 'local', phase: 'queued' }))
     vi.mocked(getBff).mockResolvedValueOnce({ id: 'job', image: reference, phase: 'pulled' })
     render(
       <RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, repoTags: [reference] } }} />
@@ -130,7 +130,7 @@ describe('runtime resource header actions', () => {
     }
     const pulled = Promise.withResolvers<unknown>()
     vi.mocked(pullPlatformImageAction).mockResolvedValueOnce(
-      actionOk({ id: 'job', image: 'runtime:latest', phase: 'queued' })
+      actionOk({ id: 'job', image: 'runtime:latest', hostId: 'local', phase: 'queued' })
     )
     vi.mocked(getBff).mockReturnValueOnce(pulled.promise)
     replace.mockClear()

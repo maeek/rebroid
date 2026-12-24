@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { platformImagesGridResult, platformVolumesGridResult } from './platform-grid-utils'
-import type { PlatformInventoryImage, PlatformVolume } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformInventoryImage, PlatformVolume } from '@/shared/contracts/platform'
 
-const volume = (overrides: Partial<PlatformVolume> = {}): PlatformVolume => ({
+const localHost = { hostId: 'local', hostName: 'This host' }
+const attic = { hostId: '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01', hostName: 'Attic' }
+
+const volume = (overrides: Partial<OnDockerHost<PlatformVolume>> = {}): OnDockerHost<PlatformVolume> => ({
+  ...localHost,
   name: 'rebroid-data-1',
   driver: 'local',
   scope: 'local',
@@ -18,7 +22,7 @@ const volume = (overrides: Partial<PlatformVolume> = {}): PlatformVolume => ({
   ...overrides
 })
 
-const sized = (name: string, bytes: number | null, extra: Partial<PlatformVolume> = {}) =>
+const sized = (name: string, bytes: number | null, extra: Partial<OnDockerHost<PlatformVolume>> = {}) =>
   volume({
     name,
     size: {
@@ -76,6 +80,16 @@ describe('platform volumes grid', () => {
     ])
   })
 
+  it('keeps volumes of the same name on two hosts apart, in one order', () => {
+    const everywhere = [sized('data', 1), sized('cache', 1, attic), sized('data', 1, attic), sized('cache', 1)]
+    const shown = (query: Parameters<typeof platformVolumesGridResult>[1]) =>
+      platformVolumesGridResult(everywhere, query).items.map(({ name, hostName }) => `${name} ${hostName}`)
+
+    expect(shown({})).toEqual(['cache Attic', 'cache This host', 'data Attic', 'data This host'])
+    expect(shown({ host: attic.hostId })).toEqual(['cache Attic', 'data Attic'])
+    expect(shown({ host: 'gone' })).toEqual([])
+  })
+
   it('offers driver and device facets from every volume', () => {
     expect(platformVolumesGridResult(volumes).facets).toEqual({
       drivers: ['local', 'nfs'],
@@ -103,7 +117,7 @@ describe('platform volumes grid', () => {
   })
 
   it('counts sizes being measured across every volume, whatever the filters show', () => {
-    const measuring = (name: string, extra: Partial<PlatformVolume> = {}) =>
+    const measuring = (name: string, extra: Partial<OnDockerHost<PlatformVolume>> = {}) =>
       volume({
         name,
         size: { volumeName: name, bytes: null, measuredAt: null, state: 'measuring', failure: null },
@@ -119,7 +133,11 @@ describe('platform volumes grid', () => {
   })
 })
 
-const image = (id: string, overrides: Partial<PlatformInventoryImage> = {}): PlatformInventoryImage => ({
+const image = (
+  id: string,
+  overrides: Partial<OnDockerHost<PlatformInventoryImage>> = {}
+): OnDockerHost<PlatformInventoryImage> => ({
+  ...localHost,
   id,
   shortId: id,
   repoTags: [`${id}:latest`],
