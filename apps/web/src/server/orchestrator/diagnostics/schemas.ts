@@ -1,3 +1,4 @@
+import { engineUnavailableSchema } from '@rebroid/core/contracts/shared-answers'
 import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
 import type {
@@ -7,9 +8,6 @@ import type {
   ServiceHealth
 } from '@/shared/contracts/diagnostics'
 import type { SystemResourceCapacity, SystemResources } from '@/shared/contracts/system-resources'
-
-/** Why the container engine was not read. Absent when it was. */
-export const engineUnavailableSchema = z.enum(['feature_unsupported', 'container_engine_unavailable']).optional()
 
 export const serviceHealthSchema = contractObject<ServiceHealth>()({
   ok: z.boolean(),
@@ -54,7 +52,7 @@ export const dockerMetricsSnapshotSchema = contractObject<DockerMetricsSnapshot>
 })
 
 export const systemResourcesSchema = contractObject<SystemResources>()({
-  unavailable: engineUnavailableSchema,
+  unavailable: engineUnavailableSchema.optional(),
   hostMemoryBytes: z.number().nullable(),
   hostCpuCores: z.number().nullable(),
   dockerRootAvailableBytes: z.number().nullable(),
@@ -69,7 +67,7 @@ export const systemResourcesSchema = contractObject<SystemResources>()({
 })
 
 export const systemResourceCapacitySchema = contractObject<SystemResourceCapacity>()({
-  unavailable: engineUnavailableSchema,
+  unavailable: engineUnavailableSchema.optional(),
   hostMemoryBytes: z.number().nullable(),
   hostCpuCores: z.number().nullable()
 })

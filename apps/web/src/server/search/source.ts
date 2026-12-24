@@ -31,7 +31,7 @@ export interface WorkspaceSearchSource {
   read: (user: SearchUser, text: SearchText) => Promise<WorkspaceSearchCandidate[]>
 }
 
-export type PageSearchParams = Record<string, string>
+type PageSearchParams = Record<string, string>
 
 /** Searches the lists on the pages it matches. */
 export interface PageSearchSource {

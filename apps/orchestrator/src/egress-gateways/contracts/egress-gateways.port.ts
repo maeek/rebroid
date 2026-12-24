@@ -78,7 +78,7 @@ export interface EgressGatewayComposeNetwork {
 }
 
 /** A container that shares the VPN container's network namespace. */
-export interface EgressGatewayDependentContainer {
+interface EgressGatewayDependentContainer {
   id: string;
   name: string;
   running: boolean;

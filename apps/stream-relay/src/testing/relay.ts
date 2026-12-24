@@ -12,7 +12,7 @@ import type { Dial } from "../dial";
 import { createStreamRelayServer } from "../server";
 import { RelayTargets } from "../targets";
 
-export const SECRET = "test-relay-secret";
+const SECRET = "test-relay-secret";
 export const GUEST = "192.168.122.50";
 export const WORKSPACE = "10.213.4.18";
 

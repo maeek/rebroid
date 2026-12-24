@@ -395,6 +395,10 @@ const createFields = {
       "Previously uploaded APK id to install into this Android application.",
   }),
   ...networkPolicyFields,
+  networkPolicyEnabled: networkPolicyFields.networkPolicyEnabled.meta({
+    description:
+      "Whether app outbound traffic is restricted to API/default destinations plus the explicit allowlist. Defaults to true.",
+  }),
   egressGatewayId: egressGatewayIdField.nullable().optional().meta({
     description:
       "Egress gateway to route the device through from its first start. Omitted or null is Direct. The web service checks the egress gateway permissions.",
@@ -545,7 +549,8 @@ export const removeAndroidDeviceQuerySchema = z.strictObject({
     .preprocess((value) => value === true || value === "true", z.boolean())
     .default(true)
     .meta({
-      description: "When true, remove the persisted Docker volume too.",
+      description:
+        "When true, remove the persisted Docker volume too. Defaults to true.",
     }),
 });
 export type RemoveAndroidDeviceQuery = z.output<

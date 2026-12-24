@@ -15,7 +15,7 @@ export type ConsoleScreenHandle = {
   Partial<RdpScreenHandle>
 
 /** What only a VNC screen can do. */
-export type VncScreenHandle = {
+type VncScreenHandle = {
   /** Presses a chord: every key down in order, then up in reverse. */
   sendChord: (chord: ConsoleChord) => void
   /** Types text on a guest with this keyboard layout. Returns the characters the layout has no key for. */
@@ -28,7 +28,7 @@ export type VncScreenHandle = {
 }
 
 /** What only a Remote Desktop screen can do. */
-export type RdpScreenHandle = {
+type RdpScreenHandle = {
   sendCtrlAltDel: () => void
   sendWindowsKey: () => void
   /** Sends what the browser's clipboard holds, where the browser does not let it follow by itself. */

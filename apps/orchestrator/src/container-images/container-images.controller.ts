@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -221,6 +222,7 @@ export class ContainerImagesController {
   }
 
   @Post('builds/:id/cancel')
+  @HttpCode(200)
   @ApiOperation({ summary: 'Cancel an image build job.' })
   @ApiOkResponse({ standardSchema: imageBuildJobSchema })
   async cancelBuild(@Param('id') id: string): Promise<ImageBuildJob> {

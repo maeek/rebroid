@@ -12,9 +12,7 @@ export type {
   ExternalDeviceScreenshot,
   ExternalTcpCheck,
   ExternalUsbCandidate,
-  ExternalVerificationInstructions,
-  ExternalViewerSession,
-  ExternalViewerTarget
+  ExternalVerificationInstructions
 } from '@rebroid/core/contracts/external-devices'
 
 export const externalDeviceBffPath = '/api/bff/devices/external'

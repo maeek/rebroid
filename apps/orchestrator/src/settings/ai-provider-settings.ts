@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { defaultAiProviders, MASKED_API_KEY } from './ai-provider-defaults';
+import { defaultAiProviders } from './ai-provider-defaults';
 import { normalizeDefaultModel } from './ai-provider-default-model';
 import {
   maskProvider,
@@ -31,7 +31,6 @@ const normalizeAiModel = (rawModel: unknown) =>
   asBadRequest(() => normalizeAiModelCore(rawModel));
 
 export {
-  MASKED_API_KEY,
   defaultAiProviders,
   maskProvider,
   normalizeAiModel,

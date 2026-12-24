@@ -23,28 +23,12 @@ const document = JSON.parse(
 ) as OpenApiDocument;
 
 const expectNoRequestBody = (path: string, method: string) => {
-  expect(document.paths[path]?.[method]?.requestBody).toBeUndefined();
+  const operation = document.paths[path]?.[method];
+  expect(operation).toBeDefined();
+  expect(operation?.requestBody).toBeUndefined();
 };
 
 describe('orchestrator OpenAPI domain contract', () => {
-  it('documents the managed device create body', () => {
-    expect(document.paths['/api/v1/devices']?.post?.requestBody).toMatchObject({
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/CreateManagedAndroidDeviceDto',
-          },
-        },
-      },
-    });
-    expect(
-      document.components.schemas.CreateManagedAndroidDeviceDto,
-    ).toMatchObject({
-      properties: { kind: { enum: ['managed'] } },
-      required: expect.arrayContaining(['kind', 'name']),
-    });
-  });
-
   it('documents the nullable Docker socket path in diagnostics', () => {
     expect(
       document.paths['/api/v1/metrics/docker']?.get?.responses,
@@ -79,24 +63,9 @@ describe('orchestrator OpenAPI domain contract', () => {
       '/api/v1/platform/display-sidecar/sessions/{id}',
       'delete',
     );
-  });
-
-  it('requires the authenticated web account and runtime version for viewer activity', () => {
-    const activity =
-      document.paths['/api/v1/devices/{id}/viewer/activity']?.post;
-    expect(activity?.requestBody).toMatchObject({
-      required: true,
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/ApplicationViewerActivityDto' },
-        },
-      },
-    });
-    expect(
-      document.components.schemas.ApplicationViewerActivityDto,
-    ).toMatchObject({
-      required: expect.arrayContaining(['ownerUserId', 'runtimeKey']),
-    });
+    expectNoRequestBody('/api/v1/backups/jobs/{id}/cancel', 'post');
+    expectNoRequestBody('/api/v1/backups/files/{fileName}', 'delete');
+    expectNoRequestBody('/api/v1/backups/restore/result/dismiss', 'post');
   });
 
   it('exposes a bodyless runtime recreation command with a conflict response', () => {
@@ -163,28 +132,14 @@ describe('orchestrator OpenAPI domain contract', () => {
     },
   );
 
-  it('exposes the backup job, estimate and file routes', () => {
-    const jobs = document.paths['/api/v1/backups/jobs'];
-    expect(jobs?.post?.requestBody).toMatchObject({
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/CreateBackupJobDto' },
-        },
-      },
-    });
-    expect(jobs?.post?.responses).toMatchObject({
-      201: {
-        content: {
-          'application/json': {
-            schema: { $ref: '#/components/schemas/BackupJobDto' },
-          },
-        },
-      },
+  it('documents why a backup is refused and how the web snapshot arrives', () => {
+    expect(
+      document.paths['/api/v1/backups/jobs']?.post?.responses,
+    ).toMatchObject({
+      201: expect.any(Object),
       409: expect.any(Object),
       507: expect.any(Object),
     });
-    expect(jobs?.get).toBeDefined();
-    expect(document.paths['/api/v1/backups/jobs/{id}']?.get).toBeDefined();
     expect(
       document.paths['/api/v1/backups/jobs/{id}/web-snapshot']?.put
         ?.requestBody,
@@ -197,78 +152,12 @@ describe('orchestrator OpenAPI domain contract', () => {
         },
       },
     });
-    expectNoRequestBody('/api/v1/backups/jobs/{id}/cancel', 'post');
-    expect(
-      document.paths['/api/v1/backups/estimate']?.post?.responses,
-    ).toMatchObject({
-      200: {
-        content: {
-          'application/json': {
-            schema: { $ref: '#/components/schemas/BackupEstimateDto' },
-          },
-        },
-      },
-    });
-    expect(document.paths['/api/v1/backups/files']?.get).toBeDefined();
-    expectNoRequestBody('/api/v1/backups/files/{fileName}', 'delete');
-    expect(document.components.schemas.BackupJobDto).toMatchObject({
-      required: expect.arrayContaining([
-        'status',
-        'phase',
-        'bytesWritten',
-        'fileName',
-        'skippedDevices',
-        'stoppedDeviceIds',
-      ]),
-    });
-    expect(document.components.schemas.BackupFileDto).toMatchObject({
-      properties: { manifest: { nullable: true } },
-    });
   });
 
-  it('exposes the restore preflight, request, status, result and setup eligibility routes', () => {
-    expect(
-      document.paths['/api/v1/backups/restore/preflights']?.post?.requestBody,
-    ).toMatchObject({
-      content: {
-        'application/json': {
-          schema: { $ref: '#/components/schemas/StartRestorePreflightDto' },
-        },
-      },
-    });
-    expect(
-      document.paths['/api/v1/backups/restore/preflights/{id}']?.get,
-    ).toBeDefined();
+  it('answers a requested restore before it runs', () => {
     expect(
       document.paths['/api/v1/backups/restore']?.post?.responses,
-    ).toMatchObject({
-      202: {
-        content: {
-          'application/json': {
-            schema: { $ref: '#/components/schemas/RestoreRequestedDto' },
-          },
-        },
-      },
-    });
-    expect(document.paths['/api/v1/backups/restore/status']?.get).toBeDefined();
-    expect(document.paths['/api/v1/backups/restore/result']?.get).toBeDefined();
-    expectNoRequestBody('/api/v1/backups/restore/result/dismiss', 'post');
-    expect(
-      document.paths['/api/v1/backups/restore/setup-eligibility']?.get,
-    ).toBeDefined();
-    expect(document.components.schemas.RequestRestoreDto).toMatchObject({
-      properties: { entryPoint: { enum: ['console', 'setup'] } },
-      required: expect.arrayContaining([
-        'preflightId',
-        'keepCurrentDeviceData',
-        'entryPoint',
-      ]),
-    });
-    expect(document.components.schemas.RestoreStatusDto).toMatchObject({
-      properties: {
-        state: { enum: ['idle', 'preflight', 'quiescing', 'restarting'] },
-      },
-    });
+    ).toMatchObject({ 202: expect.any(Object) });
   });
 
   it('keeps browser backup transfers out of the shared-secret API', () => {

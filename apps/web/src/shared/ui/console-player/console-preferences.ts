@@ -9,8 +9,8 @@ export const consoleScalingKey = 'rebroid.console-player.scaling'
 
 export const consoleQualityKey = 'rebroid.console-player.quality'
 export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
-export const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
-export const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
+const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
+const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
 export const consoleProtocolKey = (hostId: string, uuid: string) => `rebroid.console-player.protocol.${hostId}/${uuid}`
 
 export const consoleHeightStep = 24

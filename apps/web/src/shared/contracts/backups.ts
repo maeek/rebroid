@@ -1,6 +1,5 @@
 import type { BackupFile, BackupOptions } from '@rebroid/core/contracts/backup-files'
 import type {
-  BackupEstimate,
   BackupJob,
   RequestRestore,
   RestorePreflight,
@@ -15,16 +14,8 @@ export {
 } from '@rebroid/core/contracts/backup-files'
 
 export type { BackupFile, BackupOptions } from '@rebroid/core/contracts/backup-files'
-export type {
-  BackupEstimate,
-  BackupJob,
-  BackupSetupEligibility,
-  RestorePreflight,
-  RestoreResult,
-  RestoreStatus
-} from '@rebroid/core/contracts/backups'
+export type { BackupEstimate, BackupJob, RestorePreflight, RestoreResult } from '@rebroid/core/contracts/backups'
 export type BackupJobPhase = BackupJob['phase']
-export type BackupEstimateDevice = BackupEstimate['devices'][number]
 export type RestorePreflightProgress = NonNullable<RestorePreflight['progress']>
 export type RestorePreflightError = NonNullable<RestorePreflight['error']>
 export type RestorePreflightReport = NonNullable<RestorePreflight['report']>

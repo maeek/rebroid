@@ -3038,6 +3038,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/rdp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads whether Remote Desktop of the machine’s guest can open: its addresses and the trusted certificate. It does not connect to the guest. Not found when the machine is outside the caller’s scope. */
+        get: operations["VmConsoleRdpController_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/rdp/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Trusts another certificate of the guest’s RDP server from now on. Takes only the one the guest offered last, within 10 minutes: 409 `rdp_certificate_not_offered` otherwise. For the machine’s owner or `all`; not found outside the caller’s scope. */
+        put: operations["VmConsoleRdpController_trustCertificate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/rdp/address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the IP address of the machine’s guest, or with null uses the addresses its host finds. For `all` only; the trusted certificate stays. 400 for a name or an address that cannot be a guest’s. */
+        put: operations["VmConsoleRdpController_putAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -3410,7 +3461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. */
+        /** Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. `rdp` works without the VNC console: 403 `rdp_needs_full_access` without both capabilities; 409 `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses the machine, `rdp_address_unknown` without an address of the guest; 422 when Rebroid cannot reach the host’s guests. */
         post: operations["VmConsoleSessionsController_create"];
         delete?: never;
         options?: never;
@@ -3968,7 +4019,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers": {
+    "/api/v1/container-workspaces/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The images a workspace can be made from, the limits of one account, and whether this deployment can start and show workspaces. */
+        get: operations["ContainerWorkspacesController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspaces the caller may see. While the container engine is silent, `unavailable` says so and those that should run are `unknown`. */
+        get: operations["ContainerWorkspacesController_list"];
+        put?: never;
+        /** Creates a workspace for the caller and starts it unless asked not to. A refusal creates nothing: 409 `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer. */
+        post: operations["ContainerWorkspacesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One workspace. Not found when it is outside the caller’s scope, here and below. */
+        get: operations["ContainerWorkspacesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a workspace on the image Rebroid names now, within the limits of its owner. The image is downloaded first when the engine does not have it. The answer has the state `starting`; `problem` says later why a start failed. */
+        post: operations["ContainerWorkspacesController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops a workspace, or ends its start. Its programs get 10 seconds to close. */
+        post: operations["ContainerWorkspacesController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops and deletes a workspace, and its home folder only when asked. */
+        post: operations["ContainerWorkspacesController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/owners/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the supplied deleted accounts as owner of their workspaces, and stop those that run. The workspaces and their home folders stay. The stops go on after the answer. */
+        post: operations["ContainerWorkspaceOwnersController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives a single-use ticket for the screen of a running workspace, valid for 60 seconds. Not found outside the caller’s scope; 409 `workspace_not_running` or `workspace_relay_unavailable`; 429 `workspace_session_limit` over a limit. */
+        post: operations["WorkspaceStreamsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/streams/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes the streams of the supplied accounts and refuses their tickets that are not used yet. */
+        post: operations["WorkspaceStreamRevocationController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/hosts/{hostId}/containers": {
         parameters: {
             query?: never;
             header?: never;
@@ -3985,7 +4190,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4003,7 +4208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}/summary": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -4020,7 +4225,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}/logs": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/logs": {
         parameters: {
             query?: never;
             header?: never;
@@ -4037,7 +4242,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}/stats": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -4054,7 +4259,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}/start": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -4071,7 +4276,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/containers/{id}/stop": {
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/stop": {
         parameters: {
             query?: never;
             header?: never;
@@ -4088,7 +4293,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/images": {
+    "/api/v1/platform/docker/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the hosts with a container engine, Rebroid's own first. One that is away is listed too. */
+        get: operations["DockerHostsController_listHosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/hosts/{hostId}/images": {
         parameters: {
             query?: never;
             header?: never;
@@ -4105,7 +4327,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/images/{id}": {
+    "/api/v1/platform/docker/hosts/{hostId}/images/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4123,7 +4345,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/networks": {
+    "/api/v1/platform/docker/hosts/{hostId}/networks": {
         parameters: {
             query?: never;
             header?: never;
@@ -4140,7 +4362,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/networks/{id}": {
+    "/api/v1/platform/docker/hosts/{hostId}/networks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4158,7 +4380,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/networks/{id}/containers/{containerId}": {
+    "/api/v1/platform/docker/hosts/{hostId}/networks/{id}/containers/{containerId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4175,7 +4397,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/volumes": {
+    "/api/v1/platform/docker/hosts/{hostId}/volumes": {
         parameters: {
             query?: never;
             header?: never;
@@ -4192,7 +4414,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/volumes/sizes/refresh": {
+    "/api/v1/platform/docker/hosts/{hostId}/volumes/sizes/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -4209,7 +4431,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/volumes/sizes/cancel": {
+    "/api/v1/platform/docker/hosts/{hostId}/volumes/sizes/cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -4226,7 +4448,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/docker/volumes/{name}": {
+    "/api/v1/platform/docker/hosts/{hostId}/volumes/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4237,7 +4459,7 @@ export interface paths {
         get: operations["DockerMaintenanceVolumesController_getVolume"];
         put?: never;
         post?: never;
-        /** Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured. */
+        /** Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured. */
         delete: operations["DockerMaintenanceVolumesController_removeVolume"];
         options?: never;
         head?: never;
@@ -4536,6 +4758,27 @@ export interface components {
             operations: components["schemas"]["DockerMetricsOperationDto"][];
             events: components["schemas"]["DockerMetricsEventDto"][];
         };
+        OrchestratorSettingsDto: {
+            androidRendering: components["schemas"]["AndroidRenderingSettingsDto"];
+            androidContainerSecurity: components["schemas"]["AndroidContainerSecuritySettingsDto"];
+            /**
+             * @description -1 keeps sessions running until someone stops them.
+             * @example 900
+             */
+            defaultInactivityTimeoutSeconds: number;
+            /** @description Remove the stopped app container, its anonymous volumes, and its managed network. */
+            removeRuntimeOnStop: boolean;
+            /** @example 512 */
+            maxApkUploadSizeMb: number;
+            /** @example redroid/redroid:14.0.0-latest */
+            defaultContainerImage: string;
+            /**
+             * @description Optional registry prefix applied to image names without an explicit registry host.
+             * @example registry.internal.example:5000
+             */
+            dockerImageRegistry: string | null;
+            services: components["schemas"]["OptionalServicesSettingsDto"];
+        };
         AndroidRenderingSettingsDto: {
             /** @enum {string} */
             mode: "software" | "host";
@@ -4551,12 +4794,13 @@ export interface components {
             /** @enum {string} */
             cgroupnsMode: "private" | "host";
         };
+        OptionalServicesSettingsDto: {
+            ocr: components["schemas"]["OcrServiceSettingsDto"];
+            firewall: components["schemas"]["OptionalServiceSettingsDto"];
+        };
         OcrServiceSettingsDto: {
-            /**
-             * @description Service endpoint. HTTP(S) URL for HTTP sidecars; socket path for local agent integrations.
-             * @example http://ocr-sidecar:4300
-             */
-            endpoint?: string | null;
+            /** @example http://ocr-sidecar:4300 */
+            endpoint: string | null;
             /** @example 15000 */
             timeoutMs: number;
             /** @example 1600 */
@@ -4568,46 +4812,25 @@ export interface components {
         };
         OptionalServiceSettingsDto: {
             /**
-             * @description Service endpoint. HTTP(S) URL for HTTP sidecars; socket path for local agent integrations.
-             * @example http://ocr-sidecar:4300
+             * @description The URL or the socket path of the firewall agent.
+             * @example /run/rebroid-firewall/agent.sock
              */
-            endpoint?: string | null;
+            endpoint: string | null;
             /** @example 15000 */
             timeoutMs: number;
         };
-        OptionalServicesSettingsDto: {
-            ocr: components["schemas"]["OcrServiceSettingsDto"];
-            firewall: components["schemas"]["OptionalServiceSettingsDto"];
-        };
-        OrchestratorSettingsDto: {
-            androidRendering: components["schemas"]["AndroidRenderingSettingsDto"];
-            androidContainerSecurity: components["schemas"]["AndroidContainerSecuritySettingsDto"];
-            /** @example redroid/redroid:14.0.0-latest */
-            defaultContainerImage: string;
+        UpdateOrchestratorSettingsDto: {
+            androidRendering?: components["schemas"]["AndroidRenderingSettingsDto"];
+            androidContainerSecurity?: components["schemas"]["AndroidContainerSecuritySettingsDto"];
             /**
-             * @description Optional registry prefix applied to image names without an explicit registry host.
-             * @example registry.internal.example:5000
-             */
-            dockerImageRegistry?: string | null;
-            /**
-             * @description Use -1 to keep sessions running until manually stopped.
+             * @description -1 keeps sessions running until someone stops them.
              * @example 900
              */
-            defaultInactivityTimeoutSeconds: number;
-            /**
-             * @description Remove the stopped app container, its anonymous volumes, and its managed network.
-             * @default false
-             */
-            removeRuntimeOnStop: boolean;
+            defaultInactivityTimeoutSeconds?: number;
+            /** @description Remove the stopped app container, its anonymous volumes, and its managed network. */
+            removeRuntimeOnStop?: boolean;
             /** @example 512 */
-            maxApkUploadSizeMb: number;
-            services: components["schemas"]["OptionalServicesSettingsDto"];
-        };
-        UpdateOptionalServicesSettingsDto: {
-            ocr?: components["schemas"]["OcrServiceSettingsDto"];
-            firewall?: components["schemas"]["OptionalServiceSettingsDto"];
-        };
-        UpdateOrchestratorSettingsDto: {
+            maxApkUploadSizeMb?: number;
             /** @example redroid/redroid:14.0.0-latest */
             defaultContainerImage?: string;
             /**
@@ -4615,18 +4838,62 @@ export interface components {
              * @example registry.internal.example:5000
              */
             dockerImageRegistry?: string | null;
-            /**
-             * @description Use -1 to keep sessions running until manually stopped.
-             * @example 900
-             */
-            defaultInactivityTimeoutSeconds?: number;
-            /** @example 512 */
-            maxApkUploadSizeMb?: number;
-            /** @default false */
-            removeRuntimeOnStop: boolean;
-            androidRendering?: components["schemas"]["AndroidRenderingSettingsDto"];
-            androidContainerSecurity?: components["schemas"]["AndroidContainerSecuritySettingsDto"];
             services?: components["schemas"]["UpdateOptionalServicesSettingsDto"];
+        };
+        UpdateOptionalServicesSettingsDto: {
+            ocr?: components["schemas"]["OcrServiceSettingsInputDto"];
+            firewall?: components["schemas"]["OptionalServiceSettingsInputDto"];
+        };
+        OcrServiceSettingsInputDto: {
+            /** @example http://ocr-sidecar:4300 */
+            endpoint: string | null;
+            /** @example 15000 */
+            timeoutMs: number;
+            /** @example 1600 */
+            maxImageDimension: number;
+            /** @example 0.4 */
+            minConfidence: number;
+            /** @example en */
+            language: string;
+        };
+        OptionalServiceSettingsInputDto: {
+            /**
+             * @description The URL or the socket path of the firewall agent.
+             * @example /run/rebroid-firewall/agent.sock
+             */
+            endpoint: string | null;
+            /** @example 15000 */
+            timeoutMs: number;
+        };
+        AutomationAiProviderResponseDto: {
+            /** @example local-ollama */
+            id: string;
+            /** @example Local Ollama */
+            label: string;
+            /** @enum {string} */
+            kind: "openai" | "openai-compatible" | "ollama";
+            /** @example http://localhost:11434 */
+            baseUrl: string;
+            /** @description Masked on reads. Send a new value to replace the stored secret, or null to clear it. */
+            apiKey?: string | null;
+            enabled: boolean;
+            /** @enum {string} */
+            protocol: "openai-chat-completions" | "ollama-native-chat";
+            /** @enum {string} */
+            serverFlavor: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
+            models: components["schemas"]["AutomationAiProviderModelDto"][];
+            billingIssue?: components["schemas"]["OpenAiBillingIssueDto"];
+        };
+        AutomationAiProviderModelDto: {
+            /** @example qwen2.5vl:7b */
+            id: string;
+            /** @example Qwen 2.5 VL 7B */
+            label: string;
+            roles: ("controller" | "planner" | "vision")[];
+            settings: components["schemas"]["AutomationAiProviderModelSettingsDto"];
+            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesDto"];
+            enabled: boolean;
+            defaultFor: ("controller" | "planner" | "vision")[];
         };
         AutomationAiProviderModelSettingsDto: {
             systemPrompt?: string | null;
@@ -4648,55 +4915,11 @@ export interface components {
             vision?: boolean;
             reasoning?: boolean;
         };
-        AutomationAiProviderModelDto: {
-            /** @example qwen2.5vl:7b */
-            id: string;
-            /** @example Qwen 2.5 VL 7B */
-            label: string;
-            /**
-             * @default [
-             *       "planner"
-             *     ]
-             */
-            roles: ("controller" | "planner" | "vision")[];
-            settings: components["schemas"]["AutomationAiProviderModelSettingsDto"];
-            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesDto"];
-            /** @default true */
-            enabled: boolean;
-            /** @default [] */
-            defaultFor: ("controller" | "planner" | "vision")[];
-        };
         OpenAiBillingIssueDto: {
             /** @enum {string} */
             code: "credit_balance_exhausted" | "organization_spend_limit_exceeded" | "project_spend_limit_exceeded" | "organization_usage_limit_exceeded" | "insufficient_quota";
             /** Format: date-time */
             observedAt: string;
-        };
-        AutomationAiProviderResponseDto: {
-            /** @example local-ollama */
-            id: string;
-            /** @example Local Ollama */
-            label: string;
-            /** @enum {string} */
-            kind: "openai" | "openai-compatible" | "ollama";
-            /**
-             * @default openai-chat-completions
-             * @enum {string}
-             */
-            protocol: "openai-chat-completions" | "ollama-native-chat";
-            /**
-             * @default auto
-             * @enum {string}
-             */
-            serverFlavor: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
-            /** @example http://localhost:11434 */
-            baseUrl: string;
-            /** @description Masked on reads. Send a new value to replace the stored secret, or null to clear it. */
-            apiKey?: string | null;
-            models: components["schemas"]["AutomationAiProviderModelDto"][];
-            /** @default true */
-            enabled: boolean;
-            billingIssue?: components["schemas"]["OpenAiBillingIssueDto"];
         };
         CreateAutomationAiProviderDto: {
             /** @example local-ollama */
@@ -4705,23 +4928,55 @@ export interface components {
             label: string;
             /** @enum {string} */
             kind: "openai" | "openai-compatible" | "ollama";
-            /**
-             * @default openai-chat-completions
-             * @enum {string}
-             */
-            protocol: "openai-chat-completions" | "ollama-native-chat";
-            /**
-             * @default auto
-             * @enum {string}
-             */
-            serverFlavor: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
             /** @example http://localhost:11434 */
             baseUrl: string;
             /** @description Masked on reads. Send a new value to replace the stored secret, or null to clear it. */
             apiKey?: string | null;
-            models: components["schemas"]["AutomationAiProviderModelDto"][];
-            /** @default true */
             enabled: boolean;
+            /**
+             * @description A new provider without it gets openai-chat-completions.
+             * @enum {string}
+             */
+            protocol?: "openai-chat-completions" | "ollama-native-chat";
+            /**
+             * @description A new provider without it gets openai for the kind openai, and else auto.
+             * @enum {string}
+             */
+            serverFlavor?: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
+            models: components["schemas"]["CreateAutomationAiProviderModelDto"][];
+        };
+        CreateAutomationAiProviderModelDto: {
+            /** @example qwen2.5vl:7b */
+            id: string;
+            /** @example Qwen 2.5 VL 7B */
+            label: string;
+            /** @description A new model without it gets controller and planner. */
+            roles?: ("controller" | "planner" | "vision")[];
+            settings: components["schemas"]["AutomationAiProviderModelSettingsInputDto"];
+            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesInputDto"];
+            enabled: boolean;
+            /** @description The roles that the model is the provider's default for. A new model without it gets none. */
+            defaultFor?: ("controller" | "planner" | "vision")[];
+        };
+        AutomationAiProviderModelSettingsInputDto: {
+            systemPrompt?: string | null;
+            temperature?: number | null;
+            topP?: number | null;
+            topK?: number | null;
+            numCtx?: number | null;
+            repeatPenalty?: number | null;
+            seed?: number | null;
+            keepAlive?: string | null;
+            /** @enum {string|null} */
+            thinkingMode?: "disabled" | "bounded" | "provider-default" | null;
+            reasoningBudgetTokens?: number | null;
+        };
+        AutomationAiProviderModelCapabilitiesInputDto: {
+            streaming?: boolean;
+            structuredOutput?: boolean;
+            tools?: boolean;
+            vision?: boolean;
+            reasoning?: boolean;
         };
         AutomationAiProviderCandidateHealthDto: {
             /** @example local-ollama */
@@ -4730,23 +4985,22 @@ export interface components {
             label: string;
             /** @enum {string} */
             kind: "openai" | "openai-compatible" | "ollama";
-            /**
-             * @default openai-chat-completions
-             * @enum {string}
-             */
-            protocol: "openai-chat-completions" | "ollama-native-chat";
-            /**
-             * @default auto
-             * @enum {string}
-             */
-            serverFlavor: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
             /** @example http://localhost:11434 */
             baseUrl: string;
             /** @description Masked on reads. Send a new value to replace the stored secret, or null to clear it. */
             apiKey?: string | null;
-            models: components["schemas"]["AutomationAiProviderModelDto"][];
-            /** @default true */
             enabled: boolean;
+            /**
+             * @description A new provider without it gets openai-chat-completions.
+             * @enum {string}
+             */
+            protocol?: "openai-chat-completions" | "ollama-native-chat";
+            /**
+             * @description A new provider without it gets openai for the kind openai, and else auto.
+             * @enum {string}
+             */
+            serverFlavor?: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
+            models: components["schemas"]["CreateAutomationAiProviderModelDto"][];
         };
         AutomationAiProviderHealthDto: {
             providerId: string;
@@ -4754,6 +5008,7 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "error" | "disabled";
             message: string;
+            /** Format: date-time */
             checkedAt: string;
             /** @enum {string} */
             serverFlavor?: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
@@ -4773,41 +5028,22 @@ export interface components {
             label?: string;
             /** @enum {string} */
             kind?: "openai" | "openai-compatible" | "ollama";
-            /**
-             * @default openai-chat-completions
-             * @enum {string}
-             */
-            protocol: "openai-chat-completions" | "ollama-native-chat";
-            /**
-             * @default auto
-             * @enum {string}
-             */
-            serverFlavor: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
             /** @example http://localhost:11434 */
             baseUrl?: string;
             /** @description Masked on reads. Send a new value to replace the stored secret, or null to clear it. */
             apiKey?: string | null;
-            models?: components["schemas"]["AutomationAiProviderModelDto"][];
-            /** @default true */
-            enabled: boolean;
-        };
-        CreateAutomationAiProviderModelDto: {
-            /** @example qwen2.5vl:7b */
-            id: string;
-            /** @example Qwen 2.5 VL 7B */
-            label: string;
+            enabled?: boolean;
             /**
-             * @default [
-             *       "planner"
-             *     ]
+             * @description A new provider without it gets openai-chat-completions.
+             * @enum {string}
              */
-            roles: ("controller" | "planner" | "vision")[];
-            settings: components["schemas"]["AutomationAiProviderModelSettingsDto"];
-            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesDto"];
-            /** @default true */
-            enabled: boolean;
-            /** @default [] */
-            defaultFor: ("controller" | "planner" | "vision")[];
+            protocol?: "openai-chat-completions" | "ollama-native-chat";
+            /**
+             * @description A new provider without it gets openai for the kind openai, and else auto.
+             * @enum {string}
+             */
+            serverFlavor?: "auto" | "openai" | "llama-cpp" | "lemonade" | "ollama";
+            models?: components["schemas"]["CreateAutomationAiProviderModelDto"][];
         };
         DownloadAutomationAiProviderModelDto: {
             /** @example qwen3.5:latest */
@@ -4823,30 +5059,28 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "running" | "completed" | "failed";
             message: string;
-            total?: number | null;
-            completed?: number | null;
-            percent?: number | null;
+            total: number | null;
+            completed: number | null;
+            percent: number | null;
+            /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
             updatedAt: string;
-            finishedAt?: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
         };
         UpdateAutomationAiProviderModelDto: {
             /** @example qwen2.5vl:7b */
             id?: string;
             /** @example Qwen 2.5 VL 7B */
             label?: string;
-            /**
-             * @default [
-             *       "planner"
-             *     ]
-             */
-            roles: ("controller" | "planner" | "vision")[];
-            settings?: components["schemas"]["AutomationAiProviderModelSettingsDto"];
-            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesDto"];
-            /** @default true */
-            enabled: boolean;
-            /** @default [] */
-            defaultFor: ("controller" | "planner" | "vision")[];
+            /** @description A new model without it gets controller and planner. */
+            roles?: ("controller" | "planner" | "vision")[];
+            settings?: components["schemas"]["AutomationAiProviderModelSettingsInputDto"];
+            capabilities?: components["schemas"]["AutomationAiProviderModelCapabilitiesInputDto"];
+            enabled?: boolean;
+            /** @description The roles that the model is the provider's default for. A new model without it gets none. */
+            defaultFor?: ("controller" | "planner" | "vision")[];
         };
         AutomationAiModelCatalogProviderDto: {
             id: string;
@@ -4885,37 +5119,23 @@ export interface components {
         DockerSidecarSessionRevocationDto: {
             released: number;
         };
-        FeatureSupportDto: {
-            /**
-             * @example available
-             * @enum {string}
-             */
-            status: "available" | "not_configured" | "missing" | "unreachable";
-            /** @example Docker engine answers. */
-            message: string;
+        FeatureFlagManifestDto: {
+            revision: number;
+            features: components["schemas"]["FeatureFlagStateDto"][];
         };
         FeatureFlagStateDto: {
-            /**
-             * @example feature.ocr
-             * @enum {string}
-             */
-            key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
             /** @enum {string} */
-            owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps" | "virtual-machines" | "docker";
-            /** @example 3 */
+            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            /** @enum {string} */
+            owner: "docker" | "android-apps" | "display" | "network-policy" | "automations" | "container-images" | "open-machine-ledger" | "virtual-machines" | "container-workspaces";
             revision: number;
-            /** @example OCR-backed automation perception. */
             description: string;
             /** @enum {string} */
             control: "runtime" | "deployment";
-            /** @example true */
             mutable: boolean;
-            /** @example true */
             enabled: boolean;
-            /** @example true */
             supported: boolean;
             support: components["schemas"]["FeatureSupportDto"];
-            /** @example true */
             effective: boolean;
             /** @enum {string} */
             syncStatus: "applied" | "pending" | "restart_required" | "failed";
@@ -4926,27 +5146,24 @@ export interface components {
             /** @enum {string} */
             lifecycle: "permanent" | "rollout";
             removalCondition: string | null;
-            dependencies: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-            conflicts: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            dependencies: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            conflicts: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
         };
-        FeatureFlagManifestDto: {
-            /** @example 3 */
-            revision: number;
-            features: components["schemas"]["FeatureFlagStateDto"][];
-        };
-        FeatureFlagChangeDto: {
-            /**
-             * @example feature.ocr
-             * @enum {string}
-             */
-            key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
-            /** @example false */
-            enabled: boolean;
+        FeatureSupportDto: {
+            /** @enum {string} */
+            status: "available" | "not_configured" | "missing" | "unreachable";
+            /** @example Docker engine answers. */
+            message: string;
         };
         UpdateFeatureFlagsDto: {
             /** @example 3 */
             revision: number;
             changes: components["schemas"]["FeatureFlagChangeDto"][];
+        };
+        FeatureFlagChangeDto: {
+            /** @enum {string} */
+            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            enabled: boolean;
         };
         ResetFeatureFlagsDto: {
             /** @example 3 */
@@ -4955,55 +5172,45 @@ export interface components {
         FeatureDisableImpactRequestDto: {
             changes: components["schemas"]["FeatureFlagChangeDto"][];
         };
-        FeatureShutdownImpactItemDto: {
-            /** @enum {string} */
-            kind: "managed-device" | "external-device";
-            /** @example 2 */
-            count: number;
-        };
-        FeatureShutdownImpactDto: {
-            /**
-             * @example feature.android
-             * @enum {string}
-             */
-            feature: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
-            items: components["schemas"]["FeatureShutdownImpactItemDto"][];
-        };
         FeatureDisableImpactDto: {
-            /** @example 3 */
             revision: number;
             /** @description Every feature the changes turn off, including the features that need them. */
-            features: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            features: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
             impacts: components["schemas"]["FeatureShutdownImpactDto"][];
         };
-        UsageSetupOptionDto: {
+        FeatureShutdownImpactDto: {
             /** @enum {string} */
-            id: "android" | "docker" | "virtual-machines";
-            flags: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-            support: components["schemas"]["FeatureSupportDto"];
-            /** @example true */
-            selectable: boolean;
-            /**
-             * @description Whether the option is on now: the pre-selection.
-             * @example true
-             */
-            selected: boolean;
-            requires: ("android" | "docker" | "virtual-machines")[];
+            feature: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            items: components["schemas"]["FeatureShutdownImpactItemDto"][];
+        };
+        FeatureShutdownImpactItemDto: {
+            /** @enum {string} */
+            kind: "managed-device" | "external-device" | "container-workspace";
+            count: number;
         };
         UsageSetupDto: {
             /** @enum {string} */
             status: "pending" | "done";
-            /** @example 0 */
             revision: number;
             /** Format: date-time */
             completedAt: string | null;
             completedBy: string | null;
             options: components["schemas"]["UsageSetupOptionDto"][];
         };
+        UsageSetupOptionDto: {
+            /** @enum {string} */
+            id: "docker" | "android" | "virtual-machines";
+            flags: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            support: components["schemas"]["FeatureSupportDto"];
+            selectable: boolean;
+            /** @description Whether the option is on now: the pre-selection. */
+            selected: boolean;
+            requires: ("docker" | "android" | "virtual-machines")[];
+        };
         ApplyUsageSetupDto: {
-            /** @example 0 */
+            /** @example 3 */
             revision: number;
-            selection: ("android" | "docker" | "virtual-machines")[];
+            selection: ("docker" | "android" | "virtual-machines")[];
             /** @description The account that finished the setup, for the record. */
             completedBy?: string;
         };
@@ -5025,16 +5232,14 @@ export interface components {
         UpdateLogLevelsDto: {
             services: components["schemas"]["ServiceLogLevelDto"][];
         };
+        EgressGatewayListDto: {
+            availability: components["schemas"]["EgressGatewaysAvailabilityDto"];
+            gateways: components["schemas"]["EgressGatewayDto"][];
+        };
         EgressGatewaysAvailabilityDto: {
             available: boolean;
             /** @description Why gateways cannot route on this host. */
             reason: string | null;
-        };
-        EgressGatewayComposeNetworkDto: {
-            /** @example network0 */
-            name: string;
-            /** @description Not part of the container's Compose project, so the compose file declares it as external. */
-            external: boolean;
         };
         EgressGatewayDto: {
             id: string;
@@ -5073,9 +5278,14 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        EgressGatewayListDto: {
-            availability: components["schemas"]["EgressGatewaysAvailabilityDto"];
-            gateways: components["schemas"]["EgressGatewayDto"][];
+        EgressGatewayComposeNetworkDto: {
+            /** @example network0 */
+            name: string;
+            /** @description Not part of the container's Compose project, so the compose file declares it as external. */
+            external: boolean;
+        };
+        EgressGatewayCandidatesDto: {
+            containers: components["schemas"]["EgressGatewayCandidateDto"][];
         };
         EgressGatewayCandidateDto: {
             id: string;
@@ -5083,9 +5293,6 @@ export interface components {
             image: string;
             /** @example running */
             state: string;
-        };
-        EgressGatewayCandidatesDto: {
-            containers: components["schemas"]["EgressGatewayCandidateDto"][];
         };
         CreateEgressGatewayDto: {
             /** @example Sweden VPN */
@@ -5107,12 +5314,6 @@ export interface components {
             /** @description Re-attach the VPN container by itself when it is recreated or restarted without the egress network, first without a restart and, only if that does not work, by restarting it and the containers that share its network. Applies from the next recreate or restart: turning it on attaches nothing now. */
             keepAttached?: boolean;
         };
-        EgressGatewayDependentContainerDto: {
-            id: string;
-            /** @example transmission */
-            name: string;
-            running: boolean;
-        };
         EgressGatewayAttachPlanDto: {
             containerName: string;
             /** @description False when no container has the name. */
@@ -5128,15 +5329,17 @@ export interface components {
             /** @description Why a rebuild recreates the egress network; null when it is fine or missing. */
             networkProblem: string | null;
         };
+        EgressGatewayDependentContainerDto: {
+            id: string;
+            /** @example transmission */
+            name: string;
+            running: boolean;
+        };
         AttachEgressGatewayDto: {
             /** @description Stop and start the VPN container to attach the network, and restart the containers that share its network, instead of adjusting its tunnel routes for a moment. */
             restart?: boolean;
             /** @description Also set whether Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network. Stored only once the attach worked. */
             keepAttached?: boolean;
-        };
-        EgressGatewayNotRestartedDto: {
-            name: string;
-            reason: string;
         };
         EgressGatewayAttachResultDto: {
             gateway: components["schemas"]["EgressGatewayDto"];
@@ -5148,6 +5351,10 @@ export interface components {
             /** @description Containers sharing the VPN container's network that Rebroid restarted. */
             restarted: string[];
             notRestarted: components["schemas"]["EgressGatewayNotRestartedDto"][];
+        };
+        EgressGatewayNotRestartedDto: {
+            name: string;
+            reason: string;
         };
         RebuildEgressGatewayDto: {
             /** @description Let Rebroid stop and start the VPN container, and restart the containers that share its network, when its tunnel refuses the egress network. */
@@ -5161,17 +5368,8 @@ export interface components {
             /** Format: date-time */
             testedAt: string;
         };
-        ApkLibraryAppDto: {
-            id: string;
-            name: string;
-        };
-        ApkLibraryRuleDto: {
-            /** @enum {string} */
-            scope: "sha256" | "package";
-            value: string;
-            reason: string;
-        };
         ApkLibraryEntryDto: {
+            /** @description The file as `sha256:` and its hash, or a block rule without a file as its scope and value. */
             id: string;
             originalName: string;
             displayName: string | null;
@@ -5182,9 +5380,20 @@ export interface components {
             isShared: boolean;
             uploads: number;
             apps: components["schemas"]["ApkLibraryAppDto"][];
-            googlePlayServices: string | null;
-            inspectionEvidence: string[];
+            /** @enum {string|null} */
+            googlePlayServices: "required" | "likely" | "not_detected" | "unknown" | null;
+            inspectionEvidence: ("manifest_gms_version" | "manifest_google_shared_library" | "manifest_fcm_receiver" | "manifest_google_service_binding" | "dex_google_play_services" | "dex_play_core" | "dex_play_integrity" | "dex_firebase_messaging" | "analysis_failed" | "dex_scan_limit_exceeded")[];
             rules: components["schemas"]["ApkLibraryRuleDto"][];
+        };
+        ApkLibraryAppDto: {
+            id: string;
+            name: string;
+        };
+        ApkLibraryRuleDto: {
+            /** @enum {string} */
+            scope: "sha256" | "package";
+            value: string;
+            reason: string;
         };
         ApkLibraryMutationDto: {
             /** @enum {string} */
@@ -5194,14 +5403,30 @@ export interface components {
             scope?: "sha256" | "package";
             reason?: string;
         };
-        ApkLibrarySkippedDto: {
-            id: string;
-            reason: string;
-        };
         ApkLibraryMutationResultDto: {
             changed: string[];
             skipped: components["schemas"]["ApkLibrarySkippedDto"][];
             bytesFreed: number;
+        };
+        ApkLibrarySkippedDto: {
+            id: string;
+            reason: string;
+        };
+        UploadedApkResponseDto: {
+            id: string;
+            displayName: string | null;
+            originalName: string;
+            packageName: string | null;
+            sha256: string;
+            sizeBytes: number;
+            isShared: boolean;
+            ownerUserId: string | null;
+            extractedIconDataUrl: string | null;
+            googlePlayServices: components["schemas"]["GooglePlayServicesAnalysisDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         GooglePlayServicesAnalysisDto: {
             /** @enum {string} */
@@ -5210,30 +5435,14 @@ export interface components {
             /** @example 1 */
             analysisVersion: number;
         };
-        UploadedApkResponseDto: {
-            id: string;
-            ownerUserId: string | null;
-            isShared: boolean;
-            originalName: string;
-            sha256: string;
-            sizeBytes: number;
-            extractedIconDataUrl: string | null;
-            displayName: string | null;
-            packageName: string | null;
-            googlePlayServices: components["schemas"]["GooglePlayServicesAnalysisDto"];
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
         UploadedApkChoiceDto: {
             id: string;
-            isShared: boolean;
+            displayName: string | null;
             originalName: string;
+            packageName: string | null;
             sha256: string;
             sizeBytes: number;
-            displayName: string | null;
-            packageName: string | null;
+            isShared: boolean;
         };
         DefaultImagePlayServicesDto: {
             image: string;
@@ -5249,11 +5458,8 @@ export interface components {
             ownerUserId?: string;
             /** @example redroid/redroid:14.0.0-latest */
             containerImage?: string;
-            /**
-             * @description Use -1 to keep the session running until manually stopped.
-             * @default 900
-             */
-            inactivityTimeoutSeconds: number;
+            /** @description Use -1 to keep the session running until manually stopped. */
+            inactivityTimeoutSeconds?: number;
             /** @example 2048 */
             memoryLimitMb?: number;
             /** @example 2 */
@@ -5264,15 +5470,14 @@ export interface components {
              */
             containerArgs?: string;
             /**
+             * Format: uuid
              * @description Previously uploaded APK id to install into this Android application.
-             * @example 98a530d6-a45d-466a-9cb4-c023067c4971
              */
             uploadedApkId?: string;
-            /**
-             * @description Whether app outbound traffic is restricted to API/default destinations plus the explicit allowlist.
-             * @default true
-             */
-            networkPolicyEnabled: boolean;
+            /** @description Whether app outbound traffic is restricted to API/default destinations plus the explicit allowlist. Defaults to true. */
+            networkPolicyEnabled?: boolean;
+            /** @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet. */
+            networkPolicyAllowInternet?: boolean;
             /**
              * @description Additional app-specific destination CIDRs the Android container may reach. Backend default destinations such as API_IP are applied automatically and are not stored here.
              * @example [
@@ -5281,15 +5486,22 @@ export interface components {
              *     ]
              */
             networkPolicyAllowCidrs?: string[];
-            /**
-             * @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet.
-             * @example true
-             */
-            networkPolicyAllowInternet?: boolean;
             /** @description Egress gateway to route the device through from its first start. Omitted or null is Direct. The web service checks the egress gateway permissions. */
             egressGatewayId?: string | null;
             /** @enum {string} */
             kind: "managed";
+        };
+        ApplicationCommandResultDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+            /** @enum {string} */
+            lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
+            message: string | null;
+            networkPolicy?: components["schemas"]["ApplicationCommandNetworkPolicyDto"];
+            profile?: components["schemas"]["ApplicationCommandProfileDto"];
+            apk?: components["schemas"]["ApplicationCommandApkDto"];
         };
         ApplicationCommandNetworkPolicyDto: {
             enabled: boolean;
@@ -5298,6 +5510,7 @@ export interface components {
             allowInternet: boolean;
             status: string | null;
             message: string | null;
+            /** Format: date-time */
             appliedAt: string | null;
         };
         ApplicationCommandProfileDto: {
@@ -5309,19 +5522,6 @@ export interface components {
             uploadedApkId: string | null;
             packageName: string | null;
             originalName: string | null;
-        };
-        ApplicationCommandResultDto: {
-            id: string;
-            name: string;
-            /** @enum {string} */
-            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
-            /** @enum {string} */
-            lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
-            message: string | null;
-            operationId?: string;
-            networkPolicy?: components["schemas"]["ApplicationCommandNetworkPolicyDto"];
-            profile?: components["schemas"]["ApplicationCommandProfileDto"];
-            apk?: components["schemas"]["ApplicationCommandApkDto"];
         };
         CloneAndroidApplicationDto: {
             /**
@@ -5335,9 +5535,52 @@ export interface components {
              */
             name?: string;
         };
+        AndroidApplicationResponseDto: {
+            /** @enum {string} */
+            kind: "managed";
+            /** @description Operations offered by the provider. Account permissions, feature flags, and runtime readiness are checked separately. */
+            operations: ("configure" | "clone" | "start" | "stop" | "recreate" | "remove" | "profiles" | "viewer" | "files" | "network-policy")[];
+            id: string;
+            name: string;
+            ownerUserId: string | null;
+            status: components["schemas"]["AndroidApplicationStatusResponseDto"];
+            errors: components["schemas"]["AndroidApplicationErrorResponseDto"];
+            /** Format: date-time */
+            updatedAt: string;
+            runtime: components["schemas"]["AndroidApplicationRuntimeDto"];
+            storage: components["schemas"]["AndroidApplicationStorageDto"];
+            network: components["schemas"]["AndroidApplicationNetworkDto"];
+            apk: components["schemas"]["AndroidApplicationApkDto"];
+            /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
+            egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Revision of stored app detail, excluding viewer activity. */
+            detailRevision?: string;
+        };
+        AndroidApplicationStatusResponseDto: {
+            /** @enum {string} */
+            currentStatus: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+            /** @enum {string} */
+            lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
+            message: string | null;
+            detail: components["schemas"]["AndroidApplicationStatusDetail"] | null;
+            progress: components["schemas"]["AndroidImagePullProgress"] | null;
+            recreateRequired: boolean;
+            /** Format: date-time */
+            lastScrcpyActivityAt: string | null;
+            /** Format: date-time */
+            lastStartedAt: string | null;
+            /** Format: date-time */
+            lastStoppedAt: string | null;
+            /** Format: date-time */
+            provisioningStartedAt: string | null;
+            /** Format: date-time */
+            provisioningCompletedAt: string | null;
+        };
         AndroidApplicationStatusDetail: {
             /** @enum {string} */
-            code: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "stopped_recreate_required" | "removing" | "removed" | "error" | "unknown";
+            code: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error" | "stopped_recreate_required" | "unknown";
             title: string;
             description: string | null;
             /** @enum {string} */
@@ -5355,20 +5598,27 @@ export interface components {
             /** @example 23.5 */
             percent: number;
         };
-        AndroidApplicationStatusResponseDto: {
+        AndroidApplicationErrorResponseDto: {
+            failure: components["schemas"]["AndroidApplicationFailure"] | null;
+        };
+        AndroidApplicationFailure: {
             /** @enum {string} */
-            currentStatus: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "runtime_image_missing" | "unknown";
             /** @enum {string} */
-            lifecycleStage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error";
-            message: string | null;
-            detail: components["schemas"]["AndroidApplicationStatusDetail"] | null;
-            progress: components["schemas"]["AndroidImagePullProgress"] | null;
-            recreateRequired: boolean;
-            lastScrcpyActivityAt: string | null;
-            lastStartedAt: string | null;
-            lastStoppedAt: string | null;
-            provisioningStartedAt: string | null;
-            provisioningCompletedAt: string | null;
+            operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
+            /** @description Raw engine or runtime detail. Diagnose access only. */
+            technical: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            /**
+             * @description The lifecycle stage the operation had reached.
+             * @enum {string|null}
+             */
+            stage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error" | null;
+            /** @description Whether repeating the operation can succeed unchanged. */
+            retryable: boolean;
+            exitCode: number | null;
+            cause: components["schemas"]["AndroidApplicationFailureCause"] | null;
         };
         AndroidApplicationFailureCause: {
             /** @enum {string} */
@@ -5377,34 +5627,8 @@ export interface components {
             operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
             /** @description Raw engine or runtime detail. Diagnose access only. */
             technical: string | null;
-            /** @example 2026-05-15T20:40:00.000Z */
+            /** Format: date-time */
             occurredAt: string;
-        };
-        AndroidApplicationFailure: {
-            /** @enum {string} */
-            code: "container_command_failed" | "container_exited" | "container_oom_killed" | "container_missing" | "startup_command_finished" | "container_engine_unavailable" | "operation_timed_out" | "lifecycle_interrupted" | "cleanup_failed" | "runtime_image_missing" | "unknown";
-            /** @enum {string} */
-            operation: "provision" | "start" | "install_apk" | "stop" | "remove" | "recreate" | "runtime";
-            /**
-             * @description The lifecycle stage the operation had reached.
-             * @enum {string|null}
-             */
-            stage: "queued" | "image_checking" | "image_pulling" | "volume_creating" | "network_creating" | "orchestrator_network_connecting" | "container_creating" | "container_starting" | "android_booting" | "apk_installing" | "ready" | "stopping" | "stopped" | "removing" | "removed" | "error" | null;
-            /** @description Whether repeating the operation can succeed unchanged. */
-            retryable: boolean;
-            /** @description Raw engine or runtime detail. Diagnose access only. */
-            technical: string | null;
-            exitCode: number | null;
-            /** @example 2026-05-15T20:40:00.000Z */
-            occurredAt: string;
-            cause: components["schemas"]["AndroidApplicationFailureCause"] | null;
-        };
-        AndroidApplicationErrorResponseDto: {
-            failure: components["schemas"]["AndroidApplicationFailure"] | null;
-        };
-        AndroidApplicationRuntimeResourcesDto: {
-            memoryLimitMb: number | null;
-            cpuLimitCpus: number | null;
         };
         AndroidApplicationRuntimeDto: {
             image: string;
@@ -5420,10 +5644,9 @@ export interface components {
             inactivityTimeoutSeconds: number;
             resources: components["schemas"]["AndroidApplicationRuntimeResourcesDto"];
         };
-        AndroidApplicationSavedProfileDto: {
-            /** @enum {string} */
-            mode: "persistent" | "temporary";
-            name: string;
+        AndroidApplicationRuntimeResourcesDto: {
+            memoryLimitMb: number | null;
+            cpuLimitCpus: number | null;
         };
         AndroidApplicationStorageDto: {
             volumeName: string;
@@ -5432,13 +5655,14 @@ export interface components {
             profileName: string | null;
             savedProfiles: components["schemas"]["AndroidApplicationSavedProfileDto"][];
         };
-        AndroidNetworkPolicyResult: {
+        AndroidApplicationSavedProfileDto: {
             /** @enum {string} */
-            status: "applied" | "skipped" | "error";
-            /** @enum {string} */
-            code: "applied" | "apply_failed" | "container_ip_unavailable" | "container_not_created" | "agent_unavailable" | "unsupported_host" | "policy_disabled" | "unknown";
-            message: string;
-            hint: string | null;
+            mode: "persistent" | "temporary";
+            name: string;
+        };
+        AndroidApplicationNetworkDto: {
+            networkName: string;
+            policy: components["schemas"]["AndroidApplicationNetworkPolicyDto"];
         };
         AndroidApplicationNetworkPolicyDto: {
             enabled: boolean;
@@ -5446,11 +5670,16 @@ export interface components {
             /** @description Public internet destinations are also allowed while local networks stay blocked. */
             allowInternet: boolean;
             result: components["schemas"]["AndroidNetworkPolicyResult"] | null;
+            /** Format: date-time */
             appliedAt: string | null;
         };
-        AndroidApplicationNetworkDto: {
-            networkName: string;
-            policy: components["schemas"]["AndroidApplicationNetworkPolicyDto"];
+        AndroidNetworkPolicyResult: {
+            /** @enum {string} */
+            status: "applied" | "skipped" | "error";
+            /** @enum {string} */
+            code: "applied" | "apply_failed" | "container_ip_unavailable" | "container_not_created" | "agent_unavailable" | "unsupported_host" | "policy_disabled" | "unknown";
+            message: string;
+            hint: string | null;
         };
         AndroidApplicationApkDto: {
             filePath: string | null;
@@ -5464,31 +5693,6 @@ export interface components {
             gatewayName: string;
             /** @enum {string} */
             state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down" | "setup-required" | "failed";
-        };
-        AndroidApplicationResponseDto: {
-            /** @enum {string} */
-            kind: "managed";
-            /** @description Operations offered by the provider. Account permissions, feature flags, and runtime readiness are checked separately. */
-            operations: ("configure" | "clone" | "start" | "stop" | "recreate" | "remove" | "profiles" | "viewer" | "files" | "network-policy")[];
-            id: string;
-            name: string;
-            ownerUserId: string | null;
-            status: components["schemas"]["AndroidApplicationStatusResponseDto"];
-            errors: components["schemas"]["AndroidApplicationErrorResponseDto"];
-            runtime: components["schemas"]["AndroidApplicationRuntimeDto"];
-            storage: components["schemas"]["AndroidApplicationStorageDto"];
-            network: components["schemas"]["AndroidApplicationNetworkDto"];
-            apk: components["schemas"]["AndroidApplicationApkDto"];
-            /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
-            egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
-            createdAt: string;
-            updatedAt: string;
-            /** @description Revision of stored app detail, excluding viewer activity. */
-            detailRevision?: string;
-        };
-        AndroidApplicationDisplaySizeDto: {
-            width: number;
-            height: number;
         };
         AndroidApplicationGalleryRowDto: {
             /** @enum {string} */
@@ -5511,6 +5715,10 @@ export interface components {
             updatedAt: string;
             /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
             egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
+        };
+        AndroidApplicationDisplaySizeDto: {
+            width: number;
+            height: number;
         };
         ListAndroidApplicationNavigationDto: {
             /** @example user_123 */
@@ -5563,15 +5771,16 @@ export interface components {
             /** @description Identity of the current runtime recorded for viewer authorization. */
             runtimeId: string | null;
         };
-        AndroidApplicationDetailStateDto: {
-            status: components["schemas"]["AndroidApplicationStatusResponseDto"];
-            errors: components["schemas"]["AndroidApplicationErrorResponseDto"];
-            updatedAt: string;
-        };
         AndroidApplicationDetailRefreshDto: {
             ownerUserId: string | null;
             state: components["schemas"]["AndroidApplicationDetailStateDto"] | null;
             app: components["schemas"]["AndroidApplicationResponseDto"] | null;
+        };
+        AndroidApplicationDetailStateDto: {
+            status: components["schemas"]["AndroidApplicationStatusResponseDto"];
+            errors: components["schemas"]["AndroidApplicationErrorResponseDto"];
+            /** Format: date-time */
+            updatedAt: string;
         };
         UpdateAndroidApplicationDto: {
             /** @example Signal Android */
@@ -5594,7 +5803,6 @@ export interface components {
             containerArgs?: string | null;
         };
         DeleteAndroidApplicationResponseDto: {
-            /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
             id: string;
             /** @example false */
             deleted: boolean;
@@ -5622,7 +5830,7 @@ export interface components {
              */
             scope: "all" | "owner";
             /** @description The features whose feeds the account may receive, whether or not they are on. */
-            feeds: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            feeds: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
         };
         BrowserEventsTokenDto: {
             /** @description Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{"type":"renew","token":"..."}`. */
@@ -5637,6 +5845,17 @@ export interface components {
             /** @description Accounts whose streams close and whose unused tokens stop. */
             ownerUserIds: string[];
         };
+        ScrcpySessionDto: {
+            applicationId: string;
+            /** @description Opaque runtime version for viewer activity updates. */
+            activityRuntimeKey?: string;
+            player: string;
+            viewerServiceConfigured: boolean;
+            viewerTargetConnected: boolean;
+            viewerMessage: string | null;
+            viewerError: components["schemas"]["ScrcpyViewerErrorDto"] | null;
+            displaySession: components["schemas"]["DisplaySessionDto"] | null;
+        };
         ScrcpyViewerErrorDto: {
             /** @enum {string} */
             code: "sidecar_unavailable" | "adb_missing" | "adb_unreachable" | "unknown";
@@ -5646,6 +5865,32 @@ export interface components {
             command: string[] | null;
             stdout: string | null;
             stderr: string | null;
+        };
+        DisplaySessionDto: {
+            id: string;
+            appId?: string;
+            surfaceId: string;
+            /** @enum {string} */
+            surfaceKind: "main" | "virtual";
+            displayName: string;
+            displayId?: number;
+            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
+            /** @enum {string} */
+            status: "created" | "active" | "released" | "expired";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastActivityAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            maxExpiresAt: string;
+            capabilities: string[];
+            surface: components["schemas"]["DisplaySurfaceDto"];
+            surfaces: components["schemas"]["DisplaySurfaceDto"][];
+            streamPath: string;
+            viewerPath: string;
+            webrtcOfferPath: string;
         };
         DisplayNewDisplayDto: {
             width: number;
@@ -5660,50 +5905,25 @@ export interface components {
             name: string;
             /** @enum {string} */
             status: "created" | "active" | "released" | "expired";
+            /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
             lastActivityAt: string;
             streamPath: string;
             viewerPath: string;
             webrtcOfferPath: string;
             displayId?: number;
             newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
-        };
-        DisplaySessionDto: {
-            id: string;
-            appId?: string | null;
-            surfaceId: string;
-            /** @enum {string} */
-            surfaceKind: "main" | "virtual";
-            displayName: string;
-            displayId?: number;
-            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
-            /** @enum {string} */
-            status: "created" | "active" | "released" | "expired";
-            createdAt: string;
-            lastActivityAt: string;
-            expiresAt: string;
-            maxExpiresAt: string;
-            capabilities: string[];
-            surface: components["schemas"]["DisplaySurfaceDto"];
-            surfaces: components["schemas"]["DisplaySurfaceDto"][];
-            streamPath: string;
-            viewerPath: string;
-            webrtcOfferPath: string;
-        };
-        ScrcpySessionDto: {
-            applicationId: string;
-            /** @description Opaque runtime version for viewer activity updates. */
-            activityRuntimeKey?: string;
-            player: string;
-            viewerServiceConfigured: boolean;
-            viewerTargetConnected: boolean;
-            viewerMessage: string | null;
-            viewerError: components["schemas"]["ScrcpyViewerErrorDto"] | null;
-            displaySession: components["schemas"]["DisplaySessionDto"] | null;
         };
         ApplicationViewerActivityDto: {
             ownerUserId: string;
+            /** @description The activityRuntimeKey of the viewer's session. */
             runtimeKey: string;
+        };
+        ApplicationViewerActivityResultDto: {
+            id: string;
+            /** Format: date-time */
+            lastScrcpyActivityAt: string;
         };
         ApplicationViewerControlDto: {
             /**
@@ -5718,14 +5938,18 @@ export interface components {
              * @enum {string}
              */
             command: "back" | "home" | "recents" | "power" | "wake" | "sleep" | "volume-up" | "volume-down" | "mute" | "rotate" | "expand-settings" | "collapse-panels";
-            /** @example true */
             executed: boolean;
-            /** @example Viewer control command executed. */
             message: string;
         };
+        NetworkPolicyReconciliationDto: {
+            /** @description How many managed devices were reconciled. */
+            reconciled: number;
+        };
         UpdateNetworkPolicyDto: {
-            /** @example true */
+            /** @description Whether app outbound traffic is restricted to API/default destinations plus the explicit allowlist. */
             networkPolicyEnabled?: boolean;
+            /** @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet. */
+            networkPolicyAllowInternet?: boolean;
             /**
              * @description Additional app-specific destination CIDRs the Android container may reach. Backend default destinations such as API_IP are applied automatically and are not stored here.
              * @example [
@@ -5734,11 +5958,6 @@ export interface components {
              *     ]
              */
             networkPolicyAllowCidrs?: string[];
-            /**
-             * @description When the network policy is enabled, also allow public internet destinations. Local and private networks, such as your LAN, stay blocked except for the allowlist and DNS. Needs permission to use the internet.
-             * @example true
-             */
-            networkPolicyAllowInternet?: boolean;
         };
         UpdateEgressRouteDto: {
             /** @description The egress gateway to route the device through, or null for Direct. */
@@ -5768,40 +5987,37 @@ export interface components {
             /** @example default */
             profileName?: string;
         };
+        UpdateAndroidApplicationApkDto: {
+            /** Format: uuid */
+            uploadedApkId: string;
+        };
         ApplicationRuntimeFileDto: {
             /** @example report.pdf */
             name: string;
-            /** @example /sdcard/Download/report.pdf */
+            /** @example /data/media/0/Download/report.pdf */
             path: string;
-            /**
-             * @example file
-             * @enum {string}
-             */
+            /** @enum {string} */
             type: "file" | "directory";
             /** @example 1572864 */
             sizeBytes: number | null;
             /** @example 12 */
             itemCount: number | null;
-            /** @example 2026-05-19T10:15:30.000Z */
+            /** Format: date-time */
             modifiedAt: string | null;
         };
         ApplicationRuntimeFileUploadDto: {
             /** @example report.pdf */
             name: string;
-            /** @example /sdcard/Download/report.pdf */
+            /** @example /data/media/0/Download/report.pdf */
             path: string;
-            /**
-             * @example file
-             * @enum {string}
-             */
+            /** @enum {string} */
             type: "file" | "directory";
             /** @example 1572864 */
             sizeBytes: number | null;
             /** @example 12 */
             itemCount: number | null;
-            /** @example 2026-05-19T10:15:30.000Z */
+            /** Format: date-time */
             modifiedAt: string | null;
-            /** @example true */
             uploaded: boolean;
         };
         CreateApplicationRuntimeDirectoryDto: {
@@ -5817,14 +6033,10 @@ export interface components {
             name: string;
         };
         DeleteApplicationRuntimeFileDto: {
-            /** @example true */
             deleted: boolean;
             /** @example /data/media/0/Documents/report.pdf */
             path: string;
-            /**
-             * @example file
-             * @enum {string}
-             */
+            /** @enum {string} */
             type: "file" | "directory";
         };
         ApplicationRuntimeFileDownloadDto: {
@@ -5840,16 +6052,13 @@ export interface components {
             mimeType: string;
             /** @example data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB */
             dataUrl: string;
-            /** @example 2026-05-19T10:15:30.000Z */
+            /** Format: date-time */
             capturedAt: string;
         };
         ApplicationLogDto: {
-            /**
-             * @example orchestrator
-             * @enum {string}
-             */
+            /** @enum {string} */
             source: "orchestrator" | "container" | "adb";
-            /** @example 2026-05-16T18:20:00.000Z */
+            /** Format: date-time */
             collectedAt: string;
             /** @example container log output... */
             output: string;
@@ -5872,8 +6081,11 @@ export interface components {
             ownerUserId: string | null;
             /** @enum {string} */
             status: "created" | "active" | "released" | "expired";
+            /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
             lastActivityAt: string;
+            /** Format: date-time */
             expiresAt: string;
             capabilities: string[];
         };
@@ -5891,6 +6103,45 @@ export interface components {
             usb?: "configured" | "not_configured" | "unavailable";
             /** @description Whether people can choose to skip verification next time. */
             rememberDevices?: boolean;
+        };
+        ExternalAndroidDeviceDto: {
+            /** @enum {string} */
+            kind: "external";
+            /** Format: uuid */
+            id: string;
+            name: string;
+            ownerUserId: string;
+            /** @enum {string} */
+            transport: "usb" | "tcp";
+            connection: components["schemas"]["ExternalDeviceConnectionDto"];
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Whether connecting skips verification for this device. */
+            remembered: boolean;
+            /**
+             * Format: date-time
+             * @description When remembered verification ends. Null means it does not expire.
+             */
+            rememberedUntil: string | null;
+            /** @description Whether workflows may connect this remembered device without a person present. */
+            unattendedConnect: boolean;
+        };
+        ExternalDeviceConnectionDto: {
+            displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
+            /** @description What the device reported when it was last verified. Kept while it is disconnected. */
+            profile?: components["schemas"]["ExternalDeviceProfileDto"];
+            /** @enum {string} */
+            desktopMode?: "samsung-dex";
+            /** @description The device can show a second display (Android 10 or later). */
+            virtualDisplays?: boolean;
+            /** @enum {string} */
+            state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
+            /** @enum {string|null} */
+            failure: "transport_unavailable" | "verification_required" | "attempt_expired" | "broker_unavailable" | null;
+            attemptId: string | null;
+            attachmentId: string | null;
+            /** Format: date-time */
+            observedAt: string | null;
         };
         ExternalDisplaySizeDto: {
             width: number;
@@ -5916,58 +6167,26 @@ export interface components {
             /** @enum {string} */
             extraDisplay?: "samsung-dex" | "second";
         };
-        ExternalDeviceConnectionDto: {
-            displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
-            /** @description What the device reported when it was last verified. Kept while it is disconnected. */
-            profile?: components["schemas"]["ExternalDeviceProfileDto"];
-            /** @enum {string} */
-            desktopMode?: "samsung-dex";
-            /** @description The device can show a second display (Android 10 or later). */
-            virtualDisplays?: boolean;
-            /** @enum {string} */
-            state: "disconnected" | "connecting" | "awaiting_android_approval" | "awaiting_usb_replug" | "awaiting_verification" | "ready" | "offline";
-            /** @enum {string|null} */
-            failure: "transport_unavailable" | "verification_required" | "attempt_expired" | "broker_unavailable" | null;
-            attemptId: string | null;
-            attachmentId: string | null;
-            observedAt: string | null;
-        };
-        ExternalAndroidDeviceDto: {
-            /** @enum {string} */
-            kind: "external";
-            /** Format: uuid */
-            id: string;
-            name: string;
-            ownerUserId: string;
-            /** @enum {string} */
-            transport: "usb" | "tcp";
-            connection: components["schemas"]["ExternalDeviceConnectionDto"];
-            /** Format: date-time */
-            createdAt: string;
-            /** @description Whether connecting skips verification for this device. */
-            remembered: boolean;
-            /**
-             * Format: date-time
-             * @description When remembered verification ends. Null means it does not expire.
-             */
-            rememberedUntil: string | null;
-            /** @description Whether workflows may connect this remembered device without a person present. */
-            unattendedConnect: boolean;
-        };
         ExternalDeviceCandidateDto: {
             /** Format: uuid */
             candidateId: string;
             label: string;
             state: string;
         };
-        WirelessPairingDto: {
+        WirelessPairingDto: components["schemas"]["WirelessCodePairingDto"] | components["schemas"]["WirelessQrPairingDto"];
+        WirelessCodePairingDto: {
             /** @enum {string} */
-            method: "qr" | "code";
-            password: string;
+            method: "code";
             /** @description Pairing IP address and port for code pairing. */
-            endpoint?: string;
+            endpoint: string;
+            password: string;
+        };
+        WirelessQrPairingDto: {
+            /** @enum {string} */
+            method: "qr";
             /** @description Random service instance in the QR code. */
-            service?: string;
+            service: string;
+            password: string;
         };
         WirelessPairingResultDto: {
             /** @enum {string} */
@@ -5987,12 +6206,26 @@ export interface components {
             /** @description IPv4 CIDR ranges and individual IPv4 address:port entries. */
             endpoints: string[];
         };
+        ExternalTcpPolicyInputDto: {
+            revision: number;
+            /** @description IPv4 CIDR ranges and individual IPv4 address:port entries. */
+            endpoints: string[];
+        };
         ExternalDeviceTrustPolicyDto: {
             /** @description Whether people can choose to skip verification next time. */
             enabled: boolean;
             /**
              * @description Days a remembered device skips verification. Null never expires.
-             * @enum {integer|null}
+             * @enum {number|null}
+             */
+            days: 7 | 30 | 90 | 365 | null;
+        };
+        ExternalDeviceTrustPolicyInputDto: {
+            /** @description Whether people can choose to skip verification next time. */
+            enabled: boolean;
+            /**
+             * @description Days a remembered device skips verification. Null never expires.
+             * @enum {number|null}
              */
             days: 7 | 30 | 90 | 365 | null;
         };
@@ -6000,17 +6233,27 @@ export interface components {
             /** @description Devices whose remembered verification to forget. */
             ids: string[];
         };
-        RegisterExternalAndroidDeviceDto: {
+        RegisterExternalAndroidDeviceDto: components["schemas"]["RegisterUsbExternalAndroidDeviceDto"] | components["schemas"]["RegisterTcpExternalAndroidDeviceDto"];
+        RegisterUsbExternalAndroidDeviceDto: {
             name: string;
             /** @enum {string} */
-            transport: "usb" | "tcp";
-            /** @description Allowlisted IPv4 address and port for TCP. */
-            endpoint?: string;
+            transport: "usb";
             /**
              * Format: uuid
              * @description Current USB discovery candidate.
              */
-            candidateId?: string;
+            candidateId: string;
+        };
+        RegisterTcpExternalAndroidDeviceDto: {
+            name: string;
+            /** @enum {string} */
+            transport: "tcp";
+            /** @description Allowlisted IPv4 address and port for TCP. */
+            endpoint: string;
+        };
+        ConnectExternalAndroidDeviceDto: {
+            /** @description Updated TCP connection address when reconnecting. */
+            endpoint?: string;
         };
         ExternalDeviceVerificationInstructionsDto: {
             androidPromptObserved: boolean;
@@ -6033,6 +6276,9 @@ export interface components {
             /** @description Also let workflows connect this device without a person present. Owner only. */
             unattendedConnect?: boolean;
         };
+        SetExternalDeviceUnattendedConnectDto: {
+            enabled: boolean;
+        };
         ForgottenExternalDeviceDto: {
             /** Format: uuid */
             id: string;
@@ -6054,11 +6300,6 @@ export interface components {
              */
             display: "phone" | "dex" | "second";
         };
-        ExternalViewerDisplaySizeDto: {
-            width: number;
-            height: number;
-            dpi: number;
-        };
         ExternalViewerSessionDto: {
             /** Format: uuid */
             id: string;
@@ -6066,7 +6307,13 @@ export interface components {
             audioSupported: boolean;
             /** @enum {string} */
             display: "phone" | "dex" | "second";
+            /** @description The size of an extra display. Absent for the phone screen. */
             displaySize?: components["schemas"]["ExternalViewerDisplaySizeDto"];
+        };
+        ExternalViewerDisplaySizeDto: {
+            width: number;
+            height: number;
+            dpi: number;
         };
         ExternalViewerScreenshotDto: {
             pngBase64: string;
@@ -6926,6 +7173,29 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        BackupFileDto: {
+            /** @example rebroid-backup-20261213T100000Z.zip */
+            fileName: string;
+            sizeBytes: number;
+            /** Format: date-time */
+            modifiedAt: string;
+            /** @description Null when the file cannot be read as a backup. */
+            manifest: components["schemas"]["BackupManifestSummaryDto"] | null;
+        };
+        BackupManifestSummaryDto: {
+            /** @example v0.8.0 */
+            rebroidVersion: string;
+            /** Format: date-time */
+            createdAt: string;
+            options: components["schemas"]["BackupOptionsResponseDto"];
+            /** @description Devices whose data the backup holds. */
+            deviceCount: number;
+            volumeCount: number;
+            apkCount: number;
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            /** @description Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase. */
+            passphraseProtected: boolean;
+        };
         BackupOptionsResponseDto: {
             includeDeviceData: boolean;
             skipUserFiles: boolean;
@@ -6943,29 +7213,6 @@ export interface components {
             /** @enum {string} */
             reason: "running" | "busy" | "stop_failed" | "volume_missing";
             message: string;
-        };
-        BackupManifestSummaryDto: {
-            /** @example v0.8.0 */
-            rebroidVersion: string;
-            /** Format: date-time */
-            createdAt: string;
-            options: components["schemas"]["BackupOptionsResponseDto"];
-            /** @description Devices whose data the backup holds. */
-            deviceCount: number;
-            volumeCount: number;
-            apkCount: number;
-            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
-            /** @description Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase. */
-            passphraseProtected: boolean;
-        };
-        BackupFileDto: {
-            /** @example rebroid-backup-20261213T100000Z.zip */
-            fileName: string;
-            sizeBytes: number;
-            /** Format: date-time */
-            modifiedAt: string;
-            /** @description Null when the file cannot be read as a backup. */
-            manifest: components["schemas"]["BackupManifestSummaryDto"] | null;
         };
         BackupOptionsDto: {
             /** @default false */
@@ -6992,6 +7239,12 @@ export interface components {
             /** @default false */
             includeExternalAdbKey: boolean;
         };
+        BackupEstimateDto: {
+            estimatedBytes: number;
+            freeBytes: number | null;
+            fits: boolean;
+            devices: components["schemas"]["BackupEstimateDeviceDto"][];
+        };
         BackupEstimateDeviceDto: {
             id: string;
             name: string;
@@ -7003,29 +7256,17 @@ export interface components {
             /** Format: date-time */
             measuredAt: string | null;
         };
-        BackupEstimateDto: {
-            estimatedBytes: number;
-            freeBytes: number | null;
-            fits: boolean;
-            devices: components["schemas"]["BackupEstimateDeviceDto"][];
-        };
-        BackupRequesterDto: {
-            /** @description The web account that asked for the backup. */
-            userId: string;
-            /** @description How the account is shown in job lists. */
-            label: string;
-        };
         CreateBackupJobDto: {
             options?: components["schemas"]["BackupOptionsDto"];
             /** @description Seals the secrets in the backup; at least 12 characters. Empty or left out stores the keys without passphrase protection. Never stored. */
             passphrase?: string;
-            requestedBy: components["schemas"]["BackupRequesterDto"];
+            requestedBy: components["schemas"]["BackupRequesterInputDto"];
         };
-        BackupNotRestartedDeviceDto: {
-            deviceId: string;
-            name: string;
-            /** @description Why the device was not started again. */
-            message: string;
+        BackupRequesterInputDto: {
+            /** @description The web account that asked for the backup or the restore. */
+            userId: string;
+            /** @description How the account is shown in lists and logs. */
+            label: string;
         };
         BackupJobDto: {
             /** Format: uuid */
@@ -7053,6 +7294,12 @@ export interface components {
             completedAt: string | null;
             ownerLabel: string;
         };
+        BackupNotRestartedDeviceDto: {
+            deviceId: string;
+            name: string;
+            /** @description Why the device was not started again. */
+            message: string;
+        };
         HostDto: {
             id: string;
             name: string;
@@ -7073,6 +7320,14 @@ export interface components {
             address: string;
             /** @description The last other agent refused because this one is connected. */
             duplicate: components["schemas"]["HostAgentDuplicateDto"] | null;
+            /**
+             * @description What the agent serves: libvirt, and engine when it has the Docker engine of the host.
+             * @example [
+             *       "libvirt",
+             *       "engine"
+             *     ]
+             */
+            services?: string[];
         };
         HostAgentDuplicateDto: {
             /** Format: date-time */
@@ -7143,6 +7398,11 @@ export interface components {
              * @example https://rebroid.example.com
              */
             address: string;
+            /**
+             * @description Whether the command also gives the agent the Docker engine of the host.
+             * @default false
+             */
+            docker: boolean;
         };
         CreateSshHostDto: {
             /**
@@ -7197,6 +7457,11 @@ export interface components {
              * @example https://rebroid.example.com
              */
             address: string;
+            /**
+             * @description Whether the command also gives the agent the Docker engine of the host.
+             * @default false
+             */
+            docker: boolean;
         };
         UpdateHostDto: {
             name?: string;
@@ -7925,6 +8190,40 @@ export interface components {
         ConsoleSettingsDto: {
             /** @enum {string} */
             keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
+        MachineRdpInfoDto: {
+            /**
+             * @description `available`: Rebroid knows an address to try; the guest may still refuse. `no-address`: the host knows none and none is stored. `unsupported`: Rebroid cannot reach the network of the host’s guests. `off`: the machine is not running.
+             * @enum {string}
+             */
+            state: "available" | "no-address" | "unsupported" | "off";
+            /** @description The addresses the host finds for the guest, best first. Empty unless the machine runs on a supported host. */
+            addresses: string[];
+            /** @description The address an administrator entered, which is used instead of `addresses`. Null when there is none. */
+            storedAddress: string | null;
+            certificate: components["schemas"]["MachineRdpCertificateDto"];
+        };
+        MachineRdpCertificateDto: {
+            /**
+             * @description `none`: the first certificate that a session uses is remembered. `changed`: the guest offered another one than `pinned` in the last 10 minutes, and no session opens until `offered` is trusted.
+             * @enum {string}
+             */
+            state: "none" | "pinned" | "changed";
+            /** @description The SHA-256 fingerprint of the trusted certificate, in lower-case hexadecimal. Null when there is none. */
+            pinned: string | null;
+            /** @description The fingerprint of the certificate the guest offered instead. Null unless `state` is `changed`. */
+            offered: string | null;
+        };
+        TrustRdpCertificateDto: {
+            /** @description The SHA-256 fingerprint to trust from now on, in lower-case hexadecimal. */
+            fingerprint: string;
+        };
+        UpdateRdpAddressDto: {
+            /** @description The IP address of the guest. Null uses the addresses that its host finds. */
+            address: string | null;
+        };
+        RdpAddressDto: {
+            address: string | null;
         };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
@@ -8716,8 +9015,19 @@ export interface components {
             count: number;
         };
         CreateConsoleSessionDto: {
-            /** @description What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. */
+            /** @description What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. `rdp` needs both. */
             capabilities: components["schemas"]["ConsoleCapabilitiesInputDto"];
+            /**
+             * @description `vnc`: the machine’s console on its host. `rdp`: Remote Desktop of the guest, which the browser signs in to itself.
+             * @default vnc
+             * @enum {string}
+             */
+            protocol: "vnc" | "rdp";
+            /**
+             * @description Open `rdp` also while a workflow uses the machine without blocking viewers’ input. Not used for `vnc`.
+             * @default false
+             */
+            duringAutomation: boolean;
         };
         ConsoleCapabilitiesInputDto: {
             /** @description Send keyboard and pointer input. */
@@ -8728,6 +9038,11 @@ export interface components {
         ConsoleSessionDto: {
             /** Format: uuid */
             sessionId: string;
+            /**
+             * @description What the WebSocket carries: RFB for `vnc`, RDCleanPath and then RDP for `rdp`.
+             * @enum {string}
+             */
+            protocol: "vnc" | "rdp";
             /** @description The path of the browser WebSocket on the public host, `/console/vm/sessions/<sessionId>`. */
             path: string;
             /**
@@ -8738,12 +9053,12 @@ export interface components {
             /** @description What the console allows the viewer to do, which can be less than was asked for. */
             capabilities: components["schemas"]["ConsoleCapabilitiesDto"];
             /**
-             * @description The clipboard channel. `agent-disconnected` still counts as available: the guest agent may connect later.
+             * @description The clipboard channel of the VNC console. `agent-disconnected` still counts as available: the guest agent may connect later.
              * @enum {string}
              */
             clipboard: "agent-connected" | "agent-disconnected" | "unavailable";
             /**
-             * @description Whether the machine has an absolute pointer.
+             * @description Whether the machine has an absolute pointer for the VNC console.
              * @enum {string}
              */
             pointer: "tablet" | "relative-only";
@@ -9053,7 +9368,23 @@ export interface components {
             /** @description Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored. */
             passphrase?: string;
             /** @description Recorded as the actor of the restore in the restored audit log. */
-            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+            requestedBy?: components["schemas"]["BackupRequesterInputDto"] | null;
+        };
+        RestorePreflightDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "running" | "passed" | "failed";
+            fileName: string;
+            /** @description Only while the check runs. */
+            progress?: components["schemas"]["RestorePreflightProgressDto"];
+            error?: components["schemas"]["RestorePreflightErrorDto"];
+            report?: components["schemas"]["RestorePreflightReportDto"];
+            /**
+             * Format: date-time
+             * @description When a passed check stops being usable for a restore.
+             */
+            expiresAt?: string;
         };
         RestorePreflightProgressDto: {
             /** @enum {string} */
@@ -9064,13 +9395,24 @@ export interface components {
             totalBytes: number | null;
         };
         RestorePreflightErrorDto: {
-            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, keyring_mismatch, backup_newer, insufficient_space, preparer_failed or internal. */
-            code: string;
+            /** @enum {string} */
+            code: "archive_invalid" | "unknown_format" | "checksum_mismatch" | "wrong_passphrase" | "passphrase_required" | "environment_keys" | "keyring_mismatch" | "backup_newer" | "insufficient_space" | "preparer_failed" | "internal";
             message: string;
             /** @description Such as the Rebroid version a newer backup needs. */
             details?: {
                 [key: string]: unknown;
             };
+        };
+        RestorePreflightReportDto: {
+            backup: components["schemas"]["RestorePreflightBackupDto"];
+            devices: components["schemas"]["RestorePreflightDeviceDto"][];
+            externalDevices: components["schemas"]["RestoreNamedDeviceDto"][];
+            /** @description Devices on this instance the backup does not contain. They become untracked; their volumes are kept. */
+            devicesOnlyHere: components["schemas"]["RestoreLocalDeviceDto"][];
+            /** @description Devices the restore stops first. */
+            runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
+            space: components["schemas"]["RestorePreflightSpaceDto"];
+            warnings: components["schemas"]["RestorePreflightWarningsDto"];
         };
         RestorePreflightBackupDto: {
             fileName: string;
@@ -9124,6 +9466,17 @@ export interface components {
             /** @description Whether the device data, the APKs and the copied current state fit when current device data is discarded. */
             fitsDiscardingCurrentDeviceData: boolean;
         };
+        RestorePreflightWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
+            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
+        };
         RestoreImageToRebuildDto: {
             deviceId: string;
             name: string;
@@ -9140,44 +9493,6 @@ export interface components {
             /** @description The VPN container the gateway uses, found by this name. */
             containerName: string;
         };
-        RestorePreflightWarningsDto: {
-            /** @description API tokens in the backup; tokens revoked since are valid again. */
-            apiTokens: number;
-            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
-            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
-            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
-            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
-            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
-            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
-            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
-        };
-        RestorePreflightReportDto: {
-            backup: components["schemas"]["RestorePreflightBackupDto"];
-            devices: components["schemas"]["RestorePreflightDeviceDto"][];
-            externalDevices: components["schemas"]["RestoreNamedDeviceDto"][];
-            /** @description Devices on this instance the backup does not contain. They become untracked; their volumes are kept. */
-            devicesOnlyHere: components["schemas"]["RestoreLocalDeviceDto"][];
-            /** @description Devices the restore stops first. */
-            runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
-            space: components["schemas"]["RestorePreflightSpaceDto"];
-            warnings: components["schemas"]["RestorePreflightWarningsDto"];
-        };
-        RestorePreflightDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "running" | "passed" | "failed";
-            fileName: string;
-            /** @description Only while the check runs. */
-            progress?: components["schemas"]["RestorePreflightProgressDto"];
-            error?: components["schemas"]["RestorePreflightErrorDto"];
-            report?: components["schemas"]["RestorePreflightReportDto"];
-            /**
-             * Format: date-time
-             * @description When a passed check stops being usable for a restore.
-             */
-            expiresAt?: string;
-        };
         RequestRestoreDto: {
             /** Format: uuid */
             preflightId: string;
@@ -9185,18 +9500,11 @@ export interface components {
             keepCurrentDeviceData: boolean;
             /** @enum {string} */
             entryPoint: "console" | "setup";
-            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+            requestedBy?: components["schemas"]["BackupRequesterInputDto"] | null;
         };
         RestoreRequestedDto: {
             /** @enum {string} */
             state: "quiescing";
-        };
-        RestoreBlockerDto: {
-            deviceId: string | null;
-            name: string | null;
-            message: string;
-            /** @description Devices the restore stopped but could not start again, for example because their owner is at the open-device limit. */
-            devicesNotRestarted?: components["schemas"]["BackupNotRestartedDeviceDto"][];
         };
         RestoreStatusDto: {
             /** @enum {string} */
@@ -9204,23 +9512,12 @@ export interface components {
             /** @description What stopped the last restore before Rebroid restarted. */
             blockedBy?: components["schemas"]["RestoreBlockerDto"];
         };
-        RestoreResultBackupDto: {
-            fileName: string;
-            /** Format: date-time */
-            createdAt: string;
-            rebroidVersion: string;
-        };
-        RestoreResultWarningsDto: {
-            /** @description API tokens in the backup; tokens revoked since are valid again. */
-            apiTokens: number;
-            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
-            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
-            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
-            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
-            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
-            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
-            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
-            untrackedVolumes: string[];
+        RestoreBlockerDto: {
+            deviceId: string | null;
+            name: string | null;
+            message: string;
+            /** @description Devices the restore stopped but could not start again, for example because their owner is at the open-device limit. */
+            devicesNotRestarted?: components["schemas"]["BackupNotRestartedDeviceDto"][];
         };
         RestoreResultDto: {
             id: string;
@@ -9242,6 +9539,28 @@ export interface components {
             /** Format: date-time */
             dismissedAt?: string;
         };
+        BackupRequesterDto: {
+            userId: string;
+            label: string;
+        };
+        RestoreResultBackupDto: {
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            rebroidVersion: string;
+        };
+        RestoreResultWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
+            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
+            untrackedVolumes: string[];
+        };
         BackupSetupEligibilityDto: {
             /** @description Whether the instance holds no devices, external devices, workflows, remote virtual machine hosts, virtual machine records or templates. */
             empty: boolean;
@@ -9250,11 +9569,18 @@ export interface components {
         PullContainerImageDto: {
             /** @example redroid/redroid:14.0.0-latest */
             image: string;
+            /**
+             * @description The Docker host that pulls the image. `local` is the host Rebroid runs on.
+             * @default local
+             */
+            hostId: "local" | string;
         };
         ContainerImagePullJobDto: {
             /** Format: uuid */
             id: string;
             image: string;
+            /** @description `local` for the host Rebroid runs on, else a UUID. */
+            hostId: string;
             /** @enum {string} */
             phase: "queued" | "contacting-registry" | "transferring-layers" | "registering" | "pulled" | "failed";
         };
@@ -9270,6 +9596,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ContainerImageBuildContextFileRemovalDto: {
+            id: string;
+            removed: boolean;
+        };
         ContainerImageBuildRecipe: {
             id: string;
             /** @example local/redroid-microg:14 */
@@ -9279,9 +9609,9 @@ export interface components {
             /** @enum {string} */
             runtimeKind: "redroid" | "generic";
             /** @example 14 */
-            androidVersion?: string | null;
+            androidVersion: string | null;
             /** @example amd64 */
-            architecture?: string | null;
+            architecture: string | null;
             /** @enum {string} */
             gmsMode: "none" | "microg" | "gapps";
             /** @enum {string} */
@@ -9324,18 +9654,6 @@ export interface components {
             dockerfile: string;
             contextFileIds?: string[];
         };
-        GappsStepDto: {
-            id: string;
-            label: string;
-            cacheable?: boolean;
-        };
-        GappsWorkflowDto: {
-            builderId: string;
-            sourceName: string;
-            sourceLink: string;
-            components?: string;
-            steps: components["schemas"]["GappsStepDto"][];
-        };
         ContainerImageBuildJob: {
             id: string;
             /** @example local/redroid-microg:14 */
@@ -9345,9 +9663,9 @@ export interface components {
             /** @enum {string} */
             runtimeKind: "redroid" | "generic";
             /** @example 14 */
-            androidVersion?: string | null;
+            androidVersion: string | null;
             /** @example amd64 */
-            architecture?: string | null;
+            architecture: string | null;
             /** @enum {string} */
             gmsMode: "none" | "microg" | "gapps";
             /** @enum {string} */
@@ -9358,16 +9676,16 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-            recipeId?: string | null;
+            recipeId: string | null;
             /** @enum {string} */
             status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
             /** @enum {string} */
             buildKind: "dockerfile_overlay" | "redroid_gapps_patch";
-            workflow?: components["schemas"]["GappsWorkflowDto"] | null;
+            workflow: components["schemas"]["GappsWorkflowDto"] | null;
             phase: string;
-            resolvedBaseDigest?: string | null;
-            mindTheGappsRevision?: string | null;
-            packageSha256?: string | null;
+            resolvedBaseDigest: string | null;
+            mindTheGappsRevision: string | null;
+            packageSha256: string | null;
             /** @enum {string} */
             cacheState: "not_applicable" | "hit" | "miss" | "built";
             validationResults: {
@@ -9375,20 +9693,38 @@ export interface components {
             };
             /** @example Step 1/4 : FROM redroid/redroid:14.0.0-latest */
             logTail: string;
-            imageId?: string | null;
-            error?: string | null;
+            imageId: string | null;
+            error: string | null;
             /** Format: date-time */
-            startedAt?: string | null;
+            startedAt: string | null;
             /** Format: date-time */
-            finishedAt?: string | null;
+            finishedAt: string | null;
+        };
+        GappsWorkflowDto: {
+            builderId: string;
+            sourceName: string;
+            /** Format: uri */
+            sourceLink: string;
+            components?: string;
+            steps: components["schemas"]["GappsStepDto"][];
+        };
+        GappsStepDto: {
+            id: string;
+            label: string;
+            cacheable?: boolean;
+        };
+        GappsBuildPresetsResponseDto: {
+            presets: components["schemas"]["GappsBuildPresetDto"][];
+            resources: components["schemas"]["GappsBuildResourceStatusDto"];
         };
         GappsBuildPresetDto: {
             workflow: components["schemas"]["GappsWorkflowDto"];
             /** @enum {string} */
-            androidVersion: "16" | "15" | "14" | "13";
+            androidVersion: "13" | "14" | "15" | "16";
             baseImage: string;
             sourceBranch: string;
             sourceRepository: string;
+            /** Format: uri */
             sourceLink: string;
             defaultTargetImage: string;
         };
@@ -9402,15 +9738,15 @@ export interface components {
             cpuRecommendationMet: boolean;
             messages: string[];
         };
-        GappsBuildPresetsResponseDto: {
-            presets: components["schemas"]["GappsBuildPresetDto"][];
-            resources: components["schemas"]["GappsBuildResourceStatusDto"];
-        };
         StartGappsBuildDto: {
             /** @enum {string} */
-            androidVersion: "16" | "15" | "14" | "13";
+            androidVersion: "13" | "14" | "15" | "16";
             /** @example local/redroid-gapps:14 */
             targetImage?: string;
+        };
+        GappsCacheClearResponseDto: {
+            androidVersion: string;
+            cleared: boolean;
         };
         StartContainerImageBuildDto: {
             /** @example Redroid 14 microG overlay */
@@ -9440,10 +9776,212 @@ export interface components {
             signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
             dockerfile: string;
             contextFileIds?: string[];
+            /** Format: uuid */
             recipeId?: string;
         };
         LatestContainerImageBuildDto: {
             job: components["schemas"]["ContainerImageBuildJob"] | null;
+        };
+        ContainerWorkspaceEventDto: components["schemas"]["ContainerWorkspacesSnapshotEventDto"] | components["schemas"]["ContainerWorkspaceChangedEventDto"] | components["schemas"]["ContainerWorkspaceRemovedEventDto"];
+        ContainerWorkspacesSnapshotEventDto: {
+            /** @enum {string} */
+            kind: "container-workspaces";
+            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
+        };
+        ContainerWorkspaceDto: {
+            id: string;
+            name: string;
+            ownerUserId: string | null;
+            /** @enum {string} */
+            state: "stopped" | "starting" | "running" | "stopping" | "removing" | "unknown";
+            image: components["schemas"]["ContainerWorkspaceImageDto"];
+            memoryMb: number;
+            cpus: number;
+            /** @description The image download of a start, or null while there is none. */
+            pull: components["schemas"]["ContainerWorkspacePullDto"] | null;
+            /** @description Why the last change failed, or null. Forgotten at the next change and when Rebroid restarts. */
+            problem: components["schemas"]["ContainerWorkspaceProblemDto"] | null;
+            /** Format: date-time */
+            lastViewedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the workspace stops because nobody watches it. Null until 5 minutes before, or half of an idle time under 10 minutes.
+             */
+            stopsAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ContainerWorkspaceImageDto: {
+            id: string;
+            name: string;
+            digest: string;
+            selkiesVersion: string;
+            /** @description Whether Rebroid names a newer image, which the next start uses. */
+            updateAvailable: boolean;
+        };
+        ContainerWorkspacePullDto: {
+            /** @enum {string} */
+            phase: "contacting-registry" | "transferring-layers" | "registering";
+            layersDone: number;
+            /** @description The layers heard of so far. It grows while the pull begins. */
+            layersTotal: number;
+        };
+        ContainerWorkspaceProblemDto: {
+            /**
+             * @description The error code of the change that failed.
+             * @example workspace_network_unavailable
+             */
+            code: string;
+            message: string;
+        };
+        ContainerWorkspaceChangedEventDto: {
+            /** @enum {string} */
+            kind: "container-workspace";
+            workspace: components["schemas"]["ContainerWorkspaceDto"];
+        };
+        ContainerWorkspaceRemovedEventDto: {
+            /** @enum {string} */
+            kind: "container-workspace-removed";
+            id: string;
+        };
+        ContainerWorkspaceCatalogDto: {
+            images: components["schemas"]["ContainerWorkspaceCatalogImageDto"][];
+            /** @description What the running workspaces of one account may use together. */
+            limits: components["schemas"]["ContainerWorkspaceLimitsDto"];
+            /** @description A workspace stops after this long without a viewer. Null is never. */
+            idleMinutes: number | null;
+            /** @description Whether a start is refused because the firewall service is not available. */
+            firewallMissing: boolean;
+            /** @description Whether this deployment has the stream relay, which shows a workspace's screen. */
+            relayInstalled: boolean;
+        };
+        ContainerWorkspaceCatalogImageDto: {
+            /** @example browser */
+            id: string;
+            /** @example Chromium */
+            name: string;
+            digest: string;
+            /**
+             * Format: date
+             * @description The day Rebroid chose this digest.
+             */
+            pinnedOn: string;
+            selkiesVersion: string;
+            defaults: components["schemas"]["ContainerWorkspaceSizeDto"];
+        };
+        ContainerWorkspaceSizeDto: {
+            memoryMb: number;
+            cpus: number;
+        };
+        ContainerWorkspaceLimitsDto: {
+            maxOpen: number;
+            maxCpus: number;
+            maxMemoryMb: number;
+        };
+        ContainerWorkspacesDto: {
+            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
+        };
+        CreateContainerWorkspaceDto: {
+            /** @example Research browser */
+            name: string;
+            /** @example browser */
+            imageId: string;
+            /**
+             * @description The image's default without it.
+             * @example 2048
+             */
+            memoryMb?: number;
+            /**
+             * @description The image's default without it.
+             * @example 2
+             */
+            cpus?: number;
+            /** @description Whether to start it right away. Defaults to true. */
+            start?: boolean;
+        };
+        DeleteContainerWorkspaceDto: {
+            /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
+            deleteHome: boolean;
+        };
+        ClearWorkspaceOwnersDto: {
+            /** @description The accounts that were deleted. */
+            ownerUserIds: string[];
+        };
+        ClearedWorkspaceOwnersDto: {
+            /** @description Workspaces that lost their owner. */
+            cleared: number;
+        };
+        CreateWorkspaceStreamDto: {
+            /**
+             * @description The origin of the page that may open the stream.
+             * @example https://rebroid.example.com:3444
+             */
+            streamOrigin: string;
+            /**
+             * Format: uuid
+             * @description The sign-in the ticket belongs to. The stream ends with it, and when the account loses a right the stream has.
+             */
+            accountSessionId: string;
+            rights: components["schemas"]["WorkspaceStreamRightsInputDto"];
+        };
+        WorkspaceStreamRightsInputDto: {
+            /** @description Send input and files. The clipboard goes with it, because Rebroid does not read the stream. */
+            control: boolean;
+        };
+        WorkspaceStreamDto: {
+            /** @description Opens one stream, once. It belongs in no address and no log. */
+            ticket: string;
+            /**
+             * @description The page of the stream on the stream origin.
+             * @example /w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/
+             */
+            path: string;
+            /**
+             * Format: date-time
+             * @description The ticket opens the stream until this time.
+             */
+            expiresAt: string;
+        };
+        RevokeWorkspaceStreamsDto: {
+            /** @description Accounts whose open streams close and whose tickets and requests for one are refused. */
+            ownerUserIds: string[];
+        };
+        RevokedWorkspaceStreamsDto: {
+            /** @description Streams closed and tickets forgotten. */
+            revoked: number;
+        };
+        DockerPlatformContainerDto: {
+            id: string;
+            shortId: string;
+            names: string[];
+            state: string;
+            managed: boolean;
+            orphaned: boolean;
+            applicationId: string | null;
+            component: string | null;
+            image: string;
+            imageId: string;
+            command: string;
+            /** Format: date-time */
+            createdAt: string;
+            status: string;
+            labels: {
+                [key: string]: string;
+            };
+            ports: components["schemas"]["DockerPlatformContainerPortDto"][];
+            networks: string[];
         };
         DockerPlatformContainerPortDto: {
             privatePort: number;
@@ -9451,25 +9989,32 @@ export interface components {
             type: string;
             ip: string | null;
         };
-        DockerPlatformContainerDto: {
+        DockerPlatformContainerDetailsDto: {
+            container: components["schemas"]["DockerPlatformContainerDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedImage: components["schemas"]["DockerPlatformImageDto"] | null;
+            relatedNetworks: components["schemas"]["DockerPlatformNetworkDto"][];
+        };
+        DockerPlatformImageDto: {
             id: string;
             shortId: string;
-            names: string[];
-            image: string;
-            imageId: string;
-            command: string;
+            repoTags: string[];
+            repoDigests: string[];
+            sizeBytes: number;
+            sharedSizeBytes: number;
+            virtualSizeBytes: number;
+            /** Format: date-time */
             createdAt: string;
-            state: string;
-            status: string;
             labels: {
                 [key: string]: string;
             };
             managed: boolean;
-            orphaned: boolean;
-            applicationId: string | null;
-            component: string | null;
-            ports: components["schemas"]["DockerPlatformContainerPortDto"][];
-            networks: string[];
+            containers: number;
+            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
+            /** @enum {string|null} */
+            runtimeMetadataSource: "stored" | "labels" | "name" | null;
         };
         RuntimeImageMetadataDto: {
             /** @enum {string} */
@@ -9481,30 +10026,13 @@ export interface components {
             /** @enum {string} */
             signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
         };
-        DockerPlatformImageDto: {
-            id: string;
-            shortId: string;
-            repoTags: string[];
-            repoDigests: string[];
-            sizeBytes: number;
-            sharedSizeBytes: number;
-            virtualSizeBytes: number;
-            createdAt: string;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            containers: number;
-            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
-            /** @enum {string|null} */
-            runtimeMetadataSource: "stored" | "labels" | "name" | null;
-        };
         DockerPlatformNetworkDto: {
             id: string;
             shortId: string;
             name: string;
             driver: string;
             scope: string;
+            /** Format: date-time */
             createdAt: string | null;
             internal: boolean;
             attachable: boolean;
@@ -9517,13 +10045,10 @@ export interface components {
             subnets: string[];
             gateways: string[];
         };
-        DockerPlatformContainerDetailsDto: {
-            container: components["schemas"]["DockerPlatformContainerDto"];
-            inspect: {
-                [key: string]: unknown;
-            };
-            relatedImage: components["schemas"]["DockerPlatformImageDto"] | null;
-            relatedNetworks: components["schemas"]["DockerPlatformNetworkDto"][];
+        DockerPlatformContainerSummaryDto: {
+            container: components["schemas"]["DockerPlatformContainerHeaderDto"];
+            /** Format: date-time */
+            startedAt: string | null;
         };
         DockerPlatformContainerHeaderDto: {
             id: string;
@@ -9535,21 +10060,19 @@ export interface components {
             applicationId: string | null;
             component: string | null;
         };
-        DockerPlatformContainerSummaryDto: {
-            container: components["schemas"]["DockerPlatformContainerHeaderDto"];
-            startedAt: string | null;
+        DockerPlatformContainerLogDto: {
+            /** @enum {string} */
+            source: "container";
+            /** Format: date-time */
+            collectedAt: string;
+            entries: components["schemas"]["DockerPlatformContainerLogEntryDto"][];
         };
         DockerPlatformContainerLogEntryDto: {
             /** @enum {string} */
             stream: "stdout" | "stderr";
+            /** Format: date-time */
             timestamp: string | null;
             text: string;
-        };
-        DockerPlatformContainerLogDto: {
-            /** @enum {string} */
-            source: "container";
-            collectedAt: string;
-            entries: components["schemas"]["DockerPlatformContainerLogEntryDto"][];
         };
         DockerPlatformContainerStatsDto: {
             cpuUsagePercent: number;
@@ -9557,6 +10080,7 @@ export interface components {
             memoryLimitBytes: number | null;
             networkRxBytes: number;
             networkTxBytes: number;
+            /** Format: date-time */
             collectedAt: string;
         };
         DockerPlatformStartResponseDto: {
@@ -9571,9 +10095,27 @@ export interface components {
             id: string;
             removed: boolean;
         };
-        DockerPlatformImageApplicationDto: {
+        DockerHostDto: {
+            /** @description `local` for the host Rebroid runs on, else a UUID. */
             id: string;
             name: string;
+            isLocal: boolean;
+            /** @enum {string} */
+            state: "connected" | "connecting" | "unreachable" | "unsupported";
+            /** @description Why the host is not connected, when that is known. */
+            reason: string | null;
+            /**
+             * Format: date-time
+             * @description Since when another host is connected or unreachable. Never set for the local host.
+             */
+            since: string | null;
+            /** @description Set while the host is connected. */
+            engine: components["schemas"]["DockerHostEngineDto"] | null;
+        };
+        DockerHostEngineDto: {
+            serverVersion: string | null;
+            operatingSystem: string | null;
+            architecture: string | null;
         };
         DockerPlatformInventoryImageDto: {
             id: string;
@@ -9583,6 +10125,7 @@ export interface components {
             sizeBytes: number;
             sharedSizeBytes: number;
             virtualSizeBytes: number;
+            /** Format: date-time */
             createdAt: string;
             labels: {
                 [key: string]: string;
@@ -9594,6 +10137,10 @@ export interface components {
             runtimeMetadataSource: "stored" | "labels" | "name" | null;
             /** @description Devices configured to run this image, including devices whose container is removed. */
             applications: components["schemas"]["DockerPlatformImageApplicationDto"][];
+        };
+        DockerPlatformImageApplicationDto: {
+            id: string;
+            name: string;
         };
         DockerPlatformImageDetailsDto: {
             image: components["schemas"]["DockerPlatformInventoryImageDto"];
@@ -9614,31 +10161,11 @@ export interface components {
             containerId: string;
             detached: boolean;
         };
-        DockerPlatformVolumeContainerDto: {
-            id: string;
-            name: string;
-        };
-        DockerVolumeSizeFailureDto: {
-            /** @description Why the size helper could not measure the volume. */
-            reason: string;
-            failedAt: string;
-        };
-        DockerVolumeSizeEstimateDto: {
-            volumeName: string;
-            /** @description Bytes the volume used when last measured. */
-            bytes: number | null;
-            measuredAt: string | null;
-            /**
-             * @description Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.
-             * @enum {string}
-             */
-            state: "measured" | "measuring" | "failed" | "unavailable" | "unknown";
-            failure: components["schemas"]["DockerVolumeSizeFailureDto"] | null;
-        };
         DockerPlatformVolumeDto: {
             name: string;
             driver: string;
             scope: string;
+            /** Format: date-time */
             createdAt: string | null;
             labels: {
                 [key: string]: string;
@@ -9649,6 +10176,29 @@ export interface components {
             orphaned: boolean;
             containers: components["schemas"]["DockerPlatformVolumeContainerDto"][];
             size: components["schemas"]["DockerVolumeSizeEstimateDto"];
+        };
+        DockerPlatformVolumeContainerDto: {
+            id: string;
+            name: string;
+        };
+        DockerVolumeSizeEstimateDto: {
+            volumeName: string;
+            /** @description Bytes the volume used when last measured. */
+            bytes: number | null;
+            /** Format: date-time */
+            measuredAt: string | null;
+            /**
+             * @description Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.
+             * @enum {string}
+             */
+            state: "measured" | "measuring" | "failed" | "unavailable" | "unknown";
+            failure: components["schemas"]["DockerVolumeSizeFailureDto"] | null;
+        };
+        DockerVolumeSizeFailureDto: {
+            /** @description Why the size helper could not measure the volume. */
+            reason: string;
+            /** Format: date-time */
+            failedAt: string;
         };
         MeasureVolumeSizesDto: {
             /** @description Volumes to measure. Leave out to measure every volume. */
@@ -9691,6 +10241,29 @@ export interface components {
             label: string;
             description: string;
         };
+        ScheduledTaskDto: {
+            id: string;
+            name: string;
+            enabled: boolean;
+            /** @enum {string} */
+            kind: "predefined" | "custom";
+            predefinedKey: string | null;
+            cronExpression: string;
+            /** @example prune_images */
+            actionType: string;
+            payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+            /** Format: date-time */
+            lastRunAt: string | null;
+            /** Format: date-time */
+            nextRunAt: string | null;
+            /** @enum {string} */
+            lastStatus: "never_run" | "success" | "failed";
+            lastError: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         ScheduledTaskPayloadDto: {
             /**
              * @description Only for prune_images. Defaults to true.
@@ -9712,53 +10285,59 @@ export interface components {
              * @example a0000000-0000-4000-8000-000000000001
              */
             uuid?: string;
-        };
-        ScheduledTaskDto: {
-            id: string;
-            name: string;
-            enabled: boolean;
-            /** @enum {string} */
-            kind: "predefined" | "custom";
-            predefinedKey: string | null;
-            cronExpression: string;
-            /** @example prune_images */
-            actionType: string;
-            payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
-            lastRunAt: string | null;
-            nextRunAt: string | null;
-            /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed";
-            lastError: string | null;
-            createdAt: string;
-            updatedAt: string;
+        } & {
+            [key: string]: unknown;
         };
         CreateScheduledTaskDto: {
             /** @example Weekly Docker cleanup */
             name: string;
             /**
-             * @default true
+             * @description A new task without it is enabled.
              * @example true
              */
-            enabled: boolean;
+            enabled?: boolean;
             /** @example 0 3 * * 0 */
             cronExpression: string;
             /** @example prune_images */
             actionType: string;
-            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+            payload?: components["schemas"]["ScheduledTaskPayloadInputDto"] | null;
+        };
+        ScheduledTaskPayloadInputDto: {
+            /**
+             * @description Only for prune_images. Defaults to true.
+             * @example true
+             */
+            danglingOnly?: boolean;
+            /**
+             * @description Retention period in days for runtime logs and build or workflow history.
+             * @example 30
+             */
+            retentionDays?: number;
+            /**
+             * @description Only for the virtual machine power actions: the id of the machine host.
+             * @example local
+             */
+            hostId?: string;
+            /**
+             * Format: uuid
+             * @description Only for the virtual machine power actions: the libvirt UUID of the machine.
+             * @example a0000000-0000-4000-8000-000000000001
+             */
+            uuid?: string;
         };
         UpdateScheduledTaskDto: {
             /** @example Weekly Docker cleanup */
             name?: string;
             /**
-             * @default true
+             * @description A new task without it is enabled.
              * @example true
              */
-            enabled: boolean;
+            enabled?: boolean;
             /** @example 0 3 * * 0 */
             cronExpression?: string;
             /** @example prune_images */
             actionType?: string;
-            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+            payload?: components["schemas"]["ScheduledTaskPayloadInputDto"] | null;
         };
         SystemResourceCapacityDto: {
             /**
@@ -9817,7 +10396,7 @@ export interface components {
         };
         ServiceLogSourceDto: {
             /** @enum {string} */
-            component: "rebroid" | "display-sidecar" | "external-adb" | "firewall-agent" | "ocr-sidecar" | "egress-adapter";
+            component: "rebroid" | "display-sidecar" | "external-adb" | "firewall-agent" | "egress-adapter" | "ocr-sidecar" | "stream-relay";
             containerId: string;
             containerName: string;
             /** @description The Docker state, such as running or exited. */
@@ -9846,7 +10425,7 @@ export interface components {
         };
         SecurityAuditCheckDto: {
             /** @enum {string} */
-            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates" | "vm_host_key_pinning" | "vm_host_key_storage" | "vm_ssh_access" | "vm_console_limits";
+            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates" | "vm_host_key_pinning" | "vm_host_key_storage" | "vm_ssh_access" | "vm_console_limits" | "workspace_lan_access";
             /** @enum {string} */
             status: "attention" | "review" | "in_place" | "unknown";
             /** @description The raw value the status is based on. */
@@ -9860,7 +10439,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -10586,7 +11165,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+                key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
             };
             cookie?: never;
         };
@@ -11130,7 +11709,7 @@ export interface operations {
         parameters: {
             query: {
                 sha256: string;
-                ownerUserId?: string | null;
+                ownerUserId?: string;
             };
             header?: never;
             path?: never;
@@ -11143,7 +11722,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UploadedApkResponseDto"];
+                    "application/json": components["schemas"]["UploadedApkResponseDto"] | null;
                 };
             };
         };
@@ -11238,7 +11817,7 @@ export interface operations {
             header?: {
                 /** @description Image permissions supplied by the trusted web service. */
                 "x-rebroid-image-access"?: "none" | "redroid" | "custom" | "all" | "admin";
-                /** @description Open application limit supplied by the trusted web service. */
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
                 "x-rebroid-max-open-apps"?: number;
             };
             path?: never;
@@ -11315,7 +11894,7 @@ export interface operations {
             header?: {
                 /** @description Image permissions supplied by the trusted web service. */
                 "x-rebroid-image-access"?: "none" | "redroid" | "custom" | "all" | "admin";
-                /** @description Open application limit supplied by the trusted web service. */
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
                 "x-rebroid-max-open-apps"?: number;
             };
             path: {
@@ -11475,7 +12054,7 @@ export interface operations {
     AndroidAppsController_remove: {
         parameters: {
             query?: {
-                /** @description When true, remove the persisted Docker volume too. */
+                /** @description When true, remove the persisted Docker volume too. Defaults to true. */
                 removeData?: boolean;
             };
             header?: never;
@@ -11570,14 +12149,14 @@ export interface operations {
     };
     AndroidAppsViewerController_scrcpySession: {
         parameters: {
-            query: {
-                control: string;
-                clipboard: string;
-                screenshot: string;
+            query?: {
+                control?: "true" | "false";
+                clipboard?: "true" | "false";
+                screenshot?: "true" | "false";
                 /** @description Encoder bitrate in bits per second that the viewer will request. With this or audio, the display sidecar starts capture before the viewer connects. */
                 bitrate?: number;
                 /** @description Whether the viewer will request audio. Defaults to false. */
-                audio?: boolean;
+                audio?: "true" | "false";
             };
             header?: never;
             path: {
@@ -11617,11 +12196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: string;
-                        /** Format: date-time */
-                        lastScrcpyActivityAt: string;
-                    };
+                    "application/json": components["schemas"]["ApplicationViewerActivityResultDto"];
                 };
             };
         };
@@ -11654,9 +12229,9 @@ export interface operations {
     AndroidAppsViewerController_createVirtualDisplay: {
         parameters: {
             query?: {
-                control?: boolean;
-                clipboard?: boolean;
-                screenshot?: boolean;
+                control?: "true" | "false";
+                clipboard?: "true" | "false";
+                screenshot?: "true" | "false";
             };
             header?: never;
             path: {
@@ -11711,7 +12286,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NetworkPolicyReconciliationDto"];
+                };
             };
         };
     };
@@ -11854,7 +12431,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Open application limit supplied by the trusted web service. */
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
                 "x-rebroid-max-open-apps"?: number;
             };
             path: {
@@ -11903,7 +12480,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Open application limit supplied by the trusted web service. */
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
                 "x-rebroid-max-open-apps"?: number;
             };
             path: {
@@ -11941,10 +12518,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
-                    uploadedApkId: string;
-                };
+                "application/json": components["schemas"]["UpdateAndroidApplicationApkDto"];
             };
         };
         responses: {
@@ -11987,8 +12561,8 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Replace an existing file with the same name. Omitted uploads fail on conflicts. */
-                overwrite?: string;
+                /** @description Only true replaces an existing file with the same name. Otherwise the upload fails on a conflict. */
+                overwrite?: "0" | "1" | "true" | "false";
             };
             header?: {
                 /** @description Where the caller may change files, supplied by the trusted web service. */
@@ -12536,7 +13110,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExternalTcpPolicyDto"];
+                "application/json": components["schemas"]["ExternalTcpPolicyInputDto"];
             };
         };
         responses: {
@@ -12588,7 +13162,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ExternalDeviceTrustPolicyDto"];
+                "application/json": components["schemas"]["ExternalDeviceTrustPolicyInputDto"];
             };
         };
         responses: {
@@ -12715,7 +13289,7 @@ export interface operations {
                 "x-rebroid-device-admin"?: string;
                 "x-rebroid-device-user": string;
                 "x-rebroid-max-session-seconds"?: string;
-                /** @description Open application limit supplied by the trusted web service. */
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
                 "x-rebroid-max-open-apps"?: number;
             };
             path: {
@@ -12725,10 +13299,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
-                    /** @description Updated TCP connection address when reconnecting. */
-                    endpoint?: string;
-                };
+                "application/json": components["schemas"]["ConnectExternalAndroidDeviceDto"];
             };
         };
         responses: {
@@ -12898,9 +13469,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    enabled: boolean;
-                };
+                "application/json": components["schemas"]["SetExternalDeviceUnattendedConnectDto"];
             };
         };
         responses: {
@@ -15232,7 +15801,10 @@ export interface operations {
     };
     HostsController_agentCommand: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Whether the command also gives the agent the Docker engine of the host. */
+                docker?: "true" | "false";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16164,6 +16736,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleSettingsDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRdpController_info: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineRdpInfoDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRdpController_trustCertificate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustRdpCertificateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineRdpCertificateDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRdpController_putAddress: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRdpAddressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RdpAddressDto"];
                 };
             };
         };
@@ -17733,7 +18394,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ContainerImageBuildContextFileRemovalDto"];
+                };
             };
         };
     };
@@ -17878,7 +18541,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["GappsCacheClearResponseDto"];
+                };
             };
         };
     };
@@ -17945,11 +18610,277 @@ export interface operations {
             };
         };
     };
-    DockerMaintenanceContainersController_listContainers: {
+    ContainerWorkspacesController_catalog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceCatalogDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspacesDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContainerWorkspaceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_start: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_stop: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteContainerWorkspaceDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspaceOwnersController_clear: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearWorkspaceOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedWorkspaceOwnersDto"];
+                };
+            };
+        };
+    };
+    WorkspaceStreamsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceStreamDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceStreamDto"];
+                };
+            };
+        };
+    };
+    WorkspaceStreamRevocationController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeWorkspaceStreamsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedWorkspaceStreamsDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceContainersController_listContainers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -17969,6 +18900,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -17992,6 +18924,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18013,6 +18946,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18037,6 +18971,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18058,6 +18993,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18079,6 +19015,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18100,6 +19037,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18116,11 +19054,32 @@ export interface operations {
             };
         };
     };
-    DockerMaintenanceImagesController_listImages: {
+    DockerHostsController_listHosts: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerHostDto"][];
+                };
+            };
+        };
+    };
+    DockerMaintenanceImagesController_listImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -18140,6 +19099,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18163,6 +19123,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18183,7 +19144,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -18203,6 +19166,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18224,6 +19188,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
             };
             cookie?: never;
@@ -18245,6 +19210,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 id: string;
                 containerId: string;
             };
@@ -18266,7 +19232,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -18285,7 +19253,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: {
@@ -18308,7 +19278,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                hostId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -18328,6 +19300,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 name: string;
             };
             cookie?: never;
@@ -18349,6 +19322,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                hostId: string;
                 name: string;
             };
             cookie?: never;

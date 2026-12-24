@@ -23,6 +23,8 @@ type ContractShapeCheck<T, Shape extends z.ZodRawShape> = [MissingKeys<T, Shape>
  * Builds a response schema for the contract type `T`. The shape must list every top-level key of `T`
  * with a compatible schema, so it fails to compile when the generated contract changes.
  * The object keeps unknown keys, so fields the shape checks only loosely still reach callers.
+ * Only for answers without a schema in `@rebroid/core/contracts`: automations, diagnostics, system resources,
+ * service logs, the security audit and the live stream's token.
  */
 export const contractObject =
   <T>() =>
@@ -30,7 +32,7 @@ export const contractObject =
     // The check above proves T is assignable to the validated output; the loose object returns the rest unchanged.
     z.looseObject(shape) as unknown as z.ZodType<T>
 
-/** A nested JSON object whose fields the web app forwards or reads defensively. */
+/** A nested JSON object of an automation or a diagnostics answer, whose fields web forwards or reads defensively. */
 export const jsonObject = z.custom<object>(
   value => typeof value === 'object' && value !== null && !Array.isArray(value),
   'Expected an object'

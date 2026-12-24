@@ -128,7 +128,7 @@ export class ContainerCommandFailedException extends GuestCommandFailedException
  * What Rebroid knows about a volume's size. Sizes are measured only when an
  * administrator asks or a scheduled maintenance task runs, never on a read.
  */
-export type VolumeSizeState =
+type VolumeSizeState =
   /** Measured at `measuredAt`; the volume may have changed since. */
   | 'measured'
   /** Waiting for or in the running measurement; any older size is kept. */
