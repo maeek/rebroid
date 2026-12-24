@@ -5,6 +5,7 @@ export const streamQualityKey = 'rebroid.stream-frame.quality'
 const streamSoundKey = 'rebroid.stream-frame.sound'
 const streamVolumeKey = 'rebroid.stream-frame.volume'
 export const streamClipboardKey = 'rebroid.stream-frame.clipboard'
+export const streamClipboardSendKey = 'rebroid.stream-frame.clipboard-send'
 
 const listeners = new Set<() => void>()
 /** What a browser without storage chose, by key. */
@@ -64,3 +65,10 @@ export const useStreamVolume = () => {
 /** Whether text that a container copies goes to the clipboard of the browser. Off until the person turns it on. */
 export const useStreamClipboard = () =>
   [useStored(streamClipboardKey) === 'on', (on: boolean) => store(streamClipboardKey, on ? 'on' : 'off')] as const
+
+/** Whether text on the clipboard of the browser goes to the container with the focus. Off until the person turns it on. */
+export const useStreamClipboardSend = () =>
+  [
+    useStored(streamClipboardSendKey) === 'on',
+    (on: boolean) => store(streamClipboardSendKey, on ? 'on' : 'off')
+  ] as const

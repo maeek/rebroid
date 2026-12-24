@@ -18,23 +18,21 @@ export type StreamFrameHandle = {
  * has no `sandbox`, which would break the client. It hears only this frame, and only while the page of the stream is
  * in it.
  *
- * `clipboard-write` is not among the permissions: the client would write what the container copies to the clipboard by
- * itself, and that is for the person to decide. The console writes it when they do. Not every browser holds a frame to
- * this permission, so the page of the stream refuses it to the client too.
+ * The clipboard is not among the permissions: the client would write what the container copies to it and, on every
+ * focus, send the container what is on it, and both are for the person to decide. The console writes and reads it when
+ * they do. A paste needs no permission. Not every browser holds a frame to these permissions, so the page of the stream
+ * refuses the client both too.
  */
 export const StreamFrame = ({
   handle,
   url,
   title,
-  readsClipboard,
   onMessage,
   onUnreachable
 }: {
   handle: Ref<StreamFrameHandle>
   url: string
   title: string
-  /** Pasting in the container takes the text from this browser's clipboard. */
-  readsClipboard: boolean
   onMessage: (message: MessageFromStream) => void
   /** The page did not load in time, or something else is in its place. */
   onUnreachable: () => void
@@ -76,7 +74,7 @@ export const StreamFrame = ({
       data-slot='stream-frame'
       title={title}
       src={url}
-      allow={`${readsClipboard ? 'clipboard-read; ' : ''}fullscreen; autoplay`}
+      allow='fullscreen; autoplay'
       referrerPolicy='no-referrer'
       className='block size-full border-0'
     />

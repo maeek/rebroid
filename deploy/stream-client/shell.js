@@ -21,6 +21,9 @@
 // and receives:
 //   { type: 'ready' }
 //   { type: 'connected' }                the first picture is there
+//   { type: 'focused' }                  the screen got the focus, or had it when it
+//                                        connected: the console may answer with the
+//                                        clipboard of this device
 //   { type: 'stats', fps, latencyMs, bandwidthMbps }    each second; null is unknown
 //   { type: 'clipboard', text }          the client cuts it after 262,144 characters
 //   { type: 'clipboard_rejected' }       text of the console was too large to send
@@ -89,11 +92,31 @@ const restrictClient = (page) => {
   page.__SELKIES_STREAMING_MODE__ = 'websockets';
   // It copies the ticket to a cookie, and the console's port shares its cookies.
   Object.defineProperty(document, 'cookie', { get: () => '', set() {} });
-  // It writes to the clipboard whatever the container copies. The console does
-  // that, when the person wants it.
-  const refuse = () => Promise.reject(new Error('Only the console writes to the clipboard.'));
-  if (navigator.clipboard) Object.assign(navigator.clipboard, { write: refuse, writeText: refuse });
+  // It writes to the clipboard whatever the container copies, and in Chromium
+  // reads it for the container each time the page gets the focus. The console
+  // does both, when the person wants it. A write must not fail as NotAllowedError:
+  // the client would try it again later, and drop every paste until then.
+  const refuseWrite = () => Promise.reject(new Error('Only the console writes to the clipboard.'));
+  const refuseRead = () =>
+    Promise.reject(new DOMException('Only the console reads the clipboard.', 'NotAllowedError'));
+  if (navigator.clipboard)
+    Object.assign(navigator.clipboard, {
+      read: refuseRead,
+      readText: refuseRead,
+      write: refuseWrite,
+      writeText: refuseWrite,
+    });
   document.execCommand = () => false;
+  // In Chromium it also reads the clipboard on Ctrl+V and keeps the browser from
+  // pasting, unless it may not read. Then it takes the text of the paste event,
+  // as in the other browsers, and that needs no permission.
+  const { permissions } = navigator;
+  if (!permissions) return;
+  const query = permissions.query.bind(permissions);
+  permissions.query = async (descriptor) =>
+    descriptor?.name === 'clipboard-read'
+      ? Object.assign(new EventTarget(), { state: 'denied' })
+      : query(descriptor);
 };
 
 /** Runs the page in `page`, a window. */
@@ -271,6 +294,11 @@ export const startShell = (page) => {
     else pass(message.type, message);
   };
 
+  // Before the first picture the client may still have no connection for text.
+  const reportFocus = () => {
+    if (connected && document.hasFocus()) report({ type: 'focused' });
+  };
+
   const hearClient = ({ type, data, text, secret }) => {
     if (!clientLoaded || ended) return;
     if (type === 'stats' && isObject(data)) {
@@ -280,6 +308,7 @@ export const startShell = (page) => {
       if (!connected && (fps || measured(data.clientFps))) {
         connected = true;
         report({ type: 'connected' });
+        reportFocus();
       }
       if (connected)
         report({
@@ -303,6 +332,7 @@ export const startShell = (page) => {
     if (source === parent && isConsoleOrigin(origin, consoleHosts)) hearConsole(data, origin);
     else if (source === page && origin === location.origin) hearClient(data);
   });
+  page.addEventListener('focus', reportFocus);
 
   // The console's origin is not known yet, and this says nothing about anyone.
   parent.postMessage({ type: 'ready' }, '*');

@@ -10,7 +10,7 @@ import { PinnedConsoleContext, type DockedConsole } from '@/shared/ui/console-pl
 import { renderWithLocale } from '@/test/i18n'
 import { withIntl } from '@/test/intl-provider'
 import { readyWithinMs } from './stream-frame'
-import { streamClipboardKey, streamQualityKey } from './stream-preferences'
+import { streamClipboardKey, streamClipboardSendKey, streamQualityKey } from './stream-preferences'
 import { WorkspaceScreen, type WorkspaceScreenProps } from './workspace-screen'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
@@ -96,6 +96,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'clipboard')
+  Reflect.deleteProperty(navigator, 'permissions')
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -126,10 +127,11 @@ describe('the frame of a stream', () => {
     expect(window.location.href).not.toContain(ticketOf(1))
   })
 
-  it('has no sandbox, and may not write to the clipboard by itself', async () => {
+  it('has no sandbox, and may neither read nor write the clipboard by itself', async () => {
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
     await show()
     expect(iframe()).not.toHaveAttribute('sandbox')
-    expect(iframe()).toHaveAttribute('allow', 'clipboard-read; fullscreen; autoplay')
+    expect(iframe()).toHaveAttribute('allow', 'fullscreen; autoplay')
   })
 
   it('hears nobody but the frame, at the origin of the stream', async () => {
@@ -321,6 +323,117 @@ describe('the clipboard of a workspace', () => {
     expect(posted).toHaveBeenCalledWith({ type: 'clipboard', text: 'hello' }, streamOrigin)
     await say({ type: 'clipboard_rejected' })
     expect(screen.getByText('Not sent: the text is larger than 380 KiB.')).toBeInTheDocument()
+  })
+})
+
+describe('the clipboard of this device', () => {
+  const readText = vi.fn<() => Promise<string>>()
+  const sent = (posted: ReturnType<typeof listen>) =>
+    posted.mock.calls.map(([message]) => message).filter(message => (message as { type: string }).type === 'clipboard')
+  const focusScreen = async () => {
+    await say({ type: 'focused' })
+    await pass(0)
+  }
+  /** Chromium answers this query. Firefox and Safari do not know the permission. */
+  const browser = (query: () => Promise<{ state: string }>) => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: vi.fn(), readText } })
+    Object.defineProperty(navigator, 'permissions', { configurable: true, value: { query } })
+  }
+  const openPanel = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+    await pass(0)
+  }
+  const sendSwitch = () => screen.queryByRole('switch', { name: "Send this device's clipboard" })
+
+  beforeEach(() => {
+    readText.mockReset().mockResolvedValue('copied elsewhere')
+    browser(async () => ({ state: 'granted' }))
+  })
+
+  it('stays on this device until the person turns that on', async () => {
+    const { posted } = await show()
+    await focusScreen()
+    expect(readText).not.toHaveBeenCalled()
+    expect(sent(posted)).toEqual([])
+    await openPanel()
+    expect(sendSwitch()).not.toBeChecked()
+    expect(
+      screen.getByText('Text goes to the container only when you paste it in the screen or send it here.')
+    ).toBeInTheDocument()
+  })
+
+  it('goes to the container with the focus once that is on, and stops when it is off', async () => {
+    const { posted } = await show()
+    await openPanel()
+    fireEvent.click(sendSwitch()!)
+    await pass(0)
+    expect(window.localStorage.getItem(streamClipboardSendKey)).toBe('on')
+    // The browser asks its question then. The text waits for the focus.
+    expect(readText).toHaveBeenCalledOnce()
+    expect(sent(posted)).toEqual([])
+    await focusScreen()
+    expect(sent(posted)).toEqual([{ type: 'clipboard', text: 'copied elsewhere' }])
+
+    fireEvent.click(sendSwitch()!)
+    expect(window.localStorage.getItem(streamClipboardSendKey)).toBe('off')
+    readText.mockClear().mockResolvedValue('a password')
+    await focusScreen()
+    expect(readText).not.toHaveBeenCalled()
+    expect(sent(posted)).toHaveLength(1)
+  })
+
+  it('remembers the choice and sends a text once', async () => {
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
+    const { posted } = await show()
+    await focusScreen()
+    await focusScreen()
+    readText.mockResolvedValue('')
+    await focusScreen()
+    readText.mockRejectedValue(new DOMException('', 'NotAllowedError'))
+    await focusScreen()
+    readText.mockResolvedValue('another')
+    await focusScreen()
+    expect(sent(posted)).toEqual([
+      { type: 'clipboard', text: 'copied elsewhere' },
+      { type: 'clipboard', text: 'another' }
+    ])
+  })
+
+  it('does not send back what the container copied, and sends an earlier text that was copied again', async () => {
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
+    window.localStorage.setItem(streamClipboardKey, 'on')
+    Object.assign(navigator.clipboard, { writeText: async (text: string) => void readText.mockResolvedValue(text) })
+    const { posted } = await show()
+    await focusScreen()
+    await say({ type: 'clipboard', text: 'from the container' })
+    await pass(0)
+    await focusScreen()
+    expect(sent(posted)).toEqual([{ type: 'clipboard', text: 'copied elsewhere' }])
+    readText.mockResolvedValue('copied elsewhere')
+    await focusScreen()
+    expect(sent(posted)).toHaveLength(2)
+  })
+
+  it('has no switch in a browser that asks for every read, and is not read there', async () => {
+    browser(() => Promise.reject(new TypeError('clipboard-read')))
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
+    const { posted } = await show()
+    await focusScreen()
+    expect(readText).not.toHaveBeenCalled()
+    expect(sent(posted)).toEqual([])
+    await openPanel()
+    expect(screen.getByRole('switch', { name: 'Copy from the container' })).toBeInTheDocument()
+    expect(sendSwitch()).toBeNull()
+  })
+
+  it('stays on this device for an account without control', async () => {
+    mint({ control: false })
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
+    const { posted } = await show()
+    await focusScreen()
+    expect(readText).not.toHaveBeenCalled()
+    expect(sent(posted)).toEqual([])
+    expect(screen.queryByRole('button', { name: 'Clipboard' })).not.toBeInTheDocument()
   })
 })
 

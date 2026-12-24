@@ -12,6 +12,7 @@ const measured = z.number().nonnegative().nullable()
 const messageFromStreamSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('connected') }),
+  z.object({ type: z.literal('focused') }),
   z.object({ type: z.literal('stats'), fps: measured, latencyMs: measured, bandwidthMbps: measured }),
   z.object({ type: z.literal('clipboard'), text: z.string().max(maxClipboardLength) }),
   z.object({ type: z.literal('clipboard_rejected') }),

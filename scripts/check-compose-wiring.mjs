@@ -1188,7 +1188,7 @@ function checkStreamServer(server) {
     "Origin-Agent-Cluster ?1",
     "X-Content-Type-Options nosniff",
     "Referrer-Policy no-referrer",
-    'Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-write=()"',
+    'Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()"',
     "Cache-Control $rebroid_stream_cache",
   ]) {
     assert(

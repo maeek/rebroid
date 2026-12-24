@@ -16,11 +16,18 @@ import {
   type ConsoleSession
 } from '@/shared/ui/console-player/console-session'
 import { ConsoleSplitter } from '@/shared/ui/console-player/console-splitter'
+import { clipboardFollows } from '@/shared/ui/console-player/rdp-browser'
 import { useConsoleConnection } from '@/shared/ui/console-player/use-console-connection'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { StreamFrame, type StreamFrameHandle } from './stream-frame'
-import { useStreamClipboard, useStreamQuality, useStreamSound, useStreamVolume } from './stream-preferences'
+import {
+  useStreamClipboard,
+  useStreamClipboardSend,
+  useStreamQuality,
+  useStreamSound,
+  useStreamVolume
+} from './stream-preferences'
 import { streamEncoder, streamQualitySettings, type StreamQuality, type StreamSettings } from './stream-quality'
 import { StreamToolbar } from './stream-toolbar'
 import { useStreamUploads } from './use-stream-uploads'
@@ -117,12 +124,26 @@ export const StreamPlayer = ({
   const [sound, setSound] = useStreamSound()
   const [volume, setVolume] = useStreamVolume()
   const [copies, setCopies] = useStreamClipboard()
+  const [sends, setSends] = useStreamClipboardSend()
+  const [clipboardReadable, setClipboardReadable] = useState(false)
+  /** The text that last went from one clipboard to the other by itself, so that it does not go again. */
+  const followed = useRef<string | null>(null)
   const uploads = useStreamUploads(session)
 
   useEffect(() => {
     const onChange = () => setFullscreenElement(document.fullscreenElement === root.current ? root.current : null)
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    void clipboardFollows().then(follows => {
+      if (current) setClipboardReadable(follows)
+    })
+    return () => {
+      current = false
+    }
   }, [])
 
   const painted = session !== null && paintedSession === session
@@ -152,6 +173,7 @@ export const StreamPlayer = ({
     }
     setMisses(0)
     statistics.current = null
+    followed.current = null
     connected()
     frame.current?.post({
       type: 'open',
@@ -164,11 +186,34 @@ export const StreamPlayer = ({
     if (!control) return
     setReceived(text)
     // A browser that wants a click for it says no. The text is in the panel then too.
-    if (copies) navigator.clipboard?.writeText(text).catch(() => undefined)
+    if (copies)
+      navigator.clipboard
+        ?.writeText(text)
+        .then(() => {
+          followed.current = text
+        })
+        .catch(() => undefined)
+  }
+  const sendClipboard = (text: string) => {
+    setRejected(false)
+    frame.current?.post({ type: 'clipboard', text })
+  }
+  const sendWithFocus = async () => {
+    if (!control || !sends || !clipboardReadable) return
+    try {
+      const text = await navigator.clipboard.readText()
+      // The same text again would replace what the container copied since.
+      if (!text || text === followed.current) return
+      followed.current = text
+      sendClipboard(text)
+    } catch {
+      // The person said no, or left the page.
+    }
   }
   const hear = (message: MessageFromStream) => {
     if (message.type === 'ready') start()
     else if (message.type === 'connected') setPaintedSession(session)
+    else if (message.type === 'focused') void sendWithFocus()
     else if (message.type === 'stats') statistics.current = message
     else if (message.type === 'clipboard') takeClipboard(message.text)
     else if (message.type === 'clipboard_rejected') setRejected(true)
@@ -338,10 +383,13 @@ export const StreamPlayer = ({
               rejected,
               copies,
               onCopies: setCopies,
-              onSend: text => {
-                setRejected(false)
-                frame.current?.post({ type: 'clipboard', text })
-              }
+              sends: clipboardReadable ? sends : null,
+              onSends: on => {
+                setSends(on)
+                // Has the browser ask for its permission now, and not later over the screen.
+                if (on) navigator.clipboard.readText().catch(() => undefined)
+              },
+              onSend: sendClipboard
             }}
             picture={{
               quality,
@@ -382,7 +430,6 @@ export const StreamPlayer = ({
               handle={frame}
               url={session.url}
               title={t('frame', { name })}
-              readsClipboard={session.capabilities.control}
               onMessage={hear}
               onUnreachable={miss}
             />

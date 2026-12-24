@@ -20,7 +20,8 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   const scripts = [];
   const hashes = [];
   const texts = { en: { hidden: true }, pl: { hidden: true } };
-  let listener;
+  const listeners = {};
+  let focused = false;
   let reloads = 0;
   let endSession;
   const sessionBody = new ReadableStream({
@@ -33,11 +34,14 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   });
   const written = [];
   const writeText = async (text) => void written.push(text);
+  const localReads = [];
+  const readLocal = async () => void localReads.push('read');
   const page = {
     File,
     navigator: {
       language,
-      clipboard: { readText: async () => 'local', write: writeText, writeText },
+      clipboard: { read: readLocal, readText: readLocal, write: writeText, writeText },
+      permissions: { query: async ({ name }) => ({ name, state: 'granted' }) },
     },
     location: {
       origin: streamOrigin,
@@ -49,6 +53,7 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
     document: {
       cookie: '',
       execCommand: () => true,
+      hasFocus: () => focused,
       querySelector: (selector) => {
         if (selector.startsWith('meta')) return { content: hosts };
         return texts[/lang="(\w+)"/.exec(selector)[1]];
@@ -62,15 +67,15 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
       return path === 'api/session' ? new Response(sessionBody) : new Response(null);
     },
     postMessage: (message, origin) => toClient.push({ message, origin }),
-    addEventListener: (_type, listen) => (listener = listen),
+    addEventListener: (type, listen) => (listeners[type] = listen),
   };
   const consoleWindow = { postMessage: (message, origin) => toConsole.push({ message, origin }) };
   page.parent = framed ? consoleWindow : page;
   startShell(page);
 
   const fromConsole = (data, { source = consoleWindow, origin = consoleOrigin } = {}) =>
-    listener({ source, origin, data });
-  const fromClient = (data) => listener({ source: page, origin: streamOrigin, data });
+    listeners.message({ source, origin, data });
+  const fromClient = (data) => listeners.message({ source: page, origin: streamOrigin, data });
   const loadClient = () => scripts[0].dispatchEvent(new Event('load'));
   // Ends what the page keeps running, such as its timer.
   t.after(async () => {
@@ -90,6 +95,11 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
     hashes,
     texts,
     written,
+    localReads,
+    focus: () => {
+      focused = true;
+      listeners.focus();
+    },
     fromConsole,
     fromClient,
     loadClient,
@@ -249,7 +259,27 @@ test('keeps from the client what it does by itself', async (t) => {
   await assert.rejects(page.navigator.clipboard.write([]));
   assert.equal(page.document.execCommand('copy'), false);
   assert.deepEqual(shell.written, []);
-  assert.equal(await page.navigator.clipboard.readText(), 'local');
+});
+
+test('lets the client read the clipboard by a paste only', async (t) => {
+  const { page, open, localReads } = startPage(t);
+  open();
+  const { clipboard, permissions } = page.navigator;
+  await assert.rejects(clipboard.read(), { name: 'NotAllowedError' });
+  await assert.rejects(clipboard.readText(), { name: 'NotAllowedError' });
+  assert.deepEqual(localReads, []);
+  // With this answer the client leaves Ctrl+V to the browser and takes the paste event.
+  const status = await permissions.query({ name: 'clipboard-read' });
+  assert.equal(status.state, 'denied');
+  status.addEventListener('change', () => assert.fail('nothing changes it'));
+  assert.equal((await permissions.query({ name: 'keyboard-lock' })).state, 'granted');
+});
+
+test('restricts the client in a browser without permissions to ask for', (t) => {
+  const shell = startPage(t);
+  delete shell.page.navigator.permissions;
+  shell.open();
+  assert.equal(shell.scripts.length, 1);
 });
 
 test('asks without the fetch that the client put in place', async (t) => {
@@ -335,6 +365,31 @@ test('reports the first picture once, then what the client measured', (t) => {
   ]);
 });
 
+test('says when the screen gets the focus, which is all the console needs to send text', (t) => {
+  const shell = startPage(t);
+  shell.focus();
+  shell.open();
+  shell.focus();
+  assert.deepEqual(shell.reports(), [{ type: 'ready' }]);
+  const picture = { type: 'stats', data: { clientFps: 30, latest: null } };
+  shell.fromClient(picture);
+  const focused = () => shell.reports().filter(({ type }) => type === 'focused');
+  // It had the focus already.
+  assert.deepEqual(focused(), [{ type: 'focused' }]);
+  shell.focus();
+  shell.fromClient(picture);
+  assert.equal(focused().length, 2);
+  assert.deepEqual(shell.localReads, []);
+  assert.deepEqual(shell.told(), []);
+});
+
+test('says nothing of a focus that the screen does not have', (t) => {
+  const shell = startPage(t);
+  shell.open();
+  shell.fromClient({ type: 'stats', data: { clientFps: 30, latest: null } });
+  assert(shell.reports().every(({ type }) => type !== 'focused'));
+});
+
 test('reports the clipboard as text and nothing else of the client', (t) => {
   const shell = startPage(t);
   shell.open();
@@ -363,6 +418,7 @@ test('ends with the last line of the session, once', async (t) => {
 
   shell.fromClient({ type: 'clipboardContentUpdate', text: 'late' });
   shell.fromConsole({ type: 'clipboard', text: 'late' });
+  shell.focus();
   assert.equal(shell.reports().length, 2);
   assert.deepEqual(shell.told(), []);
   shell.fromConsole({ type: 'open', ticket: otherTicket });

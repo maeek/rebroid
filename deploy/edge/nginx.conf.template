@@ -324,7 +324,7 @@ http {
     add_header Origin-Agent-Cluster ?1 always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-write=()" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()" always;
     add_header Cache-Control $rebroid_stream_cache always;
 
     if ($rebroid_host_matches = 0) {

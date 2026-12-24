@@ -9,14 +9,16 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 
 /**
- * Text for the container, and the last text it copied. That goes to the browser's clipboard with the button here, or by
- * itself once the person turned it on.
+ * Text for the container, and the last text it copied. That goes to the browser's clipboard with the button here. The
+ * switches have the clipboards go either way by themselves.
  */
 export const StreamClipboardPanel = ({
   received,
   rejected,
   copies,
   onCopies,
+  sends,
+  onSends,
   onSend
 }: {
   received: string | null
@@ -24,6 +26,9 @@ export const StreamClipboardPanel = ({
   rejected: boolean
   copies: boolean
   onCopies: (on: boolean) => void
+  /** Null where the browser cannot read its clipboard without a paste. */
+  sends: boolean | null
+  onSends: (on: boolean) => void
   onSend: (text: string) => void
 }) => {
   const t = useTranslations('containerScreen.clipboard')
@@ -43,6 +48,19 @@ export const StreamClipboardPanel = ({
           aria-label={t('copies')}
         />
       </FormField>
+      {sends === null ? null : (
+        <FormField
+          layout='horizontal'
+          label={t('sends')}
+          description={t(sends ? 'sendsOn' : 'sendsOff')}
+        >
+          <Switch
+            checked={sends}
+            onCheckedChange={on => onSends(on)}
+            aria-label={t('sends')}
+          />
+        </FormField>
+      )}
       <div className='grid gap-1.5'>
         <label
           htmlFor={id}
