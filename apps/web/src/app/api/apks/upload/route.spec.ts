@@ -26,7 +26,7 @@ const startUpload = (processing: Promise<void> = Promise.resolve(), path = '/api
     extractedIconDataUrl: null,
     displayName: null,
     packageName: null,
-    googlePlayServices: { status: 'not_required', evidence: [] },
+    googlePlayServices: { verdict: 'not_detected', evidence: [], analysisVersion: 1 },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z'
   }

@@ -1,22 +1,15 @@
+import { apkLibraryMutationSchema, apkLookupQuerySchema } from '@rebroid/core/contracts/apks'
 import 'server-only'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission, forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { sha256HexPattern } from '@/shared/model/input-limits'
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { orchestratorApkUploadsClient } from './apk-client'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
-
-const mutation = z.object({
-  action: z.enum(['block', 'unblock', 'delete']),
-  ids: z.array(z.string().max(300)).min(1).max(100),
-  scope: z.enum(['sha256', 'package']).optional(),
-  reason: z.string().trim().max(500).optional()
-})
 
 const apkOperationDenied = 'You do not have access to this APK operation.'
 
@@ -33,7 +26,7 @@ export const loadApkLibrary = async () => {
 export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
   const { ownerUserId, permissions } = await getCurrentUserContext('api')
   assertPermission(permissions, 'apks:review', apkOperationDenied)
-  const parsed = mutation.safeParse(await readInput())
+  const parsed = apkLibraryMutationSchema.safeParse(await readInput())
   if (!parsed.success) {
     throw new PublicActionError('Choose up to 100 APKs and a valid action.', { code: 'validation', status: 400 })
   }
@@ -81,15 +74,13 @@ export async function readSelectableApks(selectedId: string | null) {
   return orchestratorApkUploadsClient.listChoices(user.ownerUserId)
 }
 
-const sha256Schema = z.string().regex(sha256HexPattern)
-
 /**
  * Selects the APK with this hash among the user's own and shared choices, as `readSelectableApks(id)` would,
  * or null when there is none. One browser request instead of a list download and a second selection read.
  */
 export const findSelectableApkBySha256 = async (sha256: string): Promise<UploadedApk | null> => {
   const user = await readApkChooser()
-  if (!sha256Schema.safeParse(sha256).success) {
+  if (!apkLookupQuerySchema.shape.sha256.safeParse(sha256).success) {
     throw new PublicActionError('Enter a valid SHA-256 hash.', { code: 'validation', status: 400 })
   }
   const wanted = sha256.toLowerCase()

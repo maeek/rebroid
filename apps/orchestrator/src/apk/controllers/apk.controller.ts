@@ -15,21 +15,27 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  apkChoicesQuerySchema,
+  apkLibraryEntrySchema,
+  apkLibraryMutationResultSchema,
+  apkLibraryMutationSchema,
+  apkLookupQuerySchema,
+  apkOwnerQuerySchema,
+  uploadedApkChoiceSchema,
+  uploadedApkSchema,
+  type ApkChoicesQuery,
+  type ApkLibraryEntry,
+  type ApkLibraryMutation,
+  type ApkLibraryMutationResult,
+  type ApkLookupQuery,
+  type ApkOwnerQuery,
+  type UploadedApk,
+  type UploadedApkChoice,
+} from '@rebroid/core/contracts/apks';
 import type { FastifyRequest } from 'fastify';
-import {
-  ApkLibraryEntryDto,
-  ApkLibraryMutationDto,
-  ApkLibraryMutationResultDto,
-} from '../dto/apk-library.dto';
-import {
-  ApkOwnerQueryDto,
-  RequiredApkOwnerQueryDto,
-} from '../dto/apk-owner-query.dto';
-import { LookupUploadedApkDto } from '../dto/lookup-uploaded-apk.dto';
-import {
-  UploadedApkChoiceDto,
-  UploadedApkResponseDto,
-} from '../dto/uploaded-apk-response.dto';
+import { z } from 'zod';
+import { presentUploadedApk } from '../dto/uploaded-apk-response.dto';
 import { ApkCatalogService } from '../services/apk-catalog.service';
 import { ApkLibraryService } from '../services/apk-library.service';
 
@@ -52,68 +58,79 @@ export class ApkController {
   ) {}
 
   @Get('library')
-  @ApiOkResponse({ type: [ApkLibraryEntryDto] })
-  listLibrary() {
+  @ApiOkResponse({ standardSchema: z.array(apkLibraryEntrySchema) })
+  listLibrary(): Promise<ApkLibraryEntry[]> {
     return this.library.list();
   }
 
   @Post('library')
-  @ApiCreatedResponse({ type: ApkLibraryMutationResultDto })
-  mutateLibrary(@Body() input: ApkLibraryMutationDto) {
+  @ApiCreatedResponse({ standardSchema: apkLibraryMutationResultSchema })
+  mutateLibrary(
+    @Body({ schema: apkLibraryMutationSchema }) input: ApkLibraryMutation,
+  ): Promise<ApkLibraryMutationResult> {
     return this.library.mutate(input);
   }
 
   @Post()
   @ApiConsumes('multipart/form-data')
-  @ApiCreatedResponse({ type: UploadedApkResponseDto })
+  @ApiCreatedResponse({ standardSchema: uploadedApkSchema })
   @ApiBody(apkUploadBody)
-  async upload(@Req() request: FastifyRequest, @Query() dto: ApkOwnerQueryDto) {
-    return UploadedApkResponseDto.fromEntity(
-      await this.apk.upload(request.raw, dto.ownerUserId),
+  async upload(
+    @Req() request: FastifyRequest,
+    @Query({ schema: apkOwnerQuerySchema }) query: ApkOwnerQuery,
+  ): Promise<UploadedApk> {
+    return presentUploadedApk(
+      await this.apk.upload(request.raw, query.ownerUserId),
     );
   }
 
   @Post('library/upload')
   @ApiConsumes('multipart/form-data')
-  @ApiCreatedResponse({ type: UploadedApkResponseDto })
+  @ApiCreatedResponse({ standardSchema: uploadedApkSchema })
   @ApiBody(apkUploadBody)
-  async uploadShared(@Req() request: FastifyRequest) {
-    return UploadedApkResponseDto.fromEntity(
-      await this.apk.uploadShared(request.raw),
-    );
+  async uploadShared(@Req() request: FastifyRequest): Promise<UploadedApk> {
+    return presentUploadedApk(await this.apk.uploadShared(request.raw));
   }
 
   @Get()
-  @ApiOkResponse({ type: UploadedApkResponseDto, isArray: true })
-  async list(@Query() query: ApkOwnerQueryDto) {
-    return (await this.apk.list(query.ownerUserId)).map((upload) =>
-      UploadedApkResponseDto.fromEntity(upload),
-    );
+  @ApiOkResponse({ standardSchema: z.array(uploadedApkSchema) })
+  async list(
+    @Query({ schema: apkOwnerQuerySchema }) query: ApkOwnerQuery,
+  ): Promise<UploadedApk[]> {
+    return (await this.apk.list(query.ownerUserId)).map(presentUploadedApk);
   }
 
   @Get('choices')
-  @ApiOkResponse({ type: UploadedApkChoiceDto, isArray: true })
-  choices(@Query() query: RequiredApkOwnerQueryDto) {
+  @ApiOkResponse({ standardSchema: z.array(uploadedApkChoiceSchema) })
+  choices(
+    @Query({ schema: apkChoicesQuerySchema }) query: ApkChoicesQuery,
+  ): Promise<UploadedApkChoice[]> {
     return this.apk.listChoices(query.ownerUserId);
   }
 
   @Get('lookup')
-  @ApiOkResponse({ type: UploadedApkResponseDto })
-  async lookup(@Query() query: LookupUploadedApkDto) {
+  @ApiOkResponse({ standardSchema: uploadedApkSchema.nullable() })
+  async lookup(
+    @Query({ schema: apkLookupQuerySchema }) query: ApkLookupQuery,
+  ): Promise<UploadedApk | null> {
     const upload = await this.apk.findBySha256(query.sha256, query.ownerUserId);
-    return upload ? UploadedApkResponseDto.fromEntity(upload) : null;
+    return upload && presentUploadedApk(upload);
   }
 
   @Get('selection/:id')
-  @ApiOkResponse({ type: UploadedApkResponseDto })
-  async selection(@Param('id') id: string, @Query() query: ApkOwnerQueryDto) {
-    const upload = await this.apk.getForOwner(id, query.ownerUserId);
-    return UploadedApkResponseDto.fromEntity(upload);
+  @ApiOkResponse({ standardSchema: uploadedApkSchema })
+  async selection(
+    @Param('id') id: string,
+    @Query({ schema: apkOwnerQuerySchema }) query: ApkOwnerQuery,
+  ): Promise<UploadedApk> {
+    return presentUploadedApk(
+      await this.apk.getForOwner(id, query.ownerUserId),
+    );
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: UploadedApkResponseDto })
-  async remove(@Param('id') id: string) {
-    return UploadedApkResponseDto.fromEntity(await this.apk.remove(id));
+  @ApiOkResponse({ standardSchema: uploadedApkSchema })
+  async remove(@Param('id') id: string): Promise<UploadedApk> {
+    return presentUploadedApk(await this.apk.remove(id));
   }
 }

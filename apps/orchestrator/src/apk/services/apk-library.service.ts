@@ -4,15 +4,15 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import type {
+  ApkLibraryEntry,
+  ApkLibraryMutation,
+  ApkLibraryMutationResult,
+} from '@rebroid/core/contracts/apks';
 import {
   ANDROID_APPS_APK_REFERENCES,
   type AndroidAppsApkReferencesPort,
 } from '../../android-apps/contracts/android-apps-apk-references.port';
-import type {
-  ApkLibraryEntryDto,
-  ApkLibraryMutationDto,
-  ApkLibraryMutationResultDto,
-} from '../dto/apk-library.dto';
 import { readGooglePlayServicesEvidence } from '../utils/google-play-services-evidence';
 import type { ApkBlockRule } from '../entities/apk-block-rule.entity';
 import { ApkBlockRulesRepository } from '../persistence/apk-block-rules.repository';
@@ -88,8 +88,8 @@ export class ApkLibraryService {
     );
     const represented = new Set<string>();
     const applyRules = (
-      entry: Omit<ApkLibraryEntryDto, 'rules'>,
-    ): ApkLibraryEntryDto => {
+      entry: Omit<ApkLibraryEntry, 'rules'>,
+    ): ApkLibraryEntry => {
       const matches = [
         `sha256:${entry.sha256}`,
         `package:${entry.packageName}`,
@@ -124,7 +124,7 @@ export class ApkLibraryService {
     return items;
   }
 
-  mutate(input: ApkLibraryMutationDto) {
+  mutate(input: ApkLibraryMutation) {
     if (input.action !== 'delete' && !input.scope) {
       throw new BadRequestException('Choose a block scope.');
     }
@@ -136,11 +136,11 @@ export class ApkLibraryService {
     );
   }
 
-  private async applyMutation(input: ApkLibraryMutationDto) {
+  private async applyMutation(input: ApkLibraryMutation) {
     const entries = new Map(
       (await this.list()).map((entry) => [entry.id, entry]),
     );
-    const result: ApkLibraryMutationResultDto = {
+    const result: ApkLibraryMutationResult = {
       changed: [],
       skipped: [],
       bytesFreed: 0,
@@ -180,11 +180,11 @@ export class ApkLibraryService {
   }
 
   private async mutateEntry(
-    input: ApkLibraryMutationDto,
-    entry: ApkLibraryEntryDto,
+    input: ApkLibraryMutation,
+    entry: ApkLibraryEntry,
     value: string | null,
     applied: Map<string, string | null>,
-    result: ApkLibraryMutationResultDto,
+    result: ApkLibraryMutationResult,
   ) {
     if (input.action === 'delete') {
       if (!entry.sha256 || entry.sizeBytes === null)

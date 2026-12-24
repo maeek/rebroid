@@ -7,7 +7,6 @@ import type {
   CreateAndroidDevice
 } from '@rebroid/core/contracts/android-devices'
 import type { SendViewerControl } from '@rebroid/core/contracts/android-runtime'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type {
   AndroidDeviceDetailState as AndroidApplicationDetailState,
@@ -31,6 +30,7 @@ export type {
   RuntimeSnapshot as ApplicationRuntimeSnapshot,
   ScrcpySession
 } from '@rebroid/core/contracts/android-runtime'
+export type { UploadedApk } from '@rebroid/core/contracts/apks'
 export type {
   /** The egress gateway a device reaches the internet through, with its state. Null is Direct. */
   EgressRoute as AndroidEgressRoute,
@@ -61,7 +61,6 @@ export type ApplicationFailureCode = AndroidDeviceFailure['code']
 export type ApplicationFailureOperation = AndroidDeviceFailure['operation']
 export type ApplicationProfileMode = AndroidApplication['storage']['profileMode']
 export type ScrcpyTransport = AndroidApplication['runtime']['scrcpyTransport']
-export type UploadedApk = OrchestratorApiSchemas['UploadedApkResponseDto']
 export type ApplicationViewerControlCommand = SendViewerControl['command']
 
 export type CreateApplicationActionInput = Omit<CreateAndroidDevice, 'ownerUserId'>

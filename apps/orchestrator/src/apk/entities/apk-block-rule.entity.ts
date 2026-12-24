@@ -1,7 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-export const apkBlockScopes = ['sha256', 'package'] as const;
-export type ApkBlockScope = (typeof apkBlockScopes)[number];
+export type ApkBlockScope = 'sha256' | 'package';
 
 @Entity({ name: 'apk_block_rules' })
 export class ApkBlockRule {

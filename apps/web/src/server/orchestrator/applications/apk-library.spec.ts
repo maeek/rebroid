@@ -2,11 +2,11 @@ import { expect, it, vi } from 'vitest'
 import { GET as getIcon } from '@/app/api/bff/apks/[id]/icon/route'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
-import { emptyRequest } from '../request'
-import { findSelectableApkBySha256, loadApkLibrary, readSelectableApks } from './apk-library'
+import { emptyRequest, jsonRequest } from '../request'
+import { findSelectableApkBySha256, loadApkLibrary, mutateApkLibrary, readSelectableApks } from './apk-library'
 
 vi.mock('../current-user', () => ({ getCurrentUserContext: vi.fn() }))
-vi.mock('../request', () => ({ emptyRequest: vi.fn() }))
+vi.mock('../request', () => ({ emptyRequest: vi.fn(), jsonRequest: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 
 const actor = {
@@ -75,4 +75,19 @@ it('selects the APK with a hash among the APKs the creator can choose, in one re
   await expect(findSelectableApkBySha256('not-a-hash')).rejects.toMatchObject({ status: 400 })
   vi.mocked(getCurrentUserContext).mockResolvedValue(actor)
   await expect(findSelectableApkBySha256(sha256)).rejects.toMatchObject({ status: 403 })
+})
+
+it('sends a library change with its reason trimmed and refuses an empty id', async () => {
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ...actor,
+    permissions: { 'apks:review': true, 'apks:block': true }
+  })
+  vi.mocked(jsonRequest).mockResolvedValue({ changed: ['package:com.example.app'], skipped: [], bytesFreed: 0 })
+  const block = { action: 'block', ids: ['package:com.example.app'], scope: 'package', reason: 'Outdated' }
+  await mutateApkLibrary(() => Promise.resolve({ ...block, reason: ' Outdated ' }))
+  expect(jsonRequest).toHaveBeenCalledExactlyOnceWith('/apk-uploads/library', 'POST', block, expect.anything())
+
+  for (const ids of [[''], []])
+    await expect(mutateApkLibrary(() => Promise.resolve({ ...block, ids }))).rejects.toMatchObject({ status: 400 })
+  expect(jsonRequest).toHaveBeenCalledOnce()
 })

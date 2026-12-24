@@ -1,6 +1,11 @@
+import {
+  apkLibraryEntrySchema,
+  apkLibraryMutationResultSchema,
+  uploadedApkChoiceSchema,
+  uploadedApkSchema
+} from '@rebroid/core/contracts/apks'
 import { z } from 'zod'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
-import { apkChoiceSchema, apkLibraryEntrySchema, apkLibraryMutationResultSchema, uploadedApkSchema } from './schemas'
 import type { ApkLibraryMutation } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
 
@@ -38,7 +43,10 @@ export const orchestratorApkUploadsClient = {
   },
 
   listChoices(ownerUserId: string) {
-    return emptyRequest(`/apk-uploads/choices?${new URLSearchParams({ ownerUserId })}`, z.array(apkChoiceSchema))
+    return emptyRequest(
+      `/apk-uploads/choices?${new URLSearchParams({ ownerUserId })}`,
+      z.array(uploadedApkChoiceSchema)
+    )
   },
 
   listLibrary() {
