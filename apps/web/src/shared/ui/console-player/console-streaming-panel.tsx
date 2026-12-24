@@ -6,7 +6,8 @@ import { FormField } from '@/components/ui/form-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { consoleQualities, type ConsoleQuality } from './console-quality'
-import { scalingModes, type ConsoleScalingMode } from './console-session'
+import { ConsoleScalingField } from './console-scaling-field'
+import type { ConsoleScalingMode } from './console-session'
 import type { ConsoleTraffic } from './console-traffic'
 
 /** What the connection carries at one moment, to see what a preset does. */
@@ -63,7 +64,6 @@ export const ConsoleStreamingPanel = ({
   read: () => ConsoleReading | null
 }) => {
   const t = useTranslations('virtualMachines.console.streaming')
-  const tScaling = useTranslations('virtualMachines.console.scaling')
   const format = useFormatter()
   const rate = useConsoleRate(read)
 
@@ -81,22 +81,11 @@ export const ConsoleStreamingPanel = ({
           onValueChange={onQuality}
         />
       </FormField>
-      <FormField
-        layout='vertical'
-        label={tScaling('label')}
-        description={resizeDisabled ? tScaling('resizeUnavailable') : tScaling(`description.${scaling}`)}
-      >
-        <SegmentedControl
-          aria-label={tScaling('label')}
-          value={scaling}
-          options={scalingModes.map(value => ({
-            value,
-            label: tScaling(value),
-            disabled: value === 'resize' && resizeDisabled
-          }))}
-          onValueChange={onScaling}
-        />
-      </FormField>
+      <ConsoleScalingField
+        scaling={scaling}
+        onScaling={onScaling}
+        resizeDisabled={resizeDisabled}
+      />
       <p
         data-slot='console-rate'
         className='border-t border-surface-border/60 pt-3 text-xs text-foreground-muted tabular-nums'

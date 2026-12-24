@@ -1,0 +1,343 @@
+'use client'
+
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
+// Importing it defines the element that the screen creates.
+import '@devolutions/iron-remote-desktop'
+import {
+  audioPlayback,
+  Backend,
+  credentialsCallback,
+  displayControl,
+  displayUpdates,
+  gfxH264,
+  init
+} from '@devolutions/iron-remote-desktop-rdp'
+import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+import { watchFirstPicture } from './first-picture'
+import { createRdpAudio } from './rdp-audio'
+import { catchSessionSocket, clipboardFollows, holdClipboardReads } from './rdp-browser'
+import { rdpEndClosure, rdpFailureClosure, type RdpSocketEnd } from './rdp-closure'
+import { rdpDesktopSize } from './rdp-desktop-size'
+import { createFreezeGuard } from './rdp-freeze-guard'
+import type { ConsoleScreenProps } from './console-screen-props'
+import type { ConsoleClosure, ConsoleScalingMode } from './console-session'
+import type { UserInteraction } from '@devolutions/iron-remote-desktop'
+
+/** Waits for a window that is being resized to rest before the guest changes its size. */
+const resizeAfterMs = 500
+/** How long the player may take to notice that its socket closed. */
+const closeNoticeMs = 1_000
+
+/** The component's names for the ways to show the desktop. `resize` fits it until the guest took the new size. */
+const componentScale: Record<ConsoleScalingMode, { name: string; value: 1 | 3 }> = {
+  fit: { name: 'fit', value: 1 },
+  resize: { name: 'fit', value: 1 },
+  native: { name: 'real', value: 3 }
+}
+
+let loading: Promise<void> | undefined
+
+/** Starts the WebAssembly once for the page. A start that failed is tried again by the next session. */
+const load = () => {
+  loading ??= init('ERROR').catch((error: unknown) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+/** Off for the page once a picture froze with it, and in Firefox, whose decoder upstream does not test. */
+let useH264 = true
+const offersH264 = () => useH264 && !/Firefox\//.test(navigator.userAgent)
+
+/** The component throws when its session has just ended by itself. */
+const stop = (interaction: UserInteraction) => {
+  try {
+    interaction.shutdown()
+  } catch {
+    // There is nothing left to end.
+  }
+}
+
+type IronRemoteDesktop = HTMLElement & { module?: typeof Backend }
+
+/** The documentation and the package name the object differently. */
+const interactionOf = (event: Event) => {
+  const { irgUserInteraction, userInteraction } = (event as CustomEvent<Record<string, UserInteraction | undefined>>)
+    .detail
+  return irgUserInteraction ?? userInteraction
+}
+
+/**
+ * The Remote Desktop screen. It is the only module that imports IronRDP, and `console-screens` loads it client-side
+ * only, so the library never reaches the server bundle.
+ */
+const RdpScreen = ({
+  handle,
+  url,
+  viewOnly,
+  scaling,
+  remoteDesktop,
+  sound,
+  onConnected,
+  onPainted,
+  onClosed,
+  onTaken,
+  onLeave
+}: ConsoleScreenProps) => {
+  const target = useRef<HTMLDivElement>(null)
+  const component = useRef<IronRemoteDesktop | null>(null)
+  const client = useRef<UserInteraction | null>(null)
+  const audio = useRef<ReturnType<typeof createRdpAudio> | null>(null)
+  const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onLeave, remoteDesktop })
+  const options = useRef({ viewOnly, scaling, sound })
+
+  useEffect(() => {
+    callbacks.current = { onConnected, onPainted, onClosed, onTaken, onLeave, remoteDesktop }
+    options.current = { viewOnly, scaling, sound }
+  })
+
+  const canvasOf = () => component.current?.shadowRoot?.querySelector('canvas') ?? null
+
+  const fitDesktop = () => {
+    client.current?.setScale(componentScale[options.current.scaling].value)
+  }
+  const resizeGuest = () => {
+    const element = target.current
+    const canvas = canvasOf()
+    if (!element || !canvas || !client.current) return
+    if (options.current.scaling !== 'resize' || options.current.viewOnly) return
+    const size = rdpDesktopSize({ width: element.clientWidth, height: element.clientHeight })
+    if (size.width === canvas.width && size.height === canvas.height) return
+    client.current.resize(size.width, size.height)
+    // A guest that keeps its size would show stretched.
+    fitDesktop()
+  }
+
+  // A layout effect's cleanup runs while the canvas is still in its place.
+  useLayoutEffect(() => {
+    const element = target.current
+    return () => {
+      const picture = element && client.current && holdPicture(canvasOf(), element)
+      if (picture) callbacks.current.onTaken(picture)
+    }
+  }, [])
+
+  useEffect(() => {
+    const element = target.current
+    if (!element) return
+    let live = true
+    const cleanups: (() => void)[] = []
+
+    const start = async () => {
+      let socket: WebSocket | undefined
+      let socketEnd: RdpSocketEnd = null
+      let focused = false
+      let picture: HeldPicture | null = null
+      let ended = false
+      let connected = false
+
+      const end = (closure: ConsoleClosure) => {
+        if (!live || ended) return
+        ended = true
+        client.current = null
+        callbacks.current.onClosed({ reason: closure, focused, picture })
+      }
+      /** Ends the session once the socket's own ending, which can come just after the player's, is known. */
+      const endWith = (closureOf: (socket: RdpSocketEnd) => ConsoleClosure) => {
+        focused ||= element.contains(document.activeElement)
+        window.setTimeout(() => end(closureOf(socketEnd)), 0)
+      }
+      const fail = (error: unknown) => endWith(closed => rdpFailureClosure(error, closed, connected))
+
+      try {
+        const [, follows] = await Promise.all([load(), clipboardFollows()])
+        if (!live) return
+
+        const desktop: IronRemoteDesktop = document.createElement('iron-remote-desktop')
+        component.current = desktop
+        // The component reads it when it enters the document.
+        desktop.module = Backend
+        desktop.setAttribute('flexcenter', 'true')
+        desktop.setAttribute('scale', componentScale[options.current.scaling].name)
+        desktop.style.cssText = 'display:flex;width:100%;height:100%'
+        const allowClipboardReads = follows ? undefined : holdClipboardReads()
+        if (allowClipboardReads) cleanups.push(allowClipboardReads)
+        const ready = new Promise<UserInteraction | undefined>(resolve => {
+          desktop.addEventListener('ready', event => resolve(interactionOf(event)), { once: true })
+        })
+        element.append(desktop)
+        const interaction = await ready
+        allowClipboardReads?.()
+        if (!live) return
+        if (!interaction) throw new Error('The Remote Desktop component did not start.')
+
+        interaction.onClipboardRemoteUpdateCallback(() => {
+          // The browser may refuse it when the person did not just press a key.
+          interaction.saveRemoteClipboardData().catch(() => undefined)
+        })
+        const player = createRdpAudio(!options.current.sound)
+        audio.current = player
+        cleanups.push(player.close)
+
+        const releaseSocket = catchSessionSocket(url, opened => {
+          socket = opened
+          // Before the component's own listener, which hides the picture.
+          opened.addEventListener('close', event => {
+            socketEnd = { reason: event.reason }
+            focused = element.contains(document.activeElement)
+            picture = live && client.current ? holdPicture(canvasOf(), element) : null
+            window.setTimeout(() => end(rdpFailureClosure(undefined, socketEnd, connected)), closeNoticeMs)
+          })
+        })
+        cleanups.push(releaseSocket, () => socket?.close())
+
+        const h264 = offersH264()
+        const connection = await interaction.connect(
+          interaction
+            .configBuilder()
+            // The orchestrator knows the guest, and the URL is the permission. The component wants both fields filled.
+            .withDestination('guest')
+            .withAuthToken('session')
+            .withProxyAddress(url)
+            .withDesktopSize(rdpDesktopSize({ width: element.clientWidth, height: element.clientHeight }))
+            .withExtension(
+              credentialsCallback(() => {
+                const credentials = callbacks.current.remoteDesktop?.credentials()
+                if (!live || !credentials) throw new Error('The sign-in is gone.')
+                return credentials
+              })
+            )
+            .withExtension(displayControl(true))
+            .withExtension(gfxH264(h264))
+            .withExtension(audioPlayback(player.message))
+            .build()
+        )
+        connected = true
+        releaseSocket()
+        if (!live) {
+          stop(interaction)
+          return
+        }
+        cleanups.push(() => stop(interaction))
+        client.current = interaction
+
+        const guard = createFreezeGuard({
+          refresh: () => {
+            interaction.invokeExtension(displayUpdates(false))
+            interaction.invokeExtension(displayUpdates(true))
+          },
+          giveUp: () => {
+            // Without H.264 a guest that draws nothing has nothing to draw.
+            if (!h264) return
+            useH264 = false
+            picture = holdPicture(canvasOf(), element)
+            end('lost')
+          }
+        })
+        cleanups.push(guard.stop)
+        const context = canvasOf()?.getContext('2d')
+        if (context) {
+          const paint = context.putImageData
+          context.putImageData = (...drawn: unknown[]) => {
+            guard.painted()
+            Reflect.apply(paint, context, drawn)
+          }
+        }
+
+        let leaving = false
+        const keyDown = (event: KeyboardEvent) => {
+          leaving = event.ctrlKey && event.altKey && event.key === 'Home'
+          if (leaving) {
+            event.preventDefault()
+            event.stopPropagation()
+          } else guard.used()
+        }
+        const keyUp = (event: KeyboardEvent) => {
+          if (!leaving) return
+          if (event.key === 'Home') event.stopPropagation()
+          // The guest hears of both modifiers going up before the focus moves, or it would hold them down.
+          if (event.ctrlKey || event.altKey) return
+          leaving = false
+          window.setTimeout(() => callbacks.current.onLeave(), 0)
+        }
+        const listening = new AbortController()
+        const listener = { capture: true, signal: listening.signal }
+        element.addEventListener('keydown', keyDown, listener)
+        element.addEventListener('keyup', keyUp, listener)
+        element.addEventListener('pointerdown', guard.used, listener)
+        // The wheel turns in the guest, and the component lets the page scroll with it.
+        element.addEventListener('wheel', event => event.preventDefault(), { passive: false, signal: listening.signal })
+        cleanups.push(() => listening.abort())
+
+        interaction.setVisibility(true)
+        fitDesktop()
+        callbacks.current.onConnected()
+        cleanups.push(watchFirstPicture(canvasOf, canvas => callbacks.current.onPainted(holdPicture(canvas, element))))
+
+        let resizing: number | undefined
+        const resized = new ResizeObserver(() => {
+          fitDesktop()
+          window.clearTimeout(resizing)
+          resizing = window.setTimeout(resizeGuest, resizeAfterMs)
+        })
+        resized.observe(element)
+        cleanups.push(() => {
+          resized.disconnect()
+          window.clearTimeout(resizing)
+        })
+
+        await connection.run()
+        endWith(rdpEndClosure)
+      } catch (error) {
+        fail(error)
+      }
+    }
+
+    // A session opens once. Starting after a tick lets a development remount cancel the first attempt unspent.
+    const timer = window.setTimeout(() => void start(), 0)
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+      client.current = null
+      for (const cleanup of cleanups.toReversed()) cleanup()
+      audio.current = null
+      component.current?.remove()
+      component.current = null
+    }
+  }, [url])
+
+  useEffect(() => {
+    fitDesktop()
+    resizeGuest()
+  }, [scaling, viewOnly])
+
+  useEffect(() => audio.current?.setMuted(!sound), [sound])
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      focus: () => component.current?.focus(),
+      guestSize: () => {
+        const canvas = client.current && canvasOf()
+        return canvas && canvas.width > 0 && canvas.height > 0 ? { width: canvas.width, height: canvas.height } : null
+      },
+      sendCtrlAltDel: () => client.current?.ctrlAltDel(),
+      sendWindowsKey: () => client.current?.metaKey(),
+      sendClipboard: async () => client.current?.sendClipboardData()
+    }),
+    []
+  )
+
+  return (
+    <div
+      ref={target}
+      data-slot='console-screen'
+      className='size-full'
+      onKeyDownCapture={() => onPainted(null)}
+      onPointerDownCapture={() => onPainted(null)}
+    />
+  )
+}
+
+export default RdpScreen

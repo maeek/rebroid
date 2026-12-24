@@ -1,34 +1,17 @@
 'use client'
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import RFB from '@novnc/novnc'
-import { findsPicture, holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { syncConsoleClipboard } from './console-clipboard-sync'
-import { consoleQualitySettings, type ConsoleQuality } from './console-quality'
+import { consoleQualitySettings } from './console-quality'
 import { consoleTextChords } from './console-text'
-import { watchConsoleTraffic, type ConsoleTraffic } from './console-traffic'
-import type { ConsoleChord, ConsoleKey } from './console-keys'
-import type { ConsoleScalingMode } from './console-session'
-import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
-
-export type ConsoleScreenHandle = {
-  /** Presses a chord: every key down in order, then up in reverse. */
-  sendChord: (chord: ConsoleChord) => void
-  /** Types text on a guest with this keyboard layout. Returns the characters the layout has no key for. */
-  sendText: (text: string, layout: VirtualMachineKeyboardLayout) => string
-  /** Presses and releases one key. */
-  tapKey: (key: ConsoleKey) => void
-  pasteClipboard: (text: string) => void
-  focus: () => void
-  /** The guest's framebuffer size, or null before the first frame. */
-  guestSize: () => { width: number; height: number } | null
-  /** What came over the connection so far, or null before it opened. */
-  traffic: () => ConsoleTraffic | null
-}
+import { watchConsoleTraffic } from './console-traffic'
+import { watchFirstPicture } from './first-picture'
+import type { ConsoleChord } from './console-keys'
+import type { ConsoleScreenProps } from './console-screen-props'
 
 const socketClosed = 3
-/** How often a connected screen is checked for its first picture. */
-const firstPictureCheckMs = 80
 
 /**
  * noVNC copies between the browser's and the guest's clipboard by itself in Chromium only, and then reports no received
@@ -45,28 +28,8 @@ const press = (rfb: RFB, chord: ConsoleChord) => {
   for (const { keysym, code } of [...chord].reverse()) rfb.sendKey(keysym, code, false)
 }
 
-type ConsoleScreenProps = {
-  /** The handle for input and clipboard. A prop rather than `ref`, which `next/dynamic` does not forward. */
-  handle: Ref<ConsoleScreenHandle>
-  /** The session's URL. The screen opens the socket itself, so it can read the close code and reason. */
-  url: string
-  viewOnly: boolean
-  scaling: ConsoleScalingMode
-  quality: ConsoleQuality
-  /** Keep the browser's and the guest's clipboard the same. */
-  syncClipboard: boolean
-  onConnected: () => void
-  /** The guest shows this picture, or the person already uses the screen without one. May come more than once. */
-  onPainted: (picture: HeldPicture | null) => void
-  /** `focused` says whether the screen had the keyboard focus, and `picture` is the last one it showed. */
-  onClosed: (event: { reason: string; focused: boolean; picture: HeldPicture | null }) => void
-  /** The player takes the screen away while it still shows a picture. */
-  onTaken: (picture: HeldPicture) => void
-  onClipboard: (text: string) => void
-}
-
 /**
- * The noVNC screen. It is the only module that imports noVNC, and the player loads it client-side only, so the
+ * The noVNC screen. It is the only module that imports noVNC, and `console-screens` loads it client-side only, so the
  * library never reaches the server bundle.
  */
 const ConsoleScreen = ({
@@ -140,25 +103,14 @@ const ConsoleScreen = ({
       rfb.scaleViewport = options.current.scaling !== 'native'
       rfb.resizeSession = options.current.scaling === 'resize' && !options.current.viewOnly
 
-      let firstPicture: number | undefined
-      let disconnected = false
+      let stopLooking: (() => void) | undefined
       const connected = () => {
         if (!live) return
         callbacks.current.onConnected()
-        const sampler = document.createElement('canvas')
-        const lookIn = (ms: number) => {
-          firstPicture = window.setTimeout(() => void look(), ms)
-        }
-        const look = async () => {
-          const from = performance.now()
-          const canvas = element.querySelector('canvas')
-          const found = canvas !== null && (await findsPicture(canvas, sampler))
-          if (!live || disconnected) return
-          if (found) callbacks.current.onPainted(holdPicture(canvas, element))
-          // A browser that is slow to answer is asked less often.
-          else lookIn(Math.max(firstPictureCheckMs, (performance.now() - from) * 4))
-        }
-        lookIn(firstPictureCheckMs)
+        stopLooking = watchFirstPicture(
+          () => element.querySelector('canvas'),
+          canvas => callbacks.current.onPainted(holdPicture(canvas, element))
+        )
       }
       const clipboard = (event: CustomEvent<{ text: string }>) => {
         if (!live) return
@@ -166,8 +118,7 @@ const ConsoleScreen = ({
         callbacks.current.onClipboard(event.detail.text)
       }
       const closed = (event: CloseEvent) => {
-        disconnected = true
-        window.clearTimeout(firstPicture)
+        stopLooking?.()
         if (live) callbacks.current.onClosed({ reason: event.reason, focused, picture })
       }
       rfb.addEventListener('connect', connected)
@@ -175,7 +126,7 @@ const ConsoleScreen = ({
       socket.addEventListener('close', closed)
 
       teardown = () => {
-        window.clearTimeout(firstPicture)
+        stopLooking?.()
         rfb.removeEventListener('connect', connected)
         rfb.removeEventListener('clipboard', clipboard)
         socket.removeEventListener('close', closed)

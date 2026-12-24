@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { sendBff } from '@/lib/http/bff'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { consoleAutomationQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
@@ -11,6 +11,7 @@ import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { VmConsole } from './vm-console'
 import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
+import type { MachineRdpInfo } from '@rebroid/core/virtual-machines/console'
 
 const toast = vi.hoisted(() => vi.fn())
 const mocks = vi.hoisted(() => ({
@@ -63,6 +64,13 @@ const detail = (state: string, info = consoleInfo()): VirtualMachineDetailRead =
     console: info
   }) as unknown as VirtualMachineDetailRead
 
+const noRemoteDesktop: MachineRdpInfo = {
+  state: 'unsupported',
+  addresses: [],
+  storedAddress: null,
+  certificate: { state: 'none', pinned: null, offered: null }
+}
+
 const admin = virtualMachineAbilities({}, true)
 const viewer = virtualMachineAbilities({ 'virtual-machines:view': true, 'virtual-machines:open-console': true }, false)
 
@@ -90,6 +98,7 @@ beforeEach(() => {
   mocks.props.length = 0
   mocks.run.mockResolvedValue({ ok: true })
   mocks.setUpConsole.mockResolvedValue({ ok: true })
+  vi.mocked(getBff).mockImplementation(async url => (url.endsWith('/console/rdp') ? noRemoteDesktop : undefined))
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 })
 

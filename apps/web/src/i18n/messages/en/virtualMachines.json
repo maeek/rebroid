@@ -1662,7 +1662,79 @@
       "limit": "Too many consoles are open.",
       "slow_client": "The console closed because the browser did not keep up with the screen.",
       "unverified": "Rebroid could not check the access to this console.",
-      "lost": "The console connection was lost."
+      "lost": "The console connection was lost.",
+      "workflow": "Remote Desktop closed because a workflow uses this virtual machine.",
+      "sign_in_refused": "The guest did not accept the user name or password.",
+      "sign_in_not_allowed": "The guest does not let this account use Remote Desktop.",
+      "guest_ended": "The guest ended the Remote Desktop session."
+    },
+    "remote": {
+      "choose": "Screen",
+      "console": "Console",
+      "remoteDesktop": "Remote Desktop",
+      "openConsole": "Open console",
+      "clipboardFailed": "The clipboard was not sent",
+      "toolbar": {
+        "ctrlAltDel": "Ctrl+Alt+Del",
+        "windowsKey": "Windows key",
+        "sendClipboard": "Send clipboard to the guest",
+        "sound": "Sound",
+        "scaling": "Scaling",
+        "leave": "moves the keyboard to these controls"
+      },
+      "state": {
+        "connecting": "Connecting to Remote Desktop",
+        "reconnecting": "Reconnecting to Remote Desktop",
+        "failed": "Remote Desktop could not be opened.",
+        "disconnected": "Remote Desktop is disconnected."
+      },
+      "closed": {
+        "closed": "Remote Desktop was closed.",
+        "upstream_failed": "Remote Desktop of the guest could not be reached.",
+        "protocol_error": "Remote Desktop ended after a protocol error.",
+        "lost": "The Remote Desktop connection was lost."
+      },
+      "signIn": {
+        "waiting": "Remote Desktop needs a sign-in to the guest.",
+        "open": "Sign in",
+        "title": "Sign in to the guest",
+        "description": "Uses an account that exists in the guest. Rebroid does not store the sign-in.",
+        "username": "User name",
+        "password": "Password",
+        "domain": "Domain",
+        "domainHint": "Empty for an account of the guest itself.",
+        "connect": "Connect"
+      },
+      "workflow": {
+        "waiting": "A workflow uses this virtual machine.",
+        "open": "Connect…",
+        "title": "Connect while a workflow runs?",
+        "description": "A workflow uses this virtual machine's own screen. In Windows, a Remote Desktop sign-in locks that screen, which can make the workflow fail.",
+        "connect": "Connect"
+      },
+      "certificate": {
+        "title": "The certificate of the guest changed",
+        "open": "Compare certificates",
+        "description": "The guest presents another certificate than the one Rebroid remembers. A guest that was installed again or renewed its certificate does this, and so does another machine that answers at its address.",
+        "pinned": "Remembered (SHA-256)",
+        "offered": "Presented now (SHA-256)",
+        "trust": "Trust and connect"
+      },
+      "address": {
+        "missing": "The address of the guest is not known.",
+        "missingDetail": "The host reports no IP address for this virtual machine.",
+        "open": "Enter address",
+        "title": "Address of the guest",
+        "description": "Remote Desktop connects to this IP address instead of the ones the host finds.",
+        "label": "IP address",
+        "useFound": "Use what the host finds",
+        "save": "Save",
+        "sectionDescription": "Where the guest answers Remote Desktop.",
+        "stored": "{address}, entered by an administrator.",
+        "found": "{address}, found by the host.",
+        "none": "The host reports no address.",
+        "change": "Change"
+      }
     },
     "actions": {
       "start": "Start",

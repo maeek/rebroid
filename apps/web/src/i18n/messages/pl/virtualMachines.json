@@ -1662,7 +1662,79 @@
       "limit": "Otwartych jest zbyt wiele konsol.",
       "slow_client": "Konsola zamknęła się, bo przeglądarka nie nadążała za ekranem.",
       "unverified": "Rebroid nie mógł sprawdzić dostępu do tej konsoli.",
-      "lost": "Połączenie z konsolą zostało utracone."
+      "lost": "Połączenie z konsolą zostało utracone.",
+      "workflow": "Pulpit zdalny zamknął się, bo przepływ pracy używa tej maszyny wirtualnej.",
+      "sign_in_refused": "Gość nie przyjął nazwy użytkownika lub hasła.",
+      "sign_in_not_allowed": "Gość nie pozwala temu kontu używać pulpitu zdalnego.",
+      "guest_ended": "Gość zakończył sesję pulpitu zdalnego."
+    },
+    "remote": {
+      "choose": "Ekran",
+      "console": "Konsola",
+      "remoteDesktop": "Pulpit zdalny",
+      "openConsole": "Otwórz konsolę",
+      "clipboardFailed": "Nie wysłano schowka",
+      "toolbar": {
+        "ctrlAltDel": "Ctrl+Alt+Del",
+        "windowsKey": "Klawisz Windows",
+        "sendClipboard": "Wyślij schowek do gościa",
+        "sound": "Dźwięk",
+        "scaling": "Skalowanie",
+        "leave": "przenosi klawiaturę do tych przycisków"
+      },
+      "state": {
+        "connecting": "Łączenie z pulpitem zdalnym",
+        "reconnecting": "Ponowne łączenie z pulpitem zdalnym",
+        "failed": "Nie udało się otworzyć pulpitu zdalnego.",
+        "disconnected": "Pulpit zdalny jest rozłączony."
+      },
+      "closed": {
+        "closed": "Pulpit zdalny został zamknięty.",
+        "upstream_failed": "Nie udało się połączyć z pulpitem zdalnym gościa.",
+        "protocol_error": "Pulpit zdalny zakończył się błędem protokołu.",
+        "lost": "Połączenie z pulpitem zdalnym zostało utracone."
+      },
+      "signIn": {
+        "waiting": "Pulpit zdalny wymaga zalogowania się do gościa.",
+        "open": "Zaloguj się",
+        "title": "Logowanie do gościa",
+        "description": "Używa konta, które istnieje w gościu. Rebroid nie zapisuje danych logowania.",
+        "username": "Nazwa użytkownika",
+        "password": "Hasło",
+        "domain": "Domena",
+        "domainHint": "Puste dla konta samego gościa.",
+        "connect": "Połącz"
+      },
+      "workflow": {
+        "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
+        "open": "Połącz…",
+        "title": "Połączyć się w trakcie przepływu pracy?",
+        "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez pulpit zdalny blokuje ten ekran, co może przerwać przepływ pracy.",
+        "connect": "Połącz"
+      },
+      "certificate": {
+        "title": "Certyfikat gościa się zmienił",
+        "open": "Porównaj certyfikaty",
+        "description": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji gościa lub odnowieniu certyfikatu, a także wtedy, gdy pod jego adresem odpowiada inna maszyna.",
+        "pinned": "Zapamiętany (SHA-256)",
+        "offered": "Przedstawiony teraz (SHA-256)",
+        "trust": "Zaufaj i połącz"
+      },
+      "address": {
+        "missing": "Adres gościa jest nieznany.",
+        "missingDetail": "Host nie podaje adresu IP tej maszyny wirtualnej.",
+        "open": "Wpisz adres",
+        "title": "Adres gościa",
+        "description": "Pulpit zdalny łączy się z tym adresem IP zamiast z adresami, które znajduje host.",
+        "label": "Adres IP",
+        "useFound": "Użyj adresu znalezionego przez host",
+        "save": "Zapisz",
+        "sectionDescription": "Adres, pod którym gość odpowiada na połączenia pulpitu zdalnego.",
+        "stored": "{address}, wpisany przez administratora.",
+        "found": "{address}, znaleziony przez host.",
+        "none": "Host nie podaje adresu.",
+        "change": "Zmień"
+      }
     },
     "actions": {
       "start": "Uruchom",

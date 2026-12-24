@@ -21,6 +21,7 @@ import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actio
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
 import { ConsoleCapabilities } from '../console/console-capabilities'
+import { RdpAddressSection } from '../console/rdp-address-section'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
 import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
 import { MachineOverviewFacts } from './machine-platform-sections'
@@ -194,6 +195,7 @@ export const MachineConsoleSection = ({
   host,
   abilities,
   initial,
+  isAdmin,
   onShutDown
 }: {
   runner: VirtualMachineActionRunner
@@ -201,6 +203,7 @@ export const MachineConsoleSection = ({
   host: HostReadStatus
   abilities: VirtualMachineAbilities
   initial: VirtualMachineConsoleInfo
+  isAdmin: boolean
   /** Asks before the shutdown that lets the machine apply its console setup. The page owns the dialog. */
   onShutDown: () => void
 }) => {
@@ -302,6 +305,13 @@ export const MachineConsoleSection = ({
             </Select>
           </SettingsField>
         </SettingsSection>
+      ) : null}
+      {isAdmin ? (
+        <RdpAddressSection
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          current={current}
+        />
       ) : null}
     </>
   )

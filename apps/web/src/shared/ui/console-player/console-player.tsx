@@ -10,7 +10,6 @@ import {
   useTransition,
   useSyncExternalStore
 } from 'react'
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -29,8 +28,10 @@ import {
   useConsoleClipboardSync,
   useConsoleHeight,
   useConsoleQuality,
-  useConsoleScaling
+  useConsoleScaling,
+  useRemoteDesktopSound
 } from './console-preferences'
+import { consoleScreens } from './console-screens'
 import {
   closureOffersReconnect,
   isAccessRefusal,
@@ -42,15 +43,14 @@ import {
 } from './console-session'
 import { ConsoleSplitter } from './console-splitter'
 import { ConsoleToolbar } from './console-toolbar'
+import { RdpToolbar } from './rdp-toolbar'
 import { useConsoleConnection } from './use-console-connection'
 import type { ConsoleClipboardInfo } from './console-clipboard-panel'
-import type { ConsoleScreenHandle } from './console-screen'
+import type { ConsoleScreenHandle, RemoteDesktopOptions } from './console-screen-props'
+import type { ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
 import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import type { Route } from 'next'
-
-/** noVNC loads in the browser only, so it never reaches the server bundle. */
-const ConsoleScreen = dynamic(() => import('./console-screen'), { ssr: false })
 
 /** A state in the mini-player's small frame: the title and the actions, which work once the player expands. */
 const MiniState = ({ title, actions }: { title: ReactNode; actions?: StateViewAction[] }) => (
@@ -94,6 +94,14 @@ const bootingScreenMs = 20_000
 /** A started machine reads as stopped until the page hears of it. */
 const startLingersMs = 600
 
+/** The first Remote Desktop of a page also loads its player, and the orchestrator gives the guest 15 seconds. */
+const remoteDesktopStepLimitMs = 60_000
+
+/** Closures that the console words in its own way, and Remote Desktop in another. */
+const remoteDesktopClosures = ['closed', 'upstream_failed', 'protocol_error', 'lost'] as const
+const isRemoteDesktopClosure = (closure: ConsoleClosure): closure is (typeof remoteDesktopClosures)[number] =>
+  (remoteDesktopClosures as readonly ConsoleClosure[]).includes(closure)
+
 const unavailableClosures: readonly ConsoleClosure[] = ['console_auth_unsupported', 'protocol_error', 'limit']
 
 const subscribeToViewport = (onChange: () => void) => {
@@ -108,7 +116,26 @@ const useMaxConsoleHeight = () =>
     () => maxConsoleHeight(800)
   )
 
+/** What a person has to answer before the player connects. The caller's dialogs ask it. */
+export type ConsolePrompt = {
+  /** Tells one question from another. */
+  name: string
+  title: string
+  description?: string
+  actions: StateViewAction[]
+}
+
 export type ConsolePlayerProps = {
+  /** Shows the guest's Remote Desktop instead of the machine's VNC console. Mount another player to change it. */
+  remoteDesktop?: RemoteDesktopOptions
+  /** Takes the screen's place until it is null again. The player mints nothing meanwhile and then starts over. */
+  prompt?: ConsolePrompt | null
+  /** What else a console offers that did not open or has closed. */
+  fallbackAction?: StateViewAction
+  /** The choice between the machine's screens, for the toolbar. */
+  switcher?: ReactNode
+  /** The person closed the console, or gave up a connection in progress. */
+  onDisconnect?: () => void
   /** Mints a session. The player calls it on every connect and reconnect. */
   createSession: ConsoleSessionFactory
   /** Why no session can open, when the caller already knows: the screen shows this state and mints nothing. */
@@ -150,10 +177,15 @@ export type ConsolePlayerProps = {
 
 /**
  * The console player. It fetches no machine data: the caller supplies a session factory and the state around it.
- * It opens its own WebSocket and hands it to noVNC, so it reads the close code and reason.
+ * The screen of the session's protocol opens the WebSocket and says why it closed.
  */
 export const ConsolePlayer = ({
   createSession,
+  remoteDesktop,
+  prompt = null,
+  fallbackAction,
+  switcher,
+  onDisconnect,
   block = null,
   blockDetail,
   blockActions,
@@ -175,15 +207,30 @@ export const ConsolePlayer = ({
   children
 }: ConsolePlayerProps) => {
   const mini = variant === 'mini'
+  const protocol = remoteDesktop ? 'rdp' : 'vnc'
   const t = useTranslations('virtualMachines.console')
   const failureText = useFailureText()
-  const { phase, reconnecting, lastSession, connect, disconnect, connected, closed } = useConsoleConnection({
+  const {
+    phase,
+    reconnecting,
+    lastSession,
+    connect,
+    disconnect: endConnection,
+    connected,
+    closed
+  } = useConsoleConnection({
     createSession,
-    block,
-    machineRunning
+    block: block ?? (prompt ? 'prompt' : null),
+    machineRunning,
+    stepLimitMs: remoteDesktop ? remoteDesktopStepLimitMs : undefined
   })
+  const disconnect = () => {
+    endConnection()
+    onDisconnect?.()
+  }
   const [height, setHeight] = useConsoleHeight()
-  const [scaling, setScaling] = useConsoleScaling()
+  const [scaling, setScaling] = useConsoleScaling(protocol)
+  const [sound, setSound] = useRemoteDesktopSound()
   const [quality, setQuality] = useConsoleQuality()
   const [clipboardSync, setClipboardSync] = useConsoleClipboardSync()
   /** The player's own element while it is fullscreen. */
@@ -236,7 +283,7 @@ export const ConsolePlayer = ({
     screen.current?.focus()
   }
   const readTraffic = () => {
-    const traffic = screen.current?.traffic()
+    const traffic = screen.current?.traffic?.()
     const guest = screen.current?.guestSize()
     return traffic && guest ? { ...traffic, ...guest } : null
   }
@@ -245,7 +292,11 @@ export const ConsolePlayer = ({
   const connectAction: StateViewAction = { label: t('actions.connect'), onClick: connect }
   const reconnectAction: StateViewAction = { label: t('actions.reconnect'), onClick: connect }
   const cancelAction: StateViewAction = { label: t('actions.cancel'), onClick: disconnect }
-  const shownBlock = block ?? (phase.kind === 'failed' ? phase.block : null)
+  const fallbackActions = fallbackAction ? [fallbackAction] : []
+  const shownBlock = block ?? (!prompt && phase.kind === 'failed' ? phase.block : null)
+  const shownPrompt = shownBlock ? null : prompt
+  const closedText = (closure: ConsoleClosure) =>
+    remoteDesktop && isRemoteDesktopClosure(closure) ? t(`remote.closed.${closure}`) : t(`closed.${closure}`)
 
   const stateContent = () => {
     if (shownBlock) {
@@ -257,7 +308,23 @@ export const ConsolePlayer = ({
           kind={shownBlock === 'stopped' ? 'not-applicable' : 'unavailable'}
           title={t(`state.${starting ? 'starting' : shownBlock}.title`)}
           description={blockDetail}
-          actions={shownBlock === 'session-limit' ? [retryAction, ...own] : own}
+          actions={[
+            ...(shownBlock === 'session-limit' ? [retryAction] : []),
+            ...own,
+            ...(shownBlock === 'stopped' ? [] : fallbackActions)
+          ]}
+        />
+      )
+    }
+    if (shownPrompt) {
+      return (
+        <StatePanel
+          mini={mini}
+          scope='grid'
+          kind='not-applicable'
+          title={shownPrompt.title}
+          description={shownPrompt.description}
+          actions={shownPrompt.actions}
         />
       )
     }
@@ -267,9 +334,9 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind='error'
-          title={t('state.failed.title')}
+          title={remoteDesktop ? t('remote.state.failed') : t('state.failed.title')}
           description={failureText.message(phase.error)}
-          actions={[retryAction]}
+          actions={[retryAction, ...fallbackActions]}
         />
       )
     }
@@ -279,8 +346,8 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind={unavailableClosures.includes(phase.closure) ? 'unavailable' : 'not-applicable'}
-          title={t(`closed.${phase.closure}`)}
-          actions={closureOffersReconnect(phase.closure) ? [reconnectAction] : []}
+          title={closedText(phase.closure)}
+          actions={closureOffersReconnect(phase.closure) ? [reconnectAction, ...fallbackActions] : fallbackActions}
         />
       )
     }
@@ -290,26 +357,27 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind='not-applicable'
-          title={t('state.disconnected.title')}
-          actions={[connectAction]}
+          title={remoteDesktop ? t('remote.state.disconnected') : t('state.disconnected.title')}
+          actions={[connectAction, ...fallbackActions]}
         />
       )
     }
     return null
   }
 
-  const connecting = !shownBlock && (reconnecting !== null || phase.kind === 'minting' || phase.kind === 'connecting')
+  const connecting =
+    !shownBlock && !shownPrompt && (reconnecting !== null || phase.kind === 'minting' || phase.kind === 'connecting')
   const starting = useLingering(
     shownBlock === 'stopped' && (blockActions?.stopped?.some(action => action.pending) ?? false),
     startLingersMs
   )
   const painted = session !== null && paintedSession === session
-  const mood = consoleMood({ block: shownBlock, phase, starting, painted })
+  const mood = consoleMood({ block: shownBlock, prompted: shownPrompt !== null, phase, starting, painted })
   /** From a machine that is off to the first picture after it started. */
   const [booting, setBooting] = useState(false)
   const [stoppingAutomation, startStoppingAutomation] = useTransition()
   if (booting ? painted : mood === 'asleep') setBooting(!booting)
-  const waiting = booting && phase.kind === 'connected' && !shownBlock
+  const waiting = booting && phase.kind === 'connected' && !shownBlock && !shownPrompt
 
   const connectedSession = phase.kind === 'connected' ? phase.session : null
   useEffect(() => {
@@ -321,6 +389,10 @@ export const ConsolePlayer = ({
     return () => window.clearTimeout(timer)
   }, [connectedSession, painted, booting])
 
+  const connectingTitle = () => {
+    if (remoteDesktop) return reconnecting ? t('remote.state.reconnecting') : t('remote.state.connecting')
+    return reconnecting ? t('state.reconnecting.title') : t('state.connecting.title')
+  }
   const connectingContent = () => {
     if (waiting) {
       return (
@@ -339,15 +411,20 @@ export const ConsolePlayer = ({
         mini={mini}
         scope='grid'
         kind='loading'
-        title={reconnecting ? t('state.reconnecting.title') : t('state.connecting.title')}
-        description={reconnecting?.closure ? t(`closed.${reconnecting.closure}`) : undefined}
-        actions={reconnecting ? [{ label: t('actions.reconnectNow'), onClick: connect }, cancelAction] : [cancelAction]}
+        title={connectingTitle()}
+        description={reconnecting?.closure ? closedText(reconnecting.closure) : undefined}
+        actions={
+          reconnecting
+            ? [{ label: t('actions.reconnectNow'), onClick: connect }, cancelAction, ...fallbackActions]
+            : [cancelAction]
+        }
       />
     )
   }
   // One name per thing the screen can say, so an attempt that moves on a step does not play a transition.
   const stageState = () => {
     if (shownBlock) return starting ? 'starting' : shownBlock
+    if (shownPrompt) return `prompt-${shownPrompt.name}`
     if (phase.kind === 'closed') return phase.closure
     if (waiting) return 'waiting'
     if (connecting) return reconnecting ? 'reconnecting' : 'connecting'
@@ -391,19 +468,54 @@ export const ConsolePlayer = ({
       text: inputBlocked ? t('automation.blocked') : t('automation.active'),
       action: automationAction()
     })
-  if (pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control && !fullscreen)
+  if (
+    !remoteDesktop &&
+    pointerSession?.pointer === 'relative-only' &&
+    pointerSession.capabilities.control &&
+    !fullscreen
+  )
     notices.push({ key: 'pointer', text: t('relativePointer') })
   if (untyped?.characters && untyped.session === session)
     notices.push({ key: 'untyped', text: t('untyped', { characters: untyped.characters }) })
 
   const fills = fill || fullscreen || mini
-  const phaseName = shownBlock ? 'blocked' : phase.kind
-  const closure = phase.kind === 'closed' && !shownBlock ? phase.closure : null
+  const phaseName = () => {
+    if (shownBlock) return 'blocked'
+    return shownPrompt ? 'prompt' : phase.kind
+  }
+  const closure = phase.kind === 'closed' && !shownBlock && !shownPrompt ? phase.closure : null
   /** Someone who may no longer see the console does not keep its last picture either. */
   const withdrawn =
     (closure !== null && !closureOffersReconnect(closure)) || (phase.kind === 'failed' && isAccessRefusal(phase.error))
   const reportClosure = useEffectEvent((value: ConsoleClosure | null) => onClosure?.(value))
   useEffect(() => reportClosure(closure), [closure])
+
+  const Screen = consoleScreens[session?.protocol ?? 'vnc']
+  const toolbar = useRef<HTMLDivElement>(null)
+  /** The screen takes every key while it has the focus, so the way out leads to its controls. */
+  const focusToolbar = () => {
+    const button = toolbar.current?.querySelector<HTMLElement>('button:not(:disabled)')
+    if (button) button.focus()
+    // The mini-player has no toolbar.
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }
+  const sendGuestClipboard = async () => {
+    try {
+      await screen.current?.sendClipboard?.()
+    } catch (error) {
+      failureText.toast(t('remote.clipboardFailed'), error)
+    }
+    screen.current?.focus()
+  }
+  const toolbarFrame: ConsoleToolbarFrameProps = {
+    connected: phase.kind === 'connected' && !shownBlock && !shownPrompt,
+    fullscreen,
+    fullPageHref,
+    onPin,
+    onToggleFullscreen: () => void toggleFullscreen(),
+    onDisconnect: disconnect,
+    switcher
+  }
 
   return (
     <PortalContainerContext value={fullscreenElement ?? undefined}>
@@ -412,7 +524,7 @@ export const ConsolePlayer = ({
         role='region'
         aria-label={t('label')}
         data-slot='console-player'
-        data-state={phaseName}
+        data-state={phaseName()}
         data-fullscreen={fullscreen || undefined}
         className={cn(
           'relative flex min-w-0 flex-col overflow-hidden bg-surface',
@@ -422,31 +534,51 @@ export const ConsolePlayer = ({
         )}
       >
         {mini ? null : (
-          <ConsoleToolbar
-            connected={phase.kind === 'connected' && !shownBlock}
-            viewOnly={viewOnly}
-            control={session?.capabilities.control ?? capabilities.control}
-            clipboardCapability={session?.capabilities.clipboard ?? capabilities.clipboard}
-            clipboardInfo={clipboard}
-            clipboardReceived={received}
-            clipboardSync={clipboardSync}
-            quality={quality}
-            scaling={effectiveScaling}
-            resizeDisabled={resizeDisabled}
-            fullscreen={fullscreen}
-            fullPageHref={fullPageHref}
-            onSendChord={chord => screen.current?.sendChord(chord)}
-            onSendClipboard={text => screen.current?.pasteClipboard(text)}
-            onClipboardSync={setClipboardSync}
-            onRefreshClipboard={onRefreshClipboard}
-            onQuality={setQuality}
-            onScaling={setScaling}
-            onReading={readTraffic}
-            onToggleFullscreen={() => void toggleFullscreen()}
-            onKeyboard={() => keyboard.current?.focus()}
-            onDisconnect={disconnect}
-            onPin={onPin}
-          />
+          <div
+            ref={toolbar}
+            className='contents'
+          >
+            {remoteDesktop ? (
+              <RdpToolbar
+                {...toolbarFrame}
+                sound={sound}
+                onSound={setSound}
+                scaling={effectiveScaling}
+                onScaling={setScaling}
+                resizeDisabled={resizeDisabled}
+                onCtrlAltDel={() => {
+                  screen.current?.sendCtrlAltDel?.()
+                  screen.current?.focus()
+                }}
+                onWindowsKey={() => {
+                  screen.current?.sendWindowsKey?.()
+                  screen.current?.focus()
+                }}
+                onSendClipboard={() => void sendGuestClipboard()}
+              />
+            ) : (
+              <ConsoleToolbar
+                {...toolbarFrame}
+                viewOnly={viewOnly}
+                control={session?.capabilities.control ?? capabilities.control}
+                clipboardCapability={session?.capabilities.clipboard ?? capabilities.clipboard}
+                clipboardInfo={clipboard}
+                clipboardReceived={received}
+                clipboardSync={clipboardSync}
+                quality={quality}
+                scaling={effectiveScaling}
+                resizeDisabled={resizeDisabled}
+                onSendChord={chord => screen.current?.sendChord?.(chord)}
+                onSendClipboard={text => screen.current?.pasteClipboard?.(text)}
+                onClipboardSync={setClipboardSync}
+                onRefreshClipboard={onRefreshClipboard}
+                onQuality={setQuality}
+                onScaling={setScaling}
+                onReading={readTraffic}
+                onKeyboard={() => keyboard.current?.focus()}
+              />
+            )}
+          </div>
         )}
         {mini && inputBlocked ? (
           <p
@@ -473,8 +605,8 @@ export const ConsolePlayer = ({
           className={cn('relative min-h-0 bg-black', fills && 'flex-1')}
           style={fills ? undefined : consoleHeightStyle(height)}
         >
-          {session && !shownBlock ? (
-            <ConsoleScreen
+          {session && !shownBlock && !shownPrompt ? (
+            <Screen
               key={session.url}
               handle={screen}
               url={session.url}
@@ -482,6 +614,8 @@ export const ConsolePlayer = ({
               scaling={effectiveScaling}
               quality={quality}
               syncClipboard={clipboardSync && session.capabilities.clipboard && clipboard.state !== 'unavailable'}
+              remoteDesktop={remoteDesktop}
+              sound={sound}
               onConnected={() => {
                 connected()
                 if (refocus.current && document.activeElement === document.body) screen.current?.focus()
@@ -499,6 +633,7 @@ export const ConsolePlayer = ({
               }}
               onTaken={setHeld}
               onClipboard={setReceived}
+              onLeave={focusToolbar}
             />
           ) : null}
           <ScreenStage
@@ -510,29 +645,31 @@ export const ConsolePlayer = ({
           >
             {stateContent() ?? connectingContent()}
           </ScreenStage>
-          <input
-            ref={keyboard}
-            aria-label={t('toolbar.keyboard')}
-            className='pointer-events-none absolute size-px opacity-0'
-            autoCapitalize='off'
-            autoComplete='off'
-            autoCorrect='off'
-            spellCheck={false}
-            tabIndex={-1}
-            onInput={event => {
-              const input = event.currentTarget
-              if (input.value)
-                setUntyped({ characters: screen.current?.sendText(input.value, keyboardLayout) ?? '', session })
-              input.value = ''
-            }}
-            onBlur={() => setUntyped(null)}
-            onKeyDown={event => {
-              const code = { Backspace: 0xff08, Enter: 0xff0d, Tab: 0xff09, Escape: 0xff1b }[event.key]
-              if (code === undefined) return
-              event.preventDefault()
-              screen.current?.tapKey({ keysym: code, code: event.key })
-            }}
-          />
+          {remoteDesktop ? null : (
+            <input
+              ref={keyboard}
+              aria-label={t('toolbar.keyboard')}
+              className='pointer-events-none absolute size-px opacity-0'
+              autoCapitalize='off'
+              autoComplete='off'
+              autoCorrect='off'
+              spellCheck={false}
+              tabIndex={-1}
+              onInput={event => {
+                const input = event.currentTarget
+                if (input.value)
+                  setUntyped({ characters: screen.current?.sendText?.(input.value, keyboardLayout) ?? '', session })
+                input.value = ''
+              }}
+              onBlur={() => setUntyped(null)}
+              onKeyDown={event => {
+                const code = { Backspace: 0xff08, Enter: 0xff0d, Tab: 0xff09, Escape: 0xff1b }[event.key]
+                if (code === undefined) return
+                event.preventDefault()
+                screen.current?.tapKey?.({ keysym: code, code: event.key })
+              }}
+            />
+          )}
         </div>
         {fills ? null : (
           <ConsoleSplitter

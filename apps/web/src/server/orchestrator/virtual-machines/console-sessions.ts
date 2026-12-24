@@ -1,3 +1,4 @@
+import { createConsoleSessionSchema } from '@rebroid/core/virtual-machines/console'
 import 'server-only'
 import { z } from 'zod'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
@@ -11,10 +12,14 @@ import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessi
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
+import { assertRemoteDesktopAccess, createRemoteDesktopSession } from './rdp'
 import type { VirtualMachineConsoleSession } from '@/shared/contracts/virtual-machines'
 import type { VmConsoleCapabilities } from '@/shared/permissions/vm-console'
 
 const consoleSessionPath = /^\/console\/vm\/sessions\/[0-9a-f-]{36}$/
+
+/** What the browser chooses about its session. The capabilities are the account's, never the browser's. */
+const sessionChoiceSchema = createConsoleSessionSchema.omit({ capabilities: true })
 
 const staleConsoleGrant = () =>
   new PublicActionError('Console authorization changed. Refresh and try again.', {
@@ -43,16 +48,26 @@ const capabilitiesLost = (before: VmConsoleCapabilities, after: VmConsoleCapabil
  */
 export const mintConsoleSession = async (
   hostIdParam: string,
-  uuidParam: string
+  uuidParam: string,
+  readChoice: () => Promise<unknown>
 ): Promise<VirtualMachineConsoleSession> => {
   const { caller, abilities } = await authorizeVirtualMachines('openConsole')
   const hostId = parseRouteInput(routeResourceId, hostIdParam, 'Invalid host.')
   const uuid = parseRouteInput(z.uuid(), uuidParam, 'Invalid machine.')
+  const { protocol, duringAutomation } = parseRouteInput(
+    sessionChoiceSchema,
+    (await readChoice()) ?? {},
+    'Invalid console session.'
+  )
+  if (protocol === 'rdp') assertRemoteDesktopAccess(abilities.console)
   const identity = await getCurrentSessionIdentity()
   if (identity.userId !== caller.userId) throw staleConsoleGrant()
   assertRevocationComplete(caller.userId)
 
-  const minted = await client.createConsoleSession(caller, hostId, uuid, abilities.console)
+  const minted =
+    protocol === 'rdp'
+      ? await createRemoteDesktopSession(caller, hostId, uuid, abilities.console, duringAutomation)
+      : await client.createConsoleSession(caller, hostId, uuid, abilities.console)
 
   const account = await userService.getUserById(caller.userId)
   const current = account ? virtualMachineAbilities(account.effectivePermissions, account.isPlatformAdmin) : undefined
@@ -80,6 +95,7 @@ export const mintConsoleSession = async (
   }
   return {
     url: await browserOriginSocketUrl(minted.path),
+    protocol: minted.protocol,
     expiresAt: minted.expiresAt,
     capabilities: minted.capabilities,
     clipboard: minted.clipboard,

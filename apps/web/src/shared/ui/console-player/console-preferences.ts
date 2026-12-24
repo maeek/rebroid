@@ -2,12 +2,16 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 import { clampConsoleHeight, consoleHeightCookie, defaultConsoleHeight, parseConsoleHeight } from './console-height'
 import { consoleQualities, defaultConsoleQuality, type ConsoleQuality } from './console-quality'
 import { scalingModes, type ConsoleScalingMode } from './console-session'
+import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 
 export const consoleHeightKey = 'rebroid.console-player.height'
 export const consoleScalingKey = 'rebroid.console-player.scaling'
 
 export const consoleQualityKey = 'rebroid.console-player.quality'
 export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
+export const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
+export const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
+export const consoleProtocolKey = (hostId: string, uuid: string) => `rebroid.console-player.protocol.${hostId}/${uuid}`
 
 export const consoleHeightStep = 24
 
@@ -105,8 +109,23 @@ const useStoredChoice = <Value extends string>(key: string, values: readonly Val
   return [choice, choose] as const
 }
 
-/** The player's stored scaling mode. */
-export const useConsoleScaling = () => useStoredChoice<ConsoleScalingMode>(consoleScalingKey, scalingModes, 'fit')
+/** The player's stored scaling mode. Remote Desktop has its own, and its guests take the size of the screen. */
+export const useConsoleScaling = (protocol: ConsoleProtocol = 'vnc') =>
+  useStoredChoice<ConsoleScalingMode>(
+    protocol === 'rdp' ? remoteDesktopScalingKey : consoleScalingKey,
+    scalingModes,
+    protocol === 'rdp' ? 'resize' : 'fit'
+  )
+
+/** How this browser last opened a machine's screen. */
+export const useConsoleProtocol = (hostId: string, uuid: string) =>
+  useStoredChoice<ConsoleProtocol>(consoleProtocolKey(hostId, uuid), ['vnc', 'rdp'], 'vnc')
+
+/** Whether Remote Desktop plays the guest's sound. */
+export const useRemoteDesktopSound = () => {
+  const [choice, choose] = useStoredChoice(remoteDesktopSoundKey, ['on', 'off'], 'on')
+  return [choice === 'on', (on: boolean) => choose(on ? 'on' : 'off')] as const
+}
 
 /** The player's stored quality. It belongs to the browser, as its connection does. */
 export const useConsoleQuality = () =>

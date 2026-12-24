@@ -271,6 +271,8 @@
       "define": "Zdefiniowanie maszyny wirtualnej",
       "undefine": "Usunięcie definicji maszyny wirtualnej",
       "console_opened": "Otwarcie konsoli maszyny wirtualnej",
+      "rdp_address": "Zmiana adresu pulpitu zdalnego",
+      "rdp_certificate_trust": "Zaufanie certyfikatowi pulpitu zdalnego",
       "workflow_stop": "Zatrzymanie przepływu pracy na maszynie wirtualnej",
       "create": "Utworzenie maszyny wirtualnej",
       "delete": "Usunięcie maszyny wirtualnej",

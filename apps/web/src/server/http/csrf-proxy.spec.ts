@@ -85,6 +85,14 @@ describe('API CSRF boundary', () => {
     )
   })
 
+  it('lets every page run the WebAssembly of Remote Desktop, and no other evaluated code', () => {
+    const response = proxy(new NextRequest('https://rebroid.example:3443/viewer/vm/lab/id'))
+    const policy = response.headers.get('content-security-policy') ?? ''
+    expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic' 'wasm-unsafe-eval';/)
+    expect(policy).toContain("connect-src 'self' data:;")
+    expect(policy).not.toContain("'unsafe-eval'")
+  })
+
   it('returns rejected mutations through the shared operation-result contract', async () => {
     const response = proxy(
       request('/api/bff/platform/image-builds/gapps/cache', {

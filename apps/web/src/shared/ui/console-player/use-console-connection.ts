@@ -23,7 +23,7 @@ const stableAfterMs = 5_000
  * How long a mint, and then its socket, may take before the player starts over. The orchestrator itself gives up on a
  * machine's console after 10 seconds.
  */
-const stepLimitMs = 15_000
+const defaultStepLimitMs = 15_000
 
 /** The player opens another session by itself. `closure` is why the last one ended, or null when none opened. */
 type Reconnecting = { kind: 'reconnecting'; closure: ConsoleClosure | null }
@@ -59,11 +59,15 @@ const machineIsOff = (phase: ConsolePhase) =>
 export const useConsoleConnection = ({
   createSession,
   block,
-  machineRunning
+  machineRunning,
+  stepLimitMs = defaultStepLimitMs
 }: {
   createSession: ConsoleSessionFactory
-  block: ConsoleBlockKind | null
+  /** Why nothing may connect now. `prompt`: a person has to answer something first. */
+  block: ConsoleBlockKind | 'prompt' | null
   machineRunning: boolean
+  /** How long a step may take, for a screen that takes longer to open. */
+  stepLimitMs?: number
 }) => {
   const [phase, setPhase] = useState<ConsolePhase>({ kind: 'minting', after: null })
   /** The last session minted. The player reads the pointer mode from it while it reconnects. */
@@ -138,7 +142,7 @@ export const useConsoleConnection = ({
       failures.current += 1
     }
     return () => cancel()
-  }, [attempting, retries, phase])
+  }, [attempting, retries, phase, stepLimitMs])
 
   return {
     phase,

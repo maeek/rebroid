@@ -240,6 +240,7 @@ export const MachineFrame = ({
         hostHref={hostHref}
         workflowsHref={machineWorkflowsHref(machine, views, viewerAccount)}
         canStopWorkflow={isAdmin}
+        canSetGuestAddress={isAdmin}
         runner={runner}
         className='w-full'
       />
@@ -471,6 +472,7 @@ export const MachineSections = ({
           host={host}
           abilities={abilities}
           initial={detail.console}
+          isAdmin={isAdmin}
           onShutDown={() => confirmPower('shutdown')}
         />
       ) : null}

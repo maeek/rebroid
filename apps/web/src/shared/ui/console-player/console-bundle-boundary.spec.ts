@@ -11,31 +11,29 @@ const sourceFiles = (directory: string): string[] =>
     return /\.tsx?$/.test(entry.name) && !/\.spec\.tsx?$/.test(entry.name) ? [entryPath] : []
   })
 
-describe('noVNC and the server bundle', () => {
-  it('is imported by the console screen alone', () => {
-    const importers = sourceFiles(sourceRoot).filter(file => readFileSync(file, 'utf8').includes('@novnc/novnc'))
-    expect(importers.map(file => path.relative(sourceRoot, file))).toEqual([
-      'shared/ui/console-player/console-screen.tsx'
-    ])
+const importersOf = (pattern: RegExp) =>
+  sourceFiles(sourceRoot)
+    .filter(file => pattern.test(readFileSync(file, 'utf8')))
+    .map(file => path.relative(sourceRoot, file))
+
+describe('player libraries and the server bundle', () => {
+  it.each([
+    ['noVNC', /@novnc\/novnc/, 'console-screen.tsx'],
+    ['IronRDP', /@devolutions\//, 'rdp-screen.tsx']
+  ])('has %s imported by its screen alone', (_name, library, screen) => {
+    expect(importersOf(library)).toEqual([`shared/ui/console-player/${screen}`])
   })
 
-  it('reaches the page only through a client-only dynamic import', () => {
-    const importers = sourceFiles(sourceRoot).filter(file =>
-      /['"]\.\/console-screen['"]/.test(readFileSync(file, 'utf8'))
-    )
-    expect(importers.map(file => path.relative(sourceRoot, file))).toEqual([
-      'shared/ui/console-player/console-player.tsx'
+  it.each(['console-screen', 'rdp-screen'])('reaches %s only through a client-only dynamic import', screen => {
+    expect(importersOf(new RegExp(`['"](?:\\./|.*/console-player/)${screen}['"]`))).toEqual([
+      'shared/ui/console-player/console-screens.ts'
     ])
-    const player = readFileSync(path.join(sourceRoot, 'shared/ui/console-player/console-player.tsx'), 'utf8')
-    expect(player).toMatch(/dynamic\(\(\) => import\('\.\/console-screen'\), \{ ssr: false \}\)/)
-    expect(player.match(/console-screen/g)).toHaveLength(2)
+    const screens = readFileSync(path.join(sourceRoot, 'shared/ui/console-player/console-screens.ts'), 'utf8')
+    expect(screens).toContain(`dynamic(() => import('./${screen}'), { ssr: false })`)
+    expect(screens.split(`'./${screen}'`)).toHaveLength(2)
   })
 
   it('keeps the keyboard layout tables behind the same import', () => {
-    const importersOf = (pattern: RegExp) =>
-      sourceFiles(sourceRoot)
-        .filter(file => pattern.test(readFileSync(file, 'utf8')))
-        .map(file => path.relative(sourceRoot, file))
     expect(importersOf(/from '@rebroid\/rfb/).toSorted()).toEqual([
       'shared/ui/console-player/console-socket.test-support.ts',
       'shared/ui/console-player/console-text.ts'

@@ -1,0 +1,170 @@
+import { useImperativeHandle } from 'react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
+import type { ConsoleScreenProps } from './console-screen-props'
+import type { ConsoleSession } from './console-session'
+
+const guest = vi.hoisted(() => ({
+  shown: null as { protocol: string; props: unknown } | null,
+  sendCtrlAltDel: vi.fn(),
+  sendWindowsKey: vi.fn()
+}))
+const shown = () => guest.shown as { protocol: string; props: ConsoleScreenProps }
+
+vi.mock('./console-screens', () => {
+  const screenOf = (protocol: string) => (props: ConsoleScreenProps) => {
+    guest.shown = { protocol, props }
+    useImperativeHandle(props.handle, () => ({
+      focus: () => undefined,
+      guestSize: () => null,
+      sendCtrlAltDel: guest.sendCtrlAltDel,
+      sendWindowsKey: guest.sendWindowsKey
+    }))
+    return <div data-testid={protocol} />
+  }
+  return { consoleScreens: { vnc: screenOf('vnc'), rdp: screenOf('rdp') } }
+})
+vi.mock('@/shared/ui/screen-stage/screen-stage', () => ({
+  ScreenStage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
+}))
+
+const session = (overrides: Partial<ConsoleSession> = {}): ConsoleSession => ({
+  protocol: 'rdp',
+  url: 'wss://rebroid.test/console/vm/sessions/5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f',
+  capabilities: { control: true, clipboard: true },
+  pointer: 'tablet',
+  ...overrides
+})
+
+const player = (props: Partial<ConsolePlayerProps>) => (
+  <TooltipProvider>
+    <ConsolePlayer
+      createSession={async () => session()}
+      remoteDesktop={{ credentials: () => null }}
+      machineRunning
+      clipboard={{ state: 'agent-connected', reason: null }}
+      capabilities={{ control: true, clipboard: true }}
+      {...props}
+    />
+  </TooltipProvider>
+)
+const region = () => screen.getByRole('region', { name: 'Virtual machine console' })
+const close = (reason: string) => act(() => shown().props.onClosed({ reason, focused: false, picture: null }))
+
+beforeEach(() => {
+  guest.shown = null
+  window.localStorage.clear()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the screen of a session', () => {
+  it('follows the protocol of the session', async () => {
+    render(player({}))
+    expect(await screen.findByTestId('rdp')).toBeInTheDocument()
+    expect(screen.queryByTestId('vnc')).not.toBeInTheDocument()
+  })
+
+  it('is the console where the session names no protocol', async () => {
+    render(player({ remoteDesktop: undefined, createSession: async () => session({ protocol: undefined }) }))
+    expect(await screen.findByTestId('vnc')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Windows key' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Keyboard', { selector: 'input' })).toBeInTheDocument()
+  })
+})
+
+describe('ConsolePlayer with Remote Desktop', () => {
+  it('offers its own keys and none of the controls of the console', async () => {
+    render(player({}))
+    await screen.findByTestId('rdp')
+    expect(screen.getByRole('button', { name: 'Ctrl+Alt+Del' })).toBeDisabled()
+    act(() => shown().props.onConnected())
+    fireEvent.click(screen.getByRole('button', { name: 'Ctrl+Alt+Del' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Windows key' }))
+    expect(guest.sendCtrlAltDel).toHaveBeenCalledOnce()
+    expect(guest.sendWindowsKey).toHaveBeenCalledOnce()
+    for (const name of ['Send keys', 'Clipboard', 'Streaming settings'])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    expect(screen.queryByText('View only')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Keyboard', { selector: 'input' })).not.toBeInTheDocument()
+  })
+
+  it('switches the sound and keeps the choice', async () => {
+    render(player({}))
+    await screen.findByTestId('rdp')
+    expect(shown().props.sound).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Sound', pressed: true }))
+    expect(screen.getByRole('button', { name: 'Sound', pressed: false })).toBeInTheDocument()
+    expect(shown().props.sound).toBe(false)
+  })
+
+  it('moves the focus to its controls when the person leaves the guest', async () => {
+    render(player({}))
+    await screen.findByTestId('rdp')
+    act(() => shown().props.onConnected())
+    act(() => shown().props.onLeave())
+    expect(screen.getByRole('button', { name: 'Ctrl+Alt+Del' })).toHaveFocus()
+  })
+
+  it('mints nothing while a question is open, and starts once it is answered', async () => {
+    const createSession = vi.fn(async () => session())
+    const answer = vi.fn()
+    const prompt = { name: 'sign-in', title: 'Sign in first', actions: [{ label: 'Answer', onClick: answer }] }
+    const view = render(player({ createSession, prompt }))
+    expect(region()).toHaveAttribute('data-state', 'prompt')
+    expect(screen.getByText('Sign in first')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Answer' }))
+    expect(answer).toHaveBeenCalledOnce()
+    expect(createSession).not.toHaveBeenCalled()
+    view.rerender(player({ createSession, prompt: null }))
+    expect(await screen.findByTestId('rdp')).toBeInTheDocument()
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['workflow', 'Remote Desktop closed because a workflow uses this virtual machine.'],
+    ['protocol_error', 'Remote Desktop ended after a protocol error.'],
+    ['guest_ended', 'The guest ended the Remote Desktop session.']
+  ])('stays closed after %s, says why and offers the console', async (reason, text) => {
+    const openConsole = vi.fn()
+    const createSession = vi.fn(async () => session())
+    render(player({ createSession, fallbackAction: { label: 'Open console', onClick: openConsole } }))
+    await screen.findByTestId('rdp')
+    act(() => shown().props.onConnected())
+    close(reason)
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open console' }))
+    expect(openConsole).toHaveBeenCalledOnce()
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it('takes a new session after a lost connection', async () => {
+    const createSession = vi.fn(async () => session())
+    render(player({ createSession }))
+    await screen.findByTestId('rdp')
+    act(() => shown().props.onConnected())
+    close('upstream_failed')
+    expect(screen.getByText('Remote Desktop of the guest could not be reached.')).toBeInTheDocument()
+    await waitFor(() => expect(createSession).toHaveBeenCalledTimes(2), { timeout: 3000 })
+  })
+
+  it('tells its caller that the person disconnected', async () => {
+    const onDisconnect = vi.fn()
+    render(player({ onDisconnect }))
+    await screen.findByTestId('rdp')
+    act(() => shown().props.onConnected())
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(onDisconnect).toHaveBeenCalledOnce()
+    expect(screen.getByText('Remote Desktop is disconnected.')).toBeInTheDocument()
+  })
+})

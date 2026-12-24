@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
   useVirtualMachineActionRunner,
@@ -24,17 +25,21 @@ import {
   readVirtualMachines
 } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
+import { useConsoleProtocol } from '@/shared/ui/console-player/console-preferences'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
+import { RemoteDesktopConsole } from './remote-desktop-console'
 import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
+import { rdpInfoPollMs, rdpInfoQuery } from './use-rdp-info'
 import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { ConsoleBlockKind, ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
+import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 import type { Route } from 'next'
 
 type VmConsoleProps = {
@@ -51,6 +56,8 @@ type VmConsoleProps = {
   workflowsHref?: Route
   /** Whether the viewer may stop a workflow of someone else to get at the console. */
   canStopWorkflow?: boolean
+  /** Whether the viewer may enter the address where the guest answers Remote Desktop. */
+  canSetGuestAddress?: boolean
   fill?: boolean
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void
@@ -64,25 +71,8 @@ type VmConsoleProps = {
  * The console of one virtual machine: the shared player with this machine's session mint, console setup, live state
  * and automation. It needs the live stream above it, so the state and the automation banner stay current.
  */
-export const VmConsole = ({ runner, ...props }: VmConsoleProps) =>
-  runner ? (
-    <VmConsoleBody
-      {...props}
-      runner={runner}
-    />
-  ) : (
-    <OwnRunnerConsole {...props} />
-  )
-
-const OwnRunnerConsole = (props: Omit<VmConsoleProps, 'runner'>) => (
-  <VmConsoleBody
-    {...props}
-    runner={useVirtualMachineActionRunner()}
-  />
-)
-
-const VmConsoleBody = ({
-  runner,
+export const VmConsole = ({
+  runner: pageRunner,
   hostId,
   uuid,
   initial,
@@ -91,12 +81,16 @@ const VmConsoleBody = ({
   hostHref,
   workflowsHref,
   canStopWorkflow = false,
+  canSetGuestAddress = false,
   fill,
   variant,
   onPin,
   onClosure,
   className
-}: Required<Pick<VmConsoleProps, 'runner'>> & Omit<VmConsoleProps, 'runner'>) => {
+}: VmConsoleProps) => {
+  // Both exist all the time: the console keeps its session when it moves to the mini-player, where it has its own.
+  const ownRunner = useVirtualMachineActionRunner()
+  const runner = pageRunner ?? ownRunner
   const t = useTranslations('virtualMachines.console')
   const failure = useFailureText()
   const powerLabel = useVirtualMachineActionLabels()
@@ -189,29 +183,58 @@ const VmConsoleBody = ({
     }
   }
 
+  const running = isVirtualMachineRunning(machine.state)
+  const [protocol, setProtocol] = useConsoleProtocol(hostId, uuid)
+  /** Remote Desktop was chosen on this page, rather than remembered from another visit. */
+  const [justChosen, setJustChosen] = useState(false)
+  if (justChosen && !running) setJustChosen(false)
+  // Remote Desktop sends keys the orchestrator cannot read, so it takes both permissions and has no view-only mode.
+  const mayUseRemoteDesktop = running && abilities.console.control && abilities.console.clipboard
+  const rdp = useQuery({
+    ...rdpInfoQuery(hostId, uuid),
+    enabled: mayUseRemoteDesktop,
+    // The answer can be from just before the machine started.
+    refetchInterval: ({ state }) => (state.data?.state === 'off' ? rdpInfoPollMs : false)
+  })
+  const offersRemoteDesktop =
+    mayUseRemoteDesktop &&
+    (rdp.data ? rdp.data.state === 'available' || rdp.data.state === 'no-address' : protocol === 'rdp' && rdp.isPending)
+  const choose = (next: ConsoleProtocol) => {
+    setProtocol(next)
+    setJustChosen(next === 'rdp')
+  }
+
   const reason = consoleInfo.vnc.reason
-  return (
-    <ConsolePlayer
-      createSession={createSession}
-      block={block}
-      blockDetail={block === 'setup-required' && reason ? t(`setupReason.${reason}`) : undefined}
-      blockActions={blockActions}
-      machineRunning={isVirtualMachineRunning(machine.state)}
-      clipboard={consoleInfo.clipboard}
-      onRefreshClipboard={refetchInfo}
-      capabilities={abilities.console}
-      automation={{ active: automationState.automation === 'active', viewerInput: automationState.viewerInput }}
-      automationHref={workflowsHref}
-      onStopAutomation={canStopWorkflow ? stopWorkflow : undefined}
-      icon={machine.icon ?? machine.osIcon ?? 'desktop'}
-      keyboardLayout={consoleInfo.keyboardLayout}
-      fullPageHref={fullPageHref}
-      fill={fill}
-      variant={variant}
-      onPin={onPin}
-      onClosure={onClosure}
-      className={className}
-    >
+  const player = {
+    blockActions,
+    machineRunning: running,
+    clipboard: consoleInfo.clipboard,
+    onRefreshClipboard: refetchInfo,
+    capabilities: abilities.console,
+    automation: { active: automationState.automation === 'active', viewerInput: automationState.viewerInput },
+    automationHref: workflowsHref,
+    onStopAutomation: canStopWorkflow ? stopWorkflow : undefined,
+    icon: machine.icon ?? machine.osIcon ?? 'desktop',
+    keyboardLayout: consoleInfo.keyboardLayout,
+    fullPageHref,
+    fill,
+    variant,
+    onPin,
+    onClosure,
+    className,
+    switcher: offersRemoteDesktop ? (
+      <SegmentedControl
+        size='sm'
+        aria-label={t('remote.choose')}
+        value={protocol}
+        options={[
+          { value: 'vnc', label: t('remote.console') },
+          { value: 'rdp', label: t('remote.remoteDesktop') }
+        ]}
+        onValueChange={choose}
+      />
+    ) : undefined,
+    children: (
       <ConfirmVirtualMachineActionDialog
         action={confirming}
         machineName={virtualMachineName(machine)}
@@ -220,6 +243,27 @@ const VmConsoleBody = ({
         }}
         onConfirm={action => void runner.run(target, action)}
       />
-    </ConsolePlayer>
+    )
+  } satisfies Partial<ConsolePlayerProps>
+
+  if (offersRemoteDesktop && protocol === 'rdp') {
+    return (
+      <RemoteDesktopConsole
+        {...player}
+        hostId={hostId}
+        uuid={uuid}
+        askAtOnce={justChosen}
+        canSetAddress={canSetGuestAddress}
+        openConsole={{ label: t('remote.openConsole'), variant: 'secondary', onClick: () => choose('vnc') }}
+      />
+    )
+  }
+  return (
+    <ConsolePlayer
+      {...player}
+      createSession={createSession}
+      block={block}
+      blockDetail={block === 'setup-required' && reason ? t(`setupReason.${reason}`) : undefined}
+    />
   )
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentSessionIdentity } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -24,6 +24,7 @@ vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsFo
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: { createConsoleSession: vi.fn() }
 }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
@@ -225,5 +226,83 @@ describe('POST console sessions', () => {
   it('does not hand out a path outside the console sessions', async () => {
     vi.mocked(client.createConsoleSession).mockResolvedValue({ ...minted, path: '/api/v1/elsewhere' })
     expect((await mint()).status).toBe(502)
+  })
+})
+
+describe('POST console sessions for Remote Desktop', () => {
+  const orchestrator = vi.fn()
+  const mintWith = (body: unknown) =>
+    POST(
+      new Request('https://rebroid.example/api/bff', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      }),
+      { params: Promise.resolve({ hostId, uuid }) }
+    )
+  const sent = () => {
+    const [url, init] = orchestrator.mock.calls[0] as [string, RequestInit]
+    return { path: new URL(url).pathname, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) }
+  }
+
+  beforeEach(() => {
+    orchestrator.mockImplementation(async () => Response.json({ ...minted, protocol: 'rdp' }))
+    vi.stubGlobal('fetch', orchestrator)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('asks for the protocol with the capabilities of the account', async () => {
+    const response = await mintWith({ protocol: 'rdp' })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      data: { protocol: 'rdp', url: `wss://rebroid.example/console/vm/sessions/${sessionId}` }
+    })
+    expect(sent().path).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/console/sessions`)
+    expect(sent().headers.get('x-rebroid-vm-user')).toBe('user-1')
+    expect(sent().body).toEqual({
+      capabilities: { control: true, clipboard: true },
+      protocol: 'rdp',
+      duringAutomation: false
+    })
+    expect(client.createConsoleSession).not.toHaveBeenCalled()
+  })
+
+  it('passes on that the person connects beside a workflow', async () => {
+    await mintWith({ protocol: 'rdp', duringAutomation: true })
+    expect(sent().body).toMatchObject({ duringAutomation: true })
+  })
+
+  it.each(['virtual-machines:control-console', 'virtual-machines:sync-console-clipboard'])(
+    'answers 403 to an account without %s',
+    async missing => {
+      signInAs('user-1', permissionMap(...Object.keys(userPermissions).filter(id => id !== missing)))
+      const response = await mintWith({ protocol: 'rdp' })
+      expect(response.status).toBe(403)
+      expect(await response.json()).toMatchObject({
+        error: { messageKey: 'errors.orchestrator.rdp_needs_full_access' }
+      })
+      expect(orchestrator).not.toHaveBeenCalled()
+    }
+  )
+
+  it('refuses another protocol', async () => {
+    expect((await mintWith({ protocol: 'spice' })).status).toBe(400)
+    expect(orchestrator).not.toHaveBeenCalled()
+    expect(client.createConsoleSession).not.toHaveBeenCalled()
+  })
+
+  it('answers 403 without the URL when the account lost the clipboard during the mint', async () => {
+    vi.mocked(userService.getUserById).mockResolvedValue({
+      ...account,
+      effectivePermissions: permissionMap(
+        'virtual-machines:view',
+        'virtual-machines:open-console',
+        'virtual-machines:control-console'
+      )
+    })
+    const response = await mintWith({ protocol: 'rdp' })
+    expect(response.status).toBe(403)
+    expect(JSON.stringify(await response.json())).not.toContain('wss://')
+    expect(revokeViewerSessionsForUsers).toHaveBeenCalledWith(['user-1'], undefined, 'vm-console')
   })
 })

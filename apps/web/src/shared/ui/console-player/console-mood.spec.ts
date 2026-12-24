@@ -25,4 +25,10 @@ describe('consoleMood', () => {
     expect(mood({ phase: closed('machine_stopped') })).toBe('asleep')
     expect(mood({ phase: closed('protocol_error') })).toBe('lost')
   })
+
+  it('drifts while it waits for an answer, unless the machine itself is not there', () => {
+    const phase = { kind: 'minting', after: null } as ConsolePhase
+    expect(mood({ phase, prompted: true })).toBe('adrift')
+    expect(mood({ phase, prompted: true, block: 'stopped' })).toBe('asleep')
+  })
 })

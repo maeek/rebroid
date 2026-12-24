@@ -229,6 +229,7 @@ export type VirtualMachineConsoleSessionMint = ConsoleSession
  * session allows. Each one opens once, within 60 seconds.
  */
 export type VirtualMachineConsoleSession = {
+  protocol: VirtualMachineConsoleSessionMint['protocol']
   url: string
   expiresAt: string
   capabilities: VirtualMachineConsoleSessionMint['capabilities']

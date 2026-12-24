@@ -1,7 +1,10 @@
 import { ActionResultError } from '@/shared/actions/action-result'
+import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 
 /** What a console session allows and how its machine behaves; the player fetches nothing else about the machine. */
 export type ConsoleSession = {
+  /** What the socket speaks, which picks the screen. VNC when it is left out. */
+  protocol?: ConsoleProtocol
   /** The absolute `wss://` URL. A session opens once, so the player mints again on every connect. */
   url: string
   capabilities: { control: boolean; clipboard: boolean }
@@ -27,7 +30,12 @@ const consoleCloseReasons = [
   'protocol_error',
   'limit',
   'slow_client',
-  'unverified'
+  'unverified',
+  'workflow',
+  // Endings only the browser learns, from the guest's own answer.
+  'sign_in_refused',
+  'sign_in_not_allowed',
+  'guest_ended'
 ] as const
 
 export type ConsoleCloseReason = (typeof consoleCloseReasons)[number]
@@ -68,12 +76,16 @@ const blockForCode: Record<string, ConsoleBlockKind> = {
 
 const orchestratorKeyPrefix = 'errors.orchestrator.'
 
+/** The orchestrator's own code for a refusal, or null for any other failure. */
+export const orchestratorRefusal = (error: unknown) => {
+  const key = error instanceof ActionResultError ? error.failure.messageKey : undefined
+  return key?.startsWith(orchestratorKeyPrefix) ? key.slice(orchestratorKeyPrefix.length) : null
+}
+
 /** The in-place state a failed mint stands for, or null when the failure is not one of the console's own. */
 export const consoleBlockFromError = (error: unknown): ConsoleBlockKind | null => {
-  if (!(error instanceof ActionResultError)) return null
-  const key = error.failure.messageKey
-  if (!key?.startsWith(orchestratorKeyPrefix)) return null
-  return blockForCode[key.slice(orchestratorKeyPrefix.length)] ?? null
+  const code = orchestratorRefusal(error)
+  return code === null ? null : (blockForCode[code] ?? null)
 }
 
 /**

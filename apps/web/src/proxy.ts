@@ -8,10 +8,11 @@ import { pagePath } from '@/shared/navigation/path'
 const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
   [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+    // Remote Desktop's player is WebAssembly, which its package reads from a `data:` URL.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    `connect-src 'self'${terminalSource ? ` ${terminalSource}` : ''}`,
+    `connect-src 'self'${terminalSource ? ` ${terminalSource}` : ''} data:`,
     "worker-src 'self' blob:",
     "frame-src 'self'",
     "frame-ancestors 'self'",

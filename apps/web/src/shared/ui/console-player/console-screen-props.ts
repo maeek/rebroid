@@ -1,0 +1,70 @@
+import type { Ref } from 'react'
+import type { ConsoleChord, ConsoleKey } from './console-keys'
+import type { ConsoleQuality } from './console-quality'
+import type { ConsoleScalingMode } from './console-session'
+import type { ConsoleTraffic } from './console-traffic'
+import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
+import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+
+/** What a screen does for the player, whatever it speaks. This file imports no player library, so any module can use it. */
+export type ConsoleScreenHandle = {
+  focus: () => void
+  /** The size of the guest's picture, or null before the first frame. */
+  guestSize: () => { width: number; height: number } | null
+} & Partial<VncScreenHandle> &
+  Partial<RdpScreenHandle>
+
+/** What only a VNC screen can do. */
+export type VncScreenHandle = {
+  /** Presses a chord: every key down in order, then up in reverse. */
+  sendChord: (chord: ConsoleChord) => void
+  /** Types text on a guest with this keyboard layout. Returns the characters the layout has no key for. */
+  sendText: (text: string, layout: VirtualMachineKeyboardLayout) => string
+  /** Presses and releases one key. */
+  tapKey: (key: ConsoleKey) => void
+  pasteClipboard: (text: string) => void
+  /** What came over the connection so far, or null before it opened. */
+  traffic: () => ConsoleTraffic | null
+}
+
+/** What only a Remote Desktop screen can do. */
+export type RdpScreenHandle = {
+  sendCtrlAltDel: () => void
+  sendWindowsKey: () => void
+  /** Sends what the browser's clipboard holds, where the browser does not let it follow by itself. */
+  sendClipboard: () => Promise<void>
+}
+
+/** The guest account a person typed. It stays in the page's memory and goes only to the guest. */
+export type RdpCredentials = { username: string; password: string; domain?: string }
+
+export type RemoteDesktopOptions = {
+  /** Read once, when the connection asks for them. Never a value, so no component holds the password. */
+  credentials: () => RdpCredentials | null
+}
+
+export type ConsoleScreenProps = {
+  /** The handle for input and clipboard. A prop rather than `ref`, which `next/dynamic` does not forward. */
+  handle: Ref<ConsoleScreenHandle>
+  /** The session's URL. The screen opens the socket itself, so it can read the close code and reason. */
+  url: string
+  viewOnly: boolean
+  scaling: ConsoleScalingMode
+  quality: ConsoleQuality
+  /** Keep the browser's and the guest's clipboard the same. Remote Desktop does so by itself. */
+  syncClipboard: boolean
+  /** For Remote Desktop only. */
+  remoteDesktop?: RemoteDesktopOptions
+  /** Play the guest's sound. Only Remote Desktop has any. */
+  sound: boolean
+  onConnected: () => void
+  /** The guest shows this picture, or the person already uses the screen without one. May come more than once. */
+  onPainted: (picture: HeldPicture | null) => void
+  /** `focused` says whether the screen had the keyboard focus, and `picture` is the last one it showed. */
+  onClosed: (event: { reason: string; focused: boolean; picture: HeldPicture | null }) => void
+  /** The player takes the screen away while it still shows a picture. */
+  onTaken: (picture: HeldPicture) => void
+  onClipboard: (text: string) => void
+  /** The person asked for the keyboard back, from a screen that takes every key. */
+  onLeave: () => void
+}
