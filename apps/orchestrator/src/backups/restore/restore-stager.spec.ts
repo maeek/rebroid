@@ -52,6 +52,8 @@ describe('RestoreStager', () => {
     backup: TestBackupOptions = {},
     request: { passphrase?: string | null } = {},
   ) => {
+    // The writer refuses to replace the archive of an earlier attempt.
+    await rm(archivePath, { force: true });
     await writeTestBackup(archivePath, backup);
     return stager().stage({
       archivePath,

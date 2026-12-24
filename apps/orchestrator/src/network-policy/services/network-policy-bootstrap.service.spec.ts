@@ -106,11 +106,14 @@ function observationFrom(
   };
 }
 
+/** Answers with the targets asked for, or with all of them when none are named. */
 function sourceOf(
   ...apps: RestrictedRuntimePolicyTarget[]
 ): NetworkPolicyTargetsPort {
   return {
-    findRestrictedRuntimePolicyTargets: jest.fn().mockResolvedValue(apps),
+    findRestrictedRuntimePolicyTargets: jest.fn(async (ids?: string[]) =>
+      ids ? apps.filter(({ id }) => ids.includes(id)) : apps,
+    ),
   };
 }
 

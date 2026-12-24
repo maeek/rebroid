@@ -289,7 +289,8 @@ describe('managed containers', () => {
           message: 'Conflict. The container name "/workspace" is in use',
         });
       });
-      await expect(containers.create(spec)).resolves.toBe(winner);
+      const created = await containers.create(spec);
+      expect(created).toBe(winner);
     });
 
     it('refuses an existing container that the kind does not accept', async () => {

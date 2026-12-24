@@ -513,6 +513,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
       enrolmentTokenHash: null,
       enrolmentExpiresAt: null,
       enrolmentKeyHash: null,
+      services: null,
     };
     expect(
       await query(staged, 'SELECT * FROM host_agents ORDER BY hostId'),

@@ -10,6 +10,7 @@ const managedLabels = (applicationId: string) => ({
   'com.rebroid.managed': 'true',
   'com.rebroid.application-id': applicationId,
   'com.rebroid.component': 'network',
+  'com.rebroid.kind': 'android',
   'com.rebroid.resource-prefix': 'rebroid',
 });
 

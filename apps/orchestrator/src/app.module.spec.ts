@@ -370,9 +370,12 @@ describe('AppModule', () => {
       'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
       'GET /console/vm/sessions/:id',
+      'GET /container-workspaces/streams/:id/session',
+      'GET /container-workspaces/streams/:id/socket',
       'GET /host-agents/connect',
       'GET /terminal/docker/containers/:id',
       'POST /backups/transfer/upload',
+      'POST /container-workspaces/streams/:id/upload',
       'POST /virtual-machines/transfer/volumes',
     ]);
 
@@ -670,7 +673,15 @@ describe('AppModule', () => {
     expect(create.statusCode).toBe(503);
     expect(create.json()).toMatchObject({ code: 'webhook_key_unavailable' });
     await expect(
-      app.get(AiProviderSettingsService).checkProviderHealth('local-ollama'),
+      app.get(AiProviderSettingsService).createProvider({
+        id: 'keyed',
+        label: 'Keyed',
+        kind: 'openai-compatible',
+        baseUrl: 'https://example.test/v1',
+        apiKey: 'test-key',
+        enabled: true,
+        models: [],
+      }),
     ).rejects.toMatchObject({ response: { code: 'ai_key_unavailable' } });
     await expect(stat(keyFile)).rejects.toMatchObject({ code: 'ENOENT' });
   });
