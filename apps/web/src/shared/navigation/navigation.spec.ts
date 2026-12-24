@@ -64,9 +64,9 @@ describe('workspace pages', () => {
       ['/machines', '/automations/runs/active']
     ]
   ] as const)('lists the pages of the %s', (_, user, enabled, expected) => {
-    const items = (['/machines', '/automations/workflows', '/registry/apks', '/admin'] as const).flatMap(path =>
-      areaNavigation(path, user, enabled)
-    )
+    const items = (
+      ['/machines', '/automations/workflows', '/registry/apks', '/registry/templates', '/admin'] as const
+    ).flatMap(path => areaNavigation(path, user, enabled))
     expect(hrefs(items)).toEqual(expected)
   })
 

@@ -56,7 +56,9 @@ export function ProtectedNavigation({
   const expanded = useNavigationExpansion()
   const named = ({ title, ...page }: NavigationPage): NavigationItem => ({ ...page, name: pageName(title) })
   const machines = areaNavigation('/machines', initialUser, isFeatureEnabled).map(named)
-  const registry = areaNavigation('/registry/apks', initialUser, isFeatureEnabled).map(named)
+  const registry = (['/registry/apks', '/registry/templates'] as const)
+    .flatMap(path => areaNavigation(path, initialUser, isFeatureEnabled))
+    .map(named)
   const automations = areaNavigation('/automations/workflows', initialUser, isFeatureEnabled)
     .map(named)
     .map(item =>

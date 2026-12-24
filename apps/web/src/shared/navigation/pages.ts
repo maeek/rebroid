@@ -1,21 +1,29 @@
 import { accountArea } from './areas/account'
 import { administrationArea } from './areas/administration'
 import { androidArea } from './areas/android'
+import { androidMachinesArea } from './areas/android-machines'
+import { apksArea } from './areas/apks'
 import { automationsArea } from './areas/automations'
 import { dockerArea } from './areas/docker'
+import { externalDevicesArea } from './areas/external-devices'
 import { integrationsArea } from './areas/integrations'
+import { machineTemplatesArea } from './areas/machine-templates'
 import { machinesArea } from './areas/machines'
 import { networkingArea } from './areas/networking'
-import { registryArea } from './areas/registry'
 import { securityArea } from './areas/security'
 import { systemArea } from './areas/system'
+import { virtualMachinePagesArea } from './areas/virtual-machine-pages'
 import { virtualMachinesArea } from './areas/virtual-machines'
 import type { Area, FeatureCheck, PageDefinition } from './area'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const areas = [
   machinesArea,
-  registryArea,
+  androidMachinesArea,
+  externalDevicesArea,
+  virtualMachinePagesArea,
+  apksArea,
+  machineTemplatesArea,
   automationsArea,
   administrationArea,
   dockerArea,

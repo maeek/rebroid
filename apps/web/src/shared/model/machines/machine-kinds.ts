@@ -1,48 +1,33 @@
-import { pagePath, withQuery } from '@/shared/navigation/path'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
-import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import { android } from '@/shared/capabilities/android'
+import { virtualMachines } from '@/shared/capabilities/virtual-machines'
+import { pagePath } from '@/shared/navigation/path'
+import type * as capabilities from '@/shared/capabilities'
+import type { MachineAccount, MachineKind } from '@/shared/capabilities/definition'
 import type { FeatureCheck } from '@/shared/navigation/area'
-import type { Route } from 'next'
 
-export type MachineKindId = 'android' | 'external' | 'virtual-machine'
+export type MachineKindId = capabilities.MachineKindId
+export type { MachineAccount }
 
-export type MachineAccount = { permissions: PermissionMap; isPlatformAdmin: boolean }
-
-type MachineKind = {
-  feature: FeatureFlagKey
-  /** Where adding one starts. */
-  newHref: Route
-  /** Permission only; `addableKinds` adds the feature. */
-  mayAdd: (account: MachineAccount) => boolean
-}
-
-/** Every kind of machine, in the order the New chooser shows them. */
+/**
+ * Every kind of machine. The capabilities are imported one by one, because the server uses this file and their index
+ * brings client components along. Leaving out a kind that the index has is a type error.
+ */
 export const machineKinds: Record<MachineKindId, MachineKind> = {
-  android: {
-    feature: 'feature.android',
-    newHref: pagePath('/machines/new/android'),
-    mayAdd: account => hasPermission(account.permissions, 'applications:create')
-  },
-  'virtual-machine': {
-    feature: 'feature.virtual-machines',
-    newHref: pagePath('/machines/new/vm'),
-    mayAdd: account => virtualMachineAbilities(account.permissions, account.isPlatformAdmin).create
-  },
-  external: {
-    feature: 'feature.external-devices',
-    // Opens the Connect existing device dialog over the inventory.
-    newHref: withQuery(pagePath('/machines'), { connect: 'external' }),
-    mayAdd: account => hasPermission(account.permissions, 'devices:enroll-external')
-  }
+  ...android.machineKinds,
+  ...virtualMachines.machineKinds
 }
+
+/** In the order the New chooser shows them. */
+const machineKindIds = (Object.keys(machineKinds) as MachineKindId[]).toSorted(
+  (left, right) => machineKinds[left].order - machineKinds[right].order
+)
 
 export const enabledKinds = (kinds: readonly MachineKindId[], enabled: FeatureCheck) =>
   kinds.filter(id => enabled(machineKinds[id].feature))
 
 /** The kinds an account may add now. */
 export const addableKinds = (account: MachineAccount, enabled: FeatureCheck) =>
-  enabledKinds(Object.keys(machineKinds) as MachineKindId[], enabled).filter(id => machineKinds[id].mayAdd(account))
+  enabledKinds(machineKindIds, enabled).filter(id => machineKinds[id].mayAdd(account))
 
 /** The New destination: the kind itself when only one is offered, the chooser when several are, null when none. */
 export const newMachineDestination = (kinds: readonly MachineKindId[]) => {

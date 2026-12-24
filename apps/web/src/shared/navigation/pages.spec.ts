@@ -35,6 +35,33 @@ describe('the page registry', () => {
     for (const { title } of appPages) expect(en.navigation.pages).toHaveProperty(title)
   })
 
+  it('lists the pages outside the sidebar groups in this order', () => {
+    expect(appPages.filter(page => page.nav && !page.area.group).map(page => page.path)).toEqual([
+      '/machines',
+      '/registry/apks',
+      '/registry/templates',
+      '/automations/workflows',
+      '/automations/schedules',
+      '/automations/webhooks',
+      '/automations/runs',
+      '/automations/runs/active',
+      '/admin',
+      '/account/preferences',
+      '/account/security',
+      '/help/api'
+    ])
+  })
+
+  it.each([
+    ['feature.android', /^\/(?:machines\/(?:new\/)?android|viewer\/devices|registry\/apks)(?:\/|$)/],
+    ['feature.external-devices', /^\/machines\/external\//],
+    ['feature.virtual-machines', /^\/(?:machines\/(?:new\/)?vm|viewer\/vm|registry\/templates)(?:\/|$)/]
+  ])('puts every page of machines behind %s', (feature, paths) => {
+    const pages = appPages.filter(page => paths.test(page.path))
+    expect(pages).not.toHaveLength(0)
+    expect(new Set(pages.map(page => page.area.feature))).toEqual(new Set([feature]))
+  })
+
   it('uses every page name it has', () => {
     expect(Object.keys(en.navigation.pages).toSorted()).toEqual(
       [...new Set(appPages.map(page => page.title))].toSorted()

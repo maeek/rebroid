@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, type ComponentType } from 'react'
-import { IconBrandAndroid, IconBrandDocker, IconDeviceDesktop, IconLogout, IconRefresh } from '@tabler/icons-react'
+import { useState } from 'react'
+import { usageSetupOptionIds } from '@rebroid/core/capabilities/index'
+import { IconLogout, IconRefresh } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -16,21 +17,10 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { setupPresentations } from '@/shared/capabilities'
 import { pagePath } from '@/shared/navigation/path'
 import { initialUsageSelection, reconcileUsageSelection, toggleUsageOption } from './usage-selection'
 import type { UsageSetup, UsageSetupOption, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
-
-const optionIcons: Record<UsageSetupOptionId, ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-  android: IconBrandAndroid,
-  docker: IconBrandDocker,
-  'virtual-machines': IconDeviceDesktop
-}
-
-const optionLabelKeys = {
-  android: 'options.android',
-  docker: 'options.docker',
-  'virtual-machines': 'options.virtualMachines'
-} as const satisfies Record<UsageSetupOptionId, string>
 
 const tileClass = cn(
   panelSurfaceClassName,
@@ -55,8 +45,7 @@ const UsageTile = ({
   onToggle: () => void
 }) => {
   const t = useTranslations('auth.usageSetup')
-  const Icon = optionIcons[option.id]
-  const labelKey = optionLabelKeys[option.id]
+  const { Icon, messages } = setupPresentations[option.id]
   const unavailable = !option.selectable
   const descriptionId = `usage-option-${option.id}-description`
   const checkboxId = `usage-option-${option.id}`
@@ -78,14 +67,16 @@ const UsageTile = ({
         className='mt-0.5 size-6 text-foreground-muted'
       />
       <span className='grid min-w-0 gap-1'>
-        <span className='font-medium'>{t(`${labelKey}.title`)}</span>
+        <span className='font-medium'>{t(`${messages}.title`)}</span>
         <span
           id={descriptionId}
           className='grid gap-1 text-sm text-foreground-muted'
         >
-          <span>{t(`${labelKey}.description`)}</span>
+          <span>{t(`${messages}.description`)}</span>
           {clearedBy && !checked ? (
-            <span className='text-warning'>{t('clearedBy', { option: t(`${optionLabelKeys[clearedBy]}.title`) })}</span>
+            <span className='text-warning'>
+              {t('clearedBy', { option: t(`${setupPresentations[clearedBy].messages}.title`) })}
+            </span>
           ) : null}
           {option.support.message ? (
             <span className={cn(option.support.status !== 'available' && 'text-warning')}>
@@ -100,9 +91,9 @@ const UsageTile = ({
 
 const LoadingTiles = () => (
   <div className='grid gap-3'>
-    {[0, 1, 2].map(index => (
+    {usageSetupOptionIds.map(id => (
       <div
-        key={index}
+        key={id}
         aria-hidden='true'
         className={cn(panelSurfaceClassName, 'grid gap-2 p-4')}
       >
