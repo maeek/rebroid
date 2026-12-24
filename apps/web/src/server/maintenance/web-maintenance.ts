@@ -11,6 +11,7 @@ import {
   type ViewerRevocationKind,
   type WebMaintenanceJob
 } from '@/server/persistence/web-maintenance-repository'
+import { clearContainerWorkspaceOwners } from '@/server/users/clear-container-workspace-owners'
 import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 
@@ -38,12 +39,19 @@ const finishJob = async (job: WebMaintenanceJob) => {
     await clearVirtualMachineOwners(job.deletedUserIds, signal)
     markViewerRevocationComplete(job.id, 'virtual-machines')
   }
+  const clearContainerWorkspaces = async () => {
+    if (job.completed.includes('container-workspaces') || job.deletedUserIds.length === 0) return
+    await clearContainerWorkspaceOwners(job.deletedUserIds, signal)
+    markViewerRevocationComplete(job.id, 'container-workspaces')
+  }
   const results = await Promise.allSettled([
     revoke('managed'),
     revoke('external'),
     revoke('vm-console'),
+    revoke('container-workspace'),
     revoke('events'),
-    clearVirtualMachines()
+    clearVirtualMachines(),
+    clearContainerWorkspaces()
   ])
   const failure = results.find(result => result.status === 'rejected')
   if (failure) throw failure.reason

@@ -52,6 +52,11 @@ export const permissionIds = [
   "virtual-machines:open-console",
   "virtual-machines:control-console",
   "virtual-machines:sync-console-clipboard",
+  "container-workspaces:view",
+  "container-workspaces:create",
+  "container-workspaces:operate",
+  "container-workspaces:open",
+  "container-workspaces:control",
 ] as const;
 
 export type PermissionId = (typeof permissionIds)[number];

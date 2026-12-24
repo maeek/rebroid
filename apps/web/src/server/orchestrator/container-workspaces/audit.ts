@@ -1,0 +1,21 @@
+import 'server-only'
+import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
+import { recordAuditEvent } from '@/server/audit/events'
+
+/** Audits what an account did with a workspace. The orchestrator does not report it. */
+export const recordWorkspaceEvent = (
+  user: AuditActor,
+  action: 'create' | 'start' | 'stop' | 'delete' | 'open',
+  workspace: { id: string; name?: string },
+  details?: Record<string, unknown>
+) =>
+  recordAuditEvent({
+    actorUserId: user.id,
+    actorLabel: auditActorLabel(user),
+    category: 'container_workspace',
+    action: `container_workspace.${action}`,
+    resourceType: 'container_workspace',
+    resourceId: workspace.id,
+    resourceLabel: workspace.name,
+    details
+  })

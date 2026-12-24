@@ -10,6 +10,7 @@ import { revokeAllAccountSessions } from '@/server/persistence/account-sessions-
 import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { hasPendingViewerRevocation, listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
+import { clearContainerWorkspaceOwners } from '@/server/users/clear-container-workspace-owners'
 import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
@@ -24,6 +25,7 @@ vi.mock('../shared', () => ({ requireAdminUser: vi.fn(), revalidateUsersPage: vi
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
 vi.mock('@/server/users/clear-virtual-machine-owners', () => ({ clearVirtualMachineOwners: vi.fn() }))
+vi.mock('@/server/users/clear-container-workspace-owners', () => ({ clearContainerWorkspaceOwners: vi.fn() }))
 vi.mock('@/server/persistence/users-repository', async importOriginal => {
   const actual = await importOriginal<typeof import('@/server/persistence/users-repository')>()
   return { ...actual, writeUsersFileToDatabase: vi.fn(actual.writeUsersFileToDatabase) }
@@ -31,6 +33,7 @@ vi.mock('@/server/persistence/users-repository', async importOriginal => {
 
 const revoke = vi.mocked(revokeViewerSessionsForUsers)
 const clearVmOwners = vi.mocked(clearVirtualMachineOwners)
+const clearWorkspaceOwners = vi.mocked(clearContainerWorkspaceOwners)
 const writes = vi.mocked(writeUsersFileToDatabase)
 const currentAdmin = async (id = 'admin') => {
   const user = await userService.getUserById(id)
@@ -54,6 +57,7 @@ describe('account access revocation', () => {
     vi.mocked(requireAdminUser).mockImplementation(() => currentAdmin())
     revoke.mockResolvedValue(undefined)
     clearVmOwners.mockResolvedValue(undefined)
+    clearWorkspaceOwners.mockResolvedValue(undefined)
     const user = await userService.createUser(
       { username: 'tester', password: 'original-password' },
       await administrator()
@@ -61,6 +65,7 @@ describe('account access revocation', () => {
     userId = user.id
     revoke.mockClear()
     clearVmOwners.mockClear()
+    clearWorkspaceOwners.mockClear()
     writes.mockClear()
   })
 
@@ -79,8 +84,8 @@ describe('account access revocation', () => {
       ok: true,
       data: [{ ok: true, data: { disabled: true } }]
     })
-    // The managed, the console and the live event step each revoke once.
-    expect(observed).toEqual([true, true, true])
+    // The managed, the console, the container and the live event step each revoke once.
+    expect(observed).toEqual([true, true, true, true])
     expect(hasPendingViewerRevocation(userId)).toBe(false)
   })
 
@@ -93,7 +98,7 @@ describe('account access revocation', () => {
     const [file, revocation] = writes.mock.calls[0]
     expect(file.users.find(user => user.id === userId)?.disabled).toBe(true)
     expect(revocation).toMatchObject({ kind: 'viewer-revocation', userIds: [userId] })
-    expect(revoke).toHaveBeenCalledTimes(3)
+    expect(revoke).toHaveBeenCalledTimes(4)
   })
 
   it('does not revoke viewers for a name or avatar edit', async () => {
@@ -114,7 +119,7 @@ describe('account access revocation', () => {
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal), 'events')
     await updateUserAction(userId, { groupIds: ['users', group.id] })
     await updateUserAction(userId, { groupIds: [group.id, 'users'] })
-    expect(revoke).toHaveBeenCalledTimes(9)
+    expect(revoke).toHaveBeenCalledTimes(12)
   })
 
   it('commits the change and leaves a pending revocation when the orchestrator is unavailable', async () => {
@@ -155,33 +160,40 @@ describe('account access revocation', () => {
     revoke.mockResolvedValue(undefined)
     await runDueWebMaintenance(Date.now() + 60_000)
     // The other steps finished in the first run, so only the managed step ran again.
-    expect(revoke).toHaveBeenCalledTimes(4)
+    expect(revoke).toHaveBeenCalledTimes(5)
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal), 'managed')
     expect(hasPendingViewerRevocation(userId)).toBe(false)
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
+    expect(hasPendingViewerRevocation(userId, 'container-workspace')).toBe(false)
   })
 
-  it('clears virtual machine ownership for a deleted account, and only then', async () => {
+  it('clears the ownership of machines for a deleted account, and only then', async () => {
     await setUsersDisabledAction([userId], true)
     expect(clearVmOwners).not.toHaveBeenCalled()
+    expect(clearWorkspaceOwners).not.toHaveBeenCalled()
 
     await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true, data: [{ ok: true }] })
     expect(clearVmOwners).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
+    expect(clearWorkspaceOwners).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
     expect((await readUsersFile()).users.some(user => user.id === userId)).toBe(false)
   })
 
-  it('keeps the deleted account pending until the orchestrator clears its machines, without repeating viewer revocation', async () => {
-    clearVmOwners.mockRejectedValueOnce(new Error('unavailable'))
+  it.each([
+    ['virtual machines', clearVmOwners, clearWorkspaceOwners],
+    ['containers', clearWorkspaceOwners, clearVmOwners]
+  ])('retries clearing the %s of a deleted account without repeating the other steps', async (_, failing, finished) => {
+    failing.mockRejectedValueOnce(new Error('unavailable'))
     await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledTimes(3)
+    expect(revoke).toHaveBeenCalledTimes(4)
     expect(pendingJobs()).toHaveLength(1)
 
     resetDatabaseForTests()
     revoke.mockClear()
     await runDueWebMaintenance(Date.now() + 60_000)
 
-    expect(clearVmOwners).toHaveBeenCalledTimes(2)
-    expect(clearVmOwners).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
+    expect(failing).toHaveBeenCalledTimes(2)
+    expect(failing).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
+    expect(finished).toHaveBeenCalledOnce()
     expect(revoke).not.toHaveBeenCalled()
     expect(pendingJobs()).toEqual([])
   })
@@ -201,22 +213,25 @@ describe('account access revocation', () => {
     expect(hasPendingViewerRevocation(userId, 'external')).toBe(false)
   })
 
-  it('retries the console step independently, and keeps the console refused until it completes', async () => {
-    revoke.mockImplementation(async (_ids, _signal, kind) => {
-      if (kind === 'vm-console') throw new Error('orchestrator unavailable')
-    })
+  it.each(['vm-console', 'container-workspace'] as const)(
+    'retries the %s step alone, and keeps it refused until then',
+    async step => {
+      revoke.mockImplementation(async (_ids, _signal, kind) => {
+        if (kind === step) throw new Error('orchestrator unavailable')
+      })
 
-    await expect(setUsersDisabledAction([userId], true)).resolves.toMatchObject({ ok: true })
-    expect(hasPendingViewerRevocation(userId, 'managed')).toBe(false)
-    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(true)
+      await expect(setUsersDisabledAction([userId], true)).resolves.toMatchObject({ ok: true })
+      expect(hasPendingViewerRevocation(userId, 'managed')).toBe(false)
+      expect(hasPendingViewerRevocation(userId, step)).toBe(true)
 
-    resetDatabaseForTests()
-    revoke.mockReset().mockResolvedValue(undefined)
-    await runDueWebMaintenance(Date.now() + 60_000)
-    expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal), 'vm-console')
-    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
-    expect(pendingJobs()).toEqual([])
-  })
+      resetDatabaseForTests()
+      revoke.mockReset().mockResolvedValue(undefined)
+      await runDueWebMaintenance(Date.now() + 60_000)
+      expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal), step)
+      expect(hasPendingViewerRevocation(userId, step)).toBe(false)
+      expect(pendingJobs()).toEqual([])
+    }
+  )
 
   it('runs the later steps for a job queued in the legacy format, before they existed', async () => {
     getDatabase()
@@ -232,40 +247,47 @@ describe('account access revocation', () => {
     expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
       [[userId], 'managed'],
       [[userId], 'vm-console'],
+      [[userId], 'container-workspace'],
       [[userId], 'events']
     ])
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
     expect(pendingJobs()).toEqual([])
   })
 
-  it('closes live streams for a job stored before that step existed, without repeating the others', async () => {
+  it('runs the steps that did not exist when a job was stored, without repeating the others', async () => {
     getDatabase()
       .prepare(
         `INSERT INTO web_maintenance_jobs (id, kind, device_id, user_ids_json, request_id, created_at, next_attempt_at)
          VALUES ('older', 'viewer-revocation', NULL, ?, 'request', 1, 1)`
       )
       .run(JSON.stringify({ userIds: [userId], completed: ['managed', 'external', 'vm-console'] }))
+    expect(hasPendingViewerRevocation(userId, 'container-workspace')).toBe(true)
     expect(hasPendingViewerRevocation(userId, 'events')).toBe(true)
 
     await runDueWebMaintenance(Date.now() + 60_000)
 
-    expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal), 'events')
+    expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
+      [[userId], 'container-workspace'],
+      [[userId], 'events']
+    ])
     expect(hasPendingViewerRevocation(userId, 'events')).toBe(false)
     expect(pendingJobs()).toEqual([])
   })
 
-  it('commits the console revocation with the sign-out of every account', async () => {
+  it('commits the revocation of open screens with the sign-out of every account', async () => {
     const revocation = createViewerRevocationJob([userId, 'admin'])
     revoke.mockRejectedValue(new Error('unavailable'))
 
     revokeAllAccountSessions(revocation)
 
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(true)
+    expect(hasPendingViewerRevocation(userId, 'container-workspace')).toBe(true)
     expect(await finishViewerRevocation(revocation)).toBe(false)
     revoke.mockResolvedValue(undefined)
     expect(await finishViewerRevocation(revocation)).toBe(true)
     expect(revoke).toHaveBeenLastCalledWith([userId, 'admin'], expect.any(AbortSignal), 'events')
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
+    expect(hasPendingViewerRevocation(userId, 'container-workspace')).toBe(false)
   })
 
   it('revokes consoles when a required password change completes', async () => {
@@ -297,7 +319,7 @@ describe('account access revocation', () => {
     await expect(
       updateUserGroupAction(group.id, { permissions: { 'applications:control-viewer': true } })
     ).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledTimes(3)
+    expect(revoke).toHaveBeenCalledTimes(4)
     expect(revoke.mock.calls[0][0]).toEqual(expect.arrayContaining([userId, other.id]))
   })
 
@@ -319,6 +341,7 @@ describe('account access revocation', () => {
     expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
       [[userId], 'managed'],
       [[userId], 'vm-console'],
+      [[userId], 'container-workspace'],
       [[userId], 'events']
     ])
   })
@@ -415,6 +438,7 @@ describe('account access revocation', () => {
       expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
         [[userId], 'managed'],
         [[userId], 'vm-console'],
+        [[userId], 'container-workspace'],
         [[userId], 'events']
       ])
       expect(recordAuditEvent).toHaveBeenCalledOnce()

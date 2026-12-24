@@ -5,6 +5,7 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { browserStreamUrl } from '@/server/orchestrator/browser-stream-url'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { orchestratorLiveEventsClient as client } from './client'
 import type { LiveEventsGrant, LiveEventStream } from '@/shared/contracts/live-events'
@@ -14,7 +15,12 @@ const grantFor = (userId: string, isPlatformAdmin: boolean, permissions: Permiss
   userId,
   scope: isPlatformAdmin ? 'all' : 'owner',
   // Whether a feature is on is the orchestrator's to follow, on the open stream.
-  feeds: virtualMachineAbilities(permissions, isPlatformAdmin).view ? ['feature.virtual-machines'] : []
+  feeds: [
+    ...(virtualMachineAbilities(permissions, isPlatformAdmin).view ? (['feature.virtual-machines'] as const) : []),
+    ...(containerWorkspaceAbilities(permissions, isPlatformAdmin).view
+      ? (['feature.container-workspaces'] as const)
+      : [])
+  ]
 })
 
 const sameGrant = (left: LiveEventsGrant, right: LiveEventsGrant) => JSON.stringify(left) === JSON.stringify(right)

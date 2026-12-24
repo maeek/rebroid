@@ -269,7 +269,8 @@
     "profiles-diagnostics": "Profile i diagnostyka",
     "viewer-files": "Podgląd i pliki",
     "automations": "Automatyzacje",
-    "virtual-machines": "Maszyny wirtualne"
+    "virtual-machines": "Maszyny wirtualne",
+    "container-workspaces": "Kontenery"
   },
   "permission": {
     "api-tokens:manage": {
@@ -463,6 +464,26 @@
     "virtual-machines:delete": {
       "name": "Usuwanie maszyn wirtualnych",
       "description": "Usuwanie posiadanych maszyn wirtualnych oraz dysków, których używają tylko one. Usuniętych maszyn i dysków nie da się przywrócić. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "container-workspaces:view": {
+      "name": "Podgląd kontenerów",
+      "description": "Wyświetlanie własnych kontenerów w Maszynach i otwieranie ich stron. Każde inne uprawnienie do kontenerów wymaga tego uprawnienia."
+    },
+    "container-workspaces:create": {
+      "name": "Tworzenie kontenerów",
+      "description": "Tworzenie kontenerów z pulpitem lub aplikacją z obrazów oferowanych przez Rebroid; twórca zostaje ich właścicielem. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:operate": {
+      "name": "Uruchamianie, zatrzymywanie i usuwanie kontenerów",
+      "description": "Uruchamianie, zatrzymywanie i usuwanie własnych kontenerów oraz ich folderów domowych. Usuniętych folderów domowych nie da się przywrócić. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:open": {
+      "name": "Otwieranie ekranów kontenerów",
+      "description": "Otwieranie ekranu kontenera, który widzisz. Wymaga uprawnienia Podgląd kontenerów."
+    },
+    "container-workspaces:control": {
+      "name": "Sterowanie ekranami kontenerów",
+      "description": "Wysyłanie plików oraz wejścia z klawiatury i wskaźnika do otwartego ekranu kontenera i korzystanie z jego schowka. Wymaga uprawnienia Otwieranie ekranów kontenerów."
     }
   },
   "permissionEditor": {

@@ -10,7 +10,8 @@ export const permissionCategories = {
   'profiles-diagnostics': 'Profiles and diagnostics',
   'viewer-files': 'Viewer and files',
   automations: 'Automations',
-  'virtual-machines': 'Virtual machines'
+  'virtual-machines': 'Virtual machines',
+  'container-workspaces': 'Containers'
 } as const
 
 export const permissionDefinitions = [
@@ -315,6 +316,40 @@ export const permissionDefinitions = [
     name: 'Sync virtual machine console clipboard',
     description:
       'Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles.'
+  },
+  {
+    id: 'container-workspaces:view',
+    category: 'container-workspaces',
+    name: 'View containers',
+    description:
+      'See the containers you own in Machines and open their pages. Every other container permission requires it.'
+  },
+  {
+    id: 'container-workspaces:create',
+    category: 'container-workspaces',
+    name: 'Create containers',
+    description:
+      'Create containers with a desktop or an app from the images Rebroid offers, owned by the creator. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:operate',
+    category: 'container-workspaces',
+    name: 'Start, stop and delete containers',
+    description:
+      'Start, stop and delete owned containers, and their home folders. Deleted home folders cannot be brought back. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:open',
+    category: 'container-workspaces',
+    name: 'Open container screens',
+    description: 'Open the screen of a container you can see. Requires View containers.'
+  },
+  {
+    id: 'container-workspaces:control',
+    category: 'container-workspaces',
+    name: 'Control container screens',
+    description:
+      'Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens.'
   }
 ] as const satisfies readonly {
   id: PermissionId

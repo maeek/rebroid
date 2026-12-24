@@ -127,6 +127,13 @@
       "restore_result_unavailable": "Read restore result",
       "snapshot_cancel_failed": "Cancel backup snapshot"
     },
+    "container_workspace": {
+      "create": "Create container",
+      "start": "Start container",
+      "stop": "Stop container",
+      "delete": "Delete container",
+      "open": "Open container screen"
+    },
     "docker": {
       "container": {
         "start": "Start container",
@@ -333,6 +340,7 @@
     "auth": "Auth",
     "automation": "Automation",
     "backup": "Backup",
+    "container_workspace": "Container",
     "device": "Device",
     "docker": "Docker",
     "group": "Group",

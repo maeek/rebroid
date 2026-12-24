@@ -82,6 +82,21 @@ export const findActiveAccountSession = (identity: AccountSessionIdentity, now =
       identity.authEpoch
     ) as { lastActiveAt: number; passwordChangeRequired: number } | undefined
 
+/**
+ * A live session by id, for a check without the browser's cookie. Unlike the cookie check, it also refuses an account
+ * that must change its password. The authentication epoch needs no check: replacing it deletes every session.
+ */
+export const findActiveAccountSessionById = (sessionId: string, userId: string, now = Date.now()) =>
+  getDatabase()
+    .prepare(
+      `
+      SELECT session.id AS sessionId, session.user_id AS userId
+      ${liveSession}
+        AND session.id = ? AND session.user_id = ? AND account.password_change_required = 0
+    `
+    )
+    .get(now, liveSessionActiveSince(now), sessionId, userId) as { sessionId: string; userId: string } | undefined
+
 const activityIntervalMs = 5 * 60_000
 
 export const recordAccountSessionActivity = (

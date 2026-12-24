@@ -9,14 +9,14 @@ interface JobIdentity {
 export interface ViewerRevocationJob extends JobIdentity {
   kind: 'viewer-revocation'
   userIds: readonly string[]
-  /** Accounts among `userIds` that were deleted: their virtual machines lose their owner too. */
+  /** Accounts among `userIds` that were deleted: their virtual machines and container workspaces lose their owner too. */
   deletedUserIds?: readonly string[]
 }
 
-export type ViewerRevocationKind = 'managed' | 'external' | 'vm-console' | 'events'
+export type ViewerRevocationKind = 'managed' | 'external' | 'vm-console' | 'container-workspace' | 'events'
 
-/** A step of the job, each finished once: closing what the accounts have open, and clearing virtual machine owners. */
-export type ViewerRevocationStep = ViewerRevocationKind | 'virtual-machines'
+/** A step of the job, each finished once: closing what the accounts have open, and clearing the owners of machines. */
+export type ViewerRevocationStep = ViewerRevocationKind | 'virtual-machines' | 'container-workspaces'
 
 interface ViewerRevocationProgress {
   userIds: readonly string[]

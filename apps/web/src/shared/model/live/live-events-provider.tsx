@@ -32,8 +32,17 @@ export const LiveEventsProvider = ({ children, enabled = true }: { children: Rea
   const live = status === 'live'
 
   const patch = useEffectEvent((event: LiveEvent) => {
-    applyStreamEvent(queryClient, event)
-    if (event.kind !== 'console') topics.changed('virtual-machines')
+    switch (event.kind) {
+      // Read again instead of patched: an account has few workspaces.
+      case 'container-workspaces':
+      case 'container-workspace':
+      case 'container-workspace-removed':
+        topics.changed('container-workspaces')
+        return
+      default:
+        applyStreamEvent(queryClient, event)
+        if (event.kind !== 'console') topics.changed('virtual-machines')
+    }
   })
 
   useEffect(() => {

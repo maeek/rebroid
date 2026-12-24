@@ -20,6 +20,16 @@ describe('viewer revocation', () => {
     expect(request).toHaveBeenNthCalledWith(2, path, 'POST', { ownerUserIds: owners.slice(256) }, { signal })
   })
 
+  it('closes the screens of containers through their own command', async () => {
+    await revokeViewerSessionsForUsers(['user'], undefined, 'container-workspace')
+    expect(request).toHaveBeenCalledExactlyOnceWith(
+      '/container-workspaces/streams/revoke',
+      'POST',
+      { ownerUserIds: ['user'] },
+      { signal: undefined }
+    )
+  })
+
   it('propagates failures so account changes can fail closed', async () => {
     request.mockRejectedValue(new Error('unavailable'))
     await expect(revokeUserViewerSessions('user')).rejects.toThrow('unavailable')

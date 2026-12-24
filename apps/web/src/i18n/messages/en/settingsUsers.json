@@ -269,7 +269,8 @@
     "profiles-diagnostics": "Profiles and diagnostics",
     "viewer-files": "Viewer and files",
     "automations": "Automations",
-    "virtual-machines": "Virtual machines"
+    "virtual-machines": "Virtual machines",
+    "container-workspaces": "Containers"
   },
   "permission": {
     "api-tokens:manage": {
@@ -463,6 +464,26 @@
     "virtual-machines:delete": {
       "name": "Delete virtual machines",
       "description": "Delete owned virtual machines, and the disks only they use. Deleted machines and disks cannot be brought back. Requires View virtual machines."
+    },
+    "container-workspaces:view": {
+      "name": "View containers",
+      "description": "See the containers you own in Machines and open their pages. Every other container permission requires it."
+    },
+    "container-workspaces:create": {
+      "name": "Create containers",
+      "description": "Create containers with a desktop or an app from the images Rebroid offers, owned by the creator. Requires View containers."
+    },
+    "container-workspaces:operate": {
+      "name": "Start, stop and delete containers",
+      "description": "Start, stop and delete owned containers, and their home folders. Deleted home folders cannot be brought back. Requires View containers."
+    },
+    "container-workspaces:open": {
+      "name": "Open container screens",
+      "description": "Open the screen of a container you can see. Requires View containers."
+    },
+    "container-workspaces:control": {
+      "name": "Control container screens",
+      "description": "Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens."
     }
   },
   "permissionEditor": {

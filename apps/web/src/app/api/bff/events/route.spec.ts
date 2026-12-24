@@ -64,11 +64,20 @@ it.each<[string, Parameters<typeof signInAs>, object]>([
     { userId: 'user-1', scope: 'owner', feeds: ['feature.virtual-machines'] }
   ],
   [
-    'an account that may not',
-    ['user-1', { 'virtual-machines:open-console': true }],
+    'an account that may view containers',
+    ['user-1', { 'container-workspaces:view': true }],
+    { userId: 'user-1', scope: 'owner', feeds: ['feature.container-workspaces'] }
+  ],
+  [
+    'an account that may view neither',
+    ['user-1', { 'virtual-machines:open-console': true, 'container-workspaces:open': true }],
     { userId: 'user-1', scope: 'owner', feeds: [] }
   ],
-  ['an administrator', ['admin-1', {}, true], { userId: 'admin-1', scope: 'all', feeds: ['feature.virtual-machines'] }]
+  [
+    'an administrator',
+    ['admin-1', {}, true],
+    { userId: 'admin-1', scope: 'all', feeds: ['feature.virtual-machines', 'feature.container-workspaces'] }
+  ]
 ])('grants %s what it may see', async (_, account, grant) => {
   signInAs(...account)
   expect((await mint()).status).toBe(200)

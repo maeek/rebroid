@@ -127,6 +127,13 @@
       "restore_result_unavailable": "Odczyt wyniku przywracania",
       "snapshot_cancel_failed": "Anulowanie migawki kopii zapasowej"
     },
+    "container_workspace": {
+      "create": "Utworzenie kontenera",
+      "start": "Uruchomienie kontenera",
+      "stop": "Zatrzymanie kontenera",
+      "delete": "Usunięcie kontenera",
+      "open": "Otwarcie ekranu kontenera"
+    },
     "docker": {
       "container": {
         "start": "Uruchomienie kontenera",
@@ -333,6 +340,7 @@
     "auth": "Uwierzytelnianie",
     "automation": "Automatyzacja",
     "backup": "Kopia zapasowa",
+    "container_workspace": "Kontener",
     "device": "Urządzenie",
     "docker": "Docker",
     "group": "Grupa",

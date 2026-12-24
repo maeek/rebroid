@@ -170,5 +170,10 @@
     "consoleOriginUnavailable": "Nie można ustalić adresu, z którego przyszło to żądanie.",
     "requestInFlight": "Żądanie dla tej maszyny jest nadal w toku.",
     "hostNotFound": "Nie znaleziono hosta."
+  },
+  "containerWorkspaces": {
+    "streamOriginUnavailable": "Ekrany kontenerów wymagają HTTPS i adresu strumienia, a ten adres go nie ma.",
+    "accessUpdating": "Dostęp do kontenerów jest aktualizowany. Spróbuj ponownie za chwilę.",
+    "streamUnavailable": "Ekran kontenera jest niedostępny."
   }
 }

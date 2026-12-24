@@ -5,7 +5,7 @@ import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '../virtual-machines/query-keys'
 import { consoleAutomationQueryKey } from '../virtual-machines/virtual-machine-cache'
-import { LiveEventsProvider, useStreamLive, useStreamStatus } from './live-events-provider'
+import { LiveEventsProvider, useStreamLive, useStreamStatus, useTopicChange } from './live-events-provider'
 import type { LiveEvent } from '@/shared/contracts/live-events'
 import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
@@ -114,6 +114,35 @@ it('is live without a snapshot, for an account or a console without virtual mach
   act(() => FakeSocket.instances[0]!.ready())
   expect(screen.getByTestId('live')).toHaveTextContent('true')
   expect(client.getQueryData(virtualMachineListQueryKey)).toBeUndefined()
+})
+
+it('has containers read again on their events, and leaves the machine list alone', async () => {
+  const containers = vi.fn()
+  const machines = vi.fn()
+  const Listener = () => {
+    useTopicChange('container-workspaces', containers)
+    useTopicChange('virtual-machines', machines)
+    return null
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <LiveEventsProvider>
+        <Listener />
+      </LiveEventsProvider>
+    </QueryClientProvider>
+  )
+  await flush()
+  act(() => FakeSocket.instances[0]!.ready(snapshot))
+  containers.mockClear()
+  machines.mockClear()
+
+  act(() => {
+    FakeSocket.instances[0]!.event({ kind: 'container-workspaces', workspaces: [] })
+    FakeSocket.instances[0]!.event({ kind: 'container-workspace-removed', id: 'w' })
+  })
+  expect(containers).toHaveBeenCalledTimes(2)
+  expect(machines).not.toHaveBeenCalled()
+  expect(client.getQueryData(virtualMachineListQueryKey)).toEqual({ hosts: [host], machines: [machine] })
 })
 
 it('takes the list from a reconnect’s snapshot without reading it again', async () => {

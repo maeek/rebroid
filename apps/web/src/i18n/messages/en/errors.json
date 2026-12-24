@@ -170,5 +170,10 @@
     "consoleOriginUnavailable": "Cannot determine the address this request came from.",
     "requestInFlight": "A request for this machine is still running.",
     "hostNotFound": "Host not found."
+  },
+  "containerWorkspaces": {
+    "streamOriginUnavailable": "Container screens need HTTPS and a stream address, and this address has none.",
+    "accessUpdating": "Access to containers is being updated. Try again shortly.",
+    "streamUnavailable": "The screen of the container is not available."
   }
 }
