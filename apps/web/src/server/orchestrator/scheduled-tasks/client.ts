@@ -1,7 +1,11 @@
+import {
+  schedulePreviewSchema,
+  scheduledTaskActionSchema,
+  scheduledTaskSchema
+} from '@rebroid/core/contracts/scheduled-tasks'
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { request } from '../request'
-import { schedulePreviewSchema, scheduledTaskActionSchema, scheduledTaskSchema } from './schemas'
 import type { SaveScheduledTaskInput, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
 const actionGuard = (expected?: ScheduledTaskActionType) =>

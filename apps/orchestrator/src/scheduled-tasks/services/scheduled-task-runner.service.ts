@@ -61,7 +61,7 @@ export class ScheduledTaskRunnerService {
         return;
       }
 
-      let lastStatus = ScheduledTaskLastStatus.Success;
+      let lastStatus: ScheduledTaskLastStatus = ScheduledTaskLastStatus.Success;
       let lastError: string | null = null;
       try {
         await this.actions.run(

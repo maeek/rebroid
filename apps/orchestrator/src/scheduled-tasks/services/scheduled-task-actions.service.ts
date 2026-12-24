@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { ScheduledTaskAction } from '@rebroid/core/contracts/scheduled-tasks';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type { ScheduledTaskActionDto } from '../dto/scheduled-task.dto';
 import type {
   PredefinedScheduledTaskContribution,
   ScheduledTaskActionContribution,
@@ -42,7 +42,7 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
   }
 
   /** The actions that can be chosen now: those whose feature is on. */
-  listActions(): ScheduledTaskActionDto[] {
+  listActions(): ScheduledTaskAction[] {
     return [...this.actions.values()]
       .filter((action) => this.isAvailable(action))
       .map(({ type, label, description }) => ({ type, label, description }));

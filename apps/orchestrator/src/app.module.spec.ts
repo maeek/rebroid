@@ -21,7 +21,7 @@ import {
 import { registerRawRoutes } from './raw-routes/register-raw-routes';
 import { setWorkflowKeyring } from './database/workflow-keyring';
 import { AiProviderSettingsService } from './settings/ai-provider-settings.service';
-import type { ScheduledTaskDto } from './scheduled-tasks/dto/scheduled-task.dto';
+import type { ScheduledTask } from '@rebroid/core/contracts/scheduled-tasks';
 
 const envKeys = [
   'BACKUPS_DIR',
@@ -798,7 +798,7 @@ describe('AppModule', () => {
       headers: { 'x-orchestrator-secret': 'test-secret' },
     });
     expect(scheduledTasks.statusCode).toBe(200);
-    const seeded = scheduledTasks.json<ScheduledTaskDto[]>();
+    const seeded = scheduledTasks.json<ScheduledTask[]>();
     expect(
       Object.fromEntries(
         seeded.map((task) => [task.predefinedKey, task.actionType]),
@@ -841,7 +841,7 @@ describe('AppModule', () => {
       ].sort(),
     );
     const historyTask = scheduledTasks
-      .json<ScheduledTaskDto[]>()
+      .json<ScheduledTask[]>()
       .find((task) => task.predefinedKey === 'clean-workflow-history');
     expect(historyTask).toMatchObject({
       enabled: true,

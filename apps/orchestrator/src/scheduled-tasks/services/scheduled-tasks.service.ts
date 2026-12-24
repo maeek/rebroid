@@ -6,15 +6,15 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import type {
+  CreateScheduledTask,
+  ScheduledTask as ScheduledTaskAnswer,
+  UpdateScheduledTask,
+} from '@rebroid/core/contracts/scheduled-tasks';
 import {
   nextCronRun,
   normalizeCronExpression,
 } from '../../common/cron-schedule';
-import {
-  CreateScheduledTaskDto,
-  ScheduledTaskDto,
-  UpdateScheduledTaskDto,
-} from '../dto/scheduled-task.dto';
 import {
   ScheduledTask,
   ScheduledTaskKind,
@@ -67,7 +67,7 @@ export class ScheduledTasksService implements OnModuleInit {
     return this.toDto(await this.getEntity(id));
   }
 
-  async create(dto: CreateScheduledTaskDto) {
+  async create(dto: CreateScheduledTask) {
     const cronExpression = normalizeCronExpression(dto.cronExpression);
     const actionType = dto.actionType;
     const payload = this.actions.normalizePayload(
@@ -92,11 +92,7 @@ export class ScheduledTasksService implements OnModuleInit {
     return this.toDto(saved);
   }
 
-  async update(
-    id: string,
-    dto: UpdateScheduledTaskDto,
-    expectedAction?: string,
-  ) {
+  async update(id: string, dto: UpdateScheduledTask, expectedAction?: string) {
     if (
       dto.payload !== undefined &&
       dto.name === undefined &&
@@ -206,7 +202,7 @@ export class ScheduledTasksService implements OnModuleInit {
     });
   }
 
-  private toDto(task: ScheduledTask): ScheduledTaskDto {
+  private toDto(task: ScheduledTask): ScheduledTaskAnswer {
     return {
       id: task.id,
       name: task.name,

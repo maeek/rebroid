@@ -1,15 +1,15 @@
 'use server'
 
+import { createScheduledTaskSchema, scheduledTaskPayloadSchema } from '@rebroid/core/contracts/scheduled-tasks'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import {
   isWorkflowHistoryRetentionTask,
   type SaveScheduledTaskInput,
@@ -21,24 +21,14 @@ import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './w
 
 type Admin = Awaited<ReturnType<typeof requireAdmin>>
 
-const retentionDaysInput = actionInt({ min: 1, max: 3650 })
 const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
-const retentionInput = z.object({ retentionDays: retentionDaysInput })
+const retentionInput = scheduledTaskPayloadSchema.pick({ retentionDays: true }).required()
 const taskTarget = z.object({ id: actionId })
 const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'] as const
-const isMachineAction = (type: string | undefined) => machineActionTypes.some(machineType => machineType === type)
-const machinePayload = z.strictObject({
-  hostId: z.string().trim().min(1).max(128),
-  uuid: z.uuid()
-})
-const cleanupPayload = z.strictObject({
-  danglingOnly: z.boolean().optional(),
-  retentionDays: retentionDaysInput.optional()
-})
-const taskFields = z.strictObject({
-  name: displayNameSchema,
-  enabled: z.boolean().optional(),
-  cronExpression: cronExpressionSchema,
+const isMachineAction = (type: string) => machineActionTypes.some(machineType => machineType === type)
+const machinePayload = scheduledTaskPayloadSchema.pick({ hostId: true, uuid: true }).required()
+const cleanupPayload = scheduledTaskPayloadSchema.pick({ danglingOnly: true, retentionDays: true }).nullish()
+const taskFields = createScheduledTaskSchema.extend({
   actionType: z.enum([
     'clean_orphaned_apk_files',
     'prune_images',
@@ -52,22 +42,18 @@ const taskFields = z.strictObject({
     'clean_image_build_history',
     'measure_volume_sizes',
     ...machineActionTypes
-  ]),
-  payload: z.union([cleanupPayload, machinePayload]).nullable().optional()
+  ])
 })
 
 /** The two machine actions need the machine and no other action takes one. */
-const checkMachinePayload = (
-  input: { actionType?: string; payload?: Record<string, unknown> | null },
-  context: z.RefinementCtx
-) => {
-  const hasMachine = Boolean(input.payload && ('hostId' in input.payload || 'uuid' in input.payload))
-  if (input.actionType === undefined) return
-  if (isMachineAction(input.actionType) !== hasMachine) {
+const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskInput>, context: z.RefinementCtx) => {
+  if (actionType === undefined) return
+  const expected = isMachineAction(actionType) ? machinePayload : cleanupPayload
+  if (!expected.safeParse(payload).success) {
     context.addIssue({ code: 'custom', path: ['payload'], message: 'The payload does not match the action.' })
   }
 }
-const createTaskInput = taskFields.superRefine(checkMachinePayload) satisfies z.ZodType<SaveScheduledTaskInput>
+const createTaskInput = taskFields.superRefine(checkMachinePayload)
 const updateTaskInput = taskTarget.extend({ input: taskFields.partial().superRefine(checkMachinePayload) })
 
 const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>

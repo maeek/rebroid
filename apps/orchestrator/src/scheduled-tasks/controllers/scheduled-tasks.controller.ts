@@ -17,13 +17,20 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
-  CreateScheduledTaskDto,
-  SchedulePreviewDto,
-  SchedulePreviewQueryDto,
-  ScheduledTaskActionDto,
-  ScheduledTaskDto,
-  UpdateScheduledTaskDto,
-} from '../dto/scheduled-task.dto';
+  createScheduledTaskSchema,
+  schedulePreviewQuerySchema,
+  schedulePreviewSchema,
+  scheduledTaskActionSchema,
+  scheduledTaskSchema,
+  updateScheduledTaskSchema,
+  type CreateScheduledTask,
+  type SchedulePreview,
+  type SchedulePreviewQuery,
+  type ScheduledTask,
+  type ScheduledTaskAction,
+  type UpdateScheduledTask,
+} from '@rebroid/core/contracts/scheduled-tasks';
+import { z } from 'zod';
 import { nextCronRun } from '../../common/cron-schedule';
 import { ScheduledTasksService } from '../services/scheduled-tasks.service';
 
@@ -42,8 +49,10 @@ export class ScheduledTasksController {
   constructor(private readonly tasks: ScheduledTasksService) {}
 
   @Get('preview')
-  @ApiOkResponse({ type: SchedulePreviewDto })
-  preview(@Query() query: SchedulePreviewQueryDto): SchedulePreviewDto {
+  @ApiOkResponse({ standardSchema: schedulePreviewSchema })
+  preview(
+    @Query({ schema: schedulePreviewQuerySchema }) query: SchedulePreviewQuery,
+  ): SchedulePreview {
     return {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       nextRunAt: nextCronRun(query.cronExpression).toISOString(),
@@ -51,60 +60,62 @@ export class ScheduledTasksController {
   }
 
   @Get('actions')
-  @ApiOkResponse({ type: ScheduledTaskActionDto, isArray: true })
-  listActions() {
+  @ApiOkResponse({ standardSchema: z.array(scheduledTaskActionSchema) })
+  listActions(): ScheduledTaskAction[] {
     return this.tasks.listActions();
   }
 
   @Get()
-  @ApiOkResponse({ type: ScheduledTaskDto, isArray: true })
-  list() {
+  @ApiOkResponse({ standardSchema: z.array(scheduledTaskSchema) })
+  list(): Promise<ScheduledTask[]> {
     return this.tasks.list();
   }
 
   @Post()
-  @ApiCreatedResponse({ type: ScheduledTaskDto })
-  create(@Body() dto: CreateScheduledTaskDto) {
+  @ApiCreatedResponse({ standardSchema: scheduledTaskSchema })
+  create(
+    @Body({ schema: createScheduledTaskSchema }) dto: CreateScheduledTask,
+  ): Promise<ScheduledTask> {
     return this.tasks.create(dto);
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: ScheduledTaskDto })
-  get(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: scheduledTaskSchema })
+  get(@Param('id') id: string): Promise<ScheduledTask> {
     return this.tasks.get(id);
   }
 
   @Patch(':id')
   @ApiExpectedAction()
-  @ApiOkResponse({ type: ScheduledTaskDto })
+  @ApiOkResponse({ standardSchema: scheduledTaskSchema })
   update(
     @Param('id') id: string,
-    @Body() dto: UpdateScheduledTaskDto,
+    @Body({ schema: updateScheduledTaskSchema }) dto: UpdateScheduledTask,
     @Headers(expectedActionHeader) expectedAction?: string,
-  ) {
+  ): Promise<ScheduledTask> {
     return this.tasks.update(id, dto, expectedAction);
   }
 
   @Post(':id/run')
   @ApiExpectedAction()
-  @ApiOkResponse({ type: ScheduledTaskDto })
+  @ApiOkResponse({ standardSchema: scheduledTaskSchema })
   @ApiConflictResponse({
     description: 'The maintenance task is already running.',
   })
   runNow(
     @Param('id') id: string,
     @Headers(expectedActionHeader) expectedAction?: string,
-  ) {
+  ): Promise<ScheduledTask> {
     return this.tasks.runNow(id, expectedAction);
   }
 
   @Delete(':id')
   @ApiExpectedAction()
-  @ApiOkResponse({ type: ScheduledTaskDto })
+  @ApiOkResponse({ standardSchema: scheduledTaskSchema })
   remove(
     @Param('id') id: string,
     @Headers(expectedActionHeader) expectedAction?: string,
-  ) {
+  ): Promise<ScheduledTask> {
     return this.tasks.remove(id, expectedAction);
   }
 }

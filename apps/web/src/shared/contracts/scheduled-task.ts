@@ -1,12 +1,12 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { ScheduledTask } from '@rebroid/core/contracts/scheduled-tasks'
 
-export type SchedulePreview = OrchestratorApiSchemas['SchedulePreviewDto']
-export type ScheduledTask = OrchestratorApiSchemas['ScheduledTaskDto']
-export type ScheduledTaskAction = OrchestratorApiSchemas['ScheduledTaskActionDto']
+export type {
+  CreateScheduledTask as SaveScheduledTaskInput,
+  SchedulePreview,
+  ScheduledTask,
+  ScheduledTaskAction
+} from '@rebroid/core/contracts/scheduled-tasks'
 export type ScheduledTaskActionType = ScheduledTask['actionType']
-export type SaveScheduledTaskInput = Omit<OrchestratorApiSchemas['CreateScheduledTaskDto'], 'enabled'> & {
-  enabled?: boolean
-}
 
 export const workflowHistoryRetentionKey = 'clean-workflow-history'
 export const defaultWorkflowHistoryRetentionDays = 7
