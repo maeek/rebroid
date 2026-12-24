@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sendBff } from '@/lib/http/bff'
+import { ActionResultError } from '@/shared/actions/action-result'
+import { closeReasonOf, openWorkspaceStream, streamEndingOf, streamRefusalOf, takeTicket } from './workspace-stream'
+import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
+
+vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
+
+const ticket = 'T'.repeat(43)
+const failure = (status: number, messageKey?: string) =>
+  new ActionResultError({
+    message: 'Failed',
+    messageKey: messageKey as never,
+    code: 'conflict',
+    status,
+    requestId: 'req-1'
+  })
+
+afterEach(() => vi.clearAllMocks())
+
+describe('a stream of a workspace', () => {
+  it('gives its ticket once and shows it nowhere', async () => {
+    vi.mocked(sendBff).mockResolvedValue({
+      frameUrl: 'https://rebroid.test:3444/w/one/',
+      ticket,
+      rights: { control: false },
+      expiresAt: '2026-01-01T00:00:00.000Z'
+    })
+    const { signal } = new AbortController()
+    const session = await openWorkspaceStream('a/b', signal)
+    expect(sendBff).toHaveBeenCalledWith('/api/bff/container-workspaces/a%2Fb/streams', {}, 'POST', signal)
+    expect(JSON.stringify(session)).not.toContain(ticket)
+    expect(session.capabilities).toEqual({ control: false, clipboard: false })
+    expect(takeTicket(session)).toBe(ticket)
+    expect(takeTicket(session)).toBeNull()
+  })
+
+  it.each([
+    [failure(429, 'errors.orchestrator.workspace_session_limit'), 'session-limit'],
+    [failure(409, 'errors.orchestrator.workspace_relay_unavailable'), 'relay-unavailable'],
+    [failure(409, 'errors.orchestrator.workspace_not_running'), 'not-running'],
+    [failure(409, 'errors.containerWorkspaces.streamOriginUnavailable'), 'no-address'],
+    [failure(403, 'errors.auth.accessChanged'), 'no-access'],
+    [failure(404), 'feature-off'],
+    [failure(404, 'errors.orchestrator.not_found'), null],
+    [failure(409, 'errors.orchestrator.conflict'), null],
+    [new TypeError('Failed to fetch'), null]
+  ])('knows why it was refused (%#)', (error, refusal) => {
+    expect(streamRefusalOf(error)).toBe(refusal)
+  })
+
+  it.each<[ConsoleClosure, string]>([
+    ['machine_stopped', 'machine_stopped'],
+    ['protocol_error', 'client_failed'],
+    ['lost', 'lost'],
+    ['workflow', 'lost']
+  ])('has words for the closure %s', (closure, ending) => {
+    expect(streamEndingOf(closure)).toBe(ending)
+  })
+
+  it('does not try again without the client', () => {
+    expect(closeReasonOf('client_failed')).toBe('protocol_error')
+    expect(closeReasonOf('connection_lost')).toBe('connection_lost')
+  })
+})

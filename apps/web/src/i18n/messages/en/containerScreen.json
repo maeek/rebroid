@@ -1,0 +1,92 @@
+{
+  "label": "Screen of {name}",
+  "frame": "{name}, live screen",
+  "toolbar": {
+    "viewOnly": "View only",
+    "clipboard": "Clipboard",
+    "upload": "Upload files",
+    "uploading": "Uploading {count, plural, one {# file} other {# files}}",
+    "keyboard": "Keyboard",
+    "sound": "Sound",
+    "volume": "Volume",
+    "picture": "Picture and connection"
+  },
+  "clipboard": {
+    "copies": "Copy from the container",
+    "copiesOn": "Text copied in the container goes to the clipboard of this device where the browser allows it.",
+    "copiesOff": "Text copied in the container shows only here.",
+    "sendLabel": "Text to send to the container",
+    "send": "Send to container",
+    "rejected": "Not sent: the text is larger than 380 KiB.",
+    "receivedLabel": "Last text copied in the container",
+    "receivedNone": "Nothing copied yet."
+  },
+  "picture": {
+    "quality": "Quality",
+    "qualities": {
+      "low-latency": "Low latency",
+      "sharp": "Sharp",
+      "balanced": "Balanced",
+      "save-data": "Save data"
+    },
+    "description": "Up to {framerate} frames a second at {bitrate} Mbit/s.",
+    "fps": "{value} frames/s",
+    "latency": "{value} ms",
+    "bandwidth": "{value} Mbit/s",
+    "noReading": "Measuring the connection…"
+  },
+  "upload": {
+    "done": "{name} was uploaded",
+    "failed": "{name} was not uploaded",
+    "error": {
+      "too_large": "The file is larger than 64 MiB.",
+      "failed": "The container did not take the file."
+    },
+    "interrupted": "{count, plural, one {An upload} other {# uploads}} ended with the connection"
+  },
+  "state": {
+    "connecting": "Connecting to the container",
+    "reconnecting": "Reconnecting to the container",
+    "waiting": "Waiting for the first picture",
+    "disconnected": "The screen is disconnected.",
+    "failed": "The screen could not be opened."
+  },
+  "refusal": {
+    "session-limit": "Too many container screens are open.",
+    "no-access": "This account cannot open the screen of this container.",
+    "relay-unavailable": "The stream relay is not installed.",
+    "no-address": "Container screens need HTTPS and a stream address, and this address has none.",
+    "feature-off": "Containers are turned off.",
+    "not-running": "The container is not running."
+  },
+  "unreachable": {
+    "title": "This browser could not open the address of the screen.",
+    "description": "Container screens come from {origin}. With a self-signed certificate the browser asks about this address separately.",
+    "open": "Open the address"
+  },
+  "ended": {
+    "machine_stopped": "The container stopped.",
+    "idle": "The screen closed after being idle.",
+    "expired": "The screen reached its time limit.",
+    "closed": "The screen was closed.",
+    "revoked": "Access to this screen was withdrawn.",
+    "denied": "Rebroid refused this connection to the screen.",
+    "unverified": "Rebroid could not check the access to this screen.",
+    "upstream_failed": "The screen of the container could not be reached.",
+    "slow_client": "The screen closed because the browser did not keep up with it.",
+    "limit": "Too many container screens are open.",
+    "client_failed": "The player of the screen did not load.",
+    "lost": "The connection to the screen was lost."
+  },
+  "pinned": {
+    "title": "The screen is in the mini-player",
+    "action": "Show here"
+  },
+  "actions": {
+    "retry": "Retry",
+    "reconnect": "Reconnect",
+    "reconnectNow": "Reconnect now",
+    "showScreen": "Show the screen",
+    "cancel": "Cancel"
+  }
+}

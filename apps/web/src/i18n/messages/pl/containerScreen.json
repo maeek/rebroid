@@ -1,0 +1,92 @@
+{
+  "label": "Ekran kontenera {name}",
+  "frame": "{name}, ekran na żywo",
+  "toolbar": {
+    "viewOnly": "Tylko podgląd",
+    "clipboard": "Schowek",
+    "upload": "Prześlij pliki",
+    "uploading": "Przesyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "keyboard": "Klawiatura",
+    "sound": "Dźwięk",
+    "volume": "Głośność",
+    "picture": "Obraz i połączenie"
+  },
+  "clipboard": {
+    "copies": "Kopiuj z kontenera",
+    "copiesOn": "Tekst skopiowany w kontenerze trafia do schowka tego urządzenia, jeśli przeglądarka na to pozwala.",
+    "copiesOff": "Tekst skopiowany w kontenerze widać tylko tutaj.",
+    "sendLabel": "Tekst do wysłania do kontenera",
+    "send": "Wyślij do kontenera",
+    "rejected": "Nie wysłano: tekst jest większy niż 380 KiB.",
+    "receivedLabel": "Ostatni tekst skopiowany w kontenerze",
+    "receivedNone": "Nic jeszcze nie skopiowano."
+  },
+  "picture": {
+    "quality": "Jakość",
+    "qualities": {
+      "low-latency": "Niskie opóźnienie",
+      "sharp": "Ostry obraz",
+      "balanced": "Zrównoważona",
+      "save-data": "Oszczędzanie danych"
+    },
+    "description": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s.",
+    "fps": "{value} kl./s",
+    "latency": "{value} ms",
+    "bandwidth": "{value} Mbit/s",
+    "noReading": "Mierzenie połączenia…"
+  },
+  "upload": {
+    "done": "Przesłano plik {name}",
+    "failed": "Nie przesłano pliku {name}",
+    "error": {
+      "too_large": "Plik jest większy niż 64 MiB.",
+      "failed": "Kontener nie przyjął pliku."
+    },
+    "interrupted": "{count, plural, one {Przesyłanie # pliku} few {Przesyłanie # plików} many {Przesyłanie # plików} other {Przesyłanie # pliku}} przerwało się wraz z połączeniem"
+  },
+  "state": {
+    "connecting": "Łączenie z kontenerem",
+    "reconnecting": "Ponowne łączenie z kontenerem",
+    "waiting": "Oczekiwanie na pierwszy obraz",
+    "disconnected": "Ekran jest rozłączony.",
+    "failed": "Nie udało się otworzyć ekranu."
+  },
+  "refusal": {
+    "session-limit": "Otwartych jest zbyt wiele ekranów kontenerów.",
+    "no-access": "To konto nie może otworzyć ekranu tego kontenera.",
+    "relay-unavailable": "Przekaźnik strumieni nie jest zainstalowany.",
+    "no-address": "Ekrany kontenerów wymagają HTTPS i adresu strumieni, a ten adres go nie ma.",
+    "feature-off": "Kontenery są wyłączone.",
+    "not-running": "Kontener nie jest uruchomiony."
+  },
+  "unreachable": {
+    "title": "Ta przeglądarka nie mogła otworzyć adresu ekranu.",
+    "description": "Ekrany kontenerów pochodzą z adresu {origin}. Przy certyfikacie z podpisem własnym przeglądarka pyta o ten adres osobno.",
+    "open": "Otwórz adres"
+  },
+  "ended": {
+    "machine_stopped": "Kontener się zatrzymał.",
+    "idle": "Ekran zamknął się po bezczynności.",
+    "expired": "Ekran osiągnął limit czasu.",
+    "closed": "Ekran został zamknięty.",
+    "revoked": "Dostęp do tego ekranu został cofnięty.",
+    "denied": "Rebroid odrzucił to połączenie z ekranem.",
+    "unverified": "Rebroid nie mógł sprawdzić dostępu do tego ekranu.",
+    "upstream_failed": "Nie udało się połączyć z ekranem kontenera.",
+    "slow_client": "Ekran zamknął się, bo przeglądarka za nim nie nadążała.",
+    "limit": "Otwartych jest zbyt wiele ekranów kontenerów.",
+    "client_failed": "Odtwarzacz ekranu się nie wczytał.",
+    "lost": "Połączenie z ekranem zostało utracone."
+  },
+  "pinned": {
+    "title": "Ekran jest w miniodtwarzaczu",
+    "action": "Pokaż tutaj"
+  },
+  "actions": {
+    "retry": "Spróbuj ponownie",
+    "reconnect": "Połącz ponownie",
+    "reconnectNow": "Połącz teraz",
+    "showScreen": "Pokaż ekran",
+    "cancel": "Anuluj"
+  }
+}

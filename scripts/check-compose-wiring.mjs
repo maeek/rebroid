@@ -1131,6 +1131,8 @@ function checkStreamServer(server) {
     "shell.js",
     "shell.css",
     "selkies-core.js",
+    "codecs/libopus-wasm/index.js",
+    "codecs/libopus-wasm/libopus.generated.js",
     "api/websockets",
     "api/session",
     "api/upload",
@@ -1186,7 +1188,7 @@ function checkStreamServer(server) {
     "Origin-Agent-Cluster ?1",
     "X-Content-Type-Options nosniff",
     "Referrer-Policy no-referrer",
-    'Permissions-Policy "camera=(), microphone=(), geolocation=()"',
+    'Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-write=()"',
     "Cache-Control $rebroid_stream_cache",
   ]) {
     assert(

@@ -31,9 +31,14 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
       };
     },
   });
+  const written = [];
+  const writeText = async (text) => void written.push(text);
   const page = {
     File,
-    navigator: { language },
+    navigator: {
+      language,
+      clipboard: { readText: async () => 'local', write: writeText, writeText },
+    },
     location: {
       origin: streamOrigin,
       hostname: 'rebroid.example',
@@ -42,6 +47,8 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
     },
     history: { replaceState: (_state, _title, url) => hashes.push(url.split('#')[1] ?? '') },
     document: {
+      cookie: '',
+      execCommand: () => true,
       querySelector: (selector) => {
         if (selector.startsWith('meta')) return { content: hosts };
         return texts[/lang="(\w+)"/.exec(selector)[1]];
@@ -57,12 +64,11 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
     postMessage: (message, origin) => toClient.push({ message, origin }),
     addEventListener: (_type, listen) => (listener = listen),
   };
-  page.parent = framed
-    ? { postMessage: (message, origin) => toConsole.push({ message, origin }) }
-    : page;
+  const consoleWindow = { postMessage: (message, origin) => toConsole.push({ message, origin }) };
+  page.parent = framed ? consoleWindow : page;
   startShell(page);
 
-  const fromConsole = (data, { source = page.parent, origin = consoleOrigin } = {}) =>
+  const fromConsole = (data, { source = consoleWindow, origin = consoleOrigin } = {}) =>
     listener({ source, origin, data });
   const fromClient = (data) => listener({ source: page, origin: streamOrigin, data });
   const loadClient = () => scripts[0].dispatchEvent(new Event('load'));
@@ -83,13 +89,22 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
     scripts,
     hashes,
     texts,
+    written,
     fromConsole,
     fromClient,
     loadClient,
     endSession: (text) => endSession(text),
     reloads: () => reloads,
     reports: () => toConsole.map(({ message }) => message),
-    told: () => toClient.map(({ message }) => message).filter(({ type }) => type !== 'getStats'),
+    told: () =>
+      toClient
+        .map(({ message }) => message)
+        .filter(({ type }) => !['getStats', 'statsOpen', 'setVolume', 'setMute'].includes(type)),
+    sound: () =>
+      toClient
+        .map(({ message }) => message)
+        .filter(({ type }) => type === 'setVolume' || type === 'setMute')
+        .at(-1),
     open: (options) => {
       fromConsole({ type: 'open', ticket, options });
       loadClient();
@@ -176,7 +191,7 @@ test('forgets the ticket that a reload left in the address', (t) => {
 test('answers only the origin that opened it', (t) => {
   const shell = startPage(t);
   shell.open();
-  shell.fromClient({ type: 'stats', data: { clientFps: 30 } });
+  shell.fromClient({ type: 'stats', data: { latest: { fps: 30 } } });
   assert.deepEqual(
     [...new Set(shell.toConsole.slice(1).map(({ origin }) => origin))],
     [consoleOrigin],
@@ -188,16 +203,62 @@ test('tells the client the options once it is loaded, on its own origin', (t) =>
   shell.fromConsole({
     type: 'open',
     ticket,
-    options: { bitrate: 1.5, framerate: 15, encoder: 'h264enc', volume: 0.5, muted: true },
+    options: { bitrate: 1.5, framerate: 15, encoder: 'h264enc', volume: 0.5, muted: false },
   });
   assert.deepEqual(shell.toClient, []);
   shell.loadClient();
   assert.deepEqual(shell.told(), [
-    { type: 'settings', settings: { video_bitrate: 1.5, framerate: 15, encoder: 'h264enc' } },
-    { type: 'setVolume', value: 0.5 },
-    { type: 'setMute', value: true },
+    { type: 'settings', settings: { video_bitrate: 1500, framerate: 15, encoder: 'h264enc' } },
   ]);
+  assert.deepEqual(shell.sound(), { type: 'setVolume', value: 0.5 });
   assert(shell.toClient.every(({ origin }) => origin === streamOrigin));
+});
+
+test('keeps the sound muted while its volume changes', (t) => {
+  const shell = startPage(t);
+  shell.open({ volume: 0.5, muted: true });
+  assert.deepEqual(shell.sound(), { type: 'setMute', value: true });
+  shell.fromConsole({ type: 'volume', value: 0.2 });
+  assert.deepEqual(shell.sound(), { type: 'setMute', value: true });
+  shell.fromConsole({ type: 'mute', value: false });
+  assert.deepEqual(shell.sound(), { type: 'setVolume', value: 0.2 });
+  shell.fromConsole({ type: 'volume', value: 1.1 });
+  shell.fromConsole({ type: 'volume', value: NaN });
+  shell.fromConsole({ type: 'mute', value: 'true' });
+  assert.deepEqual(shell.sound(), { type: 'setVolume', value: 0.2 });
+});
+
+test('repeats the sound, which the client forgets until it plays', async (t) => {
+  const shell = startPage(t);
+  shell.open({ volume: 0.5, muted: true });
+  shell.toClient.length = 0;
+  await sleep(300);
+  assert.deepEqual(shell.sound(), { type: 'setMute', value: true });
+});
+
+test('keeps from the client what it does by itself', async (t) => {
+  const shell = startPage(t);
+  const { page } = shell;
+  shell.open();
+  // It posts its statistics to its parent, for its own origin only.
+  assert.equal(page.parent, page);
+  assert.equal(page.__SELKIES_STREAMING_MODE__, 'websockets');
+  page.document.cookie = `selkies_token=${ticket}`;
+  assert.equal(page.document.cookie, '');
+  await assert.rejects(page.navigator.clipboard.writeText('from the container'));
+  await assert.rejects(page.navigator.clipboard.write([]));
+  assert.equal(page.document.execCommand('copy'), false);
+  assert.deepEqual(shell.written, []);
+  assert.equal(await page.navigator.clipboard.readText(), 'local');
+});
+
+test('asks without the fetch that the client put in place', async (t) => {
+  const shell = startPage(t);
+  shell.open();
+  shell.page.fetch = async () => assert.fail('the client saw the ticket');
+  shell.fromConsole({ type: 'upload', files: [new File(['a'], 'a.txt')] });
+  await settle();
+  assert.deepEqual(shell.reports().at(-1), { type: 'uploaded', name: 'a.txt', error: null });
 });
 
 test('passes on valid values only', (t) => {
@@ -206,15 +267,10 @@ test('passes on valid values only', (t) => {
   for (const message of [
     { type: 'settings', bitrate: 17, framerate: 30.5, encoder: 'x264enc; rm' },
     { type: 'settings', bitrate: '8', framerate: Infinity, encoder: null, command: 'x' },
-    { type: 'volume', value: 1.1 },
-    { type: 'volume', value: NaN },
-    { type: 'mute', value: 'true' },
     { type: 'resolution', width: 1920 },
     { type: 'resolution', width: null, height: 1080 },
     { type: 'resolution', width: 1e6, height: 1080 },
     { type: 'clipboard', text: { toString: 'x' } },
-    { type: 'clipboard', text: 'x'.repeat(380 * 1024 + 1) },
-    { type: 'clipboard', text: 'ż'.repeat(200 * 1024) },
     { type: 'command', value: 'xterm' },
     { type: 'constructor' },
     { type: '__proto__' },
@@ -238,20 +294,44 @@ test('passes on valid values only', (t) => {
   ]);
 });
 
+test('says that text is too large to send', (t) => {
+  const shell = startPage(t);
+  shell.open();
+  for (const text of ['x'.repeat(380 * 1024 + 1), 'ż'.repeat(200 * 1024)])
+    shell.fromConsole({ type: 'clipboard', text });
+  assert.deepEqual(shell.told(), []);
+  assert.deepEqual(shell.reports().slice(1), [
+    { type: 'clipboard_rejected' },
+    { type: 'clipboard_rejected' },
+  ]);
+  shell.fromConsole({ type: 'clipboard', text: 'x'.repeat(380 * 1024) });
+  assert.equal(shell.told().length, 1);
+  assert.equal(shell.reports().length, 3);
+});
+
+test('has the client measure', (t) => {
+  const shell = startPage(t);
+  shell.open();
+  const types = shell.toClient.map(({ message }) => message.type);
+  assert.equal(types.filter((type) => type === 'statsOpen').length, 1);
+  assert(types.indexOf('statsOpen') < types.indexOf('getStats'));
+});
+
 test('reports the first picture once, then what the client measured', (t) => {
   const shell = startPage(t);
   shell.open();
-  shell.fromClient({ type: 'stats', data: { clientFps: 0 } });
+  shell.fromClient({ type: 'stats', data: { clientFps: 0, latest: null } });
+  shell.fromClient({ type: 'stats', data: { latest: { fps: 0 } } });
   assert.deepEqual(shell.reports(), [{ type: 'ready' }]);
   shell.fromClient({
     type: 'stats',
-    data: { clientFps: 58, network: { latency_ms: 12, bandwidth_mbps: 'much' }, host: 'secret' },
+    data: { latest: { fps: 58, rtt_ms: 12, mbps: 'much' }, info: 'secret' },
   });
-  shell.fromClient({ type: 'stats', data: { clientFps: 0 } });
+  shell.fromClient({ type: 'stats', data: { latest: { fps: 0, mbps: 3.5 } } });
   assert.deepEqual(shell.reports().slice(1), [
     { type: 'connected' },
     { type: 'stats', fps: 58, latencyMs: 12, bandwidthMbps: null },
-    { type: 'stats', fps: 0, latencyMs: null, bandwidthMbps: null },
+    { type: 'stats', fps: 0, latencyMs: null, bandwidthMbps: 3.5 },
   ]);
 });
 
@@ -260,6 +340,7 @@ test('reports the clipboard as text and nothing else of the client', (t) => {
   shell.open();
   shell.fromClient({ type: 'clipboardContentUpdate', text: '<img src=x onerror=alert(1)>' });
   shell.fromClient({ type: 'clipboardContentUpdate', text: { html: 'x' } });
+  shell.fromClient({ type: 'clipboardContentUpdate', text: '', secret: true });
   shell.fromClient({ type: 'fileUpload', payload: {} });
   shell.fromClient({ type: 'open', ticket: otherTicket });
   assert.equal(shell.reloads(), 0);

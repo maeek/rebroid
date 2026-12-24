@@ -12,6 +12,11 @@ Rebroid ships build tools and package checksums. The optional builder fetches pr
 - **Pion WebRTC**, Copyright Pion contributors, MIT License. It is compiled from the versions recorded in `apps/display-sidecar/webrtc-bridge/go.sum`. Source and license: <https://github.com/pion/webrtc>.
 - **Android Debug Bridge**, copied from the verified scrcpy release archive above and subject to the Android Open Source Project licenses. Source: <https://android.googlesource.com/platform/packages/modules/adb/>.
 
+## Container screens
+
+- **Selkies 2.3.1** web client, Copyright the Selkies contributors, Mozilla Public License 2.0. The build verifies the official release archive `selkies-2.3.1.tar.gz` with SHA-256 `b253093c104fa392b4370ae271e067bb574dc3479a60d3c72ca86168b7f52edb` and copies the files listed in `deploy/stream-client/client-files.txt`, unchanged and with their license, into the app image. [Source and license](https://github.com/selkies-project/selkies)
+- **libopus**, built to WebAssembly in the same archive. Its license and notices are copied beside it, in `codecs/libopus-wasm`.
+
 ## OCR sidecar
 
 - **PaddleOCR** and **PaddlePaddle**, Copyright PaddlePaddle Authors, Apache License 2.0. Runtime versions are pinned in `apps/ocr-sidecar/requirements-runtime.txt`. The image removes PaddlePaddle's development headers and OpenVINO CPU plugin and strips unused native symbols. [PaddleOCR source and license](https://github.com/PaddlePaddle/PaddleOCR) · [PaddlePaddle source and license](https://github.com/PaddlePaddle/Paddle)

@@ -1,7 +1,8 @@
 // The page of the stream origin, which Rebroid's console shows in a frame. It
 // loads the pinned Selkies client and passes messages between the two, because
 // the client listens only to its own origin. Nothing a container sent becomes
-// part of this page.
+// part of this page. The names of the client are those of Selkies 2.3.1, from
+// web/selkies-web-core in its source.
 //
 // The console sends:
 //   { type: 'open', ticket, options }    answers 'ready', once per page: a second
@@ -21,7 +22,8 @@
 //   { type: 'ready' }
 //   { type: 'connected' }                the first picture is there
 //   { type: 'stats', fps, latencyMs, bandwidthMbps }    each second; null is unknown
-//   { type: 'clipboard', text }
+//   { type: 'clipboard', text }          the client cuts it after 262,144 characters
+//   { type: 'clipboard_rejected' }       text of the console was too large to send
 //   { type: 'uploaded', name, error }    null, 'too_large' or 'failed'
 //   { type: 'ended', reason }            why the orchestrator closed the session,
 //                                        'connection_lost' or 'client_failed'
@@ -29,8 +31,8 @@
 const ticketPattern = /^[\w-]{43}$/;
 const reasonPattern = /^[a-z_]{1,40}$/;
 const encoders = ['h264enc', 'jpeg'];
-// The orchestrator ends a connection that sends more than 512 KiB in one message,
-// and the client sends the clipboard as base64.
+// The client sends text in pieces of 16 KiB, so this protects the workspace and
+// not the connection.
 const maxSentClipboardBytes = 380 * 1024;
 const maxClipboardLength = 1024 * 1024;
 const maxUploadBytes = 64 * 1024 * 1024;
@@ -46,19 +48,17 @@ const isSentWhole = (text) =>
 const measured = (value) => (Number.isFinite(value) && value >= 0 ? value : null);
 
 // What the client is told for each message of the console; null for one it must
-// not get. The names on the right are those of Selkies 2.3.1 and unconfirmed:
-// they were written without its source at hand.
+// not get.
 const clientMessages = {
   settings: ({ bitrate, framerate, encoder }) => {
+    // In kbit/s, and the client drops what follows a decimal point.
     const settings = {
-      ...(isBetween(bitrate, 0.5, 16) && { video_bitrate: bitrate }),
+      ...(isBetween(bitrate, 0.5, 16) && { video_bitrate: Math.round(bitrate * 1000) }),
       ...(isWholeBetween(framerate, 5, 60) && { framerate }),
       ...(encoders.includes(encoder) && { encoder }),
     };
     return Object.keys(settings).length > 0 ? { type: 'settings', settings } : null;
   },
-  volume: ({ value }) => (isBetween(value, 0, 1) ? { type: 'setVolume', value } : null),
-  mute: ({ value }) => (typeof value === 'boolean' ? { type: 'setMute', value } : null),
   keyboard: () => ({ type: 'showVirtualKeyboard' }),
   resolution: ({ width, height }) => {
     if (width === null && height === null) return { type: 'resetResolutionToWindow' };
@@ -67,9 +67,7 @@ const clientMessages = {
       : null;
   },
   clipboard: ({ text }) =>
-    typeof text === 'string' && isSentWhole(text)
-      ? { type: 'clipboardUpdateFromUI', text }
-      : null,
+    typeof text === 'string' && isSentWhole(text) ? { type: 'clipboardUpdateFromUI', text } : null,
 };
 
 const isConsoleOrigin = (origin, hosts) => {
@@ -77,9 +75,32 @@ const isConsoleOrigin = (origin, hosts) => {
   return hosts.includes(host);
 };
 
+/**
+ * Keeps the client from what it does by itself on a page of its own. The
+ * container decides what the client is told, so this must not depend on the
+ * settings the container was started with.
+ */
+const restrictClient = (page) => {
+  const { document, navigator } = page;
+  // It posts its statistics to the parent window, for its own origin only. In a
+  // frame that is the console, which would never get them.
+  page.parent = page;
+  // WebRTC would connect to servers that the container names.
+  page.__SELKIES_STREAMING_MODE__ = 'websockets';
+  // It copies the ticket to a cookie, and the console's port shares its cookies.
+  Object.defineProperty(document, 'cookie', { get: () => '', set() {} });
+  // It writes to the clipboard whatever the container copies. The console does
+  // that, when the person wants it.
+  const refuse = () => Promise.reject(new Error('Only the console writes to the clipboard.'));
+  if (navigator.clipboard) Object.assign(navigator.clipboard, { write: refuse, writeText: refuse });
+  document.execCommand = () => false;
+};
+
 /** Runs the page in `page`, a window. */
 export const startShell = (page) => {
   const { document, location, parent } = page;
+  // The client replaces it with one that reloads the page on a 401.
+  const fetch = page.fetch.bind(page);
 
   const setHash = (hash) => page.history.replaceState(null, '', location.pathname + hash);
   // A reload keeps the address, and in it the ticket the page had before.
@@ -106,6 +127,7 @@ export const startShell = (page) => {
   let ended = false;
   let statsTimer;
   let uploads = Promise.resolve();
+  const sound = { volume: 1, muted: false };
   const waiting = [];
   const session = new AbortController();
 
@@ -132,26 +154,44 @@ export const startShell = (page) => {
     if (message) tellClient(message);
   };
 
+  const setSound = ({ volume, muted }) => {
+    if (isBetween(volume, 0, 1)) sound.volume = volume;
+    if (typeof muted === 'boolean') sound.muted = muted;
+    if (clientLoaded) tellSound();
+  };
+
+  // Setting the volume also ends the client's mute.
+  const tellSound = () =>
+    tellClient(
+      sound.muted ? { type: 'setMute', value: true } : { type: 'setVolume', value: sound.volume },
+    );
+
   const askForStats = () => {
+    // The client forgets this until its sound runs, and does not say when it does.
+    tellSound();
     tellClient({ type: 'getStats' });
     statsTimer = setTimeout(askForStats, connected ? 1000 : 250);
   };
 
   const loadClient = () => {
+    restrictClient(page);
     const script = document.createElement('script');
     script.type = 'module';
     script.src = 'selkies-core.js';
     script.addEventListener('load', () => {
       clientLoaded = true;
       for (const message of waiting.splice(0)) tellClient(message);
-      if (!ended) askForStats();
+      if (ended) return;
+      // Without this it measures nothing.
+      tellClient({ type: 'statsOpen', open: true });
+      askForStats();
     });
     script.addEventListener('error', () => end('client_failed'));
     document.body.append(script);
   };
 
   const request = (path, options) =>
-    page.fetch(path, {
+    fetch(path, {
       ...options,
       headers: { ...options.headers, authorization: `Bearer ${ticket}` },
       cache: 'no-store',
@@ -203,8 +243,7 @@ export const startShell = (page) => {
     setHash(`#token=${ticket}`);
     const options = isObject(message.options) ? message.options : {};
     pass('settings', options);
-    pass('volume', { value: options.volume });
-    pass('mute', { value: options.muted });
+    setSound(options);
     loadClient();
     watchSession()
       .catch(() => 'connection_lost')
@@ -221,14 +260,24 @@ export const startShell = (page) => {
           const error = await upload(file);
           report({ type: 'uploaded', name: file.name, error });
         });
-    } else pass(message.type, message);
+    } else if (message.type === 'volume') setSound({ volume: message.value });
+    else if (message.type === 'mute') setSound({ muted: message.value });
+    else if (
+      message.type === 'clipboard' &&
+      typeof message.text === 'string' &&
+      !isSentWhole(message.text)
+    )
+      report({ type: 'clipboard_rejected' });
+    else pass(message.type, message);
   };
 
-  const hearClient = ({ type, data, text }) => {
+  const hearClient = ({ type, data, text, secret }) => {
     if (!clientLoaded || ended) return;
     if (type === 'stats' && isObject(data)) {
-      const fps = measured(data.clientFps);
-      if (!connected && fps) {
+      // Null until the first second is measured.
+      const latest = isObject(data.latest) ? data.latest : {};
+      const fps = measured(latest.fps);
+      if (!connected && (fps || measured(data.clientFps))) {
         connected = true;
         report({ type: 'connected' });
       }
@@ -236,11 +285,13 @@ export const startShell = (page) => {
         report({
           type: 'stats',
           fps,
-          latencyMs: measured(data.network?.latency_ms),
-          bandwidthMbps: measured(data.network?.bandwidth_mbps),
+          latencyMs: measured(latest.rtt_ms),
+          bandwidthMbps: measured(latest.mbps),
         });
     } else if (
       type === 'clipboardContentUpdate' &&
+      // It only says that there is one, with an empty text.
+      secret !== true &&
       typeof text === 'string' &&
       text.length <= maxClipboardLength
     )

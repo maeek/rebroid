@@ -138,6 +138,22 @@ it('keeps the console instance through pin, navigation, return and restore', () 
   expect(mounts.count).toBe(1)
 })
 
+it('moves the console without taking it out where the browser can, so that a frame in it stays loaded', () => {
+  const moveBefore = vi.fn(function (this: Element, node: Node) {
+    this.append(node)
+  })
+  Object.defineProperty(Element.prototype, 'moveBefore', { configurable: true, value: moveBefore })
+  try {
+    render(layout('vm'))
+    expect(moveBefore).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Pin console' }))
+    expect(moveBefore).toHaveBeenCalledOnce()
+    expect(screen.getByRole('region', { name: 'build mini-player' })).toContainElement(screen.getByTestId('console'))
+  } finally {
+    Reflect.deleteProperty(Element.prototype, 'moveBefore')
+  }
+})
+
 it('closes the pinned console from the mini-player', () => {
   const view = render(layout('vm'))
   fireEvent.click(screen.getByRole('button', { name: 'Pin console' }))

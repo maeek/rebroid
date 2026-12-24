@@ -44,14 +44,15 @@ export const workspaceContainerSpec = ({
     'SELKIES_MODE=websockets',
     'SELKIES_ENABLE_DUAL_MODE=false',
     'SELKIES_ENABLE_BASIC_AUTH=false',
-    'SELKIES_ENCODER=h264enc',
+    // The first is the default. A browser that cannot decode it asks for the second.
+    'SELKIES_ENCODER=h264enc,jpeg',
     'SELKIES_RATE_CONTROL_MODE=cbr',
     'SELKIES_FILE_TRANSFERS=upload',
     'SELKIES_COMMAND_ENABLED=false|locked',
-    // The next three names are not confirmed in a running image yet.
     'SELKIES_MICROPHONE_ENABLED=false|locked',
     'SELKIES_SECOND_SCREEN=false|locked',
-    'SELKIES_PRINTING_ENABLED=false|locked',
+    // No page can change this one, and the image's start-up knows only a plain `false`.
+    'SELKIES_PRINTING_ENABLED=false',
     'START_DOCKER=false',
     'DISABLE_SUDO=true',
     'NO_GAMEPAD=true',

@@ -22,7 +22,8 @@ interface TokenTable {
  * The tokens that each workspace accepts streams with: one for every stream
  * that is open or opening, and never a ticket. Every write replaces the whole
  * table of a workspace, one write at a time, so a token that a failed write
- * left behind goes with the next one, before another stream opens.
+ * left behind goes with the next one, before another stream opens. The
+ * workspace ends the streams whose token a table leaves out, and no others.
  */
 @Injectable()
 export class WorkspaceStreamTokens {

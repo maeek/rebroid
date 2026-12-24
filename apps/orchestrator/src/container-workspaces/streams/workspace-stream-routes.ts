@@ -8,7 +8,7 @@ import {
   ticketOfRequest,
   ticketOfUpgrade,
 } from './workspace-stream-ticket';
-import { streamTicketRefused } from './workspace-stream-errors';
+import { streamTicketRefused, uploadTooLarge } from './workspace-stream-errors';
 import type { WorkspaceStreamsService } from './workspace-streams.service';
 
 /** The edge serves these below the stream origin only. */
@@ -115,6 +115,9 @@ export const registerWorkspaceStreamRoutes = async (
         });
         const path = headers['x-upload-path'];
         try {
+          // The Selkies client sends a larger file in slices, which would each
+          // replace the one before.
+          if (headers['x-upload-id'] !== undefined) throw uploadTooLarge();
           await streams.upload(
             { ticket: ticketOfRequest(headers), workspaceId: params.id },
             {

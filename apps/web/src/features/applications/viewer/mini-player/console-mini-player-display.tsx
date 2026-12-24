@@ -44,7 +44,10 @@ export const ConsoleMiniPlayerDisplay = ({
 
   useLayoutEffect(() => {
     const parent = floating ? slot : docked.element
-    if (parent && host.parentElement !== parent) parent.appendChild(host)
+    if (!parent || host.parentElement === parent) return
+    // A frame in the console loads again when it is taken out and put back, which `moveBefore` does not do.
+    if (host.isConnected && parent.isConnected && 'moveBefore' in parent) parent.moveBefore(host, null)
+    else parent.appendChild(host)
   }, [floating, slot, docked.element, host])
   // The page's element goes away with the page; the console must not be removed with it.
   useLayoutEffect(() => () => host.remove(), [host])

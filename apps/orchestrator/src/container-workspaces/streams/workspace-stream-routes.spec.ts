@@ -202,6 +202,15 @@ describe('an upload', () => {
     expect(failed.body).not.toContain('secret');
   });
 
+  it('takes no slice of a larger file, which would be stored as the whole one', async () => {
+    const response = await post('x', {
+      'x-upload-id': 'a',
+      'x-upload-offset': '0',
+    });
+    expect(response.statusCode).toBe(413);
+    expect(streams.upload).not.toHaveBeenCalled();
+  });
+
   it('reads the rest of a refused body, so that the answer arrives', async () => {
     streams.upload.mockRejectedValue(streamTicketRefused());
     const response = await fetch(`http://127.0.0.1:${port}${base}/upload`, {
