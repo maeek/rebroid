@@ -24,6 +24,8 @@ export interface NetworkPolicyTarget {
    * policy that can refuse them.
    */
   reachesRebroid?: boolean;
+  /** Whether the runtime may go on when its policy cannot be restored; absent means it may not. */
+  runsWithoutFirewall?: boolean;
 }
 
 /** A machine with a container whose firewall policy is enforced: restricted, routed or both. */

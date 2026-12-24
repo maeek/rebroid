@@ -10,6 +10,7 @@ import type {
   ContainerWorkspace as ContainerWorkspaceView,
   CreateContainerWorkspace,
   DeleteContainerWorkspace,
+  WorkspaceProblem,
 } from '@rebroid/core/contracts/container-workspaces';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
@@ -44,6 +45,7 @@ import {
 } from '../workspace-kind';
 import { WorkspaceChanges } from './workspace-changes';
 import {
+  firewallTurnedOff,
   workspaceBusy,
   workspaceNeedsFirewall,
   workspaceNetworkUnavailable,
@@ -124,6 +126,7 @@ export class ContainerWorkspacesService {
     const id = randomUUID();
     const row = await this.workspaces.transaction(async (manager) => {
       const workspace = { ...size, ownerUserId: caller.userId };
+      await this.quota.assertCount(manager, caller.userId);
       await admit?.(manager, workspace);
       return this.workspaces.insert(manager, {
         id,
@@ -218,20 +221,48 @@ export class ContainerWorkspacesService {
 
   /** Stops the workspace unless somebody watched it since `lastViewedAt`. */
   stopIdle({ id, lastViewedAt }: ContainerWorkspace) {
-    return this.beginStop(
-      id,
-      (row) => row.lastViewedAt?.getTime() === lastViewedAt?.getTime(),
-    ).done;
+    return this.beginStop(id, {
+      isWanted: (row) =>
+        row.lastViewedAt?.getTime() === lastViewedAt?.getTime(),
+    }).done;
+  }
+
+  /** Stops a workspace after the firewall was turned off, and says why. False when that failed. */
+  stopUnprotected(id: string) {
+    const current = this.status.operation(id);
+    if (current?.kind === 'stopping' || current?.kind === 'removing')
+      return current.done;
+    return this.beginStop(id, {
+      // A start that this ends leaves it stopped.
+      isWanted: (row) =>
+        current?.kind === 'starting' || row.desiredState === 'running',
+      problem: firewallTurnedOff,
+    }).done;
   }
 
   /** Ends whatever the workspace is doing and removes all but its home volume. False when that failed. */
   shutDown(id: string) {
-    return this.begin(id, 'stopping', () =>
-      this.whileClaimed(id, async (claimed) => {
-        await this.runtime.clear(id);
-        await this.settledAsStopped(claimed, { containerId: null });
-      }),
-    ).done;
+    return this.begin(id, 'stopping', async () => {
+      const row = await this.workspaces.find(id);
+      if (!row) return;
+      // The row stays reserved when this fails, so that `settle` tries again.
+      const claimed = await this.workspaces.claim(row);
+      await this.runtime.clear(id);
+      await this.settledAsStopped(claimed, { containerId: null });
+    }).done;
+  }
+
+  /**
+   * Leaves the workspaces of deleted accounts without an owner and shuts down
+   * those that run, which goes on after the answer. Every workspace stays with
+   * its home volume, for administrators. Returns how many there are.
+   */
+  async clearOwners(ownerUserIds: readonly string[]): Promise<number> {
+    const rows = await this.workspaces.clearOwners(ownerUserIds);
+    for (const { id, desiredState, reservation } of rows)
+      if (desiredState === 'running' || reservation) void this.shutDown(id);
+      else void this.changes.publish(id);
+    return rows.length;
   }
 
   /**
@@ -276,11 +307,19 @@ export class ContainerWorkspacesService {
 
   private beginStop(
     id: string,
-    isWanted: (row: ContainerWorkspace) => boolean = () => true,
+    {
+      isWanted = () => true,
+      problem,
+    }: {
+      /** Asked about the row as it is when the stop begins. An interrupted one is always stopped. */
+      isWanted?: (row: ContainerWorkspace) => boolean;
+      /** Why Rebroid stops it, for the console. */
+      problem?: WorkspaceProblem;
+    } = {},
   ) {
     return this.begin(id, 'stopping', () =>
       this.whileClaimed(id, async (claimed, interrupted) => {
-        if (!isWanted(claimed)) {
+        if (!interrupted && !isWanted(claimed)) {
           await this.workspaces.update(claimed, { reservation: null });
           return;
         }
@@ -290,6 +329,7 @@ export class ContainerWorkspacesService {
           claimed,
           interrupted ? { containerId: null } : {},
         );
+        if (problem) this.status.setProblem(id, problem);
       }),
     );
   }

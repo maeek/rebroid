@@ -95,6 +95,7 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
     if (!unverified.length || !this.features.isEnabled('feature.firewall'))
       return;
     for (const { source, target: previous } of unverified) {
+      if (previous.runsWithoutFirewall) continue;
       try {
         const runtime = await this.runtimes.observeStartupRuntime(previous);
         if (runtime.state !== 'live') continue;

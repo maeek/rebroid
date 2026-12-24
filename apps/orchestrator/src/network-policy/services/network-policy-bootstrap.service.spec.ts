@@ -392,4 +392,29 @@ describe('Firewall policy startup recovery', () => {
       [workspace.containerId],
     ]);
   });
+
+  it('stops every runtime while the agent fails, except one that may run without the firewall', async () => {
+    const device = target('device');
+    const workspace = target('workspace');
+    const open = { ...target('open'), runsWithoutFirewall: true };
+    const apps = [device, workspace, open];
+    const { bootstrap, containers, agent } = setup(...apps);
+    agent.reconcile.mockRejectedValue(new Error('The agent does not answer.'));
+    agent.apply.mockRejectedValue(new Error('The agent does not answer.'));
+    containers.inspectContainer.mockImplementation(async (id: string) =>
+      inspection(
+        apps.find((app) => app.containerId === id)!,
+        running,
+      ),
+    );
+
+    await bootstrap.onApplicationBootstrap();
+
+    // Its policy is still tried.
+    expect(agent.apply).toHaveBeenCalledWith(open.id, expect.anything());
+    expect(containers.stopContainer.mock.calls).toEqual([
+      [device.containerId],
+      [workspace.containerId],
+    ]);
+  });
 });

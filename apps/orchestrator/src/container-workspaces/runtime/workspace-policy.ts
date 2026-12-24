@@ -26,4 +26,5 @@ export const workspacePolicyTarget = (
   networkPolicyRevision: 0,
   egressGatewayId: null,
   reachesRebroid: false,
+  runsWithoutFirewall: allowLan,
 });

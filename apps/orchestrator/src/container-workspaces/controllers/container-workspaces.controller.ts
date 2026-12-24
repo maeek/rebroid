@@ -78,7 +78,7 @@ export class ContainerWorkspacesController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      'Creates a workspace for the caller and starts it unless asked not to. A refused start creates nothing: 409 `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer.',
+      'Creates a workspace for the caller and starts it unless asked not to. A refusal creates nothing: 409 `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer.',
   })
   @ApiOpenMachineQuota()
   @ApiCreatedResponse({ standardSchema: containerWorkspaceSchema })

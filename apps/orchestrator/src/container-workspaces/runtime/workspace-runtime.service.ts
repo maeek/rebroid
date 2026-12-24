@@ -44,7 +44,7 @@ const hostTimeZone = () =>
 @Injectable()
 export class WorkspaceRuntimeService {
   private readonly logger = new Logger(WorkspaceRuntimeService.name);
-  private readonly allowLan: boolean;
+  readonly allowLan: boolean;
 
   constructor(
     config: ConfigService,
@@ -63,6 +63,21 @@ export class WorkspaceRuntimeService {
   /** Whether nothing would keep a workspace from the local network, which the deployment does not allow. */
   get firewallMissing() {
     return !this.allowLan && !this.features.isEnabled('feature.firewall');
+  }
+
+  /**
+   * Whether an administrator turned the firewall off, which a workspace that
+   * runs needs. A firewall service that is missing or silent is not turned off.
+   */
+  get firewallTurnedOff() {
+    return (
+      !this.allowLan &&
+      this.features
+        .getManifest()
+        .features.some(
+          ({ key, enabled }) => key === 'feature.firewall' && !enabled,
+        )
+    );
   }
 
   /** Pulls the image unless the engine has it. An abort returns at once, and the engine may finish the pull. */

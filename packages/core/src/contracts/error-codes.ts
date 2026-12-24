@@ -160,6 +160,7 @@ const workspaceErrorCodes = [
   "workspace_relay_unavailable",
   "workspace_not_running",
   "workspace_session_limit",
+  "workspace_count_reached",
   "workspace_limit_reached",
   "workspace_host_memory",
   "workspace_network_unavailable",

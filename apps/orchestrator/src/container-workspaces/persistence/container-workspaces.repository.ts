@@ -53,6 +53,11 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     return manager.getRepository(ContainerWorkspace).findOneBy({ id });
   }
 
+  /** All that one owner has, running or not. */
+  countOwned(manager: EntityManager, ownerUserId: string) {
+    return manager.getRepository(ContainerWorkspace).countBy({ ownerUserId });
+  }
+
   countRunning() {
     return this.rows.countBy({ desiredState: 'running' });
   }
@@ -107,6 +112,25 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     const inserted = { ...row, createdAt: now, updatedAt: now };
     await manager.getRepository(ContainerWorkspace).insert(inserted);
     return inserted;
+  }
+
+  /**
+   * Leaves the workspaces of these accounts without an owner, and returns them
+   * as they were. One that runs is also marked as interrupted, so that it is
+   * stopped even when Rebroid restarts first.
+   */
+  clearOwners(ownerUserIds: readonly string[]): Promise<ContainerWorkspace[]> {
+    const owned = { ownerUserId: In(ownerUserIds) };
+    return this.transaction(async (manager) => {
+      const rows = manager.getRepository(ContainerWorkspace);
+      const before = await rows.findBy(owned);
+      await rows.update(
+        { ...owned, desiredState: 'running', reservation: IsNull() },
+        { reservation: this.newReservation() },
+      );
+      await rows.update(owned, { ownerUserId: null, updatedAt: new Date() });
+      return before;
+    });
   }
 
   newReservation() {

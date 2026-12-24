@@ -33,6 +33,7 @@ const target = {
   networkPolicyRevision: 0,
   egressGatewayId: null,
   reachesRebroid: false,
+  runsWithoutFirewall: false,
 };
 
 describe('starting a container behind its firewall policy', () => {
@@ -132,6 +133,7 @@ describe('starting a container behind its firewall policy', () => {
         ...target,
         networkPolicyAllowCidrs:
           '["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"]',
+        runsWithoutFirewall: true,
       });
     });
 
@@ -163,6 +165,25 @@ describe('starting a container behind its firewall policy', () => {
     });
   });
 });
+
+it.each([
+  ['on', false, null, false],
+  ['missing', false, 'missing', false],
+  ['turned off', false, 'off', true],
+  ['turned off where the LAN is open', true, 'off', false],
+] as const)(
+  'tells a firewall that was turned off from one that is not there: %s',
+  async (_what, allowLan, change, turnedOff) => {
+    const world = await openWorkspaceWorld({ allowLan });
+    try {
+      if (change === 'missing') world.setMissing('feature.firewall', true);
+      if (change === 'off') world.setFeature('feature.firewall', false);
+      expect(world.runtime.firewallTurnedOff).toBe(turnedOff);
+    } finally {
+      await world.close();
+    }
+  },
+);
 
 it('gives every container a token of its own', async () => {
   const world = await openWorkspaceWorld();

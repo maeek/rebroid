@@ -3,7 +3,10 @@ import os from 'node:os';
 import { orchestratorMigrations } from '../../database/migrations';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
-import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+import {
+  type FeatureFlagKey,
+  featureFlagKeys,
+} from '../../feature-flags/feature-flag.registry';
 import {
   FeatureDisabledException,
   type FeatureFlagsService,
@@ -32,6 +35,7 @@ export const bob: Caller = { userId: 'bob', scope: 'owner' };
 export const admin: Caller = { userId: 'admin', scope: 'all' };
 
 export interface WorkspaceSettings {
+  maxPerUser: number;
   maxOpen: number;
   maxCpus: number;
   maxMemoryMb: number;
@@ -41,6 +45,7 @@ export interface WorkspaceSettings {
 }
 
 const defaults: WorkspaceSettings = {
+  maxPerUser: 10,
   maxOpen: 3,
   maxCpus: 4,
   maxMemoryMb: 8_192,
@@ -56,7 +61,7 @@ class FakeFirewall {
   guardFails = false;
   readonly targets: object[] = [];
 
-  constructor(private readonly calls: string[]) {}
+  constructor(readonly calls: string[]) {}
 
   async guardStartup(target: object) {
     this.targets.push(target);
@@ -138,10 +143,18 @@ export const openWorkspaceWorld = async (
     'feature.firewall',
     'feature.resource-quota',
   ]);
+  const missing = new Set<FeatureFlagKey>();
   const featureListeners = new Set<() => void>();
   const features = {
-    isEnabled: (key: FeatureFlagKey) => enabled.has(key),
-    isInstalled: () => true,
+    isEnabled: (key: FeatureFlagKey) => enabled.has(key) && !missing.has(key),
+    isInstalled: (key: FeatureFlagKey) => !missing.has(key),
+    getManifest: () => ({
+      revision: 1,
+      features: featureFlagKeys.map((key) => ({
+        key,
+        enabled: enabled.has(key),
+      })),
+    }),
     assertEnabled: (key: FeatureFlagKey) => {
       if (!enabled.has(key)) throw new FeatureDisabledException(key);
     },
@@ -215,6 +228,7 @@ export const openWorkspaceWorld = async (
       features,
       rows,
       workspaces,
+      runtime,
       status,
       views,
       changes,
@@ -223,6 +237,7 @@ export const openWorkspaceWorld = async (
       features,
       rows,
       workspaces,
+      runtime,
       status,
     );
     const catalog = new WorkspaceCatalogService(config, quota, runtime, {
@@ -258,6 +273,12 @@ export const openWorkspaceWorld = async (
     setFeature: (key: FeatureFlagKey, on: boolean) => {
       if (on) enabled.add(key);
       else enabled.delete(key);
+      for (const listener of featureListeners) listener();
+    },
+    /** Whether the deployment lacks what a feature needs, as when its service is down. */
+    setMissing: (key: FeatureFlagKey, isMissing: boolean) => {
+      if (isMissing) missing.add(key);
+      else missing.delete(key);
       for (const listener of featureListeners) listener();
     },
     close: async () => {

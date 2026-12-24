@@ -137,7 +137,7 @@ describe('feature-gated routes', () => {
 
   it.each([
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
-    ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'block_new'],
+    ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'stop_active'],
     ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
     ['Virtual machine hosts', HostsPage, HostsPageEntry, 'feature.virtual-machines', 'virtual-machines', 'block_new'],
     [

@@ -184,6 +184,50 @@ describe('after a restart of Rebroid', () => {
   });
 });
 
+describe('a workspace without a firewall', () => {
+  it('is stopped after a restart when the firewall was turned off', async () => {
+    await open();
+    const id = await running();
+    world.setFeature('feature.firewall', false);
+    const next = world.startProcess();
+    await next.watch.check();
+    expect(world.containers.of(id).container!.running).toBe(false);
+    expect(await next.workspaces.get(alice, id)).toMatchObject({
+      state: 'stopped',
+      problem: { code: 'workspace_needs_firewall' },
+    });
+  });
+
+  it('is stopped once the engine answers again', async () => {
+    await open();
+    const id = await running();
+    world.setFeature('feature.firewall', false);
+    world.containers.silent = true;
+    await world.watch.check();
+    expect(world.containers.of(id).container!.running).toBe(true);
+    world.containers.silent = false;
+    await world.watch.check();
+    expect((await viewOf(id)).state).toBe('stopped');
+  });
+
+  it('runs on while the firewall service is only missing', async () => {
+    await open();
+    const id = await running();
+    world.setMissing('feature.firewall', true);
+    await world.startProcess().watch.check();
+    expect(world.containers.calls).toEqual([]);
+    expect((await viewOf(id)).state).toBe('running');
+  });
+
+  it('runs on where the deployment opens the local network', async () => {
+    await open({ allowLan: true });
+    const id = await running();
+    world.setFeature('feature.firewall', false);
+    await world.watch.check();
+    expect((await viewOf(id)).state).toBe('running');
+  });
+});
+
 describe('a workspace that nobody watches', () => {
   it('is announced 5 minutes before it stops', async () => {
     await open({ idleMinutes: 60 });
@@ -218,6 +262,18 @@ describe('a workspace that nobody watches', () => {
     jest.setSystemTime(startedAt + 61 * minute);
     await world.watch.check();
     expect((await viewOf(id)).state).toBe('running');
+  });
+
+  it('is not announced while somebody watches, also where the time is short', async () => {
+    await open({ idleMinutes: 4 });
+    const id = await running();
+    jest.setSystemTime(startedAt + minute);
+    await world.watch.check();
+    expect((await viewOf(id)).stopsAt).toBeNull();
+
+    jest.setSystemTime(startedAt + 2 * minute);
+    await world.watch.check();
+    expect((await viewOf(id)).stopsAt).toBe('2026-12-01T12:04:00.000Z');
   });
 
   it('is still announced first when Rebroid was away at the time', async () => {

@@ -146,10 +146,11 @@
     "rdp_workflow_active": "Przepływ pracy korzysta z tej maszyny.",
     "rdp_address_unknown": "Adres sieciowy maszyny jest nieznany.",
     "rdp_certificate_not_offered": "Maszyna nie przedstawiła ostatnio tego certyfikatu. Połącz się ponownie.",
-    "workspace_needs_firewall": "Kontenery nie mogą się uruchomić, ponieważ usługa zapory jest niedostępna.",
+    "workspace_needs_firewall": "Kontenery nie mogą działać, ponieważ usługa zapory jest niedostępna.",
     "workspace_relay_unavailable": "Przekaźnik strumieni jest niedostępny.",
     "workspace_not_running": "Kontener nie jest uruchomiony.",
     "workspace_session_limit": "Kontener osiągnął limit otwartych ekranów.",
+    "workspace_count_reached": "Osiągnięto limit kontenerów dla Twojego konta.",
     "workspace_limit_reached": "Osiągnięto limit procesora lub pamięci dla Twoich kontenerów.",
     "workspace_host_memory": "Serwer ma za mało wolnej pamięci, aby uruchomić ten kontener.",
     "workspace_network_unavailable": "Nie ma już wolnego zakresu adresów sieciowych dla tego kontenera."

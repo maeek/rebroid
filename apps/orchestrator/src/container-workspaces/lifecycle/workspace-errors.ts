@@ -38,6 +38,13 @@ export const workspaceNeedsFirewall = (cause?: unknown) =>
     { cause },
   );
 
+/** Why a workspace that ran was stopped. */
+export const firewallTurnedOff: WorkspaceProblem = {
+  code: 'workspace_needs_firewall',
+  message:
+    'The firewall was turned off, so the workspace could reach the local network.',
+};
+
 export const workspaceNetworkUnavailable = () =>
   new ConflictException(
     errorBody(

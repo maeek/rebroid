@@ -79,6 +79,47 @@ describe('the open-machine limit of an account', () => {
   });
 });
 
+describe('the number of workspaces of an account', () => {
+  it('counts those that run and those that do not', async () => {
+    await open({ maxPerUser: 2 });
+    await create();
+    const stopped = await create({ start: false });
+    for (const start of [true, false])
+      await expect(create({ start })).rejects.toMatchObject(
+        refusedWith(
+          'workspace_count_reached',
+          'You have reached the limit of containers for your account.',
+        ),
+      );
+    expect(await world.rows.list()).toHaveLength(2);
+    await create({ start: false }, { caller: bob });
+
+    // A deleted one makes room, a stopped one is still there.
+    await world.workspaces.remove(alice, stopped, { deleteHome: true });
+    await world.settled(stopped);
+    await create({ start: false });
+  });
+
+  it('does not keep those that exist from starting', async () => {
+    await open({ maxPerUser: 1 });
+    const id = await create({ start: false });
+    await world.workspaces.start(alice, undefined, id);
+    expect(await world.settled(id)).toBe(true);
+  });
+
+  it('holds when two are asked for at the same time', async () => {
+    await open({ maxPerUser: 1 });
+    const answers = await Promise.allSettled([
+      create({ start: false }),
+      create({ start: false }),
+    ]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
+  });
+});
+
 describe('the limits of workspaces alone', () => {
   it('refuses more running at once than the deployment allows', async () => {
     await open({ maxOpen: 1 });

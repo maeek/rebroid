@@ -8,7 +8,7 @@ export const networking = defineCapability({
       description: "Host firewall policy enforcement.",
       owner: "network-policy",
       defaultEnabled: true,
-      disablePolicy: "block_new",
+      disablePolicy: "stop_active",
     },
     "feature.egress-gateways": {
       ...permanentRuntimeFeature,

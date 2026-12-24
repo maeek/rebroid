@@ -225,6 +225,7 @@ describe('appConfig', () => {
 
   describe('container workspaces', () => {
     const keys = [
+      'CONTAINER_WORKSPACE_MAX_PER_USER',
       'CONTAINER_WORKSPACE_MAX_OPEN',
       'CONTAINER_WORKSPACE_MAX_CPUS',
       'CONTAINER_WORKSPACE_MAX_MEMORY_MB',
@@ -244,6 +245,7 @@ describe('appConfig', () => {
 
     it('limits every user, stops idle workspaces and keeps them from the LAN', () => {
       expect(load()).toHaveProperty('containerWorkspaces', {
+        maxPerUser: 10,
         maxOpen: 3,
         maxCpus: 4,
         maxMemoryMb: 8192,
@@ -253,12 +255,14 @@ describe('appConfig', () => {
     });
 
     it('takes the limits of the deployment', () => {
+      process.env.CONTAINER_WORKSPACE_MAX_PER_USER = '25';
       process.env.CONTAINER_WORKSPACE_MAX_OPEN = '5';
       process.env.CONTAINER_WORKSPACE_MAX_CPUS = '16';
       process.env.CONTAINER_WORKSPACE_MAX_MEMORY_MB = '32768';
       process.env.CONTAINER_WORKSPACE_IDLE_MINUTES = '0';
       process.env.CONTAINER_WORKSPACE_ALLOW_LAN = 'true';
       expect(load()).toHaveProperty('containerWorkspaces', {
+        maxPerUser: 25,
         maxOpen: 5,
         maxCpus: 16,
         maxMemoryMb: 32_768,
@@ -268,6 +272,8 @@ describe('appConfig', () => {
     });
 
     it.each([
+      ['CONTAINER_WORKSPACE_MAX_PER_USER', '0'],
+      ['CONTAINER_WORKSPACE_MAX_PER_USER', '2.5'],
       ['CONTAINER_WORKSPACE_MAX_OPEN', '0'],
       ['CONTAINER_WORKSPACE_MAX_CPUS', 'many'],
       ['CONTAINER_WORKSPACE_MAX_MEMORY_MB', '-1'],

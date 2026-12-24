@@ -25,7 +25,7 @@ const expected = [
   ["feature.external-devices", false, "stop_active", ["feature.android"]],
   ["feature.display-virtual", false, "drain_active", []],
   ["feature.display-webrtc", true, "drain_active", []],
-  ["feature.firewall", true, "block_new", []],
+  ["feature.firewall", true, "stop_active", []],
   ["feature.egress-gateways", true, "block_new", ["feature.firewall"]],
   ["feature.ocr", true, "block_new", []],
   ["feature.ai", false, "block_new", []],

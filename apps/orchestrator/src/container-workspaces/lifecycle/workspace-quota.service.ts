@@ -42,10 +42,12 @@ const openMachineLimitReached = (open: number, limit: number) =>
 const limitReached = (what: string) =>
   new ConflictException(errorBody('workspace_limit_reached', what));
 
-/** Decides whether a workspace may start, inside the transaction that admits it. It refuses and never queues. */
+/** Decides whether a workspace may be made and may start, inside the transaction that admits it. It refuses and never queues. */
 @Injectable()
 export class WorkspaceQuotaService {
+  /** For what runs. */
   readonly limits: WorkspaceLimits;
+  private readonly maxPerUser: number;
 
   constructor(
     config: ConfigService,
@@ -57,6 +59,9 @@ export class WorkspaceQuotaService {
     const { maxOpen, maxCpus, maxMemoryMb } =
       config.getOrThrow<WorkspaceLimits>('app.containerWorkspaces');
     this.limits = { maxOpen, maxCpus, maxMemoryMb };
+    this.maxPerUser = config.getOrThrow<number>(
+      'app.containerWorkspaces.maxPerUser',
+    );
     ledger.register(workspaceKind, async (manager, ownerUserId) =>
       ownerUserId === null
         ? 0
@@ -78,6 +83,18 @@ export class WorkspaceQuotaService {
   /** Refuses a size that no start could ever have. */
   assertSize({ cpus, memoryMb }: WorkspaceSize) {
     this.assertTotals({ cpus: 0, memoryMb: 0 }, { cpus, memoryMb });
+  }
+
+  /** Refuses one more than the owner may have, running or not: each keeps a subnet. */
+  async assertCount(manager: EntityManager, ownerUserId: string) {
+    const owned = await this.workspaces.countOwned(manager, ownerUserId);
+    if (owned >= this.maxPerUser)
+      throw new ConflictException(
+        errorBody(
+          'workspace_count_reached',
+          'You have reached the limit of containers for your account.',
+        ),
+      );
   }
 
   /** `maxOpenMachines` is the owner's limit over every kind of machine. */

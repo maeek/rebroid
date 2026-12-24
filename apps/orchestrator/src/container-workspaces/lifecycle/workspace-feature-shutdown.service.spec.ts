@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { FeatureShutdownHandler } from '../../feature-flags/contracts/feature-shutdown-handler';
 import {
+  admin,
   alice,
   bob,
   openWorkspaceWorld,
@@ -32,16 +33,18 @@ const running = async (caller = alice) => {
   return id;
 };
 
-it('registers for its own feature and goes with its module', () => {
+it('registers for its own feature and the firewall, and goes with its module', () => {
   const unregister = jest.fn();
   const register = jest
     .spyOn(world.features, 'registerShutdownHandler')
     .mockReturnValue(unregister);
   world.shutdown.onModuleInit();
-  const [handler] = register.mock.calls[0] as [FeatureShutdownHandler];
-  expect(handler.feature).toBe('feature.container-workspaces');
+  expect(register.mock.calls.map(([{ feature }]) => feature)).toEqual([
+    'feature.container-workspaces',
+    'feature.firewall',
+  ]);
   world.shutdown.onModuleDestroy();
-  expect(unregister).toHaveBeenCalledTimes(1);
+  expect(unregister).toHaveBeenCalledTimes(2);
 });
 
 it('stops the workspaces of every account and keeps them with their home folders', async () => {
@@ -98,6 +101,90 @@ it('goes on with the others when one cannot be stopped, and then fails', async (
 
   await world.shutdown.teardown(2, signal);
   expect(world.containers.of(stuck).container).toBeUndefined();
+});
+
+describe('turning the firewall off', () => {
+  /** What the feature flags call after the firewall was turned off. */
+  const firewallHandler = () => {
+    const handlers: FeatureShutdownHandler[] = [];
+    jest
+      .spyOn(world.features, 'registerShutdownHandler')
+      .mockImplementation((handler) => {
+        handlers.push(handler);
+        return () => undefined;
+      });
+    world.shutdown.onModuleInit();
+    return handlers.find(({ feature }) => feature === 'feature.firewall');
+  };
+  const viewOf = (id: string) => world.workspaces.get(admin, id);
+
+  it('stops what runs, and says why', async () => {
+    const ids = [await running(), await running(bob)];
+    const stopped = await create(alice, false);
+    const handler = firewallHandler()!;
+    await expect(handler.impact()).resolves.toEqual([
+      { kind: 'container-workspace', count: 2 },
+    ]);
+    world.setFeature('feature.firewall', false);
+    await handler.teardown(2, signal);
+    for (const id of ids) {
+      expect(world.containers.of(id).container?.running).toBe(false);
+      expect(await viewOf(id)).toMatchObject({
+        state: 'stopped',
+        problem: {
+          code: 'workspace_needs_firewall',
+          message: expect.stringContaining('was turned off'),
+        },
+      });
+    }
+    expect((await viewOf(stopped)).problem).toBeNull();
+  });
+
+  it('ends a start that is still going on, and says why', async () => {
+    world.images.hold = new Promise(() => undefined);
+    const id = await create();
+    while (world.images.pulled.length === 0) await new Promise(setImmediate);
+    world.setFeature('feature.firewall', false);
+    await firewallHandler()!.teardown(2, signal);
+    expect(await viewOf(id)).toMatchObject({
+      state: 'stopped',
+      problem: { code: 'workspace_needs_firewall' },
+    });
+    expect(world.containers.calls).not.toContain('create container');
+  });
+
+  it('leaves a stop that its owner asked for as it is', async () => {
+    const id = await running();
+    let stopNow = () => undefined as void;
+    const held = new Promise<void>((resolve) => (stopNow = resolve));
+    world.containers.before = (call) =>
+      call.startsWith('stop') ? held : undefined;
+    await world.workspaces.stop(alice, id);
+    const done = firewallHandler()!.teardown(2, signal);
+    stopNow();
+    await done;
+    expect(await viewOf(id)).toMatchObject({ state: 'stopped', problem: null });
+  });
+
+  it('fails while the engine is silent, so that it is tried again', async () => {
+    const id = await running();
+    const handler = firewallHandler()!;
+    world.setFeature('feature.firewall', false);
+    world.containers.silent = true;
+    await expect(handler.teardown(2, signal)).rejects.toMatchObject({
+      status: 503,
+      response: { code: 'container_engine_unavailable' },
+    });
+    world.containers.silent = false;
+    await handler.teardown(2, signal);
+    expect((await viewOf(id)).state).toBe('stopped');
+  });
+
+  it('stops nothing where the deployment opens the local network', async () => {
+    await world.close();
+    world = await openWorkspaceWorld({ allowLan: true });
+    expect(firewallHandler()).toBeUndefined();
+  });
 });
 
 it('ends when the feature is turned on again', async () => {

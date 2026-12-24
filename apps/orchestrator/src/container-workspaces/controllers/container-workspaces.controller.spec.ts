@@ -18,6 +18,7 @@ import {
   openWorkspaceWorld,
   type WorkspaceWorld,
 } from '../testing/workspace-world';
+import { ContainerWorkspaceOwnersController } from './container-workspace-owners.controller';
 import { ContainerWorkspacesController } from './container-workspaces.controller';
 
 let world: WorkspaceWorld;
@@ -29,7 +30,10 @@ beforeAll(() => {
 beforeEach(async () => {
   world = await openWorkspaceWorld();
   const module = await Test.createTestingModule({
-    controllers: [ContainerWorkspacesController],
+    controllers: [
+      ContainerWorkspacesController,
+      ContainerWorkspaceOwnersController,
+    ],
     providers: [
       { provide: ContainerWorkspacesService, useValue: world.workspaces },
       { provide: WorkspaceViews, useValue: world.views },
@@ -163,6 +167,38 @@ it('deletes only when it is told what happens to the home folder', async () => {
   expect((await post(`/${id}/delete`)).statusCode).toBe(400);
   expect((await post('/not-an-id/delete', {})).statusCode).toBe(400);
   expect(await world.rows.find(id)).not.toBeNull();
+});
+
+it('refuses more than an account may have', async () => {
+  for (let made = 0; made < 10; made += 1) await create({ start: false });
+  const refused = await post('', {
+    name: 'Work',
+    imageId: 'browser',
+    start: false,
+  });
+  expect(refused.statusCode).toBe(409);
+  expect(refused.json()).toMatchObject({ code: 'workspace_count_reached' });
+});
+
+it('clears the owner of a deleted user without a caller, and keeps the workspace', async () => {
+  const { id } = await create();
+  await world.settled(id);
+  const cleared = await post(
+    '/owners/clear',
+    { ownerUserIds: ['alice', 'nobody'] },
+    {},
+  );
+  expect(cleared.statusCode).toBe(200);
+  expect(cleared.json()).toEqual({ cleared: 1 });
+  await world.settled(id);
+  expect((await get(`/${id}`)).statusCode).toBe(404);
+  expect((await get(`/${id}`, callerOf('admin', 'all'))).json()).toMatchObject({
+    ownerUserId: null,
+    state: 'stopped',
+  });
+  expect(
+    (await post('/owners/clear', { ownerUserIds: [] }, {})).statusCode,
+  ).toBe(400);
 });
 
 it('answers what a workspace can be made of', async () => {

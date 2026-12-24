@@ -10,6 +10,7 @@ import { type ManagedContainerListing } from '../../docker/contracts/managed-con
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { ContainerWorkspacesService } from './container-workspaces.service';
 import { WorkspaceChanges } from './workspace-changes';
@@ -18,13 +19,13 @@ import { WorkspaceViews } from './workspace-views';
 
 const checkEveryMs = 30_000;
 const minuteMs = 60_000;
-/** How long before an idle stop the open pages hear of it. */
+/** How long before an idle stop the open pages hear of it, or half of a shorter idle time. */
 const warnBeforeMs = 5 * minuteMs;
 
 /**
  * While the feature is on, compares the rows with the containers of this
  * installation, the first time right after Rebroid starts, and stops
- * workspaces that nobody watches.
+ * workspaces that nobody watches or that lost their firewall.
  */
 @Injectable()
 export class WorkspaceWatchService
@@ -41,6 +42,7 @@ export class WorkspaceWatchService
     private readonly features: FeatureFlagsService,
     private readonly rows: ContainerWorkspacesRepository,
     private readonly workspaces: ContainerWorkspacesService,
+    private readonly runtime: WorkspaceRuntimeService,
     private readonly status: WorkspaceStatus,
     private readonly views: WorkspaceViews,
     private readonly changes: WorkspaceChanges,
@@ -100,8 +102,9 @@ export class WorkspaceWatchService
     for (const row of rows)
       if (!this.status.operation(row.id) && !this.agrees(row, containers))
         await this.workspaces.settle(row.id);
-    if (this.idleMs > 0)
-      for (const row of await this.rows.list()) await this.checkIdle(row);
+    for (const row of await this.rows.list())
+      if (this.runtime.firewallTurnedOff) await this.stopUnprotected(row);
+      else if (this.idleMs > 0) await this.checkIdle(row);
   }
 
   private agrees(
@@ -139,12 +142,18 @@ export class WorkspaceWatchService
     }
   }
 
+  /** Turning the firewall off stops them at once. This is for what that left, or what ran on before a restart. */
+  private async stopUnprotected({ id, desiredState }: ContainerWorkspace) {
+    if (desiredState === 'running' && !this.status.operation(id))
+      await this.workspaces.stopUnprotected(id);
+  }
+
   private async checkIdle(row: ContainerWorkspace) {
     const { id, lastViewedAt } = row;
     if (!lastViewedAt || this.status.stateOf(row) !== 'running') return;
     const now = Date.now();
     const due = lastViewedAt.getTime() + this.idleMs;
-    const warnMs = Math.min(warnBeforeMs, this.idleMs);
+    const warnMs = Math.min(warnBeforeMs, this.idleMs / 2);
     if (now < due - warnMs) return;
     const announced = this.status.stopsAt(id);
     if (!announced) {

@@ -34,12 +34,33 @@ it('names every workspace that has a container, with rules that keep Rebroid out
         networkPolicyAllowInternet: true,
         networkPolicyAllowCidrs: '[]',
         reachesRebroid: false,
+        runsWithoutFirewall: false,
       });
       expect(requiresFirewallPolicy(target)).toBe(true);
     }
     expect(
       await targets.findRestrictedRuntimePolicyTargets([first]),
     ).toMatchObject([{ id: first, containerId: 'container-1' }]);
+  } finally {
+    await world.close();
+  }
+});
+
+it('says that a workspace may run without the firewall where the LAN is open', async () => {
+  const world = await openWorkspaceWorld({ allowLan: true });
+  try {
+    const targets = new WorkspacePolicyTargets(
+      { getOrThrow: () => true } as never,
+      world.rows,
+    );
+    const { id } = await world.workspaces.create(alice, undefined, {
+      name: 'Work',
+      imageId: 'browser',
+    });
+    await world.settled(id);
+    expect(await targets.findRestrictedRuntimePolicyTargets()).toMatchObject([
+      { id, runsWithoutFirewall: true },
+    ]);
   } finally {
     await world.close();
   }

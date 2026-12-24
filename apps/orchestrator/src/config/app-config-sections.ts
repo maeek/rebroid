@@ -233,6 +233,8 @@ const virtualMachinesSection = (env: Environment) => ({
 });
 
 const containerWorkspacesSection = (env: Environment) => ({
+  // How many workspaces one user may have, running or not. Each keeps a network.
+  maxPerUser: environmentNumber(env.CONTAINER_WORKSPACE_MAX_PER_USER, 10),
   // What the running workspaces of one user may take together.
   maxOpen: environmentNumber(env.CONTAINER_WORKSPACE_MAX_OPEN, 3),
   maxCpus: environmentNumber(env.CONTAINER_WORKSPACE_MAX_CPUS, 4),

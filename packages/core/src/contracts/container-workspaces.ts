@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountIdsSchema } from "./accounts";
 import { displayNameField, isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
@@ -137,6 +138,15 @@ export const workspaceCatalogSchema = named("ContainerWorkspaceCatalogDto", {
 });
 export type WorkspaceCatalog = z.output<typeof workspaceCatalogSchema>;
 
+export const clearedWorkspaceOwnersSchema = named("ClearedWorkspaceOwnersDto", {
+  cleared: z.number().meta({
+    description: "Workspaces that lost their owner.",
+  }),
+});
+export type ClearedWorkspaceOwners = z.output<
+  typeof clearedWorkspaceOwnersSchema
+>;
+
 // ---------- requests ----------
 
 export const createContainerWorkspaceSchema = request(
@@ -173,6 +183,13 @@ export const deleteContainerWorkspaceSchema = request(
 export type DeleteContainerWorkspace = z.output<
   typeof deleteContainerWorkspaceSchema
 >;
+
+export const clearWorkspaceOwnersSchema = request("ClearWorkspaceOwnersDto", {
+  ownerUserIds: accountIdsSchema.meta({
+    description: "The accounts that were deleted.",
+  }),
+});
+export type ClearWorkspaceOwners = z.output<typeof clearWorkspaceOwnersSchema>;
 
 // ---------- live events ----------
 

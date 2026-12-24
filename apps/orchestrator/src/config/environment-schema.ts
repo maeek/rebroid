@@ -95,6 +95,8 @@ export const orchestratorEnvironmentSchema = z.object({
         'must be private IPv4 ranges from /16 to /24, separated by commas',
     })
     .optional(),
+  // As many as the networks in a /16.
+  CONTAINER_WORKSPACE_MAX_PER_USER: optionalInteger(1, 4_096),
   CONTAINER_WORKSPACE_MAX_OPEN: optionalInteger(1, 1_000),
   CONTAINER_WORKSPACE_MAX_CPUS: optionalInteger(1, 1_024),
   CONTAINER_WORKSPACE_MAX_MEMORY_MB: optionalInteger(512, 16_777_216),

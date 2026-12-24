@@ -1,0 +1,195 @@
+import { ConfigService } from '@nestjs/config';
+import type { WorkspaceStreamAccess } from '@rebroid/core/contracts/container-workspace-streams';
+import { MetricsService } from '../../../metrics/metrics.service';
+import type { Caller } from '../../scope/caller';
+import { alice, openWorkspaceWorld } from '../../testing/workspace-world';
+import {
+  WorkspaceStreamAccessClient,
+  workspaceAuthorizePath,
+} from '../workspace-stream-access.client';
+import { WorkspaceStreamMetrics } from '../workspace-stream-metrics';
+import { WorkspaceStreamTargets } from '../workspace-stream-targets';
+import { WorkspaceStreamTokens } from '../workspace-stream-tokens';
+import { WorkspaceStreamsService } from '../workspace-streams.service';
+import { FakeSocket } from './fake-socket';
+import { FakeStreamRelay } from './fake-stream-relay';
+
+export const streamOrigin = 'https://rebroid.test:3444';
+export const accountSessionId = '11111111-1111-4111-8111-111111111111';
+
+/** What the web app says of an account. By default it confirms the one it is asked about, with every right. */
+interface FakeWeb {
+  overrides: Partial<WorkspaceStreamAccess>;
+  /** Answers 403. */
+  refuses: boolean;
+  /** Answers 503, as while the web app restarts. */
+  isDown: boolean;
+  /** Answers wait for it. */
+  hold: Promise<void>;
+  /** The headers of each request. */
+  requests: Headers[];
+}
+
+/** The real streams over the real workspaces, with a fake engine, relay and web app. */
+export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
+  const workspaces = await openWorkspaceWorld({ idleMinutes });
+  const web: FakeWeb = {
+    overrides: {},
+    refuses: false,
+    isDown: false,
+    hold: Promise.resolve(),
+    requests: [],
+  };
+  const fetched = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url !== `http://web.test:3000${workspaceAuthorizePath}`)
+        throw new Error(`Unexpected request to ${url}.`);
+      const headers = new Headers(init?.headers);
+      web.requests.push(headers);
+      await web.hold;
+      if (web.isDown) return new Response(null, { status: 503 });
+      if (web.refuses) return new Response(null, { status: 403 });
+      return Response.json({
+        userId: headers.get('x-rebroid-workspace-user'),
+        accountSessionId: headers.get('x-rebroid-workspace-account-session'),
+        rights: { control: true },
+        ...web.overrides,
+      });
+    });
+
+  const config = new ConfigService({
+    app: {
+      sharedSecret: 'shared-secret',
+      webInternalUrl: 'http://web.test:3000',
+      containerWorkspaces: { idleMinutes },
+    },
+  });
+  const metrics = new MetricsService();
+  const streamMetrics = new WorkspaceStreamMetrics(metrics);
+  const relay = new FakeStreamRelay();
+  const streams = new WorkspaceStreamsService(
+    config,
+    workspaces.features,
+    workspaces.workspaces,
+    workspaces.changes,
+    new WorkspaceStreamTargets(
+      workspaces.workspaces,
+      workspaces.rows,
+      workspaces.status,
+      workspaces.containers,
+    ),
+    new WorkspaceStreamAccessClient(config),
+    new WorkspaceStreamTokens(relay, streamMetrics),
+    streamMetrics,
+    relay,
+  );
+  streams.onModuleInit();
+
+  /** Lets answers, writes and events settle. */
+  const flush = async (turns = 30) => {
+    for (let turn = 0; turn < turns; turn += 1)
+      await new Promise((resolve) => setImmediate(resolve));
+  };
+
+  /** A running workspace of the caller. */
+  const start = async (caller: Caller = alice) => {
+    const { id } = await workspaces.workspaces.create(caller, undefined, {
+      name: 'Work',
+      imageId: 'browser',
+      memoryMb: 1_024,
+      cpus: 1,
+    });
+    if (!(await workspaces.settled(id)))
+      throw new Error('The workspace did not start.');
+    await flush();
+    return id;
+  };
+
+  const mint = (
+    id: string,
+    {
+      caller = alice,
+      control = true,
+    }: { caller?: Caller; control?: boolean } = {},
+  ) =>
+    streams.mint(caller, id, {
+      streamOrigin,
+      accountSessionId,
+      rights: { control },
+    });
+
+  /** Connects a browser with a ticket, as the page on the stream origin does. */
+  const connect = (
+    id: string,
+    ticket: string | null,
+    origin: string | undefined = streamOrigin,
+  ) => {
+    const browser = new FakeSocket();
+    const served = streams.serve(
+      browser.webSocket,
+      { ticket, workspaceId: id },
+      origin,
+    );
+    return { browser, served };
+  };
+
+  /** Takes a ticket and opens its stream. */
+  const open = async (id: string, options?: Parameters<typeof mint>[1]) => {
+    const { ticket } = await mint(id, options);
+    /** Why it ended, once it did. */
+    const end: { reason?: string } = {};
+    streams.onEnd({ ticket, workspaceId: id }, (reason) => {
+      end.reason = reason;
+    });
+    const before = relay.streams.length;
+    const { browser, served } = connect(id, ticket);
+    await flush();
+    const stream = relay.streams[before];
+    if (!stream) throw new Error(`The stream did not open: ${end.reason}.`);
+    return {
+      ticket,
+      browser,
+      served,
+      end,
+      ...stream,
+      workspace: stream.socket,
+    };
+  };
+
+  /** The value of a counter or gauge: the sum of its series with these labels. */
+  const metric = async (name: string, labels: Record<string, string> = {}) => {
+    const found = (await metrics.registry.getMetricsAsJSON()).find(
+      (candidate) => candidate.name === name,
+    );
+    return (found?.values ?? [])
+      .filter((value) =>
+        Object.entries(labels).every(
+          ([key, expected]) => value.labels[key] === expected,
+        ),
+      )
+      .reduce((sum, { value }) => sum + value, 0);
+  };
+
+  return {
+    workspaces,
+    streams,
+    relay,
+    web,
+    flush,
+    start,
+    mint,
+    connect,
+    open,
+    metric,
+    close: async () => {
+      await streams.beforeApplicationShutdown();
+      streams.onModuleDestroy();
+      fetched.mockRestore();
+      await workspaces.close();
+    },
+  };
+};
+
+export type StreamWorld = Awaited<ReturnType<typeof openStreamWorld>>;

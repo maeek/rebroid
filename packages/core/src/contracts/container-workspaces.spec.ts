@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  clearWorkspaceOwnersSchema,
   type ContainerWorkspace,
   containerWorkspaceEventSchema,
   containerWorkspaceSchema,
@@ -71,6 +72,15 @@ test("a deletion says what happens to the home folder", () => {
   assert.equal(accepts({ deleteHome: false }), true);
   assert.equal(accepts({}), false);
   assert.equal(accepts({ deleteHome: "false" }), false);
+});
+
+test("owners are cleared for the accounts a request names", () => {
+  const accepts = (body: unknown) =>
+    clearWorkspaceOwnersSchema.safeParse(body).success;
+  assert.equal(accepts({ ownerUserIds: ["alice", "bob"] }), true);
+  assert.equal(accepts({ ownerUserIds: [] }), false);
+  assert.equal(accepts({ ownerUserIds: [""] }), false);
+  assert.equal(accepts({}), false);
 });
 
 test("an answer drops what it does not name", () => {

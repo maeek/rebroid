@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
+import { streamOrigin } from '@/server/http/stream-origin'
 import { normalizeRequestId } from '@/server/observability/request-id'
 import { requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 import { pagePath } from '@/shared/navigation/path'
 
-const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
+const contentSecurityPolicy = (nonce: string, streamSource: string | null, terminalSource?: string) =>
   [
     "default-src 'self'",
     // Remote Desktop's player is WebAssembly, which its package reads from a `data:` URL.
@@ -14,7 +15,9 @@ const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
     "img-src 'self' data: blob:",
     `connect-src 'self'${terminalSource ? ` ${terminalSource}` : ''} data:`,
     "worker-src 'self' blob:",
-    "frame-src 'self'",
+    // Container workspaces are shown in a frame of their own origin. A player survives client navigation, so every
+    // page allows it.
+    `frame-src 'self'${streamSource ? ` ${streamSource}` : ''}`,
     "frame-ancestors 'self'",
     "form-action 'self'",
     "object-src 'none'",
@@ -33,7 +36,7 @@ export const proxy = (request: NextRequest) => {
     /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
       ? `${origin.replace(/^https:/, 'wss:')}/terminal/docker/containers/`
       : undefined
-  const policy = contentSecurityPolicy(nonce, terminalSource)
+  const policy = contentSecurityPolicy(nonce, streamOrigin(origin), terminalSource)
   const headers = new Headers(request.headers)
   const returnTo = safeReturnPath(
     request.nextUrl.pathname === requiredPasswordChangePath
