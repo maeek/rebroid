@@ -1,6 +1,4 @@
 import { virtualMachineHref, virtualMachineRecentId } from './virtual-machine-links'
-import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
-import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { Route } from 'next'
 
@@ -18,12 +16,6 @@ export type VirtualMachineListItem = {
   host: HostReadStatus | undefined
   href: Route
 }
-
-/**
- * One row of the Machines list. Each kind keeps its own DTO underneath: Android devices keep the `managed` tag the
- * device code uses, external devices their own, and virtual machines wrap the orchestrator's summary.
- */
-export type MachineListItem = AppGalleryItem | ExternalDevice | VirtualMachineListItem
 
 /** The name a machine shows: what its owner chose in Rebroid, else the libvirt name. */
 export const virtualMachineName = (machine: Pick<VirtualMachineSummary, 'displayName' | 'name'>) =>
