@@ -218,7 +218,7 @@ it('says that reloading after a conflict discards the edits, and does', async ()
   type(screen.getByRole('spinbutton', { name: 'Memory' }), '3')
   fireEvent.click(review())
   fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^(Apply|Save)/ }))
-  expect(await screen.findByText(/discards your unsaved changes to it/)).toBeInTheDocument()
+  expect(await screen.findByText(/discard your unsaved edits/)).toBeInTheDocument()
   definition = { ...definition, revision: 'b'.repeat(64) }
   press('Reload')
   await vi.waitFor(() => expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument())

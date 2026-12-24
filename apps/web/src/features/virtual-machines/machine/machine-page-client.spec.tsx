@@ -302,7 +302,7 @@ describe('power menu', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
     expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Unsaved data in the guest is lost.')
+    expect(dialog).toHaveTextContent('Unsaved work will be lost.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
     await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith(hostId, uuid))
   })

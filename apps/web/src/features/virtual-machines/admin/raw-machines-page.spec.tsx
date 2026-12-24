@@ -305,7 +305,7 @@ describe('transferring and releasing a machine', () => {
     renderPage()
     await openMenu('build-ubuntu', 'Release')
     const dialog = await screen.findByRole('dialog', { name: 'Release Build server?' })
-    expect(dialog).toHaveTextContent("leaves Ada Lovelace's Machines")
+    expect(dialog).toHaveTextContent("will no longer appear in Ada Lovelace's machine list")
     expect(releaseVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Release' }))
 

@@ -274,7 +274,7 @@ export const MachinePerformanceSection = ({
             }
           />
         </div>
-        <p className='text-xs text-foreground-muted'>{t('sampling', { seconds: sampleSeconds })}</p>
+        <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
       </Visible>
     </PlatformResourceSection>
   )

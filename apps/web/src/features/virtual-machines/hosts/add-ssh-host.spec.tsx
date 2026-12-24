@@ -129,7 +129,7 @@ describe('adding an SSH host', () => {
       username: 'root'
     })
     expect(current(dialog)).toBe('authorize')
-    expect(dialog).toHaveTextContent('a key, never a password')
+    expect(dialog).toHaveTextContent('SSH key authentication')
     expect(dialog).toHaveTextContent('~root/.ssh/authorized_keys')
     const command = within(dialog).getByLabelText('Run this on the host as root')
     expect(command.textContent).toContain('mkdir -p ~/.ssh && chmod 700 ~/.ssh')
