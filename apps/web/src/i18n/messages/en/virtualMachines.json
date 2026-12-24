@@ -1501,6 +1501,11 @@
       "not-enrolled": "{name} is waiting for its agent",
       "unsupported": "{name} is not supported",
       "disabled": "{name} is turned off"
+    },
+    "off": {
+      "description": "Rebroid does not connect to this host or list its machines. Machines already running on it keep running.",
+      "enabling": "Enabling…",
+      "enableFailed": "Could not enable the host"
     }
   },
   "console": {

@@ -232,9 +232,34 @@ describe('host states', () => {
     )
   })
 
-  it('says a disabled host is turned off', () => {
-    expect(problem({ state: 'disabled' })).toHaveTextContent('Lab 2 is turned off')
+  it('shows only that a disabled host is turned off, and enables it there', async () => {
+    const off = problem({ state: 'disabled' })
+    expect(off).toHaveTextContent('Lab 2 is turned off')
     expect(screen.getByText('Disabled')).toBeInTheDocument()
+    expect(sections()).toEqual(['Lab 2 is turned off'])
+
+    vi.mocked(updateHostAction).mockImplementation(() => {
+      served = [localHost, agentHost('lab-2', { state: 'connecting' }, { name: 'Lab 2' })]
+      return Promise.resolve(actionOk(served[1]))
+    })
+    fireEvent.click(within(off).getByRole('button', { name: 'Enable' }))
+    expect(await screen.findByText('Connecting to Lab 2')).toBeInTheDocument()
+    expect(updateHostAction).toHaveBeenCalledWith('lab-2', { enabled: true })
+    expect(screen.queryByRole('button', { name: 'Enable' })).toBeNull()
+  })
+
+  it('keeps a disabled host off when it could not be enabled', async () => {
+    vi.mocked(updateHostAction).mockResolvedValue(actionError({ message: 'No', code: 'conflict' }))
+    const off = problem({ state: 'disabled' })
+    fireEvent.click(within(off).getByRole('button', { name: 'Enable' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalled())
+    await waitFor(() => expect(within(off).getByRole('button', { name: 'Enable' })).toBeEnabled())
+    expect(off).toHaveTextContent('Lab 2 is turned off')
+  })
+
+  it('has no empty overview for a host it knows nothing about yet', () => {
+    problem({ state: 'not-enrolled' })
+    expect(screen.queryByRole('heading', { name: 'Overview' })).toBeNull()
   })
 
   it('reads the page again once the host connects', async () => {
