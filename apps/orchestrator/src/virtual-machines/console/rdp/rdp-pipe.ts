@@ -64,6 +64,7 @@ export const runRdpPipe = (
     };
     const onAbort = () => finish(reasonOfSignal(signal));
     const guestEnded = () => {
+      if (finished) return;
       // As for VNC: the machine's stop event says more, and arrives moments later.
       endTimer ??= setTimeout(
         () => finish('upstream_failed'),

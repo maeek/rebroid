@@ -131,7 +131,7 @@ export class ContainerWorkspacesService {
       return this.workspaces.insert(manager, {
         id,
         ...workspace,
-        name,
+        name: name.trim(),
         imageId,
         imageDigest: image.digest,
         selkiesVersion: image.selkiesVersion,

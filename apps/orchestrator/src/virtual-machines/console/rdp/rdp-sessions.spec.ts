@@ -528,11 +528,13 @@ describe('RDP sessions (Seam 1)', () => {
       await count('bytes_total', { direction: 'to_browser', ...rdp }),
     ).toBe(14);
 
-    viewer.close();
+    w.fake.forceOffMachine('a', web.uuid);
     await closing(viewer);
     await w.flush();
     expect(await count('sessions_open', { host: 'a', ...rdp })).toBe(0);
-    expect(await count('closes_total', { reason: 'closed', ...rdp })).toBe(1);
+    expect(
+      await count('closes_total', { reason: 'machine_stopped', ...rdp }),
+    ).toBe(1);
   });
 
   it('logs a session without its address, certificate or credentials', async () => {
