@@ -491,7 +491,7 @@ Web test files share workers instead of each getting a fresh one, which makes th
 
 Turbo runs at most three tasks at once (`concurrency` in `turbo.json`): type checks, type-aware lint and the test suites each take a few GB. CI runs the same steps as parallel jobs, and its `check` job passes only when all of them do.
 
-`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the release metadata and supervisor tests, the page of the stream origin (`pnpm test:stream-client`), the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
+`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the tests of the release scripts (`pnpm test:release`) and the supervisor, the page of the stream origin (`pnpm test:stream-client`), the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 
 The web end-to-end suite runs Playwright against a production server on port 3001. The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
 
@@ -503,7 +503,9 @@ pnpm --filter rebroid-web test:e2e
 
 Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
-Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification). Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
+In CI the [browser tests workflow](.github/workflows/browser-tests.yml) builds the web console that way once and runs the suite in three shards, for pull requests and pushes to `main` that change something the web build is made of. A shard with failures uploads the Playwright report with its traces. The workflow only informs: it is not part of Checks, so a failure is shown on the commit and blocks neither a merge nor a release. To make it required, move its jobs to `checks.yml` and add them to what `check` needs. A required status of a workflow with a `paths` filter would wait forever on a change that does not start it.
+
+Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to the pipes of consoles and container screens or to the agent link need the [stream load run](apps/orchestrator/README.md#stream-load). Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification). Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
 
 ### Google Play builders
 
@@ -548,6 +550,30 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 
 Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
 
+### Known vulnerabilities
+
+[OSV-Scanner](https://google.github.io/osv-scanner/) compares the lockfiles (`pnpm-lock.yaml`, `go.mod` and the requirements files) and the packages in the images with the OSV database. It runs in CI only and sends package names and versions to osv.dev.
+
+| When                              | What it scans                                                      | Where the result is                   |
+| --------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| A pull request changes a lockfile | The pull request against its base; it reports what is new          | Summary of the `Vulnerabilities` run  |
+| Checks on `main` and on a tag     | The lockfiles, and the `app` and `display-sidecar` images it built | Summary of the `release-images` job   |
+| Every week, or by hand            | The lockfiles and the five published images                        | Summary of the run, and code scanning |
+
+Nothing fails on a finding yet, because the first reports have not been triaged. The policy once they are:
+
+- A pull request fails on every vulnerability it brings in. One published later does not block unrelated work.
+- A release fails on high and critical ones (a CVSS score of 7 or more, or a malicious package) that have a fixed version.
+- An exception is an entry in [`osv-scanner.toml`](osv-scanner.toml) with a reason and an `effectiveUntil` at most 90 days away. Renewing it takes a new pull request.
+
+To turn it on:
+
+1. Triage what the weekly run lists: update, or add an exception.
+2. In [`vulnerabilities.yml`](.github/workflows/vulnerabilities.yml) set `FAIL_ON` of the `compare` job to `any`. To also require the job, remove the `paths` filter first, or it never reports on other pull requests.
+3. In the `release-images` job of [`checks.yml`](.github/workflows/checks.yml) set `FAIL_ON` to `${{ github.ref_type == 'tag' && 'fixable-high' || 'none' }}` and remove `continue-on-error` from the report step. The publish workflow waits for Checks, so nothing is published then. It does not cover the system packages of the other three images, which that job builds without loading.
+
+Dependabot does not track the scanner. To update it, change the version and the digest of its Linux binary in [`osv-scan`](.github/actions/osv-scan/action.yml). No scan covers what the images download outside a lockfile: scrcpy, the Selkies client and the Android build tools.
+
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org/) over the surfaces [Compatibility](docs/compatibility.md) lists as stable: a release that breaks one of them is a new major version. Pre-release tags such as `v1.1.0-rc.1` work too.
@@ -556,7 +582,7 @@ When you rename an environment variable, read the old name as a fallback for the
 
 ### Release checklist
 
-1. On `main`, make sure Checks pass, including the release image build and stack test.
+1. On `main`, make sure Checks pass, including the release image build, the stack test and the upgrade test.
 2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
 3. Generate and commit the release's [database fixtures](#database-changes).
 4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
@@ -568,7 +594,7 @@ When you rename an environment variable, read the old name as a fallback for the
    ```
 
 6. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
-7. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups.
+7. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
 
 ### Publish workflow
 
@@ -576,9 +602,15 @@ The publish workflow first fails when `CHANGELOG.md` has no notes for the tag (`
 
 Besides the version tag, a stable release moves the floating tags it is newest in: `1.2` for its minor line, `1` for its major line and `latest` overall. A backport such as v1.1.5 after v1.2.0 moves only `1.1`, and the GitHub Release is not marked latest. Pre-releases move none.
 
-Checks builds the same five images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, and the publish job waits for it. Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag. Checks also carries the web build's Turbopack cache across runs.
+Checks builds the same five images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, runs the [upgrade test](#upgrade-test), and the publish job waits for it. Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag. Checks also carries the web build's Turbopack cache across runs.
 
 The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish of an image, make its package public in its GitHub settings.
+
+### Upgrade test
+
+[`scripts/release-upgrade.mjs`](scripts/release-upgrade.mjs) upgrades a real installation from the last release. It starts the published images of the newest stable release before the commit, or of the one before it when those cannot be pulled, with that release's `compose.yaml`, signs in with the generated password and changes settings. Then it stops them and starts the images built from the checkout on the same volumes. It passes when every service is healthy, `admin` can sign in, the old session still works and the settings are unchanged. Migrations of a filled database are covered by the [release fixtures](#database-changes) instead.
+
+Checks runs it in the `release-images` job, and a failure fails that job. `pnpm test:release-upgrade --dry-run` prints the commands without running any. To run it yourself, build the images with the `latest` tag first. It uses the names and ports of a normal installation, so it refuses to run on an engine that holds anything of Rebroid. It removes its own containers, networks and volumes afterwards.
 
 ## Pull requests and issues
 

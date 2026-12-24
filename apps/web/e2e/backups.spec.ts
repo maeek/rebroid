@@ -85,7 +85,7 @@ test('the passphrase is optional and its errors keep both fields level', async (
   await page.getByRole('button', { name: 'Create backup' }).click()
   const dialog = page.getByRole('dialog', { name: 'Create backup' })
   await expect(dialog.getByText('No passphrase: keep the backup file private')).toBeVisible()
-  await expect(dialog.getByText(/Anyone with the file gets the keys too/)).toBeVisible()
+  await expect(dialog.getByText(/anyone who has the backup can access its keys/)).toBeVisible()
   await capture(page, 'create-dialog-no-passphrase')
 
   const passphrase = dialog.getByRole('textbox', { name: 'Passphrase', exact: true })
@@ -253,7 +253,9 @@ test('a restore check shows its progress, then the report and the confirmation',
   await expect(dialog.getByText('Scratch device')).toBeVisible({ timeout: 10_000 })
   await capture(page, 'restore-report')
   await dialog.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByRole('dialog', { name: /Confirm restore/ }).getByText(/everyone is signed out/)).toBeVisible()
+  await expect(
+    page.getByRole('dialog', { name: /Confirm restore/ }).getByText(/everyone will be signed out/)
+  ).toBeVisible()
   await capture(page, 'restore-confirm')
 })
 

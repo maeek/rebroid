@@ -1,0 +1,163 @@
+name: Browser tests
+
+# Runs the Playwright suite of the web console against a production build with
+# the fixture route. It only informs: it is not part of Checks, so a failure is
+# shown on the commit and blocks neither a merge nor a release. See
+# CONTRIBUTING.md#checks.
+
+on:
+  pull_request:
+    # What the web build is made of. The list is the same for pushes.
+    paths: &web-inputs
+      - apps/web/**
+      - packages/core/**
+      - packages/orchestrator-contracts/**
+      - packages/rfb/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.base.json
+      - .github/actions/setup-workspace/**
+      - .github/workflows/browser-tests.yml
+  push:
+    branches:
+      - main
+    paths: *web-inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+# As in Checks, only runs on main save caches.
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: browser-tests
+
+      # Turbopack's persistent cache for `next build`.
+      - name: Restore the web build cache
+        id: web-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: browser-tests-next-${{ hashFiles('apps/web/src/**', 'apps/web/package.json', 'packages/core/src/**', 'packages/rfb/src/**', 'pnpm-lock.yaml') }}
+          restore-keys: browser-tests-next-
+
+      # Not through Turbo, which would hide the variable from the build.
+      - name: Build the web console with the fixture route
+        env:
+          ENABLE_SKELETON_CONTRACT_ROUTE: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: pnpm --filter rebroid-web build
+
+      - name: Save the web build cache
+        if: ${{ github.ref == 'refs/heads/main' && steps.web-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: ${{ steps.web-cache.outputs.cache-primary-key }}
+
+      # `next start` does not use the standalone output.
+      - name: Pack the build
+        run: |
+          tar --create --gzip --file "$RUNNER_TEMP/web-build.tar.gz" --directory apps/web \
+            --exclude=.next/cache --exclude=.next/standalone .next
+
+      - name: Hand the build to the shards
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-build
+          path: ${{ runner.temp }}/web-build.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  suite:
+    name: Browser suite (${{ matrix.shard }} of 3)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: browser-tests
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter rebroid-web exec playwright --version | grep -oE '[0-9]+(\.[0-9]+)+')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-shell-firefox
+
+      # Skips a browser that the cache restored; the system packages it needs
+      # are not cached.
+      - name: Install the browsers
+        run: pnpm --filter rebroid-web exec playwright install --with-deps --only-shell chromium firefox
+
+      - name: Save the browsers
+        if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.browsers.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browsers.outputs.cache-primary-key }}
+
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+
+      # Some tests load it from its build, which is not in the checkout.
+      - name: Build the shared code
+        run: pnpm --filter @rebroid/core build
+
+      # The server creates its first administrator from the password, which no
+      # test uses.
+      - name: Run the suite
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+          SHARD: ${{ matrix.shard }}/3
+        run: |
+          tar --extract --gzip --file "$RUNNER_TEMP/web-build.tar.gz" --directory apps/web
+          INITIAL_ADMIN_PASSWORD="$(openssl rand -hex 24)" \
+            pnpm --filter rebroid-web exec playwright test --shard="$SHARD" --reporter=github,html
+
+      # Has the traces and pictures of the failed tests.
+      - name: Upload the report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report-${{ matrix.shard }}
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

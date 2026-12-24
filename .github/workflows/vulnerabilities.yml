@@ -1,0 +1,151 @@
+name: Vulnerabilities
+
+# Compares Rebroid's dependencies with the OSV database. A pull request that
+# changes them gets a report of what it brings in. Every week, or by hand, all
+# lockfiles and the published images are scanned, and the results go to code
+# scanning. Checks scans the images it builds. Findings fail nothing yet: see
+# CONTRIBUTING.md#known-vulnerabilities.
+
+on:
+  pull_request:
+    paths:
+      - pnpm-lock.yaml
+      - "**/go.mod"
+      - "**/requirements*.txt"
+      - osv-scanner.toml
+      - .github/actions/osv-scan/**
+      - .github/workflows/vulnerabilities.yml
+      - scripts/vulnerability-report.mjs
+  schedule:
+    # Tuesdays at 04:53 UTC, outside peak runner hours.
+    - cron: "53 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilities-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Report what the pull request brings in
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # `any` fails the job on every vulnerability the pull request brings in.
+      FAIL_ON: none
+    steps:
+      # The merge of the pull request into its base, which is the first parent.
+      - name: Check out the merge and its base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Unpack the base
+        run: git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+
+      # Both scans use the exceptions of the pull request.
+      - name: Scan the base
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: source
+          target: ${{ runner.temp }}/base
+          output: ${{ runner.temp }}/base.json
+
+      - name: Scan the merge
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: source
+          target: ./
+          output: ${{ runner.temp }}/merge.json
+
+      - name: Report new vulnerabilities
+        run: |
+          node scripts/vulnerability-report.mjs --title 'New known vulnerabilities' \
+            --fail-on "$FAIL_ON" --base "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/merge.json" >> "$GITHUB_STEP_SUMMARY"
+
+  full-scan:
+    name: Scan ${{ matrix.name }}
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Uploads the results to code scanning.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # The images are those of deploy/docker-bake.hcl.
+        include:
+          - name: lockfiles
+            kind: source
+            target: ./
+          - name: app
+            kind: image
+            target: ghcr.io/maeek/rebroid/app:latest
+          - name: display-sidecar
+            kind: image
+            target: ghcr.io/maeek/rebroid/display-sidecar:latest
+          - name: ocr-sidecar
+            kind: image
+            target: ghcr.io/maeek/rebroid/ocr-sidecar:latest
+          - name: egress-adapter
+            kind: image
+            target: ghcr.io/maeek/rebroid/egress-adapter:latest
+          - name: host-agent
+            kind: image
+            target: ghcr.io/maeek/rebroid/host-agent:latest
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # An image that is new since the last release is not published yet.
+      - name: Download the published image
+        id: image
+        if: ${{ matrix.kind == 'image' }}
+        env:
+          IMAGE: ${{ matrix.target }}
+        run: |
+          if docker pull --quiet "$IMAGE"; then
+            echo "missing=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Could not download $IMAGE, so it was not scanned."
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Scan for the report
+        if: ${{ steps.image.outputs.missing != 'true' }}
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: ${{ matrix.kind }}
+          target: ${{ matrix.target }}
+          output: ${{ runner.temp }}/results.json
+
+      - name: Report known vulnerabilities
+        if: ${{ steps.image.outputs.missing != 'true' }}
+        env:
+          NAME: ${{ matrix.name }}
+        run: node scripts/vulnerability-report.mjs --title "Known vulnerabilities - $NAME" "$RUNNER_TEMP/results.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Scan for code scanning
+        if: ${{ github.ref == 'refs/heads/main' && steps.image.outputs.missing != 'true' }}
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: ${{ matrix.kind }}
+          target: ${{ matrix.target }}
+          format: sarif
+          output: ${{ runner.temp }}/results.sarif
+
+      - name: Upload the results to code scanning
+        if: ${{ github.ref == 'refs/heads/main' && steps.image.outputs.missing != 'true' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ${{ runner.temp }}/results.sarif
+          category: osv-${{ matrix.name }}

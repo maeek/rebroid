@@ -1,0 +1,8 @@
+# Known vulnerabilities that the scans in CI leave out. Every entry needs a
+# reason and an end at most 90 days away, after which it is reported again. See
+# CONTRIBUTING.md#known-vulnerabilities.
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# effectiveUntil = 2027-01-31
+# reason = "Why it does not affect Rebroid, or what the fix waits for."

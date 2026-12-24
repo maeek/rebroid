@@ -153,7 +153,7 @@ test('a volume that could not be measured says why and keeps its last size', asy
 test('a volume never measured says how to measure it', async ({ page }) => {
   await openVolume(page, 'unmeasured')
 
-  await expect(page.getByText(/Not measured yet/)).toContainText('Measure Docker volume sizes')
+  await expect(page.getByText(/Measuring scans every file/)).toContainText('Measure Docker volume sizes')
   await expect(page.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
     'href',
     '/admin/system/maintenance-tasks'

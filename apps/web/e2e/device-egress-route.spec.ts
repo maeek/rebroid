@@ -17,7 +17,7 @@ test('a device moves to an egress gateway and back from its Network tab', async 
   await networkTab(page)
   const section = routeSection(page)
   await expect(section.getByRole('radio', { name: /Direct/ })).toBeChecked()
-  await expect(section).toContainText('local addresses on networks this server is attached to')
+  await expect(section).toContainText("addresses on the host's local networks")
 
   await section.getByRole('radio', { name: /Through an egress gateway/ }).click()
   await chooseGateway(page, 'Netherlands')

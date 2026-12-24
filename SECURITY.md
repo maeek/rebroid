@@ -16,6 +16,8 @@ Security fixes go into the latest release. Update to it to get them; fixes are n
 | Older releases  | No        |
 | Unreleased code | No        |
 
+The dependencies on `main` and the published images of the latest release are compared with the [OSV database](https://osv.dev) every week.
+
 ## Virtual machine hosts
 
 Control of a host's libvirt equals root on that host, whether Rebroid reaches it through an agent or over SSH. Agents connect to Rebroid with TLS 1.3, and both sides show a certificate. This is what someone gains from each part:

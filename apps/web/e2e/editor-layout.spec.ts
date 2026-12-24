@@ -41,7 +41,7 @@ for (const [kind, titles] of [
       await expect(quotas).toContainText(
         kind === 'user'
           ? 'Effective limits from the selected groups.'
-          : 'Resource limits for applications and sessions.'
+          : 'Set limits for machine resources and sessions.'
       )
       await expect(quotas).toHaveAttribute('data-surface', 'editor')
       await expect(quotas.locator('[data-surface="editor"]')).toHaveCount(0)
@@ -85,7 +85,7 @@ test('console defaults use settings rows and preserve loading geometry', async (
     expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
     const refresh = page.getByRole('spinbutton', { name: 'List refresh interval' })
     await expect(refresh).toHaveAccessibleDescription(
-      'How often the Android device list is read while live updates are unavailable. seconds'
+      'Refresh the Android device list this often when live updates are unavailable. seconds'
     )
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })

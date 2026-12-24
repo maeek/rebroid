@@ -1,0 +1,58 @@
+name: Scan for known vulnerabilities
+description: >-
+  Compares the lockfiles of a folder or the packages of a container image with
+  the OSV database and writes the results to a file. Findings do not fail it;
+  scripts/vulnerability-report.mjs reads them. Package names and versions go to
+  osv.dev.
+
+inputs:
+  kind:
+    description: Either source, for a folder, or image.
+    required: true
+  target:
+    description: The folder or the tagged image name.
+    required: true
+  output:
+    description: Path of the results file.
+    required: true
+  format:
+    description: Format of the results, such as json or sarif.
+    default: json
+
+runs:
+  using: composite
+  steps:
+    # The release binary, checked against its pinned digest. Google's action
+    # runs a container image by a tag that can move. Dependabot does not track
+    # this version: change it together with the digest of the release asset.
+    - name: Install OSV-Scanner
+      shell: bash
+      env:
+        VERSION: 2.8.1
+        SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+      run: |
+        scanner="$RUNNER_TEMP/osv-scanner"
+        [[ ! -x "$scanner" ]] || exit 0
+        curl --fail --silent --show-error --location --retry 3 --output "$scanner.download" \
+          "https://github.com/google/osv-scanner/releases/download/v$VERSION/osv-scanner_linux_amd64"
+        echo "$SHA256  $scanner.download" | sha256sum --check --quiet
+        chmod +x "$scanner.download"
+        mv "$scanner.download" "$scanner"
+
+    - name: Scan
+      shell: bash
+      env:
+        KIND: ${{ inputs.kind }}
+        TARGET: ${{ inputs.target }}
+        FORMAT: ${{ inputs.format }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        options=(--config osv-scanner.toml --format "$FORMAT" --output-file "$OUTPUT")
+        [[ "$KIND" != source ]] || options+=(--recursive)
+        status=0
+        "$RUNNER_TEMP/osv-scanner" scan "$KIND" "${options[@]}" "$TARGET" || status=$?
+        # 1 means that it found vulnerabilities; anything above is a failed scan.
+        if ((status > 1)); then
+          echo "::error::OSV-Scanner could not scan $TARGET (exit code $status)."
+          exit "$status"
+        fi

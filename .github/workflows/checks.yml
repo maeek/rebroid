@@ -426,8 +426,9 @@ jobs:
 
   # Builds the five release images (app, display-sidecar, ocr-sidecar,
   # egress-adapter, host-agent) from the same bake group the publish workflow
-  # pushes, then starts the stack from them, so a broken image fails here before
-  # a release tag publishes anything.
+  # pushes, then starts the stack from them and upgrades the last release to
+  # them, so a broken image or upgrade fails here before a release tag publishes
+  # anything.
   # Layers come from the GitHub Actions cache; pull requests only read it, and
   # the publish job reads what this job saved for the tag.
   release-images:
@@ -444,6 +445,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The upgrade test finds the last release and its compose.yaml.
+          fetch-depth: 0
+          filter: blob:none
 
       # The runner is discarded after the job, so skip removing the builder.
       - name: Set up Docker Buildx
@@ -520,3 +524,52 @@ jobs:
         run: |
           docker compose ps --all
           docker compose logs --no-color --tail 200
+
+      # The upgrade test takes the same names and ports.
+      - name: Remove the stack
+        working-directory: deploy
+        run: docker compose down --volumes
+
+      # Prints the logs of the stack it was on when it fails.
+      - name: Upgrade the last release to the built images
+        run: node scripts/release-upgrade.mjs
+
+      # A report only, so a scan that fails or finds something stops nothing:
+      # see CONTRIBUTING.md#known-vulnerabilities. Pull requests get theirs from
+      # the vulnerabilities workflow, which also scans the published images.
+      - name: Scan the lockfiles
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: source
+          target: ./
+          output: ${{ runner.temp }}/osv-lockfiles.json
+
+      - name: Scan the app image
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: image
+          target: ghcr.io/maeek/rebroid/app:latest
+          output: ${{ runner.temp }}/osv-app.json
+
+      - name: Scan the display sidecar image
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: ./.github/actions/osv-scan
+        with:
+          kind: image
+          target: ghcr.io/maeek/rebroid/display-sidecar:latest
+          output: ${{ runner.temp }}/osv-display-sidecar.json
+
+      - name: Report known vulnerabilities
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        env:
+          # `fixable-high` fails on high and critical ones with a fixed version.
+          FAIL_ON: none
+        run: |
+          node scripts/vulnerability-report.mjs --title 'Known vulnerabilities' --fail-on "$FAIL_ON" \
+            "$RUNNER_TEMP"/osv-{lockfiles,app,display-sidecar}.json >> "$GITHUB_STEP_SUMMARY"
