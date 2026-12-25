@@ -8,7 +8,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import type { Socket } from 'node:net';
-import { PassThrough } from 'node:stream';
+import { type Duplex, PassThrough } from 'node:stream';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
@@ -23,7 +23,11 @@ import {
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import type { InMemoryLibvirt } from '@rebroid/libvirt-adapter/testing';
 import { MetricsService } from '../../metrics/metrics.service';
-import { STREAM_RELAY } from '../../stream-relay/contracts/stream-relay.port';
+import {
+  STREAM_RELAY,
+  StreamRelayError,
+  type StreamRelayPort,
+} from '../../stream-relay/contracts/stream-relay.port';
 import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
 import { MachineActivityRecorder } from '../activity/machine-activity.recorder';
@@ -36,9 +40,11 @@ import { ConsoleAutomationService } from '../console/automation/console-automati
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import type { ConsoleAutomationTimings } from '../console/automation/console-automation-timings';
 import { ConsoleMetrics } from '../console/sessions/console-metrics';
+import { MachineConnectionsService } from '../console/connections/machine-connections.service';
 import { RdpAccessService } from '../console/rdp/rdp-access.service';
 import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { MachineConnectionsController } from '../controllers/machine-connections.controller';
 import { VmConsoleRdpController } from '../controllers/vm-console-rdp.controller';
 import { VmConsoleRevocationController } from '../controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from '../controllers/vm-console-sessions.controller';
@@ -47,7 +53,10 @@ import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { ConsoleViewer } from './console-viewer';
 import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
 import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import {
+  type FeatureFlagKey,
+  VIRTUAL_MACHINES_FEATURE,
+} from '../../feature-flags/feature-flag.registry';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 import { requestValidation } from './request-validation';
 
@@ -154,11 +163,12 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   const featureListeners = new Set<() => void>();
   const features = {
     enabled: true,
-    isEnabled: () => features.enabled,
-    assertEnabled: () => {
-      if (!features.enabled) {
-        throw new FeatureDisabledException(VIRTUAL_MACHINES_FEATURE);
-      }
+    remoteDesktops: true,
+    isEnabled: (key: FeatureFlagKey = VIRTUAL_MACHINES_FEATURE) =>
+      features.enabled &&
+      (key !== 'feature.remote-desktops' || features.remoteDesktops),
+    assertEnabled: (key: FeatureFlagKey = VIRTUAL_MACHINES_FEATURE) => {
+      if (!features.isEnabled(key)) throw new FeatureDisabledException(key);
     },
     subscribe: (listener: () => void) => {
       featureListeners.add(listener);
@@ -167,6 +177,10 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     /** Turns the feature off the way the settings do. */
     turnOff: () => {
       features.enabled = false;
+      for (const listener of [...featureListeners]) listener();
+    },
+    turnOffRemoteDesktops: () => {
+      features.remoteDesktops = false;
       for (const listener of [...featureListeners]) listener();
     },
   };
@@ -239,8 +253,15 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       return web.hold ? web.hold.then(answer) : Promise.resolve(answer());
     });
 
-  /** Whether this deployment reaches the guests of its own host. */
-  const relay = { installed: true };
+  /** Whether this deployment reaches the guests of its own host and typed addresses, and what is there. */
+  const relay: {
+    installed: boolean;
+    openRemote: StreamRelayPort['openRemote'];
+  } = {
+    installed: true,
+    openRemote: (): Promise<Duplex> =>
+      Promise.reject(new StreamRelayError('target_unreachable')),
+  };
 
   const metrics = new MetricsService();
   const sender = { wake: () => undefined } as unknown as ActivityOutboxSender;
@@ -258,11 +279,13 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     controllers: [
       VmConsoleSessionsController,
       VmConsoleRdpController,
+      MachineConnectionsController,
       VmConsoleRevocationController,
     ],
     providers: [
       ConsoleSessionService,
       RdpAccessService,
+      MachineConnectionsService,
       ConsoleAuthorizationClient,
       ConsoleMetrics,
       { provide: MetricsService, useValue: metrics },

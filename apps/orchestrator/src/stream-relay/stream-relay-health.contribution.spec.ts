@@ -35,7 +35,14 @@ it.each([
   async (health, ok, status, message) => {
     const { registered } = setup(health);
     expect(registered).toHaveLength(1);
-    expect(registered[0].key).toBe('stream-relay');
+    expect(registered[0]).toMatchObject({
+      key: 'stream-relay',
+      features: [
+        'feature.virtual-machines',
+        'feature.container-workspaces',
+        'feature.remote-desktops',
+      ],
+    });
     await expect(registered[0].probe({} as never)).resolves.toEqual({
       'stream-relay': {
         ok,

@@ -1,12 +1,12 @@
 # Egress gateways
 
-An egress gateway sends a device's internet traffic through a VPN container you already run, such as [gluetun](https://github.com/qdm12/gluetun), instead of the server's own connection. Devices that share a gateway share its exit IP. Any VPN works, as long as it runs in a container.
+An egress gateway sends the internet traffic of an Android device or a [container](user-guide.md#workspaces) through a VPN container you already run, such as [gluetun](https://github.com/qdm12/gluetun), instead of the server's own connection. Devices that share a gateway share its exit IP. Any VPN works, as long as it runs in a container.
 
 While the gateway or its tunnel is down, a device that uses it has no internet. It never falls back to the server's connection.
 
 What a gateway doesn't cover:
 
-- Virtual machines, containers with a screen and external devices can't use one.
+- Virtual machines and external devices can't use one.
 - ADB, the live screen and other Rebroid services always connect directly.
 - Addresses on networks this server is attached to connect directly. Other private addresses go through the gateway.
 - Devices that use a gateway have no IPv6.

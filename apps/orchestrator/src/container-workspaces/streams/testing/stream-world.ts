@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type { WorkspaceStreamAccess } from '@rebroid/core/contracts/container-workspace-streams';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { Caller } from '../../scope/caller';
+import type { TemplateChanges } from '../../testing/template-request';
 import { alice, openWorkspaceWorld } from '../../testing/workspace-world';
 import {
   WorkspaceStreamAccessClient,
@@ -94,13 +95,11 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
   };
 
   /** A running workspace of the caller. */
-  const start = async (caller: Caller = alice) => {
-    const { id } = await workspaces.workspaces.create(caller, undefined, {
-      name: 'Work',
-      imageId: 'browser',
-      memoryMb: 1_024,
-      cpus: 1,
-    });
+  const start = async (caller: Caller = alice, template?: TemplateChanges) => {
+    const { id } = await workspaces.create(
+      caller,
+      template && { templateId: await workspaces.addTemplate(template) },
+    );
     if (!(await workspaces.settled(id)))
       throw new Error('The workspace did not start.');
     await flush();

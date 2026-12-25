@@ -60,12 +60,21 @@ export const useConsoleConnection = ({
   createSession,
   block,
   machineRunning,
+  held = false,
+  signInSentTo = null,
   stepLimitMs = defaultStepLimitMs
 }: {
   createSession: ConsoleSessionFactory
   /** Why nothing may connect now. `prompt`: a person has to answer something first. */
   block: ConsoleBlockKind | 'prompt' | null
   machineRunning: boolean
+  /** A person is signing in over the socket of this attempt. It takes as long as it takes, and does not start over. */
+  held?: boolean
+  /**
+   * The session that the computer may have a sign-in from already. A second one could lock the account, so an attempt
+   * with it is given up when it hangs, and nothing but the person starts it over before it opened.
+   */
+  signInSentTo?: ConsoleSession | null
   /** How long a step may take, for a screen that takes longer to open. */
   stepLimitMs?: number
 }) => {
@@ -124,7 +133,8 @@ export const useConsoleConnection = ({
     return () => attempt.current?.abort()
   }, [block])
 
-  const attempting = !block && (phase.kind === 'minting' || phase.kind === 'connecting')
+  const signInSent = phase.kind === 'connecting' && phase.session === signInSentTo
+  const attempting = !block && !held && !signInSent && (phase.kind === 'minting' || phase.kind === 'connecting')
   const retries = !block && (phase.kind === 'reconnecting' || (machineRunning && machineIsOff(phase)))
   // An attempt that gets anywhere, or fails, sets a new phase, which starts this over.
   useEffect(() => {
@@ -144,6 +154,16 @@ export const useConsoleConnection = ({
     return () => cancel()
   }, [attempting, retries, phase, stepLimitMs])
 
+  const waitsForSignIn = !block && signInSent
+  useEffect(() => {
+    if (!waitsForSignIn) return
+    const timer = window.setTimeout(
+      () => setPhase(current => (current.kind === 'connecting' ? { kind: 'closed', closure: 'lost' } : current)),
+      stepLimitMs
+    )
+    return () => window.clearTimeout(timer)
+  }, [waitsForSignIn, stepLimitMs])
+
   return {
     phase,
     reconnecting: reconnectOf(phase),
@@ -162,11 +182,16 @@ export const useConsoleConnection = ({
       connectedAt.current = Date.now()
       setPhase(current => (current.kind === 'connecting' ? { kind: 'connected', session: current.session } : current))
     },
-    closed: (reason: string) => {
+    /** With `reconnects` false, only the person opens another session, whatever ended this one. */
+    closed: (reason: string, reconnects = true) => {
       if (connectedAt.current !== null && Date.now() - connectedAt.current >= stableAfterMs) failures.current = 0
       connectedAt.current = null
       const closure = consoleClosureOf(reason)
-      setPhase(closureReconnects(closure) ? { kind: 'reconnecting', closure } : { kind: 'closed', closure })
+      setPhase(
+        reconnects && !signInSent && closureReconnects(closure)
+          ? { kind: 'reconnecting', closure }
+          : { kind: 'closed', closure }
+      )
     }
   }
 }

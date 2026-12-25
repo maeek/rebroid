@@ -199,11 +199,6 @@
       "group": "Grupa",
       "priority": "Priorytet",
       "actions": "Działania na członkostwie"
-    },
-    "picker": {
-      "placeholder": "Wyszukaj i dodaj grupy",
-      "empty": "Żadna grupa nie pasuje do wyszukiwania.",
-      "selected": "Wybrano {selected, number} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
     }
   },
   "groupList": {
@@ -270,7 +265,8 @@
     "viewer-files": "Podgląd i pliki",
     "automations": "Automatyzacje",
     "virtual-machines": "Maszyny wirtualne",
-    "container-workspaces": "Kontenery"
+    "container-workspaces": "Kontenery",
+    "remote-desktops": "Pulpity zdalne"
   },
   "permission": {
     "api-tokens:manage": {
@@ -471,7 +467,7 @@
     },
     "container-workspaces:create": {
       "name": "Tworzenie kontenerów",
-      "description": "Tworzenie kontenerów z pulpitem lub aplikacją z obrazów oferowanych przez Rebroid; twórca zostaje ich właścicielem. Wymaga uprawnienia Podgląd kontenerów."
+      "description": "Uruchamianie kontenerów ze środowisk oferowanych przez administratora; twórca zostaje ich właścicielem. Wymaga uprawnienia Podgląd kontenerów."
     },
     "container-workspaces:operate": {
       "name": "Uruchamianie, zatrzymywanie i usuwanie kontenerów",
@@ -484,6 +480,18 @@
     "container-workspaces:control": {
       "name": "Sterowanie ekranami kontenerów",
       "description": "Wysyłanie plików oraz wejścia z klawiatury i wskaźnika do otwartego ekranu kontenera i korzystanie z jego schowka. Wymaga uprawnienia Otwieranie ekranów kontenerów."
+    },
+    "remote-desktops:view": {
+      "name": "Podgląd pulpitów zdalnych",
+      "description": "Wyświetlanie zapisanych przez siebie pulpitów zdalnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do pulpitów zdalnych wymaga tego uprawnienia."
+    },
+    "remote-desktops:create": {
+      "name": "Dodawanie pulpitów zdalnych",
+      "description": "Zapisywanie, zmienianie i usuwanie własnych pulpitów zdalnych pod dowolnym adresem, do którego serwer ma dostęp, także w jego sieci lokalnej. Potrzebne też do podania adresu pulpitu powiązanego z maszyną wirtualną. Wymaga uprawnienia Podgląd pulpitów zdalnych."
+    },
+    "remote-desktops:open": {
+      "name": "Otwieranie pulpitów zdalnych",
+      "description": "Łączenie się z pulpitem zdalnym, który widzisz, przez RDP, VNC lub SSH i korzystanie z jego schowka. Wymaga uprawnienia Podgląd pulpitów zdalnych."
     }
   },
   "permissionEditor": {

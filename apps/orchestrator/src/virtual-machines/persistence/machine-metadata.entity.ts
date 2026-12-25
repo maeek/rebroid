@@ -6,12 +6,27 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
+
+/** A remote desktop that is linked to a machine. */
+export interface StoredConnection {
+  id: string;
+  name: string;
+  protocol: RemoteDesktopProtocol;
+  /** The typed address. Null uses what the machine's host finds. */
+  host: string | null;
+  port: number;
+  /** The fingerprint of the certificate or host key it is trusted with. Null until a session used one. */
+  identity: string | null;
+  /** In ISO 8601. */
+  createdAt: string;
+}
 
 /**
  * What Rebroid records about a libvirt machine, keyed by host and UUID so it
  * survives a rename or a redefine. A machine without a row has no owner, no
- * tags, no note, no display name, no icon, the default keyboard layout and
- * no RDP settings.
+ * tags, no note, no display name, no icon, the default keyboard layout, no
+ * RDP settings and no linked remote desktops.
  */
 @Entity({ name: 'virtual_machine_metadata' })
 export class MachineMetadata {
@@ -50,6 +65,10 @@ export class MachineMetadata {
   /** Where an administrator said the guest answers RDP. Null uses what the host finds. */
   @Column({ type: 'varchar', nullable: true })
   rdpAddress!: string | null;
+
+  /** The remote desktops linked to the machine, oldest first. Null is none. */
+  @Column({ type: 'simple-json', nullable: true })
+  connections!: StoredConnection[] | null;
 
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;

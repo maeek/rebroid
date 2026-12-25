@@ -15,6 +15,8 @@ export interface ManagedContainerSpec {
   labels?: Record<string, string>;
   /** The only network it joins, on a fixed address when one is given. */
   network: { name: string; ipv4?: string | null };
+  /** The DNS servers it asks, in place of the host's. */
+  dnsServers?: string[];
   volumes: { name: string; target: string }[];
   memoryBytes?: number;
   cpus?: number;
@@ -87,7 +89,7 @@ export interface ManagedContainersPort {
   /** Fails with `not_found` when the owner has no container. */
   start(owner: ManagedOwner): Promise<void>;
   stop(owner: ManagedOwner, timeoutSeconds: number): Promise<void>;
-  /** Stops and removes the container and keeps its volumes. */
+  /** Stops and removes the container, with what it wrote outside the volumes of its spec, and keeps those. */
   remove(owner: ManagedOwner): Promise<void>;
   /** Null only when the engine answered that the owner has no container. */
   inspect(owner: ManagedOwner): Promise<ManagedContainerState | null>;

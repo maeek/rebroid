@@ -142,7 +142,7 @@ const egressGatewayErrorCodes = [
   "egress_gateways_in_use",
 ] as const;
 
-/** Libvirt hosts: the adapter's closed error kinds, `host_busy` for a request that waited and never ran, and the failure to seal a host's key. */
+/** Libvirt hosts: the adapter's closed error kinds, `host_busy` for a request that waited and never ran, the failure to seal a host's key, and `agent_outdated` for an agent from before the operation. */
 const libvirtErrorCodes = [
   "invalid_state",
   "unsupported",
@@ -153,6 +153,7 @@ const libvirtErrorCodes = [
   "denied",
   "failed",
   "host_key_unavailable",
+  "agent_outdated",
 ] as const;
 
 /** Container workspaces and the relay of their screens. */
@@ -165,6 +166,23 @@ const workspaceErrorCodes = [
   "workspace_limit_reached",
   "workspace_host_memory",
   "workspace_network_unavailable",
+  "workspace_template_unavailable",
+  "workspace_template_unfit",
+  "workspace_key_unavailable",
+  "workspace_image_unsupported",
+  "egress_gateway_down",
+] as const;
+
+/** Remote desktops, and those linked to a virtual machine. */
+const userDesktopErrorCodes = [
+  "remote_target_not_allowed",
+  "remote_target_unreachable",
+  "remote_desktop_limit_reached",
+  "remote_desktop_session_limit",
+  "remote_desktop_unavailable",
+  "remote_identity_not_offered",
+  "machine_connection_limit_reached",
+  "machine_connection_duplicate",
 ] as const;
 
 export const orchestratorErrorCodes = [
@@ -181,6 +199,7 @@ export const orchestratorErrorCodes = [
   ...remoteDesktopErrorCodes,
   ...libvirtErrorCodes,
   ...workspaceErrorCodes,
+  ...userDesktopErrorCodes,
 ] as const;
 
 export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];

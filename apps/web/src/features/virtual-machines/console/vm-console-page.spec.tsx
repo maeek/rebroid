@@ -94,6 +94,23 @@ describe('VmConsolePage', () => {
     expect((console?.props as { hostHref?: string } | undefined)?.hostHref).toBeUndefined()
   })
 
+  it('passes on the linked connections only while they are on and the account may use them', async () => {
+    const connections = async () => {
+      const elements = collect(await VmConsolePage({ params }))
+      const console = elements.find(element => (element.props as { hostId?: string }).hostId === 'lab-1')
+      return (console?.props as { connections?: unknown } | undefined)?.connections
+    }
+    signIn({}, true)
+    vi.mocked(loadFeatureFlags).mockResolvedValue({ features: [] } as never)
+    expect(await connections()).toBeUndefined()
+    vi.mocked(loadFeatureFlags).mockResolvedValue({
+      features: [{ key: 'feature.remote-desktops', effective: true }]
+    } as never)
+    expect(await connections()).toEqual({ use: true, manage: true, typeAddress: true })
+    signIn({ 'virtual-machines:view': true, 'virtual-machines:open-console': true })
+    expect(await connections()).toBeUndefined()
+  })
+
   describe('links to the workflow runs of the machine', () => {
     const workflowsHref = async () => {
       const elements = collect(await VmConsolePage({ params }))

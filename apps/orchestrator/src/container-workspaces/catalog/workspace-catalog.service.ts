@@ -9,7 +9,7 @@ import { WorkspaceQuotaService } from '../lifecycle/workspace-quota.service';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { workspaceImages } from './workspace-images';
 
-/** What a new workspace can be made of, and what this deployment allows. */
+/** What a template can be made of, and what this deployment allows. */
 @Injectable()
 export class WorkspaceCatalogService {
   private readonly idleMinutes: number;
@@ -33,12 +33,13 @@ export class WorkspaceCatalogService {
           repository: _repository,
           tag: _tag,
           locksMemory: _locksMemory,
+          argumentsVariable,
           ...image
-        }) => image,
+        }) => ({ ...image, takesArguments: argumentsVariable !== undefined }),
       ),
       limits: this.quota.limits,
       idleMinutes: this.idleMinutes || null,
-      firewallMissing: this.runtime.firewallMissing,
+      firewallMissing: this.runtime.firewallMissing(),
       relayInstalled: this.relay.installed,
     };
   }

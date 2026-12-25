@@ -151,7 +151,7 @@ describe('VmConsoleRdpController', () => {
   });
 
   describe('PUT certificate', () => {
-    beforeEach(() => access.pin(web, first));
+    beforeEach(() => access.identityOf(web).pin(first));
 
     it('trusts what the guest offered, and only once it did', async () => {
       const early = await put('certificate', { fingerprint: second });
@@ -160,7 +160,7 @@ describe('VmConsoleRdpController', () => {
         code: 'rdp_certificate_not_offered',
       });
 
-      expect(access.accepts(web, second)).toBe(false);
+      expect(await access.identityOf(web).accepts(second)).toBe(false);
       expect((await read()).certificate).toEqual({
         state: 'changed',
         pinned: first,
@@ -174,13 +174,13 @@ describe('VmConsoleRdpController', () => {
         pinned: second,
         offered: null,
       });
-      expect(access.accepts(web, second)).toBe(true);
-      expect(access.accepts(web, first)).toBe(false);
+      expect(await access.identityOf(web).accepts(second)).toBe(true);
+      expect(await access.identityOf(web).accepts(first)).toBe(false);
     });
 
     it('takes no other certificate than the last one offered', async () => {
-      access.accepts(web, second);
-      access.accepts(web, third);
+      await access.identityOf(web).accepts(second);
+      await access.identityOf(web).accepts(third);
 
       expect(
         (await put('certificate', { fingerprint: second })).statusCode,
@@ -191,14 +191,14 @@ describe('VmConsoleRdpController', () => {
     });
 
     it('forgets an offer after 10 minutes, and when the trusted one is back', async () => {
-      access.accepts(web, second);
+      await access.identityOf(web).accepts(second);
       await jest.advanceTimersByTimeAsync(10 * 60_000);
       expect(
         (await put('certificate', { fingerprint: second })).statusCode,
       ).toBe(409);
 
-      access.accepts(web, second);
-      access.accepts(web, first);
+      await access.identityOf(web).accepts(second);
+      await access.identityOf(web).accepts(first);
       expect(
         (await put('certificate', { fingerprint: second })).statusCode,
       ).toBe(409);
@@ -206,7 +206,7 @@ describe('VmConsoleRdpController', () => {
     });
 
     it('does not take an offer of another machine, or from outside the scope', async () => {
-      access.accepts(web, second);
+      await access.identityOf(web).accepts(second);
 
       expect(
         (
@@ -234,7 +234,7 @@ describe('VmConsoleRdpController', () => {
 
   describe('PUT address', () => {
     it('sets and clears it for an administrator, and keeps the certificate', async () => {
-      await access.pin(web, first);
+      await access.identityOf(web).pin(first);
 
       const set = await put(
         'address',

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import type { TemplateChanges } from '../testing/template-request';
 import {
   admin,
   alice,
@@ -30,11 +31,11 @@ const open = async (settings: Partial<WorkspaceSettings> = {}) => {
   world = await openWorkspaceWorld(settings);
 };
 /** A workspace that runs, with only what happens next in `calls`. */
-const running = async () => {
-  const { id } = await world.workspaces.create(alice, undefined, {
-    name: 'Work',
-    imageId: 'browser',
-  });
+const running = async (template?: TemplateChanges) => {
+  const { id } = await world.create(
+    alice,
+    template && { templateId: await world.addTemplate(template) },
+  );
   expect(await world.settled(id)).toBe(true);
   world.containers.calls.length = 0;
   return id;
@@ -124,6 +125,15 @@ describe('comparing the workspaces with the engine', () => {
   });
 });
 
+it('removes the home folder of a workspace that is gone when it was not kept', async () => {
+  await open();
+  const id = await running({ home: 'temporary' });
+  expect(world.containers.of(id).volumes).toHaveLength(1);
+  await world.db.query('DELETE FROM container_workspaces');
+  await world.watch.check();
+  expect(world.containers.of(id).volumes).toEqual([]);
+});
+
 describe('after a restart of Rebroid', () => {
   it('goes on with the workspaces that run', async () => {
     await open();
@@ -151,10 +161,7 @@ describe('after a restart of Rebroid', () => {
       world.containers.before = (call) => (call === step ? hang() : undefined);
       if (step === 'apply policy')
         jest.spyOn(world.firewall, 'apply').mockImplementation(hang);
-      const { id } = await world.workspaces.create(alice, undefined, {
-        name: 'Work',
-        imageId: 'browser',
-      });
+      const { id } = await world.create();
       await cutOff;
 
       const next = world.startProcess();
@@ -228,7 +235,48 @@ describe('a workspace without a firewall', () => {
   });
 });
 
+it('stops only a workspace that needs the firewall where the deployment opens the local network', async () => {
+  await open({ allowLan: true });
+  const plain = await running();
+  const limited = await running({
+    settings: { network: { internet: false } },
+  });
+  world.setFeature('feature.firewall', false);
+  await world.startProcess().watch.check();
+  expect(world.containers.of(limited).container!.running).toBe(false);
+  expect(world.containers.of(plain).container!.running).toBe(true);
+});
+
 describe('a workspace that nobody watches', () => {
+  it('stops after the time of its template, or never', async () => {
+    await open({ idleMinutes: 60 });
+    const soon = await running({ settings: { idleMinutes: 10 } });
+    const never = await running({ settings: { idleMinutes: 0 } });
+    jest.setSystemTime(startedAt + 5 * minute);
+    await world.watch.check();
+    expect((await viewOf(soon)).stopsAt).toBe('2026-12-01T12:10:00.000Z');
+    jest.setSystemTime(startedAt + 10 * minute);
+    await world.watch.check();
+    expect((await viewOf(soon)).state).toBe('stopped');
+
+    jest.setSystemTime(startedAt + 100_000 * minute);
+    await world.watch.check();
+    expect(await viewOf(never)).toMatchObject({
+      state: 'running',
+      stopsAt: null,
+    });
+  });
+
+  it('stops after the time of its template where the deployment sets none', async () => {
+    await open({ idleMinutes: 0 });
+    const id = await running({ settings: { idleMinutes: 10 } });
+    for (const minutes of [5, 10]) {
+      jest.setSystemTime(startedAt + minutes * minute);
+      await world.watch.check();
+    }
+    expect((await viewOf(id)).state).toBe('stopped');
+  });
+
   it('is announced 5 minutes before it stops', async () => {
     await open({ idleMinutes: 60 });
     const id = await running();

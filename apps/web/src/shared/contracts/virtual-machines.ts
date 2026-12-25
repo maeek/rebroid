@@ -237,6 +237,9 @@ export type VirtualMachineConsoleSession = {
   pointer: VirtualMachineConsoleSessionMint['pointer']
 }
 
+/** A machine of the account itself, to which it may link a connection. */
+export type ConnectableMachine = { hostId: string; hostName: string; uuid: string; name: string }
+
 /** Volume image uploads go through the edge straight to the orchestrator, like backup uploads. */
 export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) =>
   `/virtual-machines/transfer/volumes?${new URLSearchParams({ host: hostId, pool: poolUuid, name }).toString()}`

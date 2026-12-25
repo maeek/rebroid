@@ -2,11 +2,11 @@ import { upstreamHandshake } from '@rebroid/rfb';
 import { once } from 'node:events';
 import type { Duplex } from 'node:stream';
 import { createWebSocketStream, WebSocket } from 'ws';
-import { connectionRequest } from '../../src/virtual-machines/console/rdp/testing/fake-rdp-guest';
+import { connectionRequest } from '../../src/console-sessions/rdp/testing/fake-rdp-guest';
 import {
   clientRequest,
   readAnswer,
-} from '../../src/virtual-machines/console/rdp/testing/rdcleanpath-client';
+} from '../../src/console-sessions/rdp/testing/rdcleanpath-client';
 import {
   inputOf,
   PictureCheck,

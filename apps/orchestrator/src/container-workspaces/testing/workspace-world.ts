@@ -1,6 +1,9 @@
 import type { ConfigService } from '@nestjs/config';
+import type { CreateContainerWorkspace } from '@rebroid/core/contracts/container-workspaces';
+import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import { orchestratorMigrations } from '../../database/migrations';
+import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import {
@@ -16,9 +19,11 @@ import { InstanceAdmissionService } from '../../instance-admission/instance-admi
 import type { NetworkPolicyService } from '../../network-policy/services/network-policy.service';
 import type { AppliedNetworkPolicy } from '../../network-policy/types/network-policy.types';
 import { OpenMachineLedger } from '../../open-machine-ledger/open-machine-ledger';
+import { findWorkspaceImage } from '../catalog/workspace-images';
 import { WorkspaceCatalogService } from '../catalog/workspace-catalog.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
+import { WorkspaceEgressRoutesService } from '../lifecycle/workspace-egress-routes.service';
 import { WorkspaceFeatureShutdownService } from '../lifecycle/workspace-feature-shutdown.service';
 import { WorkspaceQuotaService } from '../lifecycle/workspace-quota.service';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
@@ -26,10 +31,22 @@ import { WorkspaceViews } from '../lifecycle/workspace-views';
 import { WorkspaceWatchService } from '../lifecycle/workspace-watch.service';
 import { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import { WorkspaceTemplate } from '../persistence/workspace-template.entity';
+import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
+import {
+  findFreeSubnet,
+  workspaceNetworkOf,
+} from '../runtime/workspace-subnets';
 import type { Caller } from '../scope/caller';
+import { settingsColumns } from '../templates/template-settings';
+import { WorkspaceStartPlans } from '../templates/workspace-start-plans.service';
+import { WorkspaceTemplateRules } from '../templates/workspace-template-rules.service';
+import { WorkspaceTemplatesService } from '../templates/workspace-templates.service';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
+import { FakeEgressGateways } from './fake-egress-gateways';
 import { FakeManagedContainers } from './fake-managed-containers';
+import { type TemplateChanges, templateRequest } from './template-request';
 
 export const alice: Caller = { userId: 'alice', scope: 'owner' };
 export const bob: Caller = { userId: 'bob', scope: 'owner' };
@@ -60,6 +77,8 @@ class FakeFirewall {
   /** What `apply` answers. */
   answer: AppliedNetworkPolicy = { status: 'applied', message: 'Applied.' };
   guardFails = false;
+  /** Null for a routed workspace, whose whole policy is in place before it starts. */
+  guardToken: string | null = 'guard-token';
   readonly targets: object[] = [];
 
   constructor(readonly calls: string[]) {}
@@ -68,7 +87,7 @@ class FakeFirewall {
     this.targets.push(target);
     if (this.guardFails) throw new Error('The agent does not answer.');
     this.calls.push('guard');
-    return { token: 'guard-token', warning: null };
+    return { token: this.guardToken, warning: null };
   }
 
   async apply(target: object) {
@@ -88,6 +107,10 @@ class FakeFirewall {
   async remove() {
     this.calls.push('remove policy');
   }
+
+  async reconcile() {
+    this.calls.push('reconcile');
+  }
 }
 
 /** An engine that pulls an image as soon as it is asked, unless `hold` keeps it waiting. */
@@ -96,9 +119,25 @@ class FakeImages {
   readonly pulled: string[] = [];
   hold: Promise<void> = Promise.resolve();
   failure: Error | null = null;
+  /** What an administrator's own image has inside. */
+  inside: {
+    env?: string[];
+    labels?: Record<string, string>;
+    digests?: string[];
+    history?: string[];
+  } = {};
 
   async imageExists(image: string) {
     return this.present.has(image);
+  }
+
+  async inspectImage(_image: string) {
+    const { env, labels, digests } = this.inside;
+    return { Config: { Env: env, Labels: labels }, RepoDigests: digests };
+  }
+
+  async imageHistory(_image: string) {
+    return this.inside.history ?? [];
   }
 
   async pullImage(
@@ -164,14 +203,16 @@ export const openWorkspaceWorld = async (
       return () => featureListeners.delete(listener);
     },
     registerShutdownHandler: () => () => undefined,
+    runWithStableFlags: <T>(run: () => Promise<T>) => run(),
   } as unknown as FeatureFlagsService;
 
+  setWorkflowKeyring('a'.repeat(64));
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
     migrations: orchestratorMigrations,
     migrationsRun: true,
-    entities: [ContainerWorkspace],
+    entities: [ContainerWorkspace, WorkspaceTemplate],
   }).initialize();
   const containers = new FakeManagedContainers();
   const firewall = new FakeFirewall(containers.calls);
@@ -187,6 +228,19 @@ export const openWorkspaceWorld = async (
   const rows = new ContainerWorkspacesRepository(
     db.getRepository(ContainerWorkspace),
   );
+  const gateways = new FakeEgressGateways();
+  /** For most tests, which are not about templates. */
+  const defaultTemplateId = randomUUID();
+  const { image: _image, settings: plain, ...template } = templateRequest();
+  await db.getRepository(WorkspaceTemplate).insert({
+    ...template,
+    ...settingsColumns(defaultTemplateId, plain),
+    id: defaultTemplateId,
+    imageId: 'browser',
+    imageReference: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
   const quota = new WorkspaceQuotaService(
     config,
     ledger,
@@ -203,8 +257,17 @@ export const openWorkspaceWorld = async (
 
   /** What one process holds in memory. A second one stands for Rebroid after a restart. */
   const startProcess = () => {
+    const templateRows = new WorkspaceTemplatesRepository(
+      db.getRepository(WorkspaceTemplate),
+    );
     const status = new WorkspaceStatus();
-    const views = new WorkspaceViews(rows, status, features, containers);
+    const views = new WorkspaceViews(
+      rows,
+      templateRows,
+      status,
+      features,
+      containers,
+    );
     const changes = new WorkspaceChanges(rows, views);
     const runtime = new WorkspaceRuntimeService(
       config,
@@ -213,9 +276,20 @@ export const openWorkspaceWorld = async (
       firewall as unknown as NetworkPolicyService,
       features,
     );
+    const rules = new WorkspaceTemplateRules(config, quota, features, gateways);
+    const templates = new WorkspaceTemplatesService(
+      config,
+      templateRows,
+      rows,
+      rules,
+      runtime,
+      changes,
+      features,
+    );
     const workspaces = new ContainerWorkspacesService(
       config,
       rows,
+      new WorkspaceStartPlans(templateRows, rules, runtime),
       quota,
       runtime,
       status,
@@ -243,10 +317,21 @@ export const openWorkspaceWorld = async (
       runtime,
       status,
     );
+    const egressRoutes = new WorkspaceEgressRoutesService(
+      rows,
+      templateRows,
+      runtime,
+      firewall as unknown as NetworkPolicyService,
+      status,
+      changes,
+      gateways,
+    );
     const catalog = new WorkspaceCatalogService(config, quota, runtime, {
       installed: true,
     });
     return {
+      templateRows,
+      templates,
       status,
       views,
       changes,
@@ -254,17 +339,91 @@ export const openWorkspaceWorld = async (
       workspaces,
       watch,
       shutdown,
+      egressRoutes,
       catalog,
       /** Waits for the change the workspace is in, and answers whether it worked. */
       settled: async (id: string) => (await status.operation(id)?.done) ?? true,
     };
   };
 
+  const first = startProcess();
+  await first.templateRows.onModuleInit();
+
+  /** Returns the id of a template that an administrator made. */
+  const addTemplate = async (changes?: TemplateChanges) =>
+    (await first.templates.create(admin, templateRequest(changes))).id;
+
   return {
-    ...startProcess(),
+    ...first,
     startProcess,
+    defaultTemplateId,
+    addTemplate,
+    /** Asks for a workspace and answers it as the request does. */
+    create: (
+      caller: Caller = alice,
+      dto: Partial<CreateContainerWorkspace> = {},
+      maxOpenMachines?: number,
+    ) =>
+      first.workspaces.create(caller, maxOpenMachines, {
+        templateId: defaultTemplateId,
+        ...dto,
+      }),
+    /** A workspace from an earlier start, which is stopped and has nothing on the engine. */
+    addStopped: async (
+      caller: Caller = alice,
+      changes: Partial<ContainerWorkspace> = {},
+    ) => {
+      const id = randomUUID();
+      const image = findWorkspaceImage('browser')!;
+      await rows.transaction(async (manager) => {
+        const used = await rows.usedSubnets(manager);
+        const { subnet, address } = workspaceNetworkOf(
+          findFreeSubnet(workspaceSubnets, (free) => used.has(free))!,
+        );
+        await rows.insert(manager, {
+          id,
+          name: 'Work',
+          ownerUserId: caller.userId,
+          templateId: defaultTemplateId,
+          imageId: image.id,
+          imageReference: null,
+          imageDigest: image.digest,
+          selkiesVersion: image.selkiesVersion,
+          desiredState: 'stopped',
+          containerId: null,
+          networkName: `rebroid-workspace-${id}`,
+          subnet,
+          address,
+          homeVolume: `rebroid-workspace-home-${id}`,
+          keepHome: true,
+          memoryMb: 2_048,
+          cpus: 1,
+          idleMinutes: null,
+          clipboard: true,
+          uploads: true,
+          allowInternet: true,
+          allowCidrs: '[]',
+          egressGatewayId: null,
+          lastViewedAt: null,
+          reservation: null,
+          ...changes,
+        });
+      });
+      return id;
+    },
+    /** A connected gateway, with the features that it needs. */
+    addGateway: async (id: string) => {
+      enabled.add('feature.egress-gateways');
+      await db.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES (?, ?, ?, 'egress', ?)`,
+        [id, id, id, gateways.known.size + 1],
+      );
+      gateways.known.set(id, { id, name: id, state: 'connected' });
+    },
     db,
     rows,
+    gateways,
     containers,
     firewall,
     images,
@@ -287,6 +446,7 @@ export const openWorkspaceWorld = async (
     },
     close: async () => {
       freemem.mockRestore();
+      setWorkflowKeyring(null);
       await db.destroy();
     },
   };

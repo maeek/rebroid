@@ -48,6 +48,7 @@
     "keepassxc": "Password manager in an encrypted file",
     "orcaslicer": "Prepares models for 3D printing"
   },
+  "filesDeleted": "Files are deleted when it stops",
   "actions": {
     "open": "Open",
     "start": "Start",
@@ -72,10 +73,19 @@
     },
     "layers": "{done, number} of {total, number} layers"
   },
+  "stop": {
+    "title": "Stop {name}?",
+    "description": "Its files are deleted when it stops and cannot be brought back.",
+    "confirm": "Stop and delete files"
+  },
   "create": {
-    "description": "Pick an app or a whole Linux desktop. It runs in a container on the server, and you use it from this console.",
+    "description": "Start an app or a whole Linux desktop. It runs in a container on the server, and you use it from this console.",
     "search": "Search apps and desktops",
     "noMatch": "No app or desktop matches “{search}”.",
+    "ownImage": {
+      "title": "Your own image",
+      "description": "Any image that serves its screen with Selkies"
+    },
     "groups": {
       "browsers": "Browsers",
       "desktops": "Desktops",
@@ -86,39 +96,51 @@
       "tools": "Files and tools",
       "other": "Other"
     },
-    "name": "Name",
-    "nameTooShort": "Enter at least {min, plural, one {# character} other {# characters}}.",
-    "options": "Options",
-    "size": {
-      "value": "{memory} · {cpus, plural, one {# CPU} other {# CPUs}}",
-      "invalid": "Correct the size",
-      "description": "The running containers of your account share up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}}.",
-      "memory": "Memory",
-      "cpus": "CPUs",
-      "outOfRange": "Enter a number from {min} to {max}."
-    },
-    "startNow": "Start after creating",
-    "facts": {
-      "download": "The first start downloads about {size} MB.",
-      "home": "Files in the home folder are kept when it stops.",
-      "idle": "It stops after {minutes, plural, one {# minute} other {# minutes}} without a viewer."
-    },
     "start": "Start",
+    "startNamed": "Start {name}",
     "starting": "Starting…",
-    "create": "Create container",
-    "creating": "Creating…",
+    "startAnother": "Start another",
+    "startAnotherNamed": "Start another {name}",
+    "openNamed": "Open {name}",
+    "ownOne": "You have one: {state}",
+    "ownMany": "You have {count, plural, one {# container} other {# containers}}",
+    "notOffered": "Not offered",
+    "home": {
+      "kept": "Files are kept when it stops",
+      "temporary": "Files are deleted when it stops",
+      "choice": "You choose whether files are kept"
+    },
+    "blocked": {
+      "firewall": "The firewall service it needs is not available",
+      "unreadable": "Its settings could not be read. Save it again to start it."
+    },
+    "files": {
+      "title": "Keep the files of {name}?",
+      "description": "This stays as you choose it now for as long as the container exists.",
+      "label": "Files in the home folder",
+      "keep": "Keep them",
+      "keepDetail": "They are there again at the next start.",
+      "delete": "Delete them",
+      "deleteDetail": "They are deleted each time the container stops."
+    },
+    "empty": {
+      "title": "No apps or desktops are offered to you",
+      "description": "An administrator decides what appears here.",
+      "administrator": "Each workspace you add appears here for the accounts it is offered to.",
+      "add": "Add workspace"
+    },
     "firewallMissing": {
       "title": "Containers cannot start now",
-      "description": "The firewall service is not available, and Rebroid starts containers only behind it. A container can still be created."
+      "titleSome": "Some containers cannot start now",
+      "description": "The firewall service is not available, and Rebroid starts these containers only behind it."
     },
     "relayMissing": {
       "title": "Container screens cannot be shown",
       "description": "The stream relay is not installed in this deployment."
     },
-    "noImages": "No apps are offered.",
     "loadFailed": {
       "title": "Apps could not be loaded",
-      "description": "The apps and limits could not be read from the orchestrator."
+      "description": "What you can start could not be read from the orchestrator."
     }
   },
   "page": {
@@ -135,13 +157,15 @@
     },
     "stoppingSoon": {
       "title": "Stops at {time}",
-      "description": "Nobody is watching this container. Opening its screen keeps it running."
+      "description": "Nobody is watching this container. Opening its screen keeps it running.",
+      "descriptionWithFiles": "Nobody is watching this container. Opening its screen keeps it running. Its files are deleted when it stops."
     },
     "changeFailed": "The last change did not finish",
     "stage": {
       "stopped": {
         "title": "Stopped",
-        "description": "The home folder is kept while the container is stopped."
+        "filesKept": "The home folder is kept while the container is stopped.",
+        "filesDeleted": "Its files were deleted when it stopped. The next start begins with an empty home folder."
       },
       "starting": {
         "title": "Starting…",
@@ -149,7 +173,8 @@
       },
       "stopping": {
         "title": "Stopping…",
-        "description": "The home folder is kept."
+        "filesKept": "The home folder is kept.",
+        "filesDeleted": "Its files are being deleted."
       },
       "removing": {
         "title": "Deleting…",
@@ -164,9 +189,21 @@
         "description": "Its processes ended, or something outside Rebroid stopped it."
       },
       "limitReached": "Limit reached",
+      "templateDeleted": {
+        "title": "This container cannot start again",
+        "description": "The workspace it was made from was deleted."
+      },
+      "withdrawn": {
+        "title": "This container cannot start now",
+        "description": "The workspace it was made from is no longer offered to you."
+      },
+      "templateUnreadable": {
+        "title": "This container cannot start now",
+        "description": "The settings of its workspace could not be read. It can start once the workspace is saved again."
+      },
       "firewallNeeded": {
         "title": "Firewall needed",
-        "description": "Containers start only while the firewall service is available, and it is not."
+        "description": "This container starts only while the firewall service is available, and it is not."
       },
       "noAccess": {
         "title": "Screen not available to you",
@@ -175,6 +212,8 @@
     },
     "details": {
       "title": "Details",
+      "template": "Workspace",
+      "templateDeleted": "Deleted",
       "image": "Image",
       "imageDate": "Image from",
       "imageUpdate": "Newer image",
@@ -190,12 +229,14 @@
       "ownerNone": "No account",
       "created": "Created",
       "home": "Home folder",
-      "homeValue": "Files and settings in it are kept when the container stops or gets a newer image. Changes outside it are not kept. Home folders are not part of Rebroid backups."
+      "homeKept": "Files and settings in it are kept when the container stops or gets a newer image. Changes outside it are not kept. Home folders are not part of Rebroid backups.",
+      "homeDeleted": "Files and settings are deleted each time the container stops."
     }
   },
   "delete": {
     "title": "Delete {name}?",
     "description": "The container is stopped and removed.",
+    "descriptionWithFiles": "The container is stopped and removed, and its files are deleted.",
     "home": "Also delete the home folder",
     "homeKept": "Without this, its volume stays on the container engine.",
     "homeDeleted": "Its files cannot be brought back. Home folders are not part of Rebroid backups.",

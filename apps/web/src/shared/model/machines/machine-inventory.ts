@@ -4,7 +4,7 @@ import type { SearchArtwork } from '@/shared/contracts/workspace-search'
 import type { Route } from 'next'
 
 /** The kinds the Machines list can hold. `machines.source`, `sections`, `unavailable` and `filters.source` name each. */
-const inventoryKindIds = ['managed', 'external', 'vm', 'container'] as const
+const inventoryKindIds = ['managed', 'external', 'vm', 'container', 'remote'] as const
 type InventoryKindId = (typeof inventoryKindIds)[number]
 
 /** What the list knows of a machine of any kind. */

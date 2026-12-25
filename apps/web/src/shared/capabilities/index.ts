@@ -5,6 +5,7 @@ import { docker } from './docker'
 import { images } from './images'
 import { limits } from './limits'
 import { networking } from './networking'
+import { remoteDesktops } from './remote-desktops'
 import { virtualMachines } from './virtual-machines'
 import type { FeaturePresentation, SetupPresentation } from './definition'
 import type { FeatureFlagKey, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
@@ -18,7 +19,8 @@ const capabilities = [
   images,
   limits,
   virtualMachines,
-  containerWorkspaces
+  containerWorkspaces,
+  remoteDesktops
 ] as const
 
 type Capability = (typeof capabilities)[number]

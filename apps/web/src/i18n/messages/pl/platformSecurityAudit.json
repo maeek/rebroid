@@ -164,9 +164,9 @@
     },
     "workspace_lan_access": {
       "title": "Dostęp do sieci lokalnej",
-      "attention": "Kontenery mogą łączyć się z siecią lokalną, ponieważ CONTAINER_WORKSPACE_ALLOW_LAN ma wartość true albo nadal działają po wyłączeniu zapory.",
-      "in_place": "Kontenery nie mogą łączyć się z siecią lokalną i żaden nie uruchomi się bez zapory.",
-      "change": "Ustaw CONTAINER_WORKSPACE_ALLOW_LAN na false w środowisku orkiestratora i uruchom go ponownie. Włącz Egzekwowanie zapory, a następnie zatrzymaj i uruchom każdy kontener."
+      "attention": "Kontenery mogą łączyć się z siecią lokalną, ponieważ środowisko zezwala na adresy w tej sieci, CONTAINER_WORKSPACE_ALLOW_LAN ma wartość true albo nadal działają po wyłączeniu zapory.",
+      "in_place": "Kontenery nie mogą łączyć się z siecią lokalną i żaden, który wymaga zapory, nie uruchomi się bez niej.",
+      "change": "Usuń adresy lokalne w Administracja → Aplikacje i pulpity → Środowiska. Ustaw CONTAINER_WORKSPACE_ALLOW_LAN na false w środowisku orkiestratora i uruchom go ponownie. Włącz Egzekwowanie zapory, a następnie zatrzymaj i uruchom każdy kontener."
     }
   },
   "fallback": {

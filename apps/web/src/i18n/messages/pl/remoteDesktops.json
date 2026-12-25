@@ -1,0 +1,99 @@
+{
+  "protocol": {
+    "rdp": "RDP",
+    "vnc": "VNC",
+    "ssh": "SSH",
+    "unknown": "Nieznany protokół"
+  },
+  "opened": "Otwarto {when}",
+  "neverOpened": "Jeszcze nie otwarto",
+  "connect": "Połącz",
+  "open": "Otwórz",
+  "fields": {
+    "protocol": "Protokół",
+    "protocolDetail": {
+      "rdp": "Pulpit komputera z systemem Windows lub innego serwera RDP.",
+      "vnc": "Ekran udostępniany przez serwer VNC.",
+      "ssh": "Wiersz poleceń serwera lub innego komputera."
+    },
+    "address": "Adres",
+    "addressDescription": "Nazwa hosta lub adres IP dostępny dla serwera.",
+    "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
+    "port": "Port",
+    "portInvalid": "Wpisz port od 1 do 65535.",
+    "name": "Nazwa",
+    "nameInvalid": "Wpisz nazwę o długości od {min, number} do {max, number} znaków."
+  },
+  "new": {
+    "description": "Pokazuje komputer, którym Rebroid nie zarządza, na przykład PC lub serwer. Musi on już przyjmować połączenia RDP, VNC lub SSH. Logujesz się przy każdym połączeniu.",
+    "title": "Komputer",
+    "submit": "Dodaj pulpit zdalny",
+    "pending": "Dodawanie…",
+    "failed": "Nie dodano pulpitu zdalnego",
+    "added": "Dodano: {name}",
+    "machines": {
+      "title": "Moje maszyny wirtualne",
+      "description": "Mają tu już swoją konsolę. SSH, VNC lub RDP dodaje się do maszyny jako połączenie, na jej karcie Konsola.",
+      "name": "Nazwa",
+      "host": "Host"
+    }
+  },
+  "edit": {
+    "action": "Edytuj",
+    "title": "Edytuj: {name}",
+    "description": "Zmienia tylko wpis w Rebroid.",
+    "submit": "Zapisz",
+    "pending": "Zapisywanie…",
+    "failed": "Nie zapisano zmian",
+    "saved": "Zapisano: {name}",
+    "forgets": "Po zmianie protokołu, adresu lub portu otwarte połączenia zostają zamknięte, a Rebroid zapomina certyfikat lub klucz hosta."
+  },
+  "delete": {
+    "action": "Usuń",
+    "title": "Usunąć {name}?",
+    "description": "Usuwa wpis z Rebroid i zamyka jego otwarte połączenia. Na samym komputerze nic się nie zmienia.",
+    "confirm": "Usuń",
+    "pending": "Usuwanie…",
+    "failed": "Nie usunięto pulpitu zdalnego",
+    "deleted": "Usunięto: {name}"
+  },
+  "relayMissing": {
+    "title": "Nie można otwierać pulpitów zdalnych",
+    "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, zmieniać i usuwać."
+  },
+  "page": {
+    "screen": "Ekran: {name}",
+    "refresh": "Odśwież pulpit zdalny",
+    "backToMachines": "Wróć do maszyn",
+    "loadFailed": {
+      "title": "Nie udało się wczytać pulpitu zdalnego",
+      "description": "Spróbuj ponownie, aby go wczytać."
+    },
+    "stage": {
+      "relayMissing": {
+        "title": "Nie można otworzyć tego pulpitu zdalnego",
+        "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni."
+      },
+      "noAccess": {
+        "title": "Nie możesz otworzyć tego pulpitu zdalnego",
+        "description": "Twoje konto nie ma uprawnienia Otwieranie pulpitów zdalnych."
+      },
+      "unknownProtocol": {
+        "title": "Nie można otworzyć tego pulpitu zdalnego",
+        "description": "Ta wersja konsoli nie zna jego protokołu."
+      }
+    },
+    "details": {
+      "title": "Szczegóły",
+      "protocol": "Protokół",
+      "address": "Adres",
+      "lastOpened": "Ostatnio otwarto",
+      "owner": "Właściciel",
+      "ownerUnknown": "Nieznany",
+      "added": "Dodano",
+      "certificate": "Certyfikat (SHA-256)",
+      "hostKey": "Klucz hosta (SHA-256)",
+      "notRemembered": "Zostanie zapamiętany przy pierwszym połączeniu"
+    }
+  }
+}

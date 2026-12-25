@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconAdjustments, IconClipboard, IconCommand, IconKeyboard } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +35,8 @@ type ConsoleToolbarProps = ConsoleToolbarFrameProps & {
   onScaling: (mode: ConsoleScalingMode) => void
   onReading: () => ConsoleReading | null
   onKeyboard: () => void
+  /** What the caller says about this connection. */
+  badge?: ReactNode
 }
 
 /** The controls of the VNC console: keys, clipboard and how the picture is sent. */
@@ -56,6 +58,7 @@ export const ConsoleToolbar = ({
   onScaling,
   onReading,
   onKeyboard,
+  badge,
   ...frame
 }: ConsoleToolbarProps) => {
   const { connected, fullscreen } = frame
@@ -145,7 +148,12 @@ export const ConsoleToolbar = ({
     <ConsoleToolbarFrame
       {...frame}
       input={input}
-      badge={viewOnlyBadge}
+      badge={
+        <>
+          {viewOnlyBadge}
+          {badge}
+        </>
+      }
       view={streaming}
     />
   )

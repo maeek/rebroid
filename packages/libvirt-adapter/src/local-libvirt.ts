@@ -16,7 +16,7 @@ export const createLocalLibvirt = (options: {
   socketDir: string;
   /** Where the daemon's VNC sockets can be reached, at the same paths. */
   consoleSocketDirs: readonly string[];
-  /** How the daemon's guests are reached. Without it, RDP is unsupported. */
+  /** How the daemon's guests are reached. Without it, `openRdp` and `openGuest` are unsupported. */
   guestSockets?: GuestSockets;
   metrics?: HostMetricsSink;
   /** Tests only: replaces the socket in `socketDir`. */

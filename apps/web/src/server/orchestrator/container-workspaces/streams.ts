@@ -83,5 +83,11 @@ export const mintWorkspaceStream = async (
     })
   }
   recordWorkspaceEvent(user, 'open', { id }, rights)
-  return { frameUrl: `${streamOrigin}${minted.path}`, ticket: minted.ticket, rights, expiresAt: minted.expiresAt }
+  return {
+    frameUrl: `${streamOrigin}${minted.path}`,
+    ticket: minted.ticket,
+    rights,
+    offers: minted.offers,
+    expiresAt: minted.expiresAt
+  }
 }

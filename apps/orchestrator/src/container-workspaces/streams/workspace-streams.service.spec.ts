@@ -65,11 +65,20 @@ describe('taking a ticket', () => {
       ticket: expect.stringMatching(/^[\w-]{43}$/),
       path: `/w/${id}/`,
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      offers: { clipboard: true, uploads: true },
     });
     const kept = w.streams['sessions'].list().map((session) => session.id);
     expect(kept).toEqual([
       createHash('sha256').update(stream.ticket).digest('hex'),
     ]);
+  });
+
+  it('says what the template leaves out', async () => {
+    const id = await w.start(admin, { settings: { clipboard: false } });
+    expect((await w.mint(id, { caller: admin })).offers).toEqual({
+      clipboard: false,
+      uploads: true,
+    });
   });
 
   it('shows an account only its own workspaces, and an administrator all', async () => {
@@ -629,6 +638,17 @@ describe('uploading', () => {
   it('needs control', async () => {
     const id = await w.start();
     const { ticket } = await w.open(id, { control: false });
+    expect(
+      await failure(w.streams.upload({ ticket, workspaceId: id }, file())),
+    ).toEqual({ status: 403, code: 'forbidden' });
+    expect(w.relay.uploads).toEqual([]);
+  });
+
+  it('is refused where the template takes no files, whatever the rights', async () => {
+    const id = await w.start(admin, { settings: { uploads: false } });
+    const { ticket } = await w.open(id, { caller: admin });
+    // An edit counts from the next start.
+    await w.workspaces.db.query('UPDATE container_workspaces SET uploads = 1');
     expect(
       await failure(w.streams.upload({ ticket, workspaceId: id }, file())),
     ).toEqual({ status: 403, code: 'forbidden' });

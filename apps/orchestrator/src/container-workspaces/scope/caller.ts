@@ -5,6 +5,8 @@
 export interface Caller {
   userId: string;
   scope: 'all' | 'owner';
+  /** The user's account groups, which decide the templates it may use. None when it is absent. */
+  groupIds?: readonly string[];
 }
 
 /** Whether a caller may see a workspace that has this owner. One without an owner is for `all` only. */

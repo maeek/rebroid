@@ -11,7 +11,8 @@ export const containerWorkspaces: CapabilityPresentation<typeof capability.conta
         name: 'containerWorkspaces',
         Icon: IconAppWindow,
         order: 95,
-        group: 'usage'
+        group: 'usage',
+        destination: { label: 'workspaces', href: pagePath('/admin/workspaces') }
       }
     },
     machineKinds: {

@@ -12,7 +12,8 @@
     "managed": "Urządzenie wirtualne",
     "external": "Zewnętrzne",
     "vm": "Maszyna wirtualna",
-    "container": "Kontener"
+    "container": "Kontener",
+    "remote": "Pulpit zdalny"
   },
   "packageMatch": {
     "apk": "APK · {value}",
@@ -30,7 +31,8 @@
     "android": "Utwórz urządzenie wirtualne",
     "external": "Połącz istniejące urządzenie",
     "virtual-machine": "Dodaj maszynę wirtualną",
-    "container-workspace": "Uruchom aplikację lub pulpit"
+    "container-workspace": "Uruchom aplikację lub pulpit",
+    "remote-desktop": "Dodaj pulpit zdalny"
   },
   "addTile": {
     "android": "Nowe urządzenie wirtualne",
@@ -40,7 +42,8 @@
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
     "vm": "Maszyny wirtualne",
-    "container": "Kontenery"
+    "container": "Kontenery",
+    "remote": "Pulpity zdalne"
   },
   "selection": {
     "done": "Gotowe",
@@ -49,7 +52,7 @@
   },
   "search": {
     "placeholder": "Szukaj maszyn",
-    "label": "Szukaj po nazwie, tagu, notatce, APK lub pakiecie"
+    "label": "Szukaj po nazwie, adresie, tagu, notatce, APK lub pakiecie"
   },
   "filters": {
     "button": "Filtruj i sortuj",
@@ -61,7 +64,8 @@
       "managed": "Urządzenie wirtualne",
       "external": "Zewnętrzne",
       "vm": "Maszyna wirtualna",
-      "container": "Kontener"
+      "container": "Kontener",
+      "remote": "Pulpit zdalny"
     },
     "status": {
       "label": "Stan",
@@ -117,17 +121,19 @@
     "partialDescription": "Wyświetlane są dostępne maszyny. Stan może być nieaktualny.",
     "description": "Spróbuj ponownie wczytać listę urządzeń.",
     "vm": "Nie udało się wczytać maszyn wirtualnych",
-    "container": "Nie udało się wczytać kontenerów"
+    "container": "Nie udało się wczytać kontenerów",
+    "remote": "Nie udało się wczytać pulpitów zdalnych"
   },
   "empty": {
     "title": "Brak urządzeń",
     "description": "Tutaj pojawią się urządzenia, do których masz dostęp.",
     "add": {
-      "any": "Utwórz wirtualne urządzenie z Androidem albo połącz telefon lub maszynę wirtualną, których już używasz.",
+      "any": "Dodaj maszynę, aby korzystać z niej w tej konsoli.",
       "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
       "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
       "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów.",
-      "container-workspace": "Uruchom na serwerze aplikację, na przykład Firefox lub LibreOffice, albo pulpit Linuksa."
+      "container-workspace": "Uruchom na serwerze aplikację, na przykład Firefox lub LibreOffice, albo pulpit Linuksa.",
+      "remote-desktop": "Zapisz adres komputera, aby korzystać z niego tutaj przez RDP, VNC lub SSH."
     }
   },
   "noResults": {
@@ -169,6 +175,10 @@
     "container-workspace": {
       "title": "Aplikacja lub pulpit",
       "description": "Korzystaj w tej konsoli z Firefoksa, LibreOffice, VS Code albo z całego pulpitu Linuksa. Każde z nich działa w kontenerze na serwerze."
+    },
+    "remote-desktop": {
+      "title": "Pulpit zdalny",
+      "description": "Korzystaj z komputera, serwera lub maszyny wirtualnej w innym miejscu przez RDP, VNC lub SSH. Rebroid tylko się z nimi łączy."
     }
   },
   "vm": {

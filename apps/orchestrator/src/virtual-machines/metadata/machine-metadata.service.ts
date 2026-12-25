@@ -19,7 +19,10 @@ import type {
   InventoryReadEvent,
 } from '../inventory/inventory-read-types';
 import type { Caller } from '../scope/caller';
+import type { StoredConnection } from '../persistence/machine-metadata.entity';
 import {
+  type ConnectionTarget,
+  isSameTarget,
   type MachineAnnotation,
   type MachineRdpSettings,
   newRecord,
@@ -42,7 +45,7 @@ const isLive = (host: HostReadStatus) =>
   host.state === 'connected' && host.available && !host.stale;
 
 /**
- * Owner, tags, note, display name, icon and RDP settings of machines, and what keeps the table honest.
+ * Owner, tags, note, display name, icon, RDP settings and linked remote desktops of machines, and what keeps the table honest.
  *
  * Writes need the machine in a connected snapshot (`HostUnavailable` while the
  * host is down, `NotFound` for a machine the host does not have or the caller
@@ -265,6 +268,96 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
           },
     );
     return this.store.rdpOf(ref).certificate === fingerprint;
+  }
+
+  // ---- linked remote desktops ----
+
+  /** The remote desktops linked to the machine, oldest first. */
+  connectionsOf(ref: MachineRef): readonly StoredConnection[] {
+    return this.store.connectionsOf(ref);
+  }
+
+  /**
+   * Replaces the linked remote desktops by what `change` makes of the stored
+   * ones when the write's turn comes, so that no two writes undo each other.
+   * What it throws ends the write. For the machine's owner or `all`.
+   */
+  async changeConnections(
+    caller: Caller,
+    ref: MachineRef,
+    change: (connections: readonly StoredConnection[]) => StoredConnection[],
+  ): Promise<void> {
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    this.assertInLiveSnapshot(ref);
+    const now = new Date();
+    await this.store.update([ref], (current) => {
+      const connections = change(current?.connections ?? []);
+      return {
+        ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+        connections: connections.length > 0 ? connections : null,
+        updatedAt: now,
+      };
+    });
+  }
+
+  /**
+   * Trusts the certificate or host key if the connection has none yet. Returns
+   * whether it is the trusted one now: false too when the connection leads
+   * somewhere else by now, or is gone.
+   */
+  pinConnectionIdentity(
+    ref: MachineRef,
+    target: ConnectionTarget,
+    fingerprint: string,
+  ): Promise<boolean> {
+    return this.setConnectionIdentity(
+      ref,
+      target,
+      (identity) => identity ?? fingerprint,
+      fingerprint,
+    );
+  }
+
+  /** Trusts this one instead of the one before. False when the connection leads somewhere else by now, or is gone. */
+  trustConnectionIdentity(
+    ref: MachineRef,
+    target: ConnectionTarget,
+    fingerprint: string,
+  ): Promise<boolean> {
+    return this.setConnectionIdentity(
+      ref,
+      target,
+      () => fingerprint,
+      fingerprint,
+    );
+  }
+
+  private async setConnectionIdentity(
+    ref: MachineRef,
+    target: ConnectionTarget,
+    identityAfter: (identity: string | null) => string,
+    fingerprint: string,
+  ): Promise<boolean> {
+    let isTrusted = false;
+    await this.store.update([ref], (current) => {
+      const connection = current?.connections?.find((each) =>
+        isSameTarget(each, target),
+      );
+      if (!current?.connections || !connection) return undefined;
+      const identity = identityAfter(connection.identity);
+      isTrusted = identity === fingerprint;
+      if (identity === connection.identity) return undefined;
+      return {
+        ...current,
+        connections: current.connections.map((each) =>
+          each === connection ? { ...each, identity } : each,
+        ),
+        updatedAt: new Date(),
+      };
+    });
+    return isTrusted;
   }
 
   /** A user was deleted: their machines have no owner. Tags and notes stay. Returns how many machines changed. */

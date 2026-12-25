@@ -134,6 +134,7 @@ describe('managed containers', () => {
         containers.create({
           ...spec,
           command: ['/init'],
+          dnsServers: ['1.1.1.1'],
           labels: { 'com.example.extra': 'yes' },
           memoryBytes: 2_147_483_648,
           cpus: 1.5,
@@ -162,6 +163,7 @@ describe('managed containers', () => {
             PublishAllPorts: false,
             AutoRemove: false,
             RestartPolicy: { Name: 'no' },
+            Dns: ['1.1.1.1'],
             Mounts: [
               { Type: 'volume', Source: 'workspace-home', Target: '/config' },
             ],
@@ -365,8 +367,9 @@ describe('managed containers', () => {
       expect(changes()).toEqual([
         `POST /containers/${container.Id}/start`,
         `POST /containers/${container.Id}/stop?t=10`,
+        // `v` takes the volumes without a name, and no other.
         expect.stringMatching(
-          new RegExp(`^DELETE /containers/${container.Id}\\?`),
+          new RegExp(`^DELETE /containers/${container.Id}\\?.*\\bv=true\\b`),
         ),
       ]);
     });

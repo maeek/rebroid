@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl'
 import { sendBff } from '@/lib/http/bff'
 import { ConsolePlayer, type ConsolePlayerProps, type ConsolePrompt } from '@/shared/ui/console-player/console-player'
 import { orchestratorRefusal } from '@/shared/ui/console-player/console-session'
+import { IdentityDialog } from '@/shared/ui/remote-screen/identity-dialog'
+import { SignInDialog } from '@/shared/ui/remote-screen/sign-in-dialog'
 import { RdpAddressDialog } from './rdp-address-dialog'
-import { CertificateDialog, SignInDialog, WorkflowDialog } from './remote-desktop-dialogs'
+import { WorkflowDialog } from './remote-desktop-dialogs'
 import { virtualMachineRoute } from './use-console-info'
 import { rdpInfoPollMs, rdpInfoQuery, rdpRoute } from './use-rdp-info'
 import type { RdpCredentials } from '@/shared/ui/console-player/console-screen-props'
@@ -21,7 +23,7 @@ const isRefusal = (closure: ConsoleClosure | null): closure is Refusal =>
   closure === 'sign_in_refused' || closure === 'sign_in_not_allowed'
 
 /** Endings that the guest had no part in, so Reconnect goes on with the same sign-in. After every other one it asks. */
-const keepsSignIn: readonly ConsoleClosure[] = ['machine_stopped', 'workflow', 'limit']
+const keepsSignIn: readonly ConsoleClosure[] = ['machine_stopped', 'workflow', 'limit', 'identity_changed']
 
 /** What the guest itself is missing before anyone can sign in to it. */
 const guestQuestion = (info: MachineRdpInfo | undefined) => {
@@ -57,8 +59,12 @@ export const RemoteDesktopConsole = ({
   const t = useTranslations('virtualMachines.console')
   const queryClient = useQueryClient()
   const credentials = useRef<RdpCredentials | null>(null)
-  /** The person agreed to connect beside a workflow. */
+  /** The person agreed to connect beside a workflow. It counts for that workflow only. */
   const duringAutomation = useRef(false)
+  const automationActive = player.automation?.active === true
+  useEffect(() => {
+    if (!automationActive) duringAutomation.current = false
+  }, [automationActive])
   /** What holds the connection up. `guest`: what `guestQuestion` says. */
   const [waitingFor, setWaitingFor] = useState<'sign-in' | 'workflow' | 'guest' | null>('sign-in')
   const [asking, setAsking] = useState(askAtOnce)
@@ -172,6 +178,11 @@ export const RemoteDesktopConsole = ({
       setAsking(asksAtOnce)
     }
     if (closure === 'workflow') duringAutomation.current = false
+    if (closure === 'identity_changed') {
+      setWaitingFor('guest')
+      setAsking(asksAtOnce)
+      void refetch()
+    }
     onClosure?.(closure)
   }
 
@@ -197,6 +208,9 @@ export const RemoteDesktopConsole = ({
       {children}
       <SignInDialog
         {...dialog('sign-in')}
+        title={t('remote.signIn.title')}
+        description={t('remote.signIn.description')}
+        domainHint={t('remote.signIn.domainHint')}
         refusal={refusal && t(`closed.${refusal}`)}
         onSignIn={typed => {
           credentials.current = typed
@@ -206,14 +220,17 @@ export const RemoteDesktopConsole = ({
       />
       <WorkflowDialog
         {...dialog('workflow')}
+        protocol='rdp'
         onConnect={() => {
           duringAutomation.current = true
           goOn()
         }}
       />
-      <CertificateDialog
+      <IdentityDialog
         {...dialog('certificate')}
-        certificate={info?.certificate.state === 'changed' ? info.certificate : null}
+        title={t('remote.certificate.title')}
+        description={t('remote.certificate.description')}
+        identity={info?.certificate.state === 'changed' ? info.certificate : null}
         onTrust={trust}
       />
       {canSetAddress ? (

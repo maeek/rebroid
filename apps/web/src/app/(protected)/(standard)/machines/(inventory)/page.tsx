@@ -1,6 +1,7 @@
 import { unstable_rethrow } from 'next/navigation'
 import { getAppsListPageData } from '@/features/applications/pages/apps-list/page-data.server'
 import { loadContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/container-workspace-inventory.server'
+import { loadRemoteDesktopInventory } from '@/features/remote-desktops/inventory/remote-desktop-inventory.server'
 import { loadVirtualMachineInventory } from '@/features/virtual-machines/inventory/virtual-machine-inventory.server'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
@@ -29,11 +30,12 @@ async function readExternalInventory(flags: Awaited<ReturnType<typeof loadFeatur
 
 export default async function MachinesPage() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
-  const [managed, external, virtualMachines, containerWorkspaces, addable] = await Promise.all([
+  const [managed, external, virtualMachines, containerWorkspaces, remoteDesktops, addable] = await Promise.all([
     getAppsListPageData(),
     readExternalInventory(flags),
     loadVirtualMachineInventory(user),
     loadContainerWorkspaceInventory(user),
+    loadRemoteDesktopInventory(user),
     loadAddableKinds(user)
   ])
   const visibleIds = new Set(
@@ -54,6 +56,10 @@ export default async function MachinesPage() {
   if (containerWorkspaces.status === 'ready')
     for (const { id, ownerUserId, lastViewedAt } of containerWorkspaces.list.workspaces)
       if (lastViewedAt && ownerUserId === managed.currentOwnerUserId) openedAt[id] = Date.parse(lastViewedAt)
+  // So it does for a remote desktop.
+  if (remoteDesktops.status === 'ready')
+    for (const { id, ownerUserId, lastOpenedAt } of remoteDesktops.list.remoteDesktops)
+      if (lastOpenedAt && ownerUserId === managed.currentOwnerUserId) openedAt[id] = Date.parse(lastOpenedAt)
   return (
     <MachineInventory
       key={managed.currentOwnerUserId + (managed.canFilterByOwner ? '/admin' : '/own')}
@@ -61,6 +67,7 @@ export default async function MachinesPage() {
       {...external}
       virtualMachines={virtualMachines}
       containerWorkspaces={containerWorkspaces}
+      remoteDesktops={remoteDesktops}
       addable={addable}
       openedAt={openedAt}
     />

@@ -5,7 +5,10 @@ const pairs = [
   ['app', 'app-loading', 'fields'],
   ['users-list', 'users-list-loading', 'grid'],
   ['triggers', 'triggers-loading', 'grid'],
-  ['ai-connection', 'ai-connection-loading', 'fields']
+  ['workspaces', 'workspaces-loading', 'grid'],
+  ['ai-connection', 'ai-connection-loading', 'fields'],
+  ['remote-desktop-new', 'remote-desktop-new-loading', 'fields'],
+  ['remote-desktop-new-own-machines', 'remote-desktop-new-loading', 'fields']
 ] as const
 
 const geometry = (page: Page, selector: string) =>

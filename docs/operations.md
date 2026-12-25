@@ -71,12 +71,19 @@ Its page shows the reason:
 - **Container screens need HTTPS and a stream address, and this address has none**: open Rebroid over HTTPS.
 - **The stream relay is not installed** or **The stream relay is not available**: check that the service is part of your `compose.yaml`, look at **Stream relay** on the **Health** page, and read `docker compose logs stream-relay`.
 
-### Remote Desktop does not connect
+### RDP does not connect
 
-- **There is no choice between Console and Remote Desktop.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.
+- **There is no choice between Console and RDP.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.
 - **The address of the guest is not known.** The host found no IP address. An administrator can choose **Enter address**.
-- **Remote Desktop of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address. An agent of an earlier version must be [recreated](#add-docker-or-remote-desktop-to-a-host) first.
+- **RDP of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address. An agent of an earlier version must be [recreated](#add-docker-or-rdp-to-a-host) first.
 - **The certificate of the guest changed.** This is normal after Windows was installed again or renewed its certificate. Compare the two fingerprints before you choose **Trust and connect**.
+
+### A remote desktop does not connect
+
+- **The computer did not answer**: check that it is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the Rebroid server, not from your browser.
+- **Rebroid cannot connect to this address**: the name does not resolve on the Rebroid server, or the address belongs to the server itself, its containers or a special range.
+- **It showed another certificate or host key**: this is normal after the computer was installed again. Compare the two fingerprints before you choose **Trust and connect**.
+- **The sign-in was refused**: Rebroid does not try again by itself, so that the account is not locked. For VNC, the server may need encryption or a user account, which is not supported yet.
 
 ### No internet through an egress gateway
 
@@ -244,7 +251,7 @@ The row reads **Turning off…** meanwhile. If a step fails, it reads **Sync fai
 
 ## Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts and the API keys of AI providers. Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers and the environment variables of [workspaces](user-guide.md#workspaces). Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
 
 If you lose the keyring, encrypted values cannot be recovered. Rebroid then starts, but cannot use them, and does not make a new keyring while they exist. [Backups](#backups) include it.
 
@@ -311,12 +318,12 @@ With Compose, set the tag in `compose.yaml` and run `docker compose pull && dock
 
 The agent keeps its key in the `rebroid-host-agent` volume, so it needs no new enrolment command. Virtual machines keep running, but open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
 
-### Add Docker or Remote Desktop to a host
+### Add Docker or RDP to a host
 
 Both depend on how the agent's container was started, so you have to recreate it:
 
 - **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`. Access to it is the same as root access to the host.
-- **Remote Desktop** needs the host's network, `--network host`. Agents started by an earlier version do not have it.
+- **RDP** and the other connections to machines need the host's network, `--network host`. Agents started by an earlier version do not have it.
 
 [Update the agent](#update-an-agent) with these lines in the command. With Compose, add them to the service of the agent instead, and run `docker compose up -d -t 30`:
 
@@ -334,7 +341,7 @@ The Docker pages name a host that does not answer and still show the others. **A
 
 - **All of the host is away**: see [A host stays unreachable](#a-host-stays-unreachable).
 - **Only its Docker is away**: check that Docker runs on the host with `docker info`, and look at the agent's log.
-- **The host is not in the list**: its agent has no Docker socket. [Add it](#add-docker-or-remote-desktop-to-a-host). A host over SSH, or one that is turned off, is not listed either.
+- **The host is not in the list**: its agent has no Docker socket. [Add it](#add-docker-or-rdp-to-a-host). A host over SSH, or one that is turned off, is not listed either.
 
 If Rebroid says that a change may have been made, look at the host before you repeat it.
 
@@ -385,7 +392,7 @@ With Compose, run `docker compose down -v` in the folder of its `compose.yaml` i
 
 The keys Rebroid uses to prove itself to agents are encrypted with the [keyring](#keyring). Someone who has both the database and the keyring, for example from a backup without a passphrase, can pose as Rebroid to your hosts if they also control the address the agents use. In both cases:
 
-1. Replace the keyring with a new key and restart Rebroid. If you use a file of your own, write the key there instead. Secret workflow inputs, webhook URLs and the API keys of AI providers are lost and must be entered again. On the host of Rebroid, in `deploy`:
+1. Replace the keyring with a new key and restart Rebroid. If you use a file of your own, write the key there instead. Secret workflow inputs, webhook URLs, the API keys of AI providers and the settings of workspaces with environment variables are lost and must be entered again. On the host of Rebroid, in `deploy`:
 
    ```bash
    docker compose exec rebroid node -e "require('fs').writeFileSync('/app/workflow-secrets/input-keys', require('crypto').randomBytes(32).toString('hex'), { mode: 0o600 })"
@@ -394,7 +401,7 @@ The keys Rebroid uses to prove itself to agents are encrypted with the [keyring]
 
 2. Create a new command for every host with an agent, and run it there. Until then an agent still trusts the old keys, so stop it if you cannot do this at once.
 3. Generate a new key for every SSH host with **Re-key** on its **Settings** page, and add it on the host.
-4. If a backup leaked, replace the API keys of AI providers at the provider.
+4. If a backup leaked, replace the API keys of AI providers at the provider, and the passwords in the environment variables of workspaces.
 
 ## Google Play images
 

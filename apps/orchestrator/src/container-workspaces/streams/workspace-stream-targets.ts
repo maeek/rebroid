@@ -33,8 +33,7 @@ export class WorkspaceStreamTargets {
     const row = await this.workspaces.visible(caller, id);
     const live = await this.live(row);
     if (!live) throw workspaceNotRunning();
-    const { containerId, startedAt } = live.run;
-    return { workspaceId: row.id, containerId, startedAt };
+    return { workspaceId: row.id, ...live.run };
   }
 
   /** Where to open a ticket's stream now, or why it no longer can be. */
@@ -63,8 +62,9 @@ export class WorkspaceStreamTargets {
     const masterToken = masterTokenOf(state.env);
     if (!masterToken) return null;
     const { containerId, startedAt } = state;
+    const { clipboard, uploads } = row;
     return {
-      run: { containerId, startedAt },
+      run: { containerId, startedAt, offers: { clipboard, uploads } },
       target: { address: row.address, masterToken },
     };
   }

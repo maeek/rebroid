@@ -28,7 +28,7 @@ export const containerWorkspaceTileRatio = desktopFrameRatio
 
 const frameStates: Partial<Record<ContainerWorkspace['state'], DesktopFrameState>> = { running: 'live', stopped: 'off' }
 
-/** A container workspace in the gallery: a monitor, its name, its image and a quick action. */
+/** A container workspace in the gallery: a monitor, its name, what it was made from and a quick action. */
 export function ContainerWorkspaceTile({
   item,
   caption,
@@ -77,7 +77,7 @@ export function ContainerWorkspaceTile({
             aria-label={
               identifier ? tMachines('tile.openWithId', { name, id: identifier }) : tMachines('tile.open', { name })
             }
-            aria-describedby={statusId}
+            aria-describedby={workspace.keepsHome ? statusId : `${statusId} ${statusId}-files`}
             className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
           >
             <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
@@ -105,6 +105,14 @@ export function ContainerWorkspaceTile({
               >
                 {detail}
               </span>
+              {workspace.keepsHome ? null : (
+                <span
+                  id={`${statusId}-files`}
+                  className='line-clamp-2 w-full text-xs leading-4 text-foreground-muted'
+                >
+                  {t('filesDeleted')}
+                </span>
+              )}
               <span
                 id={statusId}
                 className='sr-only'

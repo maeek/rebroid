@@ -81,8 +81,11 @@ export const variantStyles = {
   }
 } as const
 
-/** A recent machine shows only while the feature of its kind is on: external devices or virtual machines. */
+/** A recent machine shows only while the feature of its kind is on. */
 export const isRecentAppVisible = (
-  app: { connectionHref?: Route | null; vm?: unknown },
+  app: { connectionHref?: Route | null; vm?: unknown; remote?: unknown },
   enabled: (feature: FeatureFlagKey) => boolean
-) => (!app.connectionHref || enabled('feature.external-devices')) && (!app.vm || enabled('feature.virtual-machines'))
+) =>
+  (!app.connectionHref || enabled('feature.external-devices')) &&
+  (!app.vm || enabled('feature.virtual-machines')) &&
+  (!app.remote || enabled('feature.remote-desktops'))

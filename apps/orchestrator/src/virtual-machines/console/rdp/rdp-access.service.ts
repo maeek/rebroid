@@ -12,6 +12,10 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { errorBody } from '../../../common/errors/error-body';
 import {
+  OfferedIdentities,
+  ServerIdentity,
+} from '../../../console-sessions/server-identity';
+import {
   STREAM_RELAY,
   type StreamRelayPort,
 } from '../../../stream-relay/contracts/stream-relay.port';
@@ -20,25 +24,14 @@ import { MachineMetadataService } from '../../metadata/machine-metadata.service'
 import type { Caller } from '../../scope/caller';
 import { consoleTargetKeyOf } from '../sessions/console-session';
 
-/** How long a certificate that a guest offered can be trusted by its fingerprint alone. */
-const offerMs = 10 * 60_000;
-
-interface CertificateOffer {
-  fingerprint: string;
-  until: number;
-}
-
 /**
  * Whether Remote Desktop of a machine's guest can be reached, and which
- * certificate its server is trusted with. The first certificate that a session
- * uses is remembered. Another one after that opens nothing until a person
- * trusts it, whatever address it came from: a guest can claim an address that
- * is not its own, so only the certificate tells who answered.
+ * certificate its server is trusted with.
  */
 @Injectable()
 export class RdpAccessService {
-  /** The certificates that were refused, by machine. In memory only. */
-  private readonly offers = new Map<string, CertificateOffer>();
+  /** The certificates that were refused, by machine. */
+  private readonly offers = new OfferedIdentities();
 
   constructor(
     private readonly model: InventoryReadModel,
@@ -53,7 +46,7 @@ export class RdpAccessService {
     this.assertVisible(caller, ref);
     const known = {
       storedAddress: this.storedAddressOf(ref),
-      certificate: this.certificateOf(ref),
+      certificate: await this.certificateOf(ref),
     };
     if (!this.reachesGuestsOf(ref)) {
       return { ...known, state: 'unsupported', addresses: [] };
@@ -77,7 +70,18 @@ export class RdpAccessService {
     if (!this.reachesGuestsOf(ref)) {
       throw new LibvirtAdapterError('Unsupported');
     }
-    if (this.storedAddressOf(ref) !== null) return true;
+    return (
+      this.storedAddressOf(ref) !== null ||
+      (await this.findsAddress(caller, ref, signal))
+    );
+  }
+
+  /** Whether the machine's host finds an address of the guest, whatever was entered. */
+  async findsAddress(
+    caller: Caller,
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
     try {
       const { addresses } = await this.findGuest(caller, ref, signal);
       return addresses.length > 0;
@@ -106,28 +110,15 @@ export class RdpAccessService {
 
   // ---- the guest's certificate ----
 
-  /** Whether a session may use the certificate a guest presents now. One that differs from the trusted one is remembered as offered. */
-  accepts(ref: MachineRef, fingerprint: string): boolean {
-    const pinned = this.metadata.rdpOf(ref).certificate;
-    if (pinned === null) return true;
-    const key = consoleTargetKeyOf(ref);
-    if (pinned === fingerprint) {
-      this.offers.delete(key);
-      return true;
-    }
-    this.remember(key, fingerprint);
-    return false;
-  }
-
-  /**
-   * Remembers the certificate of a session that goes ahead, unless one is
-   * trusted already. Returns whether the session's own is the trusted one: two
-   * first sessions can meet different ones.
-   */
-  async pin(ref: MachineRef, fingerprint: string): Promise<boolean> {
-    if (await this.metadata.pinRdpCertificate(ref, fingerprint)) return true;
-    this.remember(consoleTargetKeyOf(ref), fingerprint);
-    return false;
+  /** What sessions check the guest's certificate with. */
+  identityOf(ref: MachineRef): ServerIdentity {
+    return new ServerIdentity(this.offers, consoleTargetKeyOf(ref), {
+      read: () => this.metadata.rdpOf(ref).certificate,
+      pinIfNone: (fingerprint) =>
+        this.metadata.pinRdpCertificate(ref, fingerprint),
+      trust: (fingerprint) =>
+        this.metadata.trustRdpCertificate(ref, fingerprint),
+    });
   }
 
   /** Trusts a certificate that the guest offered in the last minutes, and no other. */
@@ -137,7 +128,7 @@ export class RdpAccessService {
     fingerprint: string,
   ): Promise<MachineRdpCertificate> {
     this.assertVisible(caller, ref);
-    if (this.offerOf(ref) !== fingerprint) {
+    if (!(await this.identityOf(ref).trust(fingerprint))) {
       throw new ConflictException(
         errorBody(
           'rdp_certificate_not_offered',
@@ -146,36 +137,17 @@ export class RdpAccessService {
         ),
       );
     }
-    await this.metadata.trustRdpCertificate(ref, fingerprint);
-    // The guest may have offered yet another one meanwhile.
-    if (this.offerOf(ref) === fingerprint) {
-      this.offers.delete(consoleTargetKeyOf(ref));
-    }
     return this.certificateOf(ref);
   }
 
-  private certificateOf(ref: MachineRef): MachineRdpCertificate {
-    const pinned = this.metadata.rdpOf(ref).certificate;
-    const offered = this.offerOf(ref);
+  private async certificateOf(ref: MachineRef): Promise<MachineRdpCertificate> {
+    const { pinned, offered } = await this.identityOf(ref).view();
     if (offered !== null) return { state: 'changed', pinned, offered };
     return {
       state: pinned === null ? 'none' : 'pinned',
       pinned,
       offered: null,
     };
-  }
-
-  private offerOf(ref: MachineRef): string | null {
-    const offer = this.offers.get(consoleTargetKeyOf(ref));
-    return offer && offer.until > Date.now() ? offer.fingerprint : null;
-  }
-
-  private remember(key: string, fingerprint: string) {
-    const now = Date.now();
-    for (const [machine, { until }] of this.offers) {
-      if (until <= now) this.offers.delete(machine);
-    }
-    this.offers.set(key, { fingerprint, until: now + offerMs });
   }
 
   // ---- the guest's address ----

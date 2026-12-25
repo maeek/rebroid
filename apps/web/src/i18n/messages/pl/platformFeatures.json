@@ -18,6 +18,7 @@
     "egressGateways": "Bramy wyjściowe",
     "virtualMachines": "Maszyny wirtualne",
     "containerWorkspaces": "Kontenery",
+    "remoteDesktops": "Pulpity zdalne",
     "resourceQuota": "Limity zasobów"
   },
   "groups": {
@@ -53,6 +54,7 @@
     "users": "Zarządzaj użytkownikami",
     "imageBuilder": "Otwórz kreator obrazów",
     "docker": "Otwórz Dockera",
+    "workspaces": "Zarządzaj środowiskami",
     "android": "Ustawienia Androida"
   },
   "status": {
@@ -105,9 +107,9 @@
     "action": "Otwórz usługę wyświetlania"
   },
   "routedDevices": {
-    "title": "Urządzenia nadal korzystają z bram wyjściowych",
-    "description": "Wyłączenie tej funkcji spowoduje wysyłanie ich ruchu bezpośrednio. Najpierw ustaw każde urządzenie na Bezpośrednio na jego karcie Sieć.",
-    "listLabel": "Urządzenia korzystające z bram wyjściowych"
+    "title": "Bramy wyjściowe są nadal używane",
+    "description": "Wyłączenie tej funkcji spowoduje wysyłanie tego ruchu bezpośrednio. Najpierw ustaw każde urządzenie na Bezpośrednio na jego karcie Sieć i zatrzymaj każdy kontener.",
+    "listLabel": "Urządzenia i kontenery korzystające z bram wyjściowych"
   },
   "update": {
     "failedTitle": "Nie udało się zaktualizować funkcji",
@@ -119,7 +121,8 @@
     "alsoOff": "Wyłączy też: {features}.",
     "managedDevices": "{count, plural, one {Zatrzyma # urządzenie i usunie jego kontener oraz sieć.} few {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.} many {Zatrzyma # urządzeń i usunie ich kontenery oraz sieci.} other {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.}}",
     "externalDevices": "{count, plural, one {Odłączy # urządzenie zewnętrzne.} few {Odłączy # urządzenia zewnętrzne.} many {Odłączy # urządzeń zewnętrznych.} other {Odłączy # urządzenia zewnętrznego.}}",
-    "containerWorkspaces": "{count, plural, one {Zatrzyma # kontener i zachowa jego folder domowy.} few {Zatrzyma # kontenery i zachowa ich foldery domowe.} many {Zatrzyma # kontenerów i zachowa ich foldery domowe.} other {Zatrzyma # kontenera i zachowa ich foldery domowe.}}",
+    "containerWorkspaces": "{count, plural, one {Zatrzyma # kontener.} few {Zatrzyma # kontenery.} many {Zatrzyma # kontenerów.} other {Zatrzyma # kontenera.}} Pliki zostaną w tych, które je zachowują, a w pozostałych zostaną usunięte.",
+    "remoteDesktops": "{count, plural, one {Zamyka # otwarty pulpit zdalny.} few {Zamyka # otwarte pulpity zdalne.} many {Zamyka # otwartych pulpitów zdalnych.} other {Zamyka # otwartego pulpitu zdalnego.}}",
     "confirm": "Wyłącz",
     "confirmPending": "Wyłączanie…"
   }

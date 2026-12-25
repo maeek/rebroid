@@ -25,7 +25,7 @@ import {
 } from '../../contracts/vm-console-automation.port';
 import { MachineMetadataService } from '../../metadata/machine-metadata.service';
 import { ConsoleMetrics } from '../sessions/console-metrics';
-import { consolePipeLimits } from '../sessions/console-pipe';
+import { consolePipeLimits } from '../../../console-sessions/vnc/console-pipe';
 import { consoleProblemOf } from '../console-problem';
 import { ConsoleSessionService } from '../sessions/console-session.service';
 import type { ConsoleRunWatch } from '../sessions/console-run-watch';
@@ -34,7 +34,7 @@ import {
   validPacing,
   type AutomationLease,
 } from './console-automation-connection';
-import { abortable } from './abortable';
+import { abortable } from '../../../common/abortable';
 import {
   ConsoleAutomationState,
   automationKeyOf,

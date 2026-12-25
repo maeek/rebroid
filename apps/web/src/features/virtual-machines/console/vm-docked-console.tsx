@@ -38,6 +38,7 @@ const Dock = ({
   workflowsHref,
   canStopWorkflow,
   canSetGuestAddress,
+  connections,
   fullPageHref,
   className,
   runner
@@ -61,6 +62,7 @@ const Dock = ({
         workflowsHref={workflowsHref}
         canStopWorkflow={canStopWorkflow}
         canSetGuestAddress={canSetGuestAddress}
+        connections={connections}
         fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onPin={onPin}
@@ -78,6 +80,7 @@ const Dock = ({
       workflowsHref,
       canStopWorkflow,
       canSetGuestAddress,
+      connections,
       fullPageHref,
       runner
     ]

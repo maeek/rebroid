@@ -40,7 +40,7 @@
     },
     "stream-relay": {
       "label": "Stream relay",
-      "role": "Remote desktop of virtual machines"
+      "role": "RDP, remote desktops and container screens"
     },
     "firewall-agent": {
       "label": "Firewall agent",

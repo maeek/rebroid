@@ -37,6 +37,7 @@ import {
   streamEndingOf,
   streamNumber,
   streamRefusalOf,
+  streamTakesFiles,
   takeTicket
 } from './workspace-stream'
 import type { MessageFromStream, StreamStatistics } from './stream-messages'
@@ -105,6 +106,10 @@ export const StreamPlayer = ({
   // The phase outlives a stream that ended because the workspace no longer runs.
   const session = running && (phase.kind === 'connecting' || phase.kind === 'connected') ? phase.session : null
   const control = session?.capabilities.control ?? canControl
+  // Until a stream says otherwise, the workspace has both, as most do.
+  const latest = session ?? lastSession
+  const offersClipboard = control && (latest?.capabilities.clipboard ?? true)
+  const offersFiles = control && (latest ? streamTakesFiles(latest) : true)
 
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<StreamFrameHandle>(null)
@@ -183,7 +188,7 @@ export const StreamPlayer = ({
     if (mini) postSize()
   }
   const takeClipboard = (text: string) => {
-    if (!control) return
+    if (!offersClipboard) return
     setReceived(text)
     // A browser that wants a click for it says no. The text is in the panel then too.
     if (copies)
@@ -199,7 +204,7 @@ export const StreamPlayer = ({
     frame.current?.post({ type: 'clipboard', text })
   }
   const sendWithFocus = async () => {
-    if (!control || !sends || !clipboardReadable) return
+    if (!offersClipboard || !sends || !clipboardReadable) return
     try {
       const text = await navigator.clipboard.readText()
       // The same text again would replace what the container copied since.
@@ -378,19 +383,23 @@ export const StreamPlayer = ({
             onToggleFullscreen={() => void toggleFullscreen()}
             onDisconnect={leave}
             control={control}
-            clipboard={{
-              received,
-              rejected,
-              copies,
-              onCopies: setCopies,
-              sends: clipboardReadable ? sends : null,
-              onSends: on => {
-                setSends(on)
-                // Has the browser ask for its permission now, and not later over the screen.
-                if (on) navigator.clipboard.readText().catch(() => undefined)
-              },
-              onSend: sendClipboard
-            }}
+            clipboard={
+              offersClipboard
+                ? {
+                    received,
+                    rejected,
+                    copies,
+                    onCopies: setCopies,
+                    sends: clipboardReadable ? sends : null,
+                    onSends: on => {
+                      setSends(on)
+                      // Has the browser ask for its permission now, and not later over the screen.
+                      if (on) navigator.clipboard.readText().catch(() => undefined)
+                    },
+                    onSend: sendClipboard
+                  }
+                : null
+            }
             picture={{
               quality,
               onQuality: next => {
@@ -414,10 +423,14 @@ export const StreamPlayer = ({
               frame.current?.focus()
               frame.current?.post({ type: 'keyboard' })
             }}
-            onUpload={files => {
-              uploads.started(files.length)
-              frame.current?.post({ type: 'upload', files })
-            }}
+            onUpload={
+              offersFiles
+                ? files => {
+                    uploads.started(files.length)
+                    frame.current?.post({ type: 'upload', files })
+                  }
+                : null
+            }
           />
         )}
         <div

@@ -1,26 +1,85 @@
+import { isReservedWorkspaceVariable } from '@rebroid/core/contracts/container-workspace-values';
+import type { WorkspaceTemplateSettings } from '@rebroid/core/contracts/container-workspaces';
+import { parseAllowCidrs } from '@rebroid/core/firewall/policy';
 import type { ManagedContainerSpec } from '../../docker/contracts/managed-containers.port';
-import {
-  imageReference,
-  type WorkspaceImage,
-} from '../catalog/workspace-images';
+import type { StartImage } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { workspaceOwner } from '../workspace-kind';
+import type { WorkspaceNetwork } from './workspace-policy';
 
 const masterTokenVariable = 'SELKIES_MASTER_TOKEN';
 
 /** The port of Selkies' web server, which only the stream relay connects to. */
 const streamPort = 3_000;
 
+/**
+ * A container with a gateway may ask for names only through it, which the DNS
+ * servers of the host and its network are not behind. One that may connect to
+ * nothing gets them too, and cannot reach them: the engine would ask a server
+ * on the host's loopback address by itself, past the firewall, and lookups can
+ * carry data out.
+ */
+const publicDnsServers = ['1.1.1.1', '9.9.9.9'];
+
+/**
+ * What the template adds to one start. It may hold secrets, so it goes into
+ * the container and nowhere else: not on the row, in a view, an event or a log.
+ */
+export type WorkspaceStartup = Pick<
+  WorkspaceTemplateSettings,
+  'appArguments' | 'command' | 'environment'
+>;
+
 export interface WorkspaceContainerInput {
   workspace: Pick<
     ContainerWorkspace,
-    'address' | 'cpus' | 'homeVolume' | 'id' | 'memoryMb' | 'networkName'
-  >;
-  image: WorkspaceImage;
+    | 'address'
+    | 'clipboard'
+    | 'cpus'
+    | 'homeVolume'
+    | 'id'
+    | 'memoryMb'
+    | 'networkName'
+    | 'uploads'
+  > &
+    WorkspaceNetwork;
+  image: StartImage;
+  startup: WorkspaceStartup;
   /** Lets its holder admit viewers. It lives in the container's environment and nowhere else. */
   masterToken: string;
+  /** For a template that sets no TZ. */
   timeZone: string;
 }
+
+const asksPublicDns = ({
+  allowCidrs,
+  allowInternet,
+  egressGatewayId,
+}: WorkspaceNetwork) =>
+  egressGatewayId !== null ||
+  (!allowInternet && parseAllowCidrs(allowCidrs).length === 0);
+
+const startupVariables = (
+  { argumentsVariable }: StartImage,
+  { appArguments, environment }: WorkspaceStartup,
+  timeZone: string,
+) => {
+  // A request with one is refused. This is for whatever else may write a template.
+  const reserved = environment.find(({ name }) =>
+    isReservedWorkspaceVariable(name),
+  );
+  if (reserved)
+    throw new Error(`A template cannot set the variable ${reserved.name}.`);
+  return [
+    ...(environment.some(({ name }) => name === 'TZ')
+      ? []
+      : [`TZ=${timeZone}`]),
+    ...(argumentsVariable && appArguments
+      ? [`${argumentsVariable}=${appArguments}`]
+      : []),
+    ...environment.map(({ name, value }) => `${name}=${value}`),
+  ];
+};
 
 /**
  * The container of a workspace. Its user can become root inside, so everything
@@ -30,12 +89,14 @@ export interface WorkspaceContainerInput {
 export const workspaceContainerSpec = ({
   workspace,
   image,
+  startup,
   masterToken,
   timeZone,
 }: WorkspaceContainerInput): ManagedContainerSpec => ({
   owner: workspaceOwner(workspace.id),
   name: workspace.networkName,
-  image: imageReference(image),
+  image: image.reference,
+  ...(startup.command.length > 0 && { command: startup.command }),
   env: [
     `${masterTokenVariable}=${masterToken}`,
     // The image of calibre sets another one.
@@ -51,7 +112,9 @@ export const workspaceContainerSpec = ({
     // Constant quality, the default of the images, follows the speed of the link
     // only with some encoders.
     'SELKIES_RATE_CONTROL_MODE=cbr',
-    'SELKIES_FILE_TRANSFERS=upload',
+    // Rebroid refuses uploads by itself too. Only the container can refuse the clipboard.
+    `SELKIES_FILE_TRANSFERS=${workspace.uploads ? 'upload' : 'none'}`,
+    `SELKIES_ENABLE_CLIPBOARD=${workspace.clipboard}`,
     'SELKIES_COMMAND_ENABLED=false|locked',
     'SELKIES_MICROPHONE_ENABLED=false|locked',
     'SELKIES_SECOND_SCREEN=false|locked',
@@ -61,10 +124,11 @@ export const workspaceContainerSpec = ({
     'DISABLE_SUDO=true',
     'NO_GAMEPAD=true',
     'NO_WEBCAM=true',
-    `TZ=${timeZone}`,
+    ...startupVariables(image, startup, timeZone),
   ],
   exposedTcpPorts: [streamPort],
   network: { name: workspace.networkName, ipv4: workspace.address },
+  ...(asksPublicDns(workspace) && { dnsServers: publicDnsServers }),
   volumes: [{ name: workspace.homeVolume, target: '/config' }],
   memoryBytes: workspace.memoryMb * 1024 ** 2,
   cpus: workspace.cpus,

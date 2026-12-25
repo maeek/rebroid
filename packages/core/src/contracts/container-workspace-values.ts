@@ -59,6 +59,89 @@ export const workspaceImageIds = [
 ] as const;
 export type WorkspaceImageId = (typeof workspaceImageIds)[number];
 
+/** What an administrator may set of a workspace template. */
+export const workspaceTemplateLimits = {
+  description: 300,
+  imageReference: 512,
+  groups: 256,
+  containersPerUser: { min: 1, max: 20 },
+  /** 0 means that it never stops by itself. */
+  idleMinutes: { min: 1, max: 10_080 },
+  localNetworks: 64,
+  variables: 64,
+  variableName: 128,
+  variableValue: 4_096,
+  appArguments: 2_000,
+  commandArguments: 64,
+  commandArgument: 1_024,
+} as const;
+
+/** Whether the files of a home folder outlive a stop. */
+export const workspaceHomeModes = ["kept", "temporary", "user-choice"] as const;
+export type WorkspaceHomeMode = (typeof workspaceHomeModes)[number];
+
+export const workspaceAudiences = ["everyone", "groups"] as const;
+export type WorkspaceAudience = (typeof workspaceAudiences)[number];
+
+const reservedVariables: ReadonlySet<string> = new Set([
+  // They move the stream, or put a sign-in of its own before it.
+  "PASSWORD",
+  "VIEWONLY_PASSWORD",
+  "SUBFOLDER",
+  "DASHBOARD",
+  // They download and run programs as root at every start.
+  "DOCKER_MODS",
+  "INSTALL_PACKAGES",
+  "START_DOCKER",
+  "DOCKER_VERSION",
+  // What Rebroid does not offer.
+  "DISABLE_SUDO",
+  "NO_GAMEPAD",
+  "NO_WEBCAM",
+  "DISABLE_IPV6",
+  "FILE_MANAGER_PATH",
+  // The image and its start-up scripts depend on them.
+  "HOME",
+  "PATH",
+  "ENV",
+  "BASH_ENV",
+  "DISPLAY",
+  "WAYLAND_DISPLAY",
+  "XDG_RUNTIME_DIR",
+  "PUID",
+  "PGID",
+  "DRI_NODE",
+  "DRINODE",
+  "AUTO_GPU",
+]);
+const reservedPrefixes =
+  /^(?:SELKIES_|CUSTOM_|FILE__|PELORUS|PIXELFLUX_|S6_|LD_|PYTHON)/;
+
+/**
+ * Whether Rebroid or the start-up of the image depends on a variable, so that
+ * a workspace template cannot set it.
+ */
+export const isReservedWorkspaceVariable = (name: string): boolean => {
+  const upper = name.toUpperCase();
+  return reservedVariables.has(upper) || reservedPrefixes.test(upper);
+};
+
+export const isWorkspaceVariableName = (name: string): boolean =>
+  /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) &&
+  name.length <= workspaceTemplateLimits.variableName;
+
+/**
+ * A full image reference: a repository, with a registry when it is not Docker
+ * Hub, then a tag, a digest or both. It ends up in the addresses of the
+ * container engine, so nothing else passes.
+ */
+export const isWorkspaceImageReference = (value: string): boolean =>
+  value.length <= workspaceTemplateLimits.imageReference &&
+  !value.includes("..") &&
+  /^(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?\/)?[a-z0-9]+(?:[._-]+[a-z0-9]+)*(?:\/[a-z0-9]+(?:[._-]+[a-z0-9]+)*)*(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(?:@sha256:[a-f0-9]{64})?$/.test(
+    value,
+  );
+
 /** Why a stream ended. The last line of its `session` answer is one of these. */
 export const workspaceStreamEndReasons = [
   /** The workspace stopped, was deleted or started again. */

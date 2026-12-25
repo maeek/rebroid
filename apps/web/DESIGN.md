@@ -264,7 +264,7 @@ Soft pills that only shout when they are the primary action.
 
 ### Settings sections
 
-- **Style:** one panel. `SettingsSection` puts the heading, its description and its actions at the top of the panel and the rows under them, divided by hairlines. A panel `Section` has the same inset and heading, so both can share a page.
+- **Style:** one panel. `SettingsSection` puts the heading, its description and its actions at the top of the panel and the rows under them, divided by hairlines. One with a `summary` starts collapsed and opens by itself while a field in it has to be corrected. A panel `Section` has the same inset and heading, so both can share a page.
 - **No boxes in boxes:** a section never puts a frame, a second panel or an icon tile around its heading or rows.
 - **Danger:** only the heading takes the danger tone.
 
@@ -307,11 +307,17 @@ The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-f
 
 The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, with what goes to the machine on the left and the view on the right, and a splitter sets its height on the machine page. In fullscreen the screen has the whole display, and the toolbar becomes the floating toolbar. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. Keys are drawn as key caps (`components/ui/kbd`): shortcuts as groups of them, and any other key on a small keyboard where modifiers stay down until the next key. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
 
-Where Remote Desktop is offered, a switch between Console and Remote Desktop starts the toolbar. It has a row of its own on phones and is gone in fullscreen. The Remote Desktop toolbar has Ctrl+Alt+Del, the Windows key, sound and scaling, a button that sends the clipboard in browsers that need a click for it, and the shortcut that gives the keyboard back. What must be answered before a connection (the sign-in, a workflow on the machine, a changed certificate, a missing address) stands on the screen stage and opens as a `ResponsiveDialog`.
+Where a machine can be shown in more than one way, a switch between Console, RDP and its connections starts the toolbar: a `SegmentedControl` for up to three, then a `Select`, because people name the connections. It has a row of its own on phones and is gone in fullscreen. The RDP toolbar has Ctrl+Alt+Del, the Windows key, sound and scaling, a button that sends the clipboard in browsers that need a click for it, and the shortcut that gives the keyboard back. What must be answered before a connection (the sign-in, a workflow on the machine, a changed certificate, a missing address) stands on the screen stage and opens as a `ResponsiveDialog`.
+
+### Remote screen
+
+The screen or terminal of a remote desktop (`shared/ui/remote-screen`) is the console player with its own words (`ConsoleTextsContext`): they speak of the computer, never of a virtual machine. The sign-in, the questions of an SSH server and a changed certificate or host key stand on the stage and open as a `ResponsiveDialog`, and nothing that is typed there outlives the page. A connection without encryption has a "Not encrypted" badge in the toolbar.
+
+A terminal (`shared/ui/terminal`) takes the place of the picture, with copy, paste and text size in the toolbar. On touch screens and below 64rem, a row of keys under it has Esc, Tab, Ctrl and the arrows; Ctrl stays down until the next key.
 
 ### Container screen
 
-The screen of a container (`shared/ui/stream-frame`) is a frame with the stream origin's page, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard, upload and, on phones, the keyboard are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
+The screen of a container (`shared/ui/stream-frame`) is a frame with the stream origin's page, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard and upload, where the workspace allows them, and the keyboard on phones are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
 
 ### Floating toolbar
 

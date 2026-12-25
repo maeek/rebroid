@@ -17,6 +17,7 @@ export const WorkspaceStage = ({
   name,
   view,
   pull,
+  keepsHome,
   reason,
   onStart,
   starting
@@ -24,6 +25,8 @@ export const WorkspaceStage = ({
   name: string
   view: Exclude<StageView, 'screen'>
   pull: ContainerWorkspace['pull']
+  /** Whether its files are still there after a stop. */
+  keepsHome: boolean
   /** What the orchestrator or the refused start said, in the active language. */
   reason: string | null
   /** Left out while it cannot be started, or not by this account. */
@@ -33,6 +36,7 @@ export const WorkspaceStage = ({
   const t = useTranslations('containerWorkspaces')
   const [height] = useConsoleHeight()
 
+  const files = keepsHome ? 'filesKept' : 'filesDeleted'
   const words = (): Words => {
     switch (view) {
       case 'downloading':
@@ -49,8 +53,19 @@ export const WorkspaceStage = ({
           title: t(`page.stage.${view}.title`),
           description: t(`page.stage.${view}.description`)
         }
-      case 'starting':
       case 'stopping':
+        return {
+          kind: 'loading',
+          title: t('page.stage.stopping.title'),
+          description: t(`page.stage.stopping.${files}`)
+        }
+      case 'stopped':
+        return {
+          kind: 'not-applicable',
+          title: t('page.stage.stopped.title'),
+          description: t(`page.stage.stopped.${files}`)
+        }
+      case 'starting':
       case 'removing':
         return {
           kind: 'loading',

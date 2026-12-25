@@ -10,6 +10,8 @@ type SectionSurface = 'plain' | 'band' | 'panel'
 type SectionHeadingSpacing = 'none' | 'compact' | 'default'
 
 interface SectionProps {
+  /** For a link that points at the section. */
+  id?: string
   'aria-label'?: string
   actions?: ReactNode
   children?: ReactNode
@@ -30,6 +32,7 @@ interface SectionProps {
 }
 
 export const Section = ({
+  id,
   'aria-label': ariaLabel,
   className,
   children,
@@ -97,6 +100,7 @@ export const Section = ({
 
   return (
     <section
+      id={id}
       aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}
       data-slot='section'
       data-surface={editorContainer ? 'editor' : effectiveSurface}

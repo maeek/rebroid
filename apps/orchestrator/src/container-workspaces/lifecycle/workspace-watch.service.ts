@@ -32,7 +32,8 @@ export class WorkspaceWatchService
   implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(WorkspaceWatchService.name);
-  private readonly idleMs: number;
+  /** For the workspaces whose template leaves it to the deployment. */
+  private readonly idleMinutes: number;
   private unsubscribe?: () => void;
   private timer?: NodeJS.Timeout;
   private checking?: Promise<void>;
@@ -47,9 +48,9 @@ export class WorkspaceWatchService
     private readonly views: WorkspaceViews,
     private readonly changes: WorkspaceChanges,
   ) {
-    this.idleMs =
-      config.getOrThrow<number>('app.containerWorkspaces.idleMinutes') *
-      minuteMs;
+    this.idleMinutes = config.getOrThrow<number>(
+      'app.containerWorkspaces.idleMinutes',
+    );
   }
 
   onApplicationBootstrap() {
@@ -103,8 +104,8 @@ export class WorkspaceWatchService
       if (!this.status.operation(row.id) && !this.agrees(row, containers))
         await this.workspaces.settle(row.id);
     for (const row of await this.rows.list())
-      if (this.runtime.firewallTurnedOff) await this.stopUnprotected(row);
-      else if (this.idleMs > 0) await this.checkIdle(row);
+      if (this.runtime.firewallTurnedOff(row)) await this.stopUnprotected(row);
+      else await this.checkIdle(row);
   }
 
   private agrees(
@@ -150,10 +151,13 @@ export class WorkspaceWatchService
 
   private async checkIdle(row: ContainerWorkspace) {
     const { id, lastViewedAt } = row;
+    const idleMs = (row.idleMinutes ?? this.idleMinutes) * minuteMs;
+    // 0 is never.
+    if (idleMs <= 0) return;
     if (!lastViewedAt || this.status.stateOf(row) !== 'running') return;
     const now = Date.now();
-    const due = lastViewedAt.getTime() + this.idleMs;
-    const warnMs = Math.min(warnBeforeMs, this.idleMs / 2);
+    const due = lastViewedAt.getTime() + idleMs;
+    const warnMs = Math.min(warnBeforeMs, idleMs / 2);
     if (now < due - warnMs) return;
     const announced = this.status.stopsAt(id);
     if (!announced) {

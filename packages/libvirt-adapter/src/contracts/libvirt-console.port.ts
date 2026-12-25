@@ -113,12 +113,12 @@ export interface OpenedVnc {
   transport: 'local' | 'agent' | 'ssh';
 }
 
-/** The port RDP is opened on. Callers cannot choose another. */
+/** The port `openRdp` connects to. */
 export const RDP_PORT = 3389;
 
-/** An open byte stream to the RDP server in a machine's guest. */
-export interface OpenedRdp {
-  /** Raw TCP: TLS and sign-in are the caller's. */
+/** An open byte stream to a port of a machine's guest. */
+export interface OpenedGuest {
+  /** Raw TCP: encryption and sign-in are the caller's. */
   stream: Duplex;
   /** How the stream reaches the machine (see `OpenedVnc`). */
   transport: OpenedVnc['transport'];
@@ -196,5 +196,24 @@ export interface LibvirtConsolePort {
     runId: number,
     address: string | null,
     signal?: AbortSignal,
-  ): Promise<OpenedRdp>;
+  ): Promise<OpenedGuest>;
+  /**
+   * A byte stream to `port` (1 to 65535) of the guest in the run named by
+   * `runId`, at an address the machine's host finds. It fails as `openRdp`
+   * does, with `reason: 'guest_unreachable'` when no address answers, and is
+   * `Unsupported` with `reason: 'agent_outdated'` when the host's agent does
+   * not know this operation.
+   *
+   * A guest can make up what it reports, so on any port but `RDP_PORT` cloud
+   * metadata services and the networks of the host's containers are refused
+   * too, and an address that only the guest's agent names counts once the host
+   * sees the guest there as its neighbour. Over SSH neither the host's own addresses nor its container networks
+   * can be told apart, so there a guest can lead the connection to them.
+   */
+  openGuest(
+    ref: MachineRef,
+    runId: number,
+    port: number,
+    signal?: AbortSignal,
+  ): Promise<OpenedGuest>;
 }

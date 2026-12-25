@@ -6,7 +6,7 @@ import {
   type ValueOperation,
 } from '@rebroid/agent-protocol';
 import type { z } from 'zod';
-import type { OpenedRdp, OpenedVnc } from '../contracts/libvirt-console.port';
+import type { OpenedGuest, OpenedVnc } from '../contracts/libvirt-console.port';
 import type { LibvirtPorts } from '../libvirt-host';
 import * as args from './args';
 import * as results from './results';
@@ -30,7 +30,7 @@ type ArgSchemas<
 type SpecOf<Method> = Method extends (
   ...parameters: infer Parameters
 ) => Promise<infer Result>
-  ? [Result] extends [OpenedVnc | OpenedRdp]
+  ? [Result] extends [OpenedVnc | OpenedGuest]
     ? DuplexOperation & { args: ArgSchemas<Parameters> }
     : | (ValueOperation & {
           args: ArgSchemas<Parameters>;
@@ -96,6 +96,11 @@ export const libvirtOperations = {
     openRdp: {
       kind: 'duplex',
       args: [ref, args.number, args.text.nullable()],
+      deadlineMs: 20_000,
+    },
+    openGuest: {
+      kind: 'duplex',
+      args: [ref, args.number, args.port],
       deadlineMs: 20_000,
     },
   },

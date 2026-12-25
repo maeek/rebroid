@@ -30,6 +30,11 @@ export class StreamRelayError extends Error {
   }
 }
 
+/** Such a failure says nothing about the computer that was to be reached. */
+export const isRelayDown = (error: unknown): boolean =>
+  error instanceof StreamRelayError &&
+  (error.code === 'unavailable' || error.code === 'not_installed');
+
 export type StreamRelayHealth = 'ok' | 'unavailable' | 'not-installed';
 
 export interface WorkspaceStreamTarget {
@@ -41,8 +46,8 @@ export interface WorkspaceStreamTarget {
 export type WorkspaceTokens = Record<string, { role: 'controller' | 'viewer' }>;
 
 /**
- * Reaches virtual machines and container workspaces, whose networks the
- * orchestrator is not part of. Except for `health`, every call fails with a
+ * Reaches virtual machines, container workspaces and the hosts users chose,
+ * whose networks the orchestrator is not part of. Except for `health`, every call fails with a
  * `StreamRelayError` or with the reason of its signal, which counts until the
  * call has settled. The caller owns what it is given and closes it.
  */
@@ -51,6 +56,13 @@ export interface StreamRelayPort {
   health(signal?: AbortSignal): Promise<StreamRelayHealth>;
   /** A connection to the RDP port of a guest at a literal IP address. */
   openRdp(address: string, signal?: AbortSignal): Promise<Duplex>;
+  /**
+   * A connection to `port` (1 to 65535) of `host`, a name or a literal IP
+   * address that a user chose. The relay looks the name up and checks every
+   * address: `target_refused` when none is allowed or the name is unknown,
+   * `target_unreachable` when none connected.
+   */
+  openRemote(host: string, port: number, signal?: AbortSignal): Promise<Duplex>;
   /** Replaces all session tokens the workspace accepts. */
   setWorkspaceTokens(
     target: WorkspaceStreamTarget,

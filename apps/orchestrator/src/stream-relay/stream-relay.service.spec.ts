@@ -88,6 +88,7 @@ const calls: [
   (relay: StreamRelayPort, signal?: AbortSignal) => Promise<unknown>,
 ][] = [
   ['openRdp', (relay, signal) => relay.openRdp(GUEST, signal)],
+  ['openRemote', (relay, signal) => relay.openRemote(GUEST, 22, signal)],
   [
     'setWorkspaceTokens',
     (relay, signal) =>
@@ -345,6 +346,24 @@ describe('a connection to a guest', () => {
     left.abort();
     await sleep(20);
     expect(connection.destroyed).toBe(false);
+    connection.destroy();
+  });
+});
+
+describe('a connection to a remote host', () => {
+  it('asks for the host and the port and copies bytes both ways', async () => {
+    upgrade = (_request, socket) => {
+      socket.write(SWITCHED);
+      socket.pipe(socket);
+    };
+    const connection = await serviceAt(socketPath).openRemote('fd00::5', 5901);
+    expect(seen[0]).toMatchObject({
+      route: 'GET /v1/remote/tcp?host=fd00%3A%3A5&port=5901',
+      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
+    });
+    connection.write('request');
+    const [echoed] = (await once(connection, 'data')) as [Buffer];
+    expect(echoed.toString()).toBe('request');
     connection.destroy();
   });
 });

@@ -43,13 +43,8 @@ const reopen = async (settings: Partial<WorkspaceSettings>) => {
   await world.close();
   world = await openWorkspaceWorld(settings);
 };
-/** Asks for a workspace and answers it as the request does. */
 const create = (dto: Partial<CreateContainerWorkspace> = {}, caller = alice) =>
-  world.workspaces.create(caller, undefined, {
-    name: 'Work',
-    imageId: 'browser',
-    ...dto,
-  });
+  world.create(caller, dto);
 /** A workspace that runs, with only what happens next in `calls`. */
 const running = async (dto: Partial<CreateContainerWorkspace> = {}) => {
   const { id } = await create(dto);
@@ -96,28 +91,19 @@ describe('creating a workspace', () => {
     });
   });
 
-  it('makes nothing on the engine when it should not start', async () => {
-    const { id, state } = await create({ start: false });
-    expect(state).toBe('stopped');
-    expect(world.containers.calls).toEqual([]);
-    expect(await rowOf(id)).toMatchObject({
-      desiredState: 'stopped',
-      containerId: null,
-      reservation: null,
-    });
+  it('gives every workspace a subnet of its own, also beside those that are stopped', async () => {
+    await world.addStopped();
+    expect((await rowOf(await running())).subnet).toBe('10.213.0.16/28');
   });
 
-  it('gives every workspace a subnet of its own, also those that are stopped', async () => {
-    await create({ start: false });
-    const second = await create({ start: false });
-    expect((await rowOf(second.id)).subnet).toBe('10.213.0.16/28');
-  });
-
-  it('refuses an image Rebroid does not offer', async () => {
-    await expect(create({ imageId: 'postgres' })).rejects.toMatchObject({
-      status: 400,
-    });
-    expect(await world.rows.list()).toEqual([]);
+  it('takes the name of the template, with a number when the account has it already', async () => {
+    const names = [];
+    for (const caller of [alice, alice, bob, alice]) {
+      const { id, name } = await create({}, caller);
+      await world.settled(id);
+      names.push(name);
+    }
+    expect(names).toEqual(['Work', 'Work 2', 'Work', 'Work 3']);
   });
 
   it('refuses while a restore runs', async () => {
@@ -168,8 +154,8 @@ describe('the network of a workspace', () => {
       '10.213.0.34',
     );
     // The next one does not try them again.
-    const next = await create({ start: false });
-    expect((await rowOf(next.id)).subnet).toBe('10.213.0.48/28');
+    const next = await running();
+    expect((await rowOf(next)).subnet).toBe('10.213.0.48/28');
   });
 
   it('gives up after three other subnets', async () => {
@@ -192,8 +178,8 @@ describe('the network of a workspace', () => {
 
   it('refuses another workspace when every subnet is taken', async () => {
     await reopen({ workspaceSubnets: ['192.168.40.0/24'], maxPerUser: 100 });
-    for (let made = 0; made < 16; made += 1) await create({ start: false });
-    await expect(create({ start: false })).rejects.toMatchObject({
+    for (let made = 0; made < 16; made += 1) await world.addStopped();
+    await expect(create()).rejects.toMatchObject({
       response: { code: 'workspace_network_unavailable' },
     });
   });
@@ -361,7 +347,7 @@ describe('starting and stopping', () => {
   });
 
   it('admits one of two starts at the same time', async () => {
-    const { id } = await create({ start: false });
+    const id = await world.addStopped();
     const answers = await Promise.allSettled([
       world.workspaces.start(alice, undefined, id),
       world.workspaces.start(alice, undefined, id),
@@ -374,10 +360,7 @@ describe('starting and stopping', () => {
   });
 
   it('gives a workspace the image that Rebroid names now', async () => {
-    const { id } = await create({ start: false });
-    await world.db.query(
-      `UPDATE container_workspaces SET imageDigest = 'sha256:old'`,
-    );
+    const id = await world.addStopped(alice, { imageDigest: 'sha256:old' });
     expect((await viewOf(id)).image.updateAvailable).toBe(true);
     await world.workspaces.start(alice, undefined, id);
     expect((await viewOf(id)).image).toMatchObject({
@@ -461,7 +444,7 @@ describe('who may use a workspace', () => {
 describe('the workspaces of a deleted account', () => {
   it('lose their owner, and those that run are stopped with their home folders kept', async () => {
     const open = await running();
-    const stopped = (await create({ start: false })).id;
+    const stopped = await world.addStopped();
     const other = (await create({}, bob)).id;
     await world.settled(other);
 
@@ -532,7 +515,7 @@ describe('the workspaces of a deleted account', () => {
 
 it('shows what should run as unknown while the engine is silent', async () => {
   await running();
-  await create({ start: false });
+  await world.addStopped();
   world.containers.silent = true;
   const { workspaces, unavailable } = await world.views.list(alice);
   expect(unavailable).toBe('container_engine_unavailable');
@@ -541,17 +524,16 @@ it('shows what should run as unknown while the engine is silent', async () => {
 
 describe('on a full disk', () => {
   it('refuses to create or start a workspace, and still stops and removes one', async () => {
-    const stopped = await create({ start: false });
+    const stopped = await world.addStopped();
     const id = await running();
     world.disk.full = true;
 
     await expect(create()).rejects.toEqual(diskLowRefusal);
-    await expect(create({ start: false })).rejects.toEqual(diskLowRefusal);
     await expect(
-      world.workspaces.start(alice, undefined, stopped.id),
+      world.workspaces.start(alice, undefined, stopped),
     ).rejects.toEqual(diskLowRefusal);
     expect(await world.rows.list()).toHaveLength(2);
-    expect(await rowOf(stopped.id)).toMatchObject({
+    expect(await rowOf(stopped)).toMatchObject({
       desiredState: 'stopped',
       reservation: null,
     });

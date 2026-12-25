@@ -1,0 +1,122 @@
+{
+  "label": "Remote desktop {name}",
+  "connect": "Connect",
+  "unencrypted": "Not encrypted",
+  "state": {
+    "connecting": "Connecting to {name}",
+    "reconnecting": "Reconnecting to {name}",
+    "failed": "{name} could not be opened.",
+    "disconnected": "{name} is not connected."
+  },
+  "pinned": {
+    "title": "The remote desktop is in the mini-player",
+    "action": "Show here"
+  },
+  "closed": {
+    "machine_stopped": "The virtual machine stopped.",
+    "idle": "The connection closed after being idle.",
+    "expired": "The connection reached its time limit.",
+    "closed": "The connection was closed.",
+    "revoked": "Access to this remote desktop was withdrawn.",
+    "denied": "Rebroid refused this connection.",
+    "upstream_failed": "The computer could not be reached.",
+    "console_auth_unsupported": "This VNC server asks for a sign-in that Rebroid does not support.",
+    "protocol_error": "The connection ended after a protocol error.",
+    "limit": "Too many remote desktops are open.",
+    "slow_client": "The connection closed because the browser did not keep up.",
+    "unverified": "Rebroid could not check the access to this remote desktop.",
+    "workflow": "The connection closed because a workflow uses the virtual machine.",
+    "identity_changed": "The computer proves its identity differently than before.",
+    "remote_target_not_allowed": "Rebroid does not connect to this address.",
+    "remote_target_unreachable": "The computer could not be reached.",
+    "sign_in_refused": "The computer did not accept the sign-in.",
+    "sign_in_not_allowed": "The computer does not let this account use Remote Desktop.",
+    "guest_ended": "The session on the computer ended.",
+    "lost": "The connection was lost."
+  },
+  "signIn": {
+    "waiting": "{name} needs a sign-in.",
+    "open": "Sign in",
+    "title": "Sign in to {name}",
+    "rdpDescription": "Uses an account of the computer. Rebroid does not store the sign-in.",
+    "vncDescription": "The connection between Rebroid and the computer is not encrypted. Rebroid does not store the password.",
+    "sshDescription": "Rebroid signs in for you and does not store what you enter.",
+    "username": "User name",
+    "password": "Password",
+    "domain": "Domain",
+    "domainHint": "Empty for an account of the computer itself.",
+    "vncPasswordHint": "VNC uses the first 8 characters.",
+    "method": "Sign in with",
+    "methods": {
+      "password": "Password",
+      "key": "Private key"
+    },
+    "key": "Private key",
+    "keyHint": "Used for this connection only.",
+    "keyNone": "No file chosen",
+    "keyKept": "The key chosen before",
+    "keyMissing": "Choose a file.",
+    "keyTooLarge": "The file is too large for a private key.",
+    "keyInvalid": "The file holds no private key.",
+    "keyUnusable": "Rebroid cannot use this key. It is damaged or of a kind that is not supported.",
+    "passphrase": "Passphrase",
+    "passphraseHint": "Empty for a key without one.",
+    "passphraseWrong": "The key is encrypted, and the passphrase is missing or does not open it.",
+    "connect": "Connect"
+  },
+  "prompts": {
+    "waiting": "{name} asks for more to sign in.",
+    "open": "Answer",
+    "title": "The computer asks",
+    "description": "The questions come from the SSH server. Rebroid does not store the answers.",
+    "answer": "Answer"
+  },
+  "identity": {
+    "open": "Compare fingerprints",
+    "retry": "Try again",
+    "readFailed": "The fingerprints could not be read",
+    "pinned": "Remembered (SHA-256)",
+    "offered": "Presented now (SHA-256)",
+    "trust": "Trust and connect",
+    "certificate": {
+      "title": "The certificate of the computer changed",
+      "description": "The computer presents another certificate than the one Rebroid remembers. A computer that was installed again or renewed its certificate does this, and so does another computer that answers at its address."
+    },
+    "hostKey": {
+      "title": "The host key of the computer changed",
+      "description": "The computer presents another SSH host key than the one Rebroid remembers. A computer that was installed again does this, and so does another computer that answers at its address."
+    }
+  },
+  "resize": {
+    "label": "Resize desktop",
+    "description": "The computer changes its resolution to the room it has."
+  },
+  "clipboard": {
+    "sendNow": "Send clipboard to the computer",
+    "sendLabel": "Text to send to the computer",
+    "send": "Send",
+    "receivedLabel": "Last text received from the computer"
+  },
+  "terminal": {
+    "copySelection": "Copy selection",
+    "copyVisible": "Copy visible text",
+    "copied": "Copied",
+    "copyFailed": "The text was not copied",
+    "selectFirst": "No text is selected",
+    "paste": "Paste",
+    "pasteFailed": "The clipboard was not read",
+    "tooLong": "The text was too long and was not sent",
+    "smallerText": "Smaller text",
+    "largerText": "Larger text",
+    "keyBar": "Terminal keys",
+    "keys": {
+      "escape": "Esc",
+      "tab": "Tab",
+      "ctrl": "Ctrl",
+      "left": "Arrow left",
+      "up": "Arrow up",
+      "down": "Arrow down",
+      "right": "Arrow right"
+    }
+  }
+}

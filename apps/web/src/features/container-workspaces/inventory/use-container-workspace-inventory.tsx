@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -18,9 +18,11 @@ import {
 } from '@/shared/model/machines/container-workspace'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
 import { InventoryRow } from '@/shared/ui/inventory-row'
+import { StopWorkspaceDialog } from '../stop-workspace-dialog'
 import { useWorkspaceSwitch } from '../use-workspace-switch'
 import { WorkspaceIconTile } from '../workspace-icon'
 import {
+  containerWorkspaceOrigin,
   toContainerWorkspaceListItems,
   type ContainerWorkspaceInventory,
   type ContainerWorkspaceListItem
@@ -73,19 +75,30 @@ export function useContainerWorkspaceInventory({
     [all, filters, userId]
   )
 
-  const captionOf = ({ workspace, ownerDisplayName }: ContainerWorkspaceListItem) =>
-    [workspace.image.name, showOwner ? ownerDisplayName : null].filter(Boolean).join(' · ')
+  /** The container whose stop has to be confirmed. */
+  const [stoppingId, setStoppingId] = useState<string | null>(null)
+  const stopping = all.find(({ id, workspace }) => id === stoppingId && containerWorkspaceSwitch(workspace) === 'stop')
+
+  /** Most containers have the name of what they were made from, which is not worth saying twice. */
+  const captionOf = ({ name, workspace, ownerDisplayName }: ContainerWorkspaceListItem) => {
+    const origin = containerWorkspaceOrigin(workspace)
+    return [origin === name ? null : origin, showOwner ? ownerDisplayName : null].filter(Boolean).join(' · ')
+  }
   const stateOf = ({ workspace }: ContainerWorkspaceListItem) => t(`state.${containerWorkspaceCondition(workspace)}`)
   const switchOf = ({ workspace }: ContainerWorkspaceListItem) => {
     const action = shown && inventory.abilities.operate ? containerWorkspaceSwitch(workspace) : null
-    if (!action) return undefined
+    // Without its template it cannot start. Its page says so.
+    if (!action || (action === 'start' && !workspace.template)) return undefined
     const Icon = switchIcons[action]
     return {
       action,
       label: t(`actions.${action}`),
       icon: <Icon aria-hidden />,
       disabled: pendingOf(workspace.id) !== undefined,
-      onClick: () => void run(workspace, action)
+      onClick: () => {
+        if (action === 'stop' && !workspace.keepsHome) setStoppingId(workspace.id)
+        else void run(workspace, action)
+      }
     }
   }
 
@@ -113,7 +126,9 @@ export function useContainerWorkspaceInventory({
           }
           device={item}
           href={containerWorkspaceModel.href(item)}
-          facts={`${tMachines('source.container')} · ${captionOf(item)}`}
+          facts={[tMachines('source.container'), captionOf(item), item.workspace.keepsHome ? null : t('filesDeleted')]
+            .filter(Boolean)
+            .join(' · ')}
           status={stateOf(item)}
         >
           {change ? (
@@ -135,7 +150,7 @@ export function useContainerWorkspaceInventory({
       <ContainerWorkspaceTile
         key={item.id}
         item={item}
-        caption={captionOf(item)}
+        caption={captionOf(item) || tMachines('source.container')}
         identifier={identifier}
         quickAction={selecting ? undefined : switchOf(item)}
         inactive={selecting}
@@ -146,6 +161,14 @@ export function useContainerWorkspaceInventory({
         tone='warning'
         title={t('engineSilent.title')}
         description={t('engineSilent.description')}
+      />
+    ),
+    dialogs: (
+      <StopWorkspaceDialog
+        workspace={stopping?.workspace ?? null}
+        pending={stopping !== undefined && pendingOf(stopping.id) !== undefined}
+        onClose={() => setStoppingId(null)}
+        onConfirm={workspace => void run(workspace, 'stop').then(() => setStoppingId(null))}
       />
     )
   }

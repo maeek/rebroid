@@ -106,6 +106,7 @@ import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/schedule
 import { appResourceViews } from '@/shared/model/applications/app-resource-links'
 import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -128,7 +129,7 @@ import { BackupsPreview } from './backups-preview'
 import { ConsolePlayerPreview } from './console-player-preview'
 import { DeviceStagePreview } from './device-stage-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
-import { NewContainerPreview } from './new-container-preview'
+import { containerWorkspacePreviews, isContainerWorkspacePreview } from './new-container-preview'
 import {
   AppActivityPreview,
   AuditLogPreview,
@@ -138,12 +139,14 @@ import {
   ResourceChartsPreview,
   UsersListPreview
 } from './preview-compositions'
+import { isRemoteDesktopPreview, remoteDesktopPreviews } from './remote-desktop-preview'
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
 import { SecurityAuditPreview } from './security-audit-preview'
 import { SkeletonContractFixture } from './skeleton-contract-fixture'
 import { VmMachinePreview } from './vm-machine-preview'
 import { VmMiniPlayerPreview } from './vm-mini-player-preview'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
+import { isWorkspaceTemplatePreview, workspaceTemplatePreviews } from './workspace-templates-preview'
 
 export const dynamic = 'force-dynamic'
 
@@ -152,8 +155,13 @@ const workflowsShellFeatures = new Set(['feature.docker', 'feature.android', 'fe
 
 const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
   'device-inventory-vm': 'ready',
+  'device-inventory-every-kind': 'ready',
   'device-inventory-vm-outage': 'outage'
 }
+
+const everyKind = (Object.keys(machineKinds) as MachineKindId[]).toSorted(
+  (left, right) => machineKinds[left].order - machineKinds[right].order
+)
 
 const consolePreviewStates = [
   'connected',
@@ -357,6 +365,7 @@ export default async function SkeletonContractPage({
     editor === 'device-inventory-empty-partial' ||
     editor === 'device-inventory-snapshot' ||
     editor === 'device-inventory-vm' ||
+    editor === 'device-inventory-every-kind' ||
     editor === 'device-inventory-vm-outage'
   )
     return (
@@ -371,22 +380,37 @@ export default async function SkeletonContractPage({
           partial={editor === 'device-inventory-empty-partial'}
           snapshots={editor === 'device-inventory-snapshot'}
           virtualMachines={virtualMachinesPreview[editor] ?? 'hidden'}
+          containers={editor === 'device-inventory-every-kind'}
+          remoteDesktops={editor === 'device-inventory-every-kind'}
         />
       </ConsoleShellPreview>
     )
-  if (editor === 'add-device' || editor === 'add-device-loading')
+  if (editor === 'add-device' || editor === 'add-device-loading' || editor === 'add-device-every-kind')
     return (
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <AddDeviceChooser loading={editor === 'add-device-loading'} />
+        <AddDeviceChooser
+          loading={editor === 'add-device-loading'}
+          kinds={editor === 'add-device-every-kind' ? everyKind : undefined}
+        />
       </ConsoleShellPreview>
     )
-  if (editor === 'new-container')
+  if (isContainerWorkspacePreview(editor))
     return (
       <ConsoleShellPreview manifest={inventoryPreviewManifest}>
-        <NewContainerPreview />
+        {containerWorkspacePreviews[editor]()}
+      </ConsoleShellPreview>
+    )
+  if (isRemoteDesktopPreview(editor))
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>{remoteDesktopPreviews[editor]()}</ConsoleShellPreview>
+    )
+  if (isWorkspaceTemplatePreview(editor))
+    return (
+      <ConsoleShellPreview manifest={inventoryPreviewManifest}>
+        {workspaceTemplatePreviews[editor]()}
       </ConsoleShellPreview>
     )
   if (editor === 'external-device-workspace') {

@@ -27,6 +27,7 @@ upstream.serverInitBytes; // forward unchanged to a viewer
 // The same handshake in two phases, so the password can stay with whoever opened
 // the stream: security (version, security type, VNC Authentication, SecurityResult),
 // then init (ClientInit, ServerInit).
+// `password` can be a function, which is called only when the server wants one.
 await upstreamSecurityHandshake(serverStream, { password, signal });
 const { serverInitBytes } = await upstreamInitHandshake(serverStream, {
   shared: true,

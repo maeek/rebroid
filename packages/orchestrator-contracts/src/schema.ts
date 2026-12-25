@@ -3089,6 +3089,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The remote desktops linked to the machine, and which addresses a new one can have. Not found when the machine is outside the caller’s scope, here and below. */
+        get: operations["MachineConnectionsController_list"];
+        put?: never;
+        /** Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay. */
+        post: operations["MachineConnectionsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and is refused as for a new one. */
+        put: operations["MachineConnectionsController_update"];
+        post?: never;
+        /** Removes a linked remote desktop and ends its sessions. */
+        delete: operations["MachineConnectionsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Trusts another certificate or host key from now on. 409 `remote_identity_not_offered` for one that was not offered in the last 10 minutes. */
+        put: operations["MachineConnectionsController_trust"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes. */
+        post: operations["MachineConnectionsController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -3693,6 +3763,302 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/container-workspaces/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The templates the caller can start from: every one in the `all` scope, otherwise those that are enabled and offered to everyone or to a group of the caller. Only the `all` scope gets `management`. */
+        get: operations["WorkspaceTemplatesController_list"];
+        put?: never;
+        /** Creates a template. Forbidden outside the `all` scope, here and below. 400 names the settings that this deployment cannot give a container. 503 `workspace_key_unavailable` when there are environment variables and no keyring to seal them with. */
+        post: operations["WorkspaceTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One template. Not found when it is not offered to the caller. */
+        get: operations["WorkspaceTemplatesController_get"];
+        /** Replaces a template. Its workspaces use the change from their next start. */
+        put: operations["WorkspaceTemplatesController_update"];
+        post?: never;
+        /** Deletes a template. Its workspaces stay as they are and cannot start again. */
+        delete: operations["WorkspaceTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The images a template can be made of, the limits of one account, and whether this deployment can start and show workspaces. */
+        get: operations["ContainerWorkspacesController_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspaces the caller may see. While the container engine is silent, `unavailable` says so and those that should run are `unknown`. */
+        get: operations["ContainerWorkspacesController_list"];
+        put?: never;
+        /** Creates a workspace for the caller from a template and starts it. A refusal creates nothing: 409 `workspace_template_unavailable`, `workspace_template_unfit`, `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer. */
+        post: operations["ContainerWorkspacesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One workspace. Not found when it is outside the caller’s scope, here and below. */
+        get: operations["ContainerWorkspacesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a workspace with what its template says now, within the limits of its owner. 409 `workspace_template_unavailable` when the template is gone or no longer offered to the caller, and `workspace_template_unfit` when the deployment cannot give a container what it asks for. The image is downloaded first when the engine does not have it. The answer has the state `starting`; `problem` says later why a start failed. */
+        post: operations["ContainerWorkspacesController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops a workspace, or ends its start. Its programs get 10 seconds to close. */
+        post: operations["ContainerWorkspacesController_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stops and deletes a workspace, and its home folder only when asked. */
+        post: operations["ContainerWorkspacesController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/owners/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the supplied deleted accounts as owner of their workspaces, and stop those that run. The workspaces and their home folders stay. The stops go on after the answer. */
+        post: operations["ContainerWorkspaceOwnersController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives a single-use ticket for the screen of a running workspace, valid for 60 seconds. Not found outside the caller’s scope; 409 `workspace_not_running` or `workspace_relay_unavailable`; 429 `workspace_session_limit` over a limit. */
+        post: operations["WorkspaceStreamsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/streams/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes the streams of the supplied accounts and refuses their tickets that are not used yet. */
+        post: operations["WorkspaceStreamRevocationController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The remote desktops the caller may see, and whether this deployment can open them. */
+        get: operations["RemoteDesktopsController_list"];
+        put?: never;
+        /** Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account. */
+        post: operations["RemoteDesktopsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One remote desktop. Not found when it is outside the caller’s scope, here and below. */
+        get: operations["RemoteDesktopsController_get"];
+        /** Changes a remote desktop. Another protocol, host or port ends its sessions and forgets the trusted certificate or host key. */
+        put: operations["RemoteDesktopsController_update"];
+        post?: never;
+        /** Deletes a remote desktop and ends its sessions. */
+        delete: operations["RemoteDesktopsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/{id}/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Trusts another certificate or host key from now on. 409 `remote_identity_not_offered` for one that the computer did not offer in the last 10 minutes. */
+        put: operations["RemoteDesktopsController_trust"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives a single-use session on a remote desktop, valid for 60 seconds. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes. */
+        post: operations["RemoteDesktopsController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends the remote desktop sessions of the supplied accounts, also those that are not opened yet. */
+        post: operations["RemoteDesktopAccountsController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/owners/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes the remote desktops of the supplied deleted accounts and ends every session on them. */
+        post: operations["RemoteDesktopAccountsController_removeOwners"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backups/restore/preflights": {
         parameters: {
             query?: never;
@@ -4013,160 +4379,6 @@ export interface paths {
         put?: never;
         /** Cancel an image build job. */
         post: operations["ContainerImagesController_cancelBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The images a workspace can be made from, the limits of one account, and whether this deployment can start and show workspaces. */
-        get: operations["ContainerWorkspacesController_catalog"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The workspaces the caller may see. While the container engine is silent, `unavailable` says so and those that should run are `unknown`. */
-        get: operations["ContainerWorkspacesController_list"];
-        put?: never;
-        /** Creates a workspace for the caller and starts it unless asked not to. A refusal creates nothing: 409 `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer. */
-        post: operations["ContainerWorkspacesController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One workspace. Not found when it is outside the caller’s scope, here and below. */
-        get: operations["ContainerWorkspacesController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/{id}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Starts a workspace on the image Rebroid names now, within the limits of its owner. The image is downloaded first when the engine does not have it. The answer has the state `starting`; `problem` says later why a start failed. */
-        post: operations["ContainerWorkspacesController_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stops a workspace, or ends its start. Its programs get 10 seconds to close. */
-        post: operations["ContainerWorkspacesController_stop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/{id}/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stops and deletes a workspace, and its home folder only when asked. */
-        post: operations["ContainerWorkspacesController_remove"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/owners/clear": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Remove the supplied deleted accounts as owner of their workspaces, and stop those that run. The workspaces and their home folders stay. The stops go on after the answer. */
-        post: operations["ContainerWorkspaceOwnersController_clear"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/{id}/streams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Gives a single-use ticket for the screen of a running workspace, valid for 60 seconds. Not found outside the caller’s scope; 409 `workspace_not_running` or `workspace_relay_unavailable`; 429 `workspace_session_limit` over a limit. */
-        post: operations["WorkspaceStreamsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/container-workspaces/streams/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Closes the streams of the supplied accounts and refuses their tickets that are not used yet. */
-        post: operations["WorkspaceStreamRevocationController_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5125,9 +5337,9 @@ export interface components {
         };
         FeatureFlagStateDto: {
             /** @enum {string} */
-            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops";
             /** @enum {string} */
-            owner: "docker" | "android-apps" | "display" | "network-policy" | "automations" | "container-images" | "open-machine-ledger" | "virtual-machines" | "container-workspaces";
+            owner: "docker" | "android-apps" | "display" | "network-policy" | "automations" | "container-images" | "open-machine-ledger" | "virtual-machines" | "container-workspaces" | "remote-desktops";
             revision: number;
             description: string;
             /** @enum {string} */
@@ -5146,8 +5358,8 @@ export interface components {
             /** @enum {string} */
             lifecycle: "permanent" | "rollout";
             removalCondition: string | null;
-            dependencies: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
-            conflicts: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            dependencies: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops")[];
+            conflicts: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops")[];
         };
         FeatureSupportDto: {
             /** @enum {string} */
@@ -5162,7 +5374,7 @@ export interface components {
         };
         FeatureFlagChangeDto: {
             /** @enum {string} */
-            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops";
             enabled: boolean;
         };
         ResetFeatureFlagsDto: {
@@ -5175,17 +5387,17 @@ export interface components {
         FeatureDisableImpactDto: {
             revision: number;
             /** @description Every feature the changes turn off, including the features that need them. */
-            features: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            features: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops")[];
             impacts: components["schemas"]["FeatureShutdownImpactDto"][];
         };
         FeatureShutdownImpactDto: {
             /** @enum {string} */
-            feature: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+            feature: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops";
             items: components["schemas"]["FeatureShutdownImpactItemDto"][];
         };
         FeatureShutdownImpactItemDto: {
             /** @enum {string} */
-            kind: "managed-device" | "external-device" | "container-workspace";
+            kind: "managed-device" | "external-device" | "container-workspace" | "remote-desktop-session";
             count: number;
         };
         UsageSetupDto: {
@@ -5200,7 +5412,7 @@ export interface components {
         UsageSetupOptionDto: {
             /** @enum {string} */
             id: "docker" | "android" | "virtual-machines";
-            flags: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            flags: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops")[];
             support: components["schemas"]["FeatureSupportDto"];
             selectable: boolean;
             /** @description Whether the option is on now: the pre-selection. */
@@ -5830,7 +6042,7 @@ export interface components {
              */
             scope: "all" | "owner";
             /** @description The features whose feeds the account may receive, whether or not they are on. */
-            feeds: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces")[];
+            feeds: ("feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops")[];
         };
         BrowserEventsTokenDto: {
             /** @description Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{"type":"renew","token":"..."}`. */
@@ -8229,6 +8441,68 @@ export interface components {
         RdpAddressDto: {
             address: string | null;
         };
+        MachineConnectionsDto: {
+            connections: components["schemas"]["MachineConnectionDto"][];
+            /** @description False without the stream relay, through which Rebroid reaches addresses that were typed. */
+            typedAddresses: boolean;
+            /**
+             * @description Whether the machine's host can connect to an address it finds itself. `unsupported` also on a host that Rebroid reaches over SSH: there a guest could claim the host's own address unnoticed.
+             * @enum {string}
+             */
+            foundAddresses: "available" | "agent-update-needed" | "unsupported";
+        };
+        MachineConnectionDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            host: string | null;
+            port: number;
+            identity: components["schemas"]["RemoteDesktopIdentityDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        RemoteDesktopIdentityDto: {
+            /** @description The fingerprint of the trusted RDP certificate or SSH host key. Null before the first connection, and always for VNC. */
+            pinned: string | null;
+            /** @description Another fingerprint that the server offered in the last 10 minutes. Nothing opens until it is trusted. */
+            offered: string | null;
+        };
+        SaveMachineConnectionDto: {
+            /** @example Office PC */
+            name: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            port: number;
+            /**
+             * @description A host name or an IP address, which Rebroid's own server connects to. Null uses the address that the machine's host finds, and connects from that host.
+             * @example 192.168.1.20
+             */
+            host: string | null;
+        };
+        TrustRemoteDesktopDto: {
+            /** @description The fingerprint to trust from now on. It must be the one the server offered in the last 10 minutes. */
+            fingerprint: string;
+        };
+        CreateMachineConnectionSessionDto: {
+            /**
+             * @description Open it also while a workflow uses the machine without blocking viewers’ input.
+             * @default false
+             */
+            duringAutomation: boolean;
+        };
+        RemoteDesktopSessionDto: {
+            sessionId: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            /** @description The path of the browser WebSocket on the public host: `/console/remote/sessions/<sessionId>`, or `/console/vm/sessions/<sessionId>` for one that is linked to a virtual machine. */
+            path: string;
+            /**
+             * Format: date-time
+             * @description The session can be opened once, until this time.
+             */
+            expiresAt: string;
+        };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
         };
@@ -9366,6 +9640,364 @@ export interface components {
             maxPerUser?: number | null;
             enabled: boolean;
         };
+        WorkspaceTemplatesDto: {
+            templates: components["schemas"]["WorkspaceTemplateDto"][];
+        };
+        WorkspaceTemplateDto: {
+            id: string;
+            name: string;
+            description: string;
+            enabled: boolean;
+            image: components["schemas"]["WorkspaceTemplateImageDto"];
+            /** @enum {string} */
+            home: "kept" | "temporary" | "user-choice";
+            containersPerUser: number;
+            /** @description When its containers stop without a viewer, after the deployment's setting is applied. Null is never. */
+            idleMinutes: number | null;
+            /** @description Whether a start is refused because the firewall service is not available. */
+            needsFirewall: boolean;
+            /** @description For administrators only, and null for others. */
+            management: components["schemas"]["WorkspaceTemplateManagementDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WorkspaceTemplateImageDto: {
+            /** @description The id in the catalogue, or null for an own image. */
+            id: string | null;
+            name: string;
+            /** @enum {string|null} */
+            category: "browsers" | "desktops" | "office" | "communication" | "media" | "development" | "tools" | null;
+            /** @description About what the first start downloads, in MB. Null when it is not known. */
+            downloadMb: number | null;
+        };
+        WorkspaceTemplateManagementDto: {
+            /** @enum {string} */
+            audience: "everyone" | "groups";
+            groupIds: string[];
+            /** @description The own image, or null for one of the catalogue. */
+            imageReference: string | null;
+            /** @description Null when this release cannot read what was saved. The template cannot start until it is saved again. */
+            settings: components["schemas"]["WorkspaceTemplateSettingsDto"] | null;
+            /** @description How many containers accounts have from it. */
+            containers: number;
+        };
+        WorkspaceTemplateSettingsDto: {
+            memoryMb: number;
+            cpus: number;
+            /** @description Its containers stop after this long without a viewer. 0 is never, and null follows the deployment. */
+            idleMinutes: number | null;
+            clipboard: boolean;
+            uploads: boolean;
+            network: components["schemas"]["WorkspaceTemplateNetworkDto"];
+            /**
+             * @description Added to the start of the app, for images of the catalogue that take arguments.
+             * @example --kiosk https://example.com
+             */
+            appArguments: string;
+            environment: components["schemas"]["WorkspaceVariableDto"][];
+            /** @description The command of the container, or empty for the image's own. In the images of the catalogue it runs beside the app, and the container stops when it ends. */
+            command: string[];
+        };
+        WorkspaceTemplateNetworkDto: {
+            internet: boolean;
+            /**
+             * @description Local addresses its containers may reach. The server and Rebroid stay blocked.
+             * @example [
+             *       "192.168.1.0/24"
+             *     ]
+             */
+            localNetworks: string[];
+            /** @description The egress gateway its internet traffic goes through, or null for the server's own connection. */
+            egressGatewayId: string | null;
+        };
+        WorkspaceVariableDto: {
+            name: string;
+            value: string;
+        };
+        SaveWorkspaceTemplateDto: {
+            /** @example Research browser */
+            name: string;
+            description: string;
+            /** @description Whether accounts see it and can start containers from it. Administrators always can. */
+            enabled: boolean;
+            image: components["schemas"]["WorkspaceTemplateImageInputDto"];
+            /** @enum {string} */
+            home: "kept" | "temporary" | "user-choice";
+            containersPerUser: number;
+            /** @enum {string} */
+            audience: "everyone" | "groups";
+            /** @description The account groups that may use it when `audience` is `groups`. An empty list is nobody. */
+            groupIds: string[];
+            settings: components["schemas"]["WorkspaceTemplateSettingsDto"];
+        };
+        WorkspaceTemplateImageInputDto: components["schemas"]["WorkspaceCatalogueImageDto"] | components["schemas"]["WorkspaceOwnImageDto"];
+        WorkspaceCatalogueImageDto: {
+            /** @enum {string} */
+            source: "catalogue";
+            /** @example firefox */
+            id: string;
+        };
+        WorkspaceOwnImageDto: {
+            /** @enum {string} */
+            source: "own";
+            reference: string;
+        };
+        ContainerWorkspaceEventDto: components["schemas"]["ContainerWorkspacesSnapshotEventDto"] | components["schemas"]["ContainerWorkspaceChangedEventDto"] | components["schemas"]["ContainerWorkspaceRemovedEventDto"];
+        ContainerWorkspacesSnapshotEventDto: {
+            /** @enum {string} */
+            kind: "container-workspaces";
+            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
+        };
+        ContainerWorkspaceDto: {
+            id: string;
+            name: string;
+            ownerUserId: string | null;
+            /** @enum {string} */
+            state: "stopped" | "starting" | "running" | "stopping" | "removing" | "unknown";
+            /** @description The template it is made from, or null when that was deleted. It cannot start without one. */
+            template: components["schemas"]["ContainerWorkspaceTemplateReferenceDto"] | null;
+            /** @description Whether its home folder outlives a stop. Decided when the workspace is made. */
+            keepsHome: boolean;
+            image: components["schemas"]["ContainerWorkspaceImageDto"];
+            memoryMb: number;
+            cpus: number;
+            /** @description The image download of a start, or null while there is none. */
+            pull: components["schemas"]["ContainerWorkspacePullDto"] | null;
+            /** @description Why the last change failed, or null. Forgotten at the next change and when Rebroid restarts. */
+            problem: components["schemas"]["ContainerWorkspaceProblemDto"] | null;
+            /** Format: date-time */
+            lastViewedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the workspace stops because nobody watches it. Null until 5 minutes before, or half of an idle time under 10 minutes.
+             */
+            stopsAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ContainerWorkspaceTemplateReferenceDto: {
+            id: string;
+            name: string;
+        };
+        ContainerWorkspaceImageDto: {
+            /** @description The id in the catalogue, or empty for an image of an administrator's own. */
+            id: string;
+            name: string;
+            digest: string;
+            selkiesVersion: string;
+            /** @description Whether Rebroid names a newer image, which the next start uses. */
+            updateAvailable: boolean;
+        };
+        ContainerWorkspacePullDto: {
+            /** @enum {string} */
+            phase: "contacting-registry" | "transferring-layers" | "registering";
+            layersDone: number;
+            /** @description The layers heard of so far. It grows while the pull begins. */
+            layersTotal: number;
+        };
+        ContainerWorkspaceProblemDto: {
+            /**
+             * @description The error code of the change that failed.
+             * @example workspace_network_unavailable
+             */
+            code: string;
+            message: string;
+        };
+        ContainerWorkspaceChangedEventDto: {
+            /** @enum {string} */
+            kind: "container-workspace";
+            workspace: components["schemas"]["ContainerWorkspaceDto"];
+        };
+        ContainerWorkspaceRemovedEventDto: {
+            /** @enum {string} */
+            kind: "container-workspace-removed";
+            id: string;
+        };
+        ContainerWorkspaceCatalogDto: {
+            images: components["schemas"]["ContainerWorkspaceCatalogImageDto"][];
+            /** @description What the running workspaces of one account may use together. */
+            limits: components["schemas"]["ContainerWorkspaceLimitsDto"];
+            /** @description A workspace stops after this long without a viewer, unless its template says otherwise. Null is never. */
+            idleMinutes: number | null;
+            /** @description Whether a start is refused because the firewall service is not available. */
+            firewallMissing: boolean;
+            /** @description Whether this deployment has the stream relay, which shows a workspace's screen. */
+            relayInstalled: boolean;
+        };
+        ContainerWorkspaceCatalogImageDto: {
+            /** @example browser */
+            id: string;
+            /** @example Chromium */
+            name: string;
+            /** @enum {string} */
+            category: "browsers" | "desktops" | "office" | "communication" | "media" | "development" | "tools";
+            digest: string;
+            /**
+             * Format: date
+             * @description The day Rebroid chose this digest.
+             */
+            pinnedOn: string;
+            selkiesVersion: string;
+            /** @description Whether a template can add arguments to the start of the app. */
+            takesArguments: boolean;
+            /** @description About what the first start of the image downloads, in MB. */
+            downloadMb: number;
+            defaults: components["schemas"]["ContainerWorkspaceSizeDto"];
+        };
+        ContainerWorkspaceSizeDto: {
+            memoryMb: number;
+            cpus: number;
+        };
+        ContainerWorkspaceLimitsDto: {
+            maxOpen: number;
+            maxCpus: number;
+            maxMemoryMb: number;
+        };
+        ContainerWorkspacesDto: {
+            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
+        };
+        CreateContainerWorkspaceDto: {
+            /** Format: uuid */
+            templateId: string;
+            /** @description Whether the home folder outlives a stop. Only for a template that leaves it to the user, and true without it. */
+            keepHome?: boolean;
+        };
+        DeleteContainerWorkspaceDto: {
+            /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
+            deleteHome: boolean;
+        };
+        ClearWorkspaceOwnersDto: {
+            /** @description The accounts that were deleted. */
+            ownerUserIds: string[];
+        };
+        ClearedWorkspaceOwnersDto: {
+            /** @description Workspaces that lost their owner. */
+            cleared: number;
+        };
+        CreateWorkspaceStreamDto: {
+            /**
+             * @description The origin of the page that may open the stream.
+             * @example https://rebroid.example.com:3444
+             */
+            streamOrigin: string;
+            /**
+             * Format: uuid
+             * @description The sign-in the ticket belongs to. The stream ends with it, and when the account loses a right the stream has.
+             */
+            accountSessionId: string;
+            rights: components["schemas"]["WorkspaceStreamRightsInputDto"];
+        };
+        WorkspaceStreamRightsInputDto: {
+            /** @description Send input and files, and use the clipboard, as far as the workspace offers them. */
+            control: boolean;
+        };
+        WorkspaceStreamDto: {
+            /** @description Opens one stream, once. It belongs in no address and no log. */
+            ticket: string;
+            /**
+             * @description The page of the stream on the stream origin.
+             * @example /w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/
+             */
+            path: string;
+            /**
+             * Format: date-time
+             * @description The ticket opens the stream until this time.
+             */
+            expiresAt: string;
+            /** @description What the workspace itself allows, whatever the rights of the account. */
+            offers: components["schemas"]["WorkspaceStreamOffersDto"];
+        };
+        WorkspaceStreamOffersDto: {
+            clipboard: boolean;
+            uploads: boolean;
+        };
+        RevokeWorkspaceStreamsDto: {
+            /** @description Accounts whose open streams close and whose tickets and requests for one are refused. */
+            ownerUserIds: string[];
+        };
+        RevokedWorkspaceStreamsDto: {
+            /** @description Streams closed and tickets forgotten. */
+            revoked: number;
+        };
+        RemoteDesktopsDto: {
+            remoteDesktops: components["schemas"]["RemoteDesktopDto"][];
+            /** @description False without the stream relay, through which Rebroid reaches them. */
+            available: boolean;
+        };
+        RemoteDesktopDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            host: string;
+            port: number;
+            ownerUserId: string;
+            identity: components["schemas"]["RemoteDesktopIdentityDto"];
+            /** Format: date-time */
+            lastOpenedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CreateRemoteDesktopDto: {
+            /** @example Office PC */
+            name: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            port: number;
+            /**
+             * @description A host name or an IP address.
+             * @example 192.168.1.20
+             */
+            host: string;
+        };
+        UpdateRemoteDesktopDto: {
+            /** @example Office PC */
+            name: string;
+            /** @enum {string} */
+            protocol: "rdp" | "vnc" | "ssh";
+            port: number;
+            /**
+             * @description A host name or an IP address.
+             * @example 192.168.1.20
+             */
+            host: string;
+        };
+        CreateRemoteDesktopSessionDto: {
+            /**
+             * Format: uuid
+             * @description The sign-in the session belongs to. It ends with it, and when the account loses the right to open it.
+             */
+            accountSessionId: string;
+        };
+        RevokeRemoteDesktopSessionsDto: {
+            ownerUserIds: string[];
+        };
+        RevokedRemoteDesktopSessionsDto: {
+            revoked: number;
+        };
+        RemoveRemoteDesktopOwnersDto: {
+            /** @description Deleted accounts. Their remote desktops are deleted. */
+            ownerUserIds: string[];
+        };
+        RemovedRemoteDesktopOwnersDto: {
+            removed: number;
+        };
         StartRestorePreflightDto: {
             /** @example rebroid-backup-20261213T100000Z.zip */
             fileName: string;
@@ -9785,190 +10417,6 @@ export interface components {
         };
         LatestContainerImageBuildDto: {
             job: components["schemas"]["ContainerImageBuildJob"] | null;
-        };
-        ContainerWorkspaceEventDto: components["schemas"]["ContainerWorkspacesSnapshotEventDto"] | components["schemas"]["ContainerWorkspaceChangedEventDto"] | components["schemas"]["ContainerWorkspaceRemovedEventDto"];
-        ContainerWorkspacesSnapshotEventDto: {
-            /** @enum {string} */
-            kind: "container-workspaces";
-            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
-            /**
-             * @description Why the container engine was not read. Absent when it was.
-             * @enum {string}
-             */
-            unavailable?: "feature_unsupported" | "container_engine_unavailable";
-        };
-        ContainerWorkspaceDto: {
-            id: string;
-            name: string;
-            ownerUserId: string | null;
-            /** @enum {string} */
-            state: "stopped" | "starting" | "running" | "stopping" | "removing" | "unknown";
-            image: components["schemas"]["ContainerWorkspaceImageDto"];
-            memoryMb: number;
-            cpus: number;
-            /** @description The image download of a start, or null while there is none. */
-            pull: components["schemas"]["ContainerWorkspacePullDto"] | null;
-            /** @description Why the last change failed, or null. Forgotten at the next change and when Rebroid restarts. */
-            problem: components["schemas"]["ContainerWorkspaceProblemDto"] | null;
-            /** Format: date-time */
-            lastViewedAt: string | null;
-            /**
-             * Format: date-time
-             * @description When the workspace stops because nobody watches it. Null until 5 minutes before, or half of an idle time under 10 minutes.
-             */
-            stopsAt: string | null;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        ContainerWorkspaceImageDto: {
-            id: string;
-            name: string;
-            digest: string;
-            selkiesVersion: string;
-            /** @description Whether Rebroid names a newer image, which the next start uses. */
-            updateAvailable: boolean;
-        };
-        ContainerWorkspacePullDto: {
-            /** @enum {string} */
-            phase: "contacting-registry" | "transferring-layers" | "registering";
-            layersDone: number;
-            /** @description The layers heard of so far. It grows while the pull begins. */
-            layersTotal: number;
-        };
-        ContainerWorkspaceProblemDto: {
-            /**
-             * @description The error code of the change that failed.
-             * @example workspace_network_unavailable
-             */
-            code: string;
-            message: string;
-        };
-        ContainerWorkspaceChangedEventDto: {
-            /** @enum {string} */
-            kind: "container-workspace";
-            workspace: components["schemas"]["ContainerWorkspaceDto"];
-        };
-        ContainerWorkspaceRemovedEventDto: {
-            /** @enum {string} */
-            kind: "container-workspace-removed";
-            id: string;
-        };
-        ContainerWorkspaceCatalogDto: {
-            images: components["schemas"]["ContainerWorkspaceCatalogImageDto"][];
-            /** @description What the running workspaces of one account may use together. */
-            limits: components["schemas"]["ContainerWorkspaceLimitsDto"];
-            /** @description A workspace stops after this long without a viewer. Null is never. */
-            idleMinutes: number | null;
-            /** @description Whether a start is refused because the firewall service is not available. */
-            firewallMissing: boolean;
-            /** @description Whether this deployment has the stream relay, which shows a workspace's screen. */
-            relayInstalled: boolean;
-        };
-        ContainerWorkspaceCatalogImageDto: {
-            /** @example browser */
-            id: string;
-            /** @example Chromium */
-            name: string;
-            /** @enum {string} */
-            category: "browsers" | "desktops" | "office" | "communication" | "media" | "development" | "tools";
-            digest: string;
-            /**
-             * Format: date
-             * @description The day Rebroid chose this digest.
-             */
-            pinnedOn: string;
-            selkiesVersion: string;
-            /** @description About what the first start of the image downloads, in MB. */
-            downloadMb: number;
-            defaults: components["schemas"]["ContainerWorkspaceSizeDto"];
-        };
-        ContainerWorkspaceSizeDto: {
-            memoryMb: number;
-            cpus: number;
-        };
-        ContainerWorkspaceLimitsDto: {
-            maxOpen: number;
-            maxCpus: number;
-            maxMemoryMb: number;
-        };
-        ContainerWorkspacesDto: {
-            workspaces: components["schemas"]["ContainerWorkspaceDto"][];
-            /**
-             * @description Why the container engine was not read. Absent when it was.
-             * @enum {string}
-             */
-            unavailable?: "feature_unsupported" | "container_engine_unavailable";
-        };
-        CreateContainerWorkspaceDto: {
-            /** @example Research browser */
-            name: string;
-            /** @example browser */
-            imageId: string;
-            /**
-             * @description The image's default without it.
-             * @example 2048
-             */
-            memoryMb?: number;
-            /**
-             * @description The image's default without it.
-             * @example 2
-             */
-            cpus?: number;
-            /** @description Whether to start it right away. Defaults to true. */
-            start?: boolean;
-        };
-        DeleteContainerWorkspaceDto: {
-            /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
-            deleteHome: boolean;
-        };
-        ClearWorkspaceOwnersDto: {
-            /** @description The accounts that were deleted. */
-            ownerUserIds: string[];
-        };
-        ClearedWorkspaceOwnersDto: {
-            /** @description Workspaces that lost their owner. */
-            cleared: number;
-        };
-        CreateWorkspaceStreamDto: {
-            /**
-             * @description The origin of the page that may open the stream.
-             * @example https://rebroid.example.com:3444
-             */
-            streamOrigin: string;
-            /**
-             * Format: uuid
-             * @description The sign-in the ticket belongs to. The stream ends with it, and when the account loses a right the stream has.
-             */
-            accountSessionId: string;
-            rights: components["schemas"]["WorkspaceStreamRightsInputDto"];
-        };
-        WorkspaceStreamRightsInputDto: {
-            /** @description Send input and files. The clipboard goes with it, because Rebroid does not read the stream. */
-            control: boolean;
-        };
-        WorkspaceStreamDto: {
-            /** @description Opens one stream, once. It belongs in no address and no log. */
-            ticket: string;
-            /**
-             * @description The page of the stream on the stream origin.
-             * @example /w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/
-             */
-            path: string;
-            /**
-             * Format: date-time
-             * @description The ticket opens the stream until this time.
-             */
-            expiresAt: string;
-        };
-        RevokeWorkspaceStreamsDto: {
-            /** @description Accounts whose open streams close and whose tickets and requests for one are refused. */
-            ownerUserIds: string[];
-        };
-        RevokedWorkspaceStreamsDto: {
-            /** @description Streams closed and tickets forgotten. */
-            revoked: number;
         };
         DockerPlatformContainerDto: {
             id: string;
@@ -10450,7 +10898,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "machine_connection_limit_reached" | "machine_connection_duplicate";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -11176,7 +11624,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces";
+                key: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops";
             };
             cookie?: never;
         };
@@ -16844,6 +17292,186 @@ export interface operations {
             };
         };
     };
+    MachineConnectionsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConnectionsDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineConnectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConnectionDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineConnectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConnectionDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineConnectionsController_trust: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustRemoteDesktopDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopIdentityDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionsController_open: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineConnectionSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopSessionDto"];
+                };
+            };
+        };
+    };
     MachineOwnersController_clear: {
         parameters: {
             query?: never;
@@ -18111,6 +18739,666 @@ export interface operations {
             };
         };
     };
+    WorkspaceTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTemplatesDto"];
+                };
+            };
+        };
+    };
+    WorkspaceTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkspaceTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTemplateDto"];
+                };
+            };
+        };
+    };
+    WorkspaceTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTemplateDto"];
+                };
+            };
+        };
+    };
+    WorkspaceTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkspaceTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTemplateDto"];
+                };
+            };
+        };
+    };
+    WorkspaceTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ContainerWorkspacesController_catalog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceCatalogDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspacesDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContainerWorkspaceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_start: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_stop: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteContainerWorkspaceDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspaceOwnersController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearWorkspaceOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedWorkspaceOwnersDto"];
+                };
+            };
+        };
+    };
+    WorkspaceStreamsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWorkspaceStreamDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceStreamDto"];
+                };
+            };
+        };
+    };
+    WorkspaceStreamRevocationController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeWorkspaceStreamsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedWorkspaceStreamsDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopsDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRemoteDesktopDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRemoteDesktopDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RemoteDesktopsController_trust: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustRemoteDesktopDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopIdentityDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopsController_open: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRemoteDesktopSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteDesktopSessionDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopAccountsController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeRemoteDesktopSessionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedRemoteDesktopSessionsDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopAccountsController_removeOwners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveRemoteDesktopOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedRemoteDesktopOwnersDto"];
+                };
+            };
+        };
+    };
     RestoreController_startPreflight: {
         parameters: {
             query?: never;
@@ -18621,270 +19909,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContainerImageBuildJob"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_catalog: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceCatalogDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspacesDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateContainerWorkspaceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_start: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_stop: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspacesController_remove: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteContainerWorkspaceDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
-                };
-            };
-        };
-    };
-    ContainerWorkspaceOwnersController_clear: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClearWorkspaceOwnersDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClearedWorkspaceOwnersDto"];
-                };
-            };
-        };
-    };
-    WorkspaceStreamsController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-workspace-caller": string;
-                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
-                "x-rebroid-workspace-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWorkspaceStreamDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceStreamDto"];
-                };
-            };
-        };
-    };
-    WorkspaceStreamRevocationController_revoke: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevokeWorkspaceStreamsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RevokedWorkspaceStreamsDto"];
                 };
             };
         };

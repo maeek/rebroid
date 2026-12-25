@@ -53,7 +53,7 @@
   },
   "streamRelay": {
     "title": "Stream relay",
-    "description": "Carries the screens of containers and Remote Desktop to the browser.",
+    "description": "Carries the screens of containers, remote desktops and RDP of virtual machines to the browser.",
     "endpoint": "Managed by deployment",
     "summary": "Streams to the browser"
   },

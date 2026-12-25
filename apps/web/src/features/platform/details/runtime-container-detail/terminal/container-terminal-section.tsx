@@ -33,10 +33,11 @@ import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
-import { terminalFontSizes, useContainerTerminal, type TerminalStatus } from './use-container-terminal'
+import { terminalFontSizes } from '@/shared/ui/terminal/terminal-font-size'
+import { useContainerTerminal } from './use-container-terminal'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import type { TerminalStatus } from '@/shared/ui/terminal/use-terminal'
 import type { Route } from 'next'
-import '@xterm/xterm/css/xterm.css'
 
 /** Android has no passwd file, so users are sent as numeric IDs the engine needs no lookup for. */
 const terminalUsers = [

@@ -17,7 +17,7 @@ import { askRelay, relayAnswerOf, type RelayAnswer } from './relay-request';
 import { waitForRelay } from './wait-for-relay';
 
 const HEALTH_TIMEOUT_MS = 2_000;
-/** Longer than the relay itself waits for a target: 5 s to connect and 10 s for an answer. */
+/** Longer than the relay itself waits for a target: 3 s to look a name up and 12 s to connect, or 5 s and 10 s for an answer. */
 const ANSWER_TIMEOUT_MS = 20_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
 
@@ -74,15 +74,16 @@ export class StreamRelayService implements StreamRelayPort {
     }
   }
 
-  async openRdp(address: string, signal?: AbortSignal): Promise<Duplex> {
-    const { socket } = await this.call({
-      method: 'GET',
-      path: `/v1/guests/rdp?${new URLSearchParams({ address })}`,
-      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
-      signal,
-    });
-    if (!socket) throw new StreamRelayError('unavailable');
-    return socket;
+  openRdp(address: string, signal?: AbortSignal): Promise<Duplex> {
+    return this.openTcp('/v1/guests/rdp', { address }, signal);
+  }
+
+  openRemote(
+    host: string,
+    port: number,
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
+    return this.openTcp('/v1/remote/tcp', { host, port: `${port}` }, signal);
   }
 
   async setWorkspaceTokens(
@@ -154,6 +155,21 @@ export class StreamRelayService implements StreamRelayPort {
       body,
       signal,
     });
+  }
+
+  private async openTcp(
+    path: string,
+    target: Record<string, string>,
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
+    const { socket } = await this.call({
+      method: 'GET',
+      path: `${path}?${new URLSearchParams(target)}`,
+      headers: { connection: 'Upgrade', upgrade: 'rebroid-tcp' },
+      signal,
+    });
+    if (!socket) throw new StreamRelayError('unavailable');
+    return socket;
   }
 
   private async call({

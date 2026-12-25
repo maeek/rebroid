@@ -40,6 +40,7 @@ import { WorkspaceStreamAccessClient } from './workspace-stream-access.client';
 import {
   streamControlRequired,
   streamTicketRefused,
+  streamUploadsOff,
   workspaceRelayUnavailable,
 } from './workspace-stream-errors';
 import {
@@ -167,7 +168,8 @@ export class WorkspaceStreamsService
       const { admitBy } = attempt.store({
         id: digestOfTicket(ticket),
         targetKey: run.workspaceId,
-        ...caller,
+        userId: caller.userId,
+        scope: caller.scope,
         ...run,
         accountSessionId,
         rights,
@@ -179,6 +181,7 @@ export class WorkspaceStreamsService
         ticket,
         path: `/w/${run.workspaceId}/`,
         expiresAt: new Date(admitBy).toISOString(),
+        offers: run.offers,
       };
     });
   }
@@ -397,6 +400,7 @@ export class WorkspaceStreamsService
     const uploads = session && this.uploads.get(session.id);
     if (!uploads) throw streamTicketRefused();
     if (!session.rights.control) throw streamControlRequired();
+    if (!session.offers.uploads) throw streamUploadsOff();
     await uploads.send(upload);
   }
 

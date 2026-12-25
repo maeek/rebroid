@@ -81,9 +81,9 @@ const withoutClipboard = virtualMachineAbilities(
   false
 )
 
-/** What the web app answers to a read of the guest's Remote Desktop. */
+/** What the web app answers to a read of the guest's RDP. */
 let info: MachineRdpInfo
-/** What the next mints answer, in order. A Remote Desktop session after that. */
+/** What the next mints answer, in order. An RDP session after that. */
 let refusals: Error[]
 let minted: number
 
@@ -123,8 +123,8 @@ const renderConsole = (props: Partial<Parameters<typeof VmConsole>[0]> = {}) => 
   )
 }
 
-const chooseRemoteDesktop = async () => {
-  fireEvent.click(await screen.findByRole('radio', { name: 'Remote Desktop' }))
+const chooseRdp = async () => {
+  fireEvent.click(await screen.findByRole('radio', { name: 'RDP' }))
 }
 const signIn = async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Sign in to the guest' })
@@ -134,7 +134,7 @@ const signIn = async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
 }
 const connect = async () => {
-  await chooseRemoteDesktop()
+  await chooseRdp()
   await signIn()
   await screen.findByTestId('rdp')
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -184,10 +184,10 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('the choice of Remote Desktop', () => {
+describe('the choice of RDP', () => {
   it('opens the console by default', async () => {
     renderConsole()
-    expect(await screen.findByRole('radio', { name: 'Remote Desktop' })).not.toBeChecked()
+    expect(await screen.findByRole('radio', { name: 'RDP' })).not.toBeChecked()
     expect(await screen.findByTestId('vnc')).toBeInTheDocument()
     expect(posts(sessionsUrl)).toEqual([{}])
   })
@@ -213,7 +213,7 @@ describe('the choice of Remote Desktop', () => {
   it('is remembered for the machine, and then waits for the person to sign in', async () => {
     window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
     renderConsole()
-    expect(screen.getByText('Remote Desktop needs a sign-in to the guest.')).toBeInTheDocument()
+    expect(screen.getByText('RDP needs a sign-in to the guest.')).toBeInTheDocument()
     await waitFor(() => expect(getBff).toHaveBeenCalledWith(rdpUrl, expect.anything()))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sendBff).not.toHaveBeenCalled()
@@ -314,7 +314,7 @@ describe('a workflow on the machine', () => {
   it('is asked about first, and the answer goes with the next session', async () => {
     refusals = [refusal('rdp_workflow_active')]
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     await signIn()
     const dialog = await screen.findByRole('dialog', { name: 'Connect while a workflow runs?' })
     expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false }])
@@ -328,14 +328,14 @@ describe('a workflow on the machine', () => {
   it('is asked about again once a workflow closed the session', async () => {
     refusals = [refusal('rdp_workflow_active')]
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     await signIn()
     const dialog = await screen.findByRole('dialog', { name: 'Connect while a workflow runs?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
     await screen.findByTestId('rdp')
     act(() => rdpScreen().onConnected())
     close('workflow')
-    expect(screen.getByText('Remote Desktop closed because a workflow uses this virtual machine.')).toBeInTheDocument()
+    expect(screen.getByText('The connection closed because a workflow uses this virtual machine.')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Reconnect' }))
     await waitFor(() => expect(rdpMints()).toHaveLength(3))
     expect(rdpMints()[2]).toEqual({ protocol: 'rdp', duringAutomation: false })
@@ -344,9 +344,9 @@ describe('a workflow on the machine', () => {
   it('that keeps people out says so and offers the console', async () => {
     refusals = [refusal('rdp_blocked_by_workflow')]
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     await signIn()
-    expect(await screen.findByText('Remote Desktop could not be opened.')).toBeInTheDocument()
+    expect(await screen.findByText('RDP could not be opened.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open console' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Connect while a workflow runs?' })).not.toBeInTheDocument()
   })
@@ -355,7 +355,7 @@ describe('a workflow on the machine', () => {
 describe('a certificate that changed', () => {
   it('shows both fingerprints and takes no session until the person trusts the new one', async () => {
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     // The guest was reached for the first time, and it offered another certificate.
     info = changed
     await signIn()
@@ -386,7 +386,7 @@ describe('a certificate that changed', () => {
   it('stays untrusted when the person closes the question', async () => {
     info = changed
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     const dialog = await screen.findByRole('dialog', { name: 'The certificate of the guest changed' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(await screen.findByRole('button', { name: 'Compare certificates' })).toBeInTheDocument()
@@ -397,7 +397,7 @@ describe('a certificate that changed', () => {
   it('keeps the question open when the trust could not be saved', async () => {
     info = changed
     renderConsole()
-    await chooseRemoteDesktop()
+    await chooseRdp()
     vi.mocked(sendBff).mockRejectedValueOnce(new Error('The server returned an invalid response.'))
     fireEvent.click(await screen.findByRole('button', { name: 'Trust and connect' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Trust and connect' })).toBeEnabled())

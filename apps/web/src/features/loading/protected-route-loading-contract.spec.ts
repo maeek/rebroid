@@ -48,8 +48,10 @@ const renderableRoutes = [
   '(standard)/machines/new',
   '(standard)/machines/new/android',
   '(standard)/machines/new/container',
+  '(standard)/machines/new/remote',
   '(standard)/machines/new/vm',
   '(standard)/machines/new/vm/custom',
+  '(standard)/machines/remote/[id]',
   '(standard)/machines/vm/[hostId]/[uuid]',
   '(standard)/machines/(inventory)',
   '(standard)/automations/workflows/(catalog)',
@@ -114,10 +116,14 @@ const renderableRoutes = [
   '(standard)/admin/(area)/virtual-machines/templates',
   '(standard)/admin/(area)/virtual-machines/templates/[id]',
   '(standard)/admin/(area)/virtual-machines/templates/new',
+  '(standard)/admin/(area)/workspaces',
+  '(standard)/admin/(area)/workspaces/new',
+  '(standard)/admin/(area)/workspaces/[id]',
   '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
   'setup/password',
   'setup/usage',
   'viewer/devices/[id]',
+  'viewer/remote/[id]',
   'viewer/vm/[hostId]/[uuid]'
 ] as const
 

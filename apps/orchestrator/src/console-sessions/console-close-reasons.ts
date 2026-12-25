@@ -24,6 +24,14 @@ const consoleCloseReasons = [
   'upstream_failed',
   /** The VNC server asks for an authentication Rebroid does not implement. */
   'console_auth_unsupported',
+  /** The server shows another certificate or host key than the trusted one. */
+  'identity_changed',
+  /** The server did not take the sign-in. Never retried by itself: it could lock the account. */
+  'sign_in_refused',
+  /** Rebroid connects to no address of this name, or never to this address. A retry changes nothing. */
+  'remote_target_not_allowed',
+  /** The computer did not answer, or not in the protocol it was asked in. Which of them is not told. */
+  'remote_target_unreachable',
   /** The browser sent something the console protocol does not allow. */
   'protocol_error',
   /** The browser took nothing of what the machine sent for too long. */
@@ -47,6 +55,10 @@ const closeCodes: Readonly<Record<ConsoleCloseReason, number>> = {
   unverified: 1013,
   upstream_failed: 1011,
   console_auth_unsupported: 1011,
+  identity_changed: 1008,
+  sign_in_refused: 1008,
+  remote_target_not_allowed: 1008,
+  remote_target_unreachable: 1011,
   protocol_error: 1011,
   slow_client: 1013,
   limit: 1013,

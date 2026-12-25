@@ -99,6 +99,25 @@ const ContainerWorkspaceArtwork = () => (
   </span>
 )
 
+/** Two computers with a line between them: the one in use, and the one it shows. */
+const RemoteDesktopArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.window}>
+      <span className={artwork.bar}>
+        <span className={artwork.indicator} />
+      </span>
+      <span className={artwork.remote}>
+        <span className={artwork.computer} />
+        <span className={artwork.line} />
+        <span className={artwork.computerActive} />
+      </span>
+    </span>
+  </span>
+)
+
 /** Stacked freight containers, one of them in use. */
 const ContainerArtwork = () => (
   <span
@@ -124,6 +143,7 @@ const kindArtwork: Record<PictureId, ReactNode> = {
   android: <VirtualDeviceArtwork />,
   'virtual-machine': <VirtualMachineArtwork />,
   'container-workspace': <ContainerWorkspaceArtwork />,
+  'remote-desktop': <RemoteDesktopArtwork />,
   docker: <ContainerArtwork />,
   external: (
     <StateIllustration

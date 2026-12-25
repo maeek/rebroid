@@ -26,7 +26,12 @@ vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn
 const id = '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01'
 const accountSessionId = '5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f'
 const ticket = 'ticket-nobody-else-may-see'
-const minted = { ticket, path: `/w/${id}/`, expiresAt: '2026-12-24T10:01:00.000Z' }
+const minted = {
+  ticket,
+  path: `/w/${id}/`,
+  offers: { clipboard: true, uploads: false },
+  expiresAt: '2026-12-24T10:01:00.000Z'
+}
 const orchestrator = vi.fn()
 
 const permissions = (...names: string[]) =>
@@ -105,6 +110,7 @@ describe('POST container workspace streams', () => {
       frameUrl: `https://rebroid.example:3444/w/${id}/`,
       ticket,
       rights: { control: true },
+      offers: minted.offers,
       expiresAt: minted.expiresAt
     })
     expect(data.frameUrl).not.toContain(ticket)

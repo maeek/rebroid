@@ -6,22 +6,28 @@ const limitCodes = new Set(['workspace_count_reached', 'workspace_limit_reached'
 /** Why a workspace is not running: the problem the orchestrator reports, or the refusal of the last start. */
 const stoppedView = (code: string | null) => {
   if (code === 'workspace_needs_firewall') return 'firewallNeeded'
+  if (code === 'workspace_template_unavailable') return 'withdrawn'
   if (code === 'workspace_not_running') return 'stoppedByItself'
   return limitCodes.has(code ?? '') ? 'limitReached' : 'failed'
 }
 
 /** What stands where the screen goes. `screen` is the screen itself. */
 export const stageView = (
-  { state, pull }: Pick<ContainerWorkspace, 'state' | 'pull'>,
+  { state, pull, template }: Pick<ContainerWorkspace, 'state' | 'pull' | 'template'>,
   {
     trouble,
+    withdrawn,
+    unreadable,
     firewallMissing,
     mayOpen,
     onScreen
   }: {
     /** What kept a stopped workspace from running, with the code it is known by. */
     trouble: { code: string | null } | null
-    /** Known before a start is refused for it. */
+    /** The account may not start from its template any more. Known before a start is refused for it, as is the next. */
+    withdrawn: boolean
+    /** Nobody can start from its template until it is saved again, which only administrators are told. */
+    unreadable: boolean
     firewallMissing: boolean
     mayOpen: boolean
     /** It ran when the engine last answered, so its screen may be open. */
@@ -34,6 +40,10 @@ export const stageView = (
     case 'starting':
       return pull ? 'downloading' : 'starting'
     case 'stopped':
+      // Whatever ended it, this is why it cannot run again.
+      if (!template) return 'templateDeleted'
+      if (withdrawn) return 'withdrawn'
+      if (unreadable) return 'templateUnreadable'
       if (trouble) return stoppedView(trouble.code)
       return firewallMissing ? 'firewallNeeded' : 'stopped'
     case 'stopping':
@@ -54,6 +64,9 @@ export const stageMoods: Record<Exclude<StageView, 'screen'>, SignalMood> = {
   removing: 'adrift',
   unknown: 'adrift',
   stopped: 'asleep',
+  templateDeleted: 'asleep',
+  withdrawn: 'asleep',
+  templateUnreadable: 'asleep',
   firewallNeeded: 'lost',
   stoppedByItself: 'lost',
   limitReached: 'lost',

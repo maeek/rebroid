@@ -164,7 +164,11 @@ export class DockerManagedContainerService implements ManagedContainersPort {
 
   async remove(owner: ManagedOwner) {
     for (const container of await this.containersOf(owner)) {
-      await this.lifecycle.removeContainer(container.Id);
+      // Only the volumes that the engine made for the image itself, which nothing
+      // finds again. A volume with a name stays.
+      await this.lifecycle.removeContainer(container.Id, {
+        removeVolumes: true,
+      });
     }
   }
 
@@ -293,6 +297,8 @@ export class DockerManagedContainerService implements ManagedContainersPort {
         Name: 'no',
       },
     };
+
+    if (spec.dnsServers?.length) hostConfig.Dns = spec.dnsServers;
 
     if (spec.volumes.length) {
       hostConfig.Mounts = [

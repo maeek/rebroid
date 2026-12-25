@@ -9,18 +9,14 @@ it('names every workspace that has a container, with rules that keep Rebroid out
       { getOrThrow: () => false } as never,
       world.rows,
     );
-    const create = async (start: boolean) => {
-      const { id } = await world.workspaces.create(alice, undefined, {
-        name: 'Work',
-        imageId: 'browser',
-        start,
-      });
+    const create = async () => {
+      const { id } = await world.create();
       await world.settled(id);
       return id;
     };
-    const first = await create(true);
-    const second = await create(true);
-    await create(false);
+    const first = await create();
+    const second = await create();
+    await world.addStopped();
     // Something else could start the container again, so it keeps its rules.
     await world.workspaces.stop(alice, second);
     await world.settled(second);
@@ -53,10 +49,7 @@ it('says that a workspace may run without the firewall where the LAN is open', a
       { getOrThrow: () => true } as never,
       world.rows,
     );
-    const { id } = await world.workspaces.create(alice, undefined, {
-      name: 'Work',
-      imageId: 'browser',
-    });
+    const { id } = await world.create();
     await world.settled(id);
     expect(await targets.findRestrictedRuntimePolicyTargets()).toMatchObject([
       { id, runsWithoutFirewall: true },

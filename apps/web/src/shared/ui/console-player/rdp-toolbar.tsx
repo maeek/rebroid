@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { KbdGroup } from '@/components/ui/kbd'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { ConsoleScalingField } from './console-scaling-field'
+import { useConsoleTexts } from './console-texts'
 import { ConsoleToolbarFrame, IconAction, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import { ConsoleToolbarPanel } from './console-toolbar-panel'
 import { clipboardFollows } from './rdp-browser'
@@ -60,6 +61,7 @@ export const RdpToolbar = ({
   onSendClipboard: () => void
 }) => {
   const t = useTranslations('virtualMachines.console.remote.toolbar')
+  const texts = useConsoleTexts()
   const desktop = useDesktopViewport() === true
   const clipboardNeedsClick = useClipboardNeedsClick()
   const [scalingOpen, setScalingOpen] = useState(false)
@@ -105,7 +107,7 @@ export const RdpToolbar = ({
           </IconAction>
           {clipboardNeedsClick ? (
             <IconAction
-              label={t('sendClipboard')}
+              label={texts.sendClipboard ?? t('sendClipboard')}
               disabled={!connected}
               onClick={onSendClipboard}
             >

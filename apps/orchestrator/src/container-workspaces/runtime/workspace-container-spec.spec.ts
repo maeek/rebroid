@@ -1,14 +1,22 @@
 import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import {
   findWorkspaceImage,
+  type StartImage,
+  startImageOf,
   workspaceImages,
 } from '../catalog/workspace-images';
 import {
   masterTokenOf,
+  type WorkspaceContainerInput,
   workspaceContainerSpec,
+  type WorkspaceStartup,
 } from './workspace-container-spec';
 
-const specOf = (imageId: string) =>
+const specOf = (
+  image: string | StartImage,
+  startup: Partial<WorkspaceStartup> = {},
+  workspace: Partial<WorkspaceContainerInput['workspace']> = {},
+) =>
   workspaceContainerSpec({
     workspace: {
       id: 'workspace-1',
@@ -17,8 +25,18 @@ const specOf = (imageId: string) =>
       homeVolume: 'rebroid-workspace-home-1',
       memoryMb: 2_048,
       cpus: 1.5,
+      clipboard: true,
+      uploads: true,
+      allowInternet: true,
+      allowCidrs: '[]',
+      egressGatewayId: null,
+      ...workspace,
     },
-    image: findWorkspaceImage(imageId)!,
+    image:
+      typeof image === 'string'
+        ? startImageOf(findWorkspaceImage(image)!)
+        : image,
+    startup: { appArguments: '', command: [], environment: [], ...startup },
     masterToken: 'master-token',
     timeZone: 'Europe/Warsaw',
   });
@@ -39,6 +57,7 @@ it('gives the container exactly these rights, limits and settings', () => {
       'SELKIES_ENCODER=h264enc,jpeg',
       'SELKIES_RATE_CONTROL_MODE=cbr',
       'SELKIES_FILE_TRANSFERS=upload',
+      'SELKIES_ENABLE_CLIPBOARD=true',
       'SELKIES_COMMAND_ENABLED=false|locked',
       'SELKIES_MICROPHONE_ENABLED=false|locked',
       'SELKIES_SECOND_SCREEN=false|locked',
@@ -81,6 +100,104 @@ it('differs between the images in the image alone', () => {
     'linuxserver/webtop@sha256:d4b36ba29240d24191821d9a45adb44dbed7a6130df3c7a599b38c729adb07a5',
   );
   expect(desktop).toEqual(browser);
+});
+
+describe('what a template adds', () => {
+  /** The variables that a plain start does not have. */
+  const addedTo = (image: string, startup: Partial<WorkspaceStartup>) => {
+    const plain = specOf(image).env;
+    return specOf(image, startup).env.filter((entry) => !plain.includes(entry));
+  };
+
+  it('is its variables, after those of Rebroid', () => {
+    const { env } = specOf('browser', {
+      environment: [{ name: 'LC_ALL', value: 'pl_PL.UTF-8' }],
+    });
+    expect(env.slice(-2)).toEqual(['TZ=Europe/Warsaw', 'LC_ALL=pl_PL.UTF-8']);
+  });
+
+  it('is a time zone in place of that of the server', () => {
+    const { env } = specOf('browser', {
+      environment: [{ name: 'TZ', value: 'Asia/Tokyo' }],
+    });
+    expect(env.filter((entry) => entry.startsWith('TZ='))).toEqual([
+      'TZ=Asia/Tokyo',
+    ]);
+  });
+
+  it.each([
+    'SELKIES_MASTER_TOKEN',
+    'SELKIES_COMMAND_ENABLED',
+    'CUSTOM_PORT',
+    'START_DOCKER',
+    'DISABLE_SUDO',
+  ])('is never the variable %s', (name) => {
+    expect(() =>
+      specOf('browser', { environment: [{ name, value: 'secret-value' }] }),
+    ).toThrow(`A template cannot set the variable ${name}.`);
+  });
+
+  it.each([
+    ['browser', 'CHROME_CLI'],
+    ['chrome', 'CHROME_CLI'],
+    ['ungoogled-chromium', 'CHROME_CLI'],
+    ['firefox', 'FIREFOX_CLI'],
+    ['brave', 'BRAVE_CLI'],
+    ['librewolf', 'LIBREWOLF_CLI'],
+  ])('is arguments in the variable of the image %s', (image, variable) => {
+    expect(addedTo(image, { appArguments: '--kiosk https://a.test' })).toEqual([
+      `${variable}=--kiosk https://a.test`,
+    ]);
+  });
+
+  it('is no arguments for another image', () => {
+    expect(addedTo('desktop', { appArguments: '--kiosk' })).toEqual([]);
+    expect(
+      workspaceImages.filter(({ argumentsVariable }) => argumentsVariable),
+    ).toHaveLength(6);
+  });
+
+  it('is a command in place of that of the image', () => {
+    expect(specOf('browser')).not.toHaveProperty('command');
+    expect(specOf('browser', { command: ['sleep', '60'] }).command).toEqual([
+      'sleep',
+      '60',
+    ]);
+  });
+
+  it('is nothing to paste or upload where it switches that off', () => {
+    const { env } = specOf('browser', {}, { clipboard: false, uploads: false });
+    expect(env).toContain('SELKIES_ENABLE_CLIPBOARD=false');
+    expect(env).toContain('SELKIES_FILE_TRANSFERS=none');
+    expect(env).not.toContain('SELKIES_FILE_TRANSFERS=upload');
+  });
+
+  it.each([
+    ['behind a gateway', { egressGatewayId: 'vpn' }],
+    // The engine would otherwise look names up past the firewall.
+    ['for one that may connect to nothing', { allowInternet: false }],
+  ])('is public DNS servers %s', (_what, network) => {
+    expect(specOf('browser', {}, network).dnsServers).toEqual([
+      '1.1.1.1',
+      '9.9.9.9',
+    ]);
+  });
+
+  it.each([
+    ['with internet', {}],
+    [
+      'with local networks alone, one of which may have a DNS server',
+      { allowInternet: false, allowCidrs: '["192.168.1.0/24"]' },
+    ],
+  ])('leaves the DNS servers of the host %s', (_what, network) => {
+    expect(specOf('browser', {}, network)).not.toHaveProperty('dnsServers');
+  });
+});
+
+it('runs an image of the administrator by the name it has', () => {
+  const { image, capAdd } = specOf({ reference: 'ghcr.io/example/app:1.0' });
+  expect(image).toBe('ghcr.io/example/app:1.0');
+  expect(capAdd).not.toContain('IPC_LOCK');
 });
 
 it('lets only the code tools lock memory, for their keyring', () => {

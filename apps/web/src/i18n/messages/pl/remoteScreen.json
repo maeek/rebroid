@@ -1,0 +1,122 @@
+{
+  "label": "Pulpit zdalny {name}",
+  "connect": "Połącz",
+  "unencrypted": "Nieszyfrowane",
+  "state": {
+    "connecting": "Łączenie z {name}",
+    "reconnecting": "Ponowne łączenie z {name}",
+    "failed": "Nie udało się otworzyć {name}.",
+    "disconnected": "Brak połączenia z {name}."
+  },
+  "pinned": {
+    "title": "Pulpit zdalny jest w miniodtwarzaczu",
+    "action": "Pokaż tutaj"
+  },
+  "closed": {
+    "machine_stopped": "Maszyna wirtualna się zatrzymała.",
+    "idle": "Połączenie zamknęło się po bezczynności.",
+    "expired": "Połączenie osiągnęło limit czasu.",
+    "closed": "Połączenie zostało zamknięte.",
+    "revoked": "Dostęp do tego pulpitu zdalnego został cofnięty.",
+    "denied": "Rebroid odrzucił to połączenie.",
+    "upstream_failed": "Nie udało się połączyć z komputerem.",
+    "console_auth_unsupported": "Ten serwer VNC wymaga logowania, którego Rebroid nie obsługuje.",
+    "protocol_error": "Połączenie zakończyło się błędem protokołu.",
+    "limit": "Otwartych jest zbyt wiele pulpitów zdalnych.",
+    "slow_client": "Połączenie zamknęło się, bo przeglądarka nie nadążała.",
+    "unverified": "Rebroid nie mógł sprawdzić dostępu do tego pulpitu zdalnego.",
+    "workflow": "Połączenie zamknęło się, bo przepływ pracy używa maszyny wirtualnej.",
+    "identity_changed": "Komputer potwierdza swoją tożsamość inaczej niż wcześniej.",
+    "remote_target_not_allowed": "Rebroid nie łączy się z tym adresem.",
+    "remote_target_unreachable": "Nie udało się połączyć z komputerem.",
+    "sign_in_refused": "Komputer nie przyjął danych logowania.",
+    "sign_in_not_allowed": "Komputer nie pozwala temu kontu używać pulpitu zdalnego.",
+    "guest_ended": "Sesja na komputerze się zakończyła.",
+    "lost": "Połączenie zostało utracone."
+  },
+  "signIn": {
+    "waiting": "{name} wymaga zalogowania się.",
+    "open": "Zaloguj się",
+    "title": "Logowanie do {name}",
+    "rdpDescription": "Używa konta na tym komputerze. Rebroid nie zapisuje danych logowania.",
+    "vncDescription": "Połączenie między Rebroid a komputerem nie jest szyfrowane. Rebroid nie zapisuje hasła.",
+    "sshDescription": "Rebroid loguje się za Ciebie i nie zapisuje wpisanych danych.",
+    "username": "Nazwa użytkownika",
+    "password": "Hasło",
+    "domain": "Domena",
+    "domainHint": "Puste dla konta samego komputera.",
+    "vncPasswordHint": "VNC używa pierwszych 8 znaków.",
+    "method": "Sposób logowania",
+    "methods": {
+      "password": "Hasło",
+      "key": "Klucz prywatny"
+    },
+    "key": "Klucz prywatny",
+    "keyHint": "Używany tylko do tego połączenia.",
+    "keyNone": "Nie wybrano pliku",
+    "keyKept": "Klucz wybrany wcześniej",
+    "keyMissing": "Wybierz plik.",
+    "keyTooLarge": "Plik jest za duży na klucz prywatny.",
+    "keyInvalid": "Plik nie zawiera klucza prywatnego.",
+    "keyUnusable": "Rebroid nie może użyć tego klucza. Jest uszkodzony lub nieobsługiwanego rodzaju.",
+    "passphrase": "Hasło klucza",
+    "passphraseHint": "Puste dla klucza bez hasła.",
+    "passphraseWrong": "Klucz jest zaszyfrowany, a hasła klucza brakuje lub nie otwiera ono klucza.",
+    "connect": "Połącz"
+  },
+  "prompts": {
+    "waiting": "{name} pyta o więcej, aby zalogować.",
+    "open": "Odpowiedz",
+    "title": "Komputer pyta",
+    "description": "Pytania pochodzą z serwera SSH. Rebroid nie zapisuje odpowiedzi.",
+    "answer": "Odpowiedź"
+  },
+  "identity": {
+    "open": "Porównaj odciski",
+    "retry": "Spróbuj ponownie",
+    "readFailed": "Nie udało się odczytać odcisków",
+    "pinned": "Zapamiętany (SHA-256)",
+    "offered": "Przedstawiony teraz (SHA-256)",
+    "trust": "Zaufaj i połącz",
+    "certificate": {
+      "title": "Certyfikat komputera się zmienił",
+      "description": "Komputer przedstawia inny certyfikat niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji komputera lub odnowieniu certyfikatu, a także wtedy, gdy pod jego adresem odpowiada inny komputer."
+    },
+    "hostKey": {
+      "title": "Klucz hosta komputera się zmienił",
+      "description": "Komputer przedstawia inny klucz hosta SSH niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji komputera, a także wtedy, gdy pod jego adresem odpowiada inny komputer."
+    }
+  },
+  "resize": {
+    "label": "Zmień rozmiar pulpitu",
+    "description": "Komputer zmienia rozdzielczość do dostępnego miejsca."
+  },
+  "clipboard": {
+    "sendNow": "Wyślij schowek do komputera",
+    "sendLabel": "Tekst do wysłania do komputera",
+    "send": "Wyślij",
+    "receivedLabel": "Ostatni tekst otrzymany od komputera"
+  },
+  "terminal": {
+    "copySelection": "Kopiuj zaznaczenie",
+    "copyVisible": "Kopiuj widoczny tekst",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie skopiowano tekstu",
+    "selectFirst": "Nie zaznaczono tekstu",
+    "paste": "Wklej",
+    "pasteFailed": "Nie odczytano schowka",
+    "tooLong": "Tekst był za długi i nie został wysłany",
+    "smallerText": "Mniejszy tekst",
+    "largerText": "Większy tekst",
+    "keyBar": "Klawisze terminala",
+    "keys": {
+      "escape": "Esc",
+      "tab": "Tab",
+      "ctrl": "Ctrl",
+      "left": "Strzałka w lewo",
+      "up": "Strzałka w górę",
+      "down": "Strzałka w dół",
+      "right": "Strzałka w prawo"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { loadApplicationActivity } from '@/server/audit/application-activity-que
 import { getCurrentUser } from '@/server/auth/authorization'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { loadConnectionAccess } from '@/server/orchestrator/virtual-machines/connection-access'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
@@ -36,10 +37,11 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
   const [{ hostId, uuid }, user] = await Promise.all([params, getCurrentUser()])
   const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, accounts, workflows] = await Promise.all([
+  const [read, accounts, workflows, connections] = await Promise.all([
     readMachinePage(hostId, uuid),
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
-    mayRunWorkflows(user.effectivePermissions)
+    mayRunWorkflows(user.effectivePermissions),
+    loadConnectionAccess(user)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok)
@@ -53,6 +55,7 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
     <MachineFrame
       detail={read.data}
       abilities={abilities}
+      connections={connections}
       views={machineViewsFor(abilities, user.isPlatformAdmin, workflows)}
       isAdmin={user.isPlatformAdmin}
       viewerUserId={user.id}

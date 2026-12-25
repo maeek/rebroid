@@ -13,8 +13,8 @@ import type { Duplex } from 'node:stream';
 import { createSecureContext, TLSSocket } from 'node:tls';
 import { createWebSocketStream, WebSocketServer } from 'ws';
 import { z } from 'zod';
-import { connectionConfirm } from '../../src/virtual-machines/console/rdp/testing/fake-rdp-guest';
-import { testCertificate } from '../../src/virtual-machines/console/rdp/testing/test-certificate';
+import { connectionConfirm } from '../../src/console-sessions/rdp/testing/fake-rdp-guest';
+import { testCertificate } from '../../src/console-sessions/rdp/testing/test-certificate';
 import {
   inputOf,
   pictureAt,

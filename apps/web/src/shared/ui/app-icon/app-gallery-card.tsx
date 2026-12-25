@@ -127,7 +127,7 @@ const AppGalleryLink = ({
           <IconCopy className='size-4' /> {launcher ? t('copyToMyDevices') : t('copyToMyApps')}
         </DropdownMenuItem>
       ) : null}
-      {app.vm ? null : (
+      {app.vm || app.remote ? null : (
         <DropdownMenuItem
           asChild
           className='gap-2'
@@ -218,7 +218,7 @@ export const AppGalleryCard = ({
   const t = useTranslations('sharedUi.appCard')
   const focusSelection = useRef(false)
   const screenRatio = useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
-  const screen = deviceScreenProps(app?.vm ? desktopFrameRatio : screenRatio)
+  const screen = deviceScreenProps(app?.vm || app?.remote ? desktopFrameRatio : screenRatio)
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
   const menuTrigger = launcher ? null : (
     <Button

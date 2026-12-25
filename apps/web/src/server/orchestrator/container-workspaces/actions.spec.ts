@@ -18,11 +18,14 @@ vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
 
 const id = '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01'
+const templateId = '3d5e1b7a-2c4f-4a6b-8d9e-0f1a2b3c4d01'
 const workspace = {
   id,
   name: 'Research',
   ownerUserId: 'user-1',
   state: 'starting',
+  template: { id: templateId, name: 'Firefox' },
+  keepsHome: true,
   image: { id: 'browser', name: 'Chromium', digest: 'sha256:1', selkiesVersion: '1', updateAvailable: false },
   memoryMb: 2048,
   cpus: 2,
@@ -41,6 +44,7 @@ const signIn = (permissions: string[], isPlatformAdmin = false) =>
     name: 'Alex',
     username: 'alex',
     isPlatformAdmin,
+    groupIds: ['readers', 'staff'],
     effectivePermissions: Object.fromEntries(permissions.map(name => [`container-workspaces:${name}`, true])),
     effectiveQuotas: { maxOpenApps: 2, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
   } as unknown as PublicUser)
@@ -60,7 +64,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const cases = [
-  ['create', 'create', () => createContainerWorkspaceAction({ name: 'Research', imageId: 'browser' })],
+  ['create', 'create', () => createContainerWorkspaceAction({ templateId })],
   ['start', 'operate', () => startContainerWorkspaceAction(id)],
   ['stop', 'operate', () => stopContainerWorkspaceAction(id)],
   ['delete', 'operate', () => deleteContainerWorkspaceAction(id, { deleteHome: false })]
@@ -72,6 +76,7 @@ describe('container workspace actions', () => {
     expect(sent().path).toBe(`/api/v1/container-workspaces${name === 'create' ? '' : `/${id}/${name}`}`)
     expect(sent().headers.get('x-rebroid-workspace-caller')).toBe('user-1')
     expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('owner')
+    expect(sent().headers.get('x-rebroid-workspace-groups')).toBe('readers,staff')
     expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         actorUserId: 'user-1',
@@ -113,11 +118,36 @@ describe('container workspace actions', () => {
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
+  it.each(cases.slice(0, 2))('%s tells only an administrator what does not fit', async (_name, _permission, run) => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ code: 'workspace_template_unfit', message: 'At most 8192 MB of memory.' }, { status: 409 })
+    )
+    const forUser = await run()
+    expect(forUser).toMatchObject({
+      ok: false,
+      error: { code: 'conflict', status: 409, messageKey: 'errors.orchestrator.workspace_template_unfit' }
+    })
+    expect(JSON.stringify(forUser)).not.toContain('8192')
+    signIn([], true)
+    const forAdministrator = await run()
+    expect(forAdministrator).toMatchObject({
+      ok: false,
+      error: { code: 'conflict', status: 409, message: 'At most 8192 MB of memory.' }
+    })
+    expect(forAdministrator).not.toHaveProperty('error.messageKey')
+  })
+
   it('passes the open-machine limit of the account on when it creates and starts', async () => {
     await cases[0][2]()
     expect(sent().headers.get('x-rebroid-max-open-apps')).toBe('2')
     await cases[1][2]()
     expect(sent().headers.get('x-rebroid-max-open-apps')).toBe('2')
+  })
+
+  it('sends the choice about the files, and records the template', async () => {
+    await createContainerWorkspaceAction({ templateId, keepHome: false })
+    expect(JSON.parse(sent().body as string)).toEqual({ templateId, keepHome: false })
+    expect(recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ details: { templateId } }))
   })
 
   it('lets an administrator act on every workspace without stored permissions', async () => {
@@ -127,11 +157,10 @@ describe('container workspace actions', () => {
   })
 
   it.each([
-    [
-      'an unknown field',
-      () => createContainerWorkspaceAction({ name: 'Research', imageId: 'browser', more: 1 } as never)
-    ],
-    ['too little memory', () => createContainerWorkspaceAction({ name: 'Research', imageId: 'browser', memoryMb: 1 })],
+    // What a container is made of belongs to its template.
+    ['a size', () => createContainerWorkspaceAction({ templateId, memoryMb: 4096 } as never)],
+    ['an image', () => createContainerWorkspaceAction({ templateId, imageId: 'browser' } as never)],
+    ['a template that is not a UUID', () => createContainerWorkspaceAction({ templateId: '../platform' })],
     ['an id that is not a UUID', () => startContainerWorkspaceAction('../platform')],
     ['no answer about the home folder', () => deleteContainerWorkspaceAction(id, {} as never)]
   ])('refuses %s before it calls the orchestrator', async (_name, run) => {

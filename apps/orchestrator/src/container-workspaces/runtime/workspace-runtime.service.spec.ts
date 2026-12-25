@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { findWorkspaceImage } from '../catalog/workspace-images';
+import { findWorkspaceImage, startImageOf } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import {
   openWorkspaceWorld,
@@ -19,7 +19,14 @@ const workspace = {
   containerId: 'container-1',
   memoryMb: 2_048,
   cpus: 1,
+  clipboard: true,
+  uploads: true,
+  allowInternet: true,
+  allowCidrs: '[]',
+  egressGatewayId: null,
 } as ContainerWorkspace;
+const image = startImageOf(findWorkspaceImage('browser')!);
+const startup = { appArguments: '', command: [], environment: [] };
 
 const target = {
   id: 'workspace-1',
@@ -42,7 +49,7 @@ describe('starting a container behind its firewall policy', () => {
   /** A created container, with only what happens next in `calls`. */
   const open = async (settings: Partial<WorkspaceSettings> = {}) => {
     world = await openWorkspaceWorld(settings);
-    await world.runtime.create(workspace, findWorkspaceImage('browser')!);
+    await world.runtime.create(workspace, image, startup);
     world.containers.calls.length = 0;
   };
   const isRunning = () => world.containers.of('workspace-1').container?.running;
@@ -140,7 +147,7 @@ describe('starting a container behind its firewall policy', () => {
     it('starts without a policy while the firewall is off', async () => {
       await open({ allowLan: true });
       world.setFeature('feature.firewall', false);
-      expect(world.runtime.firewallMissing).toBe(false);
+      expect(world.runtime.firewallMissing()).toBe(false);
       await world.runtime.start(workspace);
       expect(world.containers.calls).toEqual(['start container']);
     });
@@ -163,6 +170,66 @@ describe('starting a container behind its firewall policy', () => {
       });
       expect(isRunning()).toBe(false);
     });
+
+    it.each([
+      ['no internet', { allowInternet: false }, '[]'],
+      [
+        'a gateway',
+        { egressGatewayId: 'vpn', allowCidrs: '["192.168.1.0/24"]' },
+        '["192.168.1.0/24"]',
+      ],
+    ])(
+      'opens nothing more to a workspace with %s',
+      async (_what, network, allowed) => {
+        await open({ allowLan: true });
+        await world.runtime.start({ ...workspace, ...network });
+        expect(world.firewall.targets[0]).toMatchObject({
+          networkPolicyAllowCidrs: allowed,
+          runsWithoutFirewall: false,
+        });
+      },
+    );
+
+    it.each([
+      { allowInternet: false },
+      { allowCidrs: '["192.168.1.0/24"]' },
+      { egressGatewayId: 'vpn' },
+    ])('needs the firewall for %j', async (network) => {
+      await open({ allowLan: true });
+      const limited = { ...workspace, ...network };
+      expect(world.runtime.firewallMissing(limited)).toBe(false);
+      world.firewall.guardFails = true;
+      await expect(world.runtime.start(limited)).rejects.toMatchObject({
+        response: { code: 'workspace_needs_firewall' },
+      });
+
+      world.firewall.guardFails = false;
+      world.setFeature('feature.firewall', false);
+      expect(world.runtime.firewallMissing(limited)).toBe(true);
+      expect(world.runtime.firewallTurnedOff(limited)).toBe(true);
+      await expect(world.runtime.start(limited)).rejects.toMatchObject({
+        response: { code: 'workspace_needs_firewall' },
+      });
+      expect(world.containers.calls).not.toContain('start container');
+    });
+  });
+
+  it('says why a routed workspace has no internet, and has no guard to release', async () => {
+    await open();
+    world.firewall.guardToken = null;
+    world.firewall.answer = {
+      status: 'applied',
+      message: 'Applied.',
+      warning: 'Egress gateway VPN is tunnel down.',
+    };
+    await expect(
+      world.runtime.start({ ...workspace, egressGatewayId: 'vpn' }),
+    ).resolves.toBe('Egress gateway VPN is tunnel down.');
+    expect(world.containers.calls).toEqual([
+      'guard',
+      'start container',
+      'apply policy: applied',
+    ]);
   });
 });
 
@@ -178,7 +245,7 @@ it.each([
     try {
       if (change === 'missing') world.setMissing('feature.firewall', true);
       if (change === 'off') world.setFeature('feature.firewall', false);
-      expect(world.runtime.firewallTurnedOff).toBe(turnedOff);
+      expect(world.runtime.firewallTurnedOff(workspace)).toBe(turnedOff);
     } finally {
       await world.close();
     }
@@ -194,10 +261,9 @@ it('gives every container a token of its own', async () => {
         .container?.spec.env.find((entry) =>
           entry.startsWith('SELKIES_MASTER_TOKEN='),
         );
-    const image = findWorkspaceImage('browser')!;
-    await world.runtime.create(workspace, image);
+    await world.runtime.create(workspace, image, startup);
     const first = tokenOf();
-    await world.runtime.create(workspace, image);
+    await world.runtime.create(workspace, image, startup);
     // 32 bytes in base64url.
     expect(first).toMatch(/^SELKIES_MASTER_TOKEN=[\w-]{43}$/);
     expect(tokenOf()).not.toBe(first);

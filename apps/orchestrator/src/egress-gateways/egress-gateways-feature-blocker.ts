@@ -40,7 +40,7 @@ export class EgressGatewaysFeatureBlocker
     throw new ConflictException(
       errorBody(
         'egress_gateways_in_use',
-        `Set these devices to Direct first: ${devices.map(({ name }) => name).join(', ')}.`,
+        `These still use an egress gateway. Set devices to Direct and stop containers first: ${devices.map(({ name }) => name).join(', ')}.`,
         { statusCode: 409, details: { devices } },
       ),
     );

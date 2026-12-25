@@ -57,7 +57,7 @@ export class ContainerWorkspacesController {
   @Get('catalog')
   @ApiOperation({
     summary:
-      'The images a workspace can be made from, the limits of one account, and whether this deployment can start and show workspaces.',
+      'The images a template can be made of, the limits of one account, and whether this deployment can start and show workspaces.',
   })
   @ApiOkResponse({ standardSchema: workspaceCatalogSchema })
   catalog(): WorkspaceCatalog {
@@ -78,7 +78,7 @@ export class ContainerWorkspacesController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      'Creates a workspace for the caller and starts it unless asked not to. A refusal creates nothing: 409 `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer.',
+      'Creates a workspace for the caller from a template and starts it. A refusal creates nothing: 409 `workspace_template_unavailable`, `workspace_template_unfit`, `workspace_count_reached`, `open_machine_quota_exceeded`, `workspace_limit_reached`, `workspace_host_memory`, `workspace_needs_firewall` or `workspace_network_unavailable`. The start goes on after the answer.',
   })
   @ApiOpenMachineQuota()
   @ApiCreatedResponse({ standardSchema: containerWorkspaceSchema })
@@ -108,7 +108,7 @@ export class ContainerWorkspacesController {
   @HttpCode(202)
   @ApiOperation({
     summary:
-      'Starts a workspace on the image Rebroid names now, within the limits of its owner. The image is downloaded first when the engine does not have it. The answer has the state `starting`; `problem` says later why a start failed.',
+      'Starts a workspace with what its template says now, within the limits of its owner. 409 `workspace_template_unavailable` when the template is gone or no longer offered to the caller, and `workspace_template_unfit` when the deployment cannot give a container what it asks for. The image is downloaded first when the engine does not have it. The answer has the state `starting`; `problem` says later why a start failed.',
   })
   @ApiOpenMachineQuota()
   @ApiAcceptedResponse({ standardSchema: containerWorkspaceSchema })

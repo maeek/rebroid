@@ -12,7 +12,8 @@ export type ConsoleScreenHandle = {
   /** The size of the guest's picture, or null before the first frame. */
   guestSize: () => { width: number; height: number } | null
 } & Partial<VncScreenHandle> &
-  Partial<RdpScreenHandle>
+  Partial<RdpScreenHandle> &
+  Partial<TerminalScreenHandle>
 
 /** What only a VNC screen can do. */
 type VncScreenHandle = {
@@ -35,6 +36,19 @@ type RdpScreenHandle = {
   sendClipboard: () => Promise<void>
 }
 
+/** What only a terminal can do. It also takes text through `pasteClipboard`. */
+type TerminalScreenHandle = {
+  /** The text that is marked. On a touch screen, where nothing can be marked, the text that shows. */
+  selection: () => string
+}
+
+/**
+ * Signs in to a computer over the session's socket, before the screen starts. It calls `ready` in the handler of the
+ * message that ends the sign-in, so a screen that starts right there misses nothing of what follows. `failed` says that
+ * the socket brought something that is no sign-in. Returns how to stop.
+ */
+export type SessionSignIn = (socket: WebSocket, screen: { ready: () => void; failed: () => void }) => () => void
+
 /** The guest account a person typed. It stays in the page's memory and goes only to the guest. */
 export type RdpCredentials = { username: string; password: string; domain?: string }
 
@@ -55,6 +69,10 @@ export type ConsoleScreenProps = {
   syncClipboard: boolean
   /** For Remote Desktop only. */
   remoteDesktop?: RemoteDesktopOptions
+  /** For VNC and SSH, where the computer may ask for a sign-in. A console signs in by itself. */
+  signIn?: SessionSignIn
+  /** For a terminal only. */
+  terminal?: { fontSize: number; keys: boolean }
   /** Play the guest's sound. Only Remote Desktop has any. */
   sound: boolean
   onConnected: () => void

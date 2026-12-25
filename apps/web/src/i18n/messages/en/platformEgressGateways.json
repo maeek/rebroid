@@ -144,8 +144,8 @@
     "description": "Rebroid removes the egress network and the router it added to the container. The container itself keeps running.",
     "pending": "Deleting…",
     "inUseTitle": "{name} is still in use",
-    "inUseDescription": "Set these devices to Direct or another gateway on their Network tab, then delete the gateway.",
-    "devicesLabel": "Devices using this gateway"
+    "inUseDescription": "Set each device to Direct or another gateway on its Network tab, and each workspace in its settings. Stop the containers that use it, then delete the gateway.",
+    "devicesLabel": "Machines and workspaces using this gateway"
   },
   "attach": {
     "sharedLoading": "Looking for containers that share its network…",

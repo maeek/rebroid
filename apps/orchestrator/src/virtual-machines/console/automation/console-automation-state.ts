@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
-import type { ConsoleAutomationHold } from '../sessions/console-session-policy';
+import type { ConsoleAutomationHold } from '../../../console-sessions/vnc/console-session-policy';
 
 /** What the domain says about automation on a machine's console. */
 export interface ConsoleAutomationView {

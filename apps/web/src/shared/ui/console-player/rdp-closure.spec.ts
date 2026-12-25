@@ -31,6 +31,11 @@ describe('rdpFailureClosure', () => {
     expect(rdpFailureClosure(undefined, { reason: 'machine_stopped' }, true)).toBe('machine_stopped')
   })
 
+  it('tells a changed certificate from a refused sign-in', () => {
+    expect(rdpFailureClosure(failure(0), { reason: 'identity_changed' }, false)).toBe('identity_changed')
+    expect(rdpFailureClosure(failure(4, 2), { reason: 'identity_changed' }, false)).toBe('identity_changed')
+  })
+
   it('does not repeat a negotiation that fails', () => {
     expect(rdpFailureClosure(failure(6), null, true)).toBe('protocol_error')
     expect(rdpFailureClosure(failure(4, 2), { reason: 'upstream_failed' }, true)).toBe('protocol_error')

@@ -498,7 +498,7 @@ test('list pages keep text filtering in their filter sheet', async ({ page }) =>
     ['workflows', 'Search workflows'],
     ['apk-library-empty', 'Search APKs'],
     ['workflow-webhooks-empty', 'Search webhooks'],
-    ['device-inventory', 'Search by name, tag, note, APK, or package'],
+    ['device-inventory', 'Search by name, address, tag, note, APK, or package'],
     ['triggers', 'Search schedules'],
     ['run-history', 'Search runs, targets, or errors'],
     ['run-history-loading', 'Search runs, targets, or errors'],

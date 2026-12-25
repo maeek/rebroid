@@ -12,8 +12,8 @@ import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
 import { GroupMembershipGrid, type Membership } from './group-membership-grid'
-import { GroupMembershipPicker } from './group-membership-picker'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 type MembershipProps = {

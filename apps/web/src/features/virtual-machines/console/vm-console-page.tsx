@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { loadConnectionAccess } from '@/server/orchestrator/virtual-machines/connection-access'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -21,9 +22,10 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
   const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities.openConsole) notFound()
 
-  const [read, workflows] = await Promise.all([
+  const [read, workflows, connections] = await Promise.all([
     readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true }),
-    mayRunWorkflows(user.effectivePermissions)
+    mayRunWorkflows(user.effectivePermissions),
+    loadConnectionAccess(user)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) {
@@ -65,6 +67,7 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
           })}
           canStopWorkflow={user.isPlatformAdmin}
           canSetGuestAddress={user.isPlatformAdmin}
+          connections={connections}
           className='min-h-0 flex-1 rounded-none border-0'
         />
       </TooltipProvider>

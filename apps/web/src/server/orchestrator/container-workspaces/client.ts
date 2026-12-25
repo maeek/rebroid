@@ -2,20 +2,24 @@ import { workspaceStreamSchema, type CreateWorkspaceStream } from '@rebroid/core
 import {
   containerWorkspaceSchema,
   containerWorkspacesSchema,
-  workspaceCatalogSchema
+  workspaceCatalogSchema,
+  workspaceTemplateSchema,
+  workspaceTemplatesSchema
 } from '@rebroid/core/contracts/container-workspaces'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest } from '../request'
+import { emptyRequest, jsonRequest, requestVoid } from '../request'
 import { containerWorkspaceCallerHeaders, type ContainerWorkspaceCaller } from './caller'
 import type {
   CreateContainerWorkspaceInput,
-  DeleteContainerWorkspaceInput
+  DeleteContainerWorkspaceInput,
+  SaveWorkspaceTemplateInput
 } from '@/shared/contracts/container-workspaces'
 
 const root = '/container-workspaces'
 const workspacePath = (id: string) => `${root}/${encodePathSegment(id)}`
+const templatePath = (id: string) => `${root}/templates/${encodePathSegment(id)}`
 
 /** Creating and starting pass on the account's open-machine limit. */
 const startHeaders = (caller: ContainerWorkspaceCaller, maxOpenMachines: number | null) => ({
@@ -31,6 +35,33 @@ export const containerWorkspacesClient = {
 
   getCatalog(caller: ContainerWorkspaceCaller) {
     return emptyRequest(`${root}/catalog`, workspaceCatalogSchema, { headers: containerWorkspaceCallerHeaders(caller) })
+  },
+
+  /** The templates the account may start, or all of them for an administrator. */
+  listTemplates(caller: ContainerWorkspaceCaller) {
+    return emptyRequest(`${root}/templates`, workspaceTemplatesSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  getTemplate(caller: ContainerWorkspaceCaller, id: string) {
+    return emptyRequest(templatePath(id), workspaceTemplateSchema, { headers: containerWorkspaceCallerHeaders(caller) })
+  },
+
+  createTemplate(caller: ContainerWorkspaceCaller, input: SaveWorkspaceTemplateInput) {
+    return jsonRequest(`${root}/templates`, 'POST', input, workspaceTemplateSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  updateTemplate(caller: ContainerWorkspaceCaller, id: string, input: SaveWorkspaceTemplateInput) {
+    return jsonRequest(templatePath(id), 'PUT', input, workspaceTemplateSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  deleteTemplate(caller: ContainerWorkspaceCaller, id: string) {
+    return requestVoid(templatePath(id), { method: 'DELETE', headers: containerWorkspaceCallerHeaders(caller) })
   },
 
   get(caller: ContainerWorkspaceCaller, id: string) {

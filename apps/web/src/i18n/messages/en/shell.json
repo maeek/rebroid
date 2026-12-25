@@ -53,6 +53,7 @@
       "containers": "Containers",
       "container": "Container",
       "newContainer": "App or desktop",
+      "remoteDesktop": "Remote desktop",
       "terminal": "Terminal",
       "inspect": "Inspect",
       "images": "Images",
@@ -73,6 +74,9 @@
       "templates": "Templates",
       "template": "Template",
       "newTemplate": "New template",
+      "workspaces": "Workspaces",
+      "workspace": "Workspace",
+      "newWorkspace": "New workspace",
       "androidDefaults": "Defaults",
       "display": "Display",
       "viewer": "Viewer",
@@ -106,6 +110,7 @@
     "groups": {
       "docker": "Docker",
       "virtualMachines": "Virtual machines",
+      "containerWorkspaces": "Apps and desktops",
       "android": "Android",
       "networking": "Networking",
       "system": "System",
@@ -179,6 +184,7 @@
     "withStatus": "{label} · {status}",
     "kind": {
       "vm": "Virtual machine",
+      "remote": "Remote desktop",
       "external": "External device",
       "android": "Virtual device"
     },
@@ -244,6 +250,7 @@
       "runHistory": "Run history",
       "containers": "Docker containers",
       "containerWorkspaces": "Containers",
+      "remoteDesktops": "Remote desktops",
       "images": "Images",
       "networks": "Networks",
       "volumes": "Volumes",
@@ -269,7 +276,8 @@
         "sha256": "SHA-256",
         "description": "Description",
         "tag": "Tag",
-        "image": "Image"
+        "image": "Image",
+        "address": "Address"
       }
     }
   },

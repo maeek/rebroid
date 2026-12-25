@@ -10,18 +10,29 @@ export type ImageGroupId = WorkspaceImageCategory | 'other'
 const isKnownCategory = (category: string): category is WorkspaceImageCategory =>
   (workspaceImageCategories as readonly string[]).includes(category)
 
+/** Whether a text contains every word of a search. An empty search matches everything. */
+export const containsWords = (text: string, search: string) => {
+  const searched = text.toLocaleLowerCase()
+  return search
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .every(word => searched.includes(word))
+}
+
+/** The group of an image in the console. */
+export const imageGroup = (category: string | null): ImageGroupId =>
+  category !== null && isKnownCategory(category) ? category : 'other'
+
 /** The images that contain every word of the search in their name, group or description, by group. Empty groups are left out. */
 export const groupImages = (
   images: readonly ContainerWorkspaceCatalogImage[],
   search: string,
   textOf: (image: ContainerWorkspaceCatalogImage, group: ImageGroupId) => string
 ) => {
-  const words = search.toLocaleLowerCase().split(/\s+/).filter(Boolean)
   const groups = new Map<ImageGroupId, ContainerWorkspaceCatalogImage[]>()
   for (const image of images) {
-    const id = isKnownCategory(image.category) ? image.category : 'other'
-    const text = textOf(image, id).toLocaleLowerCase()
-    if (!words.every(word => text.includes(word))) continue
+    const id = imageGroup(image.category)
+    if (!containsWords(textOf(image, id), search)) continue
     groups.set(id, [...(groups.get(id) ?? []), image])
   }
   return ([...workspaceImageCategories, 'other'] as const).flatMap(id => {

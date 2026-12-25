@@ -12,14 +12,23 @@ export class ContainerWorkspace {
   @Column({ type: 'varchar' })
   name!: string;
 
-  /** The id in the image catalog. */
+  /** The template it starts from. That may be deleted since. */
+  @Column({ type: 'varchar', nullable: true })
+  templateId!: string | null;
+
+  /** The id in the image catalog, or empty for an administrator's own image. */
   @Column({ type: 'varchar' })
   imageId!: string;
 
-  /** What the last start used, until a newer catalog entry replaces it at the next start. */
+  /** The administrator's own image, or null for one of the catalog. */
+  @Column({ type: 'varchar', nullable: true })
+  imageReference!: string | null;
+
+  /** What the last start used, until a newer catalog entry replaces it at the next start. Empty when it is not known. */
   @Column({ type: 'varchar' })
   imageDigest!: string;
 
+  /** Empty when the image does not say. */
   @Column({ type: 'varchar' })
   selkiesVersion!: string;
 
@@ -45,11 +54,36 @@ export class ContainerWorkspace {
   @Column({ type: 'varchar' })
   homeVolume!: string;
 
+  /** Whether the home volume outlives a stop. It never changes, so that no edit of a template deletes a home. */
+  @Column({ type: 'boolean' })
+  keepHome!: boolean;
+
   @Column({ type: 'integer' })
   memoryMb!: number;
 
   @Column({ type: 'real' })
   cpus!: number;
+
+  /** It stops after this long without a viewer: 0 is never, and null follows the deployment. */
+  @Column({ type: 'integer', nullable: true })
+  idleMinutes!: number | null;
+
+  @Column({ type: 'boolean' })
+  clipboard!: boolean;
+
+  @Column({ type: 'boolean' })
+  uploads!: boolean;
+
+  @Column({ type: 'boolean' })
+  allowInternet!: boolean;
+
+  /** The local networks it may reach, as a JSON array. */
+  @Column({ type: 'text' })
+  allowCidrs!: string;
+
+  /** Where its internet traffic goes through, or null for the server's own connection. */
+  @Column({ type: 'varchar', nullable: true })
+  egressGatewayId!: string | null;
 
   /** When somebody last watched it, or when it last started. */
   @Column({ type: 'datetime', nullable: true })
@@ -68,3 +102,23 @@ export class ContainerWorkspace {
   @Column({ type: 'datetime' })
   updatedAt!: Date;
 }
+
+/**
+ * What a start copies from the template, so that an edit of the template
+ * changes nothing about a container that runs.
+ */
+export type WorkspaceSnapshot = Pick<
+  ContainerWorkspace,
+  | 'allowCidrs'
+  | 'allowInternet'
+  | 'clipboard'
+  | 'cpus'
+  | 'egressGatewayId'
+  | 'idleMinutes'
+  | 'imageDigest'
+  | 'imageId'
+  | 'imageReference'
+  | 'memoryMb'
+  | 'selkiesVersion'
+  | 'uploads'
+>;

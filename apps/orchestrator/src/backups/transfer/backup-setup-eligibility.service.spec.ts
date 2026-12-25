@@ -11,6 +11,9 @@ const eligibility = ({
   hosts = 0,
   machines = 0,
   templates = 0,
+  containers = 0,
+  containerTemplates = 0,
+  remoteDesktops = 0,
 }: {
   devices?: number;
   externalDevices?: number;
@@ -18,6 +21,9 @@ const eligibility = ({
   hosts?: number;
   machines?: number;
   templates?: number;
+  containers?: number;
+  containerTemplates?: number;
+  remoteDesktops?: number;
 }) =>
   new BackupSetupEligibilityService(
     {
@@ -41,6 +47,13 @@ const eligibility = ({
     },
     { countWorkflows: async () => workflows },
     { count: async () => ({ hosts, machines, templates }) },
+    {
+      count: async () => ({
+        workspaces: containers,
+        templates: containerTemplates,
+      }),
+    },
+    { count: async () => remoteDesktops },
   );
 
 describe('BackupSetupEligibilityService', () => {
@@ -60,6 +73,9 @@ describe('BackupSetupEligibilityService', () => {
         hosts: 1,
         machines: 2,
         templates: 1,
+        containers: 2,
+        containerTemplates: 1,
+        remoteDesktops: 2,
       }).check(),
     ).resolves.toEqual({
       empty: false,
@@ -70,6 +86,9 @@ describe('BackupSetupEligibilityService', () => {
         'The instance has 1 remote virtual machine host.',
         'The instance has 2 virtual machine records.',
         'The instance has 1 virtual machine template.',
+        'The instance has 2 containers.',
+        'The instance has 1 container template.',
+        'The instance has 2 remote desktops.',
       ],
     });
   });
@@ -83,6 +102,13 @@ describe('BackupSetupEligibilityService', () => {
 
   it.each(['hosts', 'machines', 'templates'])(
     'is not empty with only virtual machine %s',
+    async (kind) => {
+      expect((await eligibility({ [kind]: 1 }).check()).empty).toBe(false);
+    },
+  );
+
+  it.each(['containers', 'containerTemplates', 'remoteDesktops'])(
+    'is not empty with only %s',
     async (kind) => {
       expect((await eligibility({ [kind]: 1 }).check()).empty).toBe(false);
     },

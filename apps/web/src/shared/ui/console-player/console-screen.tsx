@@ -39,6 +39,7 @@ const ConsoleScreen = ({
   scaling,
   quality,
   syncClipboard,
+  signIn,
   onConnected,
   onPainted,
   onClosed,
@@ -49,11 +50,11 @@ const ConsoleScreen = ({
   const client = useRef<RFB | null>(null)
   const traffic = useRef<ReturnType<typeof watchConsoleTraffic> | null>(null)
   const clipboards = useRef<ReturnType<typeof syncConsoleClipboard> | null>(null)
-  const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onClipboard })
+  const callbacks = useRef({ signIn, onConnected, onPainted, onClosed, onTaken, onClipboard })
   const options = useRef({ viewOnly, scaling, quality, syncClipboard })
 
   useEffect(() => {
-    callbacks.current = { onConnected, onPainted, onClosed, onTaken, onClipboard }
+    callbacks.current = { signIn, onConnected, onPainted, onClosed, onTaken, onClipboard }
     options.current = { viewOnly, scaling, quality, syncClipboard }
   })
 
@@ -72,8 +73,7 @@ const ConsoleScreen = ({
     let live = true
     let teardown: (() => void) | undefined
 
-    const start = () => {
-      const socket = new WebSocket(url)
+    const show = (socket: WebSocket) => {
       // Before noVNC's own listener, which removes the canvas and the focus with it.
       let focused = false
       let picture: HeldPicture | null = null
@@ -137,6 +137,34 @@ const ConsoleScreen = ({
         synced.stop()
         // noVNC logs an error when asked to disconnect a connection that already ended.
         if (socket.readyState !== socketClosed) rfb.disconnect()
+      }
+    }
+
+    const start = () => {
+      const socket = new WebSocket(url)
+      const { signIn: signInOver } = callbacks.current
+      if (!signInOver) {
+        show(socket)
+        return
+      }
+      socket.binaryType = 'arraybuffer'
+      const closed = ({ reason }: { reason: string }) => {
+        teardown?.()
+        if (live) callbacks.current.onClosed({ reason, focused: false, picture: null })
+      }
+      const stop = signInOver(socket, {
+        // noVNC takes the open socket within this call, before the server's first message comes.
+        ready: () => {
+          socket.removeEventListener('close', closed)
+          show(socket)
+        },
+        failed: () => closed({ reason: 'protocol_error' })
+      })
+      socket.addEventListener('close', closed)
+      teardown = () => {
+        stop()
+        socket.removeEventListener('close', closed)
+        socket.close()
       }
     }
 

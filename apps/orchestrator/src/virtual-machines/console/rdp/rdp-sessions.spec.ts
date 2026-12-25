@@ -12,16 +12,17 @@ import {
   type ConsoleWorld,
   type MintedSession,
 } from '../../testing/console-world';
-import { rdpHandshakeMs } from './rdp-handshake';
+import { rdpAnswerOf } from '../../testing/rdp-answer';
+import { rdpHandshakeMs } from '../../../console-sessions/rdp/rdp-handshake';
 import {
   connectionConfirm,
   connectionRequest,
   FakeRdpGuest,
   type FakeRdpGuestOptions,
   negotiationFailure,
-} from './testing/fake-rdp-guest';
-import { clientRequest, readAnswer } from './testing/rdcleanpath-client';
-import { testCertificate } from './testing/test-certificate';
+} from '../../../console-sessions/rdp/testing/fake-rdp-guest';
+import { clientRequest } from '../../../console-sessions/rdp/testing/rdcleanpath-client';
+import { testCertificate } from '../../../console-sessions/rdp/testing/test-certificate';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const { web } = machines;
@@ -53,17 +54,6 @@ describe('RDP sessions (Seam 1)', () => {
     w.fake.useRdpEndpoints(() => guest.connect());
   };
 
-  /** The next RDCleanPath answer the browser gets. */
-  const answerOf = async (viewer: ConsoleViewer) => {
-    const start = await viewer.read(2);
-    if (start[1] < 0x80) {
-      return readAnswer(Buffer.concat([start, await viewer.read(start[1])]));
-    }
-    const size = await viewer.read(start[1] - 0x80);
-    const body = await viewer.read(size.readUIntBE(0, size.length));
-    return readAnswer(Buffer.concat([start, size, body]));
-  };
-
   const connect = async (ref?: MachineRef, caller?: Record<string, string>) => {
     const response = await w.mintRdp(ref, caller);
     if (response.statusCode !== 201) throw new Error(response.body);
@@ -74,7 +64,7 @@ describe('RDP sessions (Seam 1)', () => {
   const openRdp = async (ref?: MachineRef, caller?: Record<string, string>) => {
     const viewer = await connect(ref, caller);
     viewer.send(clientRequest(connectionRequest));
-    const answer = await answerOf(viewer);
+    const answer = await rdpAnswerOf(viewer);
     if (answer.error !== null) throw new Error(`Error ${answer.error}.`);
     return { viewer, answer };
   };
@@ -90,7 +80,7 @@ describe('RDP sessions (Seam 1)', () => {
   /** What a session that must not open answers, and how it closes. */
   const refusal = async (viewer: ConsoleViewer) => {
     viewer.send(clientRequest(connectionRequest));
-    const { error, x224 } = await answerOf(viewer);
+    const { error, x224 } = await rdpAnswerOf(viewer);
     return { error, x224, ...(await closing(viewer)) };
   };
 
@@ -292,7 +282,7 @@ describe('RDP sessions (Seam 1)', () => {
       await w.flush(20);
       release();
 
-      expect((await answerOf(viewer)).error).toBeNull();
+      expect((await rdpAnswerOf(viewer)).error).toBeNull();
     });
 
     it('connects to the address that was entered instead of the found ones', async () => {
@@ -316,7 +306,7 @@ describe('RDP sessions (Seam 1)', () => {
       const viewer = await connect();
       viewer.send(Buffer.from('RFB 003.008\n'));
 
-      expect((await answerOf(viewer)).error).toBe(1);
+      expect((await rdpAnswerOf(viewer)).error).toBe(1);
       expect(await closing(viewer)).toMatchObject({ reason: 'protocol_error' });
       expect(guest.requests).toEqual([]);
     });
@@ -358,7 +348,7 @@ describe('RDP sessions (Seam 1)', () => {
       expect(viewer.socket.readyState).toBe(1);
       await advance(2_000);
 
-      expect((await answerOf(viewer)).error).toBe(103);
+      expect((await rdpAnswerOf(viewer)).error).toBe(103);
       expect(await closing(viewer)).toMatchObject({
         reason: 'upstream_failed',
       });
@@ -400,7 +390,7 @@ describe('RDP sessions (Seam 1)', () => {
 
       expect(await refusal(await connect())).toMatchObject({
         error: 0x4001,
-        reason: 'upstream_failed',
+        reason: 'identity_changed',
       });
       w.fake.setGuestAddresses(web.hostId, web.uuid, ['192.0.2.77']);
       expect(await refusal(await connect())).toMatchObject({ error: 0x4001 });
@@ -431,7 +421,7 @@ describe('RDP sessions (Seam 1)', () => {
       second.viewer.send(Buffer.from('credentials'));
 
       expect(await closing(second.viewer)).toMatchObject({
-        reason: 'upstream_failed',
+        reason: 'identity_changed',
       });
       expect(guest.received).toHaveLength(0);
       expect(first.viewer.socket.readyState).toBe(1);
@@ -495,7 +485,7 @@ describe('RDP sessions (Seam 1)', () => {
       await w.flush(30);
       w.automationState.activate(web, 'block');
 
-      expect((await answerOf(viewer)).error).toBe(0x4002);
+      expect((await rdpAnswerOf(viewer)).error).toBe(0x4002);
       expect(await closing(viewer)).toMatchObject({ reason: 'workflow' });
     });
   });

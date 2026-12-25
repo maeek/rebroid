@@ -573,5 +573,10 @@
       "record": "Nagraj kroki",
       "try": "Wypróbuj krok"
     }
+  },
+  "groupPicker": {
+    "placeholder": "Wyszukaj i dodaj grupy",
+    "empty": "Żadna grupa nie pasuje do wyszukiwania.",
+    "selected": "Wybrano {selected, number} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
   }
 }

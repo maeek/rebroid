@@ -1,4 +1,4 @@
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withHash } from '@/shared/navigation/path'
 
 /** The machine page of a virtual machine. */
 export const virtualMachineHref = (hostId: string, uuid: string) =>
@@ -26,6 +26,13 @@ export const virtualMachinePage = (view: VirtualMachineView) =>
 /** One section of the machine page. */
 export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') =>
   pagePath(virtualMachinePage(view), { hostId, uuid })
+
+/** The id of the list of linked connections on the Console tab. */
+export const virtualMachineConnectionsId = 'connections'
+
+/** The connections linked to a machine, on its Console tab. */
+export const virtualMachineConnectionsHref = (hostId: string, uuid: string) =>
+  withHash(virtualMachineViewHref(hostId, uuid, 'console'), virtualMachineConnectionsId)
 
 /** The full-page console of a machine, outside the shell. */
 export const virtualMachineFullPageHref = (hostId: string, uuid: string) =>

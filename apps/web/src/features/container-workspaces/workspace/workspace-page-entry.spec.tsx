@@ -1,10 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { readContainerWorkspace, readContainerWorkspaceCatalog } from '@/server/orchestrator/container-workspaces/reads'
+import {
+  readContainerWorkspace,
+  readContainerWorkspaceCatalog,
+  readWorkspaceTemplates
+} from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
-import { previewCatalog, previewWorkspace } from '../preview-data'
+import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
 import { WorkspacePage, WorkspacePageFailure } from './workspace-page'
 import { WorkspacePageEntry } from './workspace-page-entry'
 
@@ -24,7 +28,8 @@ vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi
 vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
 vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({
   readContainerWorkspace: vi.fn(),
-  readContainerWorkspaceCatalog: vi.fn()
+  readContainerWorkspaceCatalog: vi.fn(),
+  readWorkspaceTemplates: vi.fn()
 }))
 vi.mock('@/server/users/owner-display-names', () => ({
   getVisibleOwnerDisplayNames: vi.fn(),
@@ -45,13 +50,14 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined as never)
   vi.mocked(readContainerWorkspace).mockResolvedValue({ ...previewWorkspace, ownerUserId: 'jan' })
   vi.mocked(readContainerWorkspaceCatalog).mockResolvedValue(previewCatalog)
+  vi.mocked(readWorkspaceTemplates).mockResolvedValue({ templates: [previewTemplate] })
   vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['jan', 'Jan']]))
 })
 
 it('names the owner to administrators only', async () => {
   expect(await open()).toMatchObject({
     type: WorkspacePage,
-    props: { owner: { name: 'Jan' }, catalog: previewCatalog }
+    props: { owner: { name: 'Jan' }, catalog: previewCatalog, templates: [previewTemplate] }
   })
   account(false)
   expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
@@ -69,11 +75,12 @@ it('does not exist while the feature is off, without access or without the conta
   await expect(open()).rejects.toThrow('not found')
 })
 
-it('shows the page without the images, and a failure without the container', async () => {
+it('shows the page without the images and templates, and a failure without the container', async () => {
   vi.mocked(readContainerWorkspaceCatalog).mockRejectedValue(
     new OrchestratorRequestError('Unavailable.', 503, 'request')
   )
-  expect(await open()).toMatchObject({ type: WorkspacePage, props: { catalog: null } })
+  vi.mocked(readWorkspaceTemplates).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
+  expect(await open()).toMatchObject({ type: WorkspacePage, props: { catalog: null, templates: null } })
   vi.mocked(readContainerWorkspace).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
   expect(await open()).toMatchObject({ type: WorkspacePageFailure })
 })

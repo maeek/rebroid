@@ -48,6 +48,7 @@
     "keepassxc": "Menedżer haseł w zaszyfrowanym pliku",
     "orcaslicer": "Przygotowuje modele do druku 3D"
   },
+  "filesDeleted": "Pliki są usuwane po zatrzymaniu",
   "actions": {
     "open": "Otwórz",
     "start": "Uruchom",
@@ -72,10 +73,19 @@
     },
     "layers": "Warstwy: {done, number} z {total, number}"
   },
+  "stop": {
+    "title": "Zatrzymać {name}?",
+    "description": "Po zatrzymaniu jego pliki zostaną usunięte i nie da się ich przywrócić.",
+    "confirm": "Zatrzymaj i usuń pliki"
+  },
   "create": {
-    "description": "Wybierz aplikację albo cały pulpit Linuksa. Działa w kontenerze na serwerze, a używasz jej z tej konsoli.",
+    "description": "Uruchom aplikację albo cały pulpit Linuksa. Działa w kontenerze na serwerze, a używasz jej z tej konsoli.",
     "search": "Szukaj aplikacji i pulpitów",
     "noMatch": "Żadna aplikacja ani pulpit nie pasuje do „{search}”.",
+    "ownImage": {
+      "title": "Własny obraz",
+      "description": "Dowolny obraz, który udostępnia ekran przez Selkies"
+    },
     "groups": {
       "browsers": "Przeglądarki",
       "desktops": "Pulpity",
@@ -86,39 +96,51 @@
       "tools": "Pliki i narzędzia",
       "other": "Inne"
     },
-    "name": "Nazwa",
-    "nameTooShort": "Wpisz co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
-    "options": "Opcje",
-    "size": {
-      "value": "{memory} · {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
-      "invalid": "Popraw rozmiar",
-      "description": "Uruchomione kontenery Twojego konta mają łącznie do {memory} pamięci i {cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
-      "memory": "Pamięć",
-      "cpus": "Procesory",
-      "outOfRange": "Wpisz liczbę od {min} do {max}."
-    },
-    "startNow": "Uruchom po utworzeniu",
-    "facts": {
-      "download": "Pierwsze uruchomienie pobiera około {size} MB.",
-      "home": "Pliki w folderze domowym zostają po zatrzymaniu.",
-      "idle": "Zatrzymuje się, gdy przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}} nikt go nie ogląda."
-    },
     "start": "Uruchom",
+    "startNamed": "Uruchom {name}",
     "starting": "Uruchamianie…",
-    "create": "Utwórz kontener",
-    "creating": "Tworzenie…",
+    "startAnother": "Uruchom kolejny",
+    "startAnotherNamed": "Uruchom kolejny: {name}",
+    "openNamed": "Otwórz {name}",
+    "ownOne": "Masz już jeden: {state}",
+    "ownMany": "Masz już {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
+    "notOffered": "Nieoferowane",
+    "home": {
+      "kept": "Pliki zostają po zatrzymaniu",
+      "temporary": "Pliki są usuwane po zatrzymaniu",
+      "choice": "Wybierasz, czy zachować pliki"
+    },
+    "blocked": {
+      "firewall": "Wymagana usługa zapory jest niedostępna",
+      "unreadable": "Nie udało się odczytać ustawień. Zapisz je ponownie, aby uruchomić."
+    },
+    "files": {
+      "title": "Zachować pliki: {name}?",
+      "description": "Ten wybór obowiązuje, dopóki kontener istnieje.",
+      "label": "Pliki w folderze domowym",
+      "keep": "Zachowaj",
+      "keepDetail": "Będą dostępne przy następnym uruchomieniu.",
+      "delete": "Usuwaj",
+      "deleteDetail": "Są usuwane przy każdym zatrzymaniu kontenera."
+    },
+    "empty": {
+      "title": "Nie masz dostępu do żadnych aplikacji ani pulpitów",
+      "description": "O tym, co się tu pojawia, decyduje administrator.",
+      "administrator": "Każde dodane środowisko pojawi się tutaj na kontach, którym je udostępnisz.",
+      "add": "Dodaj środowisko"
+    },
     "firewallMissing": {
       "title": "Kontenerów nie można teraz uruchomić",
-      "description": "Usługa zapory jest niedostępna, a Rebroid uruchamia kontenery tylko za nią. Kontener można mimo to utworzyć."
+      "titleSome": "Niektórych kontenerów nie można teraz uruchomić",
+      "description": "Usługa zapory jest niedostępna, a Rebroid uruchamia te kontenery tylko za nią."
     },
     "relayMissing": {
       "title": "Ekranów kontenerów nie można pokazać",
       "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni."
     },
-    "noImages": "Brak dostępnych aplikacji.",
     "loadFailed": {
       "title": "Nie udało się wczytać aplikacji",
-      "description": "Nie udało się odczytać aplikacji i limitów z orkiestratora."
+      "description": "Nie udało się odczytać z orkiestratora, co możesz uruchomić."
     }
   },
   "page": {
@@ -135,13 +157,15 @@
     },
     "stoppingSoon": {
       "title": "Zatrzyma się o {time}",
-      "description": "Nikt nie ogląda tego kontenera. Otwarcie jego ekranu utrzyma go uruchomionym."
+      "description": "Nikt nie ogląda tego kontenera. Otwarcie jego ekranu utrzyma go uruchomionym.",
+      "descriptionWithFiles": "Nikt nie ogląda tego kontenera. Otwarcie jego ekranu utrzyma go uruchomionym. Po zatrzymaniu jego pliki zostaną usunięte."
     },
     "changeFailed": "Ostatnia zmiana nie została ukończona",
     "stage": {
       "stopped": {
         "title": "Zatrzymany",
-        "description": "Folder domowy jest zachowany, gdy kontener jest zatrzymany."
+        "filesKept": "Folder domowy jest zachowany, gdy kontener jest zatrzymany.",
+        "filesDeleted": "Pliki zostały usunięte przy zatrzymaniu. Następne uruchomienie zacznie się z pustym folderem domowym."
       },
       "starting": {
         "title": "Uruchamianie…",
@@ -149,7 +173,8 @@
       },
       "stopping": {
         "title": "Zatrzymywanie…",
-        "description": "Folder domowy zostaje zachowany."
+        "filesKept": "Folder domowy zostaje zachowany.",
+        "filesDeleted": "Pliki kontenera są usuwane."
       },
       "removing": {
         "title": "Usuwanie…",
@@ -164,9 +189,21 @@
         "description": "Jego procesy się zakończyły albo zatrzymało go coś spoza Rebroid."
       },
       "limitReached": "Osiągnięto limit",
+      "templateDeleted": {
+        "title": "Tego kontenera nie można już uruchomić",
+        "description": "Środowisko, z którego powstał, zostało usunięte."
+      },
+      "withdrawn": {
+        "title": "Tego kontenera nie można teraz uruchomić",
+        "description": "Środowisko, z którego powstał, nie jest już dla Ciebie dostępne."
+      },
+      "templateUnreadable": {
+        "title": "Tego kontenera nie można teraz uruchomić",
+        "description": "Nie udało się odczytać ustawień jego środowiska. Będzie można go uruchomić po ponownym zapisaniu środowiska."
+      },
       "firewallNeeded": {
         "title": "Potrzebna zapora",
-        "description": "Kontenery uruchamiają się tylko wtedy, gdy usługa zapory jest dostępna, a teraz nie jest."
+        "description": "Ten kontener uruchamia się tylko wtedy, gdy usługa zapory jest dostępna, a teraz nie jest."
       },
       "noAccess": {
         "title": "Ekran nie jest dla Ciebie dostępny",
@@ -175,6 +212,8 @@
     },
     "details": {
       "title": "Szczegóły",
+      "template": "Środowisko",
+      "templateDeleted": "Usunięte",
       "image": "Obraz",
       "imageDate": "Obraz z dnia",
       "imageUpdate": "Nowszy obraz",
@@ -190,12 +229,14 @@
       "ownerNone": "Brak konta",
       "created": "Utworzono",
       "home": "Folder domowy",
-      "homeValue": "Pliki i ustawienia w nim pozostają, gdy kontener się zatrzymuje lub dostaje nowszy obraz. Zmiany poza nim nie są zachowywane. Kopie zapasowe Rebroid nie obejmują folderów domowych."
+      "homeKept": "Pliki i ustawienia w nim pozostają, gdy kontener się zatrzymuje lub dostaje nowszy obraz. Zmiany poza nim nie są zachowywane. Kopie zapasowe Rebroid nie obejmują folderów domowych.",
+      "homeDeleted": "Pliki i ustawienia są usuwane przy każdym zatrzymaniu kontenera."
     }
   },
   "delete": {
     "title": "Usunąć {name}?",
     "description": "Kontener zostanie zatrzymany i usunięty.",
+    "descriptionWithFiles": "Kontener zostanie zatrzymany i usunięty wraz z plikami.",
     "home": "Usuń też folder domowy",
     "homeKept": "Bez tego jego wolumin pozostanie w silniku kontenerów.",
     "homeDeleted": "Jego plików nie da się przywrócić. Kopie zapasowe Rebroid nie obejmują folderów domowych.",

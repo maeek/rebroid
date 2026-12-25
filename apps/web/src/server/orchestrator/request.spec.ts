@@ -218,7 +218,14 @@ describe('orchestrator request helpers', () => {
         {
           code: 'egress_gateway_in_use',
           message: 'Set these devices to Direct first: Signal.',
-          details: { devices: [{ id: 'app-1', name: 'Signal' }, { id: 7 }, 'Other'] }
+          details: {
+            devices: [
+              { id: 'app-1', name: 'Signal', kind: 'later' },
+              { id: 'workspace-1', name: 'Kiosk', kind: 'workspace' },
+              { id: 7 },
+              'Other'
+            ]
+          }
         },
         409
       )
@@ -227,7 +234,13 @@ describe('orchestrator request helpers', () => {
 
     await expect(requestVoid('/egress-gateways/gw-1', { method: 'DELETE' })).rejects.toMatchObject({
       status: 409,
-      details: { code: 'egress_gateway_in_use', devices: [{ id: 'app-1', name: 'Signal' }] }
+      details: {
+        code: 'egress_gateway_in_use',
+        devices: [
+          { id: 'app-1', name: 'Signal' },
+          { id: 'workspace-1', name: 'Kiosk', kind: 'workspace' }
+        ]
+      }
     })
   })
 

@@ -134,6 +134,7 @@
     "denied": "Host odrzucił to żądanie.",
     "failed": "Host nie mógł tego wykonać.",
     "host_key_unavailable": "Pęk kluczy szyfrowania jest niedostępny, więc klucza hosta nie można odczytać ani zapisać.",
+    "agent_outdated": "Agent tego hosta pochodzi ze starszej wersji, która tego nie potrafi.",
     "host_busy": "Żądanie czekało na inne zadania hosta i nie zostało wykonane.",
     "scope_forbidden": "Ta maszyna jest poza zakresem dostępu tego konta.",
     "unsupported": "Host lub maszyna tego nie obsługuje.",
@@ -142,19 +143,32 @@
     "machine_running": "Maszyna jest uruchomiona. Najpierw ją wyłącz albo wybierz wyłączenie i usunięcie.",
     "template_limit_reached": "Masz już tyle maszyn z tego szablonu, ile pozwala. Usuń jedną, aby utworzyć kolejną.",
     "volume_not_deletable": "Jednego z wybranych dysków nie można usunąć razem z tą maszyną.",
-    "rdp_needs_full_access": "Pulpit zdalny wymaga uprawnień do sterowania maszyną i korzystania z jej schowka.",
+    "rdp_needs_full_access": "Połączenie wymaga uprawnień do sterowania maszyną i korzystania z jej schowka.",
     "rdp_blocked_by_workflow": "Przepływ pracy korzysta z tej maszyny i blokuje sterowanie.",
     "rdp_workflow_active": "Przepływ pracy korzysta z tej maszyny.",
     "rdp_address_unknown": "Adres sieciowy maszyny jest nieznany.",
     "rdp_certificate_not_offered": "Maszyna nie przedstawiła ostatnio tego certyfikatu. Połącz się ponownie.",
-    "workspace_needs_firewall": "Kontenery nie mogą działać, ponieważ usługa zapory jest niedostępna.",
+    "workspace_needs_firewall": "Ten kontener nie może działać, ponieważ usługa zapory jest niedostępna.",
     "workspace_relay_unavailable": "Przekaźnik strumieni jest niedostępny.",
     "workspace_not_running": "Kontener nie jest uruchomiony.",
     "workspace_session_limit": "Kontener osiągnął limit otwartych ekranów.",
     "workspace_count_reached": "Osiągnięto limit kontenerów dla Twojego konta.",
     "workspace_limit_reached": "Osiągnięto limit procesora lub pamięci dla Twoich kontenerów.",
     "workspace_host_memory": "Serwer ma za mało wolnej pamięci, aby uruchomić ten kontener.",
-    "workspace_network_unavailable": "Nie ma już wolnego zakresu adresów sieciowych dla tego kontenera."
+    "workspace_network_unavailable": "Nie ma już wolnego zakresu adresów sieciowych dla tego kontenera.",
+    "workspace_template_unavailable": "To środowisko nie jest już dla Ciebie dostępne.",
+    "workspace_template_unfit": "Ta instalacja nie może dać kontenerowi tego, czego wymaga środowisko. Administrator może zmienić środowisko.",
+    "workspace_key_unavailable": "Pęk kluczy szyfrowania jest niedostępny, więc zmiennych środowiskowych nie można zapisać. Nic nie zostało zapisane.",
+    "workspace_image_unsupported": "Rebroid nie może wyświetlić ekranu tego obrazu.",
+    "egress_gateway_down": "Brama wyjściowa nie jest połączona, więc kontener nie ma dostępu do internetu.",
+    "remote_target_not_allowed": "Rebroid nie może połączyć się z tym adresem.",
+    "remote_target_unreachable": "Komputer nie odpowiedział.",
+    "remote_desktop_limit_reached": "Osiągnięto limit zapisanych pulpitów zdalnych.",
+    "remote_desktop_session_limit": "Otwarto zbyt wiele pulpitów zdalnych. Najpierw zamknij któryś z nich.",
+    "remote_desktop_unavailable": "Pulpity zdalne wymagają usługi stream-relay, która jest niedostępna.",
+    "remote_identity_not_offered": "Komputer nie przedstawił tego klucza ani certyfikatu w ciągu ostatnich 10 minut. Połącz się ponownie.",
+    "machine_connection_limit_reached": "Maszyna ma już największą dozwoloną liczbę połączeń zdalnych.",
+    "machine_connection_duplicate": "Konsola tej maszyny oferuje już RDP pod adresem, który znajduje jej host."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",
@@ -170,11 +184,20 @@
     "consoleSessionUnavailable": "Sesja konsoli jest niedostępna.",
     "consoleOriginUnavailable": "Nie można ustalić adresu, z którego przyszło to żądanie.",
     "requestInFlight": "Żądanie dla tej maszyny jest nadal w toku.",
-    "hostNotFound": "Nie znaleziono hosta."
+    "hostNotFound": "Nie znaleziono hosta.",
+    "connectionNotFound": "To połączenie już nie istnieje.",
+    "connectionAddressForbidden": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych."
+  },
+  "remoteDesktops": {
+    "accessUpdating": "Dostęp do pulpitów zdalnych jest aktualizowany. Spróbuj ponownie za chwilę.",
+    "sessionUnavailable": "Sesja pulpitu zdalnego jest niedostępna.",
+    "targetChanged": "Zmieniono adres lub protokół tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
   },
   "containerWorkspaces": {
     "streamOriginUnavailable": "Ekrany kontenerów wymagają HTTPS i adresu strumienia, a ten adres go nie ma.",
     "accessUpdating": "Dostęp do kontenerów jest aktualizowany. Spróbuj ponownie za chwilę.",
-    "streamUnavailable": "Ekran kontenera jest niedostępny."
+    "streamUnavailable": "Ekran kontenera jest niedostępny.",
+    "groupMissing": "Wybrana grupa już nie istnieje. Odśwież stronę i spróbuj ponownie.",
+    "settingsUnreadable": "Nie można odczytać zapisanych ustawień tego środowiska. Najpierw otwórz je i zapisz ponownie."
   }
 }

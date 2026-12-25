@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation'
 import { NewWorkspacePage, NewWorkspacePageFailure } from '@/features/container-workspaces/create/new-workspace-page'
-import { readContainerWorkspaceCatalog } from '@/server/orchestrator/container-workspaces/reads'
+import {
+  readContainerWorkspaceCatalog,
+  readContainerWorkspaces,
+  readWorkspaceTemplates
+} from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
@@ -12,11 +16,21 @@ export const generateMetadata = pageMetadata('/machines/new/container')
 
 export default async function NewContainerWorkspacePage() {
   await requireFeature('feature.container-workspaces')
-  if (!machineKinds['container-workspace'].mayAdd(await getCurrentUserContext())) redirect(pagePath('/machines'))
-  const read = await readOrchestratorPage(readContainerWorkspaceCatalog)
-  return read.ok ? (
-    <NewWorkspacePage catalog={read.data} />
-  ) : (
-    <NewWorkspacePageFailure requestId={read.failure.requestId} />
+  const user = await getCurrentUserContext()
+  if (!machineKinds['container-workspace'].mayAdd(user)) redirect(pagePath('/machines'))
+  const [templates, workspaces, catalog] = await Promise.all([
+    readOrchestratorPage(readWorkspaceTemplates),
+    readOrchestratorPage(readContainerWorkspaces),
+    readOrchestratorPage(readContainerWorkspaceCatalog)
+  ])
+  if (!templates.ok) return <NewWorkspacePageFailure requestId={templates.failure.requestId} />
+  return (
+    <NewWorkspacePage
+      templates={templates.data}
+      workspaces={workspaces.ok ? workspaces.data : null}
+      relayInstalled={catalog.ok ? catalog.data.relayInstalled : null}
+      userId={user.ownerUserId}
+      administrator={user.isPlatformAdmin}
+    />
   )
 }

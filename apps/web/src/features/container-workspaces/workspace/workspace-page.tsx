@@ -31,13 +31,18 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { WorkspaceScreen } from '@/shared/ui/stream-frame/workspace-screen'
+import { StopWorkspaceDialog } from '../stop-workspace-dialog'
 import { useWorkspaceAnswer, useWorkspaceSwitch } from '../use-workspace-switch'
 import { WorkspaceIconTile } from '../workspace-icon'
 import { DeleteWorkspaceDialog } from './delete-workspace-dialog'
 import { stageView } from './stage-view'
 import { WorkspaceDetails } from './workspace-details'
 import { WorkspaceStage } from './workspace-stage'
-import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type {
+  ContainerWorkspace,
+  ContainerWorkspaceCatalog,
+  WorkspaceTemplate
+} from '@/shared/contracts/container-workspaces'
 import type { ContainerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 
 const page = '/machines/containers/[id]'
@@ -60,12 +65,14 @@ const useWorkspace = (initial: ContainerWorkspace) =>
   })
 
 /** What kept the workspace from its last change, in the active language. */
-const useTrouble = (workspace: ContainerWorkspace, refused: ActionError | null) => {
+const useTrouble = (workspace: ContainerWorkspace, refused: ActionError | null, administrator: boolean) => {
   const t = useTranslations()
   const failureText = useFailureText()
   if (refused) return { code: codeOf(refused), text: failureText.message(new ActionResultError(refused)) }
   if (!workspace.problem) return null
   const { code, message } = workspace.problem
+  // An administrator chose the image, and only the orchestrator's own words name the versions.
+  if (administrator && code === 'workspace_image_unsupported') return { code, text: message }
   const messageKey = orchestratorErrorMessageKey(code)
   return { code, text: messageKey ? asDynamicTranslator(t)(messageKey) : message }
 }
@@ -74,11 +81,14 @@ const useTrouble = (workspace: ContainerWorkspace, refused: ActionError | null) 
 export const WorkspacePage = ({
   initial,
   catalog,
+  templates,
   abilities,
   owner
 }: {
   initial: ContainerWorkspace
   catalog: ContainerWorkspaceCatalog | null
+  /** The templates the account may start from, or null while they could not be read. */
+  templates: readonly WorkspaceTemplate[] | null
   abilities: ContainerWorkspaceAbilities
   owner?: { name: string | null }
 }) => {
@@ -88,9 +98,11 @@ export const WorkspacePage = ({
   const formatters = useFormatters()
   const query = useWorkspace(initial)
   const workspace = query.data
-  const { state, name } = workspace
+  const { state, name, keepsHome } = workspace
+  const template = templates?.find(({ id }) => id === workspace.template?.id)
   const [refused, setRefused] = useState<ActionError | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [stopping, setStopping] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const answer = useWorkspaceAnswer()
   const { run, pendingOf } = useWorkspaceSwitch((_, action, error) => {
@@ -109,10 +121,12 @@ export const WorkspacePage = ({
     if (gone) leave()
   }, [gone])
 
-  const trouble = useTrouble(workspace, refused)
+  const trouble = useTrouble(workspace, refused, owner !== undefined)
   const view = stageView(workspace, {
     trouble,
-    firewallMissing: catalog?.firewallMissing ?? false,
+    withdrawn: templates !== null && !template,
+    unreadable: template?.management?.settings === null,
+    firewallMissing: template?.needsFirewall ?? false,
     mayOpen: abilities.open,
     onScreen
   })
@@ -120,9 +134,13 @@ export const WorkspacePage = ({
   const change = abilities.operate ? containerWorkspaceSwitch(workspace) : null
   const pending = pendingOf(workspace.id)
 
+  const startable =
+    change === 'start' && view !== 'templateDeleted' && view !== 'withdrawn' && view !== 'templateUnreadable'
+
   const refresh = async () => {
     setRefreshing(true)
-    // Reads the images, the limits and the firewall again too.
+    setRefused(null)
+    // Reads the images, the templates and the firewall again too.
     router.refresh()
     await query.refetch()
     setRefreshing(false)
@@ -137,6 +155,7 @@ export const WorkspacePage = ({
       <PageHeader
         page={page}
         title={name}
+        description={keepsHome ? undefined : t('filesDeleted')}
         leading={<WorkspaceIconTile imageId={workspace.image.id} />}
         badges={
           <MachineStateBadge
@@ -160,7 +179,10 @@ export const WorkspacePage = ({
                   variant='secondary'
                   pending={pending === 'stop'}
                   pendingLabel={t('actions.stopping')}
-                  onClick={() => void run(workspace, 'stop')}
+                  onClick={() => {
+                    if (keepsHome) void run(workspace, 'stop')
+                    else setStopping(true)
+                  }}
                 >
                   <IconPlayerStop aria-hidden />
                   {t('actions.stop')}
@@ -192,10 +214,11 @@ export const WorkspacePage = ({
             name={name}
             view={view}
             pull={workspace.pull}
+            keepsHome={keepsHome}
             reason={trouble?.text ?? null}
             starting={pending === 'start'}
             onStart={
-              change === 'start'
+              startable
                 ? () => {
                     setRefused(null)
                     void run(workspace, 'start')
@@ -222,7 +245,7 @@ export const WorkspacePage = ({
           <Notice
             tone='info'
             title={t('page.stoppingSoon.title', { time: formatters.clockTime(new Date(workspace.stopsAt)) })}
-            description={t('page.stoppingSoon.description')}
+            description={t(keepsHome ? 'page.stoppingSoon.description' : 'page.stoppingSoon.descriptionWithFiles')}
           />
         ) : null}
         {trouble && state !== 'stopped' ? (
@@ -235,9 +258,16 @@ export const WorkspacePage = ({
         <WorkspaceDetails
           workspace={workspace}
           catalog={catalog}
+          template={template}
           owner={owner}
         />
       </PageContent>
+      <StopWorkspaceDialog
+        workspace={stopping && change === 'stop' ? workspace : null}
+        pending={pending === 'stop'}
+        onClose={() => setStopping(false)}
+        onConfirm={() => void run(workspace, 'stop').then(() => setStopping(false))}
+      />
       {abilities.operate ? (
         <DeleteWorkspaceDialog
           workspace={workspace}

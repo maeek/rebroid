@@ -53,6 +53,8 @@ export const text = z.string().max(4_096);
 export const xml = z.string().max(MAX_XML_LENGTH);
 export const number = z.number();
 export const flag = z.boolean();
+/** Checked in full here: the agent opens a connection with it. */
+export const port = z.int().min(1).max(65_535);
 
 export const hostId: z.ZodType<HostId> = z.string().max(4_096);
 export const ref = schemaOf<MachineRef>()(

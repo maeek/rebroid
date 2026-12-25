@@ -294,6 +294,11 @@ const clearHostLocalState = async (manager: EntityManager) => {
   await manager.query('DELETE FROM backup_jobs');
   // Claims follow the machines seen running; one of a host that stays out of reach would count for ever.
   await manager.query('DELETE FROM virtual_machine_claims');
+  // Their containers stayed behind. A home volume of this host is found again by its name.
+  await manager.query(
+    `UPDATE container_workspaces
+     SET desiredState = 'stopped', containerId = NULL, reservation = NULL`,
+  );
   // A host keeps the key of its agent, but a token that was open then must not enrol another.
   await manager.query(
     `UPDATE host_agents

@@ -18,12 +18,12 @@ import {
   updateFeatureFlagsAction
 } from '@/server/orchestrator/settings/actions'
 import { ActionResultError, unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { egressUserHref } from '../egress-user-href'
 import { disablingStopsWork } from './feature-dependencies'
 import { featureLabel } from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
@@ -83,7 +83,7 @@ const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => 
       >
         {devices.map(device => (
           <li key={device.id}>
-            <ResourceLink href={appResourceHref(device.id, 'network')}>{device.name}</ResourceLink>
+            <ResourceLink href={egressUserHref(device)}>{device.name}</ResourceLink>
           </li>
         ))}
       </ul>
@@ -94,7 +94,8 @@ const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => 
 const impactMessages = {
   'managed-device': 'impact.managedDevices',
   'external-device': 'impact.externalDevices',
-  'container-workspace': 'impact.containerWorkspaces'
+  'container-workspace': 'impact.containerWorkspaces',
+  'remote-desktop-session': 'impact.remoteDesktops'
 } as const satisfies Record<FeatureDisableImpact['impacts'][number]['items'][number]['kind'], string>
 
 const stopsSomething = (impact: FeatureDisableImpact) =>

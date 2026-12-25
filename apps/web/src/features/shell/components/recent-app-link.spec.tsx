@@ -197,6 +197,17 @@ describe('recent machine kind glyph', () => {
         }
       },
       'vm'
+    ],
+    [
+      'a remote desktop',
+      {
+        id: 'remote:desktop-1',
+        name: 'Office PC',
+        openedAt: 1,
+        href: pagePath('/machines/remote/[id]', { id: 'desktop-1' }),
+        remote: { protocol: 'rdp', address: 'office.example.com:3389' }
+      },
+      'remote'
     ]
   ] satisfies [string, RecentApp, string][])('marks %s with its kind', (_label, app, kind) => {
     render(

@@ -11,10 +11,12 @@ import { integrationsArea } from './areas/integrations'
 import { machineTemplatesArea } from './areas/machine-templates'
 import { machinesArea } from './areas/machines'
 import { networkingArea } from './areas/networking'
+import { remoteDesktopsArea } from './areas/remote-desktops'
 import { securityArea } from './areas/security'
 import { systemArea } from './areas/system'
 import { virtualMachinePagesArea } from './areas/virtual-machine-pages'
 import { virtualMachinesArea } from './areas/virtual-machines'
+import { workspaceTemplatesArea } from './areas/workspace-templates'
 import type { Area, FeatureCheck, PageDefinition } from './area'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
@@ -24,12 +26,14 @@ const areas = [
   externalDevicesArea,
   virtualMachinePagesArea,
   containerWorkspacesArea,
+  remoteDesktopsArea,
   apksArea,
   machineTemplatesArea,
   automationsArea,
   administrationArea,
   dockerArea,
   virtualMachinesArea,
+  workspaceTemplatesArea,
   androidArea,
   networkingArea,
   systemArea,

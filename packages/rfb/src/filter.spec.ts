@@ -174,13 +174,19 @@ describe("filterClientMessage", () => {
       );
     });
 
-    it("always removes the audio and XVP pseudo-encodings", () => {
+    it("always removes the audio, XVP and extended mouse button pseudo-encodings", () => {
       for (const policy of [
         { clipboard: true, control: true },
         { clipboard: false, control: false },
       ]) {
         const result = filter(
-          encodeSetEncodings([0, encoding.qemuAudio, encoding.xvp, 1]),
+          encodeSetEncodings([
+            0,
+            encoding.qemuAudio,
+            encoding.xvp,
+            encoding.extendedMouseButtons,
+            1,
+          ]),
           policy,
         );
         assert.deepEqual(

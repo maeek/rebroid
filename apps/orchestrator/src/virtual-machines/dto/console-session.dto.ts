@@ -1,22 +1,41 @@
 import type { ConsoleSession } from '@rebroid/core/virtual-machines/console';
+import type { RemoteDesktopSession } from '@rebroid/core/contracts/remote-desktops';
 import {
   capabilitiesOfPolicy,
   consolePolicyOf,
-} from '../console/sessions/console-session-policy';
+} from '../../console-sessions/vnc/console-session-policy';
 import type { MintedConsole } from '../console/sessions/console-session.service';
-import { consoleSessionsPath } from '../console/sessions/console-session';
+import {
+  consoleSessionsPath,
+  type VmConsoleSession,
+} from '../console/sessions/console-session';
+
+const pathOf = ({ id }: VmConsoleSession) => `${consoleSessionsPath}/${id}`;
+const expiryOf = ({ admitBy }: VmConsoleSession) =>
+  new Date(admitBy).toISOString();
 
 /** The response of a mint. `socket` and every other host detail of the console info stay out. */
 export const consoleSessionDto = ({
   session,
+  protocol,
   info,
 }: MintedConsole): ConsoleSession => ({
   sessionId: session.id,
-  protocol: session.protocol,
-  path: `${consoleSessionsPath}/${session.id}`,
-  expiresAt: new Date(session.admitBy).toISOString(),
+  protocol,
+  path: pathOf(session),
+  expiresAt: expiryOf(session),
   capabilities: capabilitiesOfPolicy(consolePolicyOf(session.capabilities)),
   clipboard: info.clipboard.state,
   pointer: info.pointer,
   resizable: 'unknown',
+});
+
+/** The response of a mint for a linked remote desktop, which knows nothing of the VNC console. */
+export const connectionSessionDto = (
+  session: VmConsoleSession,
+): RemoteDesktopSession => ({
+  sessionId: session.id,
+  protocol: session.protocol,
+  path: pathOf(session),
+  expiresAt: expiryOf(session),
 });

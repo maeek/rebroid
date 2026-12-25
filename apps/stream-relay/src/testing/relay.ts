@@ -2,19 +2,34 @@ import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { type IncomingMessage, request as httpRequest } from "node:http";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
+import { type NetworkInterfaceInfo, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import type { TestContext } from "node:test";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { WebSocket } from "ws";
 import type { Dial } from "../dial";
+import type { Lookup } from "../remote-target";
 import { createStreamRelayServer } from "../server";
 import { RelayTargets } from "../targets";
 
 const SECRET = "test-relay-secret";
 export const GUEST = "192.168.122.50";
 export const WORKSPACE = "10.213.4.18";
+
+/** The interfaces of a host, from the addresses with their prefix. */
+export const interfacesOf = (
+  named: Record<string, string[]>,
+): NodeJS.Dict<NetworkInterfaceInfo[]> =>
+  Object.fromEntries(
+    Object.entries(named).map(([name, cidrs]) => [
+      name,
+      cidrs.map(
+        (cidr) =>
+          ({ address: cidr.split("/")[0], cidr }) as NetworkInterfaceInfo,
+      ),
+    ]),
+  );
 
 /** Connects to this port of the machine the tests run on, whatever the target. */
 export const dialLocally =
@@ -27,6 +42,7 @@ export const dialLocally =
 
 interface RelayOptions {
   dial?: Dial;
+  lookUp?: Lookup;
   getSecret?: () => string;
 }
 
@@ -38,7 +54,11 @@ interface CallOptions {
 /** The relay on a temporary socket. It reaches only what `dial` connects to. */
 export const startRelay = async (
   t: TestContext,
-  { dial, getSecret = () => SECRET }: RelayOptions = {},
+  {
+    dial,
+    lookUp = () => Promise.reject(new Error("No name in this test.")),
+    getSecret = () => SECRET,
+  }: RelayOptions = {},
 ) => {
   const directory = await mkdtemp(join(tmpdir(), "relay-"));
   const socketPath = join(directory, "relay.sock");
@@ -50,9 +70,13 @@ export const startRelay = async (
   const server = createStreamRelayServer({
     version: "1.2.3",
     getSecret,
-    targets: new RelayTargets([{ network: "10.213.0.0", prefix: 16 }], () => [
-      "192.168.122.1",
-    ]),
+    targets: new RelayTargets([{ network: "10.213.0.0", prefix: 16 }], () =>
+      interfacesOf({
+        virbr0: ["192.168.122.1/24"],
+        docker0: ["172.17.0.1/16"],
+      }),
+    ),
+    lookUp,
     log: {
       debug: logAt("debug"),
       info: logAt("info"),
@@ -87,6 +111,35 @@ export const startRelay = async (
     };
   };
 
+  /** Asks for raw bytes: the socket after the upgrade, or the refusal. */
+  const openTcp = async (path: string, headers?: Record<string, string>) => {
+    const request = httpRequest({
+      socketPath,
+      path,
+      headers: authorized({
+        connection: "Upgrade",
+        upgrade: "rebroid-tcp",
+        ...headers,
+      }),
+    });
+    request.end();
+    const answer = await new Promise<{
+      response: IncomingMessage;
+      socket?: ReturnType<typeof connect>;
+    }>((resolve, reject) => {
+      request.once("error", reject);
+      request.once("response", (response) => resolve({ response }));
+      request.once("upgrade", (response, socket, head) => {
+        if (head.length > 0) socket.unshift(head);
+        resolve({ response, socket: socket as ReturnType<typeof connect> });
+      });
+    });
+    if (!answer.socket) return { refusal: await replyOf(answer.response) };
+    const { socket } = answer;
+    t.after(() => socket.destroy());
+    return { socket };
+  };
+
   return {
     dialled,
     logged,
@@ -111,34 +164,18 @@ export const startRelay = async (
       return replyOf(response);
     },
 
-    /** Asks for raw bytes: the socket after the upgrade, or the refusal. */
-    async openRdp(address: string, headers?: Record<string, string>) {
-      const request = httpRequest({
-        socketPath,
-        path: `/v1/guests/rdp?address=${encodeURIComponent(address)}`,
-        headers: authorized({
-          connection: "Upgrade",
-          upgrade: "rebroid-tcp",
-          ...headers,
-        }),
-      });
-      request.end();
-      const answer = await new Promise<{
-        response: IncomingMessage;
-        socket?: ReturnType<typeof connect>;
-      }>((resolve, reject) => {
-        request.once("error", reject);
-        request.once("response", (response) => resolve({ response }));
-        request.once("upgrade", (response, socket, head) => {
-          if (head.length > 0) socket.unshift(head);
-          resolve({ response, socket: socket as ReturnType<typeof connect> });
-        });
-      });
-      if (!answer.socket) return { refusal: await replyOf(answer.response) };
-      const { socket } = answer;
-      t.after(() => socket.destroy());
-      return { socket };
-    },
+    openRdp: (address: string, headers?: Record<string, string>) =>
+      openTcp(`/v1/guests/rdp?address=${encodeURIComponent(address)}`, headers),
+
+    openRemote: (
+      host: string,
+      port: number | string,
+      headers?: Record<string, string>,
+    ) =>
+      openTcp(
+        `/v1/remote/tcp?host=${encodeURIComponent(host)}&port=${port}`,
+        headers,
+      ),
 
     /** A WebSocket that is still connecting. */
     stream(headers: Record<string, string>) {

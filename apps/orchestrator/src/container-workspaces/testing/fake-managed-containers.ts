@@ -106,8 +106,9 @@ export class FakeManagedContainers implements ManagedContainersPort {
     this.volumes.add(name);
   }
 
-  async removeVolume(_owner: ManagedOwner, name: string) {
+  async removeVolume({ id }: ManagedOwner, name: string) {
     await this.call('remove volume');
+    if (this.containers.has(id)) throw new Error('The volume is in use.');
     this.volumes.delete(name);
   }
 

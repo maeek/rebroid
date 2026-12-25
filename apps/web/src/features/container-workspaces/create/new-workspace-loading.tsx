@@ -2,8 +2,8 @@
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { imageGridClassName } from './image-grid'
 import { NewWorkspaceHeader } from './new-workspace-header'
-import { imageGridClassName } from './new-workspace-page'
 
 export const NewWorkspaceLoading = () => (
   <StandardPage>
@@ -13,23 +13,15 @@ export const NewWorkspaceLoading = () => (
         aria-hidden
         className='grid gap-6'
       >
-        <Skeleton className='h-9 rounded-control sm:max-w-md' />
-        {[7, 6].map(cards => (
-          <div
-            key={cards}
-            className='grid gap-3'
-          >
-            <Skeleton className='h-5 w-28' />
-            <div className={imageGridClassName}>
-              {Array.from({ length: cards }, (_, index) => (
-                <Skeleton
-                  key={index}
-                  className='h-20 rounded-panel'
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+        <Skeleton className='h-9 rounded-control sm:max-w-md touch:h-11' />
+        <div className={imageGridClassName}>
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton
+              key={index}
+              className='h-32 rounded-panel'
+            />
+          ))}
+        </div>
       </div>
     </PageContent>
   </StandardPage>

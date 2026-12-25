@@ -86,7 +86,7 @@ The orchestrator, the web console and nginx.
 
 ### Virtual machines
 
-The `LIBVIRT_*` variables are for [the libvirt of the Rebroid host](deployment.md#use-the-libvirt-of-the-rebroid-host). The `VM_CONSOLE_*` limits count **Console** and **Remote Desktop** together.
+The `LIBVIRT_*` variables are for [the libvirt of the Rebroid host](deployment.md#use-the-libvirt-of-the-rebroid-host). The `VM_CONSOLE_*` limits count **Console**, **RDP** and the connections of a machine together.
 
 | Variable                      | Default                                                              | Values                                           | Description                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -106,15 +106,15 @@ The `LIBVIRT_*` variables are for [the libvirt of the Rebroid host](deployment.m
 
 Limits of [containers](user-guide.md#containers), which run on the machine Rebroid runs on.
 
-| Variable                            | Default         | Values                                                   | Description                                                                                                                                                         |
-| ----------------------------------- | --------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONTAINER_WORKSPACE_MAX_PER_USER`  | `10`            | `1` to `4096`                                            | Containers one account can have, running or not.                                                                                                                    |
-| `CONTAINER_WORKSPACE_MAX_OPEN`      | `3`             | `1` to `1000`                                            | Containers of one account that run at once.                                                                                                                         |
-| `CONTAINER_WORKSPACE_MAX_CPUS`      | `4`             | `1` to `1024`                                            | CPU cores the running containers of one account share.                                                                                                              |
-| `CONTAINER_WORKSPACE_MAX_MEMORY_MB` | `8192`          | `512` to `16777216`                                      | Memory the running containers of one account share, in MB.                                                                                                          |
-| `CONTAINER_WORKSPACE_IDLE_MINUTES`  | `60`            | `0` to `10080`                                           | Stops a container after this many minutes without a viewer, and closes a screen that gets no input for that long. `0` turns both off.                               |
-| `CONTAINER_WORKSPACE_ALLOW_LAN`     | `false`         | `true`, `false`                                          | Lets containers reach `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`, and start without `firewall-agent`.                                                       |
-| `CONTAINER_WORKSPACE_SUBNETS`       | `10.213.0.0/16` | Private IPv4 ranges from `/16` to `/24`, comma-separated | Addresses for the networks of containers, 16 for each. Nothing else in your network may use them. `stream-relay` reads it too and connects only to these addresses. |
+| Variable                            | Default         | Values                                                   | Description                                                                                                                                                            |
+| ----------------------------------- | --------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONTAINER_WORKSPACE_MAX_PER_USER`  | `10`            | `1` to `4096`                                            | Containers one account can have, running or not.                                                                                                                       |
+| `CONTAINER_WORKSPACE_MAX_OPEN`      | `3`             | `1` to `1000`                                            | Containers of one account that run at once.                                                                                                                            |
+| `CONTAINER_WORKSPACE_MAX_CPUS`      | `4`             | `1` to `1024`                                            | CPU cores the running containers of one account share.                                                                                                                 |
+| `CONTAINER_WORKSPACE_MAX_MEMORY_MB` | `8192`          | `512` to `16777216`                                      | Memory the running containers of one account share, in MB.                                                                                                             |
+| `CONTAINER_WORKSPACE_IDLE_MINUTES`  | `60`            | `0` to `10080`                                           | Stops a container after this many minutes without a viewer, unless its workspace has its own time, and closes a screen that gets no input for that long. `0` is never. |
+| `CONTAINER_WORKSPACE_ALLOW_LAN`     | `false`         | `true`, `false`                                          | Lets containers with direct internet access reach `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`, and start without `firewall-agent`.                              |
+| `CONTAINER_WORKSPACE_SUBNETS`       | `10.213.0.0/16` | Private IPv4 ranges from `/16` to `/24`, comma-separated | Addresses for the networks of containers, 16 for each. Nothing else in your network may use them. `stream-relay` reads it too and connects only to these addresses.    |
 
 ### Container engine
 
@@ -248,7 +248,7 @@ Do not set these yourself. On first start Rebroid writes the secrets its service
 
 ### Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts and the API keys of AI providers. Rebroid creates it at `/app/workflow-secrets/input-keys`.
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers and the environment variables of [workspaces](user-guide.md#workspaces). Rebroid creates it at `/app/workflow-secrets/input-keys`.
 
 To use a file of your own, write one or more keys of 64 hex digits to it, separated by commas. If Rebroid already has data, start with the keys from its current file. Mount yours in `deploy/compose.override.yaml`:
 

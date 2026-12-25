@@ -8,7 +8,7 @@ import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-la
 import { RdpAddressDialog } from './rdp-address-dialog'
 import { rdpInfoQuery } from './use-rdp-info'
 
-/** Where the guest answers Remote Desktop, for an administrator. Absent where Rebroid cannot reach the guest. */
+/** Where the guest answers RDP, for an administrator. Absent where Rebroid cannot reach the guest. */
 export const RdpAddressSection = ({
   hostId,
   uuid,
@@ -30,7 +30,7 @@ export const RdpAddressSection = ({
   }
   return (
     <SettingsSection
-      title={t('remoteDesktop')}
+      title={t('rdp')}
       description={t('address.sectionDescription')}
     >
       <SettingsField

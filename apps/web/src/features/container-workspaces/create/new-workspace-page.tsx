@@ -1,174 +1,202 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
+import { IconPlus } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
-import { cn } from '@/lib/utils'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { getBff } from '@/lib/http/bff'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
+import {
+  containerWorkspaceListQueryKey,
+  containerWorkspacesBffPath,
+  workspaceTemplatesQueryKey
+} from '@/shared/model/machines/container-workspace'
 import { pagePath } from '@/shared/navigation/path'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { SearchField } from '@/shared/ui/search-field'
-import { StateIllustration } from '@/shared/ui/state-illustration'
+import { StateView } from '@/shared/ui/state-view'
 import { useImageDescription } from '../use-image-description'
-import { WorkspaceIconTile } from '../workspace-icon'
-import { groupImages, type ImageGroupId } from './image-groups'
-import { NewWorkspaceDialog } from './new-workspace-dialog'
+import { imageGridClassName } from './image-grid'
+import { containsWords, imageGroup } from './image-groups'
+import { KeepFilesDialog } from './keep-files-dialog'
 import { NewWorkspaceHeader } from './new-workspace-header'
-import type { ContainerWorkspaceCatalog, ContainerWorkspaceCatalogImage } from '@/shared/contracts/container-workspaces'
+import { NoMatch } from './no-match'
+import { TemplateCard } from './template-card'
+import { useStartTemplate } from './use-start-template'
+import type {
+  ContainerWorkspaces,
+  WorkspaceTemplate,
+  WorkspaceTemplates
+} from '@/shared/contracts/container-workspaces'
 
-export const imageGridClassName = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
+type Props = {
+  templates: WorkspaceTemplates
+  /** Null while the containers could not be read. The cards then offer only a start. */
+  workspaces: ContainerWorkspaces | null
+  /** Whether the deployment can show the screen of a container, or null while that could not be read. */
+  relayInstalled: boolean | null
+  userId: string
+  administrator: boolean
+}
 
-/** What this deployment lacks for containers, told before one is made. */
-const DeploymentNotices = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
+/** What this deployment lacks for containers, told before one is started. */
+const DeploymentNotices = ({
+  templates,
+  relayInstalled
+}: Pick<Props, 'relayInstalled'> & { templates: readonly WorkspaceTemplate[] }) => {
   const t = useTranslations('containerWorkspaces.create')
+  const held = templates.filter(({ needsFirewall }) => needsFirewall).length
   return (
     <>
-      {catalog.firewallMissing ? (
+      {held > 0 ? (
         <Notice
           tone='warning'
-          title={t('firewallMissing.title')}
+          title={t(held === templates.length ? 'firewallMissing.title' : 'firewallMissing.titleSome')}
           description={t('firewallMissing.description')}
         />
       ) : null}
-      {catalog.relayInstalled ? null : (
+      {relayInstalled === false ? (
         <Notice
           tone='warning'
           title={t('relayMissing.title')}
           description={t('relayMissing.description')}
         />
-      )}
+      ) : null}
     </>
   )
 }
 
-const ImageCard = ({
-  image,
-  description,
-  onChoose
-}: {
-  image: ContainerWorkspaceCatalogImage
-  description?: string
-  onChoose: () => void
-}) => {
-  const id = useId()
-  return (
-    <li className='grid min-w-0'>
-      <button
-        type='button'
-        aria-labelledby={`${id}-name`}
-        aria-describedby={description ? `${id}-description` : undefined}
-        onClick={onChoose}
-        className={cn(
-          panelSurfaceClassName,
-          focusRingClassName,
-          'flex min-w-0 cursor-pointer items-center gap-3 p-4 text-start',
-          // The hover of the other choosers of a new machine.
-          'hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors'
-        )}
-      >
-        <WorkspaceIconTile imageId={image.id} />
-        <span className='grid min-w-0'>
-          <strong
-            id={`${id}-name`}
-            className='truncate font-medium'
-          >
-            {image.name}
-          </strong>
-          {description ? (
-            <span
-              id={`${id}-description`}
-              className='line-clamp-2 text-sm text-foreground-muted'
-            >
-              {description}
-            </span>
-          ) : null}
-        </span>
-      </button>
-    </li>
-  )
-}
-
-const Gallery = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
+const Gallery = ({
+  templates,
+  workspaces,
+  relayInstalled,
+  userId
+}: Omit<Props, 'templates' | 'administrator'> & { templates: readonly WorkspaceTemplate[] }) => {
   const t = useTranslations('containerWorkspaces')
-  const headingId = useId()
+  const failureText = useFailureText()
   const descriptionOf = useImageDescription()
   const [search, setSearch] = useState('')
-  const [chosen, setChosen] = useState<ContainerWorkspaceCatalogImage | null>(null)
-  const titleOf = (group: ImageGroupId) => t(`create.groups.${group}`)
-  const groups = groupImages(catalog.images, search, (image, group) =>
-    [image.name, titleOf(group), descriptionOf(image.id)].join(' ')
+  /** The template whose start waits for an answer about the files. */
+  const [asked, setAsked] = useState<WorkspaceTemplate | null>(null)
+  const [refused, setRefused] = useState<unknown>(null)
+  const { data } = useQuery({
+    queryKey: containerWorkspaceListQueryKey,
+    queryFn: ({ signal }) => getBff<ContainerWorkspaces>(containerWorkspacesBffPath, signal),
+    initialData: workspaces ?? undefined,
+    ...useLiveQueryOptions(['container-workspaces'], 5_000)
+  })
+  const { start, startingId } = useStartTemplate((template, error) => {
+    if (template.home === 'user-choice') setRefused(error)
+    else failureText.toast(t('actions.startFailed', { name: template.name }), error)
+  })
+
+  const own = data?.workspaces.filter(({ ownerUserId }) => ownerUserId === userId) ?? []
+  const describe = ({ description, image }: WorkspaceTemplate) => description || descriptionOf(image.id ?? '')
+  const found = templates.filter(template =>
+    containsWords(
+      [
+        template.name,
+        template.description,
+        template.image.name,
+        descriptionOf(template.image.id ?? ''),
+        t(`create.groups.${imageGroup(template.image.category)}`)
+      ].join(' '),
+      search
+    )
   )
 
   return (
     <div className='grid gap-6'>
-      <DeploymentNotices catalog={catalog} />
+      <DeploymentNotices
+        templates={templates}
+        relayInstalled={relayInstalled}
+      />
       <SearchField
         className='sm:max-w-md'
         value={search}
         placeholder={t('create.search')}
         onValueChange={setSearch}
       />
-      {groups.map(({ id, images }) => (
-        <section
-          key={id}
-          aria-labelledby={`${headingId}-${id}`}
-          className='grid gap-3'
-        >
-          <h2
-            id={`${headingId}-${id}`}
-            className='text-base font-medium'
-          >
-            {titleOf(id)}
-          </h2>
-          <ul className={imageGridClassName}>
-            {images.map(image => (
-              <ImageCard
-                key={image.id}
-                image={image}
-                description={descriptionOf(image.id)}
-                onChoose={() => setChosen(image)}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
-      {groups.length === 0 ? (
-        <div className='grid justify-items-center gap-3 py-12 text-center'>
-          <StateIllustration
-            kind='inventory'
-            size='page'
-          />
-          <p
-            role='status'
-            className='text-sm text-foreground-muted'
-          >
-            {t('create.noMatch', { search })}
-          </p>
-        </div>
-      ) : null}
-      <NewWorkspaceDialog
-        catalog={catalog}
-        image={chosen}
-        onClose={() => setChosen(null)}
+      {found.length > 0 ? (
+        <ul className={imageGridClassName}>
+          {found.map(template => (
+            <TemplateCard
+              key={template.id}
+              template={template}
+              description={describe(template)}
+              own={own.filter(workspace => workspace.template?.id === template.id)}
+              starting={startingId === template.id}
+              disabled={startingId !== null && startingId !== template.id}
+              onStart={() => {
+                if (template.home !== 'user-choice') {
+                  void start(template)
+                  return
+                }
+                setRefused(null)
+                setAsked(template)
+              }}
+            />
+          ))}
+        </ul>
+      ) : (
+        <NoMatch text={t('create.noMatch', { search })} />
+      )}
+      <KeepFilesDialog
+        template={asked}
+        pending={startingId !== null}
+        failure={refused}
+        onClose={() => setAsked(null)}
+        onStart={(template, keepHome) => {
+          setRefused(null)
+          void start(template, keepHome)
+        }}
       />
     </div>
   )
 }
 
-/** Creating a container workspace: an app or desktop from the catalogue, then its name and size in a dialog. */
-export const NewWorkspacePage = ({ catalog }: { catalog: ContainerWorkspaceCatalog }) => {
+/** The apps and desktops an account may use. A click starts one, as an administrator set it up. */
+export const NewWorkspacePage = ({ templates: initial, administrator, ...gallery }: Props) => {
   const t = useTranslations('containerWorkspaces.create')
+  const {
+    data: { templates }
+  } = useQuery({
+    queryKey: workspaceTemplatesQueryKey,
+    queryFn: ({ signal }) => getBff<WorkspaceTemplates>(`${containerWorkspacesBffPath}/templates`, signal),
+    initialData: initial,
+    ...useLiveQueryOptions(['container-workspaces'], 30_000)
+  })
   return (
     <StandardPage>
       <NewWorkspaceHeader />
       <PageContent>
-        {catalog.images.length > 0 ? (
-          <Gallery catalog={catalog} />
+        {templates.length > 0 ? (
+          <Gallery
+            {...gallery}
+            templates={templates}
+          />
         ) : (
-          <Notice
-            tone='warning'
-            title={t('noImages')}
+          <StateView
+            kind='empty'
+            scope='grid'
+            headingLevel={2}
+            title={t('empty.title')}
+            description={t(administrator ? 'empty.administrator' : 'empty.description')}
+            actions={
+              administrator
+                ? [
+                    {
+                      label: t('empty.add'),
+                      href: pagePath('/admin/workspaces/new'),
+                      variant: 'primary',
+                      icon: <IconPlus aria-hidden />
+                    }
+                  ]
+                : undefined
+            }
           />
         )}
       </PageContent>

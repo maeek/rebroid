@@ -261,14 +261,14 @@ All services of [`deploy/compose.yaml`](../deploy/compose.yaml) start by default
 
 The `docker.sock` mount of `rebroid` is optional too. Without it, Docker, Android and containers are unavailable, and Rebroid manages virtual machines and other hosts only.
 
-| Service           | What it does                                                                                 | Without it                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `rebroid`         | The console, and everything that manages machines, workflows and settings.                   | Required.                                                                                      |
-| `display-sidecar` | Connects Rebroid to virtual Android devices and shows their screens.                         | Virtual devices do not start, and **Health** reports a problem while Android is on.            |
-| `stream-relay`    | Shows the screens of [containers](#containers), and Remote Desktop of machines on this host. | Neither works. Remote Desktop of machines on [other hosts](#virtual-machine-hosts) still does. |
-| `firewall-agent`  | Limits what devices and containers can reach.                                                | See below.                                                                                     |
-| `external-adb`    | Connects phones and Android VMs over your network or USB.                                    | You cannot connect any.                                                                        |
-| `ocr-sidecar`     | Reads text on screens for workflows.                                                         | Workflows cannot read text. Saves about 1.1 GB of download.                                    |
+| Service           | What it does                                                                                                           | Without it                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `rebroid`         | The console, and everything that manages machines, workflows and settings.                                             | Required.                                                                                |
+| `display-sidecar` | Connects Rebroid to virtual Android devices and shows their screens.                                                   | Virtual devices do not start, and **Health** reports a problem while Android is on.      |
+| `stream-relay`    | Shows the screens of [containers](#containers), [remote desktops](#remote-desktops), and RDP of machines on this host. | None of them works. RDP of machines on [other hosts](#virtual-machine-hosts) still does. |
+| `firewall-agent`  | Limits what devices and containers can reach.                                                                          | See below.                                                                               |
+| `external-adb`    | Connects phones and Android VMs over your network or USB.                                                              | You cannot connect any.                                                                  |
+| `ocr-sidecar`     | Reads text on screens for workflows.                                                                                   | Workflows cannot read text. Saves about 1.1 GB of download.                              |
 
 Without `firewall-agent`:
 
@@ -374,17 +374,29 @@ To move the host to an agent later, choose **Switch to an agent** on its page. I
 
 If the host's SSH key changes, Rebroid stops connecting until an administrator chooses **Accept new key** on the host's page.
 
-### Remote Desktop
+### RDP
 
-A Windows machine, or a Linux guest with a suitable RDP server, can be shown through Remote Desktop instead of its own screen. Rebroid installs nothing in the guest. This has not been tried on a real host yet.
+A Windows machine, or a Linux guest with a suitable RDP server, can be shown over RDP instead of through its own screen. Rebroid installs nothing in the guest. This has not been tried on a real host yet.
 
 1. In Windows, sign in through the console and turn on **Settings → System → Remote Desktop**. Windows Home does not accept Remote Desktop connections.
 2. Check that the guest's firewall allows TCP port 3389 from its host. Windows opens the port itself, unless a policy or another firewall blocks it.
-3. Open **Console** on the machine's page and choose **Remote Desktop**. See the [user guide](user-guide.md#remote-desktop).
+3. Open **Console** on the machine's page and choose **RDP**. See the [user guide](user-guide.md#rdp).
 
 A Linux guest needs GNOME Remote Desktop in headless single-user mode, because its multi-user mode does not work, or xrdp 0.10.7 or newer, because older versions have known security holes.
 
-The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-docker-or-remote-desktop-to-a-host).
+The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-docker-or-rdp-to-a-host).
+
+## Remote desktops
+
+Users can open computers that Rebroid does not manage, over RDP, VNC or SSH. This is new and has not been tried with real computers yet.
+
+1. Check that the [`stream-relay`](#components) service runs. It makes the connections, from this host's network.
+2. Turn on **Remote desktops** under **Administration → System → Features**. It is off at first.
+3. Under **Administration → Security → Groups**, give the permissions to the people who need them. No group has them at first.
+
+Whoever has **Add remote desktops** can reach every computer that this host can reach, on any port, and learn whether it answers. Rebroid always refuses this host itself, its containers, cloud metadata addresses and special ranges. Containers on a network whose bridge you named yourself (`com.docker.network.bridge.name`) are not recognised.
+
+[Connections of a virtual machine](user-guide.md#more-ways-to-connect) use the same feature.
 
 ## Containers
 
@@ -393,6 +405,7 @@ Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux deskto
 1. Check that the [`firewall-agent` and `stream-relay`](#components) services run. The firewall keeps containers away from Rebroid, this host and your LAN, and they start only while it is available.
 2. Turn on **Containers** under **Administration → System → Features**. It needs Docker and is off at first.
 3. Under **Administration → Security → Groups**, give the people who may use containers their permissions. No group has them at first.
+4. Under **Administration → Apps and desktops → Workspaces**, add what they can start. Users see nothing until there is a [workspace](user-guide.md#workspaces).
 
 Containers run on this host only. Their images come from Docker Hub, and the first start of each downloads 0.5–1.5 GB. [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
 

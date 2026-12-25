@@ -234,6 +234,38 @@ describe("upstreamSecurityHandshake and upstreamInitHandshake", () => {
     });
   }
 
+  it("asks for the password only when the server wants one", async () => {
+    let asked = 0;
+    const password = () => {
+      asked += 1;
+      return Promise.resolve("secret");
+    };
+    const open = createFakeRfbServer().connect();
+    await upstreamSecurityHandshake(open, { password });
+    open.destroy();
+    assert.equal(asked, 0);
+
+    const server = createFakeRfbServer({ password: "secret" });
+    const stream = server.connect();
+    await upstreamSecurityHandshake(stream, { password });
+    stream.destroy();
+    assert.equal(asked, 1);
+    assert.deepEqual(server.authResults, ["ok"]);
+  });
+
+  it("fails with what the question for the password failed with", async () => {
+    const server = createFakeRfbServer({ password: "secret" });
+    const stream = server.connect();
+    await assert.rejects(
+      upstreamSecurityHandshake(stream, {
+        password: () => Promise.reject(new Error("nobody answered")),
+      }),
+      { message: "nobody answered" },
+    );
+    stream.destroy();
+    assert.deepEqual(server.authResults, []);
+  });
+
   it("fails the security phase on a wrong password, a missing one and an unsupported type", async () => {
     const wrong = createFakeRfbServer({ password: "right" }).connect();
     await assert.rejects(

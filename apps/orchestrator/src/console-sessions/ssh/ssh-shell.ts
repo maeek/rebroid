@@ -1,0 +1,317 @@
+import type { Duplex } from 'node:stream';
+import { Client, type ClientChannel } from 'ssh2';
+import type { TerminalBackend } from '../../common/terminal/terminal-stream';
+import { ConsoleFailure } from '../console-failure';
+import type { ServerIdentity } from '../server-identity';
+import type { SignInExchange } from '../sign-in-exchange';
+import {
+  algorithmsOf,
+  familyOfKey,
+  hostKeyFamilies,
+  hostKeyFingerprint,
+  type HostKeyFamily,
+} from './ssh-host-keys';
+import { SshShellStream } from './ssh-shell-stream';
+import { SshSignIn } from './ssh-sign-in';
+
+const keepaliveIntervalMs = 30_000;
+const missedKeepalives = 3;
+/** How long a goodbye may take to reach the server. */
+const closeGraceMs = 1_000;
+const defaultSize = { cols: 80, rows: 24 };
+/**
+ * What may wait for a server that does not read. ssh2 answers its requests
+ * without looking at that, so a server that only asks would fill the memory.
+ */
+const maxUnsentBytes = 1024 * 1024;
+
+export interface SshShell extends TerminalBackend {
+  /** Ends the shell and its connection. Resolves with the exit code, null without one. */
+  close(): Promise<number | null>;
+}
+
+export interface SshShellOptions {
+  /** Opens a connection. Called again when a trusted key is of another type than the server shows first. */
+  open: (signal: AbortSignal) => Promise<Duplex>;
+  exchange: SignInExchange;
+  identity: ServerIdentity;
+}
+
+// ---- the server's key ----
+
+/**
+ * The type of the key behind each trusted fingerprint, which does not say it
+ * itself. Offered first, so that a server which got another key in the
+ * meantime still shows the trusted one.
+ */
+const knownFamilies = new Map<string, HostKeyFamily>();
+const maxKnownFamilies = 1_000;
+
+const rememberFamily = (fingerprint: string, family: HostKeyFamily) => {
+  if (knownFamilies.size >= maxKnownFamilies) knownFamilies.clear();
+  knownFamilies.set(fingerprint, family);
+};
+
+/** The server showed a key that is not the trusted one. */
+class HostKeyMismatch extends Error {
+  constructor(
+    readonly fingerprint: string,
+    readonly family: HostKeyFamily | null,
+  ) {
+    super('The host key is not the trusted one.');
+    this.name = 'HostKeyMismatch';
+  }
+}
+
+// ---- one connection ----
+
+/** Ends a connection to a server that takes nothing. */
+const endWhenOverfull = (stream: Duplex) => {
+  if (stream.writableLength > maxUnsentBytes) stream.destroy();
+};
+
+/**
+ * ssh2 hands out a channel only once its shell runs. A server can break its
+ * error output before that, and an error that nobody listens to ends this
+ * process, so the listener is there from the start.
+ */
+const guardChannels = (client: Client) => {
+  const { _chanMgr: channels } = client as unknown as {
+    _chanMgr: { update: (id: number, channel: ClientChannel) => void };
+  };
+  const update = channels.update.bind(channels);
+  channels.update = (id, channel) => {
+    channel.stderr.on('error', () => undefined);
+    update(id, channel);
+  };
+};
+
+interface AttemptOptions {
+  stream: Duplex;
+  families: readonly HostKeyFamily[];
+  exchange: SignInExchange;
+  identity: ServerIdentity;
+  pinned: string | null;
+  /** The server has the trusted key. */
+  onTrusted: () => void;
+}
+
+/** Signs in on a connection and opens a shell. On failure nothing of it stays open. */
+const connect = ({
+  stream,
+  families,
+  exchange,
+  identity,
+  pinned,
+  onTrusted,
+}: AttemptOptions): Promise<{ client: Client; channel: ClientChannel }> =>
+  new Promise((resolve, reject) => {
+    const { signal } = exchange;
+    const client = new Client();
+    let shown: { fingerprint: string; family: HostKeyFamily | null } | null =
+      null;
+    let settled = false;
+    let hasSignedIn = false;
+    const settle = () => {
+      settled = true;
+      signal.removeEventListener('abort', onAbort);
+      signIn.forget();
+    };
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settle();
+      stream.destroy();
+      reject(error as Error);
+    };
+    const onAbort = () => fail(signal.reason);
+    const signIn = new SshSignIn(exchange, fail);
+
+    // It stays for good: ssh2 may still report the end of a connection that nobody waits for.
+    client.on('error', (error: Error & { level?: string }) => {
+      fail(
+        error.level === 'client-authentication'
+          ? new ConsoleFailure('sign_in_refused')
+          : error,
+      );
+      // After it ssh2 only closes its own half.
+      stream.destroy();
+    });
+    client.on('end', () => stream.destroy());
+    client.on('close', () => fail(new Error('The SSH connection closed.')));
+    // The account needs a new password first, which a terminal of the server's own has to ask for.
+    client.on('change password', () =>
+      fail(new ConsoleFailure('sign_in_refused')),
+    );
+    client.on('ready', () => {
+      if (settled) return;
+      // ssh2 also believes a server that lets in before anybody asked, whose key would not be pinned then.
+      if (!hasSignedIn) {
+        fail(new Error('The SSH server skipped the sign-in.'));
+        return;
+      }
+      signIn.forget();
+      exchange.failsAs = 'upstream_failed';
+      const size = exchange.terminalSize ?? defaultSize;
+      try {
+        client.shell({ term: 'xterm-256color', ...size }, (error, channel) => {
+          if (error) {
+            fail(error);
+            return;
+          }
+          if (settled) return;
+          settle();
+          resolve({ client, channel });
+        });
+      } catch (error) {
+        fail(error);
+      }
+    });
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    client.connect({
+      sock: stream,
+      // Each step of the sign-in names the user, who is not asked before the key is trusted.
+      username: '',
+      // The exchange has the deadline.
+      readyTimeout: 0,
+      keepaliveInterval: keepaliveIntervalMs,
+      keepaliveCountMax: missedKeepalives,
+      algorithms: {
+        // The server chooses its prime. Node tests it on the one thread that serves everybody, for more than ten seconds.
+        kex: {
+          append: [],
+          prepend: [],
+          remove: 'diffie-hellman-group-exchange-sha256',
+        },
+        serverHostKey: families.flatMap(algorithmsOf),
+        compress: ['none'],
+      },
+      hostVerifier: (key: Buffer) => {
+        const fingerprint = hostKeyFingerprint(key);
+        // A connection renews its keys, and the server must stay the same.
+        const expected = shown?.fingerprint ?? pinned;
+        shown = { fingerprint, family: familyOfKey(key) };
+        if (expected === null || expected === fingerprint) return true;
+        fail(new HostKeyMismatch(fingerprint, shown.family));
+        return false;
+      },
+      authHandler: (left, _partial, next) => {
+        const step = async () => {
+          // Only here did the server prove that it has the key, and nothing secret was sent.
+          if (left === null && shown) {
+            const { fingerprint, family } = shown;
+            if (
+              !(await identity.accepts(fingerprint)) ||
+              !(await identity.pin(fingerprint))
+            ) {
+              throw new ConsoleFailure('identity_changed');
+            }
+            if (family) rememberFamily(fingerprint, family);
+            onTrusted();
+          }
+          const method = await signIn.next(left);
+          hasSignedIn = true;
+          next(method);
+        };
+        step().catch(fail);
+      },
+    });
+    client.setNoDelay(true);
+    guardChannels(client);
+    stream.on('data', () => endWhenOverfull(stream));
+  });
+
+const closeConnection = (client: Client, stream: Duplex): Promise<void> =>
+  new Promise((resolve) => {
+    if (stream.destroyed) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(() => stream.destroy(), closeGraceMs);
+    stream.once('finish', () => stream.destroy());
+    stream.once('close', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    client.end();
+  });
+
+// ---- the shell ----
+
+/**
+ * Opens a shell on an SSH server for a browser: checks and pins the server's
+ * key, then signs in with what the person types, then opens the terminal. It
+ * offers the server nothing else: no forwarding, no agent and no files.
+ *
+ * Fails with a `ConsoleFailure`, or with an error that `exchange.reasonOf`
+ * knows the reason of. Nothing stays open then.
+ */
+export const openSshShell = async ({
+  open,
+  exchange,
+  identity,
+}: SshShellOptions): Promise<SshShell> => {
+  const { pinned } = await identity.view();
+  const known = pinned === null ? undefined : knownFamilies.get(pinned);
+  let families: HostKeyFamily[] = known
+    ? [known, ...hostKeyFamilies.filter((family) => family !== known)]
+    : [...hostKeyFamilies];
+  let mismatch: HostKeyMismatch | null = null;
+  for (;;) {
+    let isTrusted = false;
+    try {
+      const stream = await open(exchange.signal);
+      // Whoever reads it sees that it failed, and nobody may be reading yet.
+      stream.on('error', () => undefined);
+      const { client, channel } = await connect({
+        stream,
+        families,
+        exchange,
+        identity,
+        pinned,
+        onTrusted: () => {
+          isTrusted = true;
+        },
+      });
+      return shellOf(client, channel, stream);
+    } catch (error) {
+      if (exchange.signal.aborted || isTrusted) throw error;
+      if (error instanceof HostKeyMismatch) {
+        mismatch ??= error;
+        const { family } = error;
+        families = families.filter((other) => other !== family);
+        // It may have the trusted key as well, of another type.
+        if (family !== null && families.length > 0) continue;
+      }
+      // Without a mismatch before, the connection itself failed.
+      if (!mismatch) throw error;
+      await identity.accepts(mismatch.fingerprint);
+      throw new ConsoleFailure('identity_changed');
+    }
+  }
+};
+
+const shellOf = (
+  client: Client,
+  channel: ClientChannel,
+  connection: Duplex,
+): SshShell => {
+  const stream = new SshShellStream(client, channel, connection);
+  return {
+    stream,
+    resize: (cols, rows) => {
+      channel.setWindow(rows, cols, 0, 0);
+      endWhenOverfull(connection);
+      return Promise.resolve();
+    },
+    close: async () => {
+      stream.destroy();
+      await closeConnection(client, connection);
+      return stream.exitCode;
+    },
+  };
+};

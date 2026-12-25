@@ -91,6 +91,10 @@ for (const [kind, secret] of [
     );
     assert.deepEqual((await relay.openRdp(GUEST, headers)).refusal, refusal);
     assert.deepEqual(
+      (await relay.openRemote(GUEST, 22, headers)).refusal,
+      refusal,
+    );
+    assert.deepEqual(
       await refusalOf(relay.stream({ ...streamHeaders, ...headers })),
       refusal,
     );
@@ -109,6 +113,7 @@ test("serves nothing but its routes", async (t) => {
   for (const [method, path] of [
     ["GET", "/"],
     ["GET", "/v1/guests/rdp?address=192.168.122.50"],
+    ["GET", "/v1/remote/tcp?host=192.168.122.50&port=22"],
     ["GET", "/v1/workspaces/stream"],
     ["POST", "/v1/workspaces/tokens"],
     ["PUT", "/v1/workspaces/upload"],
@@ -202,27 +207,103 @@ test("closes the caller's connection when the guest goes", async (t) => {
   assert.ok(performance.now() - started < 1_000);
 });
 
-test("opens at most 128 streams at a time", async (t) => {
-  const guest = await startGuest(t);
-  const relay = await startRelay(t, { dial: dialLocally(guest.port) });
-  const opened: Socket[] = [];
-  for (let count = 0; count < 128; count += 1) {
-    const { socket } = await relay.openRdp(GUEST);
-    assert.ok(socket);
-    opened.push(socket);
-  }
-  const busy = { status: 503, body: { code: "busy" } };
-  assert.deepEqual((await relay.openRdp(GUEST)).refusal, busy);
-  assert.deepEqual(await refusalOf(relay.stream(streamHeaders)), busy);
+for (const [share, places] of [
+  ["machines", 128],
+  ["remote", 64],
+] as const) {
+  test(`opens at most ${places} streams of the share ${share} at a time`, async (t) => {
+    const guest = await startGuest(t);
+    const relay = await startRelay(t, { dial: dialLocally(guest.port) });
+    const openers = {
+      machines: () => relay.openRdp(GUEST),
+      remote: () => relay.openRemote(GUEST, 22),
+    };
+    const open = openers[share];
+    const openOther = openers[share === "remote" ? "machines" : "remote"];
+    const opened: Socket[] = [];
+    for (let count = 0; count < places; count += 1) {
+      const { socket } = await open();
+      assert.ok(socket);
+      opened.push(socket);
+    }
+    const busy = { status: 503, body: { code: "busy" } };
+    assert.deepEqual((await open()).refusal, busy);
+    if (share === "machines")
+      assert.deepEqual(await refusalOf(relay.stream(streamHeaders)), busy);
+    assert.ok((await openOther()).socket);
 
-  const connection = await guest.connection();
-  connection.resume();
-  opened[0].destroy();
-  await once(connection, "close");
-  // The place is free once both of the relay's sockets have closed.
-  let freed = await relay.openRdp(GUEST);
-  while (!freed.socket) freed = await relay.openRdp(GUEST);
+    const connection = await guest.connection();
+    connection.resume();
+    opened[0].destroy();
+    await once(connection, "close");
+    // The place is free once both of the relay's sockets have closed.
+    let freed = await open();
+    while (!freed.socket) freed = await open();
+  });
+}
+
+test("copies bytes between the caller and a port of a remote host", async (t) => {
+  const host = await startGuest(t);
+  const relay = await startRelay(t, { dial: dialLocally(host.port) });
+  const { socket } = await relay.openRemote("fd00::5", 5901);
+  assert.ok(socket);
+  assert.deepEqual(relay.dialled, ["fd00::5:5901"]);
+  (await host.connection()).write("RFB");
+  assert.equal(String((await once(socket, "data"))[0]), "RFB");
 });
+
+test("looks a remote host's name up once and dials its addresses", async (t) => {
+  const host = await startGuest(t);
+  const asked: string[] = [];
+  const relay = await startRelay(t, {
+    dial: dialLocally(host.port),
+    lookUp: async (name) => {
+      asked.push(name);
+      return ["127.0.0.1", "172.17.0.2", "192.168.1.40", "192.168.1.41"];
+    },
+  });
+  assert.ok((await relay.openRemote("pc.example.com", 22)).socket);
+  assert.deepEqual(asked, ["pc.example.com"]);
+  assert.deepEqual(relay.dialled, ["192.168.1.40:22"]);
+});
+
+test("refuses remote hosts before it connects, all in the same way", async (t) => {
+  const relay = await startRelay(t, {
+    lookUp: async (name) => {
+      if (name === "unknown") throw new Error("ENOTFOUND");
+      return ["127.0.0.1", "::1"];
+    },
+  });
+  const refusal = { status: 403, body: { code: "target_refused" } };
+  for (const host of [
+    "",
+    "http://pc",
+    "unknown",
+    "localhost",
+    "192.168.122.1",
+    "172.17.0.2",
+    WORKSPACE,
+  ])
+    assert.deepEqual((await relay.openRemote(host, 22)).refusal, refusal);
+  assert.deepEqual(relay.dialled, []);
+});
+
+test("refuses a port that is none", async (t) => {
+  const relay = await startRelay(t);
+  for (const port of ["", "0", "65536", "022", "-1", "2.5", "ssh"])
+    assert.equal((await relay.openRemote(GUEST, port)).refusal?.status, 400);
+  assert.deepEqual(relay.dialled, []);
+});
+
+for (const code of ["target_unreachable", "timeout"] as const) {
+  test(`says only that a remote host did not answer after ${code}`, async (t) => {
+    const relay = await startRelay(t, { dial: failingDial(code) });
+    assert.deepEqual((await relay.openRemote(GUEST, 22)).refusal, {
+      status: 502,
+      body: { code: "target_unreachable" },
+    });
+  });
+}
 
 test("sets the session tokens of a workspace", async (t) => {
   const selkies = await startSelkies(t);

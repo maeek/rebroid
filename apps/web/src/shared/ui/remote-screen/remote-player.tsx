@@ -1,0 +1,400 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { ConsolePlayer, type ConsolePrompt } from '@/shared/ui/console-player/console-player'
+import {
+  closureReconnects,
+  consoleClosureOf,
+  orchestratorRefusal,
+  type ConsoleClosure,
+  type ConsoleSession
+} from '@/shared/ui/console-player/console-session'
+import { ConsoleTextsContext } from '@/shared/ui/console-player/console-texts'
+import { IdentityDialog, type RemoteIdentity } from './identity-dialog'
+import { PromptsDialog } from './prompts-dialog'
+import { SignInDialog } from './sign-in-dialog'
+import { signInExchange, type SignInHandlers, type SignInPrompts, type SocketCredentials } from './sign-in-exchange'
+import { SshSignInDialog, type KeyProblem } from './ssh-sign-in-dialog'
+import { useRemoteScreenTexts } from './use-remote-screen-texts'
+import { VncSignInDialog } from './vnc-sign-in-dialog'
+import type { RemoteScreenPlace, RemoteScreenProps } from './types'
+import type { RdpCredentials, SessionSignIn } from '@/shared/ui/console-player/console-screen-props'
+
+/** What a person has to answer before the screen shows. */
+type Question =
+  | { name: 'start' }
+  /** `answer` sends it over the connection that asked. Without one, the next connection takes it. */
+  | { name: 'sign-in'; answer?: (credentials: SocketCredentials) => void }
+  | { name: 'prompts'; prompts: SignInPrompts; answer: (answers: string[]) => void }
+  | { name: 'identity' }
+
+type Refusal = Extract<ConsoleClosure, 'sign_in_refused' | 'sign_in_not_allowed'>
+
+const isRefusal = (closure: ConsoleClosure | null): closure is Refusal =>
+  closure === 'sign_in_refused' || closure === 'sign_in_not_allowed'
+
+/** Endings that say nothing about the sign-in, so Reconnect goes on with the same one. After others it asks again. */
+const keepsSignIn = (closure: ConsoleClosure) =>
+  closureReconnects(closure) ||
+  closure === 'machine_stopped' ||
+  closure === 'workflow' ||
+  closure === 'limit' ||
+  closure === 'identity_changed' ||
+  closure === 'remote_target_not_allowed'
+
+/** Whether a form stays open when the connection that asked for it ends: the next one takes what is typed. */
+const formOutlives = (closure: ConsoleClosure) =>
+  closureReconnects(closure) || closure === 'idle' || closure === 'expired'
+
+/** The attempt ends once the question takes the screen's place, so it never answers. */
+const untilAnswered = () => new Promise<never>(() => undefined)
+
+const allCapabilities = { control: true, clipboard: true }
+/** VNC servers take text without an agent. */
+const clipboard = { state: 'agent-connected', reason: null } as const
+
+/**
+ * A remote desktop in the console player. What a person types stays in this component's memory: it is no state, no
+ * input of a request and gone with the component.
+ */
+export const RemotePlayer = ({
+  protocol,
+  name,
+  createSession,
+  readIdentity,
+  onTrust,
+  onWithdrawn,
+  connectAtOnce = true,
+  machineRunning = true,
+  icon = 'desktop',
+  fallbackAction,
+  prompt: callersPrompt = null,
+  viewerHref,
+  variant,
+  onClosure,
+  children,
+  ...player
+}: RemoteScreenProps & RemoteScreenPlace) => {
+  const t = useTranslations('remoteScreen')
+  const texts = useRemoteScreenTexts(name)
+  const failure = useFailureText()
+  // A dialog would cover whatever page the mini-player is on.
+  const asksAtOnce = variant !== 'mini'
+
+  const [question, setQuestion] = useState<Question | null>(() => {
+    if (!connectAtOnce) return { name: 'start' }
+    return protocol === 'rdp' ? { name: 'sign-in' } : null
+  })
+  const [asking, setAsking] = useState(connectAtOnce && asksAtOnce)
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  /** It can hold a private key, from the answer that it is encrypted to the end of the sign-in. */
+  const [keyProblem, setKeyProblem] = useState<KeyProblem | null>(null)
+  const [signingIn, setSigningIn] = useState(false)
+  const [unencrypted, setUnencrypted] = useState(false)
+  /** What `readIdentity` said after another computer answered. */
+  const [offer, setOffer] = useState<RemoteIdentity | null>(null)
+
+  /** For VNC and SSH, which the orchestrator signs in to. */
+  const credentials = useRef<SocketCredentials | null>(null)
+  /** For Remote Desktop, which the browser signs in to itself. */
+  const rdpCredentials = useRef<RdpCredentials | null>(null)
+  /** The sign-in cannot be repeated without the person: it took a private key, or answers to questions. */
+  const once = useRef(false)
+  const keyProblems = useRef(0)
+  /** The last connection that took this sign-in opened, so losing it says nothing against the sign-in. */
+  const opened = useRef(false)
+
+  const forgetSignIn = () => {
+    credentials.current = null
+    rdpCredentials.current = null
+    once.current = false
+    opened.current = false
+    setKeyProblem(null)
+  }
+  useEffect(() => {
+    const forget = () => {
+      credentials.current = null
+      rdpCredentials.current = null
+    }
+    const leave = () => {
+      forget()
+      setKeyProblem(null)
+    }
+    // The browser can keep a page that a person left, and bring it back.
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      forget()
+    }
+  }, [])
+
+  const ask = (next: Question) => {
+    setQuestion(next)
+    setAsking(asksAtOnce)
+  }
+  const goOn = () => {
+    setQuestion(null)
+    setAsking(false)
+  }
+
+  const handlers: SignInHandlers = {
+    onSignInNeeded: (problem, answer) => {
+      setSigningIn(true)
+      if (problem) {
+        const { username = '', privateKey = '' } = credentials.current ?? {}
+        forgetSignIn()
+        keyProblems.current += 1
+        const number = keyProblems.current
+        if (problem === 'refused') setRefusal('sign_in_refused')
+        else setKeyProblem(problem === 'key' ? { problem, number } : { problem, number, username, privateKey })
+      }
+      if (credentials.current) {
+        // Until this one opens the screen, only the person sends it again: every try can count against the account.
+        opened.current = false
+        answer(credentials.current)
+      } else {
+        once.current = false
+        ask({ name: 'sign-in', answer })
+      }
+    },
+    onPrompts: (prompts, answer) => {
+      setSigningIn(true)
+      once.current = true
+      ask({ name: 'prompts', prompts, answer })
+    },
+    onReady: encrypted => {
+      // It was for this connection only.
+      if (once.current) credentials.current = null
+      setSigningIn(false)
+      setQuestion(null)
+      setRefusal(null)
+      setKeyProblem(null)
+      setUnencrypted(!encrypted)
+    },
+    onEnded: reason => {
+      setSigningIn(false)
+      const keepsForm = reason !== null && formOutlives(consoleClosureOf(reason))
+      if (!keepsForm || question?.name !== 'sign-in') setKeyProblem(null)
+      setQuestion(current => {
+        if (current?.name === 'sign-in' && current.answer) return keepsForm ? { name: 'sign-in' } : null
+        return current?.name === 'prompts' ? null : current
+      })
+    }
+  }
+  const latest = useRef(handlers)
+  useEffect(() => {
+    latest.current = handlers
+  })
+  const signIn = useCallback<SessionSignIn>(
+    (socket, screen) =>
+      signInExchange({
+        onSignInNeeded: (...event) => latest.current.onSignInNeeded(...event),
+        onPrompts: (...event) => latest.current.onPrompts(...event),
+        onReady: encrypted => latest.current.onReady(encrypted),
+        onEnded: reason => latest.current.onEnded(reason)
+      })(socket, screen),
+    []
+  )
+  const remoteDesktop = useMemo(() => ({ credentials: () => rdpCredentials.current }), [])
+
+  const mint = async (signal: AbortSignal): Promise<ConsoleSession> => {
+    if (protocol === 'rdp' && !rdpCredentials.current) {
+      ask({ name: 'sign-in' })
+      return untilAnswered()
+    }
+    const { url } = await createSession(signal)
+    return { protocol, url, capabilities: allCapabilities, pointer: 'tablet' }
+  }
+
+  const showOffer = async () => {
+    try {
+      const known = await readIdentity()
+      setOffer(known)
+      setAsking(true)
+      return known.offered !== null
+    } catch (error) {
+      failure.toast(t('identity.readFailed'), error)
+      return true
+    }
+  }
+  /** Someone may have answered already. Only a click connects again then, so this never goes round by itself. */
+  const compare = async () => {
+    if (!(await showOffer())) goOn()
+  }
+  const trust = async (fingerprint: string) => {
+    try {
+      await onTrust(fingerprint)
+    } catch (error) {
+      if (!orchestratorRefusal(error)?.endsWith('_not_offered')) throw error
+      // The offer is too old. The next attempt shows what the computer offers now.
+    }
+    setOffer(null)
+    goOn()
+  }
+
+  const handleClosure = (closure: ConsoleClosure | null) => {
+    if (closure) {
+      setUnencrypted(false)
+      if (!keepsSignIn(closure)) forgetSignIn()
+    }
+    if (isRefusal(closure)) {
+      setRefusal(closure)
+      ask({ name: 'sign-in' })
+    }
+    if (closure === 'identity_changed') {
+      // The dialog waits for the offer that this attempt met.
+      setOffer(null)
+      ask({ name: 'identity' })
+      if (asksAtOnce) void showOffer()
+    }
+    if (closure === 'revoked') onWithdrawn?.()
+    onClosure?.(closure)
+  }
+
+  const openQuestion = () => setAsking(true)
+  // The sign-in of Remote Desktop comes before the connection, so there is nothing to wait for.
+  const start = () => (protocol === 'rdp' ? ask({ name: 'sign-in' }) : goOn())
+  const takeSignIn = () => {
+    // Nothing opened with this one yet.
+    opened.current = false
+    setRefusal(null)
+    goOn()
+  }
+  const signInRdp = (typed: RdpCredentials) => {
+    rdpCredentials.current = typed
+    takeSignIn()
+  }
+  const signInOverSocket = (typed: SocketCredentials) => {
+    credentials.current = typed
+    once.current = typed.privateKey !== undefined
+    takeSignIn()
+    if (question?.name === 'sign-in') question.answer?.(typed)
+  }
+
+  const identityKind = protocol === 'ssh' ? 'hostKey' : 'certificate'
+  const ownPrompt = (): ConsolePrompt | null => {
+    switch (question?.name) {
+      case 'start':
+        return { name: 'start', title: texts.disconnected, actions: [{ label: t('connect'), onClick: start }] }
+      case 'sign-in':
+        return {
+          name: 'sign-in',
+          title: refusal ? texts.closed(refusal) : t('signIn.waiting', { name }),
+          actions: [{ label: t('signIn.open'), variant: 'primary', onClick: openQuestion }],
+          live: question.answer !== undefined
+        }
+      case 'prompts':
+        return {
+          name: 'prompts',
+          title: t('prompts.waiting', { name }),
+          actions: [{ label: t('prompts.open'), variant: 'primary', onClick: openQuestion }],
+          live: true
+        }
+      case 'identity':
+        return {
+          name: 'identity',
+          title: t(`identity.${identityKind}.title`),
+          actions: [
+            { label: t('identity.open'), onClick: () => void compare() },
+            { label: t('identity.retry'), retry: true, onClick: goOn }
+          ]
+        }
+      case undefined:
+        return null
+    }
+  }
+  const own = ownPrompt()
+  const prompt = callersPrompt ?? (own && fallbackAction ? { ...own, actions: [...own.actions, fallbackAction] } : own)
+
+  const dialog = (which: Question['name']) => ({
+    open: machineRunning && !callersPrompt && asking && question?.name === which,
+    onOpenChange: setAsking
+  })
+  const signInDialog = {
+    ...dialog('sign-in'),
+    title: t('signIn.title', { name }),
+    refusal: refusal && texts.closed(refusal)
+  }
+  const identityDialog = dialog('identity')
+
+  return (
+    <ConsoleTextsContext value={texts}>
+      <ConsolePlayer
+        {...player}
+        variant={variant}
+        fullPageHref={viewerHref}
+        icon={icon}
+        createSession={mint}
+        remoteDesktop={protocol === 'rdp' ? remoteDesktop : undefined}
+        terminal={protocol === 'ssh'}
+        signIn={protocol === 'rdp' ? undefined : signIn}
+        signingIn={signingIn}
+        mayReconnect={() => opened.current && !once.current}
+        onOpened={() => {
+          opened.current = true
+        }}
+        block={machineRunning ? null : 'stopped'}
+        machineRunning={machineRunning}
+        clipboard={clipboard}
+        capabilities={allCapabilities}
+        prompt={prompt}
+        fallbackAction={fallbackAction}
+        badge={protocol === 'vnc' && unencrypted ? <Badge className='shrink-0'>{t('unencrypted')}</Badge> : undefined}
+        onClosure={handleClosure}
+        onDisconnect={() => {
+          forgetSignIn()
+          setRefusal(null)
+          setUnencrypted(false)
+          setAsking(false)
+          setQuestion(protocol === 'rdp' ? { name: 'sign-in' } : null)
+        }}
+      >
+        {children}
+        {protocol === 'rdp' ? (
+          <SignInDialog
+            {...signInDialog}
+            description={t('signIn.rdpDescription')}
+            domainHint={t('signIn.domainHint')}
+            onSignIn={signInRdp}
+          />
+        ) : null}
+        {protocol === 'vnc' ? (
+          <VncSignInDialog
+            {...signInDialog}
+            description={t('signIn.vncDescription')}
+            onSignIn={signInOverSocket}
+          />
+        ) : null}
+        {protocol === 'ssh' ? (
+          <>
+            <SshSignInDialog
+              {...signInDialog}
+              description={t('signIn.sshDescription')}
+              keyProblem={keyProblem}
+              onSignIn={signInOverSocket}
+            />
+            <PromptsDialog
+              {...dialog('prompts')}
+              prompts={question?.name === 'prompts' ? question.prompts : null}
+              onAnswer={answers => {
+                goOn()
+                if (question?.name === 'prompts') question.answer(answers)
+              }}
+            />
+          </>
+        ) : null}
+        <IdentityDialog
+          {...identityDialog}
+          open={identityDialog.open && Boolean(offer?.offered)}
+          title={t(`identity.${identityKind}.title`)}
+          description={t(`identity.${identityKind}.description`)}
+          identity={offer?.offered ? offer : null}
+          onTrust={trust}
+        />
+      </ConsolePlayer>
+    </ConsoleTextsContext>
+  )
+}

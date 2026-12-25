@@ -446,7 +446,7 @@ describe('SshConsoleSockets', () => {
 
       await expect(sockets.openGuest(...GUEST)).rejects.toMatchObject({
         kind: 'ConnectionLost',
-        reason: 'guest_rdp_unreachable',
+        reason: 'guest_unreachable',
       });
       expect(sockets.status().lastFailure).toBeNull();
       // No libvirt socket is probed: SSH names this reason for a guest only.
@@ -489,7 +489,7 @@ describe('SshConsoleSockets', () => {
       (await sockets.open(PATH)).destroy();
       sessions[0].tcpScript.push(() => new Promise(() => undefined));
       const outcome = expect(sockets.openGuest(...GUEST)).rejects.toMatchObject(
-        { kind: 'ConnectionLost', reason: 'guest_rdp_unreachable' },
+        { kind: 'ConnectionLost', reason: 'guest_unreachable' },
       );
       await jest.advanceTimersByTimeAsync(GUEST_CONNECT_DEADLINE_MS);
       await outcome;

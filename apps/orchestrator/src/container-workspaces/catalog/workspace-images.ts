@@ -3,6 +3,12 @@ import type {
   WorkspaceImageId,
 } from '@rebroid/core/contracts/container-workspace-values';
 
+/**
+ * The Selkies version of the client that the console shows screens with.
+ * `deploy/app/Dockerfile` has the same one.
+ */
+export const selkiesClientVersion = '2.3.1';
+
 export interface WorkspaceImage {
   id: WorkspaceImageId;
   /** A product name, so it is not translated. */
@@ -21,6 +27,17 @@ export interface WorkspaceImage {
   defaults: { memoryMb: number; cpus: number };
   /** Its keyring, which keeps the app's sign-ins, starts only with the right to lock memory. */
   locksMemory?: true;
+  /** The variable whose words the image adds to the start of its app. */
+  argumentsVariable?: string;
+}
+
+/** What a container is started from. */
+export interface StartImage extends Pick<
+  WorkspaceImage,
+  'argumentsVariable' | 'locksMemory'
+> {
+  /** The name the engine pulls and runs the image by. */
+  reference: string;
 }
 
 const app = { memoryMb: 2_048, cpus: 1 };
@@ -48,6 +65,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 686,
     defaults: app,
+    argumentsVariable: 'FIREFOX_CLI',
   },
   {
     id: 'browser',
@@ -61,6 +79,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 725,
     defaults: app,
+    argumentsVariable: 'CHROME_CLI',
   },
   {
     id: 'chrome',
@@ -74,6 +93,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 753,
     defaults: app,
+    argumentsVariable: 'CHROME_CLI',
   },
   {
     id: 'brave',
@@ -87,6 +107,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 760,
     defaults: app,
+    argumentsVariable: 'BRAVE_CLI',
   },
   {
     id: 'librewolf',
@@ -100,6 +121,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 690,
     defaults: app,
+    argumentsVariable: 'LIBREWOLF_CLI',
   },
   {
     id: 'zen',
@@ -126,6 +148,7 @@ export const workspaceImages: readonly WorkspaceImage[] = [
     selkiesVersion: '2.3.1',
     downloadMb: 832,
     defaults: app,
+    argumentsVariable: 'CHROME_CLI',
   },
   {
     id: 'desktop',
@@ -512,6 +535,13 @@ export const workspaceImages: readonly WorkspaceImage[] = [
 export const findWorkspaceImage = (id: string) =>
   workspaceImages.find((image) => image.id === id);
 
-/** The name the engine pulls and runs the image by. */
-export const imageReference = ({ repository, digest }: WorkspaceImage) =>
-  `${repository}@${digest}`;
+export const startImageOf = ({
+  repository,
+  digest,
+  locksMemory,
+  argumentsVariable,
+}: WorkspaceImage): StartImage => ({
+  reference: `${repository}@${digest}`,
+  locksMemory,
+  argumentsVariable,
+});

@@ -2,7 +2,10 @@ import {
   type WorkspaceStreamEndReason,
   workspaceStreamEndReasons,
 } from '@rebroid/core/contracts/container-workspace-values';
-import type { WorkspaceStreamRights } from '@rebroid/core/contracts/container-workspace-streams';
+import type {
+  WorkspaceStream,
+  WorkspaceStreamRights,
+} from '@rebroid/core/contracts/container-workspace-streams';
 import type {
   ConsoleSession,
   ConsoleSessionData,
@@ -13,6 +16,8 @@ import type { Caller } from '../scope/caller';
 export interface WorkspaceRun {
   containerId: string;
   startedAt: string | null;
+  /** What this run allows, whatever the rights of the account. */
+  offers: WorkspaceStream['offers'];
 }
 
 /** What a ticket was given for. Its id is the ticket's digest. */

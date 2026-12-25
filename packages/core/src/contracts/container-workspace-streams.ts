@@ -13,7 +13,7 @@ const rightsSchema = (side: Side) =>
   side.object("WorkspaceStreamRightsDto", {
     control: z.boolean().meta({
       description:
-        "Send input and files. The clipboard goes with it, because Rebroid does not read the stream.",
+        "Send input and files, and use the clipboard, as far as the workspace offers them.",
     }),
   });
 export type WorkspaceStreamRights = z.output<ReturnType<typeof rightsSchema>>;
@@ -48,6 +48,13 @@ export const workspaceStreamSchema = named("WorkspaceStreamDto", {
   }),
   expiresAt: isoDateTimeField.meta({
     description: "The ticket opens the stream until this time.",
+  }),
+  offers: named("WorkspaceStreamOffersDto", {
+    clipboard: z.boolean(),
+    uploads: z.boolean(),
+  }).meta({
+    description:
+      "What the workspace itself allows, whatever the rights of the account.",
   }),
 });
 export type WorkspaceStream = z.output<typeof workspaceStreamSchema>;

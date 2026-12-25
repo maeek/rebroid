@@ -19,16 +19,7 @@ beforeEach(async () => {
 });
 afterEach(() => world.close());
 
-const create = async (caller = alice) => {
-  const { id } = await world.workspaces.create(caller, undefined, {
-    name: 'Work',
-    imageId: 'browser',
-    start: false,
-  });
-  // The one the creation sent has gone out by then.
-  await world.changes.publish(id);
-  return id;
-};
+const create = (caller = alice) => world.addStopped(caller);
 /** What a tab of the account hears, as kind and workspace. */
 const listen = async (caller: typeof alice) => {
   const feed = new ContainerWorkspaceFeed(world.changes, world.views);

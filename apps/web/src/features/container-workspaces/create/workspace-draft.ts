@@ -1,8 +1,7 @@
 import { workspaceSizeRange } from '@rebroid/core/contracts/container-workspace-values'
-import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type { ContainerWorkspaceCatalog, ContainerWorkspaceCatalogImage } from '@/shared/contracts/container-workspaces'
 
 const mbPerGib = 1024
-type CatalogImage = ContainerWorkspaceCatalog['images'][number]
 
 /** Memory is entered in GiB and sent in MB. */
 export const sizeStep = { memoryGib: 0.5, cpus: 0.5 } as const
@@ -17,7 +16,11 @@ type SizeLimits = ReturnType<typeof sizeLimits>
 /** What is typed in the size fields. An untouched one follows the image. */
 export type SizeDraft = { memoryGib: string | null; cpus: string | null }
 
-export const sizeText = (draft: SizeDraft, image: CatalogImage, limits: SizeLimits) => ({
+export const sizeText = (
+  draft: SizeDraft,
+  image: Pick<ContainerWorkspaceCatalogImage, 'defaults'>,
+  limits: SizeLimits
+) => ({
   memoryGib: draft.memoryGib ?? String(Math.min(image.defaults.memoryMb / mbPerGib, limits.memoryGib.max)),
   cpus: draft.cpus ?? String(Math.min(image.defaults.cpus, limits.cpus.max))
 })

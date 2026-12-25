@@ -53,7 +53,7 @@
   },
   "streamRelay": {
     "title": "Przekaźnik strumieni",
-    "description": "Przekazuje do przeglądarki ekrany kontenerów i Pulpitu zdalnego.",
+    "description": "Przekazuje do przeglądarki ekrany kontenerów i pulpitów zdalnych oraz RDP maszyn wirtualnych.",
     "endpoint": "Zarządzany przez wdrożenie",
     "summary": "Strumienie do przeglądarki"
   },

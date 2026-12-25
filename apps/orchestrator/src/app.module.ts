@@ -20,6 +20,7 @@ import { HostDiskModule } from './host-disk/host-disk.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
+import { RemoteDesktopsModule } from './remote-desktops/remote-desktops.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
 import { SecurityAuditModule } from './security-audit/security-audit.module';
@@ -46,6 +47,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ContainerImagesModule,
     ContainerWorkspacesModule,
     DockerMaintenanceModule,
+    RemoteDesktopsModule,
     ScheduledTasksModule,
     SettingsModule,
     FeatureFlagsModule,

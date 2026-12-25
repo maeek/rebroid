@@ -7,6 +7,8 @@ const containerWorkspacesQueryKey = ['container-workspaces'] as const
 export const containerWorkspaceListQueryKey = [...containerWorkspacesQueryKey, 'list'] as const
 export const containerWorkspaceQueryKey = (id: string) => [...containerWorkspacesQueryKey, 'one', id] as const
 
+export const workspaceTemplatesQueryKey = [...containerWorkspacesQueryKey, 'templates'] as const
+
 export const containerWorkspacesBffPath = '/api/bff/container-workspaces'
 
 export const containerWorkspaceHref = (id: string) => pagePath('/machines/containers/[id]', { id })

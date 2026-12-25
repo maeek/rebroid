@@ -8,6 +8,7 @@ import type {
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+import type { MachineConnections } from '@rebroid/core/virtual-machines/connections'
 
 export const previewAccounts: VirtualMachineAccount[] = [
   { id: 'admin', name: 'Admin', username: 'admin', canOwn: true },
@@ -168,4 +169,30 @@ export const previewHardwareLinks = {
       networkUuid: 'default-network'
     })
   }
+}
+
+/** Connections linked to the machine: one at an address the host finds, and one that someone typed. */
+export const previewConnections: MachineConnections = {
+  connections: [
+    {
+      id: '1f0c6f5e-52c1-4b8e-9d0a-8f6f0a5b2c11',
+      name: 'Shell',
+      protocol: 'ssh',
+      host: null,
+      port: 22,
+      identity: { pinned: `SHA256:${'k'.repeat(43)}`, offered: null },
+      createdAt: '2026-12-20T10:00:00.000Z'
+    },
+    {
+      id: '2a7d3b90-6c1f-4f7a-8f0e-0d9b1c7e4d22',
+      name: 'Second desktop',
+      protocol: 'vnc',
+      host: 'build.lab.example',
+      port: 5901,
+      identity: { pinned: null, offered: null },
+      createdAt: '2026-12-21T10:00:00.000Z'
+    }
+  ],
+  typedAddresses: true,
+  foundAddresses: 'available'
 }

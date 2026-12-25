@@ -21,7 +21,12 @@ const failure = (status: number, messageKey?: string) =>
 const sessionLimit = () => failure(429, 'errors.orchestrator.console_session_limit')
 const machineOff = () => failure(409, 'errors.orchestrator.console_unavailable_state')
 
-type Props = { block: ConsoleBlockKind | null; machineRunning: boolean }
+type Props = {
+  block: ConsoleBlockKind | null
+  machineRunning: boolean
+  held?: boolean
+  signInSentTo?: ConsoleSession
+}
 
 const setup = async (createSession = vi.fn().mockResolvedValue(session), initialProps: Partial<Props> = {}) => {
   const hook = renderHook((props: Props) => useConsoleConnection({ createSession, ...props }), {
@@ -31,7 +36,7 @@ const setup = async (createSession = vi.fn().mockResolvedValue(session), initial
   const advance = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms))
   const phase = () => hook.result.current.phase
   const open = () => act(() => hook.result.current.connected())
-  const close = (reason: string) => act(() => hook.result.current.closed(reason))
+  const close = (reason: string, reconnects?: boolean) => act(() => hook.result.current.closed(reason, reconnects))
   return { ...hook, createSession, advance, phase, open, close }
 }
 
@@ -45,7 +50,7 @@ afterEach(() => {
 })
 
 describe('useConsoleConnection', () => {
-  it.each(['', 'closed', 'upstream_failed', 'slow_client', 'unverified'])(
+  it.each(['', 'closed', 'upstream_failed', 'remote_target_unreachable', 'slow_client', 'unverified'])(
     'reconnects by itself after %s',
     async reason => {
       const { createSession, phase, open, close, advance } = await setup()
@@ -60,17 +65,77 @@ describe('useConsoleConnection', () => {
     }
   )
 
-  it.each(['idle', 'expired', 'revoked', 'denied', 'console_auth_unsupported', 'protocol_error', 'limit'])(
-    'stays closed after %s',
-    async reason => {
-      const { createSession, phase, open, close, advance } = await setup()
-      open()
-      close(reason)
-      await advance(60_000)
-      expect(phase()).toEqual({ kind: 'closed', closure: reason })
-      expect(createSession).toHaveBeenCalledOnce()
-    }
-  )
+  it.each([
+    'idle',
+    'expired',
+    'revoked',
+    'denied',
+    'console_auth_unsupported',
+    'protocol_error',
+    'limit',
+    'identity_changed',
+    'sign_in_refused',
+    'remote_target_not_allowed'
+  ])('stays closed after %s', async reason => {
+    const { createSession, phase, open, close, advance } = await setup()
+    open()
+    close(reason)
+    await advance(60_000)
+    expect(phase()).toEqual({ kind: 'closed', closure: reason })
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it('stays closed after a lost connection that only the person can open again', async () => {
+    const { createSession, phase, open, close, advance } = await setup()
+    open()
+    close('', false)
+    await advance(60_000)
+    expect(phase()).toEqual({ kind: 'closed', closure: 'lost' })
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it('gives a person who signs in over the socket all the time they need', async () => {
+    const { createSession, phase, rerender, advance } = await setup()
+    rerender({ block: null, machineRunning: true, held: true })
+    await advance(100_000)
+    expect(createSession).toHaveBeenCalledOnce()
+    expect(phase().kind).toBe('connecting')
+    rerender({ block: null, machineRunning: true, held: false })
+    await advance(15_000)
+    expect(createSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends a sign-in once: an attempt that has it ends instead of starting over', async () => {
+    const { createSession, phase, rerender, advance } = await setup()
+    rerender({ block: null, machineRunning: true, signInSentTo: session })
+    act(() => void window.dispatchEvent(new Event('online')))
+    document.dispatchEvent(new Event('visibilitychange'))
+    await advance(14_999)
+    expect(createSession).toHaveBeenCalledOnce()
+    expect(phase().kind).toBe('connecting')
+    await advance(1)
+    await advance(60_000)
+    expect(phase()).toEqual({ kind: 'closed', closure: 'lost' })
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it('waits for the person when the connection that has the sign-in never opened', async () => {
+    const { createSession, phase, rerender, advance, close } = await setup()
+    rerender({ block: null, machineRunning: true, signInSentTo: session })
+    close('upstream_failed')
+    await advance(60_000)
+    expect(phase()).toEqual({ kind: 'closed', closure: 'upstream_failed' })
+    expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  it('reconnects by itself again once the sign-in opened the console', async () => {
+    const { createSession, rerender, open, advance, close } = await setup()
+    rerender({ block: null, machineRunning: true, signInSentTo: session })
+    open()
+    close('')
+    await advance(500)
+    expect(createSession).toHaveBeenCalledTimes(2)
+  })
 
   it('lets the pause grow while connections open and die at once, and starts over after a stable one', async () => {
     const { createSession, open, close, advance } = await setup()

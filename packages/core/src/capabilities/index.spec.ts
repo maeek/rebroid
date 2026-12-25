@@ -34,6 +34,7 @@ const expected = [
   ["feature.resource-quota", true, "block_new", []],
   ["feature.virtual-machines", false, "block_new", []],
   ["feature.container-workspaces", false, "stop_active", ["feature.docker"]],
+  ["feature.remote-desktops", false, "stop_active", []],
 ];
 
 test("the features keep their defaults, disable policies and dependencies", () => {
@@ -110,11 +111,13 @@ test("the lists hold what the capabilities name, once each", () => {
     "open-machine-ledger",
     "virtual-machines",
     "container-workspaces",
+    "remote-desktops",
   ]);
   assert.deepEqual(shutdownItemKinds, [
     "managed-device",
     "external-device",
     "container-workspace",
+    "remote-desktop-session",
   ]);
   assert.deepEqual(serviceNames, [
     "display-sidecar",

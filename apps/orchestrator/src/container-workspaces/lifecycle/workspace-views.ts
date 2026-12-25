@@ -12,6 +12,7 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { findWorkspaceImage } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import type { Caller } from '../scope/caller';
 import { workspaceKind } from '../workspace-kind';
 import { WorkspaceStatus } from './workspace-status';
@@ -21,6 +22,7 @@ import { WorkspaceStatus } from './workspace-status';
 export class WorkspaceViews {
   constructor(
     private readonly workspaces: ContainerWorkspacesRepository,
+    private readonly templates: WorkspaceTemplatesRepository,
     private readonly status: WorkspaceStatus,
     private readonly features: FeatureFlagsService,
     @Inject(MANAGED_CONTAINERS)
@@ -29,14 +31,22 @@ export class WorkspaceViews {
 
   view(row: ContainerWorkspace): ContainerWorkspaceView {
     const image = findWorkspaceImage(row.imageId);
+    const templateName =
+      row.templateId === null ? null : this.templates.nameOf(row.templateId);
     return {
       id: row.id,
       name: row.name,
       ownerUserId: row.ownerUserId,
       state: this.status.stateOf(row),
+      template:
+        row.templateId === null || templateName === null
+          ? null
+          : { id: row.templateId, name: templateName },
+      keepsHome: row.keepHome,
       image: {
         id: row.imageId,
-        name: image?.name ?? row.imageId,
+        // Only administrators see what an image of their own is called.
+        name: image?.name ?? (row.imageId || templateName || row.name),
         digest: row.imageDigest,
         selkiesVersion: row.selkiesVersion,
         updateAvailable:

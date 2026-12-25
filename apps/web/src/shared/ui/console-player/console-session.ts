@@ -1,10 +1,13 @@
 import { ActionResultError } from '@/shared/actions/action-result'
 import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 
+/** What the player can show. A virtual machine's own session never speaks SSH, so the contract does not name it. */
+export type ConsoleScreenProtocol = ConsoleProtocol | 'ssh'
+
 /** What a console session allows and how its machine behaves; the player fetches nothing else about the machine. */
 export type ConsoleSession = {
   /** What the socket speaks, which picks the screen. VNC when it is left out. */
-  protocol?: ConsoleProtocol
+  protocol?: ConsoleScreenProtocol
   /** The absolute `wss://` URL. A session opens once, so the player mints again on every connect. */
   url: string
   capabilities: { control: boolean; clipboard: boolean }
@@ -32,8 +35,14 @@ const consoleCloseReasons = [
   'slow_client',
   'unverified',
   'workflow',
-  // Endings only the browser learns, from the guest's own answer.
+  // Another certificate or host key than the remembered one. Nothing opens until a person trusts it.
+  'identity_changed',
+  // An address that a person typed: Rebroid never connects to it, or nothing there answered.
+  'remote_target_not_allowed',
+  'remote_target_unreachable',
+  // The computer said no. The orchestrator hears it for VNC and SSH, and the browser for Remote Desktop.
   'sign_in_refused',
+  // Endings only the browser learns, from the guest's own answer.
   'sign_in_not_allowed',
   'guest_ended'
 ] as const
@@ -57,7 +66,14 @@ export const isAccessRefusal = (error: unknown) =>
   error instanceof ActionResultError && (error.failure.status === 401 || error.failure.status === 403)
 
 /** Closures that say nothing against a new session, so the player opens one by itself. */
-const passingClosures: readonly ConsoleClosure[] = ['lost', 'closed', 'upstream_failed', 'slow_client', 'unverified']
+const passingClosures: readonly ConsoleClosure[] = [
+  'lost',
+  'closed',
+  'upstream_failed',
+  'remote_target_unreachable',
+  'slow_client',
+  'unverified'
+]
 
 export const closureReconnects = (closure: ConsoleClosure) => passingClosures.includes(closure)
 

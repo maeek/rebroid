@@ -13,6 +13,7 @@ import {
 } from '../../open-machine-ledger/contracts/open-machine-ledger.port';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { CONTAINER_WORKSPACES_FEATURE, workspaceKind } from '../workspace-kind';
 
 const mebibyte = 1024 ** 2;
@@ -38,6 +39,9 @@ const openMachineLimitReached = (open: number, limit: number) =>
       `Open machine limit reached (${open}/${limit}). Stop a machine or device before starting another.`,
     ),
   );
+
+const countReached = (message: string) =>
+  new ConflictException(errorBody('workspace_count_reached', message));
 
 const limitReached = (what: string) =>
   new ConflictException(errorBody('workspace_limit_reached', what));
@@ -80,20 +84,28 @@ export class WorkspaceQuotaService {
     };
   }
 
-  /** Refuses a size that no start could ever have. */
-  assertSize({ cpus, memoryMb }: WorkspaceSize) {
-    this.assertTotals({ cpus: 0, memoryMb: 0 }, { cpus, memoryMb });
-  }
-
-  /** Refuses one more than the owner may have, running or not: each keeps a subnet. */
-  async assertCount(manager: EntityManager, ownerUserId: string) {
+  /** Refuses one more than the owner may have in all or from the template, running or not: each keeps a subnet. */
+  async assertCount(
+    manager: EntityManager,
+    ownerUserId: string,
+    {
+      id,
+      containersPerUser,
+    }: Pick<WorkspaceTemplate, 'containersPerUser' | 'id'>,
+  ) {
     const owned = await this.workspaces.countOwned(manager, ownerUserId);
     if (owned >= this.maxPerUser)
-      throw new ConflictException(
-        errorBody(
-          'workspace_count_reached',
-          'You have reached the limit of containers for your account.',
-        ),
+      throw countReached(
+        'You have reached the limit of containers for your account.',
+      );
+    const ofTemplate = await this.workspaces.countFromTemplate(
+      manager,
+      ownerUserId,
+      id,
+    );
+    if (ofTemplate >= containersPerUser)
+      throw countReached(
+        `You have reached the limit of containers from this template (${containersPerUser}).`,
       );
   }
 

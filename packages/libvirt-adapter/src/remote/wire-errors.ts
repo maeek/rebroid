@@ -39,6 +39,8 @@ const reason = schemaOf<LibvirtErrorReason>()(
     'console_forwarding_refused',
     'guest_address_unknown',
     'guest_rdp_unreachable',
+    'guest_unreachable',
+    'agent_outdated',
     'insufficient_space',
     'volume_exists',
     'machine_exists',

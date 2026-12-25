@@ -33,6 +33,13 @@ describe('player libraries and the server bundle', () => {
     expect(screens.split(`'./${screen}'`)).toHaveLength(2)
   })
 
+  it('loads xterm.js on demand, and its screen like the others', () => {
+    expect(importersOf(/['"]@xterm\/xterm['"]/)).toEqual(['shared/ui/terminal/terminal-session.ts'])
+    expect(importersOf(/['"].*\/terminal-screen['"]/)).toEqual(['shared/ui/console-player/console-screens.ts'])
+    const screens = readFileSync(path.join(sourceRoot, 'shared/ui/console-player/console-screens.ts'), 'utf8')
+    expect(screens).toContain(`dynamic(() => import('../terminal/terminal-screen'), { ssr: false })`)
+  })
+
   it('keeps the keyboard layout tables behind the same import', () => {
     expect(importersOf(/from '@rebroid\/rfb/).toSorted()).toEqual([
       'shared/ui/console-player/console-socket.test-support.ts',

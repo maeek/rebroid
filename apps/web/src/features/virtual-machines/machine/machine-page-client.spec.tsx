@@ -70,6 +70,8 @@ vi.mock('../console/vm-console', () => ({
   }
 }))
 
+vi.mock('../console/connections-section', () => ({ ConnectionsSection: () => <div data-testid='connections' /> }))
+
 const { hostId, uuid } = previewDetail.machine
 
 const admin = virtualMachineAbilities({}, true)
@@ -466,6 +468,14 @@ describe('Console tab', () => {
     fireEvent.pointerDown(german, { pointerType: 'mouse' })
     fireEvent.click(german)
     await waitFor(() => expect(setVirtualMachineKeyboardLayoutAction).toHaveBeenCalledWith(hostId, uuid, 'de'))
+  })
+
+  it('lists linked connections only for an account that may use them', () => {
+    const view = renderPage({ view: 'console', connections: { use: true, manage: false, typeAddress: false } })
+    expect(screen.getByTestId('connections')).toBeInTheDocument()
+    view.unmount()
+    renderPage({ view: 'console' })
+    expect(screen.queryByTestId('connections')).not.toBeInTheDocument()
   })
 
   it('offers a shutdown, not a reboot, while the console setup waits', async () => {

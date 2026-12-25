@@ -14,17 +14,17 @@ Rebroid installs and changes nothing in a guest: the user turns its RDP server o
 The browser opens a WebSocket at the edge for a **Console session**. The session is single use and bound to the user, the host, the libvirt UUID and the VM's current run. The orchestrator asks the web app to authorize the browser before it accepts the WebSocket, checks access again while the console is open, and passes the bytes to the target. Both protocols use the same sessions.
 
 - **VNC** goes to QEMU's Unix socket and is rendered by noVNC. Rebroid does the VNC sign-in itself, so the browser never sees a VNC password, and it drops input and clipboard messages the session doesn't allow.
-- **RDP** goes to port 3389 of the guest. The orchestrator opens TLS to the guest, hands the certificate to IronRDP (the RDCleanPath message) and then copies bytes. There is no view-only mode, because that would mean reading RDP input in the orchestrator. So RDP needs both rights, to control the console and to use its clipboard.
+- **RDP** goes to port 3389 of the guest. For another port, SSH or a VNC server in the guest, a user links a **Remote desktop** (ADR-0012), which uses the same sessions. The orchestrator opens TLS to the guest, hands the certificate to IronRDP (the RDCleanPath message) and then copies bytes. There is no view-only mode, because that would mean reading RDP input in the orchestrator. So RDP needs both rights, to control the console and to use its clipboard.
 
 **Which server answered.** Rebroid looks for the guest's address in the DHCP leases, then in the host's ARP table, then asks the guest agent, and takes only addresses on the machine's own network cards. An administrator can enter one instead. A guest can still claim an address that is not its own, so only the certificate tells who answered. The first one a session uses is remembered with the machine. After that another certificate opens nothing until a person trusts it on the machine's page.
 
 No port is opened on the host or the LAN. How the target is reached depends on the **Host**:
 
-| Host | VNC | RDP |
-| --- | --- | --- |
-| Local | A read-only mount of `/var/lib/libvirt/qemu`, where libvirt creates the sockets | The stream relay connects to the guest from the host's network namespace. Without the relay, RDP is not offered |
-| With an **Agent** (ADR-0010) | The agent opens the socket, signs in and relays the bytes | The agent finds the guest's address and connects to it, also from the host's network namespace |
-| Over SSH, not recommended | A Unix-socket channel on one shared SSH connection | A TCP channel on the same shared SSH connection |
+| Host                         | VNC                                                                             | RDP                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Local                        | A read-only mount of `/var/lib/libvirt/qemu`, where libvirt creates the sockets | The stream relay connects to the guest from the host's network namespace. Without the relay, RDP is not offered |
+| With an **Agent** (ADR-0010) | The agent opens the socket, signs in and relays the bytes                       | The agent finds the guest's address and connects to it, also from the host's network namespace                  |
+| Over SSH, not recommended    | A Unix-socket channel on one shared SSH connection                              | A TCP channel on the same shared SSH connection                                                                 |
 
 **Why RDP is relayed.** libvirt's forwarding rules reject traffic from the orchestrator's container to a guest on a NAT network. With libvirt's nftables backend, an allow rule in another table can't override that reject, and a rule inside libvirt's own table is lost when libvirt writes its rules again. libvirt permits traffic from the host itself, so a process in the host's network namespace makes the connection. On the local host that is the stream relay, a small process without privileges, engine socket or stored secrets (ADR-0009), and not the firewall agent, which holds `NET_ADMIN`. On another host it is the agent, whose container therefore uses the host's network. An agent installed with an older command reaches no guest on a NAT network until it is installed again. That libvirt lets these connections through, with both of its firewall backends, is read from its rules and not tried.
 

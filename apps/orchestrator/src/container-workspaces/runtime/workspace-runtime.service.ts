@@ -18,18 +18,28 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { NetworkPolicyTarget } from '../../network-policy/contracts/network-policy-targets.port';
 import { NetworkPolicyService } from '../../network-policy/services/network-policy.service';
 import {
-  imageReference,
-  type WorkspaceImage,
+  selkiesClientVersion,
+  type StartImage,
 } from '../catalog/workspace-images';
 import {
   workspaceImageUnavailable,
+  workspaceImageUnsupported,
   workspaceNeedsFirewall,
 } from '../lifecycle/workspace-errors';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { workspaceOwner } from '../workspace-kind';
 import { pullProgress } from './image-pull-progress';
-import { workspaceContainerSpec } from './workspace-container-spec';
-import { workspacePolicyTarget } from './workspace-policy';
+import { digestOf, selkiesVersionOf } from './own-image';
+import {
+  workspaceContainerSpec,
+  type WorkspaceStartup,
+} from './workspace-container-spec';
+import {
+  defaultNetwork,
+  needsFirewall,
+  type WorkspaceNetwork,
+  workspacePolicyTarget,
+} from './workspace-policy';
 
 const stopSeconds = 10;
 const policyAttempts = 10;
@@ -44,7 +54,7 @@ const hostTimeZone = () =>
 @Injectable()
 export class WorkspaceRuntimeService {
   private readonly logger = new Logger(WorkspaceRuntimeService.name);
-  readonly allowLan: boolean;
+  private readonly allowLan: boolean;
 
   constructor(
     config: ConfigService,
@@ -60,18 +70,22 @@ export class WorkspaceRuntimeService {
     );
   }
 
-  /** Whether nothing would keep a workspace from the local network, which the deployment does not allow. */
-  get firewallMissing() {
-    return !this.allowLan && !this.features.isEnabled('feature.firewall');
+  /** Whether a workspace cannot start, because nothing would enforce what it may connect to. */
+  firewallMissing(network: WorkspaceNetwork = defaultNetwork) {
+    return (
+      needsFirewall(network, this.allowLan) &&
+      !this.features.isEnabled('feature.firewall')
+    );
   }
 
   /**
-   * Whether an administrator turned the firewall off, which a workspace that
-   * runs needs. A firewall service that is missing or silent is not turned off.
+   * Whether an administrator turned the firewall off, which this workspace
+   * needs while it runs. A firewall service that is missing or silent is not
+   * turned off.
    */
-  get firewallTurnedOff() {
+  firewallTurnedOff(network: WorkspaceNetwork) {
     return (
-      !this.allowLan &&
+      this.runsBehindFirewall(network) &&
       this.features
         .getManifest()
         .features.some(
@@ -80,13 +94,17 @@ export class WorkspaceRuntimeService {
     );
   }
 
+  /** Whether the workspace must stop when the firewall is turned off. */
+  runsBehindFirewall(network: WorkspaceNetwork) {
+    return needsFirewall(network, this.allowLan);
+  }
+
   /** Pulls the image unless the engine has it. An abort returns at once, and the engine may finish the pull. */
   async ensureImage(
-    image: WorkspaceImage,
+    { reference }: StartImage,
     signal: AbortSignal,
     onPull: (pull: WorkspacePull) => void,
   ) {
-    const reference = imageReference(image);
     if (await this.images.imageExists(reference)) return;
     signal.throwIfAborted();
     const progress = pullProgress(onPull);
@@ -105,8 +123,31 @@ export class WorkspaceRuntimeService {
     }
   }
 
+  /**
+   * What an administrator's own image has inside, once the engine has it.
+   * Refuses one with another Selkies than the console's client, whose screen
+   * would stay black. One that does not say may well work.
+   */
+  async examineOwnImage({ reference }: StartImage) {
+    const [image, history] = await Promise.all([
+      this.images.inspectImage(reference),
+      this.images.imageHistory(reference),
+    ]);
+    const selkiesVersion = selkiesVersionOf(image, history);
+    if (selkiesVersion !== null && selkiesVersion !== selkiesClientVersion)
+      throw workspaceImageUnsupported(selkiesVersion, selkiesClientVersion);
+    return {
+      imageDigest: digestOf(image, reference) ?? '',
+      selkiesVersion: selkiesVersion ?? '',
+    };
+  }
+
   /** Creates the container without starting it. Its network must exist. */
-  async create(workspace: ContainerWorkspace, image: WorkspaceImage) {
+  async create(
+    workspace: ContainerWorkspace,
+    image: StartImage,
+    startup: WorkspaceStartup,
+  ) {
     await this.containers.createVolume(
       workspaceOwner(workspace.id),
       workspace.homeVolume,
@@ -115,6 +156,7 @@ export class WorkspaceRuntimeService {
       workspaceContainerSpec({
         workspace,
         image,
+        startup,
         masterToken: randomBytes(32).toString('base64url'),
         timeZone: hostTimeZone(),
       }),
@@ -124,30 +166,44 @@ export class WorkspaceRuntimeService {
   /**
    * Starts the container behind its firewall policy: a guard blocks the whole
    * subnet until the policy is in place, and any failure stops the container.
+   * Returns why the container has no internet although it may use it, or null.
    */
-  async start(workspace: ContainerWorkspace) {
+  async start(workspace: ContainerWorkspace): Promise<string | null> {
     const { id } = workspace;
     const owner = workspaceOwner(id);
     const target = workspacePolicyTarget(workspace, this.allowLan);
     const guard = await this.guard(target);
     if (!guard) {
       await this.containers.start(owner);
-      return;
+      return null;
     }
+    const releaseGuard = async () => {
+      if (guard.token !== null)
+        await this.policies.releaseStartupGuard(id, guard.token);
+    };
     let started = false;
     try {
       await this.containers.start(owner);
       started = true;
-      await this.applyPolicy(target);
-      await this.policies.releaseStartupGuard(id, guard);
+      const warning = await this.applyPolicy(target);
+      await releaseGuard();
+      return warning;
     } catch (error) {
       // The guard stays when the container cannot be stopped.
       await this.containers.stop(owner, stopSeconds);
-      await this.policies.releaseStartupGuard(id, guard).catch(() => undefined);
+      await releaseGuard().catch(() => undefined);
       throw started && !isEngineUnavailable(error)
         ? workspaceNeedsFirewall(error)
         : error;
     }
+  }
+
+  /** Installs the policy of a workspace that runs again, with the gateway's present address. False when the firewall did not take it, and the rules from before stay. */
+  async renewPolicy(workspace: ContainerWorkspace) {
+    const { status } = await this.policies.apply(
+      workspacePolicyTarget(workspace, this.allowLan),
+    );
+    return status !== 'error';
   }
 
   /** Stops the container and keeps it with its policy, in case something else starts it. */
@@ -177,16 +233,22 @@ export class WorkspaceRuntimeService {
     await this.policies.remove({ id, networkPolicyRevision: 0 });
   }
 
-  /** Null when the workspace starts without a policy, which only a deployment that opens the LAN allows. */
-  private async guard(target: NetworkPolicyTarget) {
-    if (this.firewallMissing) throw workspaceNeedsFirewall();
-    if (!this.features.isEnabled('feature.firewall')) return null;
+  /**
+   * Null when the workspace starts without a policy, which only one that needs
+   * none may. The token is null when its whole policy is already in place.
+   */
+  private async guard(
+    target: NetworkPolicyTarget,
+  ): Promise<{ token: string | null } | null> {
+    if (!this.features.isEnabled('feature.firewall')) {
+      if (target.runsWithoutFirewall) return null;
+      throw workspaceNeedsFirewall();
+    }
     try {
-      const { token } = await this.policies.guardStartup(target);
-      return token;
+      return await this.policies.guardStartup(target);
     } catch (error) {
       if (isEngineUnavailable(error)) throw error;
-      if (!this.allowLan) throw workspaceNeedsFirewall(error);
+      if (!target.runsWithoutFirewall) throw workspaceNeedsFirewall(error);
       this.logger.warn(
         `Starting container workspace ${target.id} without a firewall policy: ${getErrorMessage(error)}`,
       );
@@ -198,7 +260,7 @@ export class WorkspaceRuntimeService {
   private async applyPolicy(target: NetworkPolicyTarget) {
     for (let attempt = 1; ; attempt += 1) {
       const result = await this.policies.apply(target);
-      if (result.status === 'applied') return;
+      if (result.status === 'applied') return result.warning ?? null;
       if (attempt === policyAttempts) throw new Error(result.message);
       await delay(policyRetryMs);
     }

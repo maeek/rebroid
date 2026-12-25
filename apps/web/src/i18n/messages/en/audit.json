@@ -134,6 +134,18 @@
       "delete": "Delete container",
       "open": "Open container screen"
     },
+    "container_workspace_template": {
+      "create": "Create workspace",
+      "update": "Update workspace",
+      "delete": "Delete workspace"
+    },
+    "remote_desktop": {
+      "create": "Add remote desktop",
+      "update": "Change remote desktop",
+      "delete": "Delete remote desktop",
+      "open": "Open remote desktop",
+      "trust": "Trust another certificate or host key"
+    },
     "docker": {
       "container": {
         "start": "Start container",
@@ -278,8 +290,14 @@
       "define": "Define virtual machine",
       "undefine": "Undefine virtual machine",
       "console_opened": "Open virtual machine console",
-      "rdp_address": "Change Remote Desktop address",
-      "rdp_certificate_trust": "Trust Remote Desktop certificate",
+      "rdp_address": "Change RDP address",
+      "rdp_certificate_trust": "Trust RDP certificate",
+      "connection": {
+        "create": "Add connection to virtual machine",
+        "update": "Change connection of virtual machine",
+        "delete": "Delete connection of virtual machine",
+        "trust": "Trust certificate or host key of virtual machine connection"
+      },
       "workflow_stop": "Stop workflow on virtual machine",
       "create": "Create virtual machine",
       "delete": "Delete virtual machine",
@@ -341,10 +359,12 @@
     "automation": "Automation",
     "backup": "Backup",
     "container_workspace": "Container",
+    "container_workspace_template": "Workspace",
     "device": "Device",
     "docker": "Docker",
     "group": "Group",
     "network": "Network",
+    "remote_desktop": "Remote desktop",
     "settings": "Settings",
     "user": "User",
     "virtual_machine": "Virtual machine",

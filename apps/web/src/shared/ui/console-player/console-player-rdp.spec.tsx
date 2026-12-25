@@ -82,7 +82,7 @@ describe('the screen of a session', () => {
   })
 })
 
-describe('ConsolePlayer with Remote Desktop', () => {
+describe('ConsolePlayer with RDP', () => {
   it('offers its own keys and none of the controls of the console', async () => {
     render(player({}))
     await screen.findByTestId('rdp')
@@ -96,6 +96,17 @@ describe('ConsolePlayer with Remote Desktop', () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     expect(screen.queryByText('View only')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Keyboard', { selector: 'input' })).not.toBeInTheDocument()
+  })
+
+  it('gives a sign-in out once for one click, whatever happens to the tab or the network', async () => {
+    const createSession = vi.fn(async () => session())
+    render(player({ createSession, remoteDesktop: { credentials: () => ({ username: 'anna', password: 'test' }) } }))
+    await screen.findByTestId('rdp')
+    act(() => void shown().props.remoteDesktop?.credentials())
+    act(() => void window.dispatchEvent(new Event('online')))
+    close('upstream_failed')
+    expect(await screen.findByRole('button', { name: 'Reconnect' })).toBeInTheDocument()
+    expect(createSession).toHaveBeenCalledOnce()
   })
 
   it('switches the sound and keeps the choice', async () => {
@@ -131,9 +142,9 @@ describe('ConsolePlayer with Remote Desktop', () => {
   })
 
   it.each([
-    ['workflow', 'Remote Desktop closed because a workflow uses this virtual machine.'],
-    ['protocol_error', 'Remote Desktop ended after a protocol error.'],
-    ['guest_ended', 'The guest ended the Remote Desktop session.']
+    ['workflow', 'The connection closed because a workflow uses this virtual machine.'],
+    ['protocol_error', 'RDP ended after a protocol error.'],
+    ['guest_ended', 'The guest ended the session.']
   ])('stays closed after %s, says why and offers the console', async (reason, text) => {
     const openConsole = vi.fn()
     const createSession = vi.fn(async () => session())
@@ -154,7 +165,7 @@ describe('ConsolePlayer with Remote Desktop', () => {
     await screen.findByTestId('rdp')
     act(() => shown().props.onConnected())
     close('upstream_failed')
-    expect(screen.getByText('Remote Desktop of the guest could not be reached.')).toBeInTheDocument()
+    expect(screen.getByText('RDP of the guest could not be reached.')).toBeInTheDocument()
     await waitFor(() => expect(createSession).toHaveBeenCalledTimes(2), { timeout: 3000 })
   })
 
@@ -165,6 +176,6 @@ describe('ConsolePlayer with Remote Desktop', () => {
     act(() => shown().props.onConnected())
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(onDisconnect).toHaveBeenCalledOnce()
-    expect(screen.getByText('Remote Desktop is disconnected.')).toBeInTheDocument()
+    expect(screen.getByText('RDP is disconnected.')).toBeInTheDocument()
   })
 })

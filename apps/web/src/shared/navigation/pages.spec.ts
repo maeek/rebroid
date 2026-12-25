@@ -56,7 +56,8 @@ describe('the page registry', () => {
     ['feature.android', /^\/(?:machines\/(?:new\/)?android|viewer\/devices|registry\/apks)(?:\/|$)/],
     ['feature.external-devices', /^\/machines\/external\//],
     ['feature.virtual-machines', /^\/(?:machines\/(?:new\/)?vm|viewer\/vm|registry\/templates)(?:\/|$)/],
-    ['feature.container-workspaces', /^\/machines\/(?:new\/container|containers)(?:\/|$)/]
+    ['feature.container-workspaces', /^\/(?:machines\/(?:new\/container|containers)|admin\/workspaces)(?:\/|$)/],
+    ['feature.remote-desktops', /^\/(?:machines\/(?:new\/)?remote|viewer\/remote)(?:\/|$)/]
   ])('puts every page of machines behind %s', (feature, paths) => {
     const pages = appPages.filter(page => paths.test(page.path))
     expect(pages).not.toHaveLength(0)
@@ -75,6 +76,8 @@ describe('the page registry', () => {
     ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
     ['/machines/new/container', ['/machines', '/machines/new']],
     ['/machines/containers/[id]', ['/machines']],
+    ['/machines/new/remote', ['/machines', '/machines/new']],
+    ['/machines/remote/[id]', ['/machines']],
     ['/registry/apks/[id]', ['/registry/apks']],
     ['/automations/schedules', []],
     ['/automations/runs/active', ['/automations/runs']],
@@ -88,6 +91,8 @@ describe('the page registry', () => {
       '/admin/docker/containers/[hostId]/[id]/logs',
       ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[hostId]/[id]']
     ],
+    ['/admin/workspaces/new', ['/admin', '/admin/workspaces']],
+    ['/admin/workspaces/[id]', ['/admin', '/admin/workspaces']],
     [
       '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
       ['/admin', '/admin/virtual-machines/storage-pools', '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]']

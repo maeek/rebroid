@@ -15,6 +15,8 @@ export interface ViewerClose {
 export class ConsoleViewer {
   readonly closed: Promise<ViewerClose>;
   private received = Buffer.alloc(0);
+  /** The messages before a sign-in's session opens, not read yet. */
+  private texts: { type: string }[] = [];
   private ended = false;
   private readonly waiters = new Set<() => void>();
 
@@ -26,7 +28,12 @@ export class ConsoleViewer {
     socket.on('ping', (data: Buffer) => {
       if (this.answerPings) socket.pong(data);
     });
-    socket.on('message', (data: Buffer) => {
+    socket.on('message', (data: Buffer, isBinary: boolean) => {
+      if (!isBinary) {
+        this.texts.push(JSON.parse(data.toString()) as { type: string });
+        this.wake();
+        return;
+      }
       this.received = Buffer.concat([this.received, data]);
       this.wake();
     });
@@ -48,6 +55,21 @@ export class ConsoleViewer {
     const bytes = this.received.subarray(0, length);
     this.received = this.received.subarray(length);
     return bytes;
+  }
+
+  /** The next message of this type that was sent as JSON. Rejects when the connection closes first. */
+  async told(type: string): Promise<object> {
+    for (;;) {
+      const index = this.texts.findIndex((message) => message.type === type);
+      if (index !== -1) return this.texts.splice(0, index + 1)[index];
+      if (this.ended) throw new Error('The console closed.');
+      await new Promise<void>((resolve) => this.waiters.add(resolve));
+    }
+  }
+
+  /** Sends a message as JSON, as before a sign-in's session opens. */
+  say(message: object) {
+    this.socket.send(JSON.stringify(message));
   }
 
   /** Bytes received and not read yet. */

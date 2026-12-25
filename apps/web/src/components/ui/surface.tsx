@@ -7,7 +7,7 @@ export const focusRingClassName =
 
 /** For a control that fills with the accent, where a ring in the same colour would not show. */
 export const filledFocusRingClassName =
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
 
 export const triggerResetClassName =
   'inline-flex items-center justify-center border-0 bg-transparent p-0 text-current transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-50'

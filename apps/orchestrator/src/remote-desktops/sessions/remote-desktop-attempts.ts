@@ -1,0 +1,82 @@
+import type { ConsoleCloseReason } from '../../console-sessions/console-close-reasons';
+import type { RemoteEndpoint } from '../persistence/remote-desktop.entity';
+
+export const attemptLimits = {
+  windowMs: 5 * 60_000,
+  /** Sessions of one account. */
+  opens: 30,
+  /** Sessions of one account with one computer that did not open. */
+  failures: 10,
+} as const;
+
+/** The reasons that tell something about the computer: whether it answers, and whether a password is right. */
+const failures: ReadonlySet<ConsoleCloseReason> = new Set([
+  'remote_target_not_allowed',
+  'remote_target_unreachable',
+  'console_auth_unsupported',
+  'sign_in_refused',
+]);
+
+/** Counts what happened under each key in the last minutes. */
+class RecentCounts {
+  private readonly times = new Map<string, number[]>();
+
+  count(key: string): number {
+    return this.recentOf(this.times.get(key)).length;
+  }
+
+  add(key: string) {
+    for (const [known, times] of this.times) {
+      if (this.recentOf(times).length === 0) this.times.delete(known);
+    }
+    this.times.set(key, [...this.recentOf(this.times.get(key)), Date.now()]);
+  }
+
+  clear(key: string) {
+    this.times.delete(key);
+  }
+
+  private recentOf(times: readonly number[] = []) {
+    const since = Date.now() - attemptLimits.windowMs;
+    return times.filter((time) => time > since);
+  }
+}
+
+/** By address, so that saving the same one again does not start anew. */
+const computerKeyOf = (userId: string, { host, port }: RemoteEndpoint) =>
+  JSON.stringify([userId, host.toLowerCase(), port]);
+
+/**
+ * How often accounts connect, so that remote desktops are neither a port
+ * scanner nor a way to guess passwords. In memory only.
+ */
+export class RemoteDesktopAttempts {
+  private readonly opens = new RecentCounts();
+  private readonly failed = new RecentCounts();
+
+  allows(userId: string, endpoint: RemoteEndpoint): boolean {
+    return (
+      this.opens.count(userId) < attemptLimits.opens &&
+      this.failed.count(computerKeyOf(userId, endpoint)) <
+        attemptLimits.failures
+    );
+  }
+
+  /** The account got a session, which opens once at most. */
+  started(userId: string) {
+    this.opens.add(userId);
+  }
+
+  opened(userId: string, endpoint: RemoteEndpoint) {
+    this.failed.clear(computerKeyOf(userId, endpoint));
+  }
+
+  /** The session ended before it opened. */
+  notOpened(
+    userId: string,
+    endpoint: RemoteEndpoint,
+    reason: ConsoleCloseReason,
+  ) {
+    if (failures.has(reason)) this.failed.add(computerKeyOf(userId, endpoint));
+  }
+}

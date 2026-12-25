@@ -8,6 +8,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { useConsoleTexts } from './console-texts'
 import type { ConsoleClipboardReason, ConsoleClipboardState } from './console-session'
 
 export type ConsoleClipboardInfo = {
@@ -56,6 +57,7 @@ export const ConsoleClipboardPanel = ({
   onRefresh?: () => Promise<unknown>
 }) => {
   const t = useTranslations('virtualMachines.console.clipboard')
+  const texts = useConsoleTexts()
   const [text, setText] = useState('')
   const block = consoleClipboardBlock(info, capability)
   useVisibilityAwareInterval({
@@ -87,7 +89,7 @@ export const ConsoleClipboardPanel = ({
           htmlFor='console-clipboard-send'
           className='text-sm font-medium'
         >
-          {t('sendLabel')}
+          {texts.clipboardSendLabel ?? t('sendLabel')}
         </label>
         <Textarea
           id='console-clipboard-send'
@@ -104,13 +106,13 @@ export const ConsoleClipboardPanel = ({
             disabled={!canSend || text.length === 0}
             onClick={() => onSend(text)}
           >
-            {t('send')}
+            {texts.clipboardSend ?? t('send')}
           </Button>
         </div>
       </div>
       <div className='grid gap-1.5'>
         <div className='flex min-h-8 items-center justify-between gap-2'>
-          <span className='text-sm font-medium'>{t('receivedLabel')}</span>
+          <span className='text-sm font-medium'>{texts.clipboardReceivedLabel ?? t('receivedLabel')}</span>
           {received === null ? null : (
             <CopyButton
               iconOnly

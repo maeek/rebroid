@@ -1,19 +1,25 @@
 'use client'
 
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ActivityEventsTable } from '@/features/settings/activity/activity-events-table'
 import { previewActivityProps } from '@/features/settings/activity/activity-preview-data'
 import {
   previewAccounts,
+  previewConnections,
   previewDetail,
   previewHardwareLinks,
   previewList
 } from '@/features/virtual-machines/admin/raw-machines-preview'
+import { machineConnectionsQuery } from '@/features/virtual-machines/console/use-machine-connections'
+import { VmDockedConsole } from '@/features/virtual-machines/console/vm-docked-console'
 import { MachinePageClient } from '@/features/virtual-machines/machine/machine-page-client'
 import { MachinePageLoading } from '@/features/virtual-machines/machine/machine-page-loading'
 import { virtualMachineViews, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 import { pagePath } from '@/shared/navigation/path'
+import { machineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import { ConsolePlayerPreview, type PreviewState } from './console-player-preview'
+import { ConsolePlayerPreview, installConsolePreviewMint, type PreviewState } from './console-player-preview'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 const xml = `<domain type='kvm'>
@@ -55,6 +61,49 @@ const consoleStateFor = (state: string | undefined): PreviewState => {
   return state === 'setup' ? 'setup' : 'connected'
 }
 
+/** More connections than the switch has room for, one with the longest texts. */
+const manyConnections = {
+  ...previewConnections,
+  connections: [
+    ...previewConnections.connections,
+    {
+      ...previewConnections.connections[1],
+      id: '3b8e4c47-7d2f-4a1b-9c0e-1f2a3b4c5d33',
+      name: 'Accounting workstation of the second floor',
+      protocol: 'rdp' as const,
+      host: 'workstation-accounting-second-floor.departments.office.example.com',
+      port: 33389
+    }
+  ]
+}
+
+const Screen = ({ state, detail }: { state?: string; detail: VirtualMachineDetailRead }) => {
+  const { machine } = detail
+  const linked = state === 'linked' || state === 'many-linked'
+  useState(() => {
+    if (linked && typeof window !== 'undefined') installConsolePreviewMint()
+  })
+  if (linked)
+    return (
+      <VmDockedConsole
+        hostId={machine.hostId}
+        uuid={machine.uuid}
+        initial={detail}
+        abilities={virtualMachineAbilities({}, true)}
+        connections={machineConnectionAbilities({}, true)}
+        fullPageHref={pagePath('/viewer/vm/[hostId]/[uuid]', machine)}
+        className='w-full'
+      />
+    )
+  return (
+    <ConsolePlayerPreview
+      state={consoleStateFor(state)}
+      icon={machine.icon ?? machine.osIcon ?? 'desktop'}
+      embedded
+    />
+  )
+}
+
 /** The machine page against fixture data and an in-browser guest, for browser previews. Its actions need a real host. */
 export const VmMachinePreview = ({
   view,
@@ -71,6 +120,13 @@ export const VmMachinePreview = ({
   unowned?: boolean
   loading?: boolean
 }) => {
+  const queries = useQueryClient()
+  // The list has no server here to come from.
+  useState(() => {
+    const { hostId, uuid } = previewDetail.machine
+    const connections = state === 'many-linked' ? manyConnections : previewConnections
+    queries.setQueryData(machineConnectionsQuery(hostId, uuid).queryKey, connections)
+  })
   if (loading) return <MachinePageLoading />
   const minimal = abilities === 'minimal'
   const granted = minimal
@@ -86,6 +142,7 @@ export const VmMachinePreview = ({
     <MachinePageClient
       detail={unowned ? withoutOwner(detailFor(undefined, host)) : detailFor(state, host)}
       abilities={granted}
+      connections={minimal ? undefined : machineConnectionAbilities({}, true)}
       views={views}
       view={current}
       isAdmin={!minimal}
@@ -106,10 +163,9 @@ export const VmMachinePreview = ({
       }
       viewer={
         minimal || unowned ? undefined : (
-          <ConsolePlayerPreview
-            state={consoleStateFor(state)}
-            icon={previewDetail.machine.icon ?? previewDetail.machine.osIcon ?? 'desktop'}
-            embedded
+          <Screen
+            state={state}
+            detail={detailFor(state, host)}
           />
         )
       }

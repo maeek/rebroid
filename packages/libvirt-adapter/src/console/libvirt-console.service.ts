@@ -5,9 +5,17 @@ import {
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
 import { withDeadline } from '../connection/abortable';
-import { findRdpAddresses } from '../guest/find-rdp-addresses';
-import { isGuestAddress } from '../guest/guest-address';
-import { guestUnreachable, type GuestSockets } from '../guest/guest-sockets';
+import {
+  findGuestAddresses,
+  type FoundGuest,
+} from '../guest/find-guest-addresses';
+import { isGuestAddressFor } from '../guest/guest-address';
+import {
+  guestUnreachable,
+  isGuestUnreachable,
+  rdpFailureOf,
+  type GuestSockets,
+} from '../guest/guest-sockets';
 import { adapterLogger } from '../log';
 import type { HostCalls } from '../connection/host-call';
 import { libvirtErrorKind } from '../connection/error-mapping';
@@ -19,7 +27,7 @@ import {
   type MachineConsoleInfo,
   type MachineRun,
   type MachineScreenshot,
-  type OpenedRdp,
+  type OpenedGuest,
   type OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import type {
@@ -275,15 +283,42 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     runId: number,
     address: string | null,
     signal?: AbortSignal,
-  ): Promise<OpenedRdp> {
+  ): Promise<OpenedGuest> {
+    try {
+      return await this.openPort(ref, runId, RDP_PORT, address, signal);
+    } catch (error) {
+      throw rdpFailureOf(error);
+    }
+  }
+
+  openGuest(
+    ref: MachineRef,
+    runId: number,
+    port: number,
+    signal?: AbortSignal,
+  ): Promise<OpenedGuest> {
+    return this.openPort(ref, runId, port, null, signal);
+  }
+
+  /** `port` of the guest, at `address` or else at one the host finds. */
+  private async openPort(
+    ref: MachineRef,
+    runId: number,
+    port: number,
+    address: string | null,
+    signal?: AbortSignal,
+  ): Promise<OpenedGuest> {
     const sockets = this.guestSockets;
     if (!sockets) throw new LibvirtAdapterError('Unsupported');
     const uuid = uuidBytes(ref.uuid);
     await this.confirmRun(ref, uuid, runId, signal);
-    const addresses =
+    const found =
       address === null
-        ? await findRdpAddresses(this.host, ref, signal)
-        : [address].filter(isGuestAddress);
+        ? await findGuestAddresses(this.host, ref, signal)
+        : null;
+    const addresses = (found?.addresses ?? [address ?? '']).filter((each) =>
+      isGuestAddressFor(port, each),
+    );
     if (addresses.length === 0) {
       throw new LibvirtAdapterError(
         'NotFound',
@@ -291,13 +326,14 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
         'guest_address_unknown',
       );
     }
-    const stream = await this.openGuest(
+    const stream = await this.dialGuest(
       sockets,
       addresses.slice(0, MAX_GUEST_ADDRESSES),
+      port,
+      // On its own port RDP is all that a made-up address can lead to.
+      port === RDP_PORT ? undefined : found?.isPlacedAt,
       signal,
     );
-    // The guest can end the connection before the caller listens to it.
-    stream.on('error', () => undefined);
     try {
       // The address could belong to another machine by now: confirm this run still has it.
       await this.confirmRun(ref, uuid, runId, signal);
@@ -309,10 +345,12 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     return { stream, transport: sockets.transport };
   }
 
-  /** The first of `addresses` that answers on the RDP port. */
-  private openGuest(
+  /** The first of `addresses` that answers on `port` and is the guest's, as far as `isPlacedAt` can tell. */
+  private dialGuest(
     sockets: GuestSockets,
     addresses: readonly string[],
+    port: number,
+    isPlacedAt: FoundGuest['isPlacedAt'] | undefined,
     signal?: AbortSignal,
   ): Promise<Duplex> {
     return withDeadline(
@@ -321,14 +359,18 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       signal,
       async (within) => {
         for (const address of addresses) {
+          let stream: Duplex | undefined;
           try {
-            return await sockets.open(address, RDP_PORT, within);
+            stream = await sockets.open(address, port, within);
+            // The guest can end the connection before the caller listens to it.
+            stream.on('error', () => undefined);
+            if (!isPlacedAt || (await isPlacedAt(address, within)))
+              return stream;
+            throw guestUnreachable();
           } catch (error) {
+            stream?.destroy();
             signal?.throwIfAborted();
-            const next =
-              error instanceof LibvirtAdapterError &&
-              error.reason === 'guest_rdp_unreachable';
-            if (!next) throw error;
+            if (!isGuestUnreachable(error)) throw error;
           }
         }
         throw guestUnreachable();

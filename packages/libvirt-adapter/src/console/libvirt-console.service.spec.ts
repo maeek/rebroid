@@ -799,6 +799,56 @@ describe('LibvirtConsoleService', () => {
       }
     });
 
+    it('opens another port at the addresses the host finds', async () => {
+      known[leases] = [at('100.100.100.200'), at(LEASE)];
+      await guests.listen(ARP);
+      const { stream, transport } = await rdp.openGuest(REF, 3, 5900);
+      stream.destroy();
+      expect(transport).toBe('local');
+      expect(guests.tried).toEqual([`${LEASE}:5900`, `${ARP}:5900`]);
+
+      guests.close();
+      expect(await failureOf(rdp.openGuest(REF, 3, 22))).toEqual([
+        'ConnectionLost',
+        'guest_unreachable',
+      ]);
+      expect(await failureOf(rdp.openGuest(REF, 2, 22))).toEqual([
+        'InvalidState',
+        undefined,
+      ]);
+    });
+
+    it('believes an address that only the guest names once the host sees the guest there', async () => {
+      known = { [agent]: [at(AGENT)] };
+      await guests.listen(AGENT);
+      for (const neighbours of [
+        [],
+        [at('192.168.122.77')],
+        [at(AGENT, '52:54:00:00:00:99')],
+      ]) {
+        known[arp] = [];
+        const opening = failureOf(
+          new LibvirtConsoleService(
+            calls as unknown as HostCalls,
+            () => connected as HostState,
+            new LocalConsoleSockets([qemuDir]),
+            {
+              transport: 'local',
+              open: async (...target) => {
+                known[arp] = neighbours;
+                return guests.open(...target);
+              },
+            },
+          ).openGuest(REF, 3, 22),
+        );
+        expect(await opening).toEqual(['ConnectionLost', 'guest_unreachable']);
+      }
+
+      known[arp] = [at(AGENT)];
+      (await rdp.openGuest(REF, 3, 22)).stream.destroy();
+      expect(guests.tried).toHaveLength(4);
+    });
+
     it('is Unsupported without a way to the guests', async () => {
       expect(await failureOf(service.openRdp(REF, 3, LEASE))).toEqual([
         'Unsupported',

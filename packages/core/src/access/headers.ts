@@ -41,6 +41,13 @@ export const workspaceAuthorizationHeaders = {
   workspace: "x-rebroid-workspace-id",
 } as const;
 
+/** Session the orchestrator asks the web to authorize a remote desktop for. */
+export const remoteDesktopAuthorizationHeaders = {
+  user: "x-rebroid-remote-desktop-user",
+  accountSession: "x-rebroid-remote-desktop-account-session",
+  desktop: "x-rebroid-remote-desktop-id",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,

@@ -1,4 +1,5 @@
 import { BlockList, isIP } from 'node:net';
+import { RDP_PORT } from '../contracts/libvirt-console.port';
 import type {
   GuestAddressReport,
   GuestAddressSource,
@@ -46,11 +47,38 @@ export const isGuestAddress = (address: string): boolean => {
   }
 };
 
+// What a made-up address could lead to on a port other than RDP's.
+const refusedBesidesRdpIpv4 = refused('ipv4', [
+  ['100.100.100.200', 32], // metadata of Alibaba Cloud
+  ['168.63.129.16', 32], // metadata of Azure
+  ['192.0.0.192', 32], // metadata of Oracle Cloud
+]);
+const refusedBesidesRdpIpv6 = refused('ipv6', [
+  ['fd00:ec2::', 32], // metadata and other services of AWS
+  ['fd20:ce::254', 128], // metadata of Google Cloud
+  ['fd00:c1::a9fe:a9fe', 128], // metadata of Oracle Cloud
+  ['fd00:42::42', 128], // metadata of Scaleway
+  ['::ffff:0:0:0', 96], // translated, which embeds an IPv4 address like the next four
+  ['64:ff9b::', 96], // NAT64
+  ['64:ff9b:1::', 48], // local NAT64
+  ['2002::', 16], // 6to4
+  ['2001::', 32], // Teredo
+]);
+
+/** Whether Rebroid may connect to `port` of `address` as a guest's. */
+export const isGuestAddressFor = (port: number, address: string): boolean => {
+  if (!isGuestAddress(address)) return false;
+  if (port === RDP_PORT) return true;
+  return isIP(address) === 4
+    ? !refusedBesidesRdpIpv4.check(address, 'ipv4')
+    : !refusedBesidesRdpIpv6.check(address, 'ipv6');
+};
+
 /** The host's own DHCP server gave out a lease; a guest can make up the other two. */
 const byTrust: readonly GuestAddressSource[] = ['lease', 'arp', 'agent'];
 
 /**
- * Where to look for a guest's RDP server, best address first: by how far its
+ * Where to look for a guest's RDP or other server, best address first: by how far its
  * source can be trusted, then IPv4 before IPv6.
  */
 export const rdpAddressesOf = (

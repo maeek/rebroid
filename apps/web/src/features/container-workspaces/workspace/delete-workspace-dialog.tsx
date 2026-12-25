@@ -18,14 +18,14 @@ import { deleteContainerWorkspaceAction } from '@/server/orchestrator/container-
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
-/** Deletes a workspace. Its home folder stays unless it is ticked here. */
+/** Deletes a workspace. Its home folder stays unless it is ticked here, or is not kept anyway. */
 export const DeleteWorkspaceDialog = ({
   workspace,
   open,
   onOpenChange,
   onDeleted
 }: {
-  workspace: Pick<ContainerWorkspace, 'id' | 'name'>
+  workspace: Pick<ContainerWorkspace, 'id' | 'name' | 'keepsHome'>
   open: boolean
   onOpenChange: (open: boolean) => void
   /** The orchestrator took the request and deletes the workspace now. */
@@ -43,7 +43,9 @@ export const DeleteWorkspaceDialog = ({
     setPending(true)
     setFailure(null)
     try {
-      const result = await deleteContainerWorkspaceAction(workspace.id, { deleteHome })
+      const result = await deleteContainerWorkspaceAction(workspace.id, {
+        deleteHome: deleteHome || !workspace.keepsHome
+      })
       if (result.ok) onDeleted(result.data)
       else setFailure(result.error)
     } finally {
@@ -70,36 +72,40 @@ export const DeleteWorkspaceDialog = ({
         <ResponsiveDialogBody>
           <DialogHeader>
             <ResponsiveDialogTitle className='pe-8'>{t('title', { name: workspace.name })}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+            <ResponsiveDialogDescription>
+              {t(workspace.keepsHome ? 'description' : 'descriptionWithFiles')}
+            </ResponsiveDialogDescription>
           </DialogHeader>
-          <label
-            htmlFor={homeId}
-            className='flex cursor-pointer items-start gap-3'
-          >
-            <Checkbox
-              id={homeId}
-              checked={deleteHome}
-              disabled={pending}
-              aria-labelledby={`${homeId}-label`}
-              aria-describedby={`${homeId}-note`}
-              onCheckedChange={next => setDeleteHome(next === true)}
-              className='mt-0.5'
-            />
-            <span className='grid gap-0.5'>
-              <span
-                id={`${homeId}-label`}
-                className='text-sm font-medium'
-              >
-                {t('home')}
+          {workspace.keepsHome ? (
+            <label
+              htmlFor={homeId}
+              className='flex cursor-pointer items-start gap-3'
+            >
+              <Checkbox
+                id={homeId}
+                checked={deleteHome}
+                disabled={pending}
+                aria-labelledby={`${homeId}-label`}
+                aria-describedby={`${homeId}-note`}
+                onCheckedChange={next => setDeleteHome(next === true)}
+                className='mt-0.5'
+              />
+              <span className='grid gap-0.5'>
+                <span
+                  id={`${homeId}-label`}
+                  className='text-sm font-medium'
+                >
+                  {t('home')}
+                </span>
+                <span
+                  id={`${homeId}-note`}
+                  className='text-xs text-foreground-muted'
+                >
+                  {deleteHome ? t('homeDeleted') : t('homeKept')}
+                </span>
               </span>
-              <span
-                id={`${homeId}-note`}
-                className='text-xs text-foreground-muted'
-              >
-                {deleteHome ? t('homeDeleted') : t('homeKept')}
-              </span>
-            </span>
-          </label>
+            </label>
+          ) : null}
           {failure ? (
             <Notice
               tone='danger'

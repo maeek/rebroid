@@ -78,6 +78,7 @@ describe('featureFlagSettingsCodec', () => {
         'feature.display-webrtc': false,
         'feature.virtual-machines': true,
         'feature.container-workspaces': false,
+        'feature.remote-desktops': false,
       },
       shutdowns: { 'feature.android': { revision: 12, status: 'applied' } },
     };

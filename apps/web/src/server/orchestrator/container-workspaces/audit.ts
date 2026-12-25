@@ -19,3 +19,21 @@ export const recordWorkspaceEvent = (
     resourceLabel: workspace.name,
     details
   })
+
+/** Audits what an administrator did with a template. */
+export const recordTemplateEvent = (
+  user: AuditActor,
+  action: 'create' | 'update' | 'delete',
+  template: { id: string; name: string },
+  details?: Record<string, unknown>
+) =>
+  recordAuditEvent({
+    actorUserId: user.id,
+    actorLabel: auditActorLabel(user),
+    category: 'container_workspace',
+    action: `container_workspace_template.${action}`,
+    resourceType: 'container_workspace_template',
+    resourceId: template.id,
+    resourceLabel: template.name,
+    details
+  })

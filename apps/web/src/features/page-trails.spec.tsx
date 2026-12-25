@@ -1,6 +1,13 @@
 import type { ReactElement } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { managedTemplate, previewOptions } from '@/features/container-workspaces/templates/preview-data'
+import {
+  NewTemplateLoading as NewWorkspaceTemplateLoading,
+  NewTemplatePage as NewWorkspaceTemplatePage,
+  TemplateLoading as WorkspaceTemplateLoading,
+  TemplatePage as WorkspaceTemplatePage
+} from '@/features/container-workspaces/templates/template-pages'
 import { RuntimeContainerDetailPageLoading } from '@/features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton'
 import { ImageBuilderLayout } from '@/features/platform/pages/runtime-image-builder/ui/image-builder-layout'
 import { SecurityAuditPageClient } from '@/features/platform/pages/security-audit/page-client'
@@ -22,6 +29,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/orchestrator/virtual-machines/actions/provisioning-actions', () => ({
   createVirtualMachineAction: vi.fn(),
   saveVirtualMachineTemplateAction: vi.fn()
+}))
+
+vi.mock('@/server/orchestrator/container-workspaces/template-actions', () => ({
+  saveWorkspaceTemplateAction: vi.fn(),
+  deleteWorkspaceTemplateAction: vi.fn()
 }))
 
 /** The crumbs of a page as text, and where the linked ones lead. */
@@ -80,6 +92,30 @@ describe('page trails', () => {
     const { text, links } = trailOf(<NewMachineLoading />)
     expect(text).toEqual(['Machines', 'New machine', 'Virtual machine', 'Custom virtual machine'])
     expect(links).toMatchObject({ 'New machine': '/machines/new', 'Virtual machine': '/machines/new/vm' })
+  })
+
+  it.each([
+    ['ready', () => <NewWorkspaceTemplatePage {...previewOptions} />],
+    ['loading', () => <NewWorkspaceTemplateLoading />]
+  ])('keeps a new workspace under Workspaces while it is %s', (_state, page) => {
+    const { text, links } = trailOf(page())
+    expect(text).toEqual(['Administration', 'Workspaces', 'New workspace'])
+    expect(links).toMatchObject({ Workspaces: '/admin/workspaces' })
+  })
+
+  it('names the workspace that is edited', () => {
+    expect(
+      trailOf(
+        <WorkspaceTemplatePage
+          {...previewOptions}
+          template={managedTemplate}
+        />
+      ).text
+    ).toEqual(['Administration', 'Workspaces', 'Chromium'])
+  })
+
+  it('does not call an existing workspace new while it loads', () => {
+    expect(trailOf(<WorkspaceTemplateLoading />).text).toEqual(['Administration', 'Workspaces'])
   })
 
   it('gives each section of a container its own crumb', () => {

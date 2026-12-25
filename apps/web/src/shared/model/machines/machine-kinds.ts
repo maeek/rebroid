@@ -1,5 +1,6 @@
 import { android } from '@/shared/capabilities/android'
 import { containerWorkspaces } from '@/shared/capabilities/container-workspaces'
+import { remoteDesktops } from '@/shared/capabilities/remote-desktops'
 import { virtualMachines } from '@/shared/capabilities/virtual-machines'
 import { pagePath } from '@/shared/navigation/path'
 import type * as capabilities from '@/shared/capabilities'
@@ -16,7 +17,8 @@ export type { MachineAccount }
 export const machineKinds: Record<MachineKindId, MachineKind> = {
   ...android.machineKinds,
   ...virtualMachines.machineKinds,
-  ...containerWorkspaces.machineKinds
+  ...containerWorkspaces.machineKinds,
+  ...remoteDesktops.machineKinds
 }
 
 /** In the order the New chooser shows them. */

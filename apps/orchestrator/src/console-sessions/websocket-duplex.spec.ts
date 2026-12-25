@@ -50,6 +50,20 @@ describe('WebSocketDuplex', () => {
     expect(duplex.destroyed).toBe(true);
   });
 
+  it('destroys the stream when a browser goes on sending and nobody reads', async () => {
+    const { socket, duplex } = setup();
+    duplex.on('error', () => undefined);
+    const frame = Buffer.alloc(512 * 1024);
+
+    socket.emit('message', frame, true);
+    socket.emit('message', frame, true);
+    expect(duplex.destroyed).toBe(false);
+    socket.emit('message', Buffer.alloc(1), true);
+
+    expect(duplex.destroyed).toBe(true);
+    expect(socket.listenerCount('message')).toBe(0);
+  });
+
   it('writes binary frames, and fails a write on a closed socket', async () => {
     const { socket, duplex } = setup();
     await new Promise<void>((resolve) =>

@@ -12,7 +12,7 @@ Neither module imports device code (`android-apps`, `docker`, `device-runtime` a
 Three small pieces serve several domains and import none of them:
 
 - **`console-sessions`** keeps the sessions of consoles and container screens: single use, limits, checks while open, revocation. It is plain code. Each domain makes its own instance and decides who may open what.
-- **`stream-relay`** is the client of the process that opens connections in the host's network, for container workspaces and for RDP to the machines of the local host.
+- **`stream-relay`** is the client of the process that opens connections in the host's network, for container workspaces, for the machines of the local host and for remote desktops (ADR-0012).
 - **Capability data in `@rebroid/core/capabilities`.** Each capability has one file with its features, what turning them off stops, its audit checks and its services. The orchestrator and web derive their lists from it. What a module does stays in the module, and how the console shows it stays in web.
 
 One concept is shared on purpose: the owner's open-machine limit. A running VM, a running device and a running container workspace count against the same per-owner limit. That count must be taken inside the transaction that admits a machine, so it lives in a small platform module, the open-machine ledger. Each domain registers a counter there that runs in that transaction. No domain reads another's tables.

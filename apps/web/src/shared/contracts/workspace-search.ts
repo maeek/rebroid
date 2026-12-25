@@ -4,6 +4,7 @@ export const workspaceCatalogAreas = [
   'Devices',
   'Virtual machines',
   'Container workspaces',
+  'Remote desktops',
   'Workflows',
   'APK library'
 ] as const

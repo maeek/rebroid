@@ -1,0 +1,47 @@
+# Users connect to any computer, and Rebroid is only the client
+
+Status: accepted.
+
+A user saves a **Remote desktop**: a name, a protocol (RDP, VNC or SSH), an address and a port. Rebroid shows its screen or terminal in the browser. It installs nothing there, creates no account and doesn't know whether the computer is on.
+
+It comes in two forms:
+
+- **Standalone.** An entry of its own on the Machines page, for a PC, a server or a virtual machine elsewhere. It belongs to one account.
+- **Linked** to a **Virtual machine** that Rebroid manages, as another way to see it beside its console, which always stays (ADR-0007). It belongs to the machine: whoever may open its console may use it.
+
+## Decision
+
+- **Any address.** Whoever has the permission to add one may enter any host name, address and port, also on the local network. The user decided this on 2026-12-25. An administrator chooses the groups; no group has the permission at first.
+- **What is always refused,** also for administrators: the server itself, link-local and cloud metadata addresses, the ranges of container workspaces, the networks of the container engine on that server, and special ranges. Rebroid's own services, Android devices and other containers are there.
+- **The stream relay connects** (ADR-0009), never the orchestrator. The orchestrator is on the networks of Android devices and of Rebroid's services, and Docker's DNS gives it their names. The relay is on the host's network, holds no secret and can do nothing else. It resolves a name itself, once for each connection, and dials an address that it has checked, so an answer that changes later leads nowhere new.
+- **A linked one without an address** uses the one that the machine's host finds, and connects from that host. A typed address always goes out from Rebroid's own server. An address that only the guest's agent names counts once the host sees the machine there on its own network, because an agent can name any. So nobody can make another host connect to an address of their choice. A host reached over SSH offers only typed ones: Rebroid can't tell there that a guest claims an address of the host itself.
+- **One answer for a refused address and one for a silent one.** The page doesn't say whether a port was closed or filtered. Attempts are limited for each account.
+- **Sessions** are those of the other consoles: single use, bound to the account's sign-in, checked again while open and ended when access is taken away. A linked one also ends with the machine's run, and a workflow that blocks input closes it, SSH included.
+- **They don't count as open machines,** because nothing runs on the server. Their number and their sessions have limits of their own.
+
+## Credentials
+
+The user types them for each connection, and Rebroid stores them nowhere. Saving them, sealed with the orchestrator keyring (ADR-0006), is planned.
+
+With RDP they stay in the browser, where IronRDP signs in. With VNC and SSH the orchestrator signs in, so it reads the password or the private key. The browser sends them on the session's WebSocket, straight to the orchestrator, after the account was checked. They are never in the request that makes the session, so the web process doesn't see them, and never in a log, an audit entry or an error.
+
+VNC has no encryption of its own in the sign-ins Rebroid supports (none and the VNC password). The page says so.
+
+## Which computer answered
+
+The first RDP certificate or SSH host key is remembered without a question and shown in the details. Afterwards another one opens nothing until a person accepts it. Changing the protocol, address or port of a standalone one forgets it, because that is another computer. VNC has nothing to remember.
+
+## Considered Options
+
+- **A list of allowed networks,** empty at first, as external Android devices have. It is safer. But nothing works until an administrator has filled it, and the user wants to add a PC without asking.
+- **Connecting from the orchestrator.** It probably reaches the local network through Docker. It would need a list of its own networks to refuse, in the process that holds the engine socket.
+- **Asking at the first connection to an SSH server.** `ssh` does it, and most people answer yes without comparing.
+- **Apache Guacamole.** Another service that decodes and encodes every screen again (ADR-0007).
+
+## Consequences
+
+- Whoever may add a remote desktop can reach everything on the server's network that speaks RDP, VNC or SSH, and learn whether it does. The permission is as strong as a place on that network.
+- The relay recognises the engine's networks by the names that Docker and Podman give their bridges. A network with a bridge name of its own is not recognised. The server's address on it is refused, and the containers on it are not. A public address that a cloud provider translates to the server isn't recognised as the server either, because no interface has it.
+- VNC servers that insist on encryption or on an account, such as RealVNC with its defaults and macOS without a VNC password, can't be used yet.
+- SSH servers that offer only a key exchange with a prime of their own (`diffie-hellman-group-exchange`), such as OpenSSH 5, can't be used: testing the prime would hold up the orchestrator for seconds.
+- Without the stream relay there are no standalone remote desktops.

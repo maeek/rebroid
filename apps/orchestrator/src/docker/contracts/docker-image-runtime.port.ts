@@ -32,6 +32,8 @@ export interface DockerImagePullOptions {
 export interface DockerImageRuntimePort {
   imageExists(image: string): Promise<boolean>;
   inspectImage(image: string): Promise<Dockerode.ImageInspectInfo>;
+  /** The build steps of an image the engine has, the newest first. */
+  imageHistory(image: string): Promise<string[]>;
   ensureImage(image: string): Promise<void>;
   pullImage(
     image: string,

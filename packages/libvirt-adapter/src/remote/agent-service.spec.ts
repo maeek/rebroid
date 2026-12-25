@@ -121,6 +121,31 @@ describe('every operation, from the caller to the adapter and back', () => {
     },
   );
 
+  it('console.openGuest', async () => {
+    const stream = new PassThrough();
+    answer.mockReset().mockResolvedValue({ stream, transport: 'local' });
+    await expect(
+      remote.ports.console.openGuest(machine, 7, 5900),
+    ).resolves.toEqual({ stream, transport: 'agent' });
+    expect(answer.mock.calls[0][1]).toEqual([
+      machine,
+      7,
+      5900,
+      expect.any(AbortSignal),
+    ]);
+  });
+
+  it.each([0, 65_536, 22.5, -1])(
+    'console.openGuest refuses the port %s on the agent',
+    async (port) => {
+      answer.mockReset();
+      await expect(
+        remote.ports.console.openGuest(machine, 7, port),
+      ).rejects.toMatchObject({ kind: 'Failed' });
+      expect(answer).not.toHaveBeenCalled();
+    },
+  );
+
   it('storagePools.uploadVolume', async () => {
     answer.mockReset().mockResolvedValue(undefined);
     const pool = { hostId: 'h1', uuid: seed.pools[0].uuid };
@@ -155,6 +180,7 @@ describe('every operation, from the caller to the adapter and back', () => {
       undefined,
       'guest_rdp_unreachable',
     ),
+    new LibvirtAdapterError('ConnectionLost', undefined, 'guest_unreachable'),
     new MachineTuningInputError('empty_change', 'limits', 'Nothing to change.'),
   ])('fails as the adapter did: $message', async (error) => {
     answer.mockReset().mockRejectedValue(error);

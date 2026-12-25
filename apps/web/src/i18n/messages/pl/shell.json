@@ -53,6 +53,7 @@
       "containers": "Kontenery",
       "container": "Kontener",
       "newContainer": "Aplikacja lub pulpit",
+      "remoteDesktop": "Pulpit zdalny",
       "terminal": "Terminal",
       "inspect": "Inspekcja",
       "images": "Obrazy",
@@ -73,6 +74,9 @@
       "templates": "Szablony",
       "template": "Szablon",
       "newTemplate": "Nowy szablon",
+      "workspaces": "Środowiska",
+      "workspace": "Środowisko",
+      "newWorkspace": "Nowe środowisko",
       "androidDefaults": "Ustawienia domyślne",
       "display": "Ekran",
       "viewer": "Podgląd",
@@ -106,6 +110,7 @@
     "groups": {
       "docker": "Docker",
       "virtualMachines": "Maszyny wirtualne",
+      "containerWorkspaces": "Aplikacje i pulpity",
       "android": "Android",
       "networking": "Sieć",
       "system": "System",
@@ -179,6 +184,7 @@
     "withStatus": "{label} · {status}",
     "kind": {
       "vm": "Maszyna wirtualna",
+      "remote": "Pulpit zdalny",
       "external": "Urządzenie zewnętrzne",
       "android": "Urządzenie wirtualne"
     },
@@ -244,6 +250,7 @@
       "runHistory": "Historia uruchomień",
       "containers": "Kontenery Dockera",
       "containerWorkspaces": "Kontenery",
+      "remoteDesktops": "Pulpity zdalne",
       "images": "Obrazy",
       "networks": "Sieci",
       "volumes": "Woluminy",
@@ -269,7 +276,8 @@
         "sha256": "SHA-256",
         "description": "Opis",
         "tag": "Tag",
-        "image": "Obraz"
+        "image": "Obraz",
+        "address": "Adres"
       }
     }
   },

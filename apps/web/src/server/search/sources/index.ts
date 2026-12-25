@@ -4,6 +4,7 @@ import { apksSource } from './apks'
 import { containerWorkspacesSource } from './container-workspaces'
 import { dockerPagesSource } from './docker-pages'
 import { externalDevicesSource } from './external-devices'
+import { remoteDesktopsSource } from './remote-desktops'
 import { virtualMachinesSource } from './virtual-machines'
 import { workflowPagesSource } from './workflow-pages'
 import { workflowsSource } from './workflows'
@@ -15,6 +16,7 @@ export const workspaceSearchSources: readonly WorkspaceSearchSource[] = [
   externalDevicesSource,
   virtualMachinesSource,
   containerWorkspacesSource,
+  remoteDesktopsSource,
   apksSource,
   workflowsSource
 ]

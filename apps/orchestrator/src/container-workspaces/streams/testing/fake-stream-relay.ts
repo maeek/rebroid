@@ -62,6 +62,10 @@ export class FakeStreamRelay implements StreamRelayPort {
     throw new Error('No workspace speaks RDP.');
   }
 
+  async openRemote(): Promise<never> {
+    throw new Error('No workspace is a remote host.');
+  }
+
   async setWorkspaceTokens(
     target: WorkspaceStreamTarget,
     tokens: WorkspaceTokens,

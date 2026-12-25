@@ -836,7 +836,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     return new ConflictException(
       errorBody(
         'egress_gateway_in_use',
-        `Set these devices to Direct or another gateway before deleting ${gateway.name}: ${devices.map(({ name }) => name).join(', ')}.`,
+        `These still use ${gateway.name}. Set devices and workspaces to Direct or another gateway and stop the containers before deleting it: ${devices.map(({ name }) => name).join(', ')}.`,
         { statusCode: 409, details: { devices } },
       ),
     );

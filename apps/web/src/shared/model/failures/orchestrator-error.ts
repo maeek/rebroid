@@ -134,19 +134,36 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   failed: 'The host could not complete that.',
   host_busy: 'The request waited for other work on the host and was not run.',
   host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
-  rdp_needs_full_access: 'Remote Desktop needs permission to control the machine and use its clipboard.',
+  agent_outdated: 'The agent of this host is from an older version that cannot do this.',
+  rdp_needs_full_access: 'Connecting needs permission to control the machine and use its clipboard.',
   rdp_blocked_by_workflow: 'A workflow is using this machine and blocks input.',
   rdp_workflow_active: 'A workflow is using this machine.',
   rdp_address_unknown: 'The network address of the machine is not known.',
   rdp_certificate_not_offered: 'The machine has not offered this certificate recently. Connect again.',
-  workspace_needs_firewall: 'Containers cannot run because the firewall service is not available.',
+  workspace_needs_firewall: 'This container cannot run because the firewall service is not available.',
   workspace_relay_unavailable: 'The stream relay is not available.',
   workspace_not_running: 'The container is not running.',
   workspace_session_limit: 'The container has reached its limit of open screens.',
   workspace_count_reached: 'You have reached the limit of containers for your account.',
   workspace_limit_reached: 'The CPU or memory limit for your containers has been reached.',
   workspace_host_memory: 'The server does not have enough free memory to start this container.',
-  workspace_network_unavailable: 'No free network address range is left for this container.'
+  workspace_network_unavailable: 'No free network address range is left for this container.',
+  workspace_template_unavailable: 'This workspace is no longer offered to you.',
+  workspace_template_unfit:
+    'This deployment cannot give a container what the workspace asks for. An administrator can change the workspace.',
+  workspace_key_unavailable:
+    'The encryption keyring is unavailable, so environment variables cannot be stored. Nothing was saved.',
+  workspace_image_unsupported: 'Rebroid cannot show the screen of this image.',
+  egress_gateway_down: 'The egress gateway is not connected, so the container has no internet.',
+  remote_target_not_allowed: 'Rebroid cannot connect to this address.',
+  remote_target_unreachable: 'The computer did not answer.',
+  remote_desktop_limit_reached: 'You have saved the most remote desktops you can.',
+  remote_desktop_session_limit: 'Too many remote desktops are open. Close one first.',
+  remote_desktop_unavailable: 'Remote desktops need the stream-relay service, which is not available.',
+  remote_identity_not_offered:
+    'The computer did not offer this key or certificate in the last 10 minutes. Connect again.',
+  machine_connection_limit_reached: 'The machine has the most remote connections it can.',
+  machine_connection_duplicate: 'The console of this machine already offers RDP at the address its host finds.'
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

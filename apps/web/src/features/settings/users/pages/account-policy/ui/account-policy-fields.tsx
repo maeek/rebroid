@@ -10,10 +10,10 @@ import { Switch } from '@/components/ui/switch'
 import { accountPolicyLimits, type AccountPolicy } from '@/shared/model/settings/account-policy'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { pagePath } from '@/shared/navigation/path'
+import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { GroupMembershipPicker } from '../../../components/group-membership-picker'
 import {
   apiTokenExpiryOptions,
   idleTimeoutOptions,

@@ -1,0 +1,113 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { getBff } from '@/lib/http/bff'
+import {
+  deleteWorkspaceTemplateAction,
+  offerWorkspaceTemplateAction
+} from '@/server/orchestrator/container-workspaces/template-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { managedTemplate, previewGroups, previewTemplates } from './preview-data'
+import { TemplatesPage } from './templates-page'
+import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', async original => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/admin/workspaces',
+  useRouter: () => router
+}))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/server/orchestrator/container-workspaces/template-actions', () => ({
+  deleteWorkspaceTemplateAction: vi.fn(),
+  offerWorkspaceTemplateAction: vi.fn()
+}))
+
+const show = (templates: WorkspaceTemplate[] = previewTemplates) => {
+  vi.mocked(getBff).mockResolvedValue({ templates })
+  return render(
+    <TooltipProvider>
+      <TemplatesPage
+        templates={{ templates }}
+        groups={previewGroups}
+      />
+    </TooltipProvider>,
+    { wrapper: QueryClientWrapper }
+  )
+}
+const row = (name: string) =>
+  screen.getAllByRole('row').find(candidate => within(candidate).queryByRole('link', { name }))!
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(offerWorkspaceTemplateAction).mockResolvedValue(actionOk(managedTemplate))
+  vi.mocked(deleteWorkspaceTemplateAction).mockResolvedValue(actionOk(undefined))
+})
+
+describe('who may use a workspace', () => {
+  it('names the groups, or says that it is everyone or nobody', () => {
+    show()
+    expect(within(row('Chromium')).getByText('Everyone')).toBeInTheDocument()
+    expect(within(row('Private browser')).getByText('Office, School')).toBeInTheDocument()
+    expect(within(row(previewTemplates[2].name)).getByText('Administrators only')).toBeInTheDocument()
+  })
+})
+
+it('finds an own image by its reference', async () => {
+  show()
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+  const filters = within(screen.getByRole('dialog'))
+  fireEvent.change(filters.getByRole('searchbox'), { target: { value: 'registry.example.com' } })
+  fireEvent.click(filters.getByRole('button', { name: 'Done' }))
+  expect(await screen.findByRole('link', { name: previewTemplates[2].name })).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Chromium' })).toBeNull())
+})
+
+describe('the switch in a row', () => {
+  it('changes only that, and reads the list again', async () => {
+    show([managedTemplate])
+    vi.mocked(getBff).mockResolvedValue({ templates: [{ ...managedTemplate, enabled: false }] })
+    fireEvent.click(screen.getByRole('switch', { name: 'Stop offering Chromium' }))
+    expect(await screen.findByRole('switch', { name: 'Offer Chromium' })).toBeInTheDocument()
+    expect(offerWorkspaceTemplateAction).toHaveBeenCalledExactlyOnceWith(managedTemplate.id, false)
+    expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('does not replace settings that cannot be read', () => {
+    show()
+    const unreadable = row(previewTemplates[2].name)
+    expect(within(unreadable).getByRole('switch')).toHaveAttribute('data-disabled')
+    expect(within(unreadable).getByText('The saved settings cannot be read')).toBeInTheDocument()
+  })
+})
+
+describe('deleting', () => {
+  const openMenu = async (name: string) => {
+    fireEvent.contextMenu(row(name))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }))
+    return screen.findByRole('dialog', { name: `Delete ${name}?` })
+  }
+
+  it('says what happens to the containers that were made from it', async () => {
+    show()
+    const dialog = await openMenu('Chromium')
+    expect(dialog).toHaveTextContent('2 containers made from it stay, and cannot start again once they stop.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(deleteWorkspaceTemplateAction).toHaveBeenCalledWith(managedTemplate.id))
+  })
+
+  it('keeps the dialog open with the reason when it is refused', async () => {
+    vi.mocked(deleteWorkspaceTemplateAction).mockResolvedValue(actionError({ code: 'conflict', message: 'Refused.' }))
+    show()
+    const dialog = await openMenu('Private browser')
+    expect(dialog).not.toHaveTextContent('made from it')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    expect(await within(dialog).findByText(/Refused\./)).toBeInTheDocument()
+  })
+})
+
+it('leads to a new workspace from an empty list', () => {
+  show([])
+  expect(screen.getByRole('link', { name: 'New workspace' })).toHaveAttribute('href', '/admin/workspaces/new')
+})

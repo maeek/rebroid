@@ -88,6 +88,7 @@ describe('administration groups', () => {
         '/admin/virtual-machines/storage-pools',
         '/admin/virtual-machines/templates'
       ],
+      containerWorkspaces: ['/admin/workspaces'],
       android: [
         '/admin/android/defaults',
         '/admin/android/display',
@@ -123,6 +124,7 @@ describe('administration groups', () => {
     expect(groups(admin, without('feature.docker'))).not.toHaveProperty('docker')
     expect(groups(admin, without('feature.android'))).not.toHaveProperty('android')
     expect(groups(admin, without('feature.virtual-machines'))).not.toHaveProperty('virtualMachines')
+    expect(groups(admin, without('feature.container-workspaces'))).not.toHaveProperty('containerWorkspaces')
     expect(groups(admin, without('feature.external-devices')).android).not.toContain('/admin/android/external-devices')
     expect(groups(admin, without('feature.egress-gateways')).networking).toEqual(['/admin/networking/firewall'])
   })

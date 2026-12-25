@@ -1,10 +1,21 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
+import { isPrivateNetworkCidr, normalizeIpv4Cidr } from "../firewall/policy";
 import {
+  isReservedWorkspaceVariable,
+  isWorkspaceImageReference,
+  isWorkspaceVariableName,
+  workspaceAudiences,
+  workspaceHomeModes,
   workspaceImageCategories,
   workspaceSizeRange,
+  workspaceTemplateLimits,
 } from "./container-workspace-values";
-import { displayNameField, isoDateTimeField } from "./fields";
+import {
+  displayNameField,
+  egressGatewayIdField,
+  isoDateTimeField,
+} from "./fields";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
 
@@ -62,8 +73,24 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
   name: z.string(),
   ownerUserId: z.string().nullable(),
   state: openEnum(workspaceStates),
-  image: named("ContainerWorkspaceImageDto", {
+  template: named("ContainerWorkspaceTemplateReferenceDto", {
     id: z.string(),
+    name: z.string(),
+  })
+    .nullable()
+    .meta({
+      description:
+        "The template it is made from, or null when that was deleted. It cannot start without one.",
+    }),
+  keepsHome: z.boolean().meta({
+    description:
+      "Whether its home folder outlives a stop. Decided when the workspace is made.",
+  }),
+  image: named("ContainerWorkspaceImageDto", {
+    id: z.string().meta({
+      description:
+        "The id in the catalogue, or empty for an image of an administrator's own.",
+    }),
     name: z.string(),
     digest: z.string(),
     selkiesVersion: z.string(),
@@ -106,6 +133,10 @@ const catalogImageSchema = named("ContainerWorkspaceCatalogImageDto", {
     description: "The day Rebroid chose this digest.",
   }),
   selkiesVersion: z.string(),
+  takesArguments: z.boolean().meta({
+    description:
+      "Whether a template can add arguments to the start of the app.",
+  }),
   downloadMb: z.number().meta({
     description: "About what the first start of the image downloads, in MB.",
   }),
@@ -127,7 +158,7 @@ export const workspaceCatalogSchema = named("ContainerWorkspaceCatalogDto", {
   }),
   idleMinutes: z.number().nullable().meta({
     description:
-      "A workspace stops after this long without a viewer. Null is never.",
+      "A workspace stops after this long without a viewer, unless its template says otherwise. Null is never.",
   }),
   firewallMissing: z.boolean().meta({
     description:
@@ -139,6 +170,197 @@ export const workspaceCatalogSchema = named("ContainerWorkspaceCatalogDto", {
   }),
 });
 export type WorkspaceCatalog = z.output<typeof workspaceCatalogSchema>;
+
+// ---------- templates ----------
+
+const variableField = request("WorkspaceVariableDto", {
+  name: z
+    .string()
+    .refine(isWorkspaceVariableName, {
+      error: "A name has letters, digits and underscores.",
+    })
+    .refine((name) => !isReservedWorkspaceVariable(name), {
+      error: "Rebroid sets this variable itself.",
+    }),
+  value: z
+    .string()
+    .max(workspaceTemplateLimits.variableValue)
+    .regex(/^[^\0\r\n]*$/),
+});
+export type WorkspaceVariable = z.output<typeof variableField>;
+
+/** Everything about a template that only administrators see. */
+export const workspaceTemplateSettingsSchema = request(
+  "WorkspaceTemplateSettingsDto",
+  {
+    memoryMb: memoryField,
+    cpus: cpusField,
+    idleMinutes: z
+      .int()
+      .min(0)
+      .max(workspaceTemplateLimits.idleMinutes.max)
+      .nullable()
+      .meta({
+        description:
+          "Its containers stop after this long without a viewer. 0 is never, and null follows the deployment.",
+      }),
+    clipboard: z.boolean(),
+    uploads: z.boolean(),
+    network: request("WorkspaceTemplateNetworkDto", {
+      internet: z.boolean(),
+      localNetworks: z
+        .array(
+          z
+            .string()
+            .max(64)
+            .refine(
+              (value) =>
+                normalizeIpv4Cidr(value) !== null &&
+                isPrivateNetworkCidr(value),
+              {
+                error:
+                  "Each entry must be an IPv4 address or range of a local network.",
+              },
+            ),
+        )
+        .max(workspaceTemplateLimits.localNetworks)
+        .meta({
+          description:
+            "Local addresses its containers may reach. The server and Rebroid stay blocked.",
+          example: ["192.168.1.0/24"],
+        }),
+      egressGatewayId: egressGatewayIdField.nullable().meta({
+        description:
+          "The egress gateway its internet traffic goes through, or null for the server's own connection.",
+      }),
+    }),
+    appArguments: z
+      .string()
+      .max(workspaceTemplateLimits.appArguments)
+      .regex(/^[^\0\r\n]*$/)
+      .meta({
+        description:
+          "Added to the start of the app, for images of the catalogue that take arguments.",
+        example: "--kiosk https://example.com",
+      }),
+    environment: z
+      .array(variableField)
+      .max(workspaceTemplateLimits.variables)
+      .refine(
+        (variables) =>
+          new Set(variables.map(({ name }) => name)).size === variables.length,
+        { error: "Each variable can be set once." },
+      ),
+    command: z
+      .array(
+        z
+          .string()
+          .min(1)
+          .max(workspaceTemplateLimits.commandArgument)
+          .regex(/^[^\0]*$/),
+      )
+      .max(workspaceTemplateLimits.commandArguments)
+      .meta({
+        description:
+          "The command of the container, or empty for the image's own. In the images of the catalogue it runs beside the app, and the container stops when it ends.",
+      }),
+  },
+);
+export type WorkspaceTemplateSettings = z.output<
+  typeof workspaceTemplateSettingsSchema
+>;
+
+export const saveWorkspaceTemplateSchema = request("SaveWorkspaceTemplateDto", {
+  name: displayNameField.meta({ example: "Research browser" }),
+  description: z.string().max(workspaceTemplateLimits.description),
+  enabled: z.boolean().meta({
+    description:
+      "Whether accounts see it and can start containers from it. Administrators always can.",
+  }),
+  image: z
+    .discriminatedUnion("source", [
+      request("WorkspaceCatalogueImageDto", {
+        source: z.literal("catalogue"),
+        id: imageIdField.meta({ example: "firefox" }),
+      }),
+      request("WorkspaceOwnImageDto", {
+        source: z.literal("own"),
+        reference: z.string().refine(isWorkspaceImageReference, {
+          error: "Enter an image, such as ghcr.io/example/desktop:1.0.",
+        }),
+      }),
+    ])
+    .meta({ id: "WorkspaceTemplateImageInputDto" }),
+  home: z.enum(workspaceHomeModes),
+  containersPerUser: z
+    .int()
+    .min(workspaceTemplateLimits.containersPerUser.min)
+    .max(workspaceTemplateLimits.containersPerUser.max),
+  audience: z.enum(workspaceAudiences),
+  groupIds: z
+    .array(z.string().regex(/^[A-Za-z0-9_-]{1,200}$/))
+    .max(workspaceTemplateLimits.groups)
+    .meta({
+      description:
+        "The account groups that may use it when `audience` is `groups`. An empty list is nobody.",
+    }),
+  settings: workspaceTemplateSettingsSchema,
+});
+export type SaveWorkspaceTemplate = z.output<
+  typeof saveWorkspaceTemplateSchema
+>;
+
+export const workspaceTemplateSchema = named("WorkspaceTemplateDto", {
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  enabled: z.boolean(),
+  image: named("WorkspaceTemplateImageDto", {
+    id: z.string().nullable().meta({
+      description: "The id in the catalogue, or null for an own image.",
+    }),
+    name: z.string(),
+    category: openEnum(workspaceImageCategories).nullable(),
+    downloadMb: z.number().nullable().meta({
+      description:
+        "About what the first start downloads, in MB. Null when it is not known.",
+    }),
+  }),
+  home: openEnum(workspaceHomeModes),
+  containersPerUser: z.number(),
+  idleMinutes: z.number().nullable().meta({
+    description:
+      "When its containers stop without a viewer, after the deployment's setting is applied. Null is never.",
+  }),
+  needsFirewall: z.boolean().meta({
+    description:
+      "Whether a start is refused because the firewall service is not available.",
+  }),
+  management: named("WorkspaceTemplateManagementDto", {
+    audience: openEnum(workspaceAudiences),
+    groupIds: z.array(z.string()),
+    imageReference: z.string().nullable().meta({
+      description: "The own image, or null for one of the catalogue.",
+    }),
+    settings: workspaceTemplateSettingsSchema.nullable().meta({
+      description:
+        "Null when this release cannot read what was saved. The template cannot start until it is saved again.",
+    }),
+    containers: z.number().meta({
+      description: "How many containers accounts have from it.",
+    }),
+  })
+    .nullable()
+    .meta({ description: "For administrators only, and null for others." }),
+  createdAt: isoDateTimeField,
+  updatedAt: isoDateTimeField,
+});
+export type WorkspaceTemplate = z.output<typeof workspaceTemplateSchema>;
+
+export const workspaceTemplatesSchema = named("WorkspaceTemplatesDto", {
+  templates: z.array(workspaceTemplateSchema),
+});
+export type WorkspaceTemplates = z.output<typeof workspaceTemplatesSchema>;
 
 export const clearedWorkspaceOwnersSchema = named("ClearedWorkspaceOwnersDto", {
   cleared: z.number().meta({
@@ -154,18 +376,10 @@ export type ClearedWorkspaceOwners = z.output<
 export const createContainerWorkspaceSchema = request(
   "CreateContainerWorkspaceDto",
   {
-    name: displayNameField.meta({ example: "Research browser" }),
-    imageId: imageIdField.meta({ example: "browser" }),
-    memoryMb: memoryField.optional().meta({
-      description: "The image's default without it.",
-      example: 2048,
-    }),
-    cpus: cpusField.optional().meta({
-      description: "The image's default without it.",
-      example: 2,
-    }),
-    start: z.boolean().optional().meta({
-      description: "Whether to start it right away. Defaults to true.",
+    templateId: z.uuid(),
+    keepHome: z.boolean().optional().meta({
+      description:
+        "Whether the home folder outlives a stop. Only for a template that leaves it to the user, and true without it.",
     }),
   },
 );

@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { clampConsoleHeight, consoleHeightCookie, defaultConsoleHeight, parseConsoleHeight } from './console-height'
 import { consoleQualities, defaultConsoleQuality, type ConsoleQuality } from './console-quality'
-import { scalingModes, type ConsoleScalingMode } from './console-session'
+import { scalingModes, type ConsoleScalingMode, type ConsoleScreenProtocol } from './console-session'
 import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 
 export const consoleHeightKey = 'rebroid.console-player.height'
@@ -9,6 +9,7 @@ export const consoleScalingKey = 'rebroid.console-player.scaling'
 
 export const consoleQualityKey = 'rebroid.console-player.quality'
 export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
+const remoteClipboardSyncKey = 'rebroid.console-player.remote-clipboard-sync'
 const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
 const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
 export const consoleProtocolKey = (hostId: string, uuid: string) => `rebroid.console-player.protocol.${hostId}/${uuid}`
@@ -91,8 +92,11 @@ export const useConsoleHeight = () => {
   return [height, setHeight] as const
 }
 
-/** A stored choice between a few values: `initial` until the browser's storage is read. */
-const useStoredChoice = <Value extends string>(key: string, values: readonly Value[], initial: Value) => {
+/**
+ * A stored choice between a few values: `initial` until the browser's storage is read, and while the stored value is
+ * not among `values`, such as a connection that was deleted.
+ */
+export const useStoredChoice = <Value extends string>(key: string, values: readonly Value[], initial: Value) => {
   const choice = useSyncExternalStore(
     subscribe,
     () => {
@@ -110,16 +114,32 @@ const useStoredChoice = <Value extends string>(key: string, values: readonly Val
 }
 
 /** The player's stored scaling mode. Remote Desktop has its own, and its guests take the size of the screen. */
-export const useConsoleScaling = (protocol: ConsoleProtocol = 'vnc') =>
+export const useConsoleScaling = (protocol: ConsoleScreenProtocol = 'vnc') =>
   useStoredChoice<ConsoleScalingMode>(
     protocol === 'rdp' ? remoteDesktopScalingKey : consoleScalingKey,
     scalingModes,
     protocol === 'rdp' ? 'resize' : 'fit'
   )
 
-/** How this browser last opened a machine's screen. */
-export const useConsoleProtocol = (hostId: string, uuid: string) =>
-  useStoredChoice<ConsoleProtocol>(consoleProtocolKey(hostId, uuid), ['vnc', 'rdp'], 'vnc')
+/** A way to see a machine: its console, its own Remote Desktop, or a connection linked to it. */
+export type ConsoleChoice = ConsoleProtocol | `link:${string}`
+
+/**
+ * How this browser last opened a machine's screen, out of the `choices` it has now. `consoleProtocolKey` is the key of
+ * both, so a machine keeps its choice when the first connection is linked to it.
+ */
+export const useConsoleChoice = (hostId: string, uuid: string, choices: readonly ConsoleChoice[]) =>
+  useStoredChoice<ConsoleChoice>(consoleProtocolKey(hostId, uuid), choices, 'vnc')
+
+/** Whether this browser last opened a linked connection, so a page can wait for the list that still has it, or not. */
+export const useRemembersConnection = (hostId: string, uuid: string) => {
+  const key = consoleProtocolKey(hostId, uuid)
+  return useSyncExternalStore(
+    subscribe,
+    () => (read(key) ?? memoryChoices.get(key) ?? '').startsWith('link:'),
+    () => false
+  )
+}
 
 /** Whether Remote Desktop plays the guest's sound. */
 export const useRemoteDesktopSound = () => {
@@ -131,8 +151,15 @@ export const useRemoteDesktopSound = () => {
 export const useConsoleQuality = () =>
   useStoredChoice<ConsoleQuality>(consoleQualityKey, consoleQualities, defaultConsoleQuality)
 
-/** Whether the browser's and the guest's clipboard are kept the same. */
-export const useConsoleClipboardSync = () => {
-  const [choice, choose] = useStoredChoice(consoleClipboardSyncKey, ['on', 'off'], 'on')
+/**
+ * Whether the browser's and the guest's clipboard are kept the same. A computer that Rebroid does not manage gets what
+ * the browser holds only after a person turned it on.
+ */
+export const useConsoleClipboardSync = (remote = false) => {
+  const [choice, choose] = useStoredChoice(
+    remote ? remoteClipboardSyncKey : consoleClipboardSyncKey,
+    ['on', 'off'],
+    remote ? 'off' : 'on'
+  )
   return [choice === 'on', (on: boolean) => choose(on ? 'on' : 'off')] as const
 }

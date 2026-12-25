@@ -39,6 +39,7 @@ const reasonCodes: ReadonlySet<string> = new Set([
   'volume_exists',
   'machine_running',
   'host_busy',
+  'agent_outdated',
 ]);
 
 const responseCode = (error: LibvirtAdapterError) =>

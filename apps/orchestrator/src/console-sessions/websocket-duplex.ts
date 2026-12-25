@@ -17,12 +17,16 @@ export class TextFrameError extends Error {
   }
 }
 
+/** What may wait for a caller that does not read yet. Twice the longest frame. */
+const maxUnreadBytes = 1024 * 1024;
+
 /**
  * A byte stream over a WebSocket's binary frames, so a console protocol can
  * run on a browser connection. Frame borders carry no meaning. A text frame
  * destroys the stream with a `TextFrameError`. Writes go out as
  * binary frames. Reading takes everything at once; the caller bounds what it
- * keeps (a frame is at most the server's maximum payload).
+ * keeps (a frame is at most the server's maximum payload). While nobody reads,
+ * a browser that goes on sending destroys the stream.
  */
 export class WebSocketDuplex extends Duplex {
   private readonly onMessage = (data: RawData, isBinary: boolean) => {
@@ -31,6 +35,9 @@ export class WebSocketDuplex extends Duplex {
       return;
     }
     this.push(toBuffer(data));
+    if (this.readableLength > maxUnreadBytes) {
+      this.destroy(new Error('The viewer sent more than anybody reads.'));
+    }
   };
   private readonly onClose = () => {
     this.push(null);

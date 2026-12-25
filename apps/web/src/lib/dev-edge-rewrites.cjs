@@ -7,6 +7,7 @@
 // development the orchestrator compares that one with the Origin of a console or terminal.
 const orchestratorSocketPaths = [
   '/api/v1/events/ws',
+  '/console/remote/sessions/:path*',
   '/console/vm/sessions/:path*',
   '/host-agents/connect',
   '/terminal/docker/containers/:path*'

@@ -28,11 +28,17 @@ const frameUrl = `${streamOrigin}/w/ws-1/`
 const ticketOf = (number: number) => String(number).padStart(43, 'T')
 
 /** Every mint gives another ticket, as the orchestrator does. */
-const mint = ({ control = true } = {}) => {
+const mint = ({ control = true, clipboard = true, uploads = true } = {}) => {
   let minted = 0
   vi.mocked(sendBff).mockImplementation(async () => {
     minted += 1
-    return { frameUrl, ticket: ticketOf(minted), rights: { control }, expiresAt: '2026-01-01T00:00:00.000Z' }
+    return {
+      frameUrl,
+      ticket: ticketOf(minted),
+      rights: { control },
+      offers: { clipboard, uploads },
+      expiresAt: '2026-01-01T00:00:00.000Z'
+    }
   })
 }
 const refuse = (status: number, messageKey?: string) =>
@@ -450,6 +456,36 @@ describe('the controls of a stream', () => {
     expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument()
     await say({ type: 'clipboard', text: 'copied' })
     expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('has no clipboard and never touches the one of this device when the workspace shares none', async () => {
+    mint({ clipboard: false })
+    window.localStorage.setItem(streamClipboardKey, 'on')
+    window.localStorage.setItem(streamClipboardSendKey, 'on')
+    const clipboard = { read: vi.fn(), readText: vi.fn(async () => 'copied elsewhere'), writeText: vi.fn() }
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: async () => ({ state: 'granted' }) }
+    })
+    await show()
+    await say({ type: 'clipboard', text: 'copied' })
+    await say({ type: 'focused' })
+    await pass(0)
+    for (const use of Object.values(clipboard)) expect(use).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Clipboard' })).toBeNull()
+    expect(screen.queryByText('View only')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Upload files' })).toBeEnabled()
+  })
+
+  it('takes no files when the workspace takes none, also while it connects again', async () => {
+    mint({ uploads: false })
+    await show()
+    expect(screen.queryByRole('button', { name: 'Upload files' })).toBeNull()
+    expect(screen.queryByLabelText('Upload files', { selector: 'input' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Clipboard' })).toBeEnabled()
+    await say({ type: 'ended', reason: 'connection_lost' })
+    expect(screen.queryByRole('button', { name: 'Upload files' })).toBeNull()
   })
 
   it('changes the quality of the running stream and shows what it carries', async () => {

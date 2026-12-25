@@ -20,21 +20,23 @@ import { authorizeVirtualMachines, virtualMachineCallerHeaders, type VirtualMach
 import type { AuditActor } from '@/server/audit/actor-label'
 import type { VmConsoleCapabilities } from '@/shared/permissions/vm-console'
 
-type MachineRef = { hostId: string; uuid: string }
+export type MachineRef = { hostId: string; uuid: string }
 
-const consolePath = ({ hostId, uuid }: MachineRef) =>
-  `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}/console`
+export const machinePath = ({ hostId, uuid }: MachineRef) =>
+  `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}`
 
-const machineRef = (hostId: string, uuid: string): MachineRef => ({
+const consolePath = (ref: MachineRef) => `${machinePath(ref)}/console`
+
+export const machineRef = (hostId: string, uuid: string): MachineRef => ({
   hostId: parseRouteInput(routeResourceId, hostId, 'Invalid host.'),
   uuid: parseRouteInput(z.uuid(), uuid, 'Invalid machine.')
 })
 
-/** Remote Desktop takes control of the machine and shares its clipboard, so an account needs both. */
-export const assertRemoteDesktopAccess = ({ control, clipboard }: VmConsoleCapabilities) => {
+/** RDP and the linked connections control the machine and share its clipboard, so an account needs both. */
+export const assertFullConsoleAccess = ({ control, clipboard }: VmConsoleCapabilities) => {
   if (!control || !clipboard) {
     throw forbiddenError(
-      'Remote Desktop needs permission to control the machine and use its clipboard.',
+      'Connecting needs permission to control the machine and use its clipboard.',
       'errors.orchestrator.rdp_needs_full_access'
     )
   }
@@ -42,7 +44,7 @@ export const assertRemoteDesktopAccess = ({ control, clipboard }: VmConsoleCapab
 
 const authorizeRemoteDesktop = async () => {
   const { caller, abilities } = await authorizeVirtualMachines('openConsole')
-  assertRemoteDesktopAccess(abilities.console)
+  assertFullConsoleAccess(abilities.console)
   return caller
 }
 
@@ -70,7 +72,8 @@ export const readRemoteDesktopInfo = async (hostId: string, uuid: string) => {
   })
 }
 
-const auditMachineChange = (
+/** Audits a change that a person made to how the machine is reached. */
+export const auditMachineChange = (
   actor: AuditActor,
   action: string,
   { hostId, uuid }: MachineRef,

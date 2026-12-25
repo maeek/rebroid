@@ -10,6 +10,8 @@ describe('recent machines', () => {
   it('hides recent virtual machines while the flag is off', () => {
     expect(isRecentAppVisible({ vm: {} }, flags())).toBe(false)
     expect(isRecentAppVisible({ vm: {} }, flags('feature.virtual-machines'))).toBe(true)
+    expect(isRecentAppVisible({ remote: {} }, flags('feature.virtual-machines'))).toBe(false)
+    expect(isRecentAppVisible({ remote: {} }, flags('feature.remote-desktops'))).toBe(true)
   })
   it('keeps the external device rule and plain machines', () => {
     expect(isRecentAppVisible({}, flags())).toBe(true)

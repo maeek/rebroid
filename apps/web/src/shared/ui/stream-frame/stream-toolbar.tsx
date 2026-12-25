@@ -39,9 +39,10 @@ export const StreamToolbar = ({
   onUpload,
   ...frame
 }: ConsoleToolbarFrameProps & {
-  /** The stream takes input, files and clipboard text. */
+  /** The stream takes input. */
   control: boolean
-  clipboard: ComponentProps<typeof StreamClipboardPanel>
+  /** Null while the workspace shares no clipboard. */
+  clipboard: ComponentProps<typeof StreamClipboardPanel> | null
   picture: ComponentProps<typeof StreamPicturePanel>
   sound: boolean
   /** In percent. */
@@ -51,7 +52,8 @@ export const StreamToolbar = ({
   onSound: (on: boolean) => void
   onVolume: (volume: number) => void
   onKeyboard: () => void
-  onUpload: (files: File[]) => void
+  /** Null while the workspace takes no files. */
+  onUpload: ((files: File[]) => void) | null
 }) => {
   const { connected, fullscreen } = frame
   const t = useTranslations('containerScreen.toolbar')
@@ -91,35 +93,41 @@ export const StreamToolbar = ({
       input={
         control ? (
           <>
-            <ConsoleToolbarPanel
-              {...panel('clipboard')}
-              label={t('clipboard')}
-              icon={<IconClipboard />}
-              named={named}
-              align={fullscreen ? 'center' : 'start'}
-              disabled={!connected}
-            >
-              <StreamClipboardPanel {...clipboard} />
-            </ConsoleToolbarPanel>
-            <IconAction
-              label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
-              disabled={!connected}
-              onClick={() => files.current?.click()}
-            >
-              {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
-            </IconAction>
-            <input
-              ref={files}
-              type='file'
-              multiple
-              hidden
-              aria-label={t('upload')}
-              onChange={event => {
-                const chosen = [...(event.currentTarget.files ?? [])]
-                event.currentTarget.value = ''
-                if (chosen.length > 0) onUpload(chosen)
-              }}
-            />
+            {clipboard ? (
+              <ConsoleToolbarPanel
+                {...panel('clipboard')}
+                label={t('clipboard')}
+                icon={<IconClipboard />}
+                named={named}
+                align={fullscreen ? 'center' : 'start'}
+                disabled={!connected}
+              >
+                <StreamClipboardPanel {...clipboard} />
+              </ConsoleToolbarPanel>
+            ) : null}
+            {onUpload ? (
+              <>
+                <IconAction
+                  label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
+                  disabled={!connected}
+                  onClick={() => files.current?.click()}
+                >
+                  {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
+                </IconAction>
+                <input
+                  ref={files}
+                  type='file'
+                  multiple
+                  hidden
+                  aria-label={t('upload')}
+                  onChange={event => {
+                    const chosen = [...(event.currentTarget.files ?? [])]
+                    event.currentTarget.value = ''
+                    if (chosen.length > 0) onUpload(chosen)
+                  }}
+                />
+              </>
+            ) : null}
             {desktop ? null : (
               <IconAction
                 label={t('keyboard')}

@@ -20,6 +20,7 @@ import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-la
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
+import { ConnectionsSection } from '../console/connections-section'
 import { ConsoleCapabilities } from '../console/console-capabilities'
 import { RdpAddressSection } from '../console/rdp-address-section'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
@@ -35,6 +36,7 @@ import type {
   VirtualMachineKeyboardLayout,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
+import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 type Machine = VirtualMachineDetailRead['machine']
@@ -194,6 +196,7 @@ export const MachineConsoleSection = ({
   machine,
   host,
   abilities,
+  connections,
   initial,
   isAdmin,
   onShutDown
@@ -202,6 +205,8 @@ export const MachineConsoleSection = ({
   machine: Pick<Machine, 'hostId' | 'uuid' | 'state'>
   host: HostReadStatus
   abilities: VirtualMachineAbilities
+  /** Present while linked connections are on and the account may use them. */
+  connections?: MachineConnectionAbilities
   initial: VirtualMachineConsoleInfo
   isAdmin: boolean
   /** Asks before the shutdown that lets the machine apply its console setup. The page owns the dialog. */
@@ -311,6 +316,14 @@ export const MachineConsoleSection = ({
           hostId={machine.hostId}
           uuid={machine.uuid}
           current={current}
+        />
+      ) : null}
+      {connections ? (
+        <ConnectionsSection
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          hostKind={host.kind}
+          abilities={connections}
         />
       ) : null}
     </>

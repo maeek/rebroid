@@ -31,7 +31,7 @@ export const containerWorkspacesSource: WorkspaceSearchSource = {
       ...new Set(workspaces.flatMap(({ ownerUserId }) => ownerUserId ?? []))
     ])
     const candidates = workspaces.map((workspace): WorkspaceSearchCandidate => {
-      const { id, name, image, ownerUserId } = workspace
+      const { id, name, template, image, ownerUserId } = workspace
       const state = stateText(containerWorkspaceCondition(workspace))
       return {
         area: 'Container workspaces',
@@ -39,7 +39,7 @@ export const containerWorkspacesSource: WorkspaceSearchSource = {
         artwork: virtualMachineSearchArtwork(null),
         title: name,
         href: containerWorkspaceHref(id),
-        detail: `${state} · ${image.name}`,
+        detail: `${state} · ${template?.name ?? image.name}`,
         state,
         fields: [
           [text.t('fields.image'), image.name],

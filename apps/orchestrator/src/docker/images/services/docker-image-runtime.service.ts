@@ -43,6 +43,14 @@ export class DockerImageRuntimeService implements DockerImageRuntimePort {
     );
   }
 
+  async imageHistory(image: string) {
+    const steps = (await this.engine.read(
+      () => this.engine.docker.getImage(image).history(),
+      `Read the history of image ${image}`,
+    )) as { CreatedBy?: string }[];
+    return steps.map(({ CreatedBy }) => CreatedBy ?? '');
+  }
+
   /**
    * Fails fast when a required image is missing instead of starting partial provisioning.
    */

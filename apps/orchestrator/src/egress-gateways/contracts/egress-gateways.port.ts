@@ -169,10 +169,12 @@ export interface EgressGatewayRouteSummary {
   state: EgressGatewayState;
 }
 
-/** A managed device that uses an egress gateway. */
+/** What uses an egress gateway: a managed device, unless it has a kind. */
 export interface EgressGatewayDevice {
   id: string;
   name: string;
+  /** A container workspace, or the template that others start from. */
+  kind?: 'container' | 'workspace';
 }
 
 /**

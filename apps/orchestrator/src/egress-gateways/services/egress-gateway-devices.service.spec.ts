@@ -48,6 +48,29 @@ describe('EgressGatewayDevicesService', () => {
     ]);
   });
 
+  it('says what is no device', async () => {
+    const service = new EgressGatewayDevicesService();
+    service.registerRoutedDevices(routedSource);
+    const users: EgressGatewayDevice[] = [
+      { id: 'work', name: 'Work', kind: 'workspace' },
+      { id: 'browser', name: 'Browser', kind: 'container' },
+    ];
+    service.registerRoutedDevices({
+      listRouted: async () => users,
+      countRouted: async () => new Map(),
+      routeChanged: async () => {},
+      findDevices: async () => [],
+    });
+    service.registerPendingRestores(async () => ['mail']);
+
+    await expect(service.listUsing('office')).resolves.toEqual([
+      { id: 'banking', name: 'Banking' },
+      { id: 'browser', name: 'Browser', kind: 'container' },
+      { id: 'mail', name: 'Mail' },
+      { id: 'work', name: 'Work', kind: 'workspace' },
+    ]);
+  });
+
   it('counts only devices routed now, and stops using a removed source', async () => {
     const service = new EgressGatewayDevicesService();
     const unregister = service.registerRoutedDevices(routedSource);

@@ -17,6 +17,7 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDeviceClient: { list: vi.fn() } }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
+vi.mock('@/server/orchestrator/remote-desktops/client', () => ({ remoteDesktopsClient: { list: vi.fn() } }))
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: { listMachines: vi.fn() }
 }))
@@ -251,6 +252,11 @@ describe('recent virtual machines', () => {
   })
 
   it('keeps machine ids away from the device catalog', async () => {
+    vi.mocked(listStoredRecentApps).mockReturnValue([
+      { id: 'older', openedAt: 100 },
+      { id: `vm:lab-2:${uuid}`, openedAt: 200 },
+      { id: 'remote:desktop-1', openedAt: 300 }
+    ])
     await listRecentlyOpenedApps()
     expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenCalledExactlyOnceWith({
       ownerUserId: 'signed-in-user',

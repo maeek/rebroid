@@ -11,6 +11,9 @@ import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-w
 import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
 import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
 import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-machine-rdp';
+import { AddContainerWorkspaceTemplates1800000028000 } from './1800000028000-add-container-workspace-templates';
+import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-desktops';
+import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -808,6 +811,49 @@ describe('orchestrator migrations', () => {
     }
   });
 
+  it('links no remote desktop to a release’s machines, and keeps them on the way back', async () => {
+    const machines = (db: DataSource) =>
+      db.query<object[]>(
+        'SELECT * FROM virtual_machine_metadata ORDER BY hostId, uuid',
+      );
+    const migration = AddVirtualMachineConnections1800000030000;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `connections-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      await older.query(
+        `INSERT INTO virtual_machine_metadata
+           (hostId, uuid, tags, note, createdAt, updatedAt, lastSeenAt, checkedAt)
+         VALUES ('a', 'uuid', '["prod"]', 'n', '2026-12-01', '2026-12-01', '2026-12-01', '2026-12-01')`,
+      );
+      const released = await machines(older);
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        expect(await machines(db)).toEqual(
+          released.map((machine) => ({ ...machine, connections: null })),
+        );
+        await db.query(
+          `UPDATE virtual_machine_metadata SET connections = '[{"id":"one"}]'`,
+        );
+
+        await db.undoLastMigration();
+
+        expect(await machines(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
   it('adds no container workspace to a release, and removes the table on the way back', async () => {
     const migration = AddContainerWorkspaces1800000027000;
     const insert = `INSERT INTO container_workspaces
@@ -856,6 +902,153 @@ describe('orchestrator migrations', () => {
       } finally {
         await db.destroy();
       }
+    }
+  });
+
+  it('gives the container workspaces from before a template for everyone, and goes back', async () => {
+    const migration = AddContainerWorkspaceTemplates1800000028000;
+    const db = await open(
+      join(directory, 'workspace-templates.sqlite'),
+      true,
+      migrationsBefore(migration),
+    );
+    const insert = `INSERT INTO container_workspaces
+      (id, name, imageId, imageDigest, selkiesVersion, desiredState, networkName, subnet, address, homeVolume, memoryMb, cpus)
+      VALUES (?, ?, ?, 'sha256:a', '2.3.1', 'stopped', 'network', ?, '10.213.0.2', 'home', ?, ?)`;
+    for (const row of [
+      ['one', 'One', 'browser', '10.213.0.0/28', 2048, 1.5],
+      ['two', 'Two', 'browser', '10.213.0.16/28', 4096, 1],
+      ['three', 'Three', 'ungoogled-chromium', '10.213.0.32/28', 1024, 0.5],
+    ])
+      await db.query(insert, row);
+    const workspaces = (from: DataSource) =>
+      from.query<Record<string, unknown>[]>(
+        'SELECT * FROM container_workspaces ORDER BY id',
+      );
+    const before = await workspaces(db);
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(
+      join(directory, 'workspace-templates.sqlite'),
+      true,
+      [...migrationsBefore(migration), migration],
+    );
+    try {
+      const templates = await migrated.query<Record<string, unknown>[]>(
+        'SELECT * FROM container_workspace_templates ORDER BY imageId',
+      );
+      const template = (name: string, imageId: string) => ({
+        id: expect.any(String),
+        name,
+        description: '',
+        enabled: 1,
+        imageId,
+        imageReference: null,
+        home: 'kept',
+        containersPerUser: 20,
+        audience: 'everyone',
+        groupIds: '[]',
+        egressGatewayId: null,
+        settings: expect.any(String),
+        sealedEnvironment: null,
+        createdAt: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      expect(templates).toEqual([
+        template('Browser', 'browser'),
+        template('Ungoogled chromium', 'ungoogled-chromium'),
+      ]);
+      // Large enough for the largest of each part.
+      expect(JSON.parse(String(templates[0].settings))).toEqual({
+        memoryMb: 4096,
+        cpus: 1.5,
+        idleMinutes: null,
+        clipboard: true,
+        uploads: true,
+        network: { internet: true, localNetworks: [] },
+        appArguments: '',
+        command: [],
+      });
+
+      const templateOf: Record<string, unknown> = Object.fromEntries(
+        templates.map(({ id, imageId }) => [String(imageId), id]),
+      );
+      expect(await workspaces(migrated)).toEqual(
+        before.map((workspace) => ({
+          ...workspace,
+          templateId: templateOf[String(workspace.imageId)],
+          imageReference: null,
+          keepHome: 1,
+          idleMinutes: null,
+          clipboard: 1,
+          uploads: 1,
+          allowInternet: 1,
+          allowCidrs: '[]',
+          egressGatewayId: null,
+        })),
+      );
+      await expect(
+        migrated.query(
+          `UPDATE container_workspace_templates SET imageReference = 'example/app'`,
+        ),
+      ).rejects.toThrow('CHECK');
+      await expect(
+        migrated.query(
+          `UPDATE container_workspace_templates SET egressGatewayId = 'gone'`,
+        ),
+      ).rejects.toThrow('FOREIGN KEY');
+
+      await migrated.undoLastMigration();
+
+      expect(await workspaces(migrated)).toEqual(before);
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('adds the remote desktops with checked protocols and ports, and goes back', async () => {
+    const migration = AddRemoteDesktops1800000029000;
+    const file = join(directory, 'remote-desktops.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      const insert = `INSERT INTO remote_desktops (id, ownerUserId, name, protocol, host, port)
+        VALUES (?, 'alice', 'Office PC', ?, 'pc.test', ?)`;
+      await migrated.query(insert, ['one', 'ssh', 22]);
+      expect(await migrated.query('SELECT * FROM remote_desktops')).toEqual([
+        {
+          id: 'one',
+          ownerUserId: 'alice',
+          name: 'Office PC',
+          protocol: 'ssh',
+          host: 'pc.test',
+          port: 22,
+          identity: null,
+          lastOpenedAt: null,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
+        },
+      ]);
+      for (const refused of [
+        ['two', 'telnet', 23],
+        ['two', 'vnc', 0],
+        ['two', 'vnc', 65_536],
+      ])
+        await expect(migrated.query(insert, refused)).rejects.toThrow('CHECK');
+
+      await migrated.undoLastMigration();
+
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
     }
   });
 

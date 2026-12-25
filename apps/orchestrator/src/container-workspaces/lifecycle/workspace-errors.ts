@@ -33,7 +33,7 @@ export const workspaceNeedsFirewall = (cause?: unknown) =>
   new ConflictException(
     errorBody(
       'workspace_needs_firewall',
-      'The firewall service is not available, so the workspace could reach the local network.',
+      'The firewall service is not available, so nothing would limit what the workspace connects to.',
     ),
     { cause },
   );
@@ -42,7 +42,7 @@ export const workspaceNeedsFirewall = (cause?: unknown) =>
 export const firewallTurnedOff: WorkspaceProblem = {
   code: 'workspace_needs_firewall',
   message:
-    'The firewall was turned off, so the workspace could reach the local network.',
+    'The firewall was turned off, so nothing would limit what the workspace connects to.',
 };
 
 export const workspaceNetworkUnavailable = () =>
@@ -58,6 +58,33 @@ export const workspaceImageUnavailable = (cause: unknown) =>
     errorBody('upstream_error', 'The image could not be downloaded.'),
     { cause },
   );
+
+export const workspaceImageUnsupported = (found: string, supported: string) =>
+  new ConflictException(
+    errorBody(
+      'workspace_image_unsupported',
+      `The image has Selkies ${found}, and this release of Rebroid shows screens of Selkies ${supported}.`,
+    ),
+  );
+
+export const workspaceTemplateUnavailable = (
+  message = 'The template of the workspace is not offered to this account.',
+) =>
+  new ConflictException(errorBody('workspace_template_unavailable', message));
+
+/** The deployment, or the release, no longer has what the template asks for. */
+export const workspaceTemplateUnfit = (
+  message = 'This deployment cannot give a container what the template asks for. An administrator can change the template.',
+) => new ConflictException(errorBody('workspace_template_unfit', message));
+
+/**
+ * Why a workspace that runs has no internet, until its gateway connects.
+ */
+export const gatewayDown: WorkspaceProblem = {
+  code: 'egress_gateway_down',
+  message:
+    'The egress gateway is not connected, so the container has no internet.',
+};
 
 const codeOf = (error: HttpException) => {
   const body = error.getResponse();

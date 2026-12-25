@@ -6,6 +6,7 @@ import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
 import { getOrchestratorApiUrl } from '@/server/orchestrator/config'
 import { parseResponse, type ResponseParser } from '@/server/orchestrator/response-schema'
+import { egressUserKinds, type EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 
 const orchestratorSharedSecret = process.env.ORCHESTRATOR_SHARED_SECRET?.trim()
 
@@ -33,7 +34,7 @@ export class OrchestratorRequestError extends Error {
       allowedMethods?: string[]
       retryable?: boolean
       /** Devices that keep the request from completing, such as those still routed through an egress gateway. */
-      devices?: { id: string; name: string }[]
+      devices?: EgressRoutedDevice[]
       /** The free space of the server's disk and the least that new work needs, in GB. */
       disk?: { freeGb: number; minimumGb: number }
       /** The orchestrator never answered: the connection failed or timed out. */
@@ -54,7 +55,7 @@ export const isFeatureOffError = (error: unknown) =>
   error instanceof OrchestratorRequestError &&
   (error.details?.code === 'feature_disabled' || error.details?.code === 'feature_unsupported')
 
-const isNamedDevice = (value: unknown): value is { id: string; name: string } =>
+const isNamedDevice = (value: unknown): value is { id: string; name: string; kind?: unknown } =>
   typeof value === 'object' &&
   value !== null &&
   typeof (value as Record<string, unknown>).id === 'string' &&
@@ -64,7 +65,10 @@ const blockingDevices = (details: unknown) => {
   if (!details || typeof details !== 'object') return undefined
   const devices = (details as Record<string, unknown>).devices
   if (!Array.isArray(devices)) return undefined
-  return devices.filter(isNamedDevice).map(({ id, name }) => ({ id, name }))
+  return devices.filter(isNamedDevice).map(({ id, name, kind }): EgressRoutedDevice => {
+    const known = egressUserKinds.find(candidate => candidate === kind)
+    return known ? { id, name, kind: known } : { id, name }
+  })
 }
 
 const definitionErrors = (body: Record<string, unknown>) => {

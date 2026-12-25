@@ -39,21 +39,21 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - Two kinds of code get their own package under `packages/` (see [Shared code](CONTRIBUTING.md#shared-code)):
   - A library for an external protocol, without Rebroid concepts and licensed to match its upstream. One consumer is enough.
   - An adapter that runs in two apps: `@rebroid/libvirt-adapter`, `@rebroid/engine-adapter` and `@rebroid/agent-protocol`, without NestJS or the database.
-- `scripts/check-package-boundaries.mjs` lists who may consume each package. A dependency that only one transport needs goes on its own subpath as an optional peer dependency. `ssh2` is one: only the orchestrator's `libvirt` module loads the `/ssh` subpaths.
+- `scripts/check-package-boundaries.mjs` lists who may consume each package. A dependency that only one transport needs goes on its own subpath as an optional peer dependency. `ssh2` is one: only the orchestrator's `libvirt` module loads the `/ssh` subpaths, and only `console-sessions/ssh` loads `ssh2` itself.
 
 ### Orchestrator
 
 - Keep transport translation in controllers, persistence in repositories, and pure policy independent of either. Follow the owning module's folders and co-locate focused tests.
 - Modules consume each other's contracts, facades or module exports, never each other's tables. Declare capability interfaces independently of their adapters and bind implementations to tokens.
-- Android is `android-apps` and `apk`. Docker is `docker` and `docker-maintenance`. Virtual machines are `virtual-machines` → `libvirt`. Container workspaces are `container-workspaces`. The kinds of machine never import each other. `docker` and `libvirt` use `host-agents/contracts`; `host-agents` imports neither.
-- Consoles and container screens share the bookkeeping of sessions in `console-sessions`, which imports only `common`. Container screens, and Remote Desktop on Rebroid's own host, go through `stream-relay`. Neither module imports a kind.
+- Android is `android-apps` and `apk`. Docker is `docker` and `docker-maintenance`. Virtual machines are `virtual-machines` → `libvirt`. Container workspaces are `container-workspaces`. Remote desktops are `remote-desktops`, and those linked to a virtual machine are in `virtual-machines`. The kinds of machine never import each other. `docker` and `libvirt` use `host-agents/contracts`; `host-agents` imports neither.
+- Consoles and container screens share the bookkeeping of sessions in `console-sessions`, which also holds the VNC, RDP and SSH protocol code and imports only `common`. Container screens, remote desktops with a typed address, and guests on Rebroid's own host go through `stream-relay`, never through a connection of the orchestrator's own. Neither module imports a kind.
 - Platform code does not name a machine kind. A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS`, `MANAGED_RUNTIMES` or `WORKFLOW_TARGETS`. Do not edit `main.ts` or the platform service for it.
 - Docker callers use `docker/contracts` and `DockerModule`. Kinds other than Android create their containers, networks and volumes through `MANAGED_CONTAINERS`. Device code observes runtimes and runs guest commands through `device-runtime/contracts`. Automations use `ANDROID_APPS_AUTOMATION`. Only `@rebroid/libvirt-adapter` handles libvirt XML and RPC, and only `docker` and `@rebroid/engine-adapter` load dockerode.
 
 ### Web
 
 - `app/` holds routes, `features/<domain>` the UI, `server/` clients, reads and actions, and `shared/` code used across features. Features do not import each other. Browser/server DTOs live in `apps/web/src/shared/contracts`.
-- Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, host agents, backup transfers, volume uploads and the paths of the stream origin past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
+- Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, remote desktops, host agents, backup transfers, volume uploads and the paths of the stream origin past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
 - Register every page in `apps/web/src/shared/navigation/areas`, title it in `i18n/messages/en/shell.json` and export `pageMetadata('/its/path')`. The path is the breadcrumb trail: a section of a page is a path segment, and query parameters are only for filters and one-off actions. Build links with `pagePath`, `withQuery` and `withHash`. The registry does not guard access: the page checks the feature and permission on the server.
 - `shared/capabilities` says how the console shows each capability of core. The kinds of machine are in `shared/model/machines/machine-kinds.ts`. Ask `addableKinds` what an account may create.
 - All copy goes through next-intl. English is the typed source; add the Polish text with it.
@@ -78,7 +78,8 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 
 - A page from a container must never run on Rebroid's origin (ADR-0009). The stream origin has its own server in `deploy/edge/nginx.conf.template` with fixed routes, and nothing there reads a cookie. The console's server never gets a `/w/` or `/container-workspaces/` path.
 - Change the Selkies version in `deploy/app/Dockerfile` and `workspace-images.ts` together.
-- A workspace stops when the firewall is turned off, unless the deployment opens the LAN, and never because the firewall agent is silent.
+- A workspace that needs the firewall stops when it is turned off, and never because the firewall agent is silent. Its template and the deployment decide whether it needs it.
+- A user starts a workspace from a template and chooses nothing but whether to keep its files, where the template lets them. What a template sets never reaches an account that is not an administrator.
 
 ### Android devices
 
@@ -92,6 +93,12 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - Never retry a change to a host automatically. When its answer is lost, say that it may have run.
 - Trust an agent only about its own host: validate its results and join machines and Docker rows of several hosts by host id, never by their own id alone. Change `PROTOCOL_VERSION` only as [CONTRIBUTING.md](CONTRIBUTING.md#virtual-machines) describes.
 - Seal stored credentials with the orchestrator keyring and a context that names the record, in a column named `sealed*`. Never regenerate the keyring while sealed values exist.
+
+### Remote desktops
+
+- A user may enter any address (ADR-0012), so the relay's refusals are the boundary. Resolve and check a name in the relay, for each connection. Tell the browser neither the address nor why the network refused.
+- A typed address goes out only from Rebroid's own host. An agent or an SSH host connects only to an address it found for that guest.
+- Credentials travel on the session's WebSocket and are never stored, logged or sent through web. A changed certificate or host key opens nothing until a person trusts it.
 
 ### Limits and access
 

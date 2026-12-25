@@ -12,7 +12,7 @@ import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessi
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
-import { assertRemoteDesktopAccess, createRemoteDesktopSession } from './rdp'
+import { assertFullConsoleAccess, createRemoteDesktopSession } from './rdp'
 import type { VirtualMachineConsoleSession } from '@/shared/contracts/virtual-machines'
 import type { VmConsoleCapabilities } from '@/shared/permissions/vm-console'
 
@@ -42,32 +42,18 @@ const capabilitiesLost = (before: VmConsoleCapabilities, after: VmConsoleCapabil
   (before.control && !after.control) || (before.clipboard && !after.clipboard)
 
 /**
- * Takes a console session for the browser. The account, the feature, the permission and any pending revocation are
- * checked before the mint and again after it: a change in between answers 403 without the URL and closes the
- * session that was just minted.
+ * Mints a session for the browser. The account, the permission and any pending revocation are checked before the mint
+ * and again after it: a change in between answers 403 without the URL and closes the session that was just minted.
  */
-export const mintConsoleSession = async (
-  hostIdParam: string,
-  uuidParam: string,
-  readChoice: () => Promise<unknown>
-): Promise<VirtualMachineConsoleSession> => {
-  const { caller, abilities } = await authorizeVirtualMachines('openConsole')
-  const hostId = parseRouteInput(routeResourceId, hostIdParam, 'Invalid host.')
-  const uuid = parseRouteInput(z.uuid(), uuidParam, 'Invalid machine.')
-  const { protocol, duringAutomation } = parseRouteInput(
-    sessionChoiceSchema,
-    (await readChoice()) ?? {},
-    'Invalid console session.'
-  )
-  if (protocol === 'rdp') assertRemoteDesktopAccess(abilities.console)
+export const mintForBrowser = async <Session extends { path: string }>(
+  { caller, abilities }: Pick<Awaited<ReturnType<typeof authorizeVirtualMachines>>, 'caller' | 'abilities'>,
+  mint: () => Promise<Session>
+): Promise<{ session: Session; url: string }> => {
   const identity = await getCurrentSessionIdentity()
   if (identity.userId !== caller.userId) throw staleConsoleGrant()
   assertRevocationComplete(caller.userId)
 
-  const minted =
-    protocol === 'rdp'
-      ? await createRemoteDesktopSession(caller, hostId, uuid, abilities.console, duringAutomation)
-      : await client.createConsoleSession(caller, hostId, uuid, abilities.console)
+  const session = await mint()
 
   const account = await userService.getUserById(caller.userId)
   const current = account ? virtualMachineAbilities(account.effectivePermissions, account.isPlatformAdmin) : undefined
@@ -86,19 +72,44 @@ export const mintConsoleSession = async (
     throw staleConsoleGrant()
   }
 
-  if (!consoleSessionPath.test(minted.path)) {
+  if (!consoleSessionPath.test(session.path)) {
     throw new PublicActionError('The console session is not available.', {
       code: 'upstream_error',
       status: 502,
       messageKey: 'errors.virtualMachines.consoleSessionUnavailable'
     })
   }
+  return { session, url: await browserOriginSocketUrl(session.path) }
+}
+
+/** Takes a session of the machine's console or of RDP for the browser. */
+export const mintConsoleSession = async (
+  hostIdParam: string,
+  uuidParam: string,
+  readChoice: () => Promise<unknown>
+): Promise<VirtualMachineConsoleSession> => {
+  const authorized = await authorizeVirtualMachines('openConsole')
+  const { caller, abilities } = authorized
+  const hostId = parseRouteInput(routeResourceId, hostIdParam, 'Invalid host.')
+  const uuid = parseRouteInput(z.uuid(), uuidParam, 'Invalid machine.')
+  const { protocol, duringAutomation } = parseRouteInput(
+    sessionChoiceSchema,
+    (await readChoice()) ?? {},
+    'Invalid console session.'
+  )
+  if (protocol === 'rdp') assertFullConsoleAccess(abilities.console)
+
+  const { session, url } = await mintForBrowser(authorized, () =>
+    protocol === 'rdp'
+      ? createRemoteDesktopSession(caller, hostId, uuid, abilities.console, duringAutomation)
+      : client.createConsoleSession(caller, hostId, uuid, abilities.console)
+  )
   return {
-    url: await browserOriginSocketUrl(minted.path),
-    protocol: minted.protocol,
-    expiresAt: minted.expiresAt,
-    capabilities: minted.capabilities,
-    clipboard: minted.clipboard,
-    pointer: minted.pointer
+    url,
+    protocol: session.protocol,
+    expiresAt: session.expiresAt,
+    capabilities: session.capabilities,
+    clipboard: session.clipboard,
+    pointer: session.pointer
   }
 }

@@ -385,19 +385,23 @@ describe('FeaturesPage', () => {
         actionError({
           code: 'conflict',
           message: 'Set these devices to Direct first: Signal.',
-          devices: [{ id: 'app-signal', name: 'Signal' }]
+          devices: [
+            { id: 'app-signal', name: 'Signal' },
+            { id: 'container-1', name: 'Research', kind: 'container' }
+          ]
         })
       )
       render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
 
       fireEvent.click(screen.getByRole('switch', { name: 'Disable Firewall enforcement' }))
 
-      const notice = await screen.findByText('Devices still use egress gateways')
+      const notice = await screen.findByText('Egress gateways are still in use')
       expect(notice).toBeVisible()
       expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute(
         'href',
         '/machines/android/app-signal/network'
       )
+      expect(screen.getByRole('link', { name: 'Research' })).toHaveAttribute('href', '/machines/containers/container-1')
       expect(screen.getByRole('switch', { name: 'Disable Firewall enforcement' })).toBeChecked()
     })
 
@@ -519,7 +523,7 @@ describe('FeaturesPage', () => {
 
       fireEvent.click(screen.getByRole('switch', { name: 'Disable Containers' }))
       const dialog = await screen.findByRole('dialog', { name: 'Turn off Containers?' })
-      expect(within(dialog).getByText('Stops 2 containers and keeps their home folders.')).toBeVisible()
+      expect(within(dialog).getByText(/^Stops 2 containers\. Files stay in those that keep them/)).toBeVisible()
       expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
     })
 

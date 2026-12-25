@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { FeatureShutdownHandler } from '../../feature-flags/contracts/feature-shutdown-handler';
+import type { TemplateChanges } from '../testing/template-request';
 import {
   admin,
   alice,
@@ -19,16 +20,15 @@ beforeEach(async () => {
 });
 afterEach(() => world.close());
 
-const create = async (caller = alice, start = true) => {
-  const { id } = await world.workspaces.create(caller, undefined, {
-    name: 'Work',
-    imageId: 'browser',
-    start,
-  });
+const create = async (caller = alice, template?: TemplateChanges) => {
+  const { id } = await world.create(
+    caller,
+    template && { templateId: await world.addTemplate(template) },
+  );
   return id;
 };
-const running = async (caller = alice) => {
-  const id = await create(caller);
+const running = async (caller = alice, template?: TemplateChanges) => {
+  const id = await create(caller, template);
   expect(await world.settled(id)).toBe(true);
   return id;
 };
@@ -49,7 +49,7 @@ it('registers for its own feature and the firewall, and goes with its module', (
 
 it('stops the workspaces of every account and keeps them with their home folders', async () => {
   const ids = [await running(), await running(bob)];
-  await create(alice, false);
+  await world.addStopped();
   await expect(world.shutdown.impact()).resolves.toEqual([
     { kind: 'container-workspace', count: 2 },
   ]);
@@ -120,7 +120,7 @@ describe('turning the firewall off', () => {
 
   it('stops what runs, and says why', async () => {
     const ids = [await running(), await running(bob)];
-    const stopped = await create(alice, false);
+    const stopped = await world.addStopped();
     const handler = firewallHandler()!;
     await expect(handler.impact()).resolves.toEqual([
       { kind: 'container-workspace', count: 2 },
@@ -180,10 +180,32 @@ describe('turning the firewall off', () => {
     expect((await viewOf(id)).state).toBe('stopped');
   });
 
-  it('stops nothing where the deployment opens the local network', async () => {
+  it('stops only those that a template limits or routes where the deployment opens the local network', async () => {
     await world.close();
-    world = await openWorkspaceWorld({ allowLan: true });
-    expect(firewallHandler()).toBeUndefined();
+    world = await openWorkspaceWorld({ allowLan: true, maxOpen: 5 });
+    await world.addGateway('vpn');
+    const open = await running();
+    const behind = [
+      await running(alice, { settings: { network: { internet: false } } }),
+      await running(alice, {
+        settings: { network: { localNetworks: ['192.168.1.0/24'] } },
+      }),
+      await running(alice, {
+        settings: { network: { egressGatewayId: 'vpn' } },
+      }),
+    ];
+    const handler = firewallHandler()!;
+    await expect(handler.impact()).resolves.toEqual([
+      { kind: 'container-workspace', count: 3 },
+    ]);
+    world.setFeature('feature.firewall', false);
+    await handler.teardown(2, signal);
+    for (const id of behind)
+      expect(await viewOf(id)).toMatchObject({
+        state: 'stopped',
+        problem: { code: 'workspace_needs_firewall' },
+      });
+    expect((await viewOf(open)).state).toBe('running');
   });
 });
 

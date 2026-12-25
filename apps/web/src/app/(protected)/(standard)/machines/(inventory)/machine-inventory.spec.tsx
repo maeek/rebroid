@@ -325,11 +325,29 @@ it('lists containers with the other machines only when the page has them', () =>
   )
 })
 
+it('lists remote desktops with the other machines, and by no state', () => {
+  navigation.params = new URLSearchParams({ source: 'remote' })
+  show(<MachineInventoryPreview remoteDesktops />)
+  expect(screen.getByRole('link', { name: 'Open Office PC' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/machines\/remote\//)
+  )
+  expect(screen.queryByRole('link', { name: 'Open Research browser' })).toBeNull()
+  unmount?.()
+
+  navigation.params = new URLSearchParams({ view: 'list' })
+  show(<MachineInventoryPreview remoteDesktops />)
+  const section = screen.getByRole('region', { name: 'Remote desktops' })
+  expect(within(section).getByText(/Remote desktop · SSH · 192\.168\.1\.20:22 · Alex Kim/)).toBeVisible()
+  expect(within(section).getByText('Not opened yet')).toBeVisible()
+  expect(within(section).queryByRole('checkbox')).toBeNull()
+})
+
 it('shows containers as a section of rows in list view and leaves them out of a selection', () => {
   navigation.params = new URLSearchParams({ view: 'list' })
   show(<MachineInventoryPreview containers />)
   const section = screen.getByRole('region', { name: 'Containers' })
-  expect(within(section).getByText(/Container · Debian Xfce · Alex Kim/)).toBeVisible()
+  expect(within(section).getByText(/Container · Accounting · Alex Kim · Files are deleted when it stops/)).toBeVisible()
   expect(within(section).getByRole('button', { name: 'Start — Office desktop' })).toBeVisible()
   expect(within(section).queryByRole('checkbox')).toBeNull()
 })

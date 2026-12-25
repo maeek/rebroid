@@ -1,0 +1,123 @@
+'use client'
+
+import type { ComponentProps } from 'react'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
+import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
+import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
+import { remoteDesktopHref } from '@/shared/model/machines/remote-desktop'
+import { PageHeader } from '@/shared/ui/page/page-header'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { newRemoteDesktopDraft } from '../form/remote-desktop-draft'
+import { RemoteDesktopFields } from '../form/remote-desktop-fields'
+import { useRemoteDesktopForm } from '../form/use-remote-desktop-form'
+import { RelayMissingNotice } from '../relay-missing-notice'
+import { OwnMachines } from './own-machines'
+import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
+
+const Header = () => {
+  const t = useTranslations('remoteDesktops.new')
+  return (
+    <PageHeader
+      page='/machines/new/remote'
+      description={t('description')}
+    />
+  )
+}
+
+const Panel = ({ pending, ...fields }: ComponentProps<typeof RemoteDesktopFields> & { pending: boolean }) => {
+  const t = useTranslations('remoteDesktops.new')
+  return (
+    <Section
+      surface='panel'
+      title={t('title')}
+      contentClassName='grid gap-6'
+    >
+      <RemoteDesktopFields
+        {...fields}
+        disabled={pending}
+      />
+      <div className='flex justify-end'>
+        <MutationButton
+          type='submit'
+          pending={pending}
+          pendingLabel={t('pending')}
+        >
+          {t('submit')}
+        </MutationButton>
+      </div>
+    </Section>
+  )
+}
+
+/** Adds a computer to connect to. Its page opens next, and only a click there connects. */
+export const NewRemoteDesktopPage = ({
+  available,
+  ownMachines = []
+}: {
+  available: boolean
+  /** The account's virtual machines, to which it may add a connection instead. */
+  ownMachines?: ConnectableMachine[]
+}) => {
+  const t = useTranslations('remoteDesktops.new')
+  const router = useRouter()
+  const failureText = useFailureText()
+  const form = useRemoteDesktopForm({
+    initial: newRemoteDesktopDraft,
+    save: createRemoteDesktopAction,
+    onSaved: ({ id, name }) => {
+      toast({ title: t('added', { name }), variant: 'success' })
+      router.push(remoteDesktopHref(id))
+    }
+  })
+  return (
+    <StandardPage>
+      <Header />
+      <PageContent>
+        {available ? null : <RelayMissingNotice />}
+        <form
+          noValidate
+          onSubmit={event => void form.submit(event)}
+        >
+          <Panel
+            draft={form.draft}
+            onChange={form.change}
+            invalid={form.invalid}
+            pending={form.pending}
+          />
+        </form>
+        {form.failure ? (
+          <Notice
+            tone='danger'
+            title={t('failed')}
+            description={failureText.message(form.failure)}
+          />
+        ) : null}
+        {/* Under the form, so that nothing moves when the page follows its skeleton, which knows of no machine. */}
+        {ownMachines.length > 0 ? <OwnMachines machines={ownMachines} /> : null}
+      </PageContent>
+    </StandardPage>
+  )
+}
+
+export const NewRemoteDesktopLoading = () => (
+  <StandardPage>
+    <Header />
+    <PageContent>
+      <FormLoadingBoundary>
+        <Panel
+          draft={newRemoteDesktopDraft}
+          onChange={() => undefined}
+          invalid={[]}
+          pending={false}
+          loading
+        />
+      </FormLoadingBoundary>
+    </PageContent>
+  </StandardPage>
+)

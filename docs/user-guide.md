@@ -104,20 +104,28 @@ The **Console** tab shows the machine's screen, also while it installs or starts
 - **Slow connection.** The picture is always lossless. Choose **Balanced** or **Bandwidth saver** for fewer updates and stronger compression.
 - **Clipboard.** **⌘V**/**Ctrl+V** pastes your text into the machine, and text copied in the machine goes to your browser. Chrome and Edge may ask for permission first. The guest needs a clipboard agent. Turn **Sync clipboards** off under **Clipboard** to move text only by hand.
 
-### Remote Desktop
+### RDP
 
-A running machine whose guest has Remote Desktop turned on, such as Windows Pro, can be shown that way instead of through its own screen. It carries sound, and needs nothing installed in the guest. [Remote Desktop](deployment.md#remote-desktop) says how to turn it on in Windows and what must be reachable. It has not been tried with a real guest yet.
+A running machine whose guest has Microsoft's Remote Desktop turned on, such as Windows Pro, can be shown over RDP instead of through its own screen. It carries sound, and needs nothing installed in the guest. [RDP](deployment.md#rdp) says how to turn it on in Windows and what must be reachable. It has not been tried with a real guest yet.
 
-1. On the **Console** tab, switch from **Console** to **Remote Desktop**. This needs the permissions to control the console and to use its clipboard.
+1. On the **Console** tab, switch from **Console** to **RDP**. This needs the permissions to control the console and to use its clipboard.
 2. Sign in with an account that exists in the guest. Rebroid does not store the sign-in and creates no accounts.
 
 - **Address.** Rebroid uses the address the host finds. If it finds none, an administrator can enter one.
 - **Certificate.** Rebroid remembers the certificate of the first connection. If the guest shows another one later, it connects only after you compare the two and choose **Trust and connect**.
 - **Keys.** The toolbar sends Ctrl+Alt+Del and the Windows key. **Ctrl+Alt+Home** moves the keyboard from the guest to the toolbar.
 - **Clipboard.** Text is shared both ways. In Firefox and Safari, choose **Send clipboard to the guest** after you copy something.
-- **Workflows.** Workflows use the machine's own screen, and Windows is expected to lock that screen while somebody is signed in over Remote Desktop. Rebroid therefore asks before it connects while a workflow runs, and closes Remote Desktop when a workflow starts to use the screen.
+- **Workflows.** Workflows use the machine's own screen, and Windows is expected to lock that screen while somebody is signed in over RDP. Rebroid therefore asks before it connects while a workflow runs, and closes RDP when a workflow starts to use the screen.
 
 Use the console for a machine that has no network, does not start or does not accept the sign-in.
+
+### More ways to connect
+
+You can add other ways to see a virtual machine you own: SSH, a VNC server that runs inside it, or RDP on another port. They stand in the same switch on the **Console** tab, and the machine's own console always stays there. An administrator first turns on [remote desktops](#remote-desktops).
+
+Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port. Leave the address empty to use the one the machine's host finds, or enter one. Typing an address also needs the **Add remote desktops** permission. On a host over SSH an address is always needed.
+
+A connection belongs to the machine. Whoever may control its console and use its clipboard can use it, with a sign-in of their own. Connections close when the machine stops, and when a workflow starts to use its screen.
 
 ### Hardware
 
@@ -157,28 +165,58 @@ On a running network, DHCP pools, fixed leases, DNS host records and port groups
 
 A container runs one app, such as Firefox, LibreOffice or VS Code, or a whole Linux desktop on the server, shown in the console. An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first. Containers are new.
 
-1. Choose **New machine → App or desktop**.
-2. Pick one from the catalogue, or search for it by name or purpose, such as `video`.
-3. Give it a name if you like. **Options** has memory, CPUs and whether it starts now.
-4. Choose **Start**. The first start downloads 0.5–1.5 GB, depending on the app. The screen opens on the container's page when it runs.
+Choose **New machine → App or desktop** and click what you want to use. The container starts at once, and its screen opens on its page when it runs. The first start of an app downloads 0.5–1.5 GB. If you already have a container from the same card, the card opens that one.
 
-The apps and desktops are images from [linuxserver.io](https://www.linuxserver.io/). So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
+The page shows the workspaces an administrator [set up](#workspaces) for you. If it is empty, none has been.
 
-**What is kept.** Only the home folder: files, settings and the browser's profile. Every start makes the container new from the newest image Rebroid offers, so programs you add elsewhere are gone after a stop. Home folders are not part of [backups](operations.md#backups). When you delete a container, its home folder stays on the server unless you select **Also delete the home folder**.
+**What is kept.** Only the home folder: files, settings and the browser's profile. Every start makes the container new, so programs you add elsewhere are gone after a stop. Some workspaces also delete the home folder when the container stops, or ask you which you want. The page of the container says so, and **Stop** asks first. Home folders are not part of [backups](operations.md#backups). When you delete a container, a kept home folder stays on the server unless you select **Also delete the home folder**.
 
 **Stopping by itself.** A container that nobody watches stops after an hour, unless your administrator chose another time. Its page says so up to five minutes before. Opening the screen keeps it running.
 
 **Limits.** An account has limits for its containers, for how many run at once and for the CPUs and memory they share. A running container also counts toward the limit of open machines.
 
-**Network.** A container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve. An administrator can open the LAN to all containers.
+**Network.** Unless the workspace says otherwise, a container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve.
 
 **Screen.** The toolbar has the clipboard, file upload (up to 64 MiB a file), an on-screen keyboard, sound and picture quality. On desktop, pin the screen to the mini-player to keep it in view.
 
 - Screens come from a [second address](deployment.md#the-second-address). If the browser cannot open it, choose **Open the address**, accept the certificate and go back.
 - **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container. Text copied in the container goes to your clipboard where the browser allows it; turn **Copy from the container** off to see it only in the **Clipboard** panel. **Send this device's clipboard**, in Chrome and Edge, sends your clipboard each time the screen gets the focus. It is off at first. The panel also sends text by hand, up to 380 KiB.
-- With **Open container screens** you can watch. Typing, clicking, uploading and the clipboard also need **Control container screens**.
+- With **Open container screens** you can watch. Typing, clicking, uploading and the clipboard also need **Control container screens**. A workspace can turn off the clipboard and uploads for everyone.
 
 If a container does not start or its screen stays empty, see [Operations](operations.md#a-container-does-not-start).
+
+### Workspaces
+
+Administrators decide under **Administration → Apps and desktops → Workspaces** what accounts can start. Choose **New workspace**, pick an app or a desktop from the catalogue, and save. The apps and desktops are images from [linuxserver.io](https://www.linuxserver.io/). So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
+
+| Setting         | What it does                                                                                                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Size**        | Memory and CPUs of each container, up to the [limits](configuration.md#containers) of an account                                                                                                                                             |
+| **Home folder** | Kept, deleted at every stop, or chosen by the user at the first start                                                                                                                                                                        |
+| **Access**      | Everyone who may start containers, or only the groups you select. A workspace that is not offered stays visible to administrators                                                                                                            |
+| **Network**     | Internet on or off, an [egress gateway](egress-gateways.md), and addresses on your LAN that its containers may reach. Without internet, names don't resolve                                                                                  |
+| **Limits**      | Containers per account from this workspace, and when one that nobody watches stops                                                                                                                                                           |
+| **Screen**      | Clipboard and file uploads                                                                                                                                                                                                                   |
+| **Start-up**    | Arguments for the app where the image takes them, such as `--kiosk https://example.com` for Chromium, environment variables, and a command for the container. The command runs beside the app, and the container stops when the command ends |
+
+- A change applies when a container starts the next time. Whether its home folder is kept is decided when the container is made and does not change.
+- **Your own image** takes the full name of an image that is built on a linuxserver.io image with Selkies 2.3.1, such as `ghcr.io/example/desktop:1.0`. It must be public or already on the server. Rebroid downloads it once, so use a new tag for a new version.
+- Environment variables are stored encrypted with the [keyring](configuration.md#keyring), but are readable inside the container and by whoever can use Docker on the server. Variables that Rebroid or the image depend on can't be set.
+- When you delete a workspace, its containers stay and keep running, but can't start again.
+
+## Remote desktops
+
+A remote desktop is a computer that Rebroid does not manage, such as your PC or a server. Rebroid is only the client: it shows the computer over RDP, VNC or SSH in the browser, installs nothing there and does not know whether it is on. An administrator first [turns this on](deployment.md#remote-desktops) and grants the permissions, which no group has at first. It has not been tried with real computers yet.
+
+Choose **New machine → Remote desktop**, then the protocol, the address and a name. It appears on **Machines** for you and for administrators. **Connect** on its page opens it.
+
+- **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network. Some are always refused, such as the server itself and its containers.
+- **Sign-in.** You enter it each time. Rebroid does not store it. SSH takes a password or a private key, also one with a passphrase.
+- **Certificate or host key.** Rebroid remembers the first one it sees. If the computer shows another one later, nothing opens until you compare the two and choose **Trust and connect**.
+- **VNC.** Works with servers that ask for a VNC password or for nothing. Servers that require encryption or a user account, such as RealVNC as installed, do not work yet. Everything between the Rebroid server and the VNC server is unencrypted. The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.
+- **Keys.** In a terminal, **Ctrl+Shift+Esc** moves the keyboard back to the toolbar.
+
+To see a virtual machine that Rebroid manages another way, add a [connection](#more-ways-to-connect) to it instead. The page of a new remote desktop lists the machines you own. Remote desktops do not count toward the limit of open machines.
 
 ## Registry
 
@@ -298,7 +336,7 @@ Each device's **Network** tab controls where Android can connect. It needs the f
 - **Internet only** allows the internet but blocks your LAN and other private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, link-local, multicast and reserved ranges). Rebroid itself and DNS stay reachable. Add local addresses the device may still reach, such as a printer, under **Allowed local destinations**. Requires the permission to use the internet.
 - **Unrestricted** allows all outbound traffic, including your LAN, and requires the same permission.
 
-For devices, the firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses. [Containers](#containers) have fixed rules, which block the host too.
+For devices, the firewall does not filter traffic to the Docker host itself, so a device can still reach services listening on the host's own addresses. [Containers](#containers) can never reach the host.
 
 **Save changes** applies the policy to a running device immediately. If enforcement cannot be confirmed, use **Retry enforcement**. Administrators see every device's policy under **Administration → Networking → Firewall**, where **Sync all rules** reapplies them.
 
@@ -306,7 +344,7 @@ For devices, the firewall does not filter traffic to the Docker host itself, so 
 
 ## Docker hosts
 
-For administrators, **Administration → Docker** shows the containers, images, networks and volumes of the machine Rebroid runs on, and of every [host whose agent serves Docker](operations.md#add-docker-or-remote-desktop-to-a-host). With more than one host, each list has a **Host** column and a filter. When a host does not answer, the lists show the others and name it.
+For administrators, **Administration → Docker** shows the containers, images, networks and volumes of the machine Rebroid runs on, and of every [host whose agent serves Docker](operations.md#add-docker-or-rdp-to-a-host). With more than one host, each list has a **Host** column and a filter. When a host does not answer, the lists show the others and name it.
 
 On another host you can:
 

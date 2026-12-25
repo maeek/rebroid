@@ -1669,15 +1669,18 @@
       "slow_client": "Konsola zamknęła się, bo przeglądarka nie nadążała za ekranem.",
       "unverified": "Rebroid nie mógł sprawdzić dostępu do tej konsoli.",
       "lost": "Połączenie z konsolą zostało utracone.",
-      "workflow": "Pulpit zdalny zamknął się, bo przepływ pracy używa tej maszyny wirtualnej.",
+      "workflow": "Połączenie zamknęło się, bo przepływ pracy używa tej maszyny wirtualnej.",
       "sign_in_refused": "Gość nie przyjął nazwy użytkownika lub hasła.",
       "sign_in_not_allowed": "Gość nie pozwala temu kontu używać pulpitu zdalnego.",
-      "guest_ended": "Gość zakończył sesję pulpitu zdalnego."
+      "guest_ended": "Gość zakończył sesję.",
+      "identity_changed": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał.",
+      "remote_target_not_allowed": "Rebroid nie łączy się z tym adresem.",
+      "remote_target_unreachable": "Pod tym adresem nic nie odpowiedziało."
     },
     "remote": {
       "choose": "Ekran",
       "console": "Konsola",
-      "remoteDesktop": "Pulpit zdalny",
+      "rdp": "RDP",
       "openConsole": "Otwórz konsolę",
       "clipboardFailed": "Nie wysłano schowka",
       "toolbar": {
@@ -1689,57 +1692,97 @@
         "leave": "przenosi klawiaturę do tych przycisków"
       },
       "state": {
-        "connecting": "Łączenie z pulpitem zdalnym",
-        "reconnecting": "Ponowne łączenie z pulpitem zdalnym",
-        "failed": "Nie udało się otworzyć pulpitu zdalnego.",
-        "disconnected": "Pulpit zdalny jest rozłączony."
+        "connecting": "Łączenie przez RDP",
+        "reconnecting": "Ponowne łączenie przez RDP",
+        "failed": "Nie udało się otworzyć RDP.",
+        "disconnected": "RDP jest rozłączone."
       },
       "closed": {
-        "closed": "Pulpit zdalny został zamknięty.",
-        "upstream_failed": "Nie udało się połączyć z pulpitem zdalnym gościa.",
-        "protocol_error": "Pulpit zdalny zakończył się błędem protokołu.",
-        "lost": "Połączenie z pulpitem zdalnym zostało utracone."
+        "closed": "RDP zostało zamknięte.",
+        "upstream_failed": "Nie udało się połączyć z RDP gościa.",
+        "protocol_error": "RDP zakończyło się błędem protokołu.",
+        "lost": "Połączenie RDP zostało utracone."
       },
       "signIn": {
-        "waiting": "Pulpit zdalny wymaga zalogowania się do gościa.",
+        "waiting": "RDP wymaga zalogowania się do gościa.",
         "open": "Zaloguj się",
         "title": "Logowanie do gościa",
         "description": "Używa konta, które istnieje w gościu. Rebroid nie zapisuje danych logowania.",
-        "username": "Nazwa użytkownika",
-        "password": "Hasło",
-        "domain": "Domena",
-        "domainHint": "Puste dla konta samego gościa.",
-        "connect": "Połącz"
+        "domainHint": "Puste dla konta samego gościa."
       },
       "workflow": {
         "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
         "open": "Połącz…",
         "title": "Połączyć się w trakcie przepływu pracy?",
-        "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez pulpit zdalny blokuje ten ekran, co może przerwać przepływ pracy.",
+        "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez RDP blokuje ten ekran, co może przerwać przepływ pracy.",
+        "sharedDescription": "Przepływ pracy używa tej maszyny wirtualnej. Zmiany wprowadzone przez to połączenie mogą przerwać przepływ pracy.",
         "connect": "Połącz"
       },
       "certificate": {
         "title": "Certyfikat gościa się zmienił",
         "open": "Porównaj certyfikaty",
-        "description": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji gościa lub odnowieniu certyfikatu, a także wtedy, gdy pod jego adresem odpowiada inna maszyna.",
-        "pinned": "Zapamiętany (SHA-256)",
-        "offered": "Przedstawiony teraz (SHA-256)",
-        "trust": "Zaufaj i połącz"
+        "description": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji gościa lub odnowieniu certyfikatu, a także wtedy, gdy pod jego adresem odpowiada inna maszyna."
       },
       "address": {
         "missing": "Adres gościa jest nieznany.",
         "missingDetail": "Host nie podaje adresu IP tej maszyny wirtualnej.",
         "open": "Wpisz adres",
         "title": "Adres gościa",
-        "description": "Pulpit zdalny łączy się z tym adresem IP zamiast z adresami, które znajduje host.",
+        "description": "RDP łączy się z tym adresem IP zamiast z adresami, które znajduje host.",
         "label": "Adres IP",
         "useFound": "Użyj adresu znalezionego przez host",
         "save": "Zapisz",
-        "sectionDescription": "Adres, pod którym gość odpowiada na połączenia pulpitu zdalnego.",
+        "sectionDescription": "Adres, pod którym gość odpowiada na połączenia RDP.",
         "stored": "{address}, wpisany przez administratora.",
         "found": "{address}, znaleziony przez host.",
         "none": "Host nie podaje adresu.",
         "change": "Zmień"
+      }
+    },
+    "connections": {
+      "title": "Połączenia",
+      "description": "Więcej sposobów korzystania z gościa. Przełącznik nad ekranem pokazuje je obok konsoli.",
+      "add": "Dodaj",
+      "edit": "Edytuj",
+      "editNamed": "Edytuj {name}",
+      "delete": "Usuń",
+      "deleting": "Usuwanie…",
+      "deleteTitle": "Usunąć {name}?",
+      "deleteDescription": "Otwarte ekrany tego połączenia zamkną się. Maszyna wirtualna się nie zmieni.",
+      "foundAddress": "Znaleziony przez host",
+      "readFailed": "Nie udało się odczytać połączeń",
+      "emptyTitle": "Brak połączeń",
+      "emptyDescription": "Dodaj połączenie, aby korzystać z gościa przez SSH, VNC lub RDP.",
+      "columns": {
+        "name": "Nazwa",
+        "protocol": "Protokół",
+        "address": "Adres",
+        "port": "Port"
+      },
+      "form": {
+        "addTitle": "Dodawanie połączenia",
+        "addDescription": "Pokazuje gościa przez SSH, VNC lub RDP, obok jego własnej konsoli. Może go używać każdy, kto może sterować konsolą i korzystać z jej schowka, logując się własnym kontem.",
+        "editTitle": "Edycja połączenia",
+        "editDescription": "Inny protokół, adres lub port zamyka otwarte ekrany i usuwa zapamiętany certyfikat lub klucz hosta.",
+        "protocol": "Protokół",
+        "port": "Port",
+        "portInvalid": "Wpisz port od 1 do 65535.",
+        "address": "Adres",
+        "addressOptional": "Adres (opcjonalny)",
+        "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
+        "addressFound": "Puste pole oznacza adres znaleziony przez host.",
+        "addressAgentOutdated": "Agent tego hosta jest w starszej wersji, która nie łączy się ze znalezionym adresem, więc adres jest wymagany.",
+        "addressSshHost": "Na hoście przez SSH adres jest zawsze wymagany.",
+        "addressNotFound": "Rebroid nie może połączyć się z adresem, który znajduje ten host.",
+        "addressNoRelay": "Nie można go wpisać, bo usługa stream-relay jest niedostępna.",
+        "addressNoPermission": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych.",
+        "name": "Nazwa",
+        "nameTooShort": "Wpisz co najmniej {min} znaki.",
+        "ownRdp": "Przełącznik nad ekranem oferuje już RDP na porcie 3389 pod adresem znalezionym przez host.",
+        "addFailed": "Nie dodano połączenia",
+        "changeFailed": "Nie zapisano połączenia",
+        "save": "Zapisz",
+        "saving": "Zapisywanie…"
       }
     },
     "actions": {

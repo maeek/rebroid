@@ -5,7 +5,6 @@ import { ContainerTerminalContent } from './container-terminal-section'
 const connect = vi.fn()
 
 vi.mock('./use-container-terminal', () => ({
-  terminalFontSizes: { min: 10, max: 20, initial: 14 },
   useContainerTerminal: () => ({
     host: { current: null },
     status: 'idle',

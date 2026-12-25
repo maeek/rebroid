@@ -1,10 +1,10 @@
 import { containerCommandUses } from '@rebroid/core/automation/command-registry'
 import { useTranslations } from 'next-intl'
+import { formatCommandLine, parseCommandLine } from '@/shared/model/command-line'
 import { TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { DurationField } from '../shared/duration-field'
 import { numberInputValue, stringInputValue } from '../shared/input-values'
-import { formatCommandLine, parseCommandLine } from './command-line'
 import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
 const defaultTimeoutMs = 60_000

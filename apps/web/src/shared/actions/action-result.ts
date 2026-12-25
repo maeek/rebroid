@@ -1,4 +1,5 @@
 import type { MessageKey, MessageValues } from '@/i18n/message-key'
+import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 
 export type OperationErrorCode =
   | 'external_endpoint_not_allowed'
@@ -26,7 +27,7 @@ export interface ActionError {
   /** Whether repeating the same request can succeed without other changes. */
   retryable?: boolean
   /** Devices that keep the action from completing, such as those still routed through an egress gateway. */
-  devices?: { id: string; name: string }[]
+  devices?: EgressRoutedDevice[]
 }
 
 type ActionSuccess<T = void> = { ok: true; data: T; requestId: string }

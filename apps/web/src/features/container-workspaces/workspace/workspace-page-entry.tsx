@@ -1,5 +1,9 @@
 import { notFound } from 'next/navigation'
-import { readContainerWorkspace, readContainerWorkspaceCatalog } from '@/server/orchestrator/container-workspaces/reads'
+import {
+  readContainerWorkspace,
+  readContainerWorkspaceCatalog,
+  readWorkspaceTemplates
+} from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
@@ -13,9 +17,10 @@ export const WorkspacePageEntry = async ({ params }: { params: Promise<{ id: str
   const [{ id }, user] = await Promise.all([params, getCurrentUserContext()])
   const abilities = containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, catalog] = await Promise.all([
+  const [read, catalog, templates] = await Promise.all([
     readOrchestratorPage(() => readContainerWorkspace(id), { allowMissing: true }),
-    readOrchestratorPage(readContainerWorkspaceCatalog)
+    readOrchestratorPage(readContainerWorkspaceCatalog),
+    readOrchestratorPage(readWorkspaceTemplates)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) return <WorkspacePageFailure requestId={read.failure.requestId} />
@@ -27,6 +32,7 @@ export const WorkspacePageEntry = async ({ params }: { params: Promise<{ id: str
       key={id}
       initial={read.data}
       catalog={catalog.ok ? catalog.data : null}
+      templates={templates.ok ? templates.data.templates : null}
       abilities={abilities}
       owner={user.isPlatformAdmin ? { name: getOwnerDisplayName(ownerNames, ownerUserId) } : undefined}
     />

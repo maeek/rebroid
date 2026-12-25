@@ -134,6 +134,18 @@
       "delete": "Usunięcie kontenera",
       "open": "Otwarcie ekranu kontenera"
     },
+    "container_workspace_template": {
+      "create": "Utworzenie środowiska",
+      "update": "Zmiana środowiska",
+      "delete": "Usunięcie środowiska"
+    },
+    "remote_desktop": {
+      "create": "Dodanie pulpitu zdalnego",
+      "update": "Zmiana pulpitu zdalnego",
+      "delete": "Usunięcie pulpitu zdalnego",
+      "open": "Otwarcie pulpitu zdalnego",
+      "trust": "Zaufanie innemu certyfikatowi lub kluczowi hosta"
+    },
     "docker": {
       "container": {
         "start": "Uruchomienie kontenera",
@@ -278,8 +290,14 @@
       "define": "Zdefiniowanie maszyny wirtualnej",
       "undefine": "Usunięcie definicji maszyny wirtualnej",
       "console_opened": "Otwarcie konsoli maszyny wirtualnej",
-      "rdp_address": "Zmiana adresu pulpitu zdalnego",
-      "rdp_certificate_trust": "Zaufanie certyfikatowi pulpitu zdalnego",
+      "rdp_address": "Zmiana adresu RDP",
+      "rdp_certificate_trust": "Zaufanie certyfikatowi RDP",
+      "connection": {
+        "create": "Dodanie połączenia do maszyny wirtualnej",
+        "update": "Zmiana połączenia maszyny wirtualnej",
+        "delete": "Usunięcie połączenia maszyny wirtualnej",
+        "trust": "Zaufanie certyfikatowi lub kluczowi hosta połączenia maszyny wirtualnej"
+      },
       "workflow_stop": "Zatrzymanie przepływu pracy na maszynie wirtualnej",
       "create": "Utworzenie maszyny wirtualnej",
       "delete": "Usunięcie maszyny wirtualnej",
@@ -341,10 +359,12 @@
     "automation": "Automatyzacja",
     "backup": "Kopia zapasowa",
     "container_workspace": "Kontener",
+    "container_workspace_template": "Środowisko",
     "device": "Urządzenie",
     "docker": "Docker",
     "group": "Grupa",
     "network": "Sieć",
+    "remote_desktop": "Pulpit zdalny",
     "settings": "Ustawienia",
     "user": "Użytkownik",
     "virtual_machine": "Maszyna wirtualna",

@@ -36,6 +36,7 @@ export const encoding = {
   xvp: -309,
   fence: -312,
   continuousUpdates: -313,
+  extendedMouseButtons: -316,
   /** 0xC0A1E5CE as a signed 32-bit value. */
   extendedClipboard: 0xc0a1e5ce | 0,
 } as const;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { panelSurfaceClassName } from '@/components/ui/surface'
@@ -38,6 +38,7 @@ export const SettingsSection = ({
   title,
   description,
   summary,
+  revealed = false,
   actions,
   notice,
   tone = 'default',
@@ -48,6 +49,8 @@ export const SettingsSection = ({
   description?: ReactNode
   /** When supplied, the section starts collapsed and shows this summary. */
   summary?: ReactNode
+  /** Keeps a collapsed section open, such as while a field in it has to be corrected. */
+  revealed?: boolean
   actions?: ReactNode
   /** Shown between the heading and the rows, such as a Notice about every row. */
   notice?: ReactNode
@@ -56,6 +59,10 @@ export const SettingsSection = ({
   className?: string
 }) => {
   const headingId = useId()
+  const disclosure = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (revealed && disclosure.current) disclosure.current.open = true
+  })
   const rows = <div className='@container/settings-panel min-w-0 divide-y divide-surface-border/45'>{children}</div>
   if (summary !== undefined) {
     return (
@@ -64,7 +71,7 @@ export const SettingsSection = ({
         data-slot='settings-section'
         className={cn(panelSurfaceClassName, 'min-w-0', className)}
       >
-        <Disclosure>
+        <Disclosure ref={disclosure}>
           <DisclosureSummary className='flex min-w-0 list-none items-center gap-3 rounded-panel px-6 py-5 max-sm:px-4 max-sm:py-4'>
             <SectionHeading
               id={headingId}

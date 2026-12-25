@@ -10,9 +10,11 @@ import { AppsListProvider } from '@/features/applications/list/components/apps-l
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/use-container-workspace-inventory'
 import { MachineList } from '@/features/machines/machine-list'
+import { useRemoteDesktopInventory } from '@/features/remote-desktops/inventory/use-remote-desktop-inventory'
 import { useVirtualMachineInventory } from '@/features/virtual-machines/inventory/use-virtual-machine-inventory'
 import { readFilters } from '@/shared/model/machines/machine-inventory'
 import type { ContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/container-workspace-inventory'
+import type { RemoteDesktopInventory } from '@/features/remote-desktops/inventory/remote-desktop-inventory'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 
@@ -23,6 +25,7 @@ type Props = {
   externalError: boolean
   virtualMachines: VirtualMachineInventory
   containerWorkspaces: ContainerWorkspaceInventory
+  remoteDesktops: RemoteDesktopInventory
   /** The kinds of machine the account may add. */
   addable: MachineKindId[]
 }
@@ -34,6 +37,7 @@ export function MachineInventory({
   externalError,
   virtualMachines,
   containerWorkspaces,
+  remoteDesktops,
   addable,
   openedAt
 }: Props) {
@@ -67,10 +71,17 @@ export function MachineInventory({
     showOwner: managed.canFilterByOwner,
     selecting: selection.active
   })
+  const remotes = useRemoteDesktopInventory({
+    inventory: remoteDesktops,
+    filters,
+    userId,
+    showOwner: managed.canFilterByOwner,
+    selecting: selection.active
+  })
   return (
     <AppsListProvider value={devices.context}>
       <MachineList
-        kinds={[devices.kind, externalKind, machines.kind, containers]}
+        kinds={[devices.kind, externalKind, machines.kind, containers, remotes]}
         openedAt={openedAt}
         userId={userId}
         canFilterByOwner={managed.canFilterByOwner}

@@ -125,7 +125,7 @@ Choose **Virtual machines** when you first sign in, or turn it on later under **
 This file does not give Rebroid the Docker socket, so Docker and Android are unavailable. To use them too, choose **Everything**.
 
 - **Machines on other servers** need no entry here: remove `environment` and the two `libvirt` lines, and [add each server](docs/deployment.md#virtual-machine-hosts) in the console.
-- **[Remote Desktop](docs/deployment.md#remote-desktop)** to machines on this server needs one more service. Use **Everything** for it.
+- **[RDP](docs/deployment.md#rdp)** to machines on this server and **[remote desktops](docs/deployment.md#remote-desktops)** need one more service. Use **Everything** for it.
 
 </details>
 
@@ -225,7 +225,8 @@ To add the virtual machines of this server, see [Use the libvirt of the Rebroid 
 | -------------------- | -------------------------------------------------------------------------------------------------------------- |
 | **Android devices**  | Create virtual phones and tablets, install APKs, keep their data between starts, copy files in and out         |
 | **Your own phones**  | Connect real phones over USB or Wi-Fi, and Android VMs over the network                                        |
-| **Virtual machines** | Create and control KVM machines on this server and others, with snapshots, templates and Remote Desktop        |
+| **Virtual machines** | Create and control KVM machines on this server and others, with snapshots, templates and RDP                   |
+| **Remote desktops**  | Open your PC or a server over RDP, VNC or SSH in the browser                                                   |
 | **Containers**       | Open a browser or a Linux desktop that runs on your server                                                     |
 | **Live screen**      | Touch, your own keyboard layout, clipboard and sound, in a page, a window or a mini-player                     |
 | **Workflows**        | Automate machines in a visual or YAML editor, and run them on demand, on a schedule or from a webhook          |

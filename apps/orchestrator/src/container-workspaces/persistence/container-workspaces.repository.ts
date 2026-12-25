@@ -4,7 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { type EntityManager, In, IsNull, Not, type Repository } from 'typeorm';
 import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
 import { workspaceKind } from '../workspace-kind';
-import { ContainerWorkspace } from './container-workspace.entity';
+import {
+  ContainerWorkspace,
+  type WorkspaceSnapshot,
+} from './container-workspace.entity';
 
 /** Another change took the workspace over, or it is gone. What this change found out no longer counts. */
 export class WorkspaceClaimLostError extends Error {
@@ -15,17 +18,16 @@ export class WorkspaceClaimLostError extends Error {
 }
 
 type WorkspacePatch = Partial<
-  Pick<
-    ContainerWorkspace,
-    | 'address'
-    | 'containerId'
-    | 'desiredState'
-    | 'imageDigest'
-    | 'lastViewedAt'
-    | 'reservation'
-    | 'selkiesVersion'
-    | 'subnet'
-  >
+  WorkspaceSnapshot &
+    Pick<
+      ContainerWorkspace,
+      | 'address'
+      | 'containerId'
+      | 'desiredState'
+      | 'lastViewedAt'
+      | 'reservation'
+      | 'subnet'
+    >
 >;
 
 /** The container workspaces. A change first claims its row, and then writes only while it still holds it. */
@@ -58,8 +60,62 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     return manager.getRepository(ContainerWorkspace).countBy({ ownerUserId });
   }
 
+  /** All that one owner has from a template, running or not. */
+  countFromTemplate(
+    manager: EntityManager,
+    ownerUserId: string,
+    templateId: string,
+  ) {
+    return manager
+      .getRepository(ContainerWorkspace)
+      .countBy({ ownerUserId, templateId });
+  }
+
+  /** How many there are of each template. One without any is absent. */
+  async countByTemplate(): Promise<ReadonlyMap<string | null, number>> {
+    const rows = await this.rows
+      .createQueryBuilder('workspace')
+      .select('workspace.templateId', 'templateId')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('workspace.templateId')
+      .getRawMany<{ templateId: string | null; count: number }>();
+    return new Map(rows.map(({ templateId, count }) => [templateId, count]));
+  }
+
+  listFromTemplate(templateId: string) {
+    return this.rows.findBy({ templateId });
+  }
+
+  /** The names one owner uses. */
+  async ownedNames(
+    manager: EntityManager,
+    ownerUserId: string,
+  ): Promise<ReadonlySet<string>> {
+    const rows = await manager.getRepository(ContainerWorkspace).find({
+      select: { id: true, name: true },
+      where: { ownerUserId },
+    });
+    return new Set(rows.map(({ name }) => name));
+  }
+
+  count() {
+    return this.rows.count();
+  }
+
   countRunning() {
     return this.rows.countBy({ desiredState: 'running' });
+  }
+
+  listRunning() {
+    return this.rows.findBy({ desiredState: 'running' });
+  }
+
+  /** Those that run and send their internet traffic through the gateway, or through any gateway when none is given. */
+  listRouted(gatewayId?: string) {
+    return this.rows.findBy({
+      desiredState: 'running',
+      egressGatewayId: gatewayId ?? Not(IsNull()),
+    });
   }
 
   /** Those that may have a container, for the firewall. */

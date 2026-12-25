@@ -11,6 +11,7 @@ import {
   type ManagedRuntimeOwner,
 } from '../docker/contracts/managed-runtimes.port';
 import { DockerModule } from '../docker/docker.module';
+import { EgressGatewaysModule } from '../egress-gateways/egress-gateways.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { MetricsModule } from '../metrics/metrics.module';
@@ -31,9 +32,12 @@ import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { WorkspaceCatalogService } from './catalog/workspace-catalog.service';
 import { ContainerWorkspaceOwnersController } from './controllers/container-workspace-owners.controller';
 import { ContainerWorkspacesController } from './controllers/container-workspaces.controller';
+import { WorkspaceTemplatesController } from './controllers/workspace-templates.controller';
+import { CONTAINER_WORKSPACE_SETUP_STATE } from './contracts/container-workspace-setup-state.port';
 import { ContainerWorkspaceFeed } from './feed/container-workspace-feed';
 import { ContainerWorkspacesService } from './lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from './lifecycle/workspace-changes';
+import { WorkspaceEgressRoutesService } from './lifecycle/workspace-egress-routes.service';
 import { WorkspaceFeatureShutdownService } from './lifecycle/workspace-feature-shutdown.service';
 import { WorkspaceQuotaService } from './lifecycle/workspace-quota.service';
 import { WorkspaceStatus } from './lifecycle/workspace-status';
@@ -41,6 +45,9 @@ import { WorkspaceViews } from './lifecycle/workspace-views';
 import { WorkspaceWatchService } from './lifecycle/workspace-watch.service';
 import { ContainerWorkspace } from './persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from './persistence/container-workspaces.repository';
+import { WorkspaceTemplate } from './persistence/workspace-template.entity';
+import { WorkspaceTemplatesRepository } from './persistence/workspace-templates.repository';
+import { ContainerWorkspaceSetupStateService } from './platform/container-workspace-setup-state.service';
 import { ContainerWorkspacesHealthContribution } from './platform/container-workspaces-health.contribution';
 import { ContainerWorkspacesSecurityAuditContribution } from './platform/container-workspaces-security-audit.contribution';
 import { WorkspacePolicyTargets } from './runtime/workspace-policy-targets';
@@ -53,12 +60,16 @@ import { WorkspaceStreamTargets } from './streams/workspace-stream-targets';
 import { WorkspaceStreamTokens } from './streams/workspace-stream-tokens';
 import { WorkspaceStreamsController } from './streams/workspace-streams.controller';
 import { WorkspaceStreamsService } from './streams/workspace-streams.service';
+import { WorkspaceStartPlans } from './templates/workspace-start-plans.service';
+import { WorkspaceTemplateRules } from './templates/workspace-template-rules.service';
+import { WorkspaceTemplatesService } from './templates/workspace-templates.service';
 
 /** Containers with a desktop or an app, behind `feature.container-workspaces`. */
 @Module({
   imports: [
     BrowserEventsModule,
     DockerModule,
+    EgressGatewaysModule,
     FeatureFlagsModule,
     HealthContributionsModule,
     ManagedRuntimesModule,
@@ -69,9 +80,11 @@ import { WorkspaceStreamsService } from './streams/workspace-streams.service';
     RawRoutesModule,
     SecurityAuditContributionsModule,
     StreamRelayModule,
-    TypeOrmModule.forFeature([ContainerWorkspace]),
+    TypeOrmModule.forFeature([ContainerWorkspace, WorkspaceTemplate]),
   ],
   controllers: [
+    // Before the one whose `:id` would take `templates`.
+    WorkspaceTemplatesController,
     ContainerWorkspacesController,
     ContainerWorkspaceOwnersController,
     WorkspaceStreamsController,
@@ -79,6 +92,7 @@ import { WorkspaceStreamsService } from './streams/workspace-streams.service';
   ],
   providers: [
     ContainerWorkspacesRepository,
+    WorkspaceTemplatesRepository,
     WorkspaceStatus,
     WorkspaceViews,
     WorkspaceChanges,
@@ -86,18 +100,28 @@ import { WorkspaceStreamsService } from './streams/workspace-streams.service';
     WorkspaceRuntimeService,
     WorkspacePolicyTargets,
     WorkspaceCatalogService,
+    WorkspaceTemplateRules,
+    WorkspaceStartPlans,
+    WorkspaceTemplatesService,
     ContainerWorkspacesService,
+    WorkspaceEgressRoutesService,
     WorkspaceWatchService,
     WorkspaceFeatureShutdownService,
     ContainerWorkspaceFeed,
     ContainerWorkspacesHealthContribution,
     ContainerWorkspacesSecurityAuditContribution,
+    ContainerWorkspaceSetupStateService,
+    {
+      provide: CONTAINER_WORKSPACE_SETUP_STATE,
+      useExisting: ContainerWorkspaceSetupStateService,
+    },
     WorkspaceStreamMetrics,
     WorkspaceStreamAccessClient,
     WorkspaceStreamTargets,
     WorkspaceStreamTokens,
     WorkspaceStreamsService,
   ],
+  exports: [CONTAINER_WORKSPACE_SETUP_STATE],
 })
 export class ContainerWorkspacesModule {
   constructor(

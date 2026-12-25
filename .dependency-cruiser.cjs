@@ -6,6 +6,7 @@ const webFeatureDomains = [
   "help",
   "machines",
   "platform",
+  "remote-desktops",
   "settings",
   "shell",
   "virtual-machines",
@@ -35,6 +36,7 @@ const orchestratorDomains = [
   "libvirt",
   "metrics",
   "network-policy",
+  "remote-desktops",
   "scheduled-tasks",
   "settings",
   "system-resources",
@@ -141,10 +143,20 @@ const standsBesideTheDomains = [
       [
         "console-sessions",
         "docker",
+        "egress-gateways",
         "network-policy",
         "stream-relay",
         ...platformModules,
       ],
+    ),
+  },
+  {
+    // Rebroid manages nothing of a remote desktop, so no backend is there for it.
+    name: "orchestrator-remote-desktops-import-only-platform-modules",
+    severity: "error",
+    ...importsOnly(
+      ["remote-desktops"],
+      ["console-sessions", "stream-relay", ...platformModules],
     ),
   },
   {
@@ -160,6 +172,17 @@ const standsBesideTheDomains = [
     },
   },
   {
+    name: "orchestrator-container-workspaces-use-egress-gateways-contracts",
+    severity: "error",
+    from: {
+      path: orchestratorDomainPath(["container-workspaces"]),
+      pathNot: notFromSpecs,
+    },
+    to: {
+      path: "^apps/orchestrator/src/egress-gateways/(?!contracts/|egress-gateways\\.module\\.ts$)",
+    },
+  },
+  {
     // Production code reaches the platform's services through their contracts.
     // Specs and test worlds may build the real ones.
     name: "orchestrator-platform-only-through-contracts",
@@ -169,6 +192,7 @@ const standsBesideTheDomains = [
         ...vmDomains,
         "container-workspaces",
         "host-agents",
+        "remote-desktops",
         "stream-relay",
       ]),
       pathNot: notFromSpecs,
@@ -207,7 +231,7 @@ const sharedModuleConsumers = [
     name: "orchestrator-stream-relay-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:container-workspaces|libvirt|stream-relay|virtual-machines)/|app\\.module\\.(?:spec\\.)?ts$)",
+      path: "^apps/orchestrator/src/(?!(?:container-workspaces|libvirt|remote-desktops|stream-relay|virtual-machines)/|app\\.module\\.(?:spec\\.)?ts$)",
     },
     to: { path: orchestratorDomainPath(["stream-relay"]) },
   },
@@ -228,18 +252,44 @@ const sharedModuleConsumers = [
     name: "orchestrator-console-sessions-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|virtual-machines)/)",
+      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|remote-desktops|virtual-machines)/)",
     },
     to: { path: orchestratorDomainPath(["console-sessions"]) },
   },
   {
     // The kind registers itself, so only the application module names it.
+    // Backups ask whether an instance has any.
     name: "orchestrator-container-workspaces-only-from-app-module",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!container-workspaces/|app\\.module\\.(?:spec\\.)?ts$)",
+      path: "^apps/orchestrator/src/(?!(?:backups|container-workspaces)/|app\\.module\\.(?:spec\\.)?ts$)",
     },
     to: { path: orchestratorDomainPath(["container-workspaces"]) },
+  },
+  {
+    name: "orchestrator-backups-use-container-workspaces-contracts",
+    severity: "error",
+    from: { path: orchestratorDomainPath(["backups"]), pathNot: notFromSpecs },
+    to: {
+      path: "^apps/orchestrator/src/container-workspaces/(?!contracts/|container-workspaces\\.module\\.ts$)",
+    },
+  },
+  {
+    // As for container workspaces.
+    name: "orchestrator-remote-desktops-only-from-app-module",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!(?:backups|remote-desktops)/|app\\.module\\.(?:spec\\.)?ts$)",
+    },
+    to: { path: orchestratorDomainPath(["remote-desktops"]) },
+  },
+  {
+    name: "orchestrator-backups-use-remote-desktops-contracts",
+    severity: "error",
+    from: { path: orchestratorDomainPath(["backups"]), pathNot: notFromSpecs },
+    to: {
+      path: "^apps/orchestrator/src/remote-desktops/(?!contracts/|remote-desktops\\.module\\.ts$)",
+    },
   },
 ];
 const backendModules = [
@@ -255,6 +305,7 @@ const anyKind = {
     "android-apps",
     "apk",
     "container-workspaces",
+    "remote-desktops",
     "virtual-machines",
   ]),
 };
@@ -335,15 +386,15 @@ module.exports = {
       to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
     },
     {
-      // The VM domain owns the console pipe and its fake RFB server wiring. The
-      // adapter's console runs the security handshake (the VNC password never
+      // The console sessions sign in to VNC servers and pipe their screens, and
+      // the VM domain's automations are clients of them. The adapter's console runs the security handshake (the VNC password never
       // leaves it) and its fake and contract suite speak RFB; the console
       // integration suites speak it to a real QEMU. The web console player
       // types with its keyboard layouts and tests against its fake server.
-      name: "rfb-only-through-orchestrator-virtual-machines",
+      name: "rfb-only-through-orchestrator-consoles",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/(?:src/virtual-machines|benchmarks)/|web/src/shared/ui/console-player/(?:console-text|[^/]+\\.test-support)\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/(?:console-sessions|virtual-machines)|benchmarks)/|web/src/shared/ui/console-player/(?:console-text|[^/]+\\.test-support)\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },
@@ -377,9 +428,17 @@ module.exports = {
         path: [
           "^packages/libvirt-(?:adapter/src/ssh/|rpc/src/ssh\\.ts$)",
           "^@rebroid/libvirt-(?:adapter|rpc)/ssh$",
-          "node_modules/ssh2/",
         ],
       },
+    },
+    {
+      // The library itself also opens the shells of console sessions.
+      name: "ssh2-only-through-its-consumers",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:console-sessions/ssh|libvirt)/)|packages/(?!libvirt-rpc/|libvirt-adapter/src/(?:ssh|testing|integration)/))",
+      },
+      to: { path: "node_modules/ssh2/" },
     },
     {
       name: "libvirt-adapter-contracts",
@@ -490,7 +549,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|remote-desktop-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

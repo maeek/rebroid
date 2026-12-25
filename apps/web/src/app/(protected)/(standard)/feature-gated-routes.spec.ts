@@ -13,13 +13,21 @@ import RawMachinesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-m
 import NetworksPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/networks/page'
 import StoragePoolVolumesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
 import StoragePoolsPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/page'
+import WorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/[id]/page'
+import NewWorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/new/page'
+import WorkspaceTemplatesPage from '@/app/(protected)/(standard)/admin/(area)/workspaces/page'
 import ManagedDeviceLayout from '@/app/(protected)/(standard)/machines/android/[slug]/layout'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
+import NewRemoteDesktopPage from '@/app/(protected)/(standard)/machines/new/remote/page'
+import RemoteDesktopPage from '@/app/(protected)/(standard)/machines/remote/[id]/page'
 import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId]/[uuid]/page'
 import DeviceViewerPage from '@/app/(protected)/viewer/devices/[id]/page'
+import RemoteDesktopViewerPage from '@/app/(protected)/viewer/remote/[id]/page'
 import VmViewerPage from '@/app/(protected)/viewer/vm/[hostId]/[uuid]/page'
 import { ApplicationViewerRouteLayout } from '@/features/applications/pages/application-viewer/page-layout.server'
 import { DisplayViewerPageEntry } from '@/features/applications/pages/display-viewer/page-entry'
+import { NewTemplatePage, TemplatePage } from '@/features/container-workspaces/templates/template-pages'
+import { TemplatesPage } from '@/features/container-workspaces/templates/templates-page'
 import ConsoleDefaultsPageEntry from '@/features/platform/pages/console-defaults/page-entry'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import { OcrPageEntry } from '@/features/platform/pages/ocr/page-entry'
@@ -51,6 +59,21 @@ vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ Ra
 vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/storage-pools-page-entry', () => ({ StoragePoolsPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/volumes-page-entry', () => ({ VolumesPageEntry: () => null }))
+vi.mock('@/features/container-workspaces/templates/page-data.server', () => ({
+  getTemplateOptions: vi.fn(async () => ({})),
+  getTemplatesPageData: vi.fn(async () => ({}))
+}))
+vi.mock('@/features/container-workspaces/templates/template-pages', () => ({
+  NewTemplatePage: () => null,
+  TemplatePage: () => null
+}))
+vi.mock('@/features/container-workspaces/templates/templates-page', () => ({ TemplatesPage: () => null }))
+vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({
+  readWorkspaceTemplate: vi.fn(async () => ({})),
+  readContainerWorkspaceCatalog: vi.fn(),
+  readContainerWorkspaces: vi.fn(),
+  readWorkspaceTemplates: vi.fn()
+}))
 vi.mock('@/features/platform/pages/firewall/page-entry', () => ({ FirewallPageEntry: () => null }))
 vi.mock('@/features/platform/pages/ocr/page-entry', () => ({ OcrPageEntry: () => null }))
 vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ ExternalAdbPageEntry: () => null }))
@@ -179,6 +202,30 @@ describe('feature-gated routes', () => {
       'feature.virtual-machines',
       'virtual-machines',
       'block_new'
+    ],
+    [
+      'Workspaces',
+      WorkspaceTemplatesPage,
+      TemplatesPage,
+      'feature.container-workspaces',
+      'container-workspaces',
+      'stop_active'
+    ],
+    [
+      'New workspace',
+      NewWorkspaceTemplatePage,
+      NewTemplatePage,
+      'feature.container-workspaces',
+      'container-workspaces',
+      'stop_active'
+    ],
+    [
+      'Workspace',
+      () => WorkspaceTemplatePage({ params: Promise.resolve({ id: '3d5e1b7a-2c4f-4a6b-8d9e-0f1a2b3c4d01' }) }),
+      TemplatePage,
+      'feature.container-workspaces',
+      'container-workspaces',
+      'stop_active'
     ]
   ] as const)(
     'only serves %s to direct requests when its feature is enabled',
@@ -221,6 +268,18 @@ describe('feature-gated routes', () => {
         searchParams: Promise.resolve({})
       })
     ).rejects.toThrow('not-found')
+  })
+
+  it('blocks the pages of remote desktops when the feature is absent', async () => {
+    const params = Promise.resolve({ id: '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01' })
+    for (const page of [
+      NewRemoteDesktopPage,
+      () => RemoteDesktopPage({ params }),
+      () => RemoteDesktopViewerPage({ params })
+    ]) {
+      serveManifest({ revision: 1, features: [] })
+      await expect(page()).rejects.toThrow('not-found')
+    }
   })
 
   it('blocks the full-page virtual machine console when the feature is absent', async () => {

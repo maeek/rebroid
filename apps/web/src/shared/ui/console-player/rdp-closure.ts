@@ -33,6 +33,8 @@ const gatewayCode = (error: unknown) => {
  * `connected` says whether the guest had accepted the sign-in.
  */
 export const rdpFailureClosure = (error: unknown, socket: RdpSocketEnd, connected: boolean): ConsoleClosure => {
+  // Nobody was asked for a sign-in yet, and the player only knows that the connection failed.
+  if (socket?.reason === 'identity_changed') return 'identity_changed'
   const kind = callIfThere(error, 'kind')
   if (kind === errorKind.wrongPassword || kind === errorKind.logonFailure) return 'sign_in_refused'
   if (kind === errorKind.accessDenied) return 'sign_in_not_allowed'

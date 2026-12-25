@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Counter, Gauge } from '@prometheus-io/client';
-import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console';
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { ConsoleCloseReason } from '../../../console-sessions/console-close-reasons';
-import type { ConsoleDirection } from './console-pipe';
+import type { ConsoleDirection } from '../../../console-sessions/vnc/console-pipe';
 
 export type ConsoleMintOutcome =
   | 'minted'
@@ -16,15 +16,16 @@ export type ConsoleMintOutcome =
   | 'needs_full_access'
   | 'workflow'
   | 'address_unknown'
+  | 'rate_limited'
   | 'limit';
 
 export type ConsoleAdmissionOutcome =
   'admitted' | 'refused' | 'unverified' | 'limit';
 
 /** `unknown` for a browser whose session does not exist. */
-type AdmissionProtocol = ConsoleProtocol | 'unknown';
+type AdmissionProtocol = RemoteDesktopProtocol | 'unknown';
 
-/** Prometheus series of the virtual machine consoles. */
+/** Prometheus series of the virtual machine consoles and of the remote desktops linked to a machine, by what they speak. */
 @Injectable()
 export class ConsoleMetrics {
   private readonly open: Gauge<'host' | 'protocol'>;
@@ -74,7 +75,7 @@ export class ConsoleMetrics {
     });
   }
 
-  mint(protocol: ConsoleProtocol, outcome: ConsoleMintOutcome) {
+  mint(protocol: RemoteDesktopProtocol, outcome: ConsoleMintOutcome) {
     this.mints.inc({ outcome, protocol });
   }
 
@@ -82,12 +83,12 @@ export class ConsoleMetrics {
     this.admissions.inc({ outcome, protocol });
   }
 
-  opened(protocol: ConsoleProtocol, hostId: string) {
+  opened(protocol: RemoteDesktopProtocol, hostId: string) {
     this.open.inc({ host: hostId, protocol });
   }
 
   closed(
-    protocol: ConsoleProtocol,
+    protocol: RemoteDesktopProtocol,
     hostId: string,
     reason: ConsoleCloseReason,
   ) {
@@ -104,7 +105,7 @@ export class ConsoleMetrics {
   }
 
   transferred(
-    protocol: ConsoleProtocol,
+    protocol: RemoteDesktopProtocol,
     direction: ConsoleDirection,
     bytes: number,
   ) {

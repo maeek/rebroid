@@ -60,6 +60,23 @@ describe('DockerImageRuntimeService.pullImage', () => {
   });
 });
 
+describe('DockerImageRuntimeService.imageHistory', () => {
+  it('answers the build steps, also of a layer that names none', async () => {
+    const getImage = jest.fn(() => ({
+      history: async () => [{ CreatedBy: 'RUN true' }, {}],
+    }));
+    const images = new DockerImageRuntimeService({
+      docker: { getImage },
+      read: (operation: () => Promise<unknown>) => operation(),
+    } as unknown as DockerEngineService);
+    await expect(images.imageHistory('example/app:1')).resolves.toEqual([
+      'RUN true',
+      '',
+    ]);
+    expect(getImage).toHaveBeenCalledWith('example/app:1');
+  });
+});
+
 describe('DockerImageRuntimeService.buildImage', () => {
   it.each([
     { errorDetail: { message: 'build failed' } },

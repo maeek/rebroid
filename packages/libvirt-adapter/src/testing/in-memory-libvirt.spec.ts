@@ -3,6 +3,7 @@ import { upstreamInitHandshake } from '@rebroid/rfb';
 import { createFakeRfbServer } from '@rebroid/rfb/testing';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId } from '../contracts/libvirt-host';
+import { guestUnreachable } from '../guest/guest-sockets';
 import { freshHostSeed, InMemoryLibvirt } from './in-memory-libvirt';
 import {
   describeConsoleContract,
@@ -596,6 +597,33 @@ describe('the in-memory fake: console scripting', () => {
     await expect(
       fake.consolePort.openRdp(ref, runId + 1, null),
     ).rejects.toMatchObject({ kind: 'InvalidState' });
+  });
+
+  it('opens a port of the guest at the best address found for it', async () => {
+    const { fake, uuid, ref } = fixture();
+    const asked: string[] = [];
+    fake.useGuestEndpoints(({ address, port }) => {
+      asked.push(`${address}:${port}`);
+      return new PassThrough();
+    });
+    await fake.lifecyclePort.start(ref);
+    const runId = (await fake.consolePort.getRun(ref))?.runId as number;
+    fake.setGuestAddresses('h1', uuid, ['168.63.129.16', '192.168.122.17']);
+    (await fake.consolePort.openGuest(ref, runId, 5900)).stream.destroy();
+    expect(asked).toEqual(['192.168.122.17:5900']);
+
+    fake.useGuestEndpoints(() => {
+      throw guestUnreachable();
+    });
+    await expect(
+      fake.consolePort.openGuest(ref, runId, 22),
+    ).rejects.toMatchObject({ reason: 'guest_unreachable' });
+    fake.useRdpEndpoints(() => {
+      throw guestUnreachable();
+    });
+    await expect(
+      fake.consolePort.openRdp(ref, runId, null),
+    ).rejects.toMatchObject({ reason: 'guest_rdp_unreachable' });
   });
 
   it('refuses RDP on an SSH host without counting it as refused VNC', async () => {

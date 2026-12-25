@@ -24,6 +24,7 @@ import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
 import { ConsoleAutomationService } from './console/automation/console-automation.service';
 import { ConsoleAutomationState } from './console/automation/console-automation-state';
+import { MachineConnectionsService } from './console/connections/machine-connections.service';
 import { RdpAccessService } from './console/rdp/rdp-access.service';
 import { VmConsoleService } from './console/vm-console.service';
 import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
@@ -32,6 +33,7 @@ import { ConsoleAuthorizationClient } from './console/sessions/console-authoriza
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { registerConsoleSessionWebSocket } from './console/sessions/console-session-websocket';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
+import { MachineConnectionsController } from './controllers/machine-connections.controller';
 import { MachineDefinitionController } from './controllers/machine-definition.controller';
 import { MachineDefinitionService } from './definition/machine-definition.service';
 import { MachineInsightsController } from './controllers/machine-insights.controller';
@@ -120,6 +122,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineSnapshotsController,
     VmConsoleController,
     VmConsoleRdpController,
+    MachineConnectionsController,
     MachineOwnersController,
     HostInventoryController,
     NetworkActionsController,
@@ -169,6 +172,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     VirtualMachineWorkflowTargetProvider,
     VirtualMachineFeed,
     RdpAccessService,
+    MachineConnectionsService,
     ConsoleAuthorizationClient,
     ConsoleMetrics,
     ConsoleSessionService,

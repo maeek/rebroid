@@ -11,7 +11,10 @@ import {
 } from '@rebroid/core/machines/icons';
 import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
 import { isGuestAddress } from '@rebroid/libvirt-adapter/contracts';
-import type { MachineMetadata } from '../persistence/machine-metadata.entity';
+import type {
+  MachineMetadata,
+  StoredConnection,
+} from '../persistence/machine-metadata.entity';
 
 /** Rebroid's own view of a machine: who owns it, how it is labelled. */
 export interface MachineAnnotation {
@@ -138,6 +141,21 @@ export const parseRdpAddress = (address: string | null): string | null => {
   return address;
 };
 
+/** Which linked remote desktop, and the computer it leads to. Another protocol, address or port is another computer. */
+export type ConnectionTarget = Pick<
+  StoredConnection,
+  'id' | 'protocol' | 'host' | 'port'
+>;
+
+export const isSameTarget = (
+  one: ConnectionTarget,
+  other: ConnectionTarget,
+): boolean =>
+  one.id === other.id &&
+  one.protocol === other.protocol &&
+  one.host === other.host &&
+  one.port === other.port;
+
 /** A row that says nothing is not kept. */
 export const isBlank = (
   record: Pick<
@@ -151,6 +169,7 @@ export const isBlank = (
     | 'templateId'
     | 'rdpCertificate'
     | 'rdpAddress'
+    | 'connections'
   >,
 ): boolean =>
   record.ownerUserId === null &&
@@ -159,6 +178,7 @@ export const isBlank = (
   record.icon === null &&
   record.rdpCertificate === null &&
   record.rdpAddress === null &&
+  !record.connections?.length &&
   record.tags.length === 0 &&
   !record.note &&
   record.keyboardLayout === null;
@@ -220,6 +240,7 @@ export const newRecord = (
   icon: null,
   rdpCertificate: null,
   rdpAddress: null,
+  connections: null,
   createdAt: now,
   updatedAt: now,
   lastSeenAt: now,

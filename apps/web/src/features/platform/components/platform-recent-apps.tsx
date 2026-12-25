@@ -103,7 +103,10 @@ export const PlatformRecentAppsContent = ({
         items={[
           ...apps.map(app => ({
             key: app.id,
-            ratio: app.vm ? desktopFrameRatio : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
+            ratio:
+              app.vm || app.remote
+                ? desktopFrameRatio
+                : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
             node: (
               <DeviceGalleryTile>
                 <AppGalleryCard

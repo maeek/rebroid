@@ -323,7 +323,8 @@ describe('EgressGatewaysPageClient', () => {
         message: 'Set these devices to Direct or another gateway before deleting Sweden VPN: Signal, Wallet.',
         devices: [
           { id: 'app-signal', name: 'Signal' },
-          { id: 'app-wallet', name: 'Wallet' }
+          { id: 'app-wallet', name: 'Wallet' },
+          { id: 'template-kiosk', name: 'Kiosk', kind: 'workspace' }
         ]
       })
     )
@@ -343,6 +344,10 @@ describe('EgressGatewaysPageClient', () => {
       '/machines/android/app-signal/network'
     )
     expect(within(refusal).getByRole('link', { name: 'Wallet' })).toBeVisible()
+    expect(within(refusal).getByRole('link', { name: 'Kiosk' })).toHaveAttribute(
+      'href',
+      '/admin/workspaces/template-kiosk'
+    )
     fireEvent.click(within(refusal).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(within(row('Sweden VPN')).getByText('Connected')).toBeVisible()

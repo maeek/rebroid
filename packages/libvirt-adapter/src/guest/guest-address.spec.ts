@@ -2,7 +2,11 @@ import type {
   GuestAddressReport,
   GuestAddressSource,
 } from '../contracts/libvirt-machine-insights';
-import { isGuestAddress, rdpAddressesOf } from './guest-address';
+import {
+  isGuestAddress,
+  isGuestAddressFor,
+  rdpAddressesOf,
+} from './guest-address';
 
 it.each([
   ['a NAT network', '192.168.122.17'],
@@ -38,6 +42,33 @@ it.each([
   ['empty', ''],
 ])('refuses %s: %s', (_, address) => {
   expect(isGuestAddress(address)).toBe(false);
+});
+
+it.each([
+  ['metadata of Alibaba Cloud', '100.100.100.200'],
+  ['metadata of Azure', '168.63.129.16'],
+  ['metadata of the older Oracle Cloud', '192.0.0.192'],
+  ['metadata of AWS', 'fd00:ec2::254'],
+  ['pod identity of AWS', 'fd00:ec2::23'],
+  ['metadata of Google Cloud', 'fd20:ce::254'],
+  ['metadata of Oracle Cloud', 'fd00:c1::a9fe:a9fe'],
+  ['metadata of Scaleway', 'fd00:42::42'],
+  ['a translated address', '::ffff:0:7f00:1'],
+  ['NAT64', '64:ff9b::7f00:1'],
+  ['local NAT64', '64:ff9b:1::7f00:1'],
+  ['6to4', '2002:7f00:1::1'],
+  ['Teredo', '2001:0:7f00:1::1'],
+])('accepts %s on the RDP port only: %s', (_, address) => {
+  expect(isGuestAddressFor(3389, address)).toBe(true);
+  expect(isGuestAddressFor(22, address)).toBe(false);
+});
+
+it('accepts a guest’s address on every port, and loopback on none', () => {
+  for (const port of [3389, 22]) {
+    expect(isGuestAddressFor(port, '192.168.122.17')).toBe(true);
+    expect(isGuestAddressFor(port, '2001:db8::17')).toBe(true);
+    expect(isGuestAddressFor(port, '127.0.0.1')).toBe(false);
+  }
 });
 
 const report = (

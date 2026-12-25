@@ -58,7 +58,7 @@ describe('DirectGuestSockets', () => {
 
     await expect(sockets.open(LOOPBACK, unused)).rejects.toMatchObject({
       kind: 'ConnectionLost',
-      reason: 'guest_rdp_unreachable',
+      reason: 'guest_unreachable',
     });
   });
 
@@ -71,23 +71,44 @@ describe('DirectGuestSockets', () => {
     const guarded = new DirectGuestSockets(() => all);
 
     await expect(guarded.open(address, port)).rejects.toMatchObject({
-      reason: 'guest_rdp_unreachable',
+      reason: 'guest_unreachable',
     });
     expect(connections).not.toHaveBeenCalled();
     guest.off('connection', connections);
   });
 
+  it('refuses a container of the host, except on the RDP port', async () => {
+    const interfaces = {
+      docker0: [
+        { address: '172.17.0.1', family: 'IPv4', cidr: '172.17.0.1/16' },
+      ] as NetworkInterfaceInfo[],
+    };
+    const guarded = new DirectGuestSockets(() => interfaces);
+    const reason = new Error('dialled');
+    const aborted = AbortSignal.abort(reason);
+    await expect(
+      guarded.open('172.17.0.2', 5900, aborted),
+    ).rejects.toMatchObject({ reason: 'guest_unreachable' });
+    // The abort shows that it went on to connect.
+    await expect(guarded.open('172.17.0.2', 3389, aborted)).rejects.toBe(
+      reason,
+    );
+    await expect(guarded.open('192.168.1.40', 5900, aborted)).rejects.toBe(
+      reason,
+    );
+  });
+
   it('knows the addresses of the machine it runs on', async () => {
     await expect(
       new DirectGuestSockets().open(LOOPBACK, port),
-    ).rejects.toMatchObject({ reason: 'guest_rdp_unreachable' });
+    ).rejects.toMatchObject({ reason: 'guest_unreachable' });
   });
 
   it('closes a connection to an address of the host that no interface showed', async () => {
     const reached = once(guest, 'connection');
     await expect(
       new DirectGuestSockets(() => ({})).open(LOOPBACK, port),
-    ).rejects.toMatchObject({ reason: 'guest_rdp_unreachable' });
+    ).rejects.toMatchObject({ reason: 'guest_unreachable' });
     const [connection] = (await reached) as [Socket];
     if (!connection.destroyed) await once(connection, 'close');
   });

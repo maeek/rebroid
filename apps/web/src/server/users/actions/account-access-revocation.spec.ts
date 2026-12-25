@@ -12,6 +12,7 @@ import { writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { hasPendingViewerRevocation, listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { clearContainerWorkspaceOwners } from '@/server/users/clear-container-workspace-owners'
 import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
+import { deleteRemoteDesktopsOfUsers } from '@/server/users/delete-remote-desktops'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { createTestSessionIdentity } from '@/test/test-administrator'
@@ -26,6 +27,7 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
 vi.mock('@/server/users/clear-virtual-machine-owners', () => ({ clearVirtualMachineOwners: vi.fn() }))
 vi.mock('@/server/users/clear-container-workspace-owners', () => ({ clearContainerWorkspaceOwners: vi.fn() }))
+vi.mock('@/server/users/delete-remote-desktops', () => ({ deleteRemoteDesktopsOfUsers: vi.fn() }))
 vi.mock('@/server/persistence/users-repository', async importOriginal => {
   const actual = await importOriginal<typeof import('@/server/persistence/users-repository')>()
   return { ...actual, writeUsersFileToDatabase: vi.fn(actual.writeUsersFileToDatabase) }
@@ -34,6 +36,7 @@ vi.mock('@/server/persistence/users-repository', async importOriginal => {
 const revoke = vi.mocked(revokeViewerSessionsForUsers)
 const clearVmOwners = vi.mocked(clearVirtualMachineOwners)
 const clearWorkspaceOwners = vi.mocked(clearContainerWorkspaceOwners)
+const deleteDesktops = vi.mocked(deleteRemoteDesktopsOfUsers)
 const writes = vi.mocked(writeUsersFileToDatabase)
 const currentAdmin = async (id = 'admin') => {
   const user = await userService.getUserById(id)
@@ -58,6 +61,7 @@ describe('account access revocation', () => {
     revoke.mockResolvedValue(undefined)
     clearVmOwners.mockResolvedValue(undefined)
     clearWorkspaceOwners.mockResolvedValue(undefined)
+    deleteDesktops.mockResolvedValue(undefined)
     const user = await userService.createUser(
       { username: 'tester', password: 'original-password' },
       await administrator()
@@ -66,6 +70,7 @@ describe('account access revocation', () => {
     revoke.mockClear()
     clearVmOwners.mockClear()
     clearWorkspaceOwners.mockClear()
+    deleteDesktops.mockClear()
     writes.mockClear()
   })
 
@@ -84,8 +89,8 @@ describe('account access revocation', () => {
       ok: true,
       data: [{ ok: true, data: { disabled: true } }]
     })
-    // The managed, the console, the container and the live event step each revoke once.
-    expect(observed).toEqual([true, true, true, true])
+    // The managed, the console, the container, the remote desktop and the live event step each revoke once.
+    expect(observed).toEqual([true, true, true, true, true])
     expect(hasPendingViewerRevocation(userId)).toBe(false)
   })
 
@@ -98,7 +103,7 @@ describe('account access revocation', () => {
     const [file, revocation] = writes.mock.calls[0]
     expect(file.users.find(user => user.id === userId)?.disabled).toBe(true)
     expect(revocation).toMatchObject({ kind: 'viewer-revocation', userIds: [userId] })
-    expect(revoke).toHaveBeenCalledTimes(4)
+    expect(revoke).toHaveBeenCalledTimes(5)
   })
 
   it('does not revoke viewers for a name or avatar edit', async () => {
@@ -119,7 +124,7 @@ describe('account access revocation', () => {
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal), 'events')
     await updateUserAction(userId, { groupIds: ['users', group.id] })
     await updateUserAction(userId, { groupIds: [group.id, 'users'] })
-    expect(revoke).toHaveBeenCalledTimes(12)
+    expect(revoke).toHaveBeenCalledTimes(15)
   })
 
   it('commits the change and leaves a pending revocation when the orchestrator is unavailable', async () => {
@@ -160,31 +165,34 @@ describe('account access revocation', () => {
     revoke.mockResolvedValue(undefined)
     await runDueWebMaintenance(Date.now() + 60_000)
     // The other steps finished in the first run, so only the managed step ran again.
-    expect(revoke).toHaveBeenCalledTimes(5)
+    expect(revoke).toHaveBeenCalledTimes(6)
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal), 'managed')
     expect(hasPendingViewerRevocation(userId)).toBe(false)
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
     expect(hasPendingViewerRevocation(userId, 'container-workspace')).toBe(false)
   })
 
-  it('clears the ownership of machines for a deleted account, and only then', async () => {
+  it('clears the ownership of machines and deletes the remote desktops of a deleted account, and only then', async () => {
     await setUsersDisabledAction([userId], true)
     expect(clearVmOwners).not.toHaveBeenCalled()
     expect(clearWorkspaceOwners).not.toHaveBeenCalled()
+    expect(deleteDesktops).not.toHaveBeenCalled()
 
     await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true, data: [{ ok: true }] })
     expect(clearVmOwners).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
     expect(clearWorkspaceOwners).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
+    expect(deleteDesktops).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
     expect((await readUsersFile()).users.some(user => user.id === userId)).toBe(false)
   })
 
   it.each([
     ['virtual machines', clearVmOwners, clearWorkspaceOwners],
-    ['containers', clearWorkspaceOwners, clearVmOwners]
-  ])('retries clearing the %s of a deleted account without repeating the other steps', async (_, failing, finished) => {
+    ['containers', clearWorkspaceOwners, deleteDesktops],
+    ['remote desktops', deleteDesktops, clearVmOwners]
+  ])('retries the step for the %s of a deleted account without repeating the others', async (_, failing, finished) => {
     failing.mockRejectedValueOnce(new Error('unavailable'))
     await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledTimes(4)
+    expect(revoke).toHaveBeenCalledTimes(5)
     expect(pendingJobs()).toHaveLength(1)
 
     resetDatabaseForTests()
@@ -213,7 +221,7 @@ describe('account access revocation', () => {
     expect(hasPendingViewerRevocation(userId, 'external')).toBe(false)
   })
 
-  it.each(['vm-console', 'container-workspace'] as const)(
+  it.each(['vm-console', 'container-workspace', 'remote-desktop'] as const)(
     'retries the %s step alone, and keeps it refused until then',
     async step => {
       revoke.mockImplementation(async (_ids, _signal, kind) => {
@@ -248,6 +256,7 @@ describe('account access revocation', () => {
       [[userId], 'managed'],
       [[userId], 'vm-console'],
       [[userId], 'container-workspace'],
+      [[userId], 'remote-desktop'],
       [[userId], 'events']
     ])
     expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
@@ -268,6 +277,7 @@ describe('account access revocation', () => {
 
     expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
       [[userId], 'container-workspace'],
+      [[userId], 'remote-desktop'],
       [[userId], 'events']
     ])
     expect(hasPendingViewerRevocation(userId, 'events')).toBe(false)
@@ -319,7 +329,7 @@ describe('account access revocation', () => {
     await expect(
       updateUserGroupAction(group.id, { permissions: { 'applications:control-viewer': true } })
     ).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledTimes(4)
+    expect(revoke).toHaveBeenCalledTimes(5)
     expect(revoke.mock.calls[0][0]).toEqual(expect.arrayContaining([userId, other.id]))
   })
 
@@ -342,6 +352,7 @@ describe('account access revocation', () => {
       [[userId], 'managed'],
       [[userId], 'vm-console'],
       [[userId], 'container-workspace'],
+      [[userId], 'remote-desktop'],
       [[userId], 'events']
     ])
   })
@@ -439,6 +450,7 @@ describe('account access revocation', () => {
         [[userId], 'managed'],
         [[userId], 'vm-console'],
         [[userId], 'container-workspace'],
+        [[userId], 'remote-desktop'],
         [[userId], 'events']
       ])
       expect(recordAuditEvent).toHaveBeenCalledOnce()

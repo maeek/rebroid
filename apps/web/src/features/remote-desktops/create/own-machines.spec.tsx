@@ -1,0 +1,34 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { NewRemoteDesktopPage } from './new-remote-desktop-page'
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/machines/new/remote',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/server/orchestrator/remote-desktops/actions', () => ({ createRemoteDesktopAction: vi.fn() }))
+
+const machine = { hostId: 'lab-1', hostName: 'Lab', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01', name: 'Build server' }
+
+describe('a remote desktop for a virtual machine of the account', () => {
+  it('leads to the connections on the page of the machine', () => {
+    render(
+      <NewRemoteDesktopPage
+        available
+        ownMachines={[machine]}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute(
+      'href',
+      `/machines/vm/lab-1/${machine.uuid}/console#connections`
+    )
+    expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeInTheDocument()
+  })
+
+  it('is not mentioned without such a machine', () => {
+    render(<NewRemoteDesktopPage available />)
+    expect(screen.queryByRole('heading', { name: 'My virtual machines' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeInTheDocument()
+  })
+})

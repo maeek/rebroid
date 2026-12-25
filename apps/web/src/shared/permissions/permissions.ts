@@ -11,7 +11,8 @@ export const permissionCategories = {
   'viewer-files': 'Viewer and files',
   automations: 'Automations',
   'virtual-machines': 'Virtual machines',
-  'container-workspaces': 'Containers'
+  'container-workspaces': 'Containers',
+  'remote-desktops': 'Remote desktops'
 } as const
 
 export const permissionDefinitions = [
@@ -329,7 +330,7 @@ export const permissionDefinitions = [
     category: 'container-workspaces',
     name: 'Create containers',
     description:
-      'Create containers with a desktop or an app from the images Rebroid offers, owned by the creator. Requires View containers.'
+      'Start containers from the workspaces an administrator offers to you, and own them. Requires View containers.'
   },
   {
     id: 'container-workspaces:operate',
@@ -350,6 +351,27 @@ export const permissionDefinitions = [
     name: 'Control container screens',
     description:
       'Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens.'
+  },
+  {
+    id: 'remote-desktops:view',
+    category: 'remote-desktops',
+    name: 'View remote desktops',
+    description:
+      'See the remote desktops you saved in Machines and open their pages. Every other remote desktop permission requires it.'
+  },
+  {
+    id: 'remote-desktops:create',
+    category: 'remote-desktops',
+    name: 'Add remote desktops',
+    description:
+      'Save, change and delete remote desktops of your own, at any address that the server can reach, also on its local network. Also needed to enter an address for one that is linked to a virtual machine. Requires View remote desktops.'
+  },
+  {
+    id: 'remote-desktops:open',
+    category: 'remote-desktops',
+    name: 'Open remote desktops',
+    description:
+      'Connect to a remote desktop you can see over RDP, VNC or SSH, and use its clipboard. Requires View remote desktops.'
   }
 ] as const satisfies readonly {
   id: PermissionId

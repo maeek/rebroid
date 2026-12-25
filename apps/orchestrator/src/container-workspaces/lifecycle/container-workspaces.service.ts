@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   ContainerWorkspace as ContainerWorkspaceView,
@@ -15,7 +9,6 @@ import type {
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
-import { errorBody } from '../../common/errors/error-body';
 import {
   MANAGED_CONTAINERS,
   SubnetInUseError,
@@ -30,7 +23,6 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
-import { findWorkspaceImage } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import {
   ContainerWorkspacesRepository,
@@ -44,14 +36,18 @@ import {
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
 import {
+  type WorkspaceStartPlan,
+  WorkspaceStartPlans,
+} from '../templates/workspace-start-plans.service';
+import {
   CONTAINER_WORKSPACES_FEATURE,
   workspaceOwner,
 } from '../workspace-kind';
 import { WorkspaceChanges } from './workspace-changes';
 import {
   firewallTurnedOff,
+  gatewayDown,
   workspaceBusy,
-  workspaceNeedsFirewall,
   workspaceNetworkUnavailable,
   workspaceNotFound,
 } from './workspace-errors';
@@ -62,8 +58,17 @@ import { WorkspaceViews } from './workspace-views';
 /** How often a start moves on to another subnet when the host already uses the one it has. */
 const subnetRetries = 3;
 
+/** `Firefox`, then `Firefox 2` and on. */
+const firstFreeName = (name: string, used: ReadonlySet<string>) => {
+  let free = name;
+  for (let next = 2; used.has(free); next += 1) free = `${name} ${next}`;
+  return free;
+};
+
 /**
- * Creates, starts, stops and deletes container workspaces. A request is
+ * Creates, starts, stops and deletes container workspaces. Each start copies
+ * what it needs from the template, inside the transaction that admits it. A
+ * home that is not kept goes with the container, at every stop. A request is
  * checked and admitted, and answered with the workspace as it is then; the
  * work on the engine goes on after that and is told through WorkspaceChanges.
  */
@@ -78,6 +83,7 @@ export class ContainerWorkspacesService {
   constructor(
     config: ConfigService,
     private readonly workspaces: ContainerWorkspacesRepository,
+    private readonly plans: WorkspaceStartPlans,
     private readonly quota: WorkspaceQuotaService,
     private readonly runtime: WorkspaceRuntimeService,
     private readonly status: WorkspaceStatus,
@@ -112,46 +118,50 @@ export class ContainerWorkspacesService {
   async create(
     caller: Caller,
     maxOpenMachines: number | undefined,
-    { name, imageId, memoryMb, cpus, start = true }: CreateContainerWorkspace,
+    { templateId, keepHome = true }: CreateContainerWorkspace,
   ): Promise<ContainerWorkspaceView> {
     this.admission.assertOpen('device_change');
-    const image = findWorkspaceImage(imageId);
-    if (!image)
-      throw new BadRequestException(
-        errorBody('validation', 'Rebroid does not offer this image.', {
-          fields: ['imageId'],
-        }),
-      );
-    const size = {
-      memoryMb: memoryMb ?? image.defaults.memoryMb,
-      cpus: cpus ?? image.defaults.cpus,
-    };
-    this.quota.assertSize(size);
     await this.disk.assertRoom();
-    const admit = start ? await this.startAdmission(maxOpenMachines) : null;
+    const host = await this.quota.hostMemory();
     const id = randomUUID();
-    const row = await this.workspaces.transaction(async (manager) => {
-      const workspace = { ...size, ownerUserId: caller.userId };
-      await this.quota.assertCount(manager, caller.userId);
-      await admit?.(manager, workspace);
-      return this.workspaces.insert(manager, {
+    const ownerUserId = caller.userId;
+    const { row, plan } = await this.admit(async (manager) => {
+      const plan = await this.plans.read(manager, caller, templateId);
+      const { template, snapshot } = plan;
+      await this.quota.assertCount(manager, ownerUserId, template);
+      await this.quota.assertRoom(
+        manager,
+        { ...snapshot, ownerUserId },
+        maxOpenMachines,
+        host,
+      );
+      const keepsHome =
+        template.home === 'user-choice'
+          ? keepHome
+          : template.home !== 'temporary';
+      const row = await this.workspaces.insert(manager, {
         id,
-        ...workspace,
-        name: name.trim(),
-        imageId,
-        imageDigest: image.digest,
-        selkiesVersion: image.selkiesVersion,
-        desiredState: start ? 'running' : 'stopped',
+        ...snapshot,
+        name: firstFreeName(
+          template.name,
+          await this.workspaces.ownedNames(manager, ownerUserId),
+        ),
+        ownerUserId,
+        templateId,
+        desiredState: 'running',
         containerId: null,
         networkName: `${this.prefix}-workspace-${id}`,
         ...(await this.freeSubnet(manager)),
-        homeVolume: `${this.prefix}-workspace-home-${id}`,
+        homeVolume: keepsHome
+          ? `${this.prefix}-workspace-home-${id}`
+          : this.temporaryHomeOf(id),
+        keepHome: keepsHome,
         lastViewedAt: null,
-        reservation: start ? this.workspaces.newReservation() : null,
+        reservation: this.workspaces.newReservation(),
       });
+      return { row, plan };
     });
-    if (start) this.launch(row);
-    else void this.changes.publish(id);
+    this.launch(row, plan);
     return this.views.view(row);
   }
 
@@ -173,16 +183,27 @@ export class ContainerWorkspacesService {
         return this.views.view(row);
     }
     await this.disk.assertRoom();
-    const admit = await this.startAdmission(maxOpenMachines);
-    const claimed = await this.workspaces.transaction(async (manager) => {
+    const host = await this.quota.hostMemory();
+    const { claimed, plan } = await this.admit(async (manager) => {
       const fresh = await this.workspaces.find(id, manager);
       if (!fresh) throw workspaceNotFound();
       if (fresh.reservation || fresh.desiredState === 'running')
         throw workspaceBusy();
-      await admit(manager, fresh);
-      return this.workspaces.claim(fresh, { desiredState: 'running' }, manager);
+      const plan = await this.plans.read(manager, caller, fresh.templateId);
+      await this.quota.assertRoom(
+        manager,
+        { ...plan.snapshot, ownerUserId: fresh.ownerUserId },
+        maxOpenMachines,
+        host,
+      );
+      const claimed = await this.workspaces.claim(
+        fresh,
+        { ...plan.snapshot, desiredState: 'running' },
+        manager,
+      );
+      return { claimed, plan };
     });
-    this.launch(claimed);
+    this.launch(claimed, plan);
     return this.views.view(claimed);
   }
 
@@ -207,12 +228,8 @@ export class ContainerWorkspacesService {
     if (this.status.operation(id)?.kind === 'removing') throw workspaceBusy();
     this.begin(id, 'removing', () =>
       this.whileClaimed(id, async (claimed) => {
-        await this.runtime.clear(id);
-        if (deleteHome)
-          await this.containers.removeVolume(
-            workspaceOwner(id),
-            claimed.homeVolume,
-          );
+        await this.clear(claimed);
+        if (deleteHome) await this.removeHome(claimed);
         await this.workspaces.delete(claimed);
         this.status.forget(id);
       }),
@@ -247,22 +264,22 @@ export class ContainerWorkspacesService {
     }).done;
   }
 
-  /** Ends whatever the workspace is doing and removes all but its home volume. False when that failed. */
+  /** Ends whatever the workspace is doing and removes all but a home that is kept. False when that failed. */
   shutDown(id: string) {
     return this.begin(id, 'stopping', async () => {
       const row = await this.workspaces.find(id);
       if (!row) return;
       // The row stays reserved when this fails, so that `settle` tries again.
       const claimed = await this.workspaces.claim(row);
-      await this.runtime.clear(id);
+      await this.clear(claimed);
       await this.settledAsStopped(claimed, { containerId: null });
     }).done;
   }
 
   /**
    * Leaves the workspaces of deleted accounts without an owner and shuts down
-   * those that run, which goes on after the answer. Every workspace stays with
-   * its home volume, for administrators. Returns how many there are.
+   * those that run, which goes on after the answer. Every workspace stays, with
+   * a home that is kept, for administrators. Returns how many there are.
    */
   async clearOwners(ownerUserIds: readonly string[]): Promise<number> {
     const rows = await this.workspaces.clearOwners(ownerUserIds);
@@ -286,8 +303,7 @@ export class ContainerWorkspacesService {
     await this.begin(id, 'settling', () =>
       this.whileClaimed(id, async (claimed, interrupted) => {
         if (interrupted) {
-          await this.runtime.clear(id);
-          await this.settledAsStopped(claimed, { containerId: null });
+          await this.halt(claimed, interrupted);
           return;
         }
         const { running, foreign } = await this.runtime.observe(claimed);
@@ -296,8 +312,8 @@ export class ContainerWorkspacesService {
           await this.workspaces.update(claimed, { reservation: null });
           return;
         }
-        if (running) await this.runtime.stop(claimed);
-        await this.settledAsStopped(claimed);
+        if (running || !claimed.keepHome) await this.halt(claimed);
+        else await this.settledAsStopped(claimed);
         if (claimed.desiredState === 'running')
           this.status.setProblem(id, {
             code: 'workspace_not_running',
@@ -307,9 +323,51 @@ export class ContainerWorkspacesService {
     ).done;
   }
 
-  /** Removes a container whose workspace is gone, and leaves its volume. */
-  clearOrphan(id: string) {
-    return this.runtime.clear(id);
+  /** Removes a container whose workspace is gone, and leaves a home that was kept. */
+  async clearOrphan(id: string) {
+    await this.runtime.clear(id);
+    await this.containers.removeVolume(
+      workspaceOwner(id),
+      this.temporaryHomeOf(id),
+    );
+  }
+
+  /** The name says that it goes with its container, also when no row says so anymore. */
+  private temporaryHomeOf(id: string) {
+    return `${this.prefix}-workspace-temp-${id}`;
+  }
+
+  /**
+   * Runs the transaction that admits a start. The features that the start
+   * needs cannot be turned off before the row says that it runs, and then
+   * they find it.
+   */
+  private admit<T>(run: (manager: EntityManager) => Promise<T>) {
+    return this.features.runWithStableFlags(() =>
+      this.workspaces.transaction(run),
+    );
+  }
+
+  /** Removes all that the workspace has on the engine but a home that is kept. */
+  private async clear(row: ContainerWorkspace) {
+    await this.runtime.clear(row.id);
+    // Only now is nothing left that uses it.
+    if (!row.keepHome) await this.removeHome(row);
+  }
+
+  private removeHome({ id, homeVolume }: ContainerWorkspace) {
+    return this.containers.removeVolume(workspaceOwner(id), homeVolume);
+  }
+
+  /** Stops the workspace. What an interrupted change left is removed, as its container may lack its policy. */
+  private async halt(row: ContainerWorkspace, interrupted = false) {
+    if (row.keepHome && !interrupted) {
+      await this.runtime.stop(row);
+      await this.settledAsStopped(row);
+      return;
+    }
+    await this.clear(row);
+    await this.settledAsStopped(row, { containerId: null });
   }
 
   private beginStop(
@@ -330,64 +388,50 @@ export class ContainerWorkspacesService {
           await this.workspaces.update(claimed, { reservation: null });
           return;
         }
-        if (interrupted) await this.runtime.clear(id);
-        else await this.runtime.stop(claimed);
-        await this.settledAsStopped(
-          claimed,
-          interrupted ? { containerId: null } : {},
-        );
+        await this.halt(claimed, interrupted);
         if (problem) this.status.setProblem(id, problem);
       }),
     );
   }
 
-  /**
-   * Checks everything about a start that does not need the transaction, and
-   * returns what the transaction asks.
-   */
-  private async startAdmission(maxOpenMachines: number | undefined) {
-    if (this.runtime.firewallMissing) throw workspaceNeedsFirewall();
-    const host = await this.quota.hostMemory();
-    return (
-      manager: EntityManager,
-      workspace: Pick<ContainerWorkspace, 'cpus' | 'memoryMb' | 'ownerUserId'>,
-    ) => this.quota.assertRoom(manager, workspace, maxOpenMachines, host);
-  }
-
-  private launch(admitted: ContainerWorkspace) {
+  private launch(
+    admitted: ContainerWorkspace,
+    { image, startup }: Pick<WorkspaceStartPlan, 'image' | 'startup'>,
+  ) {
     const { id } = admitted;
     this.begin(id, 'starting', async (signal) => {
       let row = admitted;
       try {
-        const image = findWorkspaceImage(row.imageId);
-        if (!image)
-          throw new ConflictException(
-            errorBody('conflict', 'Rebroid no longer offers this image.'),
-          );
-        row = await this.workspaces.update(row, {
-          imageDigest: image.digest,
-          selkiesVersion: image.selkiesVersion,
-        });
         await this.runtime.ensureImage(image, signal, (pull) => {
           this.status.setPull(id, pull);
           void this.changes.publish(id);
         });
         this.status.setPull(id, null);
         signal.throwIfAborted();
+        if (row.imageReference !== null)
+          row = await this.workspaces.update(
+            row,
+            await this.runtime.examineOwnImage(image),
+          );
         // Every start gets a new container, so it also gets a new token and a clean system.
-        await this.runtime.clear(id);
+        await this.clear(row);
         row = await this.createNetwork(row);
-        const containerId = await this.runtime.create(row, image);
+        const containerId = await this.runtime.create(row, image, startup);
         row = await this.workspaces.update(row, { containerId });
         signal.throwIfAborted();
         this.features.assertEnabled(CONTAINER_WORKSPACES_FEATURE);
-        await this.runtime.start(row);
+        const warning = await this.runtime.start(row);
         signal.throwIfAborted();
         await this.workspaces.update(row, {
           lastViewedAt: new Date(),
           reservation: null,
         });
         this.status.setRunning(id, containerId);
+        if (warning) {
+          // It names the gateway, which only administrators may know.
+          this.logger.warn(`Container workspace ${id}: ${warning}`);
+          this.status.setProblem(id, gatewayDown);
+        }
       } catch (error) {
         if (!(error instanceof WorkspaceClaimLostError))
           await this.undoLaunch(row);
@@ -399,7 +443,7 @@ export class ContainerWorkspacesService {
   /** Leaves the row reserved when the engine does not let it finish, so that `settle` tries again. */
   private async undoLaunch(row: ContainerWorkspace) {
     try {
-      await this.runtime.clear(row.id);
+      await this.clear(row);
       await this.settledAsStopped(row, { containerId: null });
     } catch (error) {
       this.logger.warn(

@@ -31,6 +31,11 @@ export const streamControlRequired = () =>
     errorBody('forbidden', 'The stream may not change the container.'),
   );
 
+export const streamUploadsOff = () =>
+  new ForbiddenException(
+    errorBody('forbidden', 'The container takes no files.'),
+  );
+
 export const uploadTooLarge = () =>
   new PayloadTooLargeException(
     errorBody('payload_too_large', 'The file is too large.'),

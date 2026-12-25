@@ -5,6 +5,7 @@ import {
   IconCopy,
   IconDeviceDesktop,
   IconDeviceMobileShare,
+  IconDevicesPc,
   IconHistoryOff,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
@@ -44,10 +45,16 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 
 const machineKind = (app: RecentApp) => {
   if (app.vm) return 'vm'
+  if (app.remote) return 'remote'
   return app.connectionHref ? 'external' : 'android'
 }
 
-const kindGlyphs = { vm: IconDeviceDesktop, external: IconDeviceMobileShare, android: IconBrandAndroid }
+const kindGlyphs = {
+  vm: IconDeviceDesktop,
+  remote: IconDevicesPc,
+  external: IconDeviceMobileShare,
+  android: IconBrandAndroid
+}
 
 export const RecentAppLink = ({
   app,
@@ -91,7 +98,7 @@ export const RecentAppLink = ({
   const href = app.href ?? appResourceHref(app.id)
   const detailHref = app.connectionHref ?? appResourceHref(app.id, 'configuration')
   let openLabel = app.ownerDisplayName ? t('viewDevice') : t('openDevice')
-  if (app.vm) openLabel = t('openMachine')
+  if (app.vm || app.remote) openLabel = t('openMachine')
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
   const KindGlyph = kindGlyphs[machineKind(app)]
   let artwork = (
@@ -101,10 +108,10 @@ export const RecentAppLink = ({
       className='size-6 text-3xs'
     />
   )
-  if (app.vm)
+  if (app.vm || app.remote)
     artwork = (
       <MachineIconTile
-        icon={app.vm.icon}
+        icon={app.vm?.icon}
         compact
       />
     )
@@ -261,7 +268,7 @@ export const RecentAppLink = ({
               <IconAppWindow /> {openLabel}
             </Link>
           </ContextMenuItem>
-          {app.vm ? null : (
+          {app.vm || app.remote ? null : (
             <ContextMenuItem asChild>
               <Link
                 href={detailHref}

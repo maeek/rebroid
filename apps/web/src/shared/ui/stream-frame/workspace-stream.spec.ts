@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { closeReasonOf, openWorkspaceStream, streamEndingOf, streamRefusalOf, takeTicket } from './workspace-stream'
+import {
+  closeReasonOf,
+  openWorkspaceStream,
+  streamEndingOf,
+  streamRefusalOf,
+  streamTakesFiles,
+  takeTicket
+} from './workspace-stream'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
@@ -24,6 +31,7 @@ describe('a stream of a workspace', () => {
       frameUrl: 'https://rebroid.test:3444/w/one/',
       ticket,
       rights: { control: false },
+      offers: { clipboard: true, uploads: true },
       expiresAt: '2026-01-01T00:00:00.000Z'
     })
     const { signal } = new AbortController()
@@ -31,8 +39,25 @@ describe('a stream of a workspace', () => {
     expect(sendBff).toHaveBeenCalledWith('/api/bff/container-workspaces/a%2Fb/streams', {}, 'POST', signal)
     expect(JSON.stringify(session)).not.toContain(ticket)
     expect(session.capabilities).toEqual({ control: false, clipboard: false })
+    expect(streamTakesFiles(session)).toBe(false)
     expect(takeTicket(session)).toBe(ticket)
     expect(takeTicket(session)).toBeNull()
+  })
+
+  it.each([
+    { clipboard: true, uploads: false },
+    { clipboard: false, uploads: true }
+  ])('gives control only what the workspace offers (%o)', async offers => {
+    vi.mocked(sendBff).mockResolvedValue({
+      frameUrl: 'https://rebroid.test:3444/w/one/',
+      ticket,
+      rights: { control: true },
+      offers,
+      expiresAt: '2026-01-01T00:00:00.000Z'
+    })
+    const session = await openWorkspaceStream('one', new AbortController().signal)
+    expect(session.capabilities).toEqual({ control: true, clipboard: offers.clipboard })
+    expect(streamTakesFiles(session)).toBe(offers.uploads)
   })
 
   it.each([

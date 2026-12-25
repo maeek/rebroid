@@ -1,0 +1,75 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { requireFeature } from '@/server/orchestrator/features'
+import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
+import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { previewRemoteDesktop } from '../preview-data'
+import { RemoteDesktopPage, RemoteDesktopPageFailure } from './remote-desktop-page'
+import { RemoteDesktopPageEntry } from './remote-desktop-page-entry'
+
+vi.mock('next/navigation', async original => ({
+  ...(await original<typeof import('next/navigation')>()),
+  notFound: () => {
+    throw new Error('not found')
+  }
+}))
+vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
+vi.mock('@/server/observability/request-id', () => ({
+  getRequestId: () => Promise.resolve('request-id'),
+  normalizeRequestId: (id: string) => id
+}))
+vi.mock('@/server/orchestrator/diagnostics/client', () => ({ orchestratorDiagnosticsClient: {} }))
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
+vi.mock('@/server/orchestrator/remote-desktops/reads', () => ({
+  readRemoteDesktop: vi.fn(),
+  readRemoteDesktops: vi.fn()
+}))
+vi.mock('@/server/users/owner-display-names', () => ({
+  getVisibleOwnerDisplayNames: vi.fn(),
+  getOwnerDisplayName: (names: Map<string, string>, id: string) => names.get(id)
+}))
+vi.mock('./remote-desktop-page', () => ({ RemoteDesktopPage: () => null, RemoteDesktopPageFailure: () => null }))
+
+const account = (isPlatformAdmin: boolean, view = true) =>
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'anna',
+    isPlatformAdmin,
+    permissions: { 'remote-desktops:view': view }
+  } as never)
+const open = () => RemoteDesktopPageEntry({ params: Promise.resolve({ id: previewRemoteDesktop.id }) })
+const unavailable = () => new OrchestratorRequestError('Unavailable.', 503, 'request')
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  account(true)
+  vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, ownerUserId: 'jan' })
+  vi.mocked(readRemoteDesktops).mockResolvedValue({ remoteDesktops: [], available: false })
+  vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['jan', 'Jan']]))
+})
+
+it('names the owner to administrators only, and says whether the relay is there', async () => {
+  expect(await open()).toMatchObject({ type: RemoteDesktopPage, props: { owner: { name: 'Jan' }, available: false } })
+  account(false)
+  expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
+})
+
+it('does not exist while the feature is off, without access or without the entry', async () => {
+  vi.mocked(requireFeature).mockRejectedValueOnce(new Error('not found'))
+  await expect(open()).rejects.toThrow('not found')
+  account(false, false)
+  await expect(open()).rejects.toThrow('not found')
+  expect(readRemoteDesktop).not.toHaveBeenCalled()
+
+  account(true)
+  vi.mocked(readRemoteDesktop).mockRejectedValue(new OrchestratorRequestError('Missing.', 404, 'request'))
+  await expect(open()).rejects.toThrow('not found')
+})
+
+it('lets the screen say itself what is missing when the list could not be read', async () => {
+  vi.mocked(readRemoteDesktops).mockRejectedValue(unavailable())
+  expect(await open()).toMatchObject({ type: RemoteDesktopPage, props: { available: true } })
+  vi.mocked(readRemoteDesktop).mockRejectedValue(unavailable())
+  expect(await open()).toMatchObject({ type: RemoteDesktopPageFailure })
+})

@@ -5,6 +5,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -19,6 +20,7 @@ import {
   type Reply,
 } from "./relay-error";
 import { relayMessages } from "./relay-messages";
+import { dialRemote, lookup, type Lookup } from "./remote-target";
 import type { RelayTargets } from "./targets";
 import {
   MAX_UPLOAD_BYTES,
@@ -29,7 +31,9 @@ import { WaitingCaller } from "./waiting-caller";
 import { MAX_MESSAGE_BYTES, WorkspaceClient } from "./workspace-client";
 
 const RDP_PORT = 3389;
-const MAX_STREAMS = 128;
+const REMOTE_PATH = "/v1/remote/tcp";
+/** Connections to hosts that users chose cannot take the places of the others. */
+const MAX_STREAMS = { machines: 128, remote: 64 };
 const MAX_HEADER_BYTES = 64 * 1024;
 const MAX_TOKENS_BODY_BYTES = 64 * 1024;
 const MAX_UPLOAD_PATH_LENGTH = 1_024;
@@ -58,6 +62,7 @@ interface StreamRelayServerOptions {
   targets: RelayTargets;
   log: RelayLog;
   dial?: Dial;
+  lookUp?: Lookup;
 }
 
 const unknownRoute = () => new InvalidRequestError(404, "Not found.");
@@ -79,6 +84,13 @@ const hasControlCharacter = (value: string) =>
     const code = character.charCodeAt(0);
     return code < 0x20 || code === 0x7f;
   });
+
+const portOf = (value: string | null) => {
+  const port = /^[1-9]\d{0,4}$/.test(value ?? "") ? Number(value) : 0;
+  if (port < 1 || port > 65_535)
+    throw new InvalidRequestError(400, "Invalid port.");
+  return port;
+};
 
 /** The path as the browser sent it: percent-encoded, so encoded control characters count too. */
 const uploadPathOf = (request: IncomingMessage) => {
@@ -145,6 +157,7 @@ export const createStreamRelayServer = ({
   targets,
   log,
   dial = dialDirectly,
+  lookUp = lookup,
 }: StreamRelayServerOptions) => {
   const workspaces = new WorkspaceClient(dial);
   const callers = new WebSocketServer({
@@ -153,15 +166,15 @@ export const createStreamRelayServer = ({
     maxPayload: MAX_MESSAGE_BYTES,
     perMessageDeflate: false,
   });
-  let streams = 0;
+  const streams = { machines: 0, remote: 0 };
 
-  /** Takes one of the stream places. The returned function frees it. */
-  const takePlace = () => {
-    if (streams >= MAX_STREAMS) throw new RelayError("busy");
-    streams += 1;
+  /** Takes one of the stream places of a share. The returned function frees it. */
+  const takePlace = (share: keyof typeof MAX_STREAMS) => {
+    if (streams[share] >= MAX_STREAMS[share]) throw new RelayError("busy");
+    streams[share] += 1;
     let taken = true;
     return () => {
-      if (taken) streams -= 1;
+      if (taken) streams[share] -= 1;
       taken = false;
     };
   };
@@ -208,7 +221,7 @@ export const createStreamRelayServer = ({
     const path = uploadPathOf(request);
     const contentLength = request.headers["content-length"];
     if (Number(contentLength ?? 0) > MAX_UPLOAD_BYTES) throw uploadTooLarge();
-    const freePlace = takePlace();
+    const freePlace = takePlace("machines");
     try {
       await workspaces.upload(
         address,
@@ -239,6 +252,26 @@ export const createStreamRelayServer = ({
     return { status: 204 };
   };
 
+  /** Answers the upgrade and copies bytes until either end closes. */
+  const joinTcp = (
+    caller: WaitingCaller,
+    target: Socket,
+    kind: "guest" | "remote host",
+    address: string,
+    freePlace: () => void,
+  ) => {
+    const early = caller.release();
+    caller.socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: rebroid-tcp\r\n\r\n",
+    );
+    if (early.length > 0) target.write(early);
+    log.debug(`Opened a connection to a ${kind}.`, { address });
+    relayBytes(caller.socket, target, () => {
+      freePlace();
+      log.debug(`Closed a connection to a ${kind}.`, { address });
+    });
+  };
+
   const openGuestRdp = async (
     query: string,
     caller: WaitingCaller,
@@ -248,16 +281,22 @@ export const createStreamRelayServer = ({
       new URLSearchParams(query).get("address") ?? "",
     );
     const guest = await dial(address, RDP_PORT, caller.signal);
-    const early = caller.release();
-    caller.socket.write(
-      "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: rebroid-tcp\r\n\r\n",
+    joinTcp(caller, guest, "guest", address, freePlace);
+  };
+
+  const openRemote = async (
+    query: string,
+    caller: WaitingCaller,
+    freePlace: () => void,
+  ) => {
+    const parameters = new URLSearchParams(query);
+    const { address, socket } = await dialRemote(
+      parameters.get("host") ?? "",
+      portOf(parameters.get("port")),
+      caller.signal,
+      { targets, lookUp, dial },
     );
-    if (early.length > 0) guest.write(early);
-    log.debug("Opened a connection to a guest.", { address });
-    relayBytes(caller.socket, guest, () => {
-      freePlace();
-      log.debug("Closed a connection to a guest.", { address });
-    });
+    joinTcp(caller, socket, "remote host", address, freePlace);
   };
 
   const acceptWebSocket = (request: IncomingMessage, caller: WaitingCaller) =>
@@ -304,10 +343,12 @@ export const createStreamRelayServer = ({
     const [path, query = ""] = (request.url ?? "").split("?", 2);
     const protocol = request.headers.upgrade?.toLowerCase();
     const route = `${request.method} ${path} ${protocol}`;
-    const freePlace = takePlace();
+    const freePlace = takePlace(path === REMOTE_PATH ? "remote" : "machines");
     try {
       if (route === "GET /v1/guests/rdp rebroid-tcp")
         await openGuestRdp(query, caller, freePlace);
+      else if (route === `GET ${REMOTE_PATH} rebroid-tcp`)
+        await openRemote(query, caller, freePlace);
       else if (route === "GET /v1/workspaces/stream websocket")
         await openWorkspaceStream(request, caller, freePlace);
       else throw unknownRoute();

@@ -8,7 +8,7 @@ import type {
 import type { NetworkSummary } from '../contracts/libvirt-network';
 import type { VolumeUploadSpec } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import type { StoragePoolSummary } from '../contracts/libvirt-storage';
-import type { OpenedRdp, OpenedVnc } from '../contracts/libvirt-console.port';
+import type { OpenedGuest, OpenedVnc } from '../contracts/libvirt-console.port';
 import type { LibvirtPorts } from '../libvirt-host';
 
 type BeforeSignal<Parameters extends unknown[]> =
@@ -22,7 +22,7 @@ type Sample<Method> = Method extends (
   ? {
       args: BeforeSignal<Parameters>;
       /** Not for a method that opens a stream. */
-      result: [Result] extends [OpenedVnc | OpenedRdp] ? null : Result;
+      result: [Result] extends [OpenedVnc | OpenedGuest] ? null : Result;
     }
   : never;
 
@@ -241,6 +241,7 @@ export const operationSamples: OperationSamples = {
     setUpConsole: { args: [ref], result: { appliesAt: 'next-start' } },
     openVnc: { args: [ref, 7], result: null },
     openRdp: { args: [ref, 7, '192.0.2.10'], result: null },
+    openGuest: { args: [ref, 7, 5900], result: null },
   },
   machineLifecycle: {
     start: { args: [ref], result: nothing },

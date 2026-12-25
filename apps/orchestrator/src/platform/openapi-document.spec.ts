@@ -53,6 +53,7 @@ const knownPaths = [
   '/api/v1/platform/logging/entries',
   '/api/v1/platform/security-audit',
   '/api/v1/platform/system-resources/capacity',
+  '/api/v1/remote-desktops',
   '/api/v1/scheduled-tasks/preview',
   '/api/v1/settings',
   '/api/v1/virtual-machines/hosts',

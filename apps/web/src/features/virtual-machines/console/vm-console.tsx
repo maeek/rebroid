@@ -3,13 +3,14 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
   useVirtualMachineActionRunner,
   type VirtualMachineActionRunner
 } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
+import { cn } from '@/lib/utils'
 import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
@@ -25,21 +26,26 @@ import {
   readVirtualMachines
 } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
-import { useConsoleProtocol } from '@/shared/ui/console-player/console-preferences'
+import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
+import { useConsoleChoice, useRemembersConnection } from '@/shared/ui/console-player/console-preferences'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
+import { ConsoleSwitcher, linkChoice } from './console-switcher'
+import { LinkedConsole } from './linked-console'
 import { RemoteDesktopConsole } from './remote-desktop-console'
 import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
+import { useMachineConnections } from './use-machine-connections'
 import { rdpInfoPollMs, rdpInfoQuery } from './use-rdp-info'
 import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { ConsoleChoice } from '@/shared/ui/console-player/console-preferences'
 import type { ConsoleBlockKind, ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
-import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
 import type { Route } from 'next'
 
 type VmConsoleProps = {
@@ -56,8 +62,10 @@ type VmConsoleProps = {
   workflowsHref?: Route
   /** Whether the viewer may stop a workflow of someone else to get at the console. */
   canStopWorkflow?: boolean
-  /** Whether the viewer may enter the address where the guest answers Remote Desktop. */
+  /** Whether the viewer may enter the address where the guest answers RDP. */
   canSetGuestAddress?: boolean
+  /** What the viewer may do with the linked connections. Omit it while they are off, or for someone who may not use them. */
+  connections?: MachineConnectionAbilities
   fill?: boolean
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void
@@ -82,6 +90,7 @@ export const VmConsole = ({
   workflowsHref,
   canStopWorkflow = false,
   canSetGuestAddress = false,
+  connections,
   fill,
   variant,
   onPin,
@@ -184,11 +193,13 @@ export const VmConsole = ({
   }
 
   const running = isVirtualMachineRunning(machine.state)
-  const [protocol, setProtocol] = useConsoleProtocol(hostId, uuid)
-  /** Remote Desktop was chosen on this page, rather than remembered from another visit. */
+  const linked = useMachineConnections(hostId, uuid, connections !== undefined)
+  const [stored, store] = useConsoleChoice(hostId, uuid, ['vnc', 'rdp', ...linked.connections.map(linkChoice)])
+  const remembersConnection = useRemembersConnection(hostId, uuid)
+  /** RDP or the connection was chosen on this page, rather than remembered from another visit. */
   const [justChosen, setJustChosen] = useState(false)
   if (justChosen && !running) setJustChosen(false)
-  // The orchestrator does not read what Remote Desktop sends, so it takes both permissions and has no view-only mode.
+  // The orchestrator does not read what RDP sends, so it takes both permissions and has no view-only mode.
   const mayUseRemoteDesktop = running && abilities.console.control && abilities.console.clipboard
   const rdp = useQuery({
     ...rdpInfoQuery(hostId, uuid),
@@ -198,10 +209,18 @@ export const VmConsole = ({
   })
   const offersRemoteDesktop =
     mayUseRemoteDesktop &&
-    (rdp.data ? rdp.data.state === 'available' || rdp.data.state === 'no-address' : protocol === 'rdp' && rdp.isPending)
-  const choose = (next: ConsoleProtocol) => {
-    setProtocol(next)
-    setJustChosen(next === 'rdp')
+    (rdp.data ? rdp.data.state === 'available' || rdp.data.state === 'no-address' : stored === 'rdp' && rdp.isPending)
+  // RDP is a choice only while the machine runs. The browser remembers it for the next start.
+  const choice = stored === 'rdp' && !offersRemoteDesktop ? 'vnc' : stored
+  const connection = linked.connections.find(item => linkChoice(item) === choice)
+  const choose = (next: ConsoleChoice) => {
+    store(next)
+    setJustChosen(next !== 'vnc')
+  }
+  const openConsole: StateViewAction = {
+    label: t('remote.openConsole'),
+    variant: 'secondary',
+    onClick: () => choose('vnc')
   }
 
   const reason = consoleInfo.vnc.reason
@@ -222,18 +241,15 @@ export const VmConsole = ({
     onPin,
     onClosure,
     className,
-    switcher: offersRemoteDesktop ? (
-      <SegmentedControl
-        size='sm'
-        aria-label={t('remote.choose')}
-        value={protocol}
-        options={[
-          { value: 'vnc', label: t('remote.console') },
-          { value: 'rdp', label: t('remote.remoteDesktop') }
-        ]}
-        onValueChange={choose}
-      />
-    ) : undefined,
+    switcher:
+      offersRemoteDesktop || linked.connections.length > 0 ? (
+        <ConsoleSwitcher
+          value={choice}
+          offersRemoteDesktop={offersRemoteDesktop}
+          connections={linked.connections}
+          onValueChange={choose}
+        />
+      ) : undefined,
     children: (
       <ConfirmVirtualMachineActionDialog
         action={confirming}
@@ -246,7 +262,48 @@ export const VmConsole = ({
     )
   } satisfies Partial<ConsolePlayerProps>
 
-  if (offersRemoteDesktop && protocol === 'rdp') {
+  // The console would open, and close again as soon as the list names the connection.
+  if (remembersConnection && linked.isPending) {
+    if (!fill) return <ConsolePlayerSkeleton />
+    return (
+      <div
+        aria-hidden
+        className={cn('flex flex-col', className)}
+      >
+        <Skeleton className='h-10 rounded-none' />
+        <Skeleton className='min-h-0 flex-1 rounded-none' />
+      </div>
+    )
+  }
+  if (connection) {
+    return (
+      <LinkedConsole
+        // What was typed for one computer must never reach another.
+        key={[connection.id, connection.protocol, connection.host, connection.port].join()}
+        hostId={hostId}
+        uuid={uuid}
+        connection={connection}
+        connectAtOnce={justChosen}
+        openConsole={openConsole}
+        machineRunning={running}
+        blockActions={blockActions}
+        automation={player.automation}
+        automationHref={workflowsHref}
+        onStopAutomation={player.onStopAutomation}
+        icon={player.icon}
+        viewerHref={fullPageHref}
+        fill={fill}
+        variant={variant}
+        onPin={onPin}
+        onClosure={onClosure}
+        className={className}
+        switcher={player.switcher}
+      >
+        {player.children}
+      </LinkedConsole>
+    )
+  }
+  if (choice === 'rdp') {
     return (
       <RemoteDesktopConsole
         {...player}
@@ -254,7 +311,7 @@ export const VmConsole = ({
         uuid={uuid}
         askAtOnce={justChosen}
         canSetAddress={canSetGuestAddress}
-        openConsole={{ label: t('remote.openConsole'), variant: 'secondary', onClick: () => choose('vnc') }}
+        openConsole={openConsole}
       />
     )
   }

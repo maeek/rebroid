@@ -24,6 +24,10 @@ export type ContainerWorkspaceListItem = {
   workspace: ContainerWorkspace
 }
 
+/** What a container was made from, in the words of the account: its template, or its image once that is deleted. */
+export const containerWorkspaceOrigin = ({ template, image }: Pick<ContainerWorkspace, 'template' | 'image'>) =>
+  template?.name ?? image.name
+
 export const toContainerWorkspaceListItems = (
   workspaces: readonly ContainerWorkspace[],
   ownerNames: Readonly<Record<string, string>> = {}

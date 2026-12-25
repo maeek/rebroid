@@ -425,7 +425,6 @@ describe('a call', () => {
     ['not-connected', 'HostUnavailable', 'HostUnavailable'],
     ['lost', 'ConnectionLost', 'ConnectionLost'],
     ['timeout', 'Timeout', 'Timeout'],
-    ['unsupported', 'Unsupported', 'Unsupported'],
     ['rejected', 'Failed', 'Failed'],
     ['unusable', 'Failed', 'ConnectionLost'],
   ] as const)(
@@ -441,7 +440,6 @@ describe('a call', () => {
       expect(await failureOf(console.openVnc(ref, 1))).toStrictEqual(
         new LibvirtAdapterError(read),
       );
-      // An agent from before RDP does not know the operation: `unsupported`.
       expect(await failureOf(console.openRdp(ref, 1, null))).toStrictEqual(
         new LibvirtAdapterError(read),
       );
@@ -459,6 +457,22 @@ describe('a call', () => {
       ).toStrictEqual(new LibvirtAdapterError(change));
     },
   );
+
+  it('says that the agent is too old for an operation it does not know', async () => {
+    const unknown = new AgentLinkError('unsupported');
+    session.call.mockRejectedValue(unknown);
+    session.openDuplex.mockRejectedValue(unknown);
+    const { console, machineLifecycle } = host.ports;
+    for (const attempt of [
+      console.openGuest(ref, 1, 22),
+      console.openRdp(ref, 1, null),
+      machineLifecycle.start(ref),
+    ]) {
+      expect(await failureOf(attempt)).toStrictEqual(
+        new LibvirtAdapterError('Unsupported', undefined, 'agent_outdated'),
+      );
+    }
+  });
 
   it('does not take a result of a wrong form', async () => {
     session.call.mockResolvedValue({ result: { uuid: 1 }, offsetMs: 0 });

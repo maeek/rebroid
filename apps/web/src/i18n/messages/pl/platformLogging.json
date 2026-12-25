@@ -40,7 +40,7 @@
     },
     "stream-relay": {
       "label": "Przekaźnik strumieni",
-      "role": "Pulpit zdalny maszyn wirtualnych"
+      "role": "RDP, pulpity zdalne i ekrany kontenerów"
     },
     "firewall-agent": {
       "label": "Agent zapory",

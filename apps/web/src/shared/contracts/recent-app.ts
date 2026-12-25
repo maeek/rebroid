@@ -22,6 +22,8 @@ export type RecentApp = {
     /** Whether the viewer may see what the machine's screen shows. */
     canViewScreen: boolean
   }
+  /** Set for remote desktops, whose state Rebroid does not know. */
+  remote?: { protocol: string; address: string }
   /** Configured or reported screen size, which sets the frame shape before a preview is captured. */
   displaySize?: { width: number; height: number } | null
   icon?: string | null

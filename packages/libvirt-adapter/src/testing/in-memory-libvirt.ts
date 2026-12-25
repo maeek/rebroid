@@ -5,15 +5,16 @@ import { encodePng } from '@rebroid/rfb';
 import { authenticateVnc } from '../console/vnc-security';
 import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
-import type {
-  ConsoleSetupResult,
-  HostConsoleStatus,
-  LibvirtConsolePort,
-  MachineConsoleInfo,
-  MachineRun,
-  MachineScreenshot,
-  OpenedRdp,
-  OpenedVnc,
+import {
+  type ConsoleSetupResult,
+  type HostConsoleStatus,
+  type LibvirtConsolePort,
+  type MachineConsoleInfo,
+  type MachineRun,
+  type MachineScreenshot,
+  type OpenedGuest,
+  type OpenedVnc,
+  RDP_PORT,
 } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import {
@@ -42,7 +43,8 @@ import type {
   GuestAddressReport,
   LibvirtMachineInsightsPort,
 } from '../contracts/libvirt-machine-insights';
-import { isGuestAddress, rdpAddressesOf } from '../guest/guest-address';
+import { isGuestAddressFor, rdpAddressesOf } from '../guest/guest-address';
+import { rdpFailureOf } from '../guest/guest-sockets';
 import { compatibilityOf } from '../insights/compatibility';
 import { runningDifferences } from '../definition/definition-differences';
 import { pendingChangesOf } from '../insights/definition-drift';
@@ -84,7 +86,7 @@ import {
   type FakeVncPeer,
   type VncEndpointFactory,
 } from './fake-console';
-import { echoEndpoint, type RdpEndpointFactory } from './fake-guest';
+import { echoEndpoint, type GuestEndpointFactory } from './fake-guest';
 import type {
   SeedHost,
   SeedMachine,
@@ -110,6 +112,7 @@ export type InMemoryLibvirtCall =
   | 'applyDefinition'
   | 'openVnc'
   | 'openRdp'
+  | 'openGuest'
   | 'listNetworks'
   | 'getNetworkXml'
   | 'startNetwork'
@@ -389,7 +392,8 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   /** The fake RFB servers `openVnc` opened, while the default factory is in use. */
   readonly vncPeers: FakeVncPeer[] = [];
   #vncEndpoints: VncEndpointFactory = fakeRfbEndpoints(this.vncPeers);
-  #rdpEndpoint: RdpEndpointFactory = echoEndpoint;
+  #rdpEndpoint: GuestEndpointFactory = echoEndpoint;
+  #guestEndpoint: GuestEndpointFactory = echoEndpoint;
   #consoleSocketDirs: readonly string[] = ['/var/lib/libvirt/qemu'];
   /** SSH hosts whose sshd refuses console channels, and the last refusal of each. */
   readonly #refusingForwarding = new Set<HostId>();
@@ -731,8 +735,13 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   /** Replaces what streams `openRdp` hands out, for example with a TLS server's. */
-  useRdpEndpoints(factory: RdpEndpointFactory): void {
+  useRdpEndpoints(factory: GuestEndpointFactory): void {
     this.#rdpEndpoint = factory;
+  }
+
+  /** Replaces what streams `openGuest` hands out, for example with a fake VNC server's. */
+  useGuestEndpoints(factory: GuestEndpointFactory): void {
+    this.#guestEndpoint = factory;
   }
 
   /** Sets the addresses the host leased to a machine's guest; none makes it unknown. */
@@ -748,7 +757,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
    * Makes an SSH host's sshd refuse (or accept again) console channels. A
    * refused `openVnc` is `Denied` with `console_forwarding_refused` and is
    * recorded with its time for `consoleStatus`; the next open that succeeds
-   * clears it. A refused `openRdp` is not recorded.
+   * clears it. A refused `openRdp` or `openGuest` is not recorded.
    */
   refuseConsoleForwarding(hostId: HostId, refuse = true): void {
     if (refuse) this.#refusingForwarding.add(hostId);
@@ -1184,8 +1193,8 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
    * `openVnc` follows the adapter's checks (the run, a socket, the directories)
    * and hands out `useVncEndpoints`' streams after the adapter's own RFB
    * security handshake (the machine's password, the same failures).
-   * `openRdp` checks the run and the address and hands out `useRdpEndpoints`'
-   * streams for the best address only.
+   * `openRdp` and `openGuest` check the run and the address and hand out the
+   * streams of `useRdpEndpoints` and `useGuestEndpoints` for the best address only.
    */
   get consolePort(): LibvirtConsolePort {
     return {
@@ -1196,6 +1205,16 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       openVnc: (ref, runId, signal) => this.#openVnc(ref, runId, signal),
       openRdp: (ref, runId, address, signal) =>
         this.#openRdp(ref, runId, address, signal),
+      openGuest: async (ref, runId, port, signal) => {
+        const host = await this.#read(
+          'openGuest',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const target = { ref, runId, port, address: null };
+        return this.#openPort(host, target, this.#guestEndpoint, signal);
+      },
     };
   }
 
@@ -1814,18 +1833,39 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     runId: number,
     address: string | null,
     signal: AbortSignal | undefined,
-  ): Promise<OpenedRdp> {
+  ): Promise<OpenedGuest> {
     const host = await this.#read('openRdp', ref.hostId, ref.uuid, signal);
+    const target = { ref, runId, port: RDP_PORT, address };
+    try {
+      return await this.#openPort(host, target, this.#rdpEndpoint, signal);
+    } catch (error) {
+      throw rdpFailureOf(error);
+    }
+  }
+
+  async #openPort(
+    host: StoredHost,
+    target: {
+      ref: MachineRef;
+      runId: number;
+      port: number;
+      address: string | null;
+    },
+    endpoint: GuestEndpointFactory,
+    signal: AbortSignal | undefined,
+  ): Promise<OpenedGuest> {
+    const { ref, runId, port, address } = target;
     const machine = this.#storedMachine(host, ref.uuid);
     const checkRun = () => {
       if (machine.runId !== runId)
         throw new LibvirtAdapterError('InvalidState');
     };
     checkRun();
-    const [best] =
+    const known =
       address === null
         ? rdpAddressesOf(this.#guestAddresses(machine))
-        : [address].filter(isGuestAddress);
+        : [address];
+    const best = known.find((each) => isGuestAddressFor(port, each));
     if (!best) {
       throw new LibvirtAdapterError(
         'NotFound',
@@ -1840,7 +1880,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
         'console_forwarding_refused',
       );
     }
-    const stream = await this.#rdpEndpoint({ ref, runId, address: best });
+    const stream = await endpoint({ ref, runId, address: best, port });
     try {
       signal?.throwIfAborted();
       checkRun();

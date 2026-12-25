@@ -9,12 +9,12 @@ import { isAccessRefusal, type ConsoleClosure, type ConsoleSession } from '@/sha
 import type { ContainerWorkspaceStream } from '@/shared/contracts/container-workspaces'
 
 /** What belongs to a session and stays out of the player's state: a ticket opens one stream, so it is taken once. */
-const openings = new WeakMap<ConsoleSession, { number: number; ticket: string | null }>()
+const openings = new WeakMap<ConsoleSession, { number: number; ticket: string | null; uploads: boolean }>()
 let opened = 0
 
 /** Asks for a stream of a workspace. The session's `url` is the page to frame, which never holds the ticket. */
 export const openWorkspaceStream = async (workspaceId: string, signal: AbortSignal): Promise<ConsoleSession> => {
-  const { frameUrl, ticket, rights } = await sendBff<ContainerWorkspaceStream>(
+  const { frameUrl, ticket, rights, offers } = await sendBff<ContainerWorkspaceStream>(
     `${containerWorkspacesBffPath}/${encodeURIComponent(workspaceId)}/streams`,
     {},
     'POST',
@@ -22,17 +22,20 @@ export const openWorkspaceStream = async (workspaceId: string, signal: AbortSign
   )
   const session: ConsoleSession = {
     url: frameUrl,
-    // The orchestrator gives the clipboard together with control.
-    capabilities: { control: rights.control, clipboard: rights.control },
+    // Control brings the clipboard and files with it, unless the workspace has them switched off.
+    capabilities: { control: rights.control, clipboard: rights.control && offers.clipboard },
     pointer: 'tablet'
   }
   opened += 1
-  openings.set(session, { number: opened, ticket })
+  openings.set(session, { number: opened, ticket, uploads: rights.control && offers.uploads })
   return session
 }
 
 /** Tells the streams of one workspace apart, which all have the same address. */
 export const streamNumber = (session: ConsoleSession) => openings.get(session)?.number
+
+/** Whether a stream takes files. */
+export const streamTakesFiles = (session: ConsoleSession) => openings.get(session)?.uploads ?? false
 
 /** The ticket of a session, the first time only. */
 export const takeTicket = (session: ConsoleSession) => {

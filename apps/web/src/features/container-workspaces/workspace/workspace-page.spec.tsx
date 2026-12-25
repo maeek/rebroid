@@ -12,9 +12,13 @@ import { actionError, actionOk, ActionResultError } from '@/shared/actions/actio
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
-import { previewCatalog, previewWorkspace } from '../preview-data'
+import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
 import { WorkspacePage } from './workspace-page'
-import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type {
+  ContainerWorkspace,
+  ContainerWorkspaceCatalog,
+  WorkspaceTemplate
+} from '@/shared/contracts/container-workspaces'
 import type { WorkspaceScreenProps } from '@/shared/ui/stream-frame/workspace-screen'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }))
@@ -49,16 +53,18 @@ const administrator = containerWorkspaceAbilities({}, true)
 type Shown = {
   abilities?: typeof administrator
   catalog?: ContainerWorkspaceCatalog | null
+  templates?: WorkspaceTemplate[] | null
   owner?: { name: string | null }
 }
 const page = (
   changes: Partial<ContainerWorkspace>,
-  { abilities = administrator, catalog = previewCatalog, owner }: Shown = {}
+  { abilities = administrator, catalog = previewCatalog, templates = [previewTemplate], owner }: Shown = {}
 ) => (
   <TooltipProvider>
     <WorkspacePage
       initial={{ ...previewWorkspace, ...changes }}
       catalog={catalog}
+      templates={templates}
       abilities={abilities}
       owner={owner}
     />
@@ -103,7 +109,7 @@ describe('the place of the screen', () => {
     [
       'firewallNeeded',
       { state: 'stopped', problem: problem('workspace_needs_firewall') },
-      'Containers start only while the firewall service is available, and it is not.'
+      'This container starts only while the firewall service is available, and it is not.'
     ],
     [
       'stoppedByItself',
@@ -136,8 +142,48 @@ describe('the place of the screen', () => {
   })
 
   it('names a missing firewall before a start is tried', () => {
-    show({ state: 'stopped' }, { catalog: { ...previewCatalog, firewallMissing: true } })
+    show({ state: 'stopped' }, { templates: [{ ...previewTemplate, needsFirewall: true }] })
     expect(stage()).toHaveAttribute('data-state', 'firewallNeeded')
+  })
+
+  it('says why a container cannot start again, without a way to start it', () => {
+    const deleted = show({ state: 'stopped', template: null })
+    expect(stage()).toHaveAttribute('data-state', 'templateDeleted')
+    expect(within(stage()).getByText('The workspace it was made from was deleted.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    deleted.unmount()
+
+    show({ state: 'stopped' }, { templates: [] })
+    expect(stage()).toHaveAttribute('data-state', 'withdrawn')
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  it('tells an administrator that the settings of its workspace cannot be read', () => {
+    const management = {
+      audience: 'everyone',
+      groupIds: [],
+      imageReference: null,
+      settings: null,
+      containers: 1
+    } as const
+    show({ state: 'stopped' }, { templates: [{ ...previewTemplate, management: { ...management, groupIds: [] } }] })
+    expect(stage()).toHaveAttribute('data-state', 'templateUnreadable')
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  it('leaves the start to the orchestrator while the templates could not be read', () => {
+    show({ state: 'stopped' }, { templates: null })
+    expect(stage()).toHaveAttribute('data-state', 'stopped')
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+  })
+
+  it('names the versions of an unsupported image to administrators', () => {
+    const failed = { state: 'stopped', problem: problem('workspace_image_unsupported', 'Selkies 1 and 2.') } as const
+    const user = show(failed)
+    expect(within(stage()).getByText('Rebroid cannot show the screen of this image.')).toBeInTheDocument()
+    user.unmount()
+    show(failed, { owner: { name: 'Alex Kim' } })
+    expect(within(stage()).getByText('Selkies 1 and 2.')).toBeInTheDocument()
   })
 
   it('speaks Polish', () => {
@@ -166,6 +212,16 @@ describe('switching it', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
   })
 
+  it('shows an administrator what of the workspace does not fit', async () => {
+    vi.mocked(startContainerWorkspaceAction).mockResolvedValue(
+      actionError({ code: 'conflict', message: 'At most 8192 MB of memory.' })
+    )
+    show({ state: 'stopped' }, { owner: { name: 'Alex Kim' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'failed'))
+    expect(within(stage()).getByText(/At most 8192 MB of memory\./)).toBeInTheDocument()
+  })
+
   it('stops a running container', async () => {
     vi.mocked(stopContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'stopping' }))
     show()
@@ -176,6 +232,58 @@ describe('switching it', () => {
   it('offers no change to an account that may only look', () => {
     show({ state: 'stopped' }, { abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false) })
     for (const name of ['Start', 'Stop', 'Delete…']) expect(screen.queryByRole('button', { name })).toBeNull()
+  })
+})
+
+describe('a container that keeps no files', () => {
+  const askToStop = async () => {
+    show({ keepsHome: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    return screen.findByRole('dialog', { name: 'Stop Research browser?' })
+  }
+
+  it('says so, and what a stop did to them', () => {
+    const running = show({ keepsHome: false, stopsAt: '2026-12-24T10:35:00.000Z' })
+    expect(screen.getByText('Files are deleted when it stops')).toBeInTheDocument()
+    expect(screen.getByText(/keeps it running\. Its files are deleted when it stops\.$/)).toBeInTheDocument()
+    expect(screen.getByText('Files and settings are deleted each time the container stops.')).toBeInTheDocument()
+    running.unmount()
+    show({ keepsHome: false, state: 'stopped' })
+    expect(within(stage()).getByText(/^Its files were deleted when it stopped\./)).toBeInTheDocument()
+  })
+
+  it('stops only after a yes that names the loss', async () => {
+    vi.mocked(stopContainerWorkspaceAction).mockResolvedValue(
+      actionOk({ ...previewWorkspace, keepsHome: false, state: 'stopping' })
+    )
+    const dialog = await askToStop()
+    expect(
+      within(dialog).getByText('Its files are deleted when it stops and cannot be brought back.')
+    ).toBeInTheDocument()
+    expect(stopContainerWorkspaceAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Stop and delete files' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'stopping'))
+    expect(stopContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id)
+  })
+
+  it('keeps running when the answer is no', async () => {
+    const dialog = await askToStop()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(stopContainerWorkspaceAction).not.toHaveBeenCalled()
+  })
+
+  it('is deleted without a question about its home folder', async () => {
+    vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'removing' }))
+    show({ keepsHome: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete Research browser?' })
+    expect(within(dialog).queryByRole('checkbox')).toBeNull()
+    expect(within(dialog).getByText(/its files are deleted\.$/)).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
+    )
   })
 })
 
@@ -219,9 +327,12 @@ describe('news about it', () => {
 })
 
 describe('its details', () => {
-  it('names the image with its date, the limits, the idle stop and what is kept', () => {
-    show({}, { owner: { name: 'Alex Kim' } })
-    for (const text of ['Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
+  it('names the workspace and the image with its date, the limits, the idle stop and what is kept', () => {
+    show(
+      { template: { id: previewTemplate.id, name: 'Safe browser' } },
+      { templates: [{ ...previewTemplate, name: 'Safe browser' }], owner: { name: 'Alex Kim' } }
+    )
+    for (const text of ['Safe browser', 'Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
       expect(screen.getByText(text)).toBeInTheDocument()
     expect(screen.getByText(/Home folders are not part of Rebroid backups\./)).toBeInTheDocument()
     expect(screen.queryByText('Newer image')).toBeNull()
@@ -233,8 +344,15 @@ describe('its details', () => {
     expect(screen.getByText('Newer image')).toBeInTheDocument()
   })
 
+  it('leaves out the digest of an image that has none', () => {
+    show({ image: { ...previewWorkspace.image, id: '', name: 'ghcr.io/example/desktop:1', digest: '' } })
+    expect(screen.getByText('ghcr.io/example/desktop:1')).toBeInTheDocument()
+    expect(screen.queryByText('Image digest')).toBeNull()
+    expect(screen.queryByText('Image from')).toBeNull()
+  })
+
   it('keeps what the container itself says when the images could not be read', () => {
-    show({}, { catalog: null })
+    show({}, { catalog: null, templates: null })
     expect(screen.queryByText('Stops when nobody watches')).toBeNull()
     expect(screen.getByText('Memory limit')).toBeInTheDocument()
   })

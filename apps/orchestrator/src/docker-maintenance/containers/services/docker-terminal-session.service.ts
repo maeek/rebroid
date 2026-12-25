@@ -35,7 +35,7 @@ import {
   terminalAbortReason,
   type ReauthorizeDockerTerminal,
 } from './docker-terminal-session-monitor';
-import { streamDockerTerminal } from './docker-terminal-stream';
+import { streamTerminal } from '../../../common/terminal/terminal-stream';
 
 type DockerTerminalTarget = {
   containerId: string;
@@ -153,7 +153,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
           let exitCode: number | null;
           try {
             monitor.startStreaming();
-            await streamDockerTerminal(socket, shell, signal, monitor.onInput);
+            await streamTerminal(socket, shell, signal, monitor.onInput);
             ended = 'shell_exited';
           } finally {
             exitCode = await shell.close().catch(() => {

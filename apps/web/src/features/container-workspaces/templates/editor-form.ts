@@ -1,0 +1,62 @@
+import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
+import { useTranslations } from 'next-intl'
+import { useFormatters } from '@/lib/use-formatters'
+import { displayNameLength } from '@/shared/model/input-limits'
+import { sizeLimits } from '../create/workspace-draft'
+import type { DraftProblems, TemplateDraft } from './template-draft'
+import type { UserGroupOption } from '@/shared/contracts/auth-user'
+import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
+import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+
+/** What a template can be made of. */
+export type TemplateOptions = {
+  catalog: ContainerWorkspaceCatalog
+  groups: readonly UserGroupOption[]
+  /** Null when they could not be read. */
+  gateways: readonly EgressGatewayOption[] | null
+}
+
+export type FieldErrors = Partial<Record<keyof TemplateDraft, string>>
+
+/** What every section of the editor works on. */
+export type EditorForm = TemplateOptions & {
+  draft: TemplateDraft
+  errors: FieldErrors
+  update: (patch: Partial<TemplateDraft>) => void
+}
+
+/**
+ * Words the problems of a draft. What may still be typed is left alone until `submitted`: an address for the list
+ * always, and the name and the reference of a new template.
+ */
+export const useDraftErrors = (
+  draft: TemplateDraft,
+  problems: DraftProblems,
+  catalog: ContainerWorkspaceCatalog,
+  { submitted, existing }: { submitted: boolean; existing: boolean }
+): FieldErrors => {
+  const t = useTranslations('workspaceTemplates.problems')
+  const formatters = useFormatters()
+  const { memoryGib, cpus } = sizeLimits(catalog)
+  const { containersPerUser, idleMinutes, commandArguments, commandArgument } = workspaceTemplateLimits
+  const outOfRange = ({ min, max }: { min: number; max: number }) =>
+    t('outOfRange', { min: formatters.number(min), max: formatters.number(max) })
+
+  const complete = submitted || existing
+  const errors: FieldErrors = {}
+  if (problems.name && complete) errors.name = t('nameTooShort', { min: displayNameLength.min })
+  if (problems.image && draft.image.source === 'catalogue') errors.image = t('imageUnknown', { id: draft.image.id })
+  else if (problems.image && complete) errors.image = t('imageReference')
+  if (problems.memoryGib) errors.memoryGib = outOfRange(memoryGib)
+  if (problems.cpus) errors.cpus = outOfRange(cpus)
+  if (problems.localEntry && submitted) errors.localEntry = t('localNotAdded')
+  if (problems.containersPerUser) errors.containersPerUser = outOfRange(containersPerUser)
+  if (problems.idleMinutes) errors.idleMinutes = outOfRange(idleMinutes)
+  if (problems.environment) errors.environment = t('variables')
+  if (problems.commandLine)
+    errors.commandLine = t(problems.commandLine as 'commandTooLong', {
+      arguments: commandArguments,
+      length: commandArgument
+    })
+  return errors
+}

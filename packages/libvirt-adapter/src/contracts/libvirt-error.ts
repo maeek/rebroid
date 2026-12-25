@@ -29,6 +29,8 @@ const reasonMessages: Partial<Record<LibvirtErrorReason, string>> = {
   console_forwarding_refused: 'The host does not allow console forwarding.',
   guest_address_unknown: 'The address of the machine is not known.',
   guest_rdp_unreachable: 'The machine does not answer on the RDP port.',
+  guest_unreachable: 'The machine does not answer on this port.',
+  agent_outdated: 'The agent of the host has to be updated for this.',
 };
 
 /** What every libvirt operation of the adapter throws. The message is safe to show. */
@@ -53,7 +55,9 @@ export class LibvirtAdapterError extends Error {
  * the SSH host does not let the console channel open. `guest_address_unknown`
  * (`NotFound`): the host knows no usable address of the machine.
  * `guest_rdp_unreachable` (`ConnectionLost`): the machine does not answer on
- * the RDP port. `insufficient_space` (`InvalidState`): the
+ * the RDP port. `guest_unreachable` (`ConnectionLost`): it does not answer on
+ * the port `openGuest` was asked for. `agent_outdated` (`Unsupported`): the
+ * host's agent is from before this operation. `insufficient_space` (`InvalidState`): the
  * pool has less free space than an upload needs. `volume_exists`
  * (`InvalidState`): the pool already has a volume of that name.
  * `machine_exists` (`InvalidState`): the host already has a machine of that
@@ -65,6 +69,8 @@ export type LibvirtErrorReason =
   | 'console_forwarding_refused'
   | 'guest_address_unknown'
   | 'guest_rdp_unreachable'
+  | 'guest_unreachable'
+  | 'agent_outdated'
   | 'insufficient_space'
   | 'volume_exists'
   | 'machine_exists'

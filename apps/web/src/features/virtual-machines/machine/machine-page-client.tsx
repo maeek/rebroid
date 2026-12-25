@@ -70,6 +70,7 @@ import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { StateViewAction } from '@/shared/ui/state-view'
 import type { Route } from 'next'
@@ -88,6 +89,7 @@ type MachineFrameState = {
   host: ReturnType<typeof useLiveMachine>['host']
   runner: VirtualMachineActionRunner
   abilities: VirtualMachineAbilities
+  connections?: MachineConnectionAbilities
   isAdmin: boolean
   /** The machine is the account's own. */
   mine: boolean
@@ -110,6 +112,8 @@ const useMachineFrame = () => {
 export type MachineFrameProps = {
   detail: VirtualMachineDetailRead
   abilities: VirtualMachineAbilities
+  /** Present while linked connections are on and the account may use them. */
+  connections?: MachineConnectionAbilities
   /** The sections this account may open, in tab order. */
   views: readonly VirtualMachineView[]
   /** The open section. Without it the frame follows the address, as it does in the machine's layout. */
@@ -134,6 +138,7 @@ export type MachineFrameProps = {
 export const MachineFrame = ({
   detail,
   abilities,
+  connections,
   views,
   view: shownView,
   accounts = [],
@@ -241,6 +246,7 @@ export const MachineFrame = ({
         workflowsHref={machineWorkflowsHref(machine, views, viewerAccount)}
         canStopWorkflow={isAdmin}
         canSetGuestAddress={isAdmin}
+        connections={connections}
         runner={runner}
         className='w-full'
       />
@@ -257,6 +263,7 @@ export const MachineFrame = ({
     host,
     runner,
     abilities,
+    connections,
     isAdmin,
     mine,
     accounts,
@@ -431,6 +438,7 @@ export const MachineSections = ({
     host,
     runner,
     abilities,
+    connections,
     isAdmin,
     mine,
     accounts,
@@ -471,6 +479,7 @@ export const MachineSections = ({
           machine={machine}
           host={host}
           abilities={abilities}
+          connections={connections}
           initial={detail.console}
           isAdmin={isAdmin}
           onShutDown={() => confirmPower('shutdown')}

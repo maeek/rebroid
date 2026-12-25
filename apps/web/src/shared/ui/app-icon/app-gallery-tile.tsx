@@ -14,6 +14,7 @@ import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useRecentAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { DesktopFrame } from '@/shared/ui/desktop-frame/desktop-frame'
 import {
   DeviceFrame,
   DeviceFrameSkeleton,
@@ -21,7 +22,7 @@ import {
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
-import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachineIconGlyph, MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { DeviceScreenImage } from './device-screen-image'
 import { VirtualMachineTile } from './virtual-machine-tile'
@@ -42,6 +43,7 @@ export type AppGalleryCardData = Pick<
   | 'canViewSnapshot'
   | 'external'
   | 'vm'
+  | 'remote'
 > & {
   href?: Route
   connectionHref?: Route
@@ -54,10 +56,10 @@ export type AppGalleryCardData = Pick<
 }
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
-  if (app.vm)
+  if (app.vm || app.remote)
     return (
       <MachineIconTile
-        icon={app.vm.icon}
+        icon={app.vm?.icon}
         compact
         className='size-10'
         glyphClassName='size-6'
@@ -194,6 +196,24 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         name={app.name}
         vm={app.vm}
       />
+    )
+  if (app.remote)
+    return (
+      <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+        <DeviceStage>
+          <DesktopFrame state='idle'>
+            <MachineIconGlyph
+              icon={null}
+              className='size-7'
+              stroke={1.5}
+            />
+          </DesktopFrame>
+        </DeviceStage>
+        <DeviceTileCaption
+          name={app.name}
+          detail={app.ownerDisplayName ?? `${app.remote.protocol.toUpperCase()} · ${app.remote.address}`}
+        />
+      </div>
     )
   if (app.external)
     return (

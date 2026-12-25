@@ -1,0 +1,99 @@
+{
+  "protocol": {
+    "rdp": "RDP",
+    "vnc": "VNC",
+    "ssh": "SSH",
+    "unknown": "Unknown protocol"
+  },
+  "opened": "Opened {when}",
+  "neverOpened": "Not opened yet",
+  "connect": "Connect",
+  "open": "Open",
+  "fields": {
+    "protocol": "Protocol",
+    "protocolDetail": {
+      "rdp": "The desktop of a Windows computer or of another RDP server.",
+      "vnc": "The screen that a VNC server shares.",
+      "ssh": "The command line of a server or another computer."
+    },
+    "address": "Address",
+    "addressDescription": "A host name or IP address the server can reach.",
+    "addressInvalid": "Enter a host name or an IP address, without a port.",
+    "port": "Port",
+    "portInvalid": "Enter a port from 1 to 65535.",
+    "name": "Name",
+    "nameInvalid": "Enter a name of {min, number} to {max, number} characters."
+  },
+  "new": {
+    "description": "Shows a computer that Rebroid does not manage, such as a PC or a server. It has to accept RDP, VNC or SSH connections already. You sign in each time you connect.",
+    "title": "Computer",
+    "submit": "Add remote desktop",
+    "pending": "Adding…",
+    "failed": "The remote desktop was not added",
+    "added": "{name} was added",
+    "machines": {
+      "title": "My virtual machines",
+      "description": "These already have a console here. SSH, VNC or RDP is added to one as a connection, on its Console tab.",
+      "name": "Name",
+      "host": "Host"
+    }
+  },
+  "edit": {
+    "action": "Edit",
+    "title": "Edit {name}",
+    "description": "Changes the entry in Rebroid only.",
+    "submit": "Save",
+    "pending": "Saving…",
+    "failed": "The changes were not saved",
+    "saved": "{name} was saved",
+    "forgets": "With another protocol, address or port, open connections close and Rebroid forgets the certificate or host key."
+  },
+  "delete": {
+    "action": "Delete",
+    "title": "Delete {name}?",
+    "description": "Removes the entry from Rebroid and closes its open connections. Nothing changes on the computer.",
+    "confirm": "Delete",
+    "pending": "Deleting…",
+    "failed": "The remote desktop was not deleted",
+    "deleted": "{name} was deleted"
+  },
+  "relayMissing": {
+    "title": "Remote desktops cannot be opened",
+    "description": "The stream relay is not installed in this deployment. Remote desktops can still be added, changed and deleted."
+  },
+  "page": {
+    "screen": "Screen of {name}",
+    "refresh": "Refresh remote desktop",
+    "backToMachines": "Back to Machines",
+    "loadFailed": {
+      "title": "The remote desktop could not be loaded",
+      "description": "Try again to load it."
+    },
+    "stage": {
+      "relayMissing": {
+        "title": "This remote desktop cannot be opened",
+        "description": "The stream relay is not installed in this deployment."
+      },
+      "noAccess": {
+        "title": "You cannot open this remote desktop",
+        "description": "Your account does not have the Open remote desktops permission."
+      },
+      "unknownProtocol": {
+        "title": "This remote desktop cannot be opened",
+        "description": "This version of the console does not know its protocol."
+      }
+    },
+    "details": {
+      "title": "Details",
+      "protocol": "Protocol",
+      "address": "Address",
+      "lastOpened": "Last opened",
+      "owner": "Owner",
+      "ownerUnknown": "Unknown",
+      "added": "Added",
+      "certificate": "Certificate (SHA-256)",
+      "hostKey": "Host key (SHA-256)",
+      "notRemembered": "Remembered at the first connection"
+    }
+  }
+}

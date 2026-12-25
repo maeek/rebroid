@@ -2,7 +2,10 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { MachineOwnership } from '../inventory/machine-ownership';
-import type { MachineMetadata } from '../persistence/machine-metadata.entity';
+import type {
+  MachineMetadata,
+  StoredConnection,
+} from '../persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from '../persistence/machine-metadata.repository';
 import {
   annotationOf,
@@ -73,6 +76,11 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
       certificate: record?.rdpCertificate ?? null,
       address: record?.rdpAddress ?? null,
     };
+  }
+
+  /** The remote desktops linked to the machine. Do not change them. */
+  connectionsOf(ref: MachineRef): readonly StoredConnection[] {
+    return this.records.get(keyOf(ref))?.connections ?? [];
   }
 
   get(ref: MachineRef): MachineMetadata | undefined {

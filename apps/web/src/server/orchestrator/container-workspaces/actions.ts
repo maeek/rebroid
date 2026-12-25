@@ -10,6 +10,8 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { recordWorkspaceEvent } from './audit'
 import { authorizeContainerWorkspaces } from './caller'
 import { containerWorkspacesClient as client } from './client'
+import { startError } from './template-errors'
+import type { PublicUser } from '@/shared/contracts/auth-user'
 import type {
   ContainerWorkspace,
   CreateContainerWorkspaceInput,
@@ -17,26 +19,35 @@ import type {
 } from '@/shared/contracts/container-workspaces'
 
 const target = z.uuid()
+/** A start that names to administrators what of the template does not fit the deployment. */
+const started = (user: Pick<PublicUser, 'isPlatformAdmin'>, start: Promise<ContainerWorkspace>) =>
+  start.catch((error: unknown) => {
+    throw startError(error, user.isPlatformAdmin)
+  })
+
 const deleteInput = z.strictObject({ id: target, removal: deleteContainerWorkspaceSchema })
 
-/** Creates a workspace the account owns and, unless asked not to, starts it. */
+/** Makes a workspace of the account's own from a template, and starts it. */
 export const createContainerWorkspaceAction = async (input: CreateContainerWorkspaceInput) =>
   runSafeAction<ContainerWorkspace>(
     async () => {
       const { user, caller } = await authorizeContainerWorkspaces('create')
       const parsed = parseActionInput(createContainerWorkspaceSchema, input)
-      const workspace = await client.create(caller, parsed, user.effectiveQuotas.maxOpenApps)
-      recordWorkspaceEvent(user, 'create', workspace, { imageId: parsed.imageId })
+      const workspace = await started(user, client.create(caller, parsed, user.effectiveQuotas.maxOpenApps))
+      recordWorkspaceEvent(user, 'create', workspace, { templateId: parsed.templateId })
       return workspace
     },
-    { fallbackMessage: 'Could not create the container.' }
+    { fallbackMessage: 'Could not start the container.' }
   )
 
 export const startContainerWorkspaceAction = async (id: string) =>
   runSafeAction<ContainerWorkspace>(
     async () => {
       const { user, caller } = await authorizeContainerWorkspaces('operate')
-      const workspace = await client.start(caller, parseActionInput(target, id), user.effectiveQuotas.maxOpenApps)
+      const workspace = await started(
+        user,
+        client.start(caller, parseActionInput(target, id), user.effectiveQuotas.maxOpenApps)
+      )
       recordWorkspaceEvent(user, 'start', workspace)
       return workspace
     },

@@ -90,7 +90,8 @@ describe('EgressGatewaysFeatureBlocker', () => {
     expect((refusal as ConflictException).getResponse()).toEqual({
       statusCode: 409,
       code: 'egress_gateways_in_use',
-      message: 'Set these devices to Direct first: Banking, Shopping.',
+      message:
+        'These still use an egress gateway. Set devices to Direct and stop containers first: Banking, Shopping.',
       details: {
         devices: [
           { id: 'b', name: 'Banking' },

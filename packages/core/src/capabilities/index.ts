@@ -6,6 +6,7 @@ import { docker } from "./docker";
 import { images } from "./images";
 import { limits } from "./limits";
 import { networking } from "./networking";
+import { remoteDesktops } from "./remote-desktops";
 import { virtualMachines } from "./virtual-machines";
 
 /** Everything below derives from this list. A feature comes after the ones it depends on. */
@@ -18,6 +19,7 @@ export const capabilities = [
   limits,
   virtualMachines,
   containerWorkspaces,
+  remoteDesktops,
 ] as const;
 
 type Capability = (typeof capabilities)[number];

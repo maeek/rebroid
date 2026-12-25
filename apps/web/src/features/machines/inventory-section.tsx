@@ -28,7 +28,7 @@ export function InventorySection<Device>({
   return (
     <section
       aria-label={label}
-      className='grid min-w-0 gap-3'
+      className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3'
     >
       {withSelection ? withSelection(heading) : heading}
       <ul

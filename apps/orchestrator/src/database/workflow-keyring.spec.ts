@@ -82,6 +82,14 @@ describe('workflow keyring provisioning', () => {
       ],
     ],
     [
+      'a workspace template has a sealed environment',
+      [
+        `INSERT INTO container_workspace_templates
+           (id, name, imageId, home, containersPerUser, audience, settings, sealedEnvironment)
+         VALUES ('template', 'Browser', 'browser', 'kept', 1, 'everyone', '{}', '${sealed}')`,
+      ],
+    ],
+    [
       'a table added later has a sealed value',
       [
         `CREATE TABLE "later ""quoted"" table" (id TEXT, sealedToken TEXT)`,
@@ -144,6 +152,11 @@ describe('workflow keyring provisioning', () => {
     );
     await db.query(`${insertAutomation}'{}')`);
     await db.query(`${insertWebhook}NULL)`);
+    await db.query(
+      `INSERT INTO container_workspace_templates
+         (id, name, imageId, home, containersPerUser, audience, settings)
+       VALUES ('template', 'Browser', 'browser', 'kept', 1, 'everyone', '{}')`,
+    );
 
     await loadWorkflowKeyring(db.manager);
 

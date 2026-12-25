@@ -144,8 +144,8 @@
     "description": "Rebroid usuwa sieć wyjściową i router dodany do kontenera. Sam kontener nadal działa.",
     "pending": "Usuwanie…",
     "inUseTitle": "Brama {name} jest nadal używana",
-    "inUseDescription": "Ustaw te urządzenia na połączenie bezpośrednie lub inną bramę na ich karcie Sieć, a następnie usuń bramę.",
-    "devicesLabel": "Urządzenia korzystające z tej bramy"
+    "inUseDescription": "Ustaw każde urządzenie na połączenie bezpośrednie lub inną bramę na jego karcie Sieć, a każde środowisko w jego ustawieniach. Zatrzymaj kontenery, które z niej korzystają, a następnie usuń bramę.",
+    "devicesLabel": "Maszyny i środowiska korzystające z tej bramy"
   },
   "attach": {
     "sharedLoading": "Wyszukiwanie kontenerów współdzielących jego sieć…",

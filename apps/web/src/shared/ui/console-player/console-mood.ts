@@ -17,6 +17,7 @@ const quietClosures: Partial<Record<ConsoleClosure, SignalMood>> = {
   idle: 'adrift',
   expired: 'adrift',
   workflow: 'adrift',
+  identity_changed: 'adrift',
   sign_in_refused: 'adrift',
   sign_in_not_allowed: 'adrift',
   guest_ended: 'adrift'

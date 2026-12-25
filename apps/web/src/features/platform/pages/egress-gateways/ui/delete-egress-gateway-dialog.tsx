@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { egressUserHref } from '../../../egress-user-href'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { EgressGateway, EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 
@@ -53,7 +53,7 @@ const DevicesStillRouted = ({
         >
           {devices.map(device => (
             <li key={device.id}>
-              <ResourceLink href={appResourceHref(device.id, 'network')}>{device.name}</ResourceLink>
+              <ResourceLink href={egressUserHref(device)}>{device.name}</ResourceLink>
             </li>
           ))}
         </ul>

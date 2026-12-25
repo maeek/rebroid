@@ -26,8 +26,8 @@ const holdsRuntime = (row: ContainerWorkspace) =>
 
 /**
  * Stops the workspaces after the feature is turned off and removes their
- * containers and networks. The workspaces and their home volumes stay. Also
- * stops them after the firewall is turned off, unless they may run without it.
+ * containers and networks. The workspaces and the homes that are kept stay.
+ * Also stops those that need the firewall after it is turned off.
  */
 @Injectable()
 export class WorkspaceFeatureShutdownService
@@ -50,12 +50,16 @@ export class WorkspaceFeatureShutdownService
       impact: () => this.impact(),
       teardown: (revision, signal) => this.teardown(revision, signal),
     });
-    if (!this.runtime.allowLan)
-      this.register({
-        feature: 'feature.firewall',
-        impact: () => this.impact(),
-        teardown: (_revision, signal) => this.stopUnprotected(signal),
-      });
+    this.register({
+      feature: 'feature.firewall',
+      impact: async () => [
+        {
+          kind: 'container-workspace',
+          count: (await this.behindFirewall()).length,
+        },
+      ],
+      teardown: (_revision, signal) => this.stopUnprotected(signal),
+    });
   }
 
   onModuleDestroy() {
@@ -81,12 +85,15 @@ export class WorkspaceFeatureShutdownService
   }
 
   private async stopUnprotected(signal: AbortSignal) {
-    const rows = await this.rows.list();
-    await this.stopEach(
-      rows.filter(({ desiredState }) => desiredState === 'running'),
-      signal,
-      (id) => this.workspaces.stopUnprotected(id),
+    await this.stopEach(await this.behindFirewall(), signal, (id) =>
+      this.workspaces.stopUnprotected(id),
     );
+  }
+
+  /** The running ones that may not run without the firewall. */
+  private async behindFirewall() {
+    const rows = await this.rows.listRunning();
+    return rows.filter((row) => this.runtime.runsBehindFirewall(row));
   }
 
   private register(handler: FeatureShutdownHandler) {

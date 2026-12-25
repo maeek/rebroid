@@ -122,10 +122,10 @@ export function VirtualMachineInventoryRow({
         />
       </div>
       {/* On a phone the state and actions drop under the name, in line with it. */}
-      <div className='flex items-center gap-2 max-sm:basis-full max-sm:pl-9'>
+      <div className='flex min-w-0 items-center gap-2 max-sm:basis-full max-sm:pl-9'>
         <VirtualMachineStateBadge
           state={state}
-          className='shrink-0 max-sm:mr-auto'
+          className='max-sm:mr-auto sm:shrink-0'
         />
         {quick && !selection ? (
           <Button

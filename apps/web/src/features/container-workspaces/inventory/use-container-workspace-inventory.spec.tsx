@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
@@ -43,6 +43,7 @@ const Machines = ({ query = '', inventory = previewContainerWorkspaceInventory()
     <>
       <p>{`${kind.shown ? 'shown' : 'hidden'}, ${kind.failed ? 'failed' : 'read'}`}</p>
       {kind.notices}
+      {kind.dialogs}
       {list ? (
         <ul>{kind.rows.map(kind.row)}</ul>
       ) : (
@@ -71,12 +72,15 @@ beforeEach(() => {
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
 })
 
-it('describes each container by its state, image and owner and links its page', () => {
+it('describes each container by its state, what it was made from and owner and links its page', () => {
   show()
   const tile = screen.getByRole('link', { name: 'Open Research browser' })
   expect(tile).toHaveAttribute('href', `/machines/containers/${previewWorkspace.id}`)
   expect(tile).toHaveAccessibleDescription('Running')
-  expect(screen.getByText('Debian Xfce · Alex Kim')).toBeInTheDocument()
+  expect(screen.getByText('Accounting · Alex Kim')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Open Office desktop' })).toHaveAccessibleDescription(
+    'Stopped Files are deleted when it stops'
+  )
 })
 
 it('filters by search, state and owner', () => {
@@ -146,4 +150,43 @@ it('steps aside while other machines are selected', () => {
   show({ selecting: true })
   for (const tile of screen.getAllByRole('listitem', { hidden: true })) expect(tile).toHaveAttribute('inert')
   expect(screen.queryByRole('button', { name: /^(Start|Stop) — / })).toBeNull()
+})
+
+it('finds a container by the workspace and by the image', () => {
+  const view = show({ query: 'q=accounting' })
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+  view.unmount()
+  show({ query: 'q=xfce' })
+  expect(screen.getAllByRole('link')).toHaveLength(1)
+})
+
+it('does not repeat the name of what a container was made from', () => {
+  const inventory = previewContainerWorkspaceInventory()
+  show({
+    inventory: { ...inventory, list: { workspaces: [{ ...previewWorkspace, name: 'Chromium' }] } }
+  })
+  expect(screen.getAllByText('Chromium')).toHaveLength(1)
+  expect(screen.getByText('Container')).toBeInTheDocument()
+})
+
+it('asks before it stops a container that keeps no files', async () => {
+  const temporary = { ...previewWorkspace, keepsHome: false }
+  vi.mocked(stopContainerWorkspaceAction).mockResolvedValue(actionOk({ ...temporary, state: 'stopping' }))
+  const inventory = previewContainerWorkspaceInventory()
+  show({ list: true, inventory: { ...inventory, list: { workspaces: [temporary] } } })
+  fireEvent.click(screen.getByRole('button', { name: 'Stop — Research browser' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Stop Research browser?' })
+  expect(stopContainerWorkspaceAction).not.toHaveBeenCalled()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Stop and delete files' }))
+  await waitFor(() => expect(stopContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+it('offers no start for a container whose template was deleted', () => {
+  const inventory = previewContainerWorkspaceInventory()
+  show({
+    list: true,
+    inventory: { ...inventory, list: { workspaces: [{ ...previewWorkspace, state: 'stopped', template: null }] } }
+  })
+  expect(screen.queryByRole('button', { name: /^Start — / })).toBeNull()
 })

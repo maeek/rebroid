@@ -92,6 +92,11 @@ export class WorkspaceStatus {
     this.problems.set(id, problem);
   }
 
+  /** Forgets the problem if it has the code. Returns whether it had. */
+  clearProblem(id: string, code: string) {
+    return this.problems.get(id)?.code === code && this.problems.delete(id);
+  }
+
   stopsAt(id: string) {
     return this.stops.get(id) ?? null;
   }

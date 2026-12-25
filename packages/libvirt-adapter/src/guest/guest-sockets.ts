@@ -1,10 +1,11 @@
 import { BlockList, isIP, type Socket } from 'node:net';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import type { Duplex } from 'node:stream';
 import { connectSocket } from '../connection/connect-socket';
-import type { OpenedRdp } from '../contracts/libvirt-console.port';
+import { type OpenedGuest, RDP_PORT } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import { adapterLogger } from '../log';
+import { isContainerAddress } from './container-bridges';
 
 const logger = adapterLogger('LibvirtGuests');
 
@@ -13,7 +14,7 @@ export const GUEST_CONNECT_DEADLINE_MS = 5_000;
 
 /** How the network of one host's guests is reached. */
 export interface GuestSockets {
-  readonly transport: OpenedRdp['transport'];
+  readonly transport: OpenedGuest['transport'];
   /**
    * Connects to `port` of `address`, a literal IP address, within
    * `GUEST_CONNECT_DEADLINE_MS`. Fails with the signal's reason or a
@@ -26,10 +27,36 @@ export interface GuestSockets {
 
 /** What a guest that does not answer at an address is reported as. */
 export const guestUnreachable = (): LibvirtAdapterError =>
-  new LibvirtAdapterError('ConnectionLost', undefined, 'guest_rdp_unreachable');
+  new LibvirtAdapterError('ConnectionLost', undefined, 'guest_unreachable');
+
+export const isGuestUnreachable = (error: unknown): boolean =>
+  error instanceof LibvirtAdapterError && error.reason === 'guest_unreachable';
+
+/** A failure as `openRdp` reports it: with its own reason for a guest that does not answer. */
+export const rdpFailureOf = (error: unknown): unknown =>
+  isGuestUnreachable(error)
+    ? new LibvirtAdapterError(
+        'ConnectionLost',
+        undefined,
+        'guest_rdp_unreachable',
+      )
+    : error;
 
 const connectedToItself = (socket: Socket): boolean =>
   socket.localAddress === socket.remoteAddress;
+
+const isOwnAddress = (
+  address: string,
+  interfaces: NodeJS.Dict<NetworkInterfaceInfo[]>,
+): boolean => {
+  const own = new BlockList();
+  for (const addresses of Object.values(interfaces)) {
+    for (const { address: hostAddress, family } of addresses ?? []) {
+      own.addAddress(hostAddress, family === 'IPv6' ? 'ipv6' : 'ipv4');
+    }
+  }
+  return own.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4');
+};
 
 /** Guests in networks this process can reach itself. */
 export class DirectGuestSockets implements GuestSockets {
@@ -45,8 +72,15 @@ export class DirectGuestSockets implements GuestSockets {
     port: number,
     signal?: AbortSignal,
   ): Promise<Duplex> {
-    // A guest can claim an address of the host, whose own services are not its RDP server.
-    if (this.#isOwn(address)) throw guestUnreachable();
+    // A guest can claim an address of the host or of a container. On the RDP
+    // port only the host's own are refused: little else answers there.
+    const interfaces = this.ownInterfaces();
+    if (
+      isOwnAddress(address, interfaces) ||
+      (port !== RDP_PORT && isContainerAddress(address, interfaces))
+    ) {
+      throw guestUnreachable();
+    }
     let socket: Socket;
     try {
       socket = await connectSocket(
@@ -69,15 +103,5 @@ export class DirectGuestSockets implements GuestSockets {
       throw guestUnreachable();
     }
     return socket;
-  }
-
-  #isOwn(address: string): boolean {
-    const own = new BlockList();
-    for (const addresses of Object.values(this.ownInterfaces())) {
-      for (const { address, family } of addresses ?? []) {
-        own.addAddress(address, family === 'IPv6' ? 'ipv6' : 'ipv4');
-      }
-    }
-    return own.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4');
   }
 }

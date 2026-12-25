@@ -22,6 +22,7 @@ describe('consoleMood', () => {
 
   it('takes an ending nobody has to fix calmly', () => {
     expect(mood({ phase: closed('idle') })).toBe('adrift')
+    expect(mood({ phase: closed('identity_changed') })).toBe('adrift')
     expect(mood({ phase: closed('machine_stopped') })).toBe('asleep')
     expect(mood({ phase: closed('protocol_error') })).toBe('lost')
   })

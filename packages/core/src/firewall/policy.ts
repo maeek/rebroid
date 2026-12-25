@@ -148,9 +148,30 @@ const ipv4Range = (cidr: string) => {
   return { start, end: start + size - 1 };
 };
 
-const privateRanges = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].map(
-  (cidr) => ipv4Range(cidr)!,
-);
+/** The ranges of a local network. Link-local addresses are none: clouds serve credentials there. */
+export const PRIVATE_NETWORK_CIDRS = [
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+] as const;
+const privateRanges = PRIVATE_NETWORK_CIDRS.map((cidr) => ipv4Range(cidr)!);
+
+/** Whether every address of the range is on a local network. */
+export const isPrivateNetworkCidr = (cidr: string): boolean => {
+  const range = ipv4Range(cidr);
+  return (
+    range !== null &&
+    privateRanges.some(
+      ({ start, end }) => start <= range.start && range.end <= end,
+    )
+  );
+};
+
+export const ipv4CidrsOverlap = (left: string, right: string): boolean => {
+  const a = ipv4Range(left);
+  const b = ipv4Range(right);
+  return a !== null && b !== null && a.start <= b.end && b.start <= a.end;
+};
 const broadPublicAddressCount = 2 ** 16;
 
 export const allowsBroadInternetAccess = (cidrs: string[]) => {

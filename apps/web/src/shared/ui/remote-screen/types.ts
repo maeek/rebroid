@@ -1,0 +1,48 @@
+import type { RemoteIdentity } from './identity-dialog'
+import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
+import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
+import type { Route } from 'next'
+
+/**
+ * A computer that Rebroid only connects to, for `RemoteScreen`. Give the screen a `key` of the target: what a person
+ * typed for one computer must never reach another.
+ */
+export type RemoteScreenProps = {
+  protocol: RemoteDesktopProtocol
+  name: string
+  /** Mints a session, on every connect and reconnect. `url` is the absolute `wss:` URL. */
+  createSession: (signal: AbortSignal) => Promise<{ url: string }>
+  /** Reads the trusted and the offered identity. The screen calls it when another computer answered, also after its page is gone. */
+  readIdentity: () => Promise<RemoteIdentity>
+  /** Trusts the offered fingerprint from now on. */
+  onTrust: (fingerprint: string) => Promise<unknown>
+  /** The session was withdrawn: the target can be another computer now, or gone. The caller reads it again. */
+  onWithdrawn?: () => void
+  /** Connects as soon as the screen shows. Otherwise it waits for a click, as for a choice from an earlier visit. */
+  connectAtOnce?: boolean
+  /** Whether the linked virtual machine runs. A computer that Rebroid does not manage always counts as running. */
+  machineRunning?: boolean
+  /** The machine's icon key, for the stage. */
+  icon?: string | null
+  /** What else to offer while nothing is open, such as the machine's own console. */
+  fallbackAction?: ConsolePlayerProps['fallbackAction']
+  /** The choice between the screens of one machine, for the toolbar. */
+  switcher?: ConsolePlayerProps['switcher']
+  /** What the caller asks first, such as whether to connect beside a workflow. It comes before the screen's own. */
+  prompt?: ConsolePlayerProps['prompt']
+  /** What a linked machine that is off offers, such as Start. */
+  blockActions?: ConsolePlayerProps['blockActions']
+  automation?: ConsolePlayerProps['automation']
+  automationHref?: ConsolePlayerProps['automationHref']
+  onStopAutomation?: ConsolePlayerProps['onStopAutomation']
+  /** The page that shows only the screen; omit it on that page itself. */
+  viewerHref?: Route
+  /** Fill the parent's height, as the full page does. */
+  fill?: boolean
+  className?: string
+  /** The caller's dialogs. */
+  children?: ConsolePlayerProps['children']
+}
+
+/** What the mini-player decides. A caller whose console is docked already passes these on by itself. */
+export type RemoteScreenPlace = Pick<ConsolePlayerProps, 'variant' | 'onPin' | 'onClosure'>

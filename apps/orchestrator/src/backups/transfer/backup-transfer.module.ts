@@ -10,6 +10,8 @@ import {
   type RawRoutes,
 } from '../../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../../raw-routes/raw-routes.module';
+import { ContainerWorkspacesModule } from '../../container-workspaces/container-workspaces.module';
+import { RemoteDesktopsModule } from '../../remote-desktops/remote-desktops.module';
 import { VirtualMachinesModule } from '../../virtual-machines/virtual-machines.module';
 import {
   BACKUP_SETUP_ELIGIBILITY,
@@ -29,6 +31,8 @@ import { registerBackupTransferRoutes } from './backup-transfer-routes';
     BackupFilesModule,
     RawRoutesModule,
     VirtualMachinesModule,
+    ContainerWorkspacesModule,
+    RemoteDesktopsModule,
   ],
   providers: [
     BackupTransferAuthorizationService,

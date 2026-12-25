@@ -148,8 +148,11 @@ const readServerInit = async (
 };
 
 export interface UpstreamSecurityOptions {
-  /** Needed only when the server demands VNC Authentication. Truncated to 8 bytes. */
-  password?: string;
+  /**
+   * Needed only when the server demands VNC Authentication. Truncated to 8
+   * bytes. A function is called only then, once the server waits for it.
+   */
+  password?: string | (() => Promise<string>);
   signal?: AbortSignal;
 }
 
@@ -192,11 +195,13 @@ export const upstreamSecurityHandshake = async (
   const chosen = await chooseSecurity(stream, version, signal);
   const useVnc = chosen === securityType.vncAuthentication;
   if (useVnc) {
-    if (options.password === undefined) {
+    const { password } = options;
+    if (password === undefined) {
       throw new RfbAuthenticationError("password_required");
     }
     const challenge = await readExact(stream, 16, signal);
-    stream.write(vncAuthResponse(challenge, options.password));
+    const answer = typeof password === "function" ? await password() : password;
+    stream.write(vncAuthResponse(challenge, answer));
   }
   // RFB 3.8 always sends SecurityResult; earlier versions only after authentication.
   if (useVnc || version === "3.8") {

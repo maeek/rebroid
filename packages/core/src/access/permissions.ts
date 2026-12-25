@@ -57,6 +57,9 @@ export const permissionIds = [
   "container-workspaces:operate",
   "container-workspaces:open",
   "container-workspaces:control",
+  "remote-desktops:view",
+  "remote-desktops:create",
+  "remote-desktops:open",
 ] as const;
 
 export type PermissionId = (typeof permissionIds)[number];

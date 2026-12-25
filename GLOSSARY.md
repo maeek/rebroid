@@ -11,7 +11,7 @@ _Avoid_: Module (that is code), plugin, **Target capability** (what a workflow t
 ### Machines
 
 **Machine**:
-Anything a user runs or attaches to and opens in Rebroid: a **Managed device**, an **External device**, a **Virtual machine** or a **Container workspace**. The Machines page lists them all (ADR-0008).
+Anything a user runs or attaches to and opens in Rebroid: a **Managed device**, an **External device**, a **Virtual machine**, a **Container workspace** or a **Remote desktop**. The Machines page lists them all (ADR-0008).
 _Avoid_: Instance, workspace (as the umbrella word)
 
 **Device**:
@@ -45,8 +45,16 @@ A Docker container that does not belong to Rebroid. Its own services, sidecars a
 _Avoid_: Platform container, user container
 
 **Container workspace**:
-A Docker container with one app or a whole Linux desktop that Rebroid creates from an image in its catalogue and streams to the browser (ADR-0009). Every start makes a new container; only the home folder stays. The console calls it a container.
+A Docker container with one app or a whole Linux desktop that Rebroid creates from a **Workspace template** and streams to the browser (ADR-0009). Every start makes a new container; only the home folder can stay. The console calls it a container.
 _Avoid_: Workspace (alone), Kasm workspace, container device, **Workload container** (that one is not Rebroid's)
+
+**Workspace template**:
+What an administrator configures and users start **Container workspaces** from: the image, size, network, home folder, start-up and who may use it. The console calls it a workspace.
+_Avoid_: Template (alone, that is one of virtual machines), image
+
+**Remote desktop**:
+A computer that Rebroid doesn't manage, saved by a user and shown in the browser over RDP, VNC or SSH (ADR-0012). Rebroid is only the client. One that is linked to a **Virtual machine** is another way to see that machine, and the console lists it among the machine's connections.
+_Avoid_: Remote Desktop for the RDP server in a guest (say RDP), external desktop
 
 ### Infrastructure
 
@@ -67,7 +75,7 @@ Giving an **Agent** its identity: the command an admin runs on the host holds a 
 _Avoid_: Registration, pairing
 
 **Stream relay**:
-The small Rebroid program beside the orchestrator that opens connections to guests and container workspaces from the network of the local **Host**. It has no **Backend** access, and stores nothing.
+The small Rebroid program beside the orchestrator that opens connections to guests, container workspaces and **Remote desktops** from the network of the local **Host**. It has no **Backend** access, and stores nothing.
 _Avoid_: Stream process, gateway, proxy, **Agent** (that one runs on another host)
 
 **Stream origin**:
@@ -84,15 +92,15 @@ _Avoid_: APK library (now one section of it)
 The user a **Device**, **Virtual machine** or **Container workspace** belongs to. Users act on what they own; admins act on everything. A **Virtual machine** created outside Rebroid has no owner until an admin assigns one.
 
 **Open machine**:
-A running or paused **Virtual machine**, a running **Managed device** or **Container workspace**, or an attached **External device**. One per-owner limit counts all of them together.
+A running or paused **Virtual machine**, a running **Managed device** or **Container workspace**, or an attached **External device**. One per-owner limit counts all of them together. A **Remote desktop** isn't counted.
 _Avoid_: Open app, open device (when VMs count too)
 
 **Console**:
 The screen, keyboard and pointer of a **Virtual machine**, shown in the browser over QEMU's VNC. It works without anything in the **Guest OS**, also while the machine installs or boots.
-_Avoid_: Remote Desktop (that is the guest's own RDP server, shown on the same page), viewer (for a **Device**)
+_Avoid_: Remote Desktop (say RDP for the guest's own RDP server, shown on the same page), viewer (for a **Device**)
 
 **Console session**:
-One user's permission to open the screen of one **Virtual machine** or **Container workspace** in its current run, over one protocol: VNC or RDP for a virtual machine, Selkies for a container workspace. It is used once and ends when the user's access or the machine's run ends. For a container workspace, its secret is the ticket.
+One user's permission to open the screen of one **Virtual machine** or **Container workspace** in its current run, or of one **Remote desktop**, over one protocol: VNC, RDP or SSH, or Selkies for a container workspace. It is used once and ends when the user's access or the machine's run ends. For a container workspace, its secret is the ticket.
 _Avoid_: Connection, terminal session
 
 **Workflow target**:

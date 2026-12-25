@@ -10,6 +10,8 @@ import {
   type SecurityAuditContribution,
 } from '../../security-audit/contracts/security-audit-contribution.port';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
+import { storedNetworkOf } from '../templates/template-settings';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 
 /** Whether something keeps workspaces from the local network. */
@@ -22,6 +24,7 @@ export class ContainerWorkspacesSecurityAuditContribution implements SecurityAud
     config: ConfigService,
     private readonly features: FeatureFlagsService,
     private readonly workspaces: ContainerWorkspacesRepository,
+    private readonly templates: WorkspaceTemplatesRepository,
     @Inject(SECURITY_AUDIT_CONTRIBUTIONS)
     contributions: SecurityAuditContribution[],
   ) {
@@ -41,7 +44,18 @@ export class ContainerWorkspacesSecurityAuditContribution implements SecurityAud
           firewall ? 'allowed' : 'allowed, no firewall',
         ),
       ];
-    if (firewall) return [check('workspace_lan_access', 'in_place', 'blocked')];
+    if (firewall) {
+      const open = await this.countOpened();
+      return [
+        open > 0
+          ? check(
+              'workspace_lan_access',
+              'attention',
+              `allowed for ${open} ${open === 1 ? 'template' : 'templates'}`,
+            )
+          : check('workspace_lan_access', 'in_place', 'blocked'),
+      ];
+    }
     // None can start now. Those that already run keep the rules the host still has.
     const running = await this.workspaces.countRunning();
     return [
@@ -53,5 +67,13 @@ export class ContainerWorkspacesSecurityAuditContribution implements SecurityAud
           )
         : check('workspace_lan_access', 'in_place', 'blocked'),
     ];
+  }
+
+  /** The templates whose containers reach a part of the local network, also the ones only administrators can use. */
+  private async countOpened() {
+    const templates = await this.templates.list();
+    return templates.filter(
+      (template) => storedNetworkOf(template)?.localNetworks.length,
+    ).length;
   }
 }

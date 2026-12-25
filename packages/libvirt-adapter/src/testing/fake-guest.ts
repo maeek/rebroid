@@ -8,26 +8,27 @@ import {
   guestUnreachable,
 } from '../guest/guest-sockets';
 
-/** What a factory is asked for: the guest an RDP session wants to reach. */
-interface RdpEndpointRequest {
+/** What a factory is asked for: the guest a session wants to reach. */
+interface GuestEndpointRequest {
   ref: MachineRef;
   runId: number;
   address: string;
+  port: number;
 }
 
 /**
- * Makes the stream to a fake machine's RDP port (the consumer's end). Throw
+ * Makes the stream to a port of a fake machine's guest (the consumer's end). Throw
  * `guestUnreachable()` for a guest that does not answer.
  */
-export type RdpEndpointFactory = (
-  request: RdpEndpointRequest,
+export type GuestEndpointFactory = (
+  request: GuestEndpointRequest,
 ) => Duplex | Promise<Duplex>;
 
 /** The default endpoint: it sends back what it gets. */
-export const echoEndpoint: RdpEndpointFactory = () => new PassThrough();
+export const echoEndpoint: GuestEndpointFactory = () => new PassThrough();
 
 /**
- * Guests by address, each with a TCP echo behind its RDP port. An address
+ * Guests by address, each with a TCP echo behind every port. An address
  * nobody listens on is unreachable.
  */
 export class FakeGuests implements GuestSockets {

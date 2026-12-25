@@ -22,8 +22,13 @@ export type FilterResult =
 const pass: FilterResult = { action: "pass" };
 const drop: FilterResult = { action: "drop" };
 
-/** Pseudo-encodings no viewer may negotiate: audio is not supported, and XVP can power off the VM. */
+/**
+ * Pseudo-encodings no viewer may negotiate: audio is not supported, XVP can
+ * power off the VM, and extended mouse buttons make a PointerEvent one byte
+ * longer than `ClientMessageParser` reads.
+ */
 const alwaysRemoved: ReadonlySet<number> = new Set([
+  encoding.extendedMouseButtons,
   encoding.qemuAudio,
   encoding.xvp,
 ]);

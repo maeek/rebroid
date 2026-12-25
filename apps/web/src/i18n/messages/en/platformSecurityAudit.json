@@ -164,9 +164,9 @@
     },
     "workspace_lan_access": {
       "title": "Access to the local network",
-      "attention": "Containers can open connections to the local network, because CONTAINER_WORKSPACE_ALLOW_LAN is true or because they still run after the firewall was turned off.",
-      "in_place": "Containers cannot open connections to the local network, and none starts without the firewall.",
-      "change": "Set CONTAINER_WORKSPACE_ALLOW_LAN to false in the orchestrator environment and restart it. Turn on Firewall enforcement, then stop and start each container."
+      "attention": "Containers can open connections to the local network, because a workspace allows addresses on it, because CONTAINER_WORKSPACE_ALLOW_LAN is true, or because they still run after the firewall was turned off.",
+      "in_place": "Containers cannot open connections to the local network, and none that needs the firewall starts without it.",
+      "change": "Remove the local addresses under Administration → Apps and desktops → Workspaces. Set CONTAINER_WORKSPACE_ALLOW_LAN to false in the orchestrator environment and restart it. Turn on Firewall enforcement, then stop and start each container."
     }
   },
   "fallback": {

@@ -4,6 +4,7 @@ import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../inventory/inventory-read-types';
+import type { StoredConnection } from '../persistence/machine-metadata.entity';
 import type { Caller } from '../scope/caller';
 import { openMetadataDatabase } from '../testing/metadata-database';
 import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
@@ -355,6 +356,143 @@ describe('MachineMetadataService', () => {
         icon: 'arch',
       });
     });
+  });
+
+  describe('linked remote desktops', () => {
+    const ssh: StoredConnection = {
+      id: 'one',
+      name: 'Shell',
+      protocol: 'ssh',
+      host: 'shell.example',
+      port: 22,
+      identity: null,
+      createdAt: '2026-12-17T10:00:00.000Z',
+    };
+    const vnc: StoredConnection = {
+      ...ssh,
+      id: 'two',
+      name: 'Screen',
+      protocol: 'vnc',
+      host: null,
+      port: 5900,
+    };
+    const add =
+      (...added: StoredConnection[]) =>
+      (stored: readonly StoredConnection[]) => [...stored, ...added];
+
+    it('keep a record that holds nothing else, also over a restart, until the last one goes', async () => {
+      open = await setup();
+      const { service, store, database, restart } = open;
+
+      await service.changeConnections(admin, db, add());
+      expect(store.get(db)).toBeUndefined();
+      await service.changeConnections(admin, web, add(ssh, vnc));
+      await service.updateMetadata(admin, web, { tags: ['x'] });
+      await service.updateMetadata(admin, web, { tags: [] });
+
+      const again = await restart();
+      expect(again.service.connectionsOf(web)).toEqual([ssh, vnc]);
+      again.model.onModuleDestroy();
+
+      await service.changeConnections(admin, web, () => []);
+      expect(store.get(web)).toBeUndefined();
+      expect(await database.repository.list()).toEqual([]);
+    });
+
+    it('lose nothing when two are added at once, and stay as they are when a change throws', async () => {
+      open = await setup();
+      const { service } = open;
+
+      await Promise.all([
+        service.changeConnections(admin, web, add(ssh)),
+        service.changeConnections(admin, web, add(vnc)),
+      ]);
+      await expect(
+        service.changeConnections(admin, web, () => {
+          throw new Error('refused');
+        }),
+      ).rejects.toThrow('refused');
+
+      expect(service.connectionsOf(web)).toEqual([ssh, vnc]);
+    });
+
+    it('can be changed by the owner of a machine that its connected host has', async () => {
+      open = await setup();
+      const { service, fake } = open;
+      await service.assignOwner(admin, web, 'alice');
+
+      await service.changeConnections(alice, web, add(ssh));
+      await expect(
+        service.changeConnections(bob, web, () => []),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      fake.drop('a');
+      await flush();
+      await expect(
+        service.changeConnections(alice, web, () => []),
+      ).rejects.toThrow(LibvirtAdapterError);
+
+      expect(service.connectionsOf(web)).toEqual([ssh]);
+    });
+
+    it('go with the machine after the grace period, not before', async () => {
+      open = await setup();
+      await open.service.changeConnections(admin, web, add(ssh));
+      open.fake.undefineMachine('a', web.uuid);
+      await later(29 * day);
+      await open.service.sweep();
+      expect(open.service.connectionsOf(web)).toEqual([ssh]);
+
+      await later(2 * day);
+      await open.service.sweep();
+      expect(open.service.connectionsOf(web)).toEqual([]);
+    });
+
+    it('remember the first identity only, also when two sessions bring one at once', async () => {
+      open = await setup();
+      const { service } = open;
+      await service.changeConnections(admin, web, add(ssh, vnc));
+
+      expect(
+        await Promise.all([
+          service.pinConnectionIdentity(web, ssh, 'first'),
+          service.pinConnectionIdentity(web, ssh, 'second'),
+          service.pinConnectionIdentity(web, ssh, 'first'),
+        ]),
+      ).toEqual([true, false, true]);
+      expect(service.connectionsOf(web)).toEqual([
+        { ...ssh, identity: 'first' },
+        vnc,
+      ]);
+
+      expect(await service.trustConnectionIdentity(web, ssh, 'second')).toBe(
+        true,
+      );
+      expect(service.connectionsOf(web)[0].identity).toBe('second');
+    });
+
+    it.each([
+      ['another protocol', { protocol: 'vnc' }],
+      ['another address', { host: 'other.example' }],
+      ['no typed address', { host: null }],
+      ['another port', { port: 2222 }],
+      ['another id', { id: 'three' }],
+    ] as const)(
+      'take no identity for %s than they have now',
+      async (_label, change) => {
+        open = await setup();
+        const { service } = open;
+        await service.changeConnections(admin, web, add(ssh));
+        const target = { ...ssh, ...change };
+
+        expect(await service.pinConnectionIdentity(web, target, 'x')).toBe(
+          false,
+        );
+        expect(await service.trustConnectionIdentity(web, target, 'x')).toBe(
+          false,
+        );
+        expect(service.connectionsOf(web)).toEqual([ssh]);
+      },
+    );
   });
 
   describe('Remote Desktop', () => {

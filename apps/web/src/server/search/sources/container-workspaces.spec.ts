@@ -32,6 +32,7 @@ const workspace = {
   name: 'Research',
   ownerUserId: 'jan',
   state: 'running',
+  template: { id: 'template-1', name: 'Safe browser' },
   image: { id: 'browser', name: 'Chromium' },
   pull: null,
   problem: null,
@@ -46,7 +47,7 @@ beforeEach(() => {
   list.mockReset().mockResolvedValue({ workspaces: [workspace] })
 })
 
-it('describes a container by its state and image and links its page', async () => {
+it('describes a container by its state and what it was made from and links its page', async () => {
   expect(await read()).toEqual([
     {
       area: 'Container workspaces',
@@ -54,7 +55,7 @@ it('describes a container by its state and image and links its page', async () =
       title: 'Research',
       href: '/machines/containers/workspace-1',
       artwork: { kind: 'machine', icon: null },
-      detail: 'Running · Chromium',
+      detail: 'Running · Safe browser',
       state: 'Running',
       fields: [
         ['Image', 'Chromium'],
@@ -90,5 +91,10 @@ it('reports what it knows as incomplete while the container engine does not answ
     unavailable: 'container_engine_unavailable'
   })
 
-  await expect(read()).rejects.toMatchObject({ candidates: [{ title: 'Research', detail: 'Unknown · Chromium' }] })
+  await expect(read()).rejects.toMatchObject({ candidates: [{ title: 'Research', detail: 'Unknown · Safe browser' }] })
+})
+
+it('names the image of a container whose template was deleted', async () => {
+  list.mockResolvedValue({ workspaces: [{ ...workspace, template: null }] })
+  expect(await read()).toMatchObject([{ detail: 'Running · Chromium' }])
 })

@@ -573,5 +573,10 @@
       "record": "Record steps",
       "try": "Try a step"
     }
+  },
+  "groupPicker": {
+    "placeholder": "Search and add groups",
+    "empty": "No groups match your search.",
+    "selected": "{selected, number} of {count, plural, one {# group} other {# groups}} selected"
   }
 }

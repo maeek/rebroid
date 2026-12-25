@@ -20,14 +20,12 @@ describe('viewer revocation', () => {
     expect(request).toHaveBeenNthCalledWith(2, path, 'POST', { ownerUserIds: owners.slice(256) }, { signal })
   })
 
-  it('closes the screens of containers through their own command', async () => {
-    await revokeViewerSessionsForUsers(['user'], undefined, 'container-workspace')
-    expect(request).toHaveBeenCalledExactlyOnceWith(
-      '/container-workspaces/streams/revoke',
-      'POST',
-      { ownerUserIds: ['user'] },
-      { signal: undefined }
-    )
+  it.each([
+    ['container-workspace', '/container-workspaces/streams/revoke'],
+    ['remote-desktop', '/remote-desktops/sessions/revoke']
+  ] as const)('closes what %s has open through its own command', async (kind, command) => {
+    await revokeViewerSessionsForUsers(['user'], undefined, kind)
+    expect(request).toHaveBeenCalledExactlyOnceWith(command, 'POST', { ownerUserIds: ['user'] }, { signal: undefined })
   })
 
   it('propagates failures so account changes can fail closed', async () => {

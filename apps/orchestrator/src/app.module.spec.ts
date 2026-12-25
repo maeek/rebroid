@@ -369,6 +369,7 @@ describe('AppModule', () => {
     expect(rawRoutes).toEqual([
       'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
+      'GET /console/remote/sessions/:id',
       'GET /console/vm/sessions/:id',
       'GET /container-workspaces/streams/:id/session',
       'GET /container-workspaces/streams/:id/socket',
@@ -429,9 +430,10 @@ describe('AppModule', () => {
         1008,
         'Live events are not authorized.',
       ]);
-      await expect(
-        closed(`/console/vm/sessions/${randomUUID()}`),
-      ).resolves.toEqual([1008, 'denied']);
+      for (const kind of ['vm', 'remote'])
+        await expect(
+          closed(`/console/${kind}/sessions/${randomUUID()}`),
+        ).resolves.toEqual([1008, 'denied']);
       await expect(
         closed(
           `/terminal/docker/containers/${'a'.repeat(64)}?startedAt=2026-01-01T00:00:00Z`,

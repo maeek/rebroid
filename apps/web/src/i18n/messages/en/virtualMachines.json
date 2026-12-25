@@ -1669,15 +1669,18 @@
       "slow_client": "The console closed because the browser did not keep up with the screen.",
       "unverified": "Rebroid could not check the access to this console.",
       "lost": "The console connection was lost.",
-      "workflow": "Remote Desktop closed because a workflow uses this virtual machine.",
+      "workflow": "The connection closed because a workflow uses this virtual machine.",
       "sign_in_refused": "The guest did not accept the user name or password.",
       "sign_in_not_allowed": "The guest does not let this account use Remote Desktop.",
-      "guest_ended": "The guest ended the Remote Desktop session."
+      "guest_ended": "The guest ended the session.",
+      "identity_changed": "The guest presents another certificate than the one Rebroid remembers.",
+      "remote_target_not_allowed": "Rebroid does not connect to this address.",
+      "remote_target_unreachable": "Nothing answered at this address."
     },
     "remote": {
       "choose": "Screen",
       "console": "Console",
-      "remoteDesktop": "Remote Desktop",
+      "rdp": "RDP",
       "openConsole": "Open console",
       "clipboardFailed": "The clipboard was not sent",
       "toolbar": {
@@ -1689,57 +1692,97 @@
         "leave": "moves the keyboard to these controls"
       },
       "state": {
-        "connecting": "Connecting to Remote Desktop",
-        "reconnecting": "Reconnecting to Remote Desktop",
-        "failed": "Remote Desktop could not be opened.",
-        "disconnected": "Remote Desktop is disconnected."
+        "connecting": "Connecting over RDP",
+        "reconnecting": "Reconnecting over RDP",
+        "failed": "RDP could not be opened.",
+        "disconnected": "RDP is disconnected."
       },
       "closed": {
-        "closed": "Remote Desktop was closed.",
-        "upstream_failed": "Remote Desktop of the guest could not be reached.",
-        "protocol_error": "Remote Desktop ended after a protocol error.",
-        "lost": "The Remote Desktop connection was lost."
+        "closed": "RDP was closed.",
+        "upstream_failed": "RDP of the guest could not be reached.",
+        "protocol_error": "RDP ended after a protocol error.",
+        "lost": "The RDP connection was lost."
       },
       "signIn": {
-        "waiting": "Remote Desktop needs a sign-in to the guest.",
+        "waiting": "RDP needs a sign-in to the guest.",
         "open": "Sign in",
         "title": "Sign in to the guest",
         "description": "Uses an account that exists in the guest. Rebroid does not store the sign-in.",
-        "username": "User name",
-        "password": "Password",
-        "domain": "Domain",
-        "domainHint": "Empty for an account of the guest itself.",
-        "connect": "Connect"
+        "domainHint": "Empty for an account of the guest itself."
       },
       "workflow": {
         "waiting": "A workflow uses this virtual machine.",
         "open": "Connect…",
         "title": "Connect while a workflow runs?",
-        "description": "A workflow uses this virtual machine's own screen. In Windows, a Remote Desktop sign-in locks that screen, which can make the workflow fail.",
+        "description": "A workflow uses this virtual machine's own screen. In Windows, an RDP sign-in locks that screen, which can make the workflow fail.",
+        "sharedDescription": "A workflow uses this virtual machine. Changes made over this connection can make the workflow fail.",
         "connect": "Connect"
       },
       "certificate": {
         "title": "The certificate of the guest changed",
         "open": "Compare certificates",
-        "description": "The guest presents another certificate than the one Rebroid remembers. A guest that was installed again or renewed its certificate does this, and so does another machine that answers at its address.",
-        "pinned": "Remembered (SHA-256)",
-        "offered": "Presented now (SHA-256)",
-        "trust": "Trust and connect"
+        "description": "The guest presents another certificate than the one Rebroid remembers. A guest that was installed again or renewed its certificate does this, and so does another machine that answers at its address."
       },
       "address": {
         "missing": "The address of the guest is not known.",
         "missingDetail": "The host reports no IP address for this virtual machine.",
         "open": "Enter address",
         "title": "Address of the guest",
-        "description": "Remote Desktop connects to this IP address instead of the ones the host finds.",
+        "description": "RDP connects to this IP address instead of the ones the host finds.",
         "label": "IP address",
         "useFound": "Use what the host finds",
         "save": "Save",
-        "sectionDescription": "Where the guest answers Remote Desktop.",
+        "sectionDescription": "Where the guest answers RDP.",
         "stored": "{address}, entered by an administrator.",
         "found": "{address}, found by the host.",
         "none": "The host reports no address.",
         "change": "Change"
+      }
+    },
+    "connections": {
+      "title": "Connections",
+      "description": "More ways to see the guest. The switch above the screen shows them beside the console.",
+      "add": "Add",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "Its open screens close. The virtual machine does not change.",
+      "foundAddress": "Found by the host",
+      "readFailed": "The connections could not be read",
+      "emptyTitle": "No connections",
+      "emptyDescription": "Add one to use the guest over SSH, VNC or RDP.",
+      "columns": {
+        "name": "Name",
+        "protocol": "Protocol",
+        "address": "Address",
+        "port": "Port"
+      },
+      "form": {
+        "addTitle": "Add a connection",
+        "addDescription": "Shows the guest over SSH, VNC or RDP, beside its own console. Everyone who may control the console and use its clipboard can use it, with a sign-in of their own.",
+        "editTitle": "Edit connection",
+        "editDescription": "Another protocol, address or port closes the open screens and forgets the remembered certificate or host key.",
+        "protocol": "Protocol",
+        "port": "Port",
+        "portInvalid": "Enter a port from 1 to 65535.",
+        "address": "Address",
+        "addressOptional": "Address (optional)",
+        "addressInvalid": "Enter a host name or an IP address, without a port.",
+        "addressFound": "Empty uses the address the host finds.",
+        "addressAgentOutdated": "The agent of this host is from an older version that cannot connect to an address it finds, so an address is needed.",
+        "addressSshHost": "On a host over SSH an address is always needed.",
+        "addressNotFound": "Rebroid cannot connect to an address that this host finds.",
+        "addressNoRelay": "None can be entered, because the stream-relay service is not available.",
+        "addressNoPermission": "Entering one needs the Add remote desktops permission.",
+        "name": "Name",
+        "nameTooShort": "Enter at least {min} characters.",
+        "ownRdp": "The switch above the screen already offers RDP on port 3389 at the address the host finds.",
+        "addFailed": "The connection was not added",
+        "changeFailed": "The connection was not saved",
+        "save": "Save",
+        "saving": "Saving…"
       }
     },
     "actions": {

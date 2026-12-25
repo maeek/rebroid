@@ -26,10 +26,10 @@ import {
 } from '../../src/console-sessions/console-close-reasons';
 import { runStreamPipe } from '../../src/container-workspaces/streams/workspace-stream-pipe';
 import { StreamRelayService } from '../../src/stream-relay/stream-relay.service';
-import { RdCleanPathExchange } from '../../src/virtual-machines/console/rdp/rdcleanpath-exchange';
-import { performRdpHandshake } from '../../src/virtual-machines/console/rdp/rdp-handshake';
-import { runRdpPipe } from '../../src/virtual-machines/console/rdp/rdp-pipe';
-import { runConsolePipe } from '../../src/virtual-machines/console/sessions/console-pipe';
+import { RdCleanPathExchange } from '../../src/console-sessions/rdp/rdcleanpath-exchange';
+import { performRdpHandshake } from '../../src/console-sessions/rdp/rdp-handshake';
+import { runRdpPipe } from '../../src/console-sessions/rdp/rdp-pipe';
+import { runConsolePipe } from '../../src/console-sessions/vnc/console-pipe';
 import type { StreamKind } from './content';
 import { CpuMeter, serveCommands } from './role';
 
@@ -157,7 +157,7 @@ const pipes: Readonly<
     const { guest, answer } = await performRdpHandshake({
       request: exchange.request,
       openGuest: () => relay.openRdp('127.0.0.1'),
-      checkCertificate: quiet,
+      checkCertificate: () => Promise.resolve(),
       signal,
     });
     exchange.accept(answer);

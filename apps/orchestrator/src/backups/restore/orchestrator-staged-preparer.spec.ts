@@ -345,6 +345,70 @@ describe('prepareStagedOrchestratorDatabase', () => {
     });
   });
 
+  it('stops the container workspaces, whose containers stayed behind', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO container_workspaces
+         (id, name, ownerUserId, imageId, imageDigest, selkiesVersion, desiredState, containerId,
+          networkName, subnet, address, homeVolume, memoryMb, cpus, reservation)
+       VALUES ('one', 'Browser', 'fixture-owner', 'browser', 'sha256:a', '2.3.1', 'running', 'container',
+               'network', '10.213.0.0/28', '10.213.0.2', 'home', 2048, 1, 'starting')`,
+      true,
+    );
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'rebroid',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, ownerUserId, desiredState, containerId, reservation, homeVolume FROM container_workspaces',
+      ),
+    ).toEqual([
+      {
+        id: 'one',
+        ownerUserId: 'fixture-owner',
+        desiredState: 'stopped',
+        containerId: null,
+        reservation: null,
+        homeVolume: 'home',
+      },
+    ]);
+  });
+
+  it('keeps the remote desktops with the identities they are trusted with', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO remote_desktops (id, ownerUserId, name, protocol, host, port, identity)
+       VALUES ('one', 'fixture-owner', 'Office PC', 'rdp', 'pc.test', 3389, 'fingerprint')`,
+      true,
+    );
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'rebroid',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, ownerUserId, host, port, identity FROM remote_desktops',
+      ),
+    ).toEqual([
+      {
+        id: 'one',
+        ownerUserId: 'fixture-owner',
+        host: 'pc.test',
+        port: 3389,
+        identity: 'fingerprint',
+      },
+    ]);
+  });
+
   it('clears host-local caches, backup jobs and active image builds of an already migrated database', async () => {
     const staged = await stage('v0.7.0');
     await query(

@@ -13,7 +13,7 @@ export const ConsolePlayerSkeleton = () => {
       data-slot='console-player-skeleton'
       className='flex w-full min-w-0 flex-col overflow-hidden rounded-panel border border-border/60 bg-surface'
     >
-      <div className='flex min-h-10 items-center justify-between border-b border-border/60 px-3'>
+      <div className='flex min-h-10 items-center touch:min-h-11.25 justify-between border-b border-border/60 px-3'>
         <Skeleton className='h-4 w-24' />
         <Skeleton className='h-4 w-32' />
       </div>

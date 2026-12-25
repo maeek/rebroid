@@ -12,7 +12,8 @@
     "managed": "Virtual device",
     "external": "External",
     "vm": "Virtual machine",
-    "container": "Container"
+    "container": "Container",
+    "remote": "Remote desktop"
   },
   "packageMatch": {
     "apk": "APK · {value}",
@@ -30,7 +31,8 @@
     "android": "Create virtual device",
     "external": "Connect existing device",
     "virtual-machine": "Add virtual machine",
-    "container-workspace": "Start an app or desktop"
+    "container-workspace": "Start an app or desktop",
+    "remote-desktop": "Add remote desktop"
   },
   "addTile": {
     "android": "New virtual device",
@@ -40,7 +42,8 @@
     "managed": "Virtual devices",
     "external": "External devices",
     "vm": "Virtual machines",
-    "container": "Containers"
+    "container": "Containers",
+    "remote": "Remote desktops"
   },
   "selection": {
     "done": "Done",
@@ -49,7 +52,7 @@
   },
   "search": {
     "placeholder": "Search machines",
-    "label": "Search by name, tag, note, APK, or package"
+    "label": "Search by name, address, tag, note, APK, or package"
   },
   "filters": {
     "button": "Filter & sort",
@@ -61,7 +64,8 @@
       "managed": "Virtual device",
       "external": "External",
       "vm": "Virtual machine",
-      "container": "Container"
+      "container": "Container",
+      "remote": "Remote desktop"
     },
     "status": {
       "label": "Status",
@@ -117,17 +121,19 @@
     "partialDescription": "Showing available machines. Status may be out of date.",
     "description": "Try again to load the device list.",
     "vm": "Virtual machines could not be loaded",
-    "container": "Containers could not be loaded"
+    "container": "Containers could not be loaded",
+    "remote": "Remote desktops could not be loaded"
   },
   "empty": {
     "title": "No devices yet",
     "description": "Devices you can access will appear here.",
     "add": {
-      "any": "Create a virtual Android device or connect a phone or VM you already use.",
+      "any": "Add a machine to use it from this console.",
       "android": "Create a virtual Android device for your work. You can choose an APK to install.",
       "external": "Connect an Android phone or VM you already have.",
       "virtual-machine": "Create a virtual machine on one of your hosts.",
-      "container-workspace": "Start an app, such as Firefox or LibreOffice, or a Linux desktop on the server."
+      "container-workspace": "Start an app, such as Firefox or LibreOffice, or a Linux desktop on the server.",
+      "remote-desktop": "Save the address of a computer to use it here over RDP, VNC or SSH."
     }
   },
   "noResults": {
@@ -169,6 +175,10 @@
     "container-workspace": {
       "title": "App or desktop",
       "description": "Use Firefox, LibreOffice, VS Code or a whole Linux desktop from this console. Each runs in a container on the server."
+    },
+    "remote-desktop": {
+      "title": "Remote desktop",
+      "description": "Use a PC, a server or a virtual machine elsewhere over RDP, VNC or SSH. Rebroid only connects to it."
     }
   },
   "vm": {

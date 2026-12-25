@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { readRemoteDesktop } from '@/server/orchestrator/remote-desktops/reads'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { authorizeVirtualMachines } from '@/server/orchestrator/virtual-machines/caller'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
@@ -12,6 +13,7 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
 }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
+vi.mock('@/server/orchestrator/remote-desktops/reads', () => ({ readRemoteDesktop: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/caller', () => ({ authorizeVirtualMachines: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: { getMachine: vi.fn() }
@@ -31,9 +33,25 @@ beforeEach(() => {
   vi.mocked(authorizeVirtualMachines).mockResolvedValue({
     caller: { userId: 'signed-in-user', scope: 'owner' }
   } as Awaited<ReturnType<typeof authorizeVirtualMachines>>)
+  vi.mocked(readRemoteDesktop).mockResolvedValue({} as Awaited<ReturnType<typeof readRemoteDesktop>>)
   vi.mocked(orchestratorVirtualMachinesClient.getMachine).mockResolvedValue(
     {} as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.getMachine>>
   )
+})
+
+describe('remembering a remote desktop as a recent machine', () => {
+  it('stores the visit when the account may see it, without asking the device catalog', async () => {
+    await rememberRecentApp('remote:desktop-1')
+    expect(readRemoteDesktop).toHaveBeenCalledWith('desktop-1')
+    expect(rememberStoredRecentApp).toHaveBeenCalledWith('signed-in-user', 'remote:desktop-1')
+    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
+  })
+
+  it('refuses one that is gone or belongs to somebody else', async () => {
+    vi.mocked(readRemoteDesktop).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
+    await expect(rememberRecentApp('remote:desktop-1')).rejects.toMatchObject({ status: 404 })
+    expect(rememberStoredRecentApp).not.toHaveBeenCalled()
+  })
 })
 
 describe('remembering a virtual machine as a recent machine', () => {
