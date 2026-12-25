@@ -59,6 +59,9 @@ const respondWith = (
     "rebroid-now": String(Date.now()),
   });
   stream.end(body ?? undefined);
+  // Node resets a stream whose body nobody read right after the reply. A busy
+  // orchestrator reads both at once and takes the reply for one cut off.
+  if (stream.readableFlowing === null) stream.resume();
 };
 
 const parseInput = (operation: ServedOperation, bytes: Buffer): unknown[] => {

@@ -87,6 +87,27 @@ describe("streams", () => {
     );
   });
 
+  it("passes on a failure to open that arrives together with the end of the stream", async () => {
+    const hop = await slowHop(world.port, 20, { inOnePiece: true });
+    world.after(hop.close);
+    const { session } = await world.connectedHost(
+      {
+        "test.console": duplex(() => {
+          throw new Error("not running");
+        }),
+      },
+      hop.address,
+    );
+    await assert.rejects(
+      session.openDuplex("test.console", [], { deadlineMs }),
+      OperationFailedError,
+    );
+    await assert.rejects(
+      session.openDuplex("test.none", [], { deadlineMs }),
+      linkError("unsupported"),
+    );
+  });
+
   it("stores an upload and answers after its last byte", async () => {
     let stored = "";
     const { session } = await world.connectedHost({

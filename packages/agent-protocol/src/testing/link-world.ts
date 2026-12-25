@@ -115,12 +115,29 @@ const memoryLog = () => {
   return { log, lines, has: (text: string) => lines.join("\n").includes(text) };
 };
 
-/** One TCP hop with a delay each way, which can stop passing anything on. */
-export const slowHop = async (target: number, delayMs: number) => {
+/**
+ * One TCP hop with a delay each way, which can stop passing anything on.
+ * `inOnePiece` passes on what arrived during a delay together, as a busy
+ * process reads it.
+ */
+export const slowHop = async (
+  target: number,
+  delayMs: number,
+  { inOnePiece = false } = {},
+) => {
   const sockets = new Set<Socket>();
   let frozen = false;
   const forward = (from: Socket, to: Socket) => {
-    from.on("data", (chunk) => {
+    const held: Buffer[] = [];
+    from.on("data", (chunk: Buffer) => {
+      if (inOnePiece) {
+        if (held.push(chunk) > 1) return;
+        setTimeout(() => {
+          const piece = Buffer.concat(held.splice(0));
+          if (!frozen && !to.destroyed) to.write(piece);
+        }, delayMs);
+        return;
+      }
       if (delayMs === 0) {
         if (!frozen) to.write(chunk);
         return;
