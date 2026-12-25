@@ -411,6 +411,13 @@ function connectReady<T>(
       keepaliveInterval: KEEPALIVE_INTERVAL,
       keepaliveCountMax: KEEPALIVE_COUNT_MAX,
       algorithms: {
+        // The server chooses its prime, and Node tests that on the main
+        // thread, for more than ten seconds at worst.
+        kex: {
+          append: [],
+          prepend: [],
+          remove: "diffie-hellman-group-exchange-sha256",
+        },
         serverHostKey: request.algorithms as ServerHostKeyAlgorithm[],
         compress: request.compress ? ["zlib@openssh.com", "none"] : ["none"],
       },
@@ -425,8 +432,27 @@ function connectReady<T>(
     // acknowledge the first, which it delays because the packet is not
     // complete, so every call would wait out the server's delayed ACK.
     ssh.setNoDelay(true);
+    guardChannels(ssh);
   });
 }
+
+/**
+ * ssh2 hands out a channel only once its command runs, and one without a
+ * command never shows its error output. A server that sends some after the
+ * end of the channel raises an error there, and an error that nobody listens
+ * to ends the process, so the listener is there from the start. Check this
+ * private part of ssh2 at every upgrade.
+ */
+const guardChannels = (ssh: Client): void => {
+  const { _chanMgr: channels } = ssh as unknown as {
+    _chanMgr: { update: (id: number, channel: ClientChannel) => void };
+  };
+  const update = channels.update.bind(channels);
+  channels.update = (id, channel) => {
+    channel.stderr.on("error", () => undefined);
+    update(id, channel);
+  };
+};
 
 /** OpenSSH's `SHA256:` fingerprint of a public key blob. */
 const fingerprint = (key: Buffer): string =>

@@ -615,6 +615,30 @@ process.exit(1);
     assert.equal(closed.reason, "local-close");
   });
 
+  it("survives a server that breaks the error output of a channel", async () => {
+    let broken = false;
+    onTcp = (accept) => {
+      accept();
+      const { _protocol: protocol } = sshConnections[0] as unknown as {
+        _protocol: {
+          channelEOF: (id: number) => void;
+          channelExtData: (id: number, data: Buffer, type: number) => void;
+        };
+      };
+      protocol.channelEOF(0);
+      protocol.channelExtData(0, Buffer.from("x"), 1);
+      protocol.channelExtData(0, Buffer.from("y"), 1);
+      broken = true;
+    };
+    const session = await openSshSession(target());
+
+    const channel = await session.openTcp("127.0.0.1", 9);
+    channel.on("error", () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(broken, true);
+    await session.close();
+  });
+
   it("ends the client with ConnectionClosedError when the SSH connection is lost", async () => {
     const lossDaemon = ReplayDaemon.fromText(
       readFileSync(
