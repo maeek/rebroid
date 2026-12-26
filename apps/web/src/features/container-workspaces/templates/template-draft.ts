@@ -90,6 +90,9 @@ export const refusedFields = (errors: Readonly<Record<string, string[]>> = {}) =
   return refused
 }
 
+/** The id as people know it, without that of the registry it comes from. */
+export const imageIdText = (id: string) => id.slice(id.indexOf(':') + 1)
+
 export const catalogueImage = (catalog: ContainerWorkspaceCatalog, image: TemplateDraft['image']) =>
   image.source === 'catalogue' ? catalog.images.find(({ id }) => id === image.id) : undefined
 

@@ -39,6 +39,42 @@
     "done": "{name} deleted"
   },
   "chooseDescription": "Choose the app or desktop to run.",
+  "registries": {
+    "description": "Where the images for workspaces come from.",
+    "add": "Add registry",
+    "builtIn": "Built-in images",
+    "withRebroid": "With Rebroid",
+    "columns": {
+      "name": "Name",
+      "source": "Source",
+      "images": "Images",
+      "updated": "Last updated"
+    },
+    "refresh": "Update {name}",
+    "refreshAction": "Update",
+    "refreshFailed": "Could not update {name}",
+    "editAction": "Change link",
+    "deleteAction": "Remove…",
+    "saved": "{name}: {count, plural, one {# image} other {# images}}",
+    "dialog": {
+      "addTitle": "Add registry",
+      "editTitle": "Change link of {name}",
+      "description": "Rebroid reads the list of images from this link now, and again only when you update it.",
+      "link": "Link",
+      "invalid": "Enter a link that starts with https:// and has no user name or password.",
+      "taken": "This link is already in the list.",
+      "add": "Add",
+      "save": "Save",
+      "reading": "Reading…"
+    },
+    "delete": {
+      "title": "Remove {name}?",
+      "description": "{count, plural, =0 {Its images can no longer be chosen for workspaces.} one {# workspace uses an image from it and will stop starting new containers.} other {# workspaces use images from it and will stop starting new containers.}}",
+      "confirm": "Remove",
+      "pending": "Removing…",
+      "done": "{name} removed"
+    }
+  },
   "editor": {
     "newDescription": "Everyone who starts this workspace gets a container of their own with these settings.",
     "editDescription": "Containers use the new settings the next time they start.",
@@ -179,7 +215,7 @@
     "commandIncomplete": "Close the quote or remove the backslash at the end.",
     "commandEmptyArgument": "An argument cannot be empty.",
     "commandTooLong": "Use up to {arguments, number} arguments of {length, number} characters each.",
-    "imageUnknown": "This release does not offer the image {id}.",
+    "imageUnknown": "The image {id} is no longer available. Choose another one.",
     "gatewayMissing": "Choose a gateway."
   },
   "networks": {

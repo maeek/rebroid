@@ -160,6 +160,8 @@
     "workspace_template_unfit": "Ten serwer nie może zapewnić tego, czego wymaga środowisko. Administrator musi zmienić jego ustawienia.",
     "workspace_key_unavailable": "Nie udało się zapisać zmiennych środowiskowych, bo pęk kluczy szyfrowania jest niedostępny. Nic nie zostało zapisane.",
     "workspace_image_unsupported": "Rebroid nie może wyświetlić ekranu tego obrazu.",
+    "workspace_registry_unavailable": "Rebroid nie mógł odczytać pliku z tego linku.",
+    "workspace_registry_invalid": "Plik nie jest prawidłowym rejestrem obrazów.",
     "egress_gateway_down": "Brama wyjściowa nie jest połączona, więc kontener nie ma dostępu do internetu.",
     "remote_target_not_allowed": "Rebroid nie może połączyć się z tym adresem.",
     "remote_target_unreachable": "Komputer nie odpowiedział.",

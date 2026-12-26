@@ -92,6 +92,7 @@ describe('the page registry', () => {
       ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[hostId]/[id]']
     ],
     ['/admin/workspaces/new', ['/admin', '/admin/workspaces']],
+    ['/admin/workspaces/registries', ['/admin', '/admin/workspaces']],
     ['/admin/workspaces/[id]', ['/admin', '/admin/workspaces']],
     [
       '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',

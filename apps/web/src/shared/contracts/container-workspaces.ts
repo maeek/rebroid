@@ -18,6 +18,12 @@ export type {
   WorkspaceVariable
 } from '@rebroid/core/contracts/container-workspaces'
 
+export type {
+  SaveWorkspaceRegistry as SaveWorkspaceRegistryInput,
+  WorkspaceRegistries,
+  WorkspaceRegistry
+} from '@rebroid/core/contracts/workspace-registries'
+
 /** What a browser needs to show the screen of a workspace once: the page to frame, and the ticket to post to it. */
 export type ContainerWorkspaceStream = {
   /** A page on the console's address. The ticket is never part of it. */

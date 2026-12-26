@@ -52,6 +52,10 @@ _Avoid_: Workspace (alone), Kasm workspace, container device, **Workload contain
 What an administrator configures and users start **Container workspaces** from: the image, size, network, home folder, start-up and who may use it. The console calls it a workspace.
 _Avoid_: Template (alone, that is one of virtual machines), image
 
+**Image registry**:
+A catalogue of container images that an administrator adds by the link to its file, beside the images that come with Rebroid (ADR-0009). A **Workspace template** uses one of its images.
+_Avoid_: **Registry** (alone, that is the one of APKs and machine templates), container registry (the server that images are pulled from)
+
 **Remote desktop**:
 A computer that Rebroid doesn't manage, saved by a user and shown in the browser over RDP, VNC or SSH (ADR-0012). Rebroid is only the client. One that is linked to a **Virtual machine** is another way to see that machine, and the console lists it among the machine's connections.
 _Avoid_: Remote Desktop for the RDP server in a guest (say RDP), external desktop

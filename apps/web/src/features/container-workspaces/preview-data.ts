@@ -1,6 +1,7 @@
 import type {
   ContainerWorkspace,
   ContainerWorkspaceCatalog,
+  WorkspaceRegistries,
   WorkspaceTemplate
 } from '@/shared/contracts/container-workspaces'
 
@@ -35,7 +36,8 @@ export const previewCatalog: ContainerWorkspaceCatalog = {
       downloadMb: 725,
       digest: browserDigest,
       pinnedOn: '2026-12-22',
-      selkiesVersion: '1.6.2',
+      description: '',
+      registry: null,
       takesArguments: true,
       defaults: { memoryMb: 2048, cpus: 1 }
     },
@@ -46,7 +48,8 @@ export const previewCatalog: ContainerWorkspaceCatalog = {
       downloadMb: 914,
       digest: 'sha256:9b2d',
       pinnedOn: '2026-12-22',
-      selkiesVersion: '1.6.2',
+      description: '',
+      registry: null,
       takesArguments: false,
       defaults: { memoryMb: 4096, cpus: 2 }
     }
@@ -71,4 +74,18 @@ export const previewTemplate: WorkspaceTemplate = {
   management: null,
   createdAt: '2026-12-24T08:00:00.000Z',
   updatedAt: '2026-12-24T08:00:00.000Z'
+}
+
+export const previewRegistries: WorkspaceRegistries = {
+  builtInImages: 36,
+  registries: [
+    {
+      id: '5f0c9a52b8d0',
+      name: 'Example desktops',
+      url: 'https://images.example.com/rebroid/registry.json',
+      images: 12,
+      templates: 2,
+      refreshedAt: '2026-12-24T08:00:00.000Z'
+    }
+  ]
 }

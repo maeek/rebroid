@@ -15,7 +15,7 @@ import {
   unknownEgressGatewayError,
 } from '../../egress-gateways/contracts/egress-routing';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { findWorkspaceImage } from '../catalog/workspace-images';
+import { OfferedImages } from '../catalog/offered-images.service';
 import { WorkspaceQuotaService } from '../lifecycle/workspace-quota.service';
 
 /** A setting that this deployment cannot give a container. */
@@ -42,6 +42,7 @@ export class WorkspaceTemplateRules {
 
   constructor(
     config: ConfigService,
+    private readonly images: OfferedImages,
     private readonly quota: WorkspaceQuotaService,
     private readonly features: FeatureFlagsService,
     @Inject(EGRESS_GATEWAYS)
@@ -58,14 +59,14 @@ export class WorkspaceTemplateRules {
     { appArguments, environment }: WorkspaceTemplateSettings,
   ): SettingsProblem | null {
     const offered =
-      image.source === 'catalogue' ? findWorkspaceImage(image.id) : undefined;
+      image.source === 'catalogue' ? this.images.find(image.id) : undefined;
     if (image.source === 'catalogue' && !offered)
       return {
         field: 'image.id',
         message: 'Rebroid does not offer this image.',
       };
     if (appArguments === '') return null;
-    const variable = offered?.argumentsVariable;
+    const variable = offered?.start.argumentsVariable;
     if (!variable)
       return {
         field: 'settings.appArguments',

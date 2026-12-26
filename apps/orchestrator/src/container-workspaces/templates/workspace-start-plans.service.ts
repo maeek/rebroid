@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
-import {
-  findWorkspaceImage,
-  type StartImage,
-  startImageOf,
-} from '../catalog/workspace-images';
+import { OfferedImages } from '../catalog/offered-images.service';
+import type { StartImage } from '../catalog/workspace-images';
 import {
   workspaceNeedsFirewall,
   workspaceTemplateUnavailable,
@@ -29,7 +26,10 @@ export interface WorkspaceStartPlan {
   startup: WorkspaceStartup;
 }
 
-const imageOf = ({ imageId, imageReference }: WorkspaceTemplate) => {
+const imageOf = (
+  { imageId, imageReference }: WorkspaceTemplate,
+  images: OfferedImages,
+) => {
   if (imageReference !== null)
     return {
       image: { reference: imageReference },
@@ -41,16 +41,18 @@ const imageOf = ({ imageId, imageReference }: WorkspaceTemplate) => {
         selkiesVersion: '',
       },
     };
-  const offered = findWorkspaceImage(imageId ?? '');
+  const offered = images.find(imageId ?? '');
   if (!offered)
     throw workspaceTemplateUnfit('Rebroid no longer offers this image.');
   return {
-    image: startImageOf(offered),
+    image: offered.start,
     columns: {
       imageId: offered.id,
-      imageReference: null,
+      // The start looks into an image that this release does not know.
+      imageReference:
+        offered.registry === null ? null : offered.start.reference,
       imageDigest: offered.digest,
-      selkiesVersion: offered.selkiesVersion,
+      selkiesVersion: offered.selkiesVersion ?? '',
     },
   };
 };
@@ -62,6 +64,7 @@ export class WorkspaceStartPlans {
     private readonly templates: WorkspaceTemplatesRepository,
     private readonly rules: WorkspaceTemplateRules,
     private readonly runtime: WorkspaceRuntimeService,
+    private readonly images: OfferedImages,
   ) {}
 
   /** Asked inside the transaction that admits the start, so that it is about the template as it is then. */
@@ -81,7 +84,7 @@ export class WorkspaceStartPlans {
       throw workspaceTemplateUnavailable(
         'The settings of the template cannot be read. An administrator must save it again.',
       );
-    const { image, columns } = imageOf(template);
+    const { image, columns } = imageOf(template, this.images);
     const network = networkOf(settings);
     // Asked first: it can pass by itself, while the rest waits for an administrator.
     if (this.runtime.firewallMissing(network)) throw workspaceNeedsFirewall();

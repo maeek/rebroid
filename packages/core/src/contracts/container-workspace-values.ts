@@ -76,6 +76,29 @@ export const workspaceTemplateLimits = {
   commandArgument: 1_024,
 } as const;
 
+/** What a link to a catalogue of images may hold. */
+export const workspaceRegistryLimits = {
+  url: 2_048,
+  images: 500,
+  imageId: 64,
+  name: 80,
+  description: 300,
+  /** The size of the file in bytes. */
+  file: 1_048_576,
+} as const;
+
+/**
+ * The address of a catalogue file. Only HTTPS, because the file decides which
+ * images run on the server. A user name or a password in it would be shown to
+ * every administrator.
+ */
+export const isWorkspaceRegistryUrl = (value: string): boolean => {
+  if (value.length > workspaceRegistryLimits.url || !URL.canParse(value))
+    return false;
+  const { protocol, username, password } = new URL(value);
+  return protocol === "https:" && username === "" && password === "";
+};
+
 /** `kept` gives each container a home folder that outlives a stop. With `temporary` it goes with the container. */
 export const workspaceHomeModes = ["kept", "temporary"] as const;
 export type WorkspaceHomeMode = (typeof workspaceHomeModes)[number];

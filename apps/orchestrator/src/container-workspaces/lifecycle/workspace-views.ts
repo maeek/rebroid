@@ -10,13 +10,26 @@ import {
   type ManagedContainersPort,
 } from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { findWorkspaceImage } from '../catalog/workspace-images';
+import { bareImageId } from '../catalog/image-ids';
+import {
+  type OfferedImage,
+  OfferedImages,
+} from '../catalog/offered-images.service';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import type { Caller } from '../scope/caller';
 import { workspaceKind } from '../workspace-kind';
 import { WorkspaceStatus } from './workspace-status';
+
+/** Whether a workspace last started from what is offered now. A registry may name a tag alone, whose digest only the start finds out. */
+const isImageOf = (
+  { imageDigest, imageReference }: ContainerWorkspace,
+  { digest, start }: OfferedImage,
+) =>
+  imageReference === null
+    ? digest === imageDigest
+    : start.reference === imageReference;
 
 /** The workspaces as the console shows them. */
 @Injectable()
@@ -28,6 +41,7 @@ export class WorkspaceViews {
     config: ConfigService,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly templates: WorkspaceTemplatesRepository,
+    private readonly images: OfferedImages,
     private readonly status: WorkspaceStatus,
     private readonly features: FeatureFlagsService,
     @Inject(MANAGED_CONTAINERS)
@@ -44,7 +58,7 @@ export class WorkspaceViews {
   }
 
   view(row: ContainerWorkspace): ContainerWorkspaceView {
-    const image = findWorkspaceImage(row.imageId);
+    const image = this.images.find(row.imageId);
     const templateName =
       row.templateId === null ? null : this.templates.nameOf(row.templateId);
     return {
@@ -67,11 +81,11 @@ export class WorkspaceViews {
       image: {
         id: row.imageId,
         // Only administrators see what an image of their own is called.
-        name: image?.name ?? (row.imageId || templateName || row.name),
+        name:
+          image?.name ?? (bareImageId(row.imageId) || templateName || row.name),
         digest: row.imageDigest,
         selkiesVersion: row.selkiesVersion,
-        updateAvailable:
-          image !== undefined && image.digest !== row.imageDigest,
+        updateAvailable: image !== undefined && !isImageOf(row, image),
       },
       memoryMb: row.memoryMb,
       cpus: row.cpus,

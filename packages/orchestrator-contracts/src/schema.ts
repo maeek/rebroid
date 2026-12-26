@@ -3834,6 +3834,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/container-workspaces/registries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The added registries. Forbidden outside the `all` scope, here and below. */
+        get: operations["WorkspaceRegistriesController_list"];
+        put?: never;
+        /** Reads the file behind a link and offers its images. 502 `workspace_registry_unavailable` when it cannot be read, 400 `workspace_registry_invalid` when it is not a catalogue, and 409 when the link was added before. */
+        post: operations["WorkspaceRegistriesController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/registries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reads the file again, behind the same link or another one, with the refusals of an added one. Workspaces use the images it names from their next start. */
+        put: operations["WorkspaceRegistriesController_update"];
+        post?: never;
+        /** Removes a registry. Templates that use its images stay and cannot start. */
+        delete: operations["WorkspaceRegistriesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/container-workspaces/templates": {
         parameters: {
             query?: never;
@@ -9981,6 +10017,29 @@ export interface components {
                 passphrase?: string;
             };
         };
+        WorkspaceRegistriesDto: {
+            /** @description How many images this release brings. */
+            builtInImages: number;
+            registries: components["schemas"]["WorkspaceRegistryDto"][];
+        };
+        WorkspaceRegistryDto: {
+            id: string;
+            name: string;
+            url: string;
+            /** @description How many images it has. */
+            images: number;
+            /** @description How many templates use one of its images. */
+            templates: number;
+            /**
+             * Format: date-time
+             * @description When Rebroid read the file. It never does so by itself.
+             */
+            refreshedAt: string;
+        };
+        SaveWorkspaceRegistryDto: {
+            /** @example https://example.com/rebroid/registry.json */
+            url: string;
+        };
         WorkspaceTemplatesDto: {
             templates: components["schemas"]["WorkspaceTemplateDto"][];
         };
@@ -10195,17 +10254,21 @@ export interface components {
             name: string;
             /** @enum {string} */
             category: "browsers" | "desktops" | "office" | "communication" | "media" | "development" | "tools";
+            /** @description What the registry says of it. Empty for the images of this release, which the console describes. */
+            description: string;
+            /** @description The name of the added registry it comes from, or null for the images of this release. */
+            registry: string | null;
+            /** @description Empty when it is not pinned. */
             digest: string;
             /**
              * Format: date
-             * @description The day Rebroid chose this digest.
+             * @description The day Rebroid chose this digest, or null for an image of an added registry.
              */
-            pinnedOn: string;
-            selkiesVersion: string;
+            pinnedOn: string | null;
             /** @description Whether a template can add arguments to the start of the app. */
             takesArguments: boolean;
-            /** @description About what the first start of the image downloads, in MB. */
-            downloadMb: number;
+            /** @description About what the first start of the image downloads, in MB. Null when it is not known. */
+            downloadMb: number | null;
             defaults: components["schemas"]["ContainerWorkspaceSizeDto"];
         };
         ContainerWorkspaceSizeDto: {
@@ -11301,7 +11364,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "remote_session_not_open" | "remote_files_unsupported" | "remote_file_not_found" | "remote_file_refused" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "workspace_registry_unavailable" | "workspace_registry_invalid" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "remote_session_not_open" | "remote_files_unsupported" | "remote_file_not_found" | "remote_file_refused" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -19318,6 +19381,120 @@ export interface operations {
             header: {
                 /** @description The calling user, set by the trusted web service. */
                 "x-rebroid-sign-in-owner": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkspaceRegistriesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceRegistriesDto"];
+                };
+            };
+        };
+    };
+    WorkspaceRegistriesController_add: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkspaceRegistryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceRegistryDto"];
+                };
+            };
+        };
+    };
+    WorkspaceRegistriesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkspaceRegistryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceRegistryDto"];
+                };
+            };
+        };
+    };
+    WorkspaceRegistriesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
             };
             path: {
                 id: string;

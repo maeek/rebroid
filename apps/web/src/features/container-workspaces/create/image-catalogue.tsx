@@ -59,7 +59,7 @@ const ImageCard = ({
   )
 }
 
-/** The apps and desktops of this release by category, with a search over them. */
+/** The apps and desktops of this deployment by category, with a search over them. */
 export const ImageCatalogue = ({
   images,
   onChoose,
@@ -72,11 +72,13 @@ export const ImageCatalogue = ({
 }) => {
   const t = useTranslations('containerWorkspaces.create')
   const headingId = useId()
-  const descriptionOf = useImageDescription()
+  const describe = useImageDescription()
+  const descriptionOf = ({ id, description, registry }: ContainerWorkspaceCatalogImage) =>
+    registry === null ? describe(id) : description || registry
   const [search, setSearch] = useState('')
   const titleOf = (group: ImageGroupId) => t(`groups.${group}`)
   const groups = groupImages(images, search, (image, group) =>
-    [image.name, titleOf(group), descriptionOf(image.id)].join(' ')
+    [image.name, titleOf(group), descriptionOf(image), image.registry].join(' ')
   )
 
   return (
@@ -118,7 +120,7 @@ export const ImageCatalogue = ({
                 <ImageCard
                   icon={<WorkspaceIconTile imageId={image.id} />}
                   name={image.name}
-                  description={descriptionOf(image.id)}
+                  description={descriptionOf(image)}
                   onChoose={() => onChoose(image)}
                 />
               </li>

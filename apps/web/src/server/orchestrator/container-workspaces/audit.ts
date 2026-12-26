@@ -37,3 +37,22 @@ export const recordTemplateEvent = (
     resourceLabel: template.name,
     details
   })
+
+/** Audits what an administrator did with an image registry. A query in its link may hold a key, so it is left out. */
+export const recordRegistryEvent = (
+  user: AuditActor,
+  action: 'create' | 'update' | 'delete',
+  registry: { id: string; name: string; url: string; images: number }
+) => {
+  const { origin, pathname } = new URL(registry.url)
+  return recordAuditEvent({
+    actorUserId: user.id,
+    actorLabel: auditActorLabel(user),
+    category: 'container_workspace',
+    action: `container_workspace_registry.${action}`,
+    resourceType: 'container_workspace_registry',
+    resourceId: registry.id,
+    resourceLabel: registry.name,
+    details: { link: `${origin}${pathname}`, images: registry.images }
+  })
+}

@@ -17,7 +17,7 @@ import { SettingsBlock, SettingsField } from '@/shared/ui/settings/settings-layo
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { ImageCatalogue } from '../create/image-catalogue'
 import { useImageDescription } from '../use-image-description'
-import { catalogueImage, type TemplateDraft } from './template-draft'
+import { catalogueImage, imageIdText, type TemplateDraft } from './template-draft'
 import type { EditorForm } from './editor-form'
 
 /** An example, the same in every language. */
@@ -38,8 +38,9 @@ export const ImageField = ({
   const [choosing, setChoosing] = useState(false)
   const { image } = draft
   const own = image.source === 'own'
-  const name = own ? t('ownImage') : (catalogueImage(catalog, image)?.name ?? image.id)
-  const description = own ? undefined : descriptionOf(image.id)
+  const offered = catalogueImage(catalog, image)
+  const name = own ? t('ownImage') : (offered?.name ?? imageIdText(image.id))
+  const description = own ? undefined : offered?.description || offered?.registry || descriptionOf(image.id)
   const choose = (next: TemplateDraft['image']) => {
     onChange(next)
     setChoosing(false)

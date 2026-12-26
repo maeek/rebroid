@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Not, type Repository } from 'typeorm';
+import { registryIdOf } from '../catalog/image-ids';
 import { WorkspaceTemplate } from './workspace-template.entity';
 
 /** The workspace templates. */
@@ -29,6 +30,19 @@ export class WorkspaceTemplatesRepository implements OnModuleInit {
 
   count(): Promise<number> {
     return this.rows.count();
+  }
+
+  /** How many templates use an image of each added registry. */
+  async countByRegistry(): Promise<ReadonlyMap<string, number>> {
+    const counts = new Map<string, number>();
+    for (const { imageId } of await this.rows.find({
+      select: { id: true, imageId: true },
+    })) {
+      const registryId = imageId === null ? null : registryIdOf(imageId);
+      if (registryId !== null)
+        counts.set(registryId, (counts.get(registryId) ?? 0) + 1);
+    }
+    return counts;
   }
 
   find(id: string, manager = this.rows.manager) {

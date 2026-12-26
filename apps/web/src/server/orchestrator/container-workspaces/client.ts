@@ -7,6 +7,7 @@ import {
   workspaceTemplateSchema,
   workspaceTemplatesSchema
 } from '@rebroid/core/contracts/container-workspaces'
+import { workspaceRegistriesSchema, workspaceRegistrySchema } from '@rebroid/core/contracts/workspace-registries'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
@@ -15,6 +16,7 @@ import { containerWorkspaceCallerHeaders, type ContainerWorkspaceCaller } from '
 import type {
   CreateContainerWorkspaceInput,
   DeleteContainerWorkspaceInput,
+  SaveWorkspaceRegistryInput,
   SaveWorkspaceTemplateInput,
   SetWorkspaceIdleLimitInput,
   StartContainerWorkspaceInput
@@ -22,7 +24,10 @@ import type {
 
 const root = '/container-workspaces'
 const workspacePath = (id: string) => `${root}/${encodePathSegment(id)}`
+const registryPath = (id: string) => `${root}/registries/${encodePathSegment(id)}`
 const templatePath = (id: string) => `${root}/templates/${encodePathSegment(id)}`
+
+const registryTimeoutMs = 20_000
 
 /** Creating and starting pass on the account's open-machine limit. */
 const startHeaders = (caller: ContainerWorkspaceCaller, maxOpenMachines: number | null) => ({
@@ -65,6 +70,31 @@ export const containerWorkspacesClient = {
 
   deleteTemplate(caller: ContainerWorkspaceCaller, id: string) {
     return requestVoid(templatePath(id), { method: 'DELETE', headers: containerWorkspaceCallerHeaders(caller) })
+  },
+
+  listRegistries(caller: ContainerWorkspaceCaller) {
+    return emptyRequest(`${root}/registries`, workspaceRegistriesSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  /** Answers when the file behind the link was read, which can take 15 seconds. */
+  addRegistry(caller: ContainerWorkspaceCaller, input: SaveWorkspaceRegistryInput) {
+    return jsonRequest(`${root}/registries`, 'POST', input, workspaceRegistrySchema, {
+      headers: containerWorkspaceCallerHeaders(caller),
+      timeoutMs: registryTimeoutMs
+    })
+  },
+
+  updateRegistry(caller: ContainerWorkspaceCaller, id: string, input: SaveWorkspaceRegistryInput) {
+    return jsonRequest(registryPath(id), 'PUT', input, workspaceRegistrySchema, {
+      headers: containerWorkspaceCallerHeaders(caller),
+      timeoutMs: registryTimeoutMs
+    })
+  },
+
+  deleteRegistry(caller: ContainerWorkspaceCaller, id: string) {
+    return requestVoid(registryPath(id), { method: 'DELETE', headers: containerWorkspaceCallerHeaders(caller) })
   },
 
   get(caller: ContainerWorkspaceCaller, id: string) {

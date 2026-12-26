@@ -142,6 +142,11 @@
       "update": "Zmiana środowiska",
       "delete": "Usunięcie środowiska"
     },
+    "container_workspace_registry": {
+      "create": "Dodanie rejestru obrazów",
+      "update": "Aktualizacja rejestru obrazów",
+      "delete": "Usunięcie rejestru obrazów"
+    },
     "remote_desktop": {
       "create": "Dodanie pulpitu zdalnego",
       "update": "Zmiana pulpitu zdalnego",
@@ -368,6 +373,7 @@
     "backup": "Kopia zapasowa",
     "container_workspace": "Kontener",
     "container_workspace_template": "Środowisko",
+    "container_workspace_registry": "Rejestr obrazów",
     "device": "Urządzenie",
     "docker": "Docker",
     "group": "Grupa",

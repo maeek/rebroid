@@ -77,6 +77,7 @@
       "workspaces": "Środowiska",
       "workspace": "Środowisko",
       "newWorkspace": "Nowe środowisko",
+      "imageRegistries": "Rejestry obrazów",
       "androidDefaults": "Ustawienia domyślne",
       "display": "Ekran",
       "viewer": "Podgląd",

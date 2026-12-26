@@ -88,7 +88,7 @@ describe('administration groups', () => {
         '/admin/virtual-machines/storage-pools',
         '/admin/virtual-machines/templates'
       ],
-      containerWorkspaces: ['/admin/workspaces'],
+      containerWorkspaces: ['/admin/workspaces', '/admin/workspaces/registries'],
       android: [
         '/admin/android/defaults',
         '/admin/android/display',

@@ -17,6 +17,7 @@ import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-v
 import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
 import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add-container-workspace-downloads';
 import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
+import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1123,6 +1124,42 @@ describe('orchestrator migrations', () => {
       expect(await migrated.query('SELECT * FROM saved_sign_in_uses')).toEqual(
         [],
       );
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('keeps workspace templates when image registries are added, and undoes it', async () => {
+    const migration = AddWorkspaceRegistries1800000034000;
+    const file = join(directory, 'workspace-registries.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO container_workspace_templates
+         (id, name, imageId, home, containersPerUser, audience, settings)
+       VALUES ('t', 'Browser', 'browser', 'kept', 1, 'everyone', '{}')`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          'SELECT id, imageId FROM container_workspace_templates',
+        ),
+      ).toEqual([{ id: 't', imageId: 'browser' }]);
+      const add = (id: string) =>
+        migrated.query(
+          `INSERT INTO container_workspace_registries VALUES (?, 'https://a.test', '{}', 0, 0)`,
+          [id],
+        );
+      await add('a');
+      await expect(add('b')).rejects.toThrow('UNIQUE');
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

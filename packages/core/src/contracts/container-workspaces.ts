@@ -21,8 +21,8 @@ import { engineUnavailableSchema } from "./shared-answers";
 
 /** The requests, answers and live events of container workspaces, which the console calls Containers. */
 
-/** The id of an image Rebroid offers. A newer orchestrator may offer others. */
-const imageIdField = z.string().min(1).max(64);
+/** The id of an image Rebroid offers, which has its registry in front when an administrator added that. */
+const imageIdField = z.string().min(1).max(128);
 
 const memoryField = z
   .int()
@@ -152,17 +152,26 @@ const catalogImageSchema = named("ContainerWorkspaceCatalogImageDto", {
   id: z.string().meta({ example: "browser" }),
   name: z.string().meta({ example: "Chromium" }),
   category: openEnum(workspaceImageCategories),
-  digest: z.string(),
-  pinnedOn: z.iso.date().meta({
-    description: "The day Rebroid chose this digest.",
+  description: z.string().meta({
+    description:
+      "What the registry says of it. Empty for the images of this release, which the console describes.",
   }),
-  selkiesVersion: z.string(),
+  registry: z.string().nullable().meta({
+    description:
+      "The name of the added registry it comes from, or null for the images of this release.",
+  }),
+  digest: z.string().meta({ description: "Empty when it is not pinned." }),
+  pinnedOn: z.iso.date().nullable().meta({
+    description:
+      "The day Rebroid chose this digest, or null for an image of an added registry.",
+  }),
   takesArguments: z.boolean().meta({
     description:
       "Whether a template can add arguments to the start of the app.",
   }),
-  downloadMb: z.number().meta({
-    description: "About what the first start of the image downloads, in MB.",
+  downloadMb: z.number().nullable().meta({
+    description:
+      "About what the first start of the image downloads, in MB. Null when it is not known.",
   }),
   defaults: named("ContainerWorkspaceSizeDto", {
     memoryMb: z.number(),

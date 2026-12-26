@@ -81,6 +81,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - Change the Selkies version in `deploy/app/Dockerfile` and `workspace-images.ts` together.
 - A workspace that needs the firewall stops when it is turned off, and never because the firewall agent is silent. Its template and the deployment decide whether it needs it.
 - A user starts a workspace from a template and chooses nothing but to leave out the saved files, and, with a permission of its own, when an unused one stops. What a template sets never reaches an account that is not an administrator.
+- An added image registry is read only when an administrator adds or updates it, never on a schedule or at a start. Its images are looked into like an administrator's own, and nothing in its file gives a container a right.
 
 ### Android devices
 

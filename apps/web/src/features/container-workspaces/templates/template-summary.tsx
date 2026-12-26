@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
-import { catalogueImage, type TemplateDraft } from './template-draft'
+import { catalogueImage, imageIdText, type TemplateDraft } from './template-draft'
 import type { DraftSummary } from './use-draft-summary'
 import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
 
@@ -18,7 +18,8 @@ export const TemplateSummary = ({
 }) => {
   const t = useTranslations('workspaceTemplates.editor')
   const { image } = draft
-  const imageName = image.source === 'own' ? t('ownImage') : (catalogueImage(catalog, image)?.name ?? image.id)
+  const imageName =
+    image.source === 'own' ? t('ownImage') : (catalogueImage(catalog, image)?.name ?? imageIdText(image.id))
   const rows: [label: string, value: string][] = [
     [t('size'), summary.size],
     [t('home'), summary.home],

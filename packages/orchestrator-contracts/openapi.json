@@ -16974,6 +16974,247 @@
         ]
       }
     },
+    "/api/v1/container-workspaces/registries": {
+      "get": {
+        "operationId": "WorkspaceRegistriesController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRegistriesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The added registries. Forbidden outside the `all` scope, here and below.",
+        "tags": [
+          "container-workspaces"
+        ]
+      },
+      "post": {
+        "operationId": "WorkspaceRegistriesController_add",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWorkspaceRegistryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRegistryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reads the file behind a link and offers its images. 502 `workspace_registry_unavailable` when it cannot be read, 400 `workspace_registry_invalid` when it is not a catalogue, and 409 when the link was added before.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/container-workspaces/registries/{id}": {
+      "put": {
+        "operationId": "WorkspaceRegistriesController_update",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWorkspaceRegistryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRegistryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reads the file again, behind the same link or another one, with the refusals of an added one. Workspaces use the images it names from their next start.",
+        "tags": [
+          "container-workspaces"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkspaceRegistriesController_remove",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Removes a registry. Templates that use its images stay and cannot start.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
     "/api/v1/container-workspaces/templates": {
       "get": {
         "operationId": "WorkspaceTemplatesController_list",
@@ -39060,6 +39301,73 @@
         ],
         "additionalProperties": false
       },
+      "WorkspaceRegistriesDto": {
+        "type": "object",
+        "properties": {
+          "builtInImages": {
+            "type": "number",
+            "description": "How many images this release brings."
+          },
+          "registries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRegistryDto"
+            }
+          }
+        },
+        "required": [
+          "builtInImages",
+          "registries"
+        ]
+      },
+      "WorkspaceRegistryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "images": {
+            "type": "number",
+            "description": "How many images it has."
+          },
+          "templates": {
+            "type": "number",
+            "description": "How many templates use one of its images."
+          },
+          "refreshedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When Rebroid read the file. It never does so by itself."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "images",
+          "templates",
+          "refreshedAt"
+        ]
+      },
+      "SaveWorkspaceRegistryDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://example.com/rebroid/registry.json"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
       "WorkspaceTemplatesDto": {
         "type": "object",
         "properties": {
@@ -39438,7 +39746,7 @@
           "id": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 128,
             "example": "firefox"
           }
         },
@@ -39828,25 +40136,34 @@
               "tools"
             ]
           },
-          "digest": {
+          "description": {
+            "type": "string",
+            "description": "What the registry says of it. Empty for the images of this release, which the console describes."
+          },
+          "registry": {
+            "nullable": true,
+            "description": "The name of the added registry it comes from, or null for the images of this release.",
             "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "description": "Empty when it is not pinned."
           },
           "pinnedOn": {
+            "nullable": true,
+            "description": "The day Rebroid chose this digest, or null for an image of an added registry.",
             "type": "string",
             "format": "date",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
-            "description": "The day Rebroid chose this digest."
-          },
-          "selkiesVersion": {
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
           "takesArguments": {
             "type": "boolean",
             "description": "Whether a template can add arguments to the start of the app."
           },
           "downloadMb": {
-            "type": "number",
-            "description": "About what the first start of the image downloads, in MB."
+            "nullable": true,
+            "description": "About what the first start of the image downloads, in MB. Null when it is not known.",
+            "type": "number"
           },
           "defaults": {
             "$ref": "#/components/schemas/ContainerWorkspaceSizeDto"
@@ -39856,9 +40173,10 @@
           "id",
           "name",
           "category",
+          "description",
+          "registry",
           "digest",
           "pinnedOn",
-          "selkiesVersion",
           "takesArguments",
           "downloadMb",
           "defaults"
@@ -43736,6 +44054,8 @@
               "workspace_template_unfit",
               "workspace_key_unavailable",
               "workspace_image_unsupported",
+              "workspace_registry_unavailable",
+              "workspace_registry_invalid",
               "egress_gateway_down",
               "remote_target_not_allowed",
               "remote_target_unreachable",

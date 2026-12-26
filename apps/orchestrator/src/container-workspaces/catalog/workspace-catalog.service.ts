@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { WorkspaceCatalog } from '@rebroid/core/contracts/container-workspaces';
+import type {
+  WorkspaceCatalog,
+  WorkspaceCatalogImage,
+} from '@rebroid/core/contracts/container-workspaces';
 import {
   STREAM_RELAY,
   type StreamRelayPort,
 } from '../../stream-relay/contracts/stream-relay.port';
 import { WorkspaceQuotaService } from '../lifecycle/workspace-quota.service';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
-import { workspaceImages } from './workspace-images';
+import { OfferedImages } from './offered-images.service';
 
 /** What a template can be made of, and what this deployment allows. */
 @Injectable()
@@ -16,6 +19,7 @@ export class WorkspaceCatalogService {
 
   constructor(
     config: ConfigService,
+    private readonly images: OfferedImages,
     private readonly quota: WorkspaceQuotaService,
     private readonly runtime: WorkspaceRuntimeService,
     @Inject(STREAM_RELAY)
@@ -28,15 +32,18 @@ export class WorkspaceCatalogService {
 
   read(): WorkspaceCatalog {
     return {
-      images: workspaceImages.map(
-        ({
-          repository: _repository,
-          tag: _tag,
-          locksMemory: _locksMemory,
-          argumentsVariable,
-          ...image
-        }) => ({ ...image, takesArguments: argumentsVariable !== undefined }),
-      ),
+      images: this.images.list().map((image) => ({
+        id: image.id,
+        name: image.name,
+        category: image.category as WorkspaceCatalogImage['category'],
+        description: image.description,
+        registry: image.registry,
+        digest: image.digest,
+        pinnedOn: image.pinnedOn,
+        downloadMb: image.downloadMb,
+        defaults: image.defaults,
+        takesArguments: image.start.argumentsVariable !== undefined,
+      })),
       limits: this.quota.limits,
       idleMinutes: this.idleMinutes || null,
       firewallMissing: this.runtime.firewallMissing(),

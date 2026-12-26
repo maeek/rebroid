@@ -20,6 +20,7 @@ import type { NetworkPolicyService } from '../../network-policy/services/network
 import type { AppliedNetworkPolicy } from '../../network-policy/types/network-policy.types';
 import { OpenMachineLedger } from '../../open-machine-ledger/open-machine-ledger';
 import { findWorkspaceImage } from '../catalog/workspace-images';
+import { OfferedImages } from '../catalog/offered-images.service';
 import { WorkspaceCatalogService } from '../catalog/workspace-catalog.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
@@ -31,6 +32,8 @@ import { WorkspaceViews } from '../lifecycle/workspace-views';
 import { WorkspaceWatchService } from '../lifecycle/workspace-watch.service';
 import { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
+import { WorkspaceRegistriesRepository } from '../persistence/workspace-registries.repository';
+import { WorkspaceRegistryRow } from '../persistence/workspace-registry.entity';
 import { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
@@ -44,6 +47,7 @@ import { WorkspaceStartPlans } from '../templates/workspace-start-plans.service'
 import { WorkspaceTemplateRules } from '../templates/workspace-template-rules.service';
 import { WorkspaceTemplatesService } from '../templates/workspace-templates.service';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
+import { WorkspaceRegistriesService } from '../registries/workspace-registries.service';
 import { FakeEgressGateways } from './fake-egress-gateways';
 import { FakeManagedContainers } from './fake-managed-containers';
 import { type TemplateChanges, templateRequest } from './template-request';
@@ -212,7 +216,7 @@ export const openWorkspaceWorld = async (
     database: ':memory:',
     migrations: orchestratorMigrations,
     migrationsRun: true,
-    entities: [ContainerWorkspace, WorkspaceTemplate],
+    entities: [ContainerWorkspace, WorkspaceRegistryRow, WorkspaceTemplate],
   }).initialize();
   const containers = new FakeManagedContainers();
   const firewall = new FakeFirewall(containers.calls);
@@ -260,11 +264,16 @@ export const openWorkspaceWorld = async (
     const templateRows = new WorkspaceTemplatesRepository(
       db.getRepository(WorkspaceTemplate),
     );
+    const registryRows = new WorkspaceRegistriesRepository(
+      db.getRepository(WorkspaceRegistryRow),
+    );
+    const offered = new OfferedImages(registryRows);
     const status = new WorkspaceStatus();
     const views = new WorkspaceViews(
       config,
       rows,
       templateRows,
+      offered,
       status,
       features,
       containers,
@@ -277,9 +286,16 @@ export const openWorkspaceWorld = async (
       firewall as unknown as NetworkPolicyService,
       features,
     );
-    const rules = new WorkspaceTemplateRules(config, quota, features, gateways);
+    const rules = new WorkspaceTemplateRules(
+      config,
+      offered,
+      quota,
+      features,
+      gateways,
+    );
     const templates = new WorkspaceTemplatesService(
       config,
+      offered,
       templateRows,
       rows,
       rules,
@@ -290,7 +306,7 @@ export const openWorkspaceWorld = async (
     const workspaces = new ContainerWorkspacesService(
       config,
       rows,
-      new WorkspaceStartPlans(templateRows, rules, runtime),
+      new WorkspaceStartPlans(templateRows, rules, runtime, offered),
       quota,
       runtime,
       status,
@@ -326,10 +342,19 @@ export const openWorkspaceWorld = async (
       changes,
       gateways,
     );
-    const catalog = new WorkspaceCatalogService(config, quota, runtime, {
-      installed: true,
-    });
+    const catalog = new WorkspaceCatalogService(
+      config,
+      offered,
+      quota,
+      runtime,
+      {
+        installed: true,
+      },
+    );
     return {
+      offered,
+      registryRows,
+      registries: new WorkspaceRegistriesService(registryRows, templateRows),
       templateRows,
       templates,
       status,

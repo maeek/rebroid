@@ -155,6 +155,8 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   workspace_key_unavailable:
     'Environment variables could not be saved because the encryption keyring is unavailable. Nothing was saved.',
   workspace_image_unsupported: 'Rebroid cannot show the screen of this image.',
+  workspace_registry_unavailable: 'Rebroid could not read the file behind the link.',
+  workspace_registry_invalid: 'The file is not a valid image registry.',
   egress_gateway_down: 'The egress gateway is not connected, so the container has no internet.',
   remote_target_not_allowed: 'Rebroid cannot connect to this address.',
   remote_target_unreachable: 'The computer did not answer.',

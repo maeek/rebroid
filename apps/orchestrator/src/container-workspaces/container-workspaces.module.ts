@@ -29,9 +29,11 @@ import {
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
+import { OfferedImages } from './catalog/offered-images.service';
 import { WorkspaceCatalogService } from './catalog/workspace-catalog.service';
 import { ContainerWorkspaceOwnersController } from './controllers/container-workspace-owners.controller';
 import { ContainerWorkspacesController } from './controllers/container-workspaces.controller';
+import { WorkspaceRegistriesController } from './controllers/workspace-registries.controller';
 import { WorkspaceTemplatesController } from './controllers/workspace-templates.controller';
 import { CONTAINER_WORKSPACE_SETUP_STATE } from './contracts/container-workspace-setup-state.port';
 import { ContainerWorkspaceFeed } from './feed/container-workspace-feed';
@@ -48,11 +50,14 @@ import { WorkspaceViews } from './lifecycle/workspace-views';
 import { WorkspaceWatchService } from './lifecycle/workspace-watch.service';
 import { ContainerWorkspace } from './persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from './persistence/container-workspaces.repository';
+import { WorkspaceRegistriesRepository } from './persistence/workspace-registries.repository';
+import { WorkspaceRegistryRow } from './persistence/workspace-registry.entity';
 import { WorkspaceTemplate } from './persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from './persistence/workspace-templates.repository';
 import { ContainerWorkspaceSetupStateService } from './platform/container-workspace-setup-state.service';
 import { ContainerWorkspacesHealthContribution } from './platform/container-workspaces-health.contribution';
 import { ContainerWorkspacesSecurityAuditContribution } from './platform/container-workspaces-security-audit.contribution';
+import { WorkspaceRegistriesService } from './registries/workspace-registries.service';
 import { WorkspacePolicyTargets } from './runtime/workspace-policy-targets';
 import { WorkspaceRuntimeService } from './runtime/workspace-runtime.service';
 import { WorkspaceStreamAccessClient } from './streams/workspace-stream-access.client';
@@ -83,10 +88,15 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     RawRoutesModule,
     SecurityAuditContributionsModule,
     StreamRelayModule,
-    TypeOrmModule.forFeature([ContainerWorkspace, WorkspaceTemplate]),
+    TypeOrmModule.forFeature([
+      ContainerWorkspace,
+      WorkspaceRegistryRow,
+      WorkspaceTemplate,
+    ]),
   ],
   controllers: [
-    // Before the one whose `:id` would take `templates`.
+    // Before the one whose `:id` would take their paths.
+    WorkspaceRegistriesController,
     WorkspaceTemplatesController,
     ContainerWorkspacesController,
     WorkspaceFilesController,
@@ -97,6 +107,9 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
   providers: [
     ContainerWorkspacesRepository,
     WorkspaceTemplatesRepository,
+    WorkspaceRegistriesRepository,
+    OfferedImages,
+    WorkspaceRegistriesService,
     WorkspaceStatus,
     WorkspaceViews,
     WorkspaceChanges,

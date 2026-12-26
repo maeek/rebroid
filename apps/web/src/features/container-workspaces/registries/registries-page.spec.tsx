@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import {
+  deleteWorkspaceRegistryAction,
+  saveWorkspaceRegistryAction
+} from '@/server/orchestrator/container-workspaces/registry-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
+import { previewRegistries } from '../preview-data'
+import { RegistriesPage } from './registries-page'
+
+vi.mock('next/navigation', async original => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/admin/workspaces/registries'
+}))
+vi.mock('@/server/orchestrator/container-workspaces/registry-actions', () => ({
+  deleteWorkspaceRegistryAction: vi.fn(),
+  saveWorkspaceRegistryAction: vi.fn()
+}))
+
+const [example] = previewRegistries.registries
+const added = {
+  ...example,
+  id: 'new',
+  name: 'Own images',
+  url: 'https://own.example.com/a.json',
+  images: 3,
+  templates: 0
+}
+const row = (name: string) => screen.getAllByRole('row').find(candidate => within(candidate).queryByText(name))!
+const choose = async (action: string) => {
+  fireEvent.contextMenu(row(example.name))
+  fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+}
+
+const show = () =>
+  render(
+    <TooltipProvider>
+      <RegistriesPage registries={previewRegistries} />
+    </TooltipProvider>
+  )
+
+beforeEach(() => vi.resetAllMocks())
+
+it('lists the images of the release first, without actions', () => {
+  show()
+  const builtIn = within(row('Built-in images'))
+  expect(builtIn.getByText('linuxserver.io')).toBeInTheDocument()
+  expect(builtIn.getByText('36')).toBeInTheDocument()
+  expect(builtIn.queryByRole('button', { name: /^Update/ })).toBeNull()
+  expect(within(row(example.name)).getByText(example.url)).toBeInTheDocument()
+})
+
+describe('adding a registry', () => {
+  const add = async (url: string) => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Add registry' }))
+    fireEvent.change(await screen.findByRole('textbox', { name: /Link/ }), { target: { value: url } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  }
+
+  it('sends the link and shows what was found', async () => {
+    vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(actionOk(added))
+    await add(` ${added.url} `)
+    await waitFor(() => expect(row(added.name)).toBeDefined())
+    expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(null, added.url)
+  })
+
+  it('sends no link without HTTPS', async () => {
+    await add('http://own.example.com/a.json')
+    expect(await screen.findByText(/Enter a link that starts with https/)).toBeInTheDocument()
+    expect(saveWorkspaceRegistryAction).not.toHaveBeenCalled()
+  })
+
+  it('says what is wrong with the file', async () => {
+    vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(
+      actionError({
+        message: 'images.0.name: Required',
+        messageKey: 'errors.orchestrator.workspace_registry_invalid',
+        code: 'validation',
+        fieldErrors: { file: ['images.0.name: Required'] }
+      })
+    )
+    await add(added.url)
+    expect(await screen.findByText(/The file is not a valid image registry/)).toBeInTheDocument()
+    expect(screen.getByText('images.0.name: Required')).toBeInTheDocument()
+  })
+})
+
+it('reads a registry again from its link', async () => {
+  show()
+  vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(actionOk({ ...example, images: 14 }))
+  await choose('Update')
+  expect(await screen.findByText('14')).toBeInTheDocument()
+  expect(saveWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(example.id, example.url)
+})
+
+it('says how many workspaces a removal affects', async () => {
+  show()
+  vi.mocked(deleteWorkspaceRegistryAction).mockResolvedValue(actionOk(undefined))
+  await choose('Remove…')
+  const dialog = within(await screen.findByRole('dialog', { name: `Remove ${example.name}?` }))
+  expect(dialog.getByText(/2 workspaces use images from it/)).toBeInTheDocument()
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove' }))
+  await waitFor(() => expect(row(example.name)).toBeUndefined())
+  expect(deleteWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(example.id)
+})

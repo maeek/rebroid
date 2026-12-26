@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
   SaveWorkspaceTemplate,
@@ -14,13 +10,15 @@ import { QueryFailedError } from 'typeorm';
 import { errorBody } from '../../common/errors/error-body';
 import { unknownEgressGatewayError } from '../../egress-gateways/contracts/egress-routing';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { findWorkspaceImage } from '../catalog/workspace-images';
+import { bareImageId } from '../catalog/image-ids';
+import { OfferedImages } from '../catalog/offered-images.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
 import type { Caller } from '../scope/caller';
+import { assertManager } from '../scope/assert-manager';
 import {
   isOffered,
   networkOf,
@@ -38,16 +36,6 @@ const templateNotFound = () =>
     errorBody('not_found', 'The container template does not exist.'),
   );
 
-const assertManager = ({ scope }: Caller) => {
-  if (scope !== 'all')
-    throw new ForbiddenException(
-      errorBody(
-        'scope_forbidden',
-        'Container templates are managed by administrators.',
-      ),
-    );
-};
-
 const isReferenceViolation = (error: unknown) =>
   error instanceof QueryFailedError &&
   (error.driverError as { code?: unknown }).code ===
@@ -60,6 +48,7 @@ export class WorkspaceTemplatesService {
 
   constructor(
     config: ConfigService,
+    private readonly images: OfferedImages,
     private readonly templates: WorkspaceTemplatesRepository,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly rules: WorkspaceTemplateRules,
@@ -142,7 +131,7 @@ export class WorkspaceTemplatesService {
       isOffered(template, caller) &&
       settingsOf(template) !== null &&
       (template.imageId === null ||
-        findWorkspaceImage(template.imageId) !== undefined)
+        this.images.find(template.imageId) !== undefined)
     );
   }
 
@@ -193,7 +182,7 @@ export class WorkspaceTemplatesService {
   ): WorkspaceTemplateView {
     const { id, name, imageId, audience, groupIds, imageReference } = template;
     const settings = settingsOf(template);
-    const image = imageId === null ? undefined : findWorkspaceImage(imageId);
+    const image = imageId === null ? undefined : this.images.find(imageId);
     return {
       id,
       name,
@@ -202,8 +191,9 @@ export class WorkspaceTemplatesService {
       image: {
         id: imageId,
         // An own image has no name but its reference, which is not for everybody.
-        name: image?.name ?? imageId ?? name,
-        category: image?.category ?? null,
+        name: image?.name ?? (imageId === null ? name : bareImageId(imageId)),
+        category: (image?.category ??
+          null) as WorkspaceTemplateView['image']['category'],
         downloadMb: image?.downloadMb ?? null,
       },
       home: template.home,

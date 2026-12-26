@@ -20,7 +20,7 @@ export class ContainerWorkspace {
   @Column({ type: 'varchar' })
   imageId!: string;
 
-  /** The administrator's own image, or null for one of the catalog. */
+  /** The administrator's own image or one of an added registry, or null for one of this release. */
   @Column({ type: 'varchar', nullable: true })
   imageReference!: string | null;
 

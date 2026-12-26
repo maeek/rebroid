@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { useFormatters } from '@/lib/use-formatters'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { sizeLimits } from '../create/workspace-draft'
+import { imageIdText } from './template-draft'
 import type { DraftProblems, TemplateDraft } from './template-draft'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
 import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
@@ -47,7 +48,8 @@ export const useDraftErrors = (
   const complete = submitted || existing
   const errors: FieldErrors = {}
   if (problems.name && complete) errors.name = t('nameTooShort', { min: displayNameLength.min })
-  if (problems.image && draft.image.source === 'catalogue') errors.image = t('imageUnknown', { id: draft.image.id })
+  if (problems.image && draft.image.source === 'catalogue')
+    errors.image = t('imageUnknown', { id: imageIdText(draft.image.id) })
   else if (problems.image && complete) errors.image = t('imageReference')
   if (problems.memoryGib) errors.memoryGib = outOfRange(memoryGib)
   if (problems.cpus) errors.cpus = outOfRange(cpus)

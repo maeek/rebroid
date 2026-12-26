@@ -40,3 +40,9 @@ export const readWorkspaceTemplate = async (id: string) => {
   const { caller } = await authorizeWorkspaceTemplates()
   return client.getTemplate(caller, parseRouteInput(z.uuid(), id, 'Invalid workspace.'))
 }
+
+/** The added registries, for administrators. */
+export const readWorkspaceRegistries = async () => {
+  const { caller } = await authorizeWorkspaceTemplates()
+  return client.listRegistries(caller)
+}

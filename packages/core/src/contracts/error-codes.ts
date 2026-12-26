@@ -170,6 +170,8 @@ const workspaceErrorCodes = [
   "workspace_template_unfit",
   "workspace_key_unavailable",
   "workspace_image_unsupported",
+  "workspace_registry_unavailable",
+  "workspace_registry_invalid",
   "egress_gateway_down",
 ] as const;
 

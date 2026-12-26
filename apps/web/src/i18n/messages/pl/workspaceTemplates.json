@@ -39,6 +39,42 @@
     "done": "Usunięto {name}"
   },
   "chooseDescription": "Wybierz aplikację lub pulpit.",
+  "registries": {
+    "description": "Źródła obrazów dla środowisk.",
+    "add": "Dodaj rejestr",
+    "builtIn": "Wbudowane obrazy",
+    "withRebroid": "Razem z Rebroidem",
+    "columns": {
+      "name": "Nazwa",
+      "source": "Źródło",
+      "images": "Obrazy",
+      "updated": "Ostatnia aktualizacja"
+    },
+    "refresh": "Zaktualizuj {name}",
+    "refreshAction": "Zaktualizuj",
+    "refreshFailed": "Nie udało się zaktualizować rejestru {name}",
+    "editAction": "Zmień link",
+    "deleteAction": "Usuń…",
+    "saved": "{name}: {count, plural, one {# obraz} few {# obrazy} many {# obrazów} other {# obrazu}}",
+    "dialog": {
+      "addTitle": "Dodaj rejestr",
+      "editTitle": "Zmień link rejestru {name}",
+      "description": "Rebroid odczyta teraz listę obrazów z tego linku, a kolejny raz dopiero przy aktualizacji.",
+      "link": "Link",
+      "invalid": "Wpisz link, który zaczyna się od https:// i nie zawiera nazwy użytkownika ani hasła.",
+      "taken": "Ten link jest już na liście.",
+      "add": "Dodaj",
+      "save": "Zapisz",
+      "reading": "Odczytywanie…"
+    },
+    "delete": {
+      "title": "Usunąć {name}?",
+      "description": "{count, plural, =0 {Obrazów z tego rejestru nie będzie można wybierać dla środowisk.} one {# środowisko używa obrazu z tego rejestru i nie uruchomi nowych kontenerów.} few {# środowiska używają obrazów z tego rejestru i nie uruchomią nowych kontenerów.} many {# środowisk używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.} other {# środowiska używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.}}",
+      "confirm": "Usuń",
+      "pending": "Usuwanie…",
+      "done": "Usunięto {name}"
+    }
+  },
   "editor": {
     "newDescription": "Każdy, kto uruchomi to środowisko, dostanie własny kontener z tymi ustawieniami.",
     "editDescription": "Kontenery użyją nowych ustawień przy następnym uruchomieniu.",
@@ -179,7 +215,7 @@
     "commandIncomplete": "Zamknij cudzysłów lub usuń ukośnik na końcu.",
     "commandEmptyArgument": "Argument nie może być pusty.",
     "commandTooLong": "Użyj najwyżej {arguments, number} argumentów po {length, number} znaków.",
-    "imageUnknown": "To wydanie nie oferuje obrazu {id}.",
+    "imageUnknown": "Obraz {id} nie jest już dostępny. Wybierz inny.",
     "gatewayMissing": "Wybierz bramę."
   },
   "networks": {

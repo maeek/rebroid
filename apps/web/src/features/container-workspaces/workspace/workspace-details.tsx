@@ -31,13 +31,13 @@ export const WorkspaceDetails = ({
   const format = useFormatter()
   const formatters = useFormatters()
   const { image, memoryMb, cpus, createdAt, keepsHome, cleanRun, idleLimit } = workspace
-  // The catalog knows only the day of the digest that the next start uses.
+  // The catalogue of this release knows only the day of the digest that the next start uses.
   const pinned = catalog?.images.find(({ id, digest }) => id === image.id && digest === image.digest)
 
   const fields: DetailField[] = [
     { label: t('template'), value: workspace.template?.name ?? t('templateDeleted') },
     { label: t('image'), value: image.name },
-    ...(pinned
+    ...(pinned?.pinnedOn
       ? [
           {
             label: t('imageDate'),

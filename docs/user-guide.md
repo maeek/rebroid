@@ -189,7 +189,7 @@ If a container does not start or its screen stays empty, see [Operations](operat
 
 ### Workspaces
 
-Administrators decide under **Administration → Apps and desktops → Workspaces** what accounts can start. Choose **New workspace**, pick an app or a desktop from the catalogue, and save. The apps and desktops are images from [linuxserver.io](https://www.linuxserver.io/). So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
+Administrators decide under **Administration → Apps and desktops → Workspaces** what accounts can start. Choose **New workspace**, pick an app or a desktop from the catalogue, and save. The apps and desktops that come with Rebroid are images from [linuxserver.io](https://www.linuxserver.io/), and you can add [registries](#image-registries) of your own. So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
 
 | Setting            | What it does                                                                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -206,6 +206,40 @@ Administrators decide under **Administration → Apps and desktops → Workspace
 - **Your own image** takes the full name of an image that is built on a linuxserver.io image with Selkies 2.3.1, such as `ghcr.io/example/desktop:1.0`. It must be public or already on the server. Rebroid downloads it once, so use a new tag for a new version.
 - Environment variables are stored encrypted with the [keyring](configuration.md#keyring), but are readable inside the container and by whoever can use Docker on the server. Variables that Rebroid or the image depend on can't be set.
 - When you delete a workspace, its containers stay and keep running, but can't start again.
+
+### Image registries
+
+The catalogue has the images that come with Rebroid. To offer others there, publish a list of them as a JSON file and add its link under **Administration → Apps and desktops → Image registries**. The link must start with `https://`, and the file can be up to 1 MB.
+
+```json
+{
+  "version": 1,
+  "name": "Example images",
+  "images": [
+    {
+      "id": "accounting",
+      "name": "Accounting desktop",
+      "description": "Debian with the accounting tools",
+      "category": "office",
+      "image": "ghcr.io/example/accounting:2026.12"
+    }
+  ]
+}
+```
+
+| Field of an image   | Value                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | Lower-case letters, digits, dots, hyphens and underscores, once in the file. Workspaces refer to it, so keep it               |
+| `name`              | Up to 80 characters                                                                                                           |
+| `image`             | The full image name with a tag or a digest. It has the requirements of **Your own image** above                               |
+| `description`       | Optional, up to 300 characters                                                                                                |
+| `category`          | Optional: `browsers`, `desktops`, `office`, `communication`, `media`, `development` or `tools`. Others appear under **Other** |
+| `memoryMb`, `cpus`  | Optional: what the form of a new workspace suggests, by default 2048 and 1                                                    |
+| `downloadMb`        | Optional: about how much the first start downloads                                                                            |
+| `argumentsVariable` | Optional: the environment variable that passes arguments to the app, such as `CHROME_CLI` in linuxserver.io's Chromium        |
+
+- Rebroid reads the file when you add the link and when you choose **Update**, never by itself. Workspaces then use the new image names from the next start of a container.
+- An image that disappears from the file, or whose registry you remove, stays in its workspaces, but no container starts from them until you choose another image.
 
 ## Remote desktops
 

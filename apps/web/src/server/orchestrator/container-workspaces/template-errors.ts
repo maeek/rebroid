@@ -22,3 +22,22 @@ export const templateSaveError = (error: unknown) => {
     fieldErrors: Object.fromEntries(fields.map(field => [field, [message]]))
   })
 }
+
+const registryFailures = {
+  workspace_registry_unavailable: 'errors.orchestrator.workspace_registry_unavailable',
+  workspace_registry_invalid: 'errors.orchestrator.workspace_registry_invalid'
+} as const
+
+/** Keeps what the orchestrator says about the file, which names the place in it. */
+export const registrySaveError = (error: unknown) => {
+  if (!(error instanceof OrchestratorRequestError) || error.details?.transport) return error
+  const code = error.details?.code
+  if (code !== 'workspace_registry_unavailable' && code !== 'workspace_registry_invalid')
+    return templateSaveError(error)
+  return new PublicActionError(error.message, {
+    code: code === 'workspace_registry_invalid' ? 'validation' : 'upstream_error',
+    status: error.status,
+    messageKey: registryFailures[code],
+    fieldErrors: { file: [error.message] }
+  })
+}

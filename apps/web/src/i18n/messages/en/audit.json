@@ -142,6 +142,11 @@
       "update": "Update workspace",
       "delete": "Delete workspace"
     },
+    "container_workspace_registry": {
+      "create": "Add image registry",
+      "update": "Update image registry",
+      "delete": "Remove image registry"
+    },
     "remote_desktop": {
       "create": "Add remote desktop",
       "update": "Change remote desktop",
@@ -368,6 +373,7 @@
     "backup": "Backup",
     "container_workspace": "Container",
     "container_workspace_template": "Workspace",
+    "container_workspace_registry": "Image registry",
     "device": "Device",
     "docker": "Docker",
     "group": "Group",
