@@ -151,7 +151,7 @@ COPY --from=stream-relay-build /out/node_modules ./stream-relay/node_modules
 COPY --from=stream-relay-build /out/package.json ./stream-relay/package.json
 COPY --from=stream-relay-build /workspace/apps/stream-relay/dist ./stream-relay/dist
 
-COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/stream-proxy.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
+COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/stream-headers.conf deploy/edge/stream-proxy.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
 COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entrypoint.sh
 # The page that shows container workspaces, and the client it loads.
 COPY --from=selkies-client /client /opt/rebroid-stream-client/
@@ -188,7 +188,7 @@ RUN mkdir -p \
 ARG REBROID_VERSION=dev
 ENV REBROID_VERSION=$REBROID_VERSION
 
-EXPOSE 3102 3443 3444
+EXPOSE 3102 3443
 # Starts slowly on first run while the orchestrator prepares its state.
 HEALTHCHECK --interval=15s --timeout=15s --start-period=3m --retries=5 CMD ["rebroid-app", "health"]
 ENTRYPOINT ["/sbin/tini", "--", "rebroid-app"]

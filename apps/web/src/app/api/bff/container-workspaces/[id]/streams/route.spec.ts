@@ -85,8 +85,6 @@ const withheld = (status: number) => ({ status, cached: false, leaked: false, au
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.stubEnv('REBROID_STREAM_HOST', '')
-  vi.stubEnv('REBROID_STREAM_PORT', '')
   vi.stubGlobal('fetch', orchestrator)
   orchestrator.mockImplementation(async () => Response.json(minted, { status: 201 }))
   vi.mocked(requireFeature).mockResolvedValue(undefined)
@@ -97,32 +95,30 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
 })
 
 describe('POST container workspace streams', () => {
-  it('answers with the page on the stream origin and the ticket beside it, not cached', async () => {
+  it('answers with the page of the screen and the ticket beside it, not cached', async () => {
     const response = await mint()
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     const { data } = await response.json()
     expect(data).toEqual({
-      frameUrl: `https://rebroid.example:3444/w/${id}/`,
+      framePath: `/w/${id}/`,
       ticket,
       rights: { control: true },
       offers: minted.offers,
       expiresAt: minted.expiresAt
     })
-    expect(data.frameUrl).not.toContain(ticket)
+    expect(data.framePath).not.toContain(ticket)
   })
 
-  it('asks for the sign-in, the origin and the rights of the account', async () => {
+  it('asks for the sign-in and the rights of the account', async () => {
     await mint()
     expect(sent().path).toBe(`/api/v1/container-workspaces/${id}/streams`)
     expect(sent().headers.get('x-rebroid-workspace-caller')).toBe('user-1')
     expect(sent().headers.get('x-rebroid-workspace-scope')).toBe('owner')
     expect(sent().body).toEqual({
-      streamOrigin: 'https://rebroid.example:3444',
       accountSessionId,
       rights: { control: true }
     })
@@ -170,12 +166,12 @@ describe('POST container workspace streams', () => {
     expect(orchestrator).not.toHaveBeenCalled()
   })
 
-  it('answers 409 where the browser has no stream origin, before the mint', async () => {
+  it('answers 409 without HTTPS, before the mint', async () => {
     const response = await mint({ origin: 'http://localhost:3001' })
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({
       ok: false,
-      error: { code: 'conflict', messageKey: 'errors.containerWorkspaces.streamOriginUnavailable' }
+      error: { code: 'conflict', messageKey: 'errors.containerWorkspaces.streamNeedsHttps' }
     })
     expect(orchestrator).not.toHaveBeenCalled()
   })

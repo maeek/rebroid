@@ -148,7 +148,6 @@ services:
       STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
     ports:
       - "3443:3443"
-      - "3444:3444"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - orchestrator-data:/app/data

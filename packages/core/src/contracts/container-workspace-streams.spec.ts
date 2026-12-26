@@ -10,33 +10,14 @@ import {
 const accountSessionId = "11111111-1111-4111-8111-111111111111";
 
 const body: CreateWorkspaceStream = {
-  streamOrigin: "https://rebroid.example.com:3444",
   accountSessionId,
   rights: { control: true },
 };
 const accepts = (changed: object) =>
   createWorkspaceStreamSchema.safeParse({ ...body, ...changed }).success;
 
-test("a stream is asked for one origin, sign-in and set of rights", () => {
+test("a stream is asked for one sign-in and set of rights", () => {
   assert.deepEqual(createWorkspaceStreamSchema.parse(body), body);
-  assert.equal(accepts({ streamOrigin: "https://stream.example.com" }), true);
-});
-
-test("what is not exactly an https origin is refused", () => {
-  for (const streamOrigin of [
-    "",
-    "null",
-    "*",
-    "rebroid.example.com",
-    "http://rebroid.example.com",
-    "https://rebroid.example.com/",
-    "https://rebroid.example.com:443",
-    "https://Rebroid.example.com",
-    "https://rebroid.example.com/w/",
-    "https://user@rebroid.example.com",
-    "https://rebroid.example.com https://evil.example",
-  ])
-    assert.equal(accepts({ streamOrigin }), false, streamOrigin);
 });
 
 test("a request without a sign-in or rights, or with more, is refused", () => {

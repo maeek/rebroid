@@ -50,6 +50,7 @@ import {
 import { runStreamPipe } from './workspace-stream-pipe';
 import {
   endReasonOf,
+  sandboxedOrigin,
   type StreamSession,
   type StreamSessionData,
 } from './workspace-stream-session';
@@ -159,7 +160,7 @@ export class WorkspaceStreamsService
   mint(
     caller: Caller,
     id: string,
-    { streamOrigin, accountSessionId, rights }: CreateWorkspaceStream,
+    { accountSessionId, rights }: CreateWorkspaceStream,
   ): Promise<WorkspaceStream> {
     return this.sessions.mint(caller.userId, async (attempt) => {
       const run = await this.targets.forCaller(caller, id);
@@ -173,7 +174,6 @@ export class WorkspaceStreamsService
         ...run,
         accountSessionId,
         rights,
-        streamOrigin,
         ended: new AbortController(),
         followers: 0,
       });
@@ -228,7 +228,7 @@ export class WorkspaceStreamsService
       if (!this.isEnabled) reason = 'revoked';
       else if (
         session.workspaceId !== workspaceId ||
-        session.streamOrigin !== origin
+        origin !== sandboxedOrigin
       )
         reason = 'denied';
       else {

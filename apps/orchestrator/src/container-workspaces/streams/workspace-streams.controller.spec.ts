@@ -12,7 +12,6 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   accountSessionId,
   openStreamWorld,
-  streamOrigin,
   type StreamWorld,
 } from './testing/stream-world';
 import { WorkspaceStreamRevocationController } from './workspace-stream-revocation.controller';
@@ -56,7 +55,7 @@ afterEach(async () => {
   await world.close();
 });
 
-const body = { streamOrigin, accountSessionId, rights: { control: true } };
+const body = { accountSessionId, rights: { control: true } };
 const mint = (id: string, payload: object = body, userId = 'alice') =>
   server.inject({
     method: 'POST',
@@ -85,11 +84,7 @@ it('refuses who may not see the workspace, and what is not a request', async () 
   expect((await mint(id, body, 'bob')).statusCode).toBe(404);
   expect((await mint(id, body, '')).statusCode).toBe(400);
   expect((await mint('not-an-id')).statusCode).toBe(400);
-  for (const changed of [
-    { streamOrigin: 'http://rebroid.test' },
-    { accountSessionId: 'alice' },
-    { rights: undefined },
-  ])
+  for (const changed of [{ accountSessionId: 'alice' }, { rights: undefined }])
     expect((await mint(id, { ...body, ...changed })).statusCode).toBe(400);
 });
 

@@ -12,6 +12,12 @@ import type {
 } from '../../console-sessions/console-session.store';
 import type { Caller } from '../scope/caller';
 
+/**
+ * What browsers send as the origin of a sandboxed page, which a screen is. A page of the console has a name there, so
+ * none of them opens a stream, whatever ticket it holds.
+ */
+export const sandboxedOrigin = 'null';
+
 /** One run of a workspace's container. */
 export interface WorkspaceRun {
   containerId: string;
@@ -27,8 +33,6 @@ export interface StreamSessionData extends ConsoleSessionData, WorkspaceRun {
   readonly scope: Caller['scope'];
   readonly accountSessionId: string;
   readonly rights: WorkspaceStreamRights;
-  /** The only origin whose page may open the stream. */
-  readonly streamOrigin: string;
   /** Aborts with the close reason when the stream has ended or its ticket no longer counts. */
   readonly ended: AbortController;
   /** How many requests wait to hear of the end. */

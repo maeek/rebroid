@@ -11,7 +11,7 @@ import {
 import { streamTicketRefused, uploadTooLarge } from './workspace-stream-errors';
 import type { WorkspaceStreamsService } from './workspace-streams.service';
 
-/** The edge serves these below the stream origin only. */
+/** The edge serves these below `/w/` only. */
 const workspaceStreamsPath = '/container-workspaces/streams';
 
 const aliveEveryMs = 15_000;
@@ -38,8 +38,8 @@ const refuse = (reply: FastifyReply, error: unknown) => {
 };
 
 /**
- * What the page on the stream origin asks of the orchestrator. That origin
- * shows what a container sends, so it counts for nothing here: only the ticket
+ * What the page of a screen asks of the orchestrator. That page shows what a
+ * container sends, so it counts for nothing here: only the ticket
  * says who asks and for what, and cookies are never read.
  */
 export const registerWorkspaceStreamRoutes = async (

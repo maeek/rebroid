@@ -14,9 +14,3 @@ body {
   position: absolute;
   inset: 0;
 }
-
-p {
-  position: relative;
-  margin: 0;
-  padding: 24px;
-}

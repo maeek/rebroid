@@ -317,7 +317,7 @@ A terminal (`shared/ui/terminal`) takes the place of the picture, with copy, pas
 
 ### Container screen
 
-The screen of a container (`shared/ui/stream-frame`) is a frame with the stream origin's page, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard and upload, where the workspace allows them, and the keyboard on phones are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
+The screen of a container (`shared/ui/stream-frame`) is a sandboxed frame with a page of its own, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard and upload, where the workspace allows them, and the keyboard on phones are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
 
 ### Floating toolbar
 

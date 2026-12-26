@@ -38588,12 +38588,6 @@
       "CreateWorkspaceStreamDto": {
         "type": "object",
         "properties": {
-          "streamOrigin": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "The origin of the page that may open the stream.",
-            "example": "https://rebroid.example.com:3444"
-          },
           "accountSessionId": {
             "type": "string",
             "format": "uuid",
@@ -38605,7 +38599,6 @@
           }
         },
         "required": [
-          "streamOrigin",
           "accountSessionId",
           "rights"
         ],
@@ -38633,7 +38626,7 @@
           },
           "path": {
             "type": "string",
-            "description": "The page of the stream on the stream origin.",
+            "description": "The page of the stream, on the console's address.",
             "example": "/w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/"
           },
           "expiresAt": {

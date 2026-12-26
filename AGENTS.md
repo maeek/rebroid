@@ -53,7 +53,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 ### Web
 
 - `app/` holds routes, `features/<domain>` the UI, `server/` clients, reads and actions, and `shared/` code used across features. Features do not import each other. Browser/server DTOs live in `apps/web/src/shared/contracts`.
-- Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, remote desktops, host agents, backup transfers, volume uploads and the paths of the stream origin past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
+- Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, remote desktops, host agents, backup transfers, volume uploads and container screens past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
 - Register every page in `apps/web/src/shared/navigation/areas`, title it in `i18n/messages/en/shell.json` and export `pageMetadata('/its/path')`. The path is the breadcrumb trail: a section of a page is a path segment, and query parameters are only for filters and one-off actions. Build links with `pagePath`, `withQuery` and `withHash`. The registry does not guard access: the page checks the feature and permission on the server.
 - `shared/capabilities` says how the console shows each capability of core. The kinds of machine are in `shared/model/machines/machine-kinds.ts`. Ask `addableKinds` what an account may create.
 - All copy goes through next-intl. English is the typed source; add the Polish text with it.
@@ -76,7 +76,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 
 ### Container workspaces
 
-- A page from a container must never run on Rebroid's origin (ADR-0009). The stream origin has its own server in `deploy/edge/nginx.conf.template` with fixed routes, and nothing there reads a cookie. The console's server never gets a `/w/` or `/container-workspaces/` path.
+- A page from a container must never run on Rebroid's origin (ADR-0009). Screens are below `/w/` on the console's address, with fixed routes in `deploy/edge/nginx.conf.template`. Every one of them includes `stream-headers.conf`, whose `sandbox` is what separates them. Never add `allow-same-origin` there or to the frame in `shared/ui/stream-frame`. Nothing below `/w/` reads a cookie.
 - Change the Selkies version in `deploy/app/Dockerfile` and `workspace-images.ts` together.
 - A workspace that needs the firewall stops when it is turned off, and never because the firewall agent is silent. Its template and the deployment decide whether it needs it.
 - A user starts a workspace from a template and chooses nothing but whether to keep its files, where the template lets them. What a template sets never reaches an account that is not an administrator.

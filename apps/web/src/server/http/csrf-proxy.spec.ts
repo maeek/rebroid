@@ -108,22 +108,13 @@ describe('API CSRF boundary', () => {
     expect(policy).not.toContain("'unsafe-eval'")
   })
 
-  it.each(['/machines', '/admin/docker/containers', '/login'])(
-    'lets %s frame the origin of container workspaces, and nothing else',
-    path => {
-      vi.stubEnv('REBROID_STREAM_HOST', '')
-      vi.stubEnv('REBROID_STREAM_PORT', '4555')
-      const response = proxy(new NextRequest(`https://rebroid.example:3443${path}`))
-      const policy = response.headers.get('content-security-policy') ?? ''
-      expect(policy).toContain("; frame-src 'self' https://rebroid.example:4555; frame-ancestors 'self';")
-      expect(policy.split('https://rebroid.example:4555')).toHaveLength(2)
+  it.each(['https://rebroid.example:3443/machines', 'http://localhost:3001/login'])(
+    'lets %s frame only its own pages',
+    url => {
+      const response = proxy(new NextRequest(url))
+      expect(response.headers.get('content-security-policy')).toContain("; frame-src 'self'; frame-ancestors 'self'; ")
     }
   )
-
-  it('frames only its own pages without HTTPS', () => {
-    const response = proxy(new NextRequest('http://localhost:3001/machines'))
-    expect(response.headers.get('content-security-policy')).toContain("; frame-src 'self'; ")
-  })
 
   it('returns rejected mutations through the shared operation-result contract', async () => {
     const response = proxy(

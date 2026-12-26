@@ -23,7 +23,7 @@ const jsonOf = (text: string): unknown => {
 
 /**
  * Asks the web app whether the account of a stream may still have it. A page
- * on the stream origin has no cookies of Rebroid, so the question names the
+ * of a screen has no cookies of Rebroid, so the question names the
  * account and its sign-in instead of passing a browser's credentials on.
  */
 @Injectable()

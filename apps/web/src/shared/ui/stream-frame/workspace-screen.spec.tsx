@@ -23,8 +23,9 @@ vi.mock('@/shared/ui/screen-stage/screen-stage', () => ({
   ScreenStage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
 }))
 
-const streamOrigin = 'https://rebroid.test:3444'
-const frameUrl = `${streamOrigin}/w/ws-1/`
+/** The page is sandboxed, so its origin has no name. */
+const sandboxedOrigin = 'null'
+const framePath = '/w/ws-1/'
 const ticketOf = (number: number) => String(number).padStart(43, 'T')
 
 /** Every mint gives another ticket, as the orchestrator does. */
@@ -33,7 +34,7 @@ const mint = ({ control = true, clipboard = true, uploads = true } = {}) => {
   vi.mocked(sendBff).mockImplementation(async () => {
     minted += 1
     return {
-      frameUrl,
+      framePath,
       ticket: ticketOf(minted),
       rights: { control },
       offers: { clipboard, uploads },
@@ -68,7 +69,7 @@ const player = () => screen.getByRole('region', { name: 'Screen of Research' })
 
 /** What the console posts to the frame that is there now. */
 const listen = () => vi.spyOn(iframe()!.contentWindow!, 'postMessage').mockImplementation(() => undefined)
-const say = (data: unknown, { origin = streamOrigin, source = iframe()!.contentWindow as Window | null } = {}) =>
+const say = (data: unknown, { origin = sandboxedOrigin, source = iframe()!.contentWindow as Window | null } = {}) =>
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { origin, source, data }))
   })
@@ -110,11 +111,11 @@ afterEach(() => {
 })
 
 describe('the frame of a stream', () => {
-  it('gets the ticket after its page is ready, once, at its exact origin and never in an address', async () => {
+  it('gets the ticket after its page is ready, once, and never in an address', async () => {
     render(element())
     await pass(0)
     const posted = listen()
-    expect(iframe()).toHaveAttribute('src', frameUrl)
+    expect(iframe()).toHaveAttribute('src', framePath)
     expect(posted).not.toHaveBeenCalled()
 
     await say({ type: 'ready' })
@@ -125,28 +126,26 @@ describe('the frame of a stream', () => {
           ticket: ticketOf(1),
           options: { bitrate: 4, framerate: 30, encoder: 'jpeg', volume: 1, muted: false }
         },
-        streamOrigin
+        '*'
       ]
     ])
-    expect(posted.mock.calls.every(([, target]) => (target as unknown) === streamOrigin)).toBe(true)
     expect(document.documentElement.outerHTML).not.toContain(ticketOf(1))
     expect(window.location.href).not.toContain(ticketOf(1))
   })
 
-  it('has no sandbox, and may neither read nor write the clipboard by itself', async () => {
+  it('has an origin of its own, and may neither read nor write the clipboard by itself', async () => {
     window.localStorage.setItem(streamClipboardSendKey, 'on')
     await show()
-    expect(iframe()).not.toHaveAttribute('sandbox')
-    expect(iframe()).toHaveAttribute('allow', 'fullscreen; autoplay')
+    expect(iframe()).toHaveAttribute('sandbox', 'allow-scripts allow-pointer-lock')
+    expect(iframe()).toHaveAttribute('allow', 'fullscreen *; autoplay *')
   })
 
-  it('hears nobody but the frame, at the origin of the stream', async () => {
+  it('hears nobody but the frame, while a sandboxed page is in it', async () => {
     render(element())
     await pass(0)
     const posted = listen()
     await say({ type: 'ready' }, { origin: 'https://rebroid.test' })
-    await say({ type: 'ready' }, { origin: 'https://rebroid.test:3444.example.com' })
-    await say({ type: 'ready' }, { origin: 'null' })
+    await say({ type: 'ready' }, { origin: window.location.origin })
     await say({ type: 'ready' }, { source: window })
     await say({ type: 'ready' }, { source: null })
     expect(posted).not.toHaveBeenCalled()
@@ -225,8 +224,8 @@ describe('the connection of a stream', () => {
     [409, 'errors.orchestrator.workspace_not_running', 'The container is not running.'],
     [
       409,
-      'errors.containerWorkspaces.streamOriginUnavailable',
-      'Container screens need HTTPS and a stream address, and this address has none.'
+      'errors.containerWorkspaces.streamNeedsHttps',
+      'Container screens need HTTPS, and this address does not use it.'
     ],
     [409, 'errors.orchestrator.conflict', 'The screen could not be opened.'],
     [403, 'errors.forbidden', 'This account cannot open the screen of this container.'],
@@ -260,14 +259,11 @@ describe('the connection of a stream', () => {
     expect(iframe()).not.toBeNull()
   })
 
-  it('says that the address did not open, links to it, and connects when the person comes back to the tab', async () => {
+  it('says that the screen did not load, and connects when the person comes back to the tab', async () => {
     render(element())
     await pass(0)
     await pass(readyWithinMs)
-    expect(screen.getByText('This browser could not open the address of the screen.')).toBeInTheDocument()
-    const link = screen.getByRole('link', { name: 'Open the address' })
-    expect(link).toHaveAttribute('href', frameUrl)
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText('The screen did not load.')).toBeInTheDocument()
 
     await pass(500)
     expect(sendBff).toHaveBeenCalledTimes(2)
@@ -326,7 +322,7 @@ describe('the clipboard of a workspace', () => {
     await pass(0)
     fireEvent.change(screen.getByLabelText('Text to send to the container'), { target: { value: 'hello' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to container' }))
-    expect(posted).toHaveBeenCalledWith({ type: 'clipboard', text: 'hello' }, streamOrigin)
+    expect(posted).toHaveBeenCalledWith({ type: 'clipboard', text: 'hello' }, '*')
     await say({ type: 'clipboard_rejected' })
     expect(screen.getByText('Not sent: the text is larger than 380 KiB.')).toBeInTheDocument()
   })
@@ -450,7 +446,7 @@ describe('the controls of a stream', () => {
     const writeText = vi.fn()
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     await show()
-    expect(iframe()).toHaveAttribute('allow', 'fullscreen; autoplay')
+    expect(iframe()).toHaveAttribute('allow', 'fullscreen *; autoplay *')
     expect(screen.getByText('View only')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Clipboard' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument()
@@ -495,10 +491,7 @@ describe('the controls of a stream', () => {
     await pass(1_000)
     expect(screen.getByText('30 frames/s · 3.4 Mbit/s')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Save data' }))
-    expect(posted).toHaveBeenCalledWith(
-      { type: 'settings', bitrate: 1.5, framerate: 15, encoder: 'jpeg' },
-      streamOrigin
-    )
+    expect(posted).toHaveBeenCalledWith({ type: 'settings', bitrate: 1.5, framerate: 15, encoder: 'jpeg' }, '*')
     expect(window.localStorage.getItem(streamQualityKey)).toBe('save-data')
   })
 
@@ -507,21 +500,21 @@ describe('the controls of a stream', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sound' }))
     await pass(0)
     fireEvent.click(screen.getByRole('switch', { name: 'Sound' }))
-    expect(posted).toHaveBeenCalledWith({ type: 'mute', value: true }, streamOrigin)
+    expect(posted).toHaveBeenCalledWith({ type: 'mute', value: true }, '*')
   })
 
   it('opens the keyboard of a phone', async () => {
     vi.mocked(useDesktopViewport).mockReturnValue(false)
     const { posted } = await show()
     fireEvent.click(screen.getByRole('button', { name: 'Keyboard' }))
-    expect(posted).toHaveBeenCalledWith({ type: 'keyboard' }, streamOrigin)
+    expect(posted).toHaveBeenCalledWith({ type: 'keyboard' }, '*')
   })
 
   it('uploads files and says how each one went, also when the stream ends first', async () => {
     const { posted } = await show()
     const files = ['a.txt', 'b.txt', 'c.txt'].map(name => new File(['x'], name))
     fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
-    expect(posted).toHaveBeenCalledWith({ type: 'upload', files }, streamOrigin)
+    expect(posted).toHaveBeenCalledWith({ type: 'upload', files }, '*')
     expect(screen.getByRole('button', { name: 'Uploading 3 files' })).toBeInTheDocument()
     await say({ type: 'uploaded', name: 'a.txt', error: null })
     expect(toast).toHaveBeenLastCalledWith({ title: 'a.txt was uploaded', variant: 'success' })
@@ -608,7 +601,7 @@ describe('the mini-player', () => {
     await pass(500)
     const posted = listen()
     await say({ type: 'ready' })
-    expect(posted).toHaveBeenLastCalledWith({ type: 'resolution', width: 1100, height: 620 }, streamOrigin)
+    expect(posted).toHaveBeenLastCalledWith({ type: 'resolution', width: 1100, height: 620 }, '*')
     expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument()
 
     await say({ type: 'ended', reason: 'idle' })

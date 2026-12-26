@@ -12,7 +12,7 @@ import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { WorkspaceStreamsService } from './workspace-streams.service';
 
-/** Gives web a ticket for the screen of a workspace. The page on the stream origin opens the stream with it, through the edge. */
+/** Gives web a ticket for the screen of a workspace. The sandboxed page of the screen opens the stream with it, through the edge. */
 @ApiTags('container-workspaces')
 @Controller('container-workspaces/:id/streams')
 @RequiresFeature(CONTAINER_WORKSPACES_FEATURE)

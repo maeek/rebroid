@@ -14,7 +14,7 @@ const ticket = 'T'.repeat(43);
 const id = '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01';
 const base = `/container-workspaces/streams/${id}`;
 const token = `selkies.token.${Buffer.from(ticket).toString('base64url')}`;
-const origin = 'https://rebroid.test:3444';
+const origin = 'null';
 /** What a browser that is signed in to Rebroid on the same host may attach. */
 const cookie = 'next-auth.session-token=abc';
 

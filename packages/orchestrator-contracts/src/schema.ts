@@ -9890,11 +9890,6 @@ export interface components {
         };
         CreateWorkspaceStreamDto: {
             /**
-             * @description The origin of the page that may open the stream.
-             * @example https://rebroid.example.com:3444
-             */
-            streamOrigin: string;
-            /**
              * Format: uuid
              * @description The sign-in the ticket belongs to. The stream ends with it, and when the account loses a right the stream has.
              */
@@ -9909,7 +9904,7 @@ export interface components {
             /** @description Opens one stream, once. It belongs in no address and no log. */
             ticket: string;
             /**
-             * @description The page of the stream on the stream origin.
+             * @description The page of the stream, on the console's address.
              * @example /w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/
              */
             path: string;

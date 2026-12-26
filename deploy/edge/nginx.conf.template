@@ -56,10 +56,17 @@ http {
     ~*^([^|]+)[|]\1\.?(?::[0-9]+)?$ 1;
   }
 
-  # Files of the stream origin are revalidated; its page and answers are never stored.
+  # Files of a container's screen are revalidated; its page and answers are never stored.
   map $uri $rebroid_stream_cache {
     default no-store;
     ~^/w/[^/]+/(?!api/).+$ no-cache;
+  }
+
+  # A container's screen connects only to its own paths. A policy cannot name an
+  # IPv6 address, so there it is this server.
+  map $http_host $rebroid_stream_connect {
+    default "'self'";
+    ~^[A-Za-z0-9.-]+(?::[0-9]+)?$ "https://$http_host/w/ wss://$http_host/w/";
   }
 
   # Web and the orchestrator run in this container.
@@ -298,61 +305,23 @@ http {
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
-    location / {
-      proxy_read_timeout 5m;
-      include /opt/rebroid-edge/web-proxy.conf;
-    }
-  }
-
-  # The stream origin, which shows container workspaces: a small page of
-  # Rebroid's, the pinned Selkies client and the streams, and nothing a
-  # container serves (ADR-0009). It has a port of its own under the console's
-  # names or, with REBROID_STREAM_HOST, a name of its own on the main port.
-  server {
-    listen 3444 ssl default_server;
-    server_name "";
-    ssl_certificate /app/web-data/certificates/rebroid-web.crt;
-    ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
-    return 421;
-  }
-
-  server {
-    listen ${REBROID_NGINX_STREAM_LISTEN_PORT} ssl;
-    server_name ${REBROID_NGINX_STREAM_NAMES};
-    ${REBROID_NGINX_TRUSTED_PROXIES}
-    real_ip_header X-Forwarded-For;
-    real_ip_recursive on;
-    absolute_redirect off;
-    ssl_certificate /app/web-data/certificates/rebroid-web.crt;
-    ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_session_cache shared:REBROID_TLS:10m;
-    ssl_session_timeout 10m;
-    # The client loads its audio worklets from data: URLs. A location with an
-    # add_header of its own would lose all of these.
-    add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' data:; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors ${REBROID_NGINX_STREAM_ANCESTORS}" always;
-    add_header Cross-Origin-Resource-Policy same-origin always;
-    add_header Origin-Agent-Cluster ?1 always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy no-referrer always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()" always;
-    add_header Cache-Control $rebroid_stream_cache always;
-
-    if ($rebroid_host_matches = 0) {
-      return 421;
-    }
-
-    # The entrypoint writes this page with the names that may frame it.
+    # The screens of container workspaces: a small page of Rebroid's, the pinned
+    # Selkies client and the streams, and nothing a container serves. Every answer
+    # is sandboxed by stream-headers.conf, so none of it runs on the console's
+    # origin (ADR-0009).
     location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/$" {
-      root /tmp/rebroid-stream;
+      include /opt/rebroid-edge/stream-headers.conf;
+      root /opt/rebroid-stream-client;
       rewrite ^ /shell.html break;
     }
 
     location ~ "^/w/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/(?<stream_file>${REBROID_NGINX_STREAM_CLIENT_FILES}|shell\.js|shell\.css)$" {
+      include /opt/rebroid-edge/stream-headers.conf;
       alias /opt/rebroid-stream-client/$stream_file;
     }
 
     location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/websockets$" {
+      include /opt/rebroid-edge/stream-headers.conf;
       if ($request_method != GET) {
         return 404;
       }
@@ -365,6 +334,7 @@ http {
 
     # Stays open as long as the session and ends with the reason it closed.
     location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/session$" {
+      include /opt/rebroid-edge/stream-headers.conf;
       if ($request_method != GET) {
         return 404;
       }
@@ -374,6 +344,7 @@ http {
     }
 
     location ~ "^/w/(?<stream_workspace>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/api/upload$" {
+      include /opt/rebroid-edge/stream-headers.conf;
       if ($request_method != POST) {
         return 404;
       }
@@ -384,8 +355,14 @@ http {
       proxy_send_timeout 5m;
     }
 
-    location / {
+    # Whatever the paths above do not match, which come first.
+    location /w/ {
       return 404;
+    }
+
+    location / {
+      proxy_read_timeout 5m;
+      include /opt/rebroid-edge/web-proxy.conf;
     }
   }
 

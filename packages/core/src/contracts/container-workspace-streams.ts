@@ -5,8 +5,7 @@ import { answerSide, named, request, requestSide, type Side } from "./schema";
 
 /**
  * How the console shows the screen of a container workspace: web asks the
- * orchestrator for a ticket, and a page on the stream origin opens the stream
- * with it.
+ * orchestrator for a ticket, and a sandboxed page opens the stream with it.
  */
 
 const rightsSchema = (side: Side) =>
@@ -18,16 +17,7 @@ const rightsSchema = (side: Side) =>
   });
 export type WorkspaceStreamRights = z.output<ReturnType<typeof rightsSchema>>;
 
-const isHttpsOrigin = (value: string) =>
-  URL.canParse(value) &&
-  new URL(value).protocol === "https:" &&
-  new URL(value).origin === value;
-
 export const createWorkspaceStreamSchema = request("CreateWorkspaceStreamDto", {
-  streamOrigin: z.string().max(300).refine(isHttpsOrigin).meta({
-    description: "The origin of the page that may open the stream.",
-    example: "https://rebroid.example.com:3444",
-  }),
   accountSessionId: z.uuid().meta({
     description:
       "The sign-in the ticket belongs to. The stream ends with it, and when the account loses a right the stream has.",
@@ -43,7 +33,7 @@ export const workspaceStreamSchema = named("WorkspaceStreamDto", {
     description: "Opens one stream, once. It belongs in no address and no log.",
   }),
   path: z.string().meta({
-    description: "The page of the stream on the stream origin.",
+    description: "The page of the stream, on the console's address.",
     example: "/w/7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01/",
   }),
   expiresAt: isoDateTimeField.meta({

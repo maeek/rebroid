@@ -21,9 +21,6 @@ for (const name of [
   "REBROID_HTTPS_PORT",
   "REBROID_PORT",
   "REBROID_PROXY_BIND_ADDRESS",
-  "REBROID_STREAM_HOST",
-  "REBROID_STREAM_PORT",
-  "TEST_STREAM_PORT",
   "REBROID_TRUSTED_PROXIES",
   "REBROID_WEBRTC_BIND_ADDRESS",
   "DISPLAY_WEBRTC_UDP_PORT",
@@ -93,7 +90,6 @@ function assertUnprivileged(service, user = "1000:1000") {
 function checkStack(
   { services },
   httpsPort,
-  streamPort,
   mediaPort,
   engineSocket,
 ) {
@@ -147,14 +143,9 @@ function checkStack(
   }
   assert.deepEqual(
     rebroid.ports.map(({ published, target }) => [String(published), target]),
-    [
-      [httpsPort, 3443],
-      [streamPort, 3444],
-    ],
-    "rebroid publishes only the console and the stream origin",
+    [[httpsPort, 3443]],
+    "rebroid publishes only the console",
   );
-  // The web console names the published port to browsers.
-  assert.equal(rebroid.environment.REBROID_STREAM_PORT, streamPort);
 
   // The image starts as root and runs `all` with its own health check.
   assert(rebroid.user == null && rebroid.command == null);
@@ -344,11 +335,11 @@ const production = loadCompose(productionFiles);
 const test = loadCompose(testFiles);
 const dockerSocket = "/var/run/docker.sock";
 assert.equal(
-  checkStack(production, "3443", "3444", "40000", dockerSocket),
+  checkStack(production, "3443", "40000", dockerSocket),
   "shared-secrets",
 );
 assert.equal(
-  checkStack(test, "3001", "3002", "40101", dockerSocket),
+  checkStack(test, "3001", "40101", dockerSocket),
   "shared-test-secrets",
 );
 // The libvirt override is test-stack only: it mounts the libvirt directory and
@@ -579,25 +570,20 @@ for (const service of Object.values(test.services)) {
 checkStack(
   loadCompose(productionFiles, {
     REBROID_HTTPS_PORT: "4443",
-    REBROID_STREAM_PORT: "4445",
     DISPLAY_WEBRTC_UDP_PORT: "42000",
   }),
   "4443",
-  "4445",
   "42000",
   dockerSocket,
 );
 checkStack(
   loadCompose(testFiles, {
     REBROID_PORT: "4444",
-    TEST_STREAM_PORT: "4446",
-    REBROID_STREAM_PORT: "4445",
     TEST_DISPLAY_WEBRTC_UDP_PORT: "42001",
     DISPLAY_WEBRTC_UDP_PORT: "42000",
     CONTAINER_ENGINE_SOCKET: "/run/podman/podman.sock",
   }),
   "4444",
-  "4446",
   "42001",
   "/run/podman/podman.sock",
 );
@@ -665,7 +651,7 @@ checkBroker(test, 40102, "external-adb-test-keys");
 
 // The proxy overlay needs no settings; it only narrows the published ports.
 const behindProxy = loadCompose(proxyFiles);
-checkStack(behindProxy, "3443", "3444", "40000", dockerSocket);
+checkStack(behindProxy, "3443", "40000", dockerSocket);
 checkBroker(behindProxy, 40002, "external-adb-keys");
 for (const name of ["rebroid", "display-sidecar", "external-adb"]) {
   for (const port of behindProxy.services[name].ports) {
@@ -676,13 +662,12 @@ for (const name of ["rebroid", "display-sidecar", "external-adb"]) {
 const proxiedRelease = loadCompose(proxyFiles, {
   REBROID_PROXY_BIND_ADDRESS: "192.0.2.10",
   REBROID_HTTPS_PORT: "4443",
-  REBROID_STREAM_PORT: "4445",
   REBROID_TRUSTED_PROXIES: "192.0.2.20,2001:db8:1::/64",
   REBROID_WEBRTC_BIND_ADDRESS: "192.0.2.11",
   DISPLAY_WEBRTC_UDP_PORT: "42000",
   EXTERNAL_DISPLAY_WEBRTC_UDP_PORT: "42002",
 });
-checkStack(proxiedRelease, "4443", "4445", "42000", dockerSocket);
+checkStack(proxiedRelease, "4443", "42000", dockerSocket);
 checkBroker(proxiedRelease, 42002, "external-adb-keys");
 for (const port of proxiedRelease.services.rebroid.ports) {
   assert.equal(port.host_ip, "192.0.2.10");
@@ -764,7 +749,7 @@ for (const [name, service] of Object.entries(composeDocument.services)) {
   );
 }
 // Without settings, rebroid needs only its default log level, the workspace
-// ranges, the port of the stream origin and the optional services' wiring.
+// ranges and the optional services' wiring.
 assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(), [
   "CONTAINER_WORKSPACE_SUBNETS",
   "DISPLAY_SIDECAR_EDGE_HOST",
@@ -772,7 +757,6 @@ assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(
   "FIREWALL_AGENT_SOCKET",
   "OCR_SIDECAR_BASE_URL",
   "REBROID_LOG_LEVEL",
-  "REBROID_STREAM_PORT",
   "STREAM_RELAY_SOCKET",
 ]);
 // One setting names the workspace ranges for the orchestrator and the relay.
@@ -870,7 +854,7 @@ assert.match(
   /^ENTRYPOINT \["\/sbin\/tini", "--", "node", "dist\/index\.js"\]$/m,
 );
 assert.doesNotMatch(hostAgentDockerfile, /^(EXPOSE|HEALTHCHECK) /m);
-assert.match(appDockerfile, /^EXPOSE 3102 3443 3444$/m);
+assert.match(appDockerfile, /^EXPOSE 3102 3443$/m);
 const orchestratorEntrypoint = readFileSync(
   new URL("../apps/orchestrator/docker-entrypoint.sh", import.meta.url),
   "utf8",
@@ -1014,7 +998,7 @@ assert.match(
   /location = \/host-agents\/connect \{\n  proxy_pass http:\/\/rebroid_orchestrator;/,
 );
 
-// The stream origin: the client comes from the Selkies release that the
+// The screens of containers: the client comes from the Selkies release that the
 // workspace images contain, checked by its checksum, and only the listed files
 // are copied and served.
 const workspaceImages = readFileSync(
@@ -1051,7 +1035,10 @@ for (const name of [
     ),
   );
 }
-assert.match(appDockerfile, /^COPY [^\n]*deploy\/edge\/stream-proxy\.conf /m);
+assert.match(
+  appDockerfile,
+  /^COPY [^\n]*deploy\/edge\/stream-headers\.conf deploy\/edge\/stream-proxy\.conf /m,
+);
 
 // Runs the edge's entrypoint with its paths in a scratch directory and an
 // `nginx` that does nothing, and returns what it generated.
@@ -1085,10 +1072,8 @@ function generateEdge(settings, certificateHosts) {
     });
     if (result.error) throw result.error;
     if (result.status !== 0) return { error: result.stderr };
-    const read = (name) => readFileSync(join(scratch, "tmp", name), "utf8");
     return {
-      config: read("rebroid-nginx.conf"),
-      shell: read("rebroid-stream/shell.html"),
+      config: readFileSync(join(scratch, "tmp/rebroid-nginx.conf"), "utf8"),
     };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -1112,20 +1097,27 @@ function edgeServers(config) {
 }
 
 const workspacePath = "/w/5f0c1d2e-0000-4000-8000-000000000001/";
-function checkStreamServer(server) {
-  // Whatever the paths below do not match is a 404.
-  assert.match(
-    server.source,
-    /\n    location \/ \{\n      return 404;\n    \}\n/,
+const streamHeaders = "include /opt/rebroid-edge/stream-headers.conf;";
+function checkStreamLocations(server) {
+  // Each location below /w/, with its body.
+  const locations = [
+    ...server.source.matchAll(/^    location (.*) \{\n([\s\S]*?)^    \}$/gm),
+  ]
+    .map(([, location, body]) => ({ location, body }))
+    .filter(({ location }) => location.includes("/w/"));
+  // Whatever the patterns do not match is a 404. Without `^~`, so that nginx
+  // tries them first.
+  const patterns = locations.filter(({ location }) => location !== "/w/");
+  assert.equal(locations.length, patterns.length + 1);
+  assert.equal(
+    locations.find(({ location }) => location === "/w/").body,
+    "      return 404;\n",
   );
-  const patterns = server.locations
-    .filter((location) => location.startsWith("~ "))
-    .map(
-      (location) =>
-        new RegExp(JSON.parse(location.slice(2).replaceAll("\\", "\\\\"))),
-    );
-  assert.equal(server.locations.length, patterns.length + 1);
-  const isServed = (path) => patterns.some((pattern) => pattern.test(path));
+  const served = patterns.map(
+    ({ location }) =>
+      new RegExp(JSON.parse(location.slice(2).replaceAll("\\", "\\\\"))),
+  );
+  const isServed = (path) => served.some((pattern) => pattern.test(path));
   for (const file of [
     "",
     "shell.js",
@@ -1160,12 +1152,17 @@ function checkStreamServer(server) {
   ]) {
     assert(!isServed(path), `${path} must not be served`);
   }
-  // Every request it hands on goes to a stream route, through the one file
-  // that removes cookies.
-  assert.doesNotMatch(server.source, /proxy_pass/);
+  for (const { location, body } of patterns) {
+    // Before anything else, so that no answer leaves without the sandbox.
+    assert(body.startsWith(`      ${streamHeaders}\n`), location);
+    // An add_header here would replace all of the file's, and every request
+    // that is handed on goes through the one file that removes cookies.
+    assert.doesNotMatch(body, /add_header|proxy_pass/);
+  }
+  const stream = patterns.map(({ body }) => body).join("");
   assert.deepEqual(
     [
-      ...server.source.matchAll(
+      ...stream.matchAll(
         /rewrite \^ (\/container-workspaces\/\S+) break;\n      include (\S+);/g,
       ),
     ].map(([, route, include]) => [route, include]),
@@ -1175,33 +1172,48 @@ function checkStreamServer(server) {
     ]),
   );
   assert.equal(
-    server.source.match(
+    stream.match(
       /if \(\$request_method != (?:GET|POST)\) \{\n        return 404;/g,
     ).length,
     3,
   );
-  assert.match(server.source, /client_max_body_size 64m;/);
-  // An add_header in a location would replace all of the server's.
-  assert.doesNotMatch(server.source, /^ {6,}add_header/m);
-  for (const header of [
-    "Cross-Origin-Resource-Policy same-origin",
-    "Origin-Agent-Cluster ?1",
-    "X-Content-Type-Options nosniff",
-    "Referrer-Policy no-referrer",
-    'Permissions-Policy "camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()"',
-    "Cache-Control $rebroid_stream_cache",
-  ]) {
-    assert(
-      server.source.includes(`\n    add_header ${header} always;\n`),
-      header,
-    );
-  }
-  return /add_header Content-Security-Policy "([^"]*)" always;/.exec(
-    server.source,
-  )[1];
+  assert.match(stream, /client_max_body_size 64m;/);
 }
-const streamPolicy = (ancestors) =>
-  `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' data:; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors ${ancestors}`;
+
+// The sandbox is what keeps a container out of the console, which has the same
+// address.
+{
+  const headers = new Map(
+    [
+      ...edgeFile("stream-headers.conf").matchAll(
+        /^add_header (\S+) (?:"([^"]*)"|(\S+)) always;$/gm,
+      ),
+    ].map(([, name, quoted, plain]) => [name, quoted ?? plain]),
+  );
+  assert.deepEqual(Object.fromEntries(headers), {
+    "Content-Security-Policy":
+      "sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src 'self' 'wasm-unsafe-eval' data:; worker-src 'self' blob:; connect-src $rebroid_stream_connect; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy":
+      "camera=(), microphone=(), geolocation=(), clipboard-read=(), clipboard-write=()",
+    "Cache-Control": "$rebroid_stream_cache",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers":
+      "authorization, content-type, x-upload-path",
+    "Access-Control-Max-Age": "600",
+  });
+  const frame = readFileSync(
+    new URL(
+      "../apps/web/src/shared/ui/stream-frame/stream-frame.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(frame, /sandbox='allow-scripts allow-pointer-lock'/);
+}
 
 const streamProxy = edgeFile("stream-proxy.conf");
 for (const line of [
@@ -1209,6 +1221,7 @@ for (const line of [
   "proxy_pass http://rebroid_orchestrator;",
   'proxy_set_header Cookie "";',
   "proxy_hide_header Set-Cookie;",
+  "proxy_hide_header Access-Control-Allow-Origin;",
   "proxy_buffering off;",
   "proxy_request_buffering off;",
 ]) {
@@ -1218,21 +1231,28 @@ for (const line of [
   );
 }
 
-const isStreamServer = ({ source }) =>
-  source.includes("/container-workspaces/");
-function checkEdge({ config }, consoleNames) {
+{
+  const names = [
+    "Rebroid.example.com",
+    "192.168.1.10",
+    "localhost",
+    "127.0.0.1",
+  ];
+  const { config } = generateEdge(
+    { REBROID_TLS_HOSTS: "Rebroid.example.com, 192.168.1.10" },
+    names,
+  );
   const servers = edgeServers(config);
-  const streams = servers.filter(isStreamServer);
-  assert.equal(streams.length, 1);
   const consoleServer = servers.find(({ source }) =>
     source.includes("location = /edge-health"),
   );
   assert.equal(consoleServer.listen, "3443 ssl");
-  assert.deepEqual(consoleServer.names, consoleNames);
-  // The console's origin has no path of the other one, and no server answers
-  // names that are not configured.
+  assert.deepEqual(consoleServer.names, [...names, "rebroid-web"]);
+  checkStreamLocations(consoleServer);
+  // No other server has a path of the screens, and none answers names that are
+  // not configured.
   for (const { source } of servers.filter(
-    (server) => !isStreamServer(server),
+    (server) => server !== consoleServer,
   )) {
     assert.doesNotMatch(
       source,
@@ -1240,87 +1260,13 @@ function checkEdge({ config }, consoleNames) {
     );
   }
   assert.deepEqual(
-    servers
-      .filter(({ listen }) => listen.endsWith("default_server"))
-      .map(({ listen, source }) => [listen, source.includes("return 421;")]),
-    [
-      ["3443 ssl default_server", true],
-      ["3444 ssl default_server", true],
-    ],
+    servers.map(({ listen }) => listen),
+    ["3443 ssl default_server", "3443 ssl", "3102"],
   );
-  return streams[0];
+  assert(servers[0].source.includes("return 421;"));
 }
 
-// A second port under the console's names, which any port of the same name frames.
-{
-  const names = [
-    "rebroid.example.com",
-    "192.168.1.10",
-    "localhost",
-    "127.0.0.1",
-  ];
-  const generated = generateEdge(
-    { REBROID_TLS_HOSTS: "rebroid.example.com, 192.168.1.10" },
-    names,
-  );
-  const stream = checkEdge(generated, [...names, "rebroid-web"]);
-  assert.equal(stream.listen, "3444 ssl");
-  assert.deepEqual(stream.names, [...names, "rebroid-web"]);
-  assert.equal(checkStreamServer(stream), streamPolicy("https://$host:*"));
-  assert.match(generated.shell, /name="rebroid-console-hosts" content=""/);
-}
-// A host name of its own on the console's port, which only the console frames.
-// The certificate covers that name; the console is not served under it.
-{
-  const names = ["Rebroid.example.com", "localhost", "127.0.0.1"];
-  const generated = generateEdge(
-    {
-      REBROID_TLS_HOSTS: "Rebroid.example.com",
-      REBROID_STREAM_HOST: "Stream.example.com:8443",
-    },
-    [...names, "stream.example.com"],
-  );
-  const stream = checkEdge(generated, [...names, "rebroid-web"]);
-  assert.equal(stream.listen, "3443 ssl");
-  assert.deepEqual(stream.names, ["stream.example.com"]);
-  assert.equal(
-    checkStreamServer(stream),
-    streamPolicy(names.map((name) => `https://${name}:*`).join(" ")),
-  );
-  assert(
-    generated.shell.includes(
-      `name="rebroid-console-hosts" content="${names.join(" ")}"`,
-    ),
-  );
-}
-for (const host of [
-  "localhost",
-  "127.0.0.1:3443",
-  "rebroid-web",
-  "REBROID.example.com",
-  "https://stream.example.com",
-  "stream.example.com/w",
-  "stream.example.com; return 200",
-  "*.example.com",
-  "stream.example.com,other.example.com",
-  "stream.example.com:port",
-]) {
-  const { error } = generateEdge({
-    REBROID_TLS_HOSTS: "192.168.1.10, rebroid.example.com",
-    REBROID_STREAM_HOST: host,
-  });
-  assert.match(
-    error ?? "",
-    /^REBROID_STREAM_HOST must /,
-    `${host} must be refused`,
-  );
-}
-assert.match(
-  generateEdge({ REBROID_STREAM_PORT: "127.0.0.1:3444" }).error ?? "",
-  /^REBROID_STREAM_PORT must /,
-);
-
-// Web's certificate covers the stream host, without its port, after the others.
+// Web's certificate covers the configured names and the local ones.
 {
   const [normalizeTlsHosts] = /^normalize_tls_hosts\(\) \{\n[\s\S]*?^\}$/m.exec(
     readFileSync(
@@ -1337,11 +1283,8 @@ assert.match(
       .split("\n");
   assert.deepEqual(certificateNames({}), ["localhost", "127.0.0.1"]);
   assert.deepEqual(
-    certificateNames({
-      REBROID_TLS_HOSTS: "rebroid.example.com",
-      REBROID_STREAM_HOST: "Stream.example.com:8443",
-    }),
-    ["rebroid.example.com", "localhost", "127.0.0.1", "stream.example.com"],
+    certificateNames({ REBROID_TLS_HOSTS: "rebroid.example.com" }),
+    ["rebroid.example.com", "localhost", "127.0.0.1"],
   );
 }
 

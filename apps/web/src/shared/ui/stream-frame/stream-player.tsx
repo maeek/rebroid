@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { PortalContainerContext } from '@/components/ui/portal-container'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { scheduleReconnect } from '@/lib/reconnect'
@@ -238,7 +237,7 @@ export const StreamPlayer = ({
   const unreachable = misses > 0 && phase.kind !== 'failed' && phase.kind !== 'closed'
   const givenUp = unreachable && phase.kind === 'disconnected'
   const retry = useEffectEvent(connect)
-  // It also comes back at once with the tab, as from the one where the person accepted the certificate.
+  // It also comes back at once with the tab.
   useEffect(() => (givenUp ? scheduleReconnect(unreachableRetryMs, () => retry()) : undefined), [givenUp])
 
   const leave = () => {
@@ -274,33 +273,11 @@ export const StreamPlayer = ({
           actions: running ? [reconnectAction] : undefined
         }
       }
-    if (unreachable) {
-      const address = lastSession?.url
+    if (unreachable)
       return {
         name: 'unreachable',
-        view: {
-          kind: 'unavailable',
-          title: t('unreachable.title'),
-          description: address ? t('unreachable.description', { origin: new URL(address).origin }) : undefined,
-          detail: address ? (
-            <Button
-              asChild
-              size='sm'
-              variant='secondary'
-            >
-              <a
-                href={address}
-                target='_blank'
-                rel='noopener noreferrer'
-              >
-                {t('unreachable.open')}
-              </a>
-            </Button>
-          ) : undefined,
-          actions: [retryAction]
-        }
+        view: { kind: 'unavailable', title: t('unreachable'), actions: [retryAction] }
       }
-    }
     if (phase.kind === 'failed')
       return {
         name: refusal ?? 'failed',

@@ -14,14 +14,14 @@ let opened = 0
 
 /** Asks for a stream of a workspace. The session's `url` is the page to frame, which never holds the ticket. */
 export const openWorkspaceStream = async (workspaceId: string, signal: AbortSignal): Promise<ConsoleSession> => {
-  const { frameUrl, ticket, rights, offers } = await sendBff<ContainerWorkspaceStream>(
+  const { framePath, ticket, rights, offers } = await sendBff<ContainerWorkspaceStream>(
     `${containerWorkspacesBffPath}/${encodeURIComponent(workspaceId)}/streams`,
     {},
     'POST',
     signal
   )
   const session: ConsoleSession = {
-    url: frameUrl,
+    url: framePath,
     // Control brings the clipboard and files with it, unless the workspace has them switched off.
     capabilities: { control: rights.control, clipboard: rights.control && offers.clipboard },
     pointer: 'tablet'
@@ -47,14 +47,14 @@ export const takeTicket = (session: ConsoleSession) => {
 }
 
 /** Why a workspace gave no stream, where the screen has words of its own for it. */
-type StreamRefusal = 'session-limit' | 'no-access' | 'relay-unavailable' | 'no-address' | 'feature-off' | 'not-running'
+type StreamRefusal = 'session-limit' | 'no-access' | 'relay-unavailable' | 'needs-https' | 'feature-off' | 'not-running'
 
 const refusalForKey: Record<string, StreamRefusal> = {
   'errors.orchestrator.workspace_session_limit': 'session-limit',
   'errors.orchestrator.workspace_relay_unavailable': 'relay-unavailable',
   'errors.orchestrator.workspace_not_running': 'not-running',
   'errors.orchestrator.feature_disabled': 'feature-off',
-  'errors.containerWorkspaces.streamOriginUnavailable': 'no-address'
+  'errors.containerWorkspaces.streamNeedsHttps': 'needs-https'
 }
 
 export const streamRefusalOf = (error: unknown): StreamRefusal | null => {

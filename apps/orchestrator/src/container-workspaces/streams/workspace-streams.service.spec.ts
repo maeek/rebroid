@@ -7,9 +7,9 @@ import { FakeSocket } from './testing/fake-socket';
 import {
   accountSessionId,
   openStreamWorld,
-  streamOrigin,
   type StreamWorld,
 } from './testing/stream-world';
+import { sandboxedOrigin } from './workspace-stream-session';
 import type { StreamUpload } from './workspace-stream-uploads';
 
 const refused = { code: 4001, reason: 'Invalid Token' };
@@ -236,14 +236,14 @@ describe('opening a stream', () => {
         },
       ],
       [
-        'another origin',
+        'a page that is not sandboxed',
         async (id) => [(await w.mint(id)).ticket, 'https://rebroid.test'],
       ],
       [
         'another workspace',
         async (id) => [
           (await w.mint(id)).ticket,
-          streamOrigin,
+          sandboxedOrigin,
           await w.start(),
         ],
       ],

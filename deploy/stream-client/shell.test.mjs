@@ -7,19 +7,18 @@ import { startShell } from './shell.js';
 
 const ticket = 'T'.repeat(43);
 const otherTicket = 'U'.repeat(43);
+/** The page has the console's address, though not its origin: the edge sends it sandboxed. */
 const consoleOrigin = 'https://rebroid.example:3443';
-const streamOrigin = 'https://rebroid.example:3444';
 
 /** Lets promises settle that wait for nothing but each other. */
 const settle = () => sleep(20);
 
-const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } = {}) => {
+const startPage = (t, { framed = true, fetch } = {}) => {
   const toConsole = [];
   const toClient = [];
   const requests = [];
   const scripts = [];
   const hashes = [];
-  const texts = { en: { hidden: true }, pl: { hidden: true } };
   const listeners = {};
   let focused = false;
   let reloads = 0;
@@ -36,18 +35,30 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   const writeText = async (text) => void written.push(text);
   const localReads = [];
   const readLocal = async () => void localReads.push('read');
-  const stored = new Map([['selkies_tab_id', 'copied'], ['other', 'kept']]);
   const page = {
     File,
-    sessionStorage: { removeItem: (key) => stored.delete(key) },
+    MessageEvent: class {
+      constructor(type, init) {
+        Object.assign(this, init, { type });
+      }
+    },
+    MessageChannel: class {
+      port1 = {};
+      port2 = { postMessage: (data) => this.port1.onmessage({ data }) };
+    },
+    // As in a sandboxed page.
+    get localStorage() {
+      throw new Error('SecurityError');
+    },
+    get sessionStorage() {
+      throw new Error('SecurityError');
+    },
     navigator: {
-      language,
       clipboard: { read: readLocal, readText: readLocal, write: writeText, writeText },
       permissions: { query: async ({ name }) => ({ name, state: 'granted' }) },
     },
     location: {
-      origin: streamOrigin,
-      hostname: 'rebroid.example',
+      origin: consoleOrigin,
       pathname: '/w/5f0c1d2e-0000-4000-8000-000000000001/',
       reload: () => (reloads += 1),
     },
@@ -56,10 +67,6 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
       cookie: '',
       execCommand: () => true,
       hasFocus: () => focused,
-      querySelector: (selector) => {
-        if (selector.startsWith('meta')) return { content: hosts };
-        return texts[/lang="(\w+)"/.exec(selector)[1]];
-      },
       createElement: () => new EventTarget(),
       body: { append: (script) => scripts.push(script) },
     },
@@ -68,7 +75,9 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
       if (fetch) return fetch(path, options);
       return path === 'api/session' ? new Response(sessionBody) : new Response(null);
     },
-    postMessage: (message, origin) => toClient.push({ message, origin }),
+    postMessage: () => assert.fail('the browser drops what a sandboxed page sends to its address'),
+    dispatchEvent: ({ data, origin, source }) =>
+      toClient.push({ message: data, origin, fromPage: source === page }),
     addEventListener: (type, listen) => (listeners[type] = listen),
   };
   const consoleWindow = { postMessage: (message, origin) => toConsole.push({ message, origin }) };
@@ -76,8 +85,8 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   startShell(page);
 
   const fromConsole = (data, { source = consoleWindow, origin = consoleOrigin } = {}) =>
-    listeners.message({ source, origin, data });
-  const fromClient = (data) => listeners.message({ source: page, origin: streamOrigin, data });
+    listeners.message?.({ source, origin, data });
+  const fromClient = (data) => listeners.message({ source: page, origin: consoleOrigin, data });
   const loadClient = () => scripts[0].dispatchEvent(new Event('load'));
   // Ends what the page keeps running, such as its timer.
   t.after(async () => {
@@ -90,13 +99,11 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
   });
   return {
     page,
-    stored,
     toConsole,
     toClient,
     requests,
     scripts,
     hashes,
-    texts,
     written,
     localReads,
     focus: () => {
@@ -127,7 +134,7 @@ const startPage = (t, { hosts = '', framed = true, language = 'en-GB', fetch } =
 
 test('says that it is ready and loads nothing before it has a ticket', (t) => {
   const shell = startPage(t);
-  assert.deepEqual(shell.toConsole, [{ message: { type: 'ready' }, origin: '*' }]);
+  assert.deepEqual(shell.toConsole, [{ message: { type: 'ready' }, origin: consoleOrigin }]);
   assert.equal(shell.scripts.length, 0);
   assert.equal(shell.requests.length, 0);
 });
@@ -139,9 +146,10 @@ test('puts the ticket in the address before it loads the client', (t) => {
   assert.equal(shell.scripts.length, 1);
   assert.equal(shell.scripts[0].src, 'selkies-core.js');
   assert.equal(shell.scripts[0].type, 'module');
+  assert.equal(shell.scripts[0].crossOrigin, 'anonymous');
 });
 
-test('hears the console only: right window, HTTPS and the same host name', (t) => {
+test('hears the console only: right window and the address of this page', (t) => {
   const shell = startPage(t);
   const open = { type: 'open', ticket };
   for (const from of [
@@ -149,6 +157,8 @@ test('hears the console only: right window, HTTPS and the same host name', (t) =
     { source: null },
     { source: shell.page },
     { origin: 'http://rebroid.example:3443' },
+    { origin: 'https://rebroid.example' },
+    { origin: 'https://rebroid.example:4443' },
     { origin: 'https://evil.example' },
     { origin: 'https://rebroid.example.evil.example' },
     { origin: 'https://evil.example:3443' },
@@ -158,16 +168,7 @@ test('hears the console only: right window, HTTPS and the same host name', (t) =
   ])
     shell.fromConsole(open, from);
   assert.equal(shell.scripts.length, 0);
-  shell.fromConsole(open, { origin: 'https://rebroid.example' });
-  assert.equal(shell.scripts.length, 1);
-});
-
-test('hears the names the edge wrote, and no longer its own', (t) => {
-  const shell = startPage(t, { hosts: 'Console.example 127.0.0.1' });
-  shell.fromConsole({ type: 'open', ticket }, { origin: 'https://rebroid.example:3443' });
-  shell.fromConsole({ type: 'open', ticket }, { origin: 'https://other.example' });
-  assert.equal(shell.scripts.length, 0);
-  shell.fromConsole({ type: 'open', ticket }, { origin: 'https://console.example' });
+  shell.fromConsole(open);
   assert.equal(shell.scripts.length, 1);
 });
 
@@ -201,17 +202,17 @@ test('forgets the ticket that a reload left in the address', (t) => {
   assert.deepEqual(startPage(t).hashes, ['']);
 });
 
-test('answers only the origin that opened it', (t) => {
+test('answers only the console', (t) => {
   const shell = startPage(t);
   shell.open();
   shell.fromClient({ type: 'stats', data: { latest: { fps: 30 } } });
   assert.deepEqual(
-    [...new Set(shell.toConsole.slice(1).map(({ origin }) => origin))],
+    [...new Set(shell.toConsole.map(({ origin }) => origin))],
     [consoleOrigin],
   );
 });
 
-test('tells the client the options once it is loaded, on its own origin', (t) => {
+test('tells the client the options once it is loaded, as a message of its own page', (t) => {
   const shell = startPage(t);
   shell.fromConsole({
     type: 'open',
@@ -224,7 +225,7 @@ test('tells the client the options once it is loaded, on its own origin', (t) =>
     { type: 'settings', settings: { video_bitrate: 1500, framerate: 15, encoder: 'h264enc' } },
   ]);
   assert.deepEqual(shell.sound(), { type: 'setVolume', value: 0.5 });
-  assert(shell.toClient.every(({ origin }) => origin === streamOrigin));
+  assert(shell.toClient.every(({ origin, fromPage }) => origin === consoleOrigin && fromPage));
 });
 
 test('keeps the sound muted while its volume changes', (t) => {
@@ -264,23 +265,34 @@ test('keeps from the client what it does by itself', async (t) => {
   assert.deepEqual(shell.written, []);
 });
 
-test('forgets the tab id that a duplicated tab copied, before the client reads it', (t) => {
-  const { stored, scripts, fromConsole } = startPage(t);
-  assert.ok(stored.has('selkies_tab_id'));
-  fromConsole({ type: 'open', ticket });
-  assert.equal(scripts.length, 1);
-  assert.deepEqual([...stored.keys()], ['other']);
+test('gives the client storage for as long as the page lasts', (t) => {
+  const { page, open } = startPage(t);
+  open();
+  for (const storage of [page.localStorage, page.sessionStorage]) {
+    // A duplicated tab must not bring the id that the client keeps for its tab.
+    assert.equal(storage.getItem('selkies_tab_id'), null);
+    storage.setItem('rate', 8);
+    storage.setItem('mode', 'jpeg');
+    assert.equal(storage.getItem('rate'), '8');
+    assert.equal(storage.length, 2);
+    assert.equal(storage.key(1), 'mode');
+    assert.equal(storage.key(2), null);
+    storage.removeItem('rate');
+    assert.equal(storage.length, 1);
+    storage.clear();
+    assert.equal(storage.length, 0);
+  }
+  assert.notEqual(page.localStorage, page.sessionStorage);
 });
 
-test('opens in a browser that keeps nothing for a tab', (t) => {
-  const { page, scripts, fromConsole } = startPage(t);
-  Object.defineProperty(page, 'sessionStorage', {
-    get: () => {
-      throw new Error('SecurityError');
-    },
-  });
-  fromConsole({ type: 'open', ticket });
-  assert.equal(scripts.length, 1);
+test('lets the client send messages to itself, whatever origin it names', (t) => {
+  const shell = startPage(t);
+  shell.open();
+  shell.toClient.length = 0;
+  shell.page.postMessage({ type: 'videoFresh' }, consoleOrigin);
+  assert.deepEqual(shell.toClient, [
+    { message: { type: 'videoFresh' }, origin: consoleOrigin, fromPage: true },
+  ]);
 });
 
 test('lets the client read the clipboard by a paste only', async (t) => {
@@ -509,9 +521,9 @@ test('uploads files with the ticket and reports each', async (t) => {
   ]);
 });
 
-test('opened in a tab, it says what it is and hears nobody', (t) => {
-  const shell = startPage(t, { framed: false, language: 'pl-PL' });
-  assert.equal(shell.texts.pl.hidden, false);
-  assert.equal(shell.texts.en.hidden, true);
-  assert.equal(shell.toClient.length, 0);
+test('opened in a tab, it hears nobody', (t) => {
+  const shell = startPage(t, { framed: false });
+  shell.fromConsole({ type: 'open', ticket });
+  assert.equal(shell.toConsole.length, 0);
+  assert.equal(shell.scripts.length, 0);
 });

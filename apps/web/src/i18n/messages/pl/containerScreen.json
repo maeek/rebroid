@@ -58,15 +58,11 @@
     "session-limit": "Otwartych jest zbyt wiele ekranów kontenerów.",
     "no-access": "To konto nie może otworzyć ekranu tego kontenera.",
     "relay-unavailable": "Przekaźnik strumieni nie jest zainstalowany.",
-    "no-address": "Ekrany kontenerów wymagają HTTPS i adresu strumieni, a ten adres go nie ma.",
+    "needs-https": "Ekrany kontenerów wymagają HTTPS, a ten adres go nie używa.",
     "feature-off": "Kontenery są wyłączone.",
     "not-running": "Kontener nie jest uruchomiony."
   },
-  "unreachable": {
-    "title": "Ta przeglądarka nie mogła otworzyć adresu ekranu.",
-    "description": "Ekrany kontenerów pochodzą z adresu {origin}. Przy certyfikacie z podpisem własnym przeglądarka pyta o ten adres osobno.",
-    "open": "Otwórz adres"
-  },
+  "unreachable": "Ekran się nie wczytał.",
   "ended": {
     "machine_stopped": "Kontener się zatrzymał.",
     "idle": "Ekran zamknął się po bezczynności.",

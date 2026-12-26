@@ -194,7 +194,7 @@
     "targetChanged": "Zmieniono adres lub protokół tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
   },
   "containerWorkspaces": {
-    "streamOriginUnavailable": "Ekrany kontenerów wymagają HTTPS i adresu strumienia, a ten adres go nie ma.",
+    "streamNeedsHttps": "Ekrany kontenerów wymagają HTTPS, a ten adres go nie używa.",
     "accessUpdating": "Dostęp do kontenerów jest aktualizowany. Spróbuj ponownie za chwilę.",
     "streamUnavailable": "Ekran kontenera jest niedostępny.",
     "groupMissing": "Wybrana grupa już nie istnieje. Odśwież stronę i spróbuj ponownie.",

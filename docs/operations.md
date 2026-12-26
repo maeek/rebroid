@@ -67,8 +67,8 @@ Its page shows the reason:
 
 ### The screen of a container stays empty
 
-- **This browser could not open the address of the screen**: the browser does not reach the [second address](deployment.md#the-second-address), or does not trust its certificate. Choose **Open the address**, accept the certificate and go back. If the page does not open at all, check the firewall and the reverse proxy for port `3444` or for the name in `REBROID_STREAM_HOST`.
-- **Container screens need HTTPS and a stream address, and this address has none**: open Rebroid over HTTPS.
+- **The screen did not load**: if a reverse proxy in front of Rebroid asks for a sign-in of its own, exempt `/w/`. See [Reverse proxy](deployment.md#reverse-proxy).
+- **Container screens need HTTPS, and this address does not use it**: open Rebroid over HTTPS.
 - **The stream relay is not installed** or **The stream relay is not available**: check that the service is part of your `compose.yaml`, look at **Stream relay** on the **Health** page, and read `docker compose logs stream-relay`.
 
 ### RDP does not connect

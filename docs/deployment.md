@@ -78,7 +78,7 @@ Rebroid asks this once. Change it later under **Administration → System → Fe
 
 ## HTTPS
 
-The console is on port `3443`, and the screens of [containers](#containers) are on port `3444`. Both use HTTPS with a self-signed certificate.
+The console is on port `3443`, over HTTPS with a self-signed certificate.
 
 ### LAN access
 
@@ -117,11 +117,10 @@ Or put Rebroid behind a reverse proxy with a publicly trusted certificate.
 
 Sign in and change the first password before you open Rebroid to the internet.
 
-Give Rebroid a host name of its own, such as `rebroid.example.com`, at the root path. If you use [containers](#containers), their screens need a second name that leads to the same place. Add both to `deploy/.env`:
+Give Rebroid a host name of its own, such as `rebroid.example.com`, at the root path. Add it to `deploy/.env`:
 
 ```bash
 REBROID_TLS_HOSTS=rebroid.example.com
-REBROID_STREAM_HOST=stream.example.com
 ```
 
 Then connect the proxy in one of two ways.
@@ -132,7 +131,7 @@ Then connect the proxy in one of two ways.
 COMPOSE_FILE=compose.yaml:compose.proxy.yaml
 ```
 
-Apply it with `docker compose up -d` and forward both names to `https://127.0.0.1:3443`. For a proxy on another machine, set `REBROID_PROXY_BIND_ADDRESS` to a private address of this host and let only the proxy reach the port. With the quick start, leave `COMPOSE_FILE` out and change `3443:3443` in your `compose.yaml` to `127.0.0.1:3443:3443` instead, and the same for `3444`.
+Apply it with `docker compose up -d` and forward to `https://127.0.0.1:3443`. For a proxy on another machine, set `REBROID_PROXY_BIND_ADDRESS` to a private address of this host and let only the proxy reach the port. With the quick start, leave `COMPOSE_FILE` out and change `3443:3443` in your `compose.yaml` to `127.0.0.1:3443:3443` instead.
 
 **Proxy in a container**, such as Nginx Proxy Manager or Traefik. Join `rebroid` to the proxy's Docker network in `deploy/compose.override.yaml`, replacing `proxy_network` with the name of that network:
 
@@ -141,7 +140,7 @@ services:
   rebroid:
     # With the quick start, write [default, proxy].
     networks: [proxy]
-    # Optional: do not publish 3443 and 3444 on the host.
+    # Optional: do not publish 3443 on the host.
     ports: !reset []
 
 networks:
@@ -150,7 +149,7 @@ networks:
     external: true
 ```
 
-Apply it with `docker compose up -d` and forward both names to `https://rebroid:3443`.
+Apply it with `docker compose up -d` and forward to `https://rebroid:3443`.
 
 Your proxy must:
 
@@ -161,7 +160,7 @@ Your proxy must:
 - Accept request bodies up to 513 MiB for APK uploads, and of any size under `/backups/transfer/` and `/virtual-machines/transfer/`, for backups and virtual disks. On nginx with HTTP/2, also set `client_body_buffer_size 4m;`. Its default of 16 KB slows uploads to about 1 MB/s on connections with high latency, such as a VPN.
 - Keep the site out of CDN caches, and query strings out of access logs, because some hold short-lived tokens.
 
-Agents of [other hosts](#virtual-machine-hosts) connect through the proxy too, with a WebSocket at `/host-agents/connect`. Several proxies in a row work. If the proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses.
+Agents of [other hosts](#virtual-machine-hosts) connect through the proxy too, with a WebSocket at `/host-agents/connect`. Several proxies in a row work. If the proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses. The screens of [containers](#containers), under `/w/`, need the same exemption: they send no cookies, and Rebroid admits each with a ticket.
 
 ### Client addresses
 
@@ -173,14 +172,12 @@ The proxy must replace any `X-Forwarded-For` header that arrives from the intern
 
 ### Examples
 
-Leave out `stream.example.com` if you do not use containers.
-
 **nginx:** use [deploy/examples/nginx-reverse-proxy.conf](../deploy/examples/nginx-reverse-proxy.conf).
 
 **Caddy** on the same host, with the Rebroid certificate copied to `/etc/caddy/rebroid-web.crt`:
 
 ```caddyfile
-rebroid.example.com, stream.example.com {
+rebroid.example.com {
     reverse_proxy https://127.0.0.1:3443 {
         header_up Host {http.request.hostport}
         transport http {
@@ -192,7 +189,7 @@ rebroid.example.com, stream.example.com {
 }
 ```
 
-**Nginx Proxy Manager:** add both names to the proxy host, set the scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support**. If HTTP/2 is on, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**.
+**Nginx Proxy Manager:** add the name to the proxy host, set the scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support**. If HTTP/2 is on, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**.
 
 ### WebRTC media
 
@@ -279,7 +276,7 @@ Without `firewall-agent`:
 
 `rebroid` starts as root and has the socket of the container engine. `firewall-agent` runs as root in the host's network, with only `NET_ADMIN` and `NET_RAW`. The others run without root rights. `stream-relay` also uses the host's network and opens no port.
 
-Besides the UDP ports for [WebRTC](#webrtc-media), only ports `3443` and `3444` of `rebroid` are published. Do not publish ports of the other services, and do not attach other containers to the `platform` and `external-adb` networks: `ocr-sidecar` answers there without a password.
+Besides the UDP ports for [WebRTC](#webrtc-media), only port `3443` of `rebroid` is published. Do not publish ports of the other services, and do not attach other containers to the `platform` and `external-adb` networks: `ocr-sidecar` answers there without a password.
 
 `display-sidecar` is limited to 4 GB of memory, 4 CPUs and 4096 processes. Set other limits in `deploy/compose.override.yaml`.
 
@@ -408,17 +405,6 @@ Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux deskto
 4. Under **Administration → Apps and desktops → Workspaces**, add what they can start. Users see nothing until there is a [workspace](user-guide.md#workspaces).
 
 Containers run on this host only. Their images come from Docker Hub, and the first start of each downloads 0.5–1.5 GB. [Settings](configuration.md#containers) limit how many run, how much memory and CPU they use, and whether they reach your LAN.
-
-### The second address
-
-The screens of containers come from an address of their own, so that nothing in a container can act as the Rebroid console. Choose one of:
-
-- **A second port.** This is the default: the host name you open Rebroid at, on port `3444`. Browsers must reach this port too. `REBROID_STREAM_PORT` changes it.
-- **A second host name.** Set `REBROID_STREAM_HOST`, for example to `stream.example.com`. It leads to the same port as the console, so a [reverse proxy](#reverse-proxy) forwards both names to one place, with the same rules. It must not be a name in `REBROID_TLS_HOSTS`. If browsers open it at another port than the console, add the port, as in `stream.example.com:8443`.
-
-If a proxy forwards only the console, the screens of containers stay empty.
-
-With the self-signed certificate, the browser asks about the second address separately. The screen then offers **Open the address**: open it, accept the certificate and go back. [Trusting the certificate](#trust-the-certificate) covers both addresses.
 
 ## ReDroid host checks
 

@@ -31,31 +31,27 @@ const assertRevocationComplete = (userId: string) => {
 }
 
 /**
- * Takes a ticket for the screen of a workspace. `streamOrigin` is where the browser opens it, or null when its
- * address has none.
+ * Takes a ticket for the screen of a workspace. Only the edge serves screens, and only over HTTPS.
  *
  * The account, the feature, the permission and any pending revocation are checked before the mint and again after it:
  * a change in between answers 403 without the ticket and withdraws it.
  */
-export const mintWorkspaceStream = async (
-  idParam: string,
-  streamOrigin: string | null
-): Promise<ContainerWorkspaceStream> => {
+export const mintWorkspaceStream = async (idParam: string, overHttps: boolean): Promise<ContainerWorkspaceStream> => {
   const { user, caller, abilities } = await authorizeContainerWorkspaces('open')
   const id = parseRouteInput(z.uuid(), idParam, 'Invalid container.')
   const identity = await getCurrentSessionIdentity()
   if (identity.userId !== caller.userId) throw staleGrant()
   assertRevocationComplete(caller.userId)
-  if (!streamOrigin) {
-    throw new PublicActionError('Container screens need HTTPS and a stream address, and this address has none.', {
+  if (!overHttps) {
+    throw new PublicActionError('Container screens need HTTPS, and this address does not use it.', {
       code: 'conflict',
       status: 409,
-      messageKey: 'errors.containerWorkspaces.streamOriginUnavailable'
+      messageKey: 'errors.containerWorkspaces.streamNeedsHttps'
     })
   }
 
   const rights = { control: abilities.control }
-  const minted = await client.createStream(caller, id, { streamOrigin, accountSessionId: identity.sessionId, rights })
+  const minted = await client.createStream(caller, id, { accountSessionId: identity.sessionId, rights })
 
   const account = await userService.getUserById(caller.userId)
   const current = account && containerWorkspaceAbilities(account.effectivePermissions, account.isPlatformAdmin)
@@ -84,7 +80,7 @@ export const mintWorkspaceStream = async (
   }
   recordWorkspaceEvent(user, 'open', { id }, rights)
   return {
-    frameUrl: `${streamOrigin}${minted.path}`,
+    framePath: minted.path,
     ticket: minted.ticket,
     rights,
     offers: minted.offers,

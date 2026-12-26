@@ -25,11 +25,9 @@ run_as_web_user() {
 }
 
 # The configured names first (the first is the certificate's common name),
-# then localhost and 127.0.0.1, which a local reverse proxy can verify, and the
-# name that shows container workspaces, without its port. The edge checks it.
+# then localhost and 127.0.0.1, which a local reverse proxy can verify.
 normalize_tls_hosts() {
-  stream_host="$(printf '%s' "${REBROID_STREAM_HOST:-}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
-  printf '%s,localhost,127.0.0.1,%s' "${REBROID_TLS_HOSTS:-}" "${stream_host%:*}" \
+  printf '%s,localhost,127.0.0.1' "${REBROID_TLS_HOSTS:-}" \
     | tr ',' '\n' \
     | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
     | awk 'NF && !seen[$0]++'

@@ -28,7 +28,7 @@ afterEach(() => vi.clearAllMocks())
 describe('a stream of a workspace', () => {
   it('gives its ticket once and shows it nowhere', async () => {
     vi.mocked(sendBff).mockResolvedValue({
-      frameUrl: 'https://rebroid.test:3444/w/one/',
+      framePath: '/w/one/',
       ticket,
       rights: { control: false },
       offers: { clipboard: true, uploads: true },
@@ -49,7 +49,7 @@ describe('a stream of a workspace', () => {
     { clipboard: false, uploads: true }
   ])('gives control only what the workspace offers (%o)', async offers => {
     vi.mocked(sendBff).mockResolvedValue({
-      frameUrl: 'https://rebroid.test:3444/w/one/',
+      framePath: '/w/one/',
       ticket,
       rights: { control: true },
       offers,
@@ -64,7 +64,7 @@ describe('a stream of a workspace', () => {
     [failure(429, 'errors.orchestrator.workspace_session_limit'), 'session-limit'],
     [failure(409, 'errors.orchestrator.workspace_relay_unavailable'), 'relay-unavailable'],
     [failure(409, 'errors.orchestrator.workspace_not_running'), 'not-running'],
-    [failure(409, 'errors.containerWorkspaces.streamOriginUnavailable'), 'no-address'],
+    [failure(409, 'errors.containerWorkspaces.streamNeedsHttps'), 'needs-https'],
     [failure(403, 'errors.auth.accessChanged'), 'no-access'],
     [failure(404), 'feature-off'],
     [failure(404, 'errors.orchestrator.not_found'), null],

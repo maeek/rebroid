@@ -1,7 +1,9 @@
-// The page of the stream origin, which Rebroid's console shows in a frame. It
-// loads the pinned Selkies client and passes messages between the two, because
-// the client listens only to its own origin. Nothing a container sent becomes
-// part of this page. The names of the client are those of Selkies 2.3.1, from
+// The page that shows the screen of a container, which Rebroid's console has in a
+// frame. The edge sends it sandboxed, so although it comes from the console's
+// address it has an origin of its own that no other page shares: no cookies, no
+// storage and no way into the console. It loads the pinned Selkies client and
+// passes messages between the two. Nothing a container sent becomes part of this
+// page. The names of the client are those of Selkies 2.3.1, from
 // web/selkies-web-core in its source.
 //
 // The console sends:
@@ -73,9 +75,35 @@ const clientMessages = {
     typeof text === 'string' && isSentWhole(text) ? { type: 'clipboardUpdateFromUI', text } : null,
 };
 
-const isConsoleOrigin = (origin, hosts) => {
-  const [, host] = /^https:\/\/([^/]+?)(?::\d+)?$/.exec(origin) ?? [];
-  return hosts.includes(host);
+/** What the client keeps lasts as long as the page: a sandboxed one has no storage. */
+const memoryStorage = () => {
+  const kept = new Map();
+  return {
+    get length() {
+      return kept.size;
+    },
+    key: (index) => [...kept.keys()][index] ?? null,
+    getItem: (key) => kept.get(String(key)) ?? null,
+    setItem: (key, value) => void kept.set(String(key), String(value)),
+    removeItem: (key) => void kept.delete(String(key)),
+    clear: () => kept.clear(),
+  };
+};
+
+/**
+ * Lets the client work without an origin. It sends itself messages and checks
+ * that they name the origin in the address, which those of a sandboxed page do
+ * not, so the browser would drop them. These come from the page itself.
+ */
+const replaceOrigin = (page) => {
+  for (const name of ['localStorage', 'sessionStorage'])
+    Object.defineProperty(page, name, { value: memoryStorage() });
+  const { port1, port2 } = new page.MessageChannel();
+  port1.onmessage = ({ data }) =>
+    page.dispatchEvent(
+      new page.MessageEvent('message', { data, origin: page.location.origin, source: page }),
+    );
+  page.postMessage = (message) => port2.postMessage(message);
 };
 
 /**
@@ -90,7 +118,7 @@ const restrictClient = (page) => {
   page.parent = page;
   // WebRTC would connect to servers that the container names.
   page.__SELKIES_STREAMING_MODE__ = 'websockets';
-  // It copies the ticket to a cookie, and the console's port shares its cookies.
+  // It copies the ticket to a cookie, and a sandboxed page may not name them.
   Object.defineProperty(document, 'cookie', { get: () => '', set() {} });
   // It writes to the clipboard whatever the container copies, and in Chromium
   // reads it for the container each time the page gets the focus. The console
@@ -119,19 +147,6 @@ const restrictClient = (page) => {
       : query(descriptor);
 };
 
-/**
- * A duplicated tab brings the id that the client keeps for its tab. A container
- * gives the screen to the newest client of an id, so the two tabs would take it
- * from each other for ever. Without an id the client makes a new one.
- */
-const forgetTab = (page) => {
-  try {
-    page.sessionStorage.removeItem('selkies_tab_id');
-  } catch {
-    // A browser that keeps nothing has no id to forget.
-  }
-};
-
 /** Runs the page in `page`, a window. */
 export const startShell = (page) => {
   const { document, location, parent } = page;
@@ -142,21 +157,11 @@ export const startShell = (page) => {
   // A reload keeps the address, and in it the ticket the page had before.
   setHash('');
 
-  // Opened in a tab, as to accept the certificate of this address.
-  if (parent === page) {
-    const language = page.navigator.language.startsWith('pl') ? 'pl' : 'en';
-    document.querySelector(`p[lang="${language}"]`).hidden = false;
-    return;
-  }
+  // Opened in a tab, where no console would answer.
+  if (parent === page) return;
 
-  const namedHosts = document
-    .querySelector('meta[name="rebroid-console-hosts"]')
-    .content.toLowerCase()
-    .split(' ')
-    .filter(Boolean);
-  const consoleHosts = namedHosts.length > 0 ? namedHosts : [location.hostname];
-
-  let consoleOrigin;
+  // The console has the address of this page, and only it may answer or be told.
+  const consoleOrigin = location.origin;
   let ticket;
   let clientLoaded = false;
   let connected = false;
@@ -181,7 +186,7 @@ export const startShell = (page) => {
   };
 
   const tellClient = (message) => {
-    if (clientLoaded) page.postMessage(message, location.origin);
+    if (clientLoaded) page.postMessage(message);
     else waiting.push(message);
   };
 
@@ -211,9 +216,11 @@ export const startShell = (page) => {
 
   const loadClient = () => {
     restrictClient(page);
-    forgetTab(page);
+    replaceOrigin(page);
     const script = document.createElement('script');
     script.type = 'module';
+    // Without cookies.
+    script.crossOrigin = 'anonymous';
     script.src = 'selkies-core.js';
     script.addEventListener('load', () => {
       clientLoaded = true;
@@ -268,7 +275,7 @@ export const startShell = (page) => {
     }
   };
 
-  const open = (message, origin) => {
+  const open = (message) => {
     if (ticket) {
       setHash('');
       location.reload();
@@ -276,7 +283,6 @@ export const startShell = (page) => {
     }
     if (typeof message.ticket !== 'string' || !ticketPattern.test(message.ticket)) return;
     ({ ticket } = message);
-    consoleOrigin = origin;
     setHash(`#token=${ticket}`);
     const options = isObject(message.options) ? message.options : {};
     pass('settings', options);
@@ -287,8 +293,8 @@ export const startShell = (page) => {
       .then(end);
   };
 
-  const hearConsole = (message, origin) => {
-    if (message.type === 'open') open(message, origin);
+  const hearConsole = (message) => {
+    if (message.type === 'open') open(message);
     else if (!ticket || ended) return;
     else if (message.type === 'upload' && Array.isArray(message.files)) {
       // One at a time, in the order they were chosen.
@@ -343,13 +349,12 @@ export const startShell = (page) => {
 
   page.addEventListener('message', ({ source, origin, data }) => {
     if (!isObject(data)) return;
-    if (source === parent && isConsoleOrigin(origin, consoleHosts)) hearConsole(data, origin);
+    if (source === parent && origin === consoleOrigin) hearConsole(data);
     else if (source === page && origin === location.origin) hearClient(data);
   });
   page.addEventListener('focus', reportFocus);
 
-  // The console's origin is not known yet, and this says nothing about anyone.
-  parent.postMessage({ type: 'ready' }, '*');
+  parent.postMessage({ type: 'ready' }, consoleOrigin);
 };
 
 if (globalThis.window) startShell(window);

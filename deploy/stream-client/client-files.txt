@@ -1,4 +1,4 @@
-# The files of the Selkies web client that the stream origin serves, named as
+# The files of the Selkies web client that the edge serves for a screen, named as
 # in dist/web of the release archive. The image build copies exactly these and
 # the edge serves exactly these. The build fails when one is missing, and when
 # one names a script or codec of dist/web that is not listed.

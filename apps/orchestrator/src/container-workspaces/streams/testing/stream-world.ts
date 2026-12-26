@@ -8,6 +8,7 @@ import {
   WorkspaceStreamAccessClient,
   workspaceAuthorizePath,
 } from '../workspace-stream-access.client';
+import { sandboxedOrigin } from '../workspace-stream-session';
 import { WorkspaceStreamMetrics } from '../workspace-stream-metrics';
 import { WorkspaceStreamTargets } from '../workspace-stream-targets';
 import { WorkspaceStreamTokens } from '../workspace-stream-tokens';
@@ -15,7 +16,6 @@ import { WorkspaceStreamsService } from '../workspace-streams.service';
 import { FakeSocket } from './fake-socket';
 import { FakeStreamRelay } from './fake-stream-relay';
 
-export const streamOrigin = 'https://rebroid.test:3444';
 export const accountSessionId = '11111111-1111-4111-8111-111111111111';
 
 /** What the web app says of an account. By default it confirms the one it is asked about, with every right. */
@@ -114,16 +114,15 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     }: { caller?: Caller; control?: boolean } = {},
   ) =>
     streams.mint(caller, id, {
-      streamOrigin,
       accountSessionId,
       rights: { control },
     });
 
-  /** Connects a browser with a ticket, as the page on the stream origin does. */
+  /** Connects a browser with a ticket, as the page of the screen does. */
   const connect = (
     id: string,
     ticket: string | null,
-    origin: string | undefined = streamOrigin,
+    origin: string | undefined = sandboxedOrigin,
   ) => {
     const browser = new FakeSocket();
     const served = streams.serve(

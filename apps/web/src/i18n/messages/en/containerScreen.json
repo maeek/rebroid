@@ -58,15 +58,11 @@
     "session-limit": "Too many container screens are open.",
     "no-access": "This account cannot open the screen of this container.",
     "relay-unavailable": "The stream relay is not installed.",
-    "no-address": "Container screens need HTTPS and a stream address, and this address has none.",
+    "needs-https": "Container screens need HTTPS, and this address does not use it.",
     "feature-off": "Containers are turned off.",
     "not-running": "The container is not running."
   },
-  "unreachable": {
-    "title": "This browser could not open the address of the screen.",
-    "description": "Container screens come from {origin}. With a self-signed certificate the browser asks about this address separately.",
-    "open": "Open the address"
-  },
+  "unreachable": "The screen did not load.",
   "ended": {
     "machine_stopped": "The container stopped.",
     "idle": "The screen closed after being idle.",

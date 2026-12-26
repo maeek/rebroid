@@ -78,10 +78,6 @@ _Avoid_: Registration, pairing
 The small Rebroid program beside the orchestrator that opens connections to guests, container workspaces and **Remote desktops** from the network of the local **Host**. It has no **Backend** access, and stores nothing.
 _Avoid_: Stream process, gateway, proxy, **Agent** (that one runs on another host)
 
-**Stream origin**:
-The second address of Rebroid, a port or a host name, that shows the screens of **Container workspaces**. It is apart from the console, so that nothing a container sends can act as the signed-in user.
-_Avoid_: Second console, stream server
-
 **Registry**:
 The catalogue of what machines are made from or run: APKs and machine templates.
 _Avoid_: APK library (now one section of it)

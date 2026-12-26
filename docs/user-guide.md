@@ -179,7 +179,6 @@ The page shows the workspaces an administrator [set up](#workspaces) for you. If
 
 **Screen.** The toolbar has the clipboard, file upload (up to 64 MiB a file), an on-screen keyboard, sound and picture quality. On desktop, pin the screen to the mini-player to keep it in view.
 
-- Screens come from a [second address](deployment.md#the-second-address). If the browser cannot open it, choose **Open the address**, accept the certificate and go back.
 - **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container. Text copied in the container goes to your clipboard where the browser allows it; turn **Copy from the container** off to see it only in the **Clipboard** panel. **Send this device's clipboard**, in Chrome and Edge, sends your clipboard each time the screen gets the focus. It is off at first. The panel also sends text by hand, up to 380 KiB.
 - With **Open container screens** you can watch. Typing, clicking, uploading and the clipboard also need **Control container screens**. A workspace can turn off the clipboard and uploads for everyone.
 
