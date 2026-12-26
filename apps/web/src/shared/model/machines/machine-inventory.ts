@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type machineMessages from '@/i18n/messages/en/machines.json'
 import type { SearchArtwork } from '@/shared/contracts/workspace-search'
 import type { Route } from 'next'
 
@@ -62,12 +61,6 @@ export type InventoryKind<Device> = {
   filterDefinitions?: readonly InventoryFilterDefinition[]
   /** Choices of the status filter that need this kind to be shown. */
   statusChoices?: readonly InventoryChoice<'status'>[]
-  /** The gallery's tile for adding one, left out while the account may not. */
-  addTile?: {
-    href: Route
-    /** `machines.addTile.*`. */
-    labelKey: keyof (typeof machineMessages)['addTile']
-  }
   /** The line under a search result: the state, or what the search matched. */
   detail(device: Device, query: string): string
   /** The tile's screen shape, given the one its last preview had. */

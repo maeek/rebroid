@@ -27,16 +27,12 @@
     "reconnect": "Połącz ponownie"
   },
   "add": {
-    "any": "Dodaj urządzenie",
+    "any": "Nowa maszyna",
     "android": "Utwórz urządzenie wirtualne",
     "external": "Połącz istniejące urządzenie",
     "virtual-machine": "Dodaj maszynę wirtualną",
     "container-workspace": "Uruchom aplikację lub pulpit",
     "remote-desktop": "Dodaj pulpit zdalny"
-  },
-  "addTile": {
-    "android": "Nowe urządzenie wirtualne",
-    "external": "Połącz telefon"
   },
   "sections": {
     "managed": "Urządzenia wirtualne",
@@ -162,23 +158,23 @@
     "options": "Rodzaje maszyn",
     "android": {
       "title": "Urządzenie z Androidem",
-      "description": "Uruchom Androida na swoim hoście, opcjonalnie z pakietem APK do zainstalowania."
+      "description": "Telefon lub tablet z Androidem działający na Twoim serwerze."
     },
     "external": {
-      "title": "Urządzenie zewnętrzne",
-      "description": "Zarejestruj telefon z Androidem lub maszynę wirtualną, które już masz, a potem zweryfikuj połączenie."
+      "title": "Zewnętrzny Android",
+      "description": "Telefon lub maszyna z Androidem, którą już masz, przez USB lub Wi-Fi."
     },
     "virtual-machine": {
       "title": "Maszyna wirtualna",
-      "description": "Utwórz maszynę wirtualną na hoście libvirt, z szablonu albo od zera."
+      "description": "Windows, Linux lub inny system na jednym z Twoich hostów."
     },
     "container-workspace": {
       "title": "Aplikacja lub pulpit",
-      "description": "Korzystaj w tej konsoli z Firefoksa, LibreOffice, VS Code albo z całego pulpitu Linuksa. Każde z nich działa w kontenerze na serwerze."
+      "description": "Firefox, VS Code albo cały pulpit Linuksa w kontenerze."
     },
     "remote-desktop": {
       "title": "Pulpit zdalny",
-      "description": "Korzystaj z komputera, serwera lub maszyny wirtualnej w innym miejscu przez RDP, VNC lub SSH. Rebroid tylko się z nimi łączy."
+      "description": "Komputer, który już masz, przez RDP, VNC lub SSH."
     }
   },
   "vm": {

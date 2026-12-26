@@ -27,16 +27,12 @@
     "reconnect": "Reconnect"
   },
   "add": {
-    "any": "Add device",
+    "any": "New machine",
     "android": "Create virtual device",
     "external": "Connect existing device",
     "virtual-machine": "Add virtual machine",
     "container-workspace": "Start an app or desktop",
     "remote-desktop": "Add remote desktop"
-  },
-  "addTile": {
-    "android": "New virtual device",
-    "external": "Connect a phone"
   },
   "sections": {
     "managed": "Virtual devices",
@@ -162,23 +158,23 @@
     "options": "Machine kinds",
     "android": {
       "title": "Android device",
-      "description": "Run Android on your host, with an optional APK ready to install."
+      "description": "An Android phone or tablet that runs on your server."
     },
     "external": {
-      "title": "External device",
-      "description": "Register an Android phone or VM you already have, then verify its connection."
+      "title": "External Android",
+      "description": "A phone or Android VM you already have, over USB or Wi-Fi."
     },
     "virtual-machine": {
       "title": "Virtual machine",
-      "description": "Create a virtual machine on a libvirt host, from a template or from scratch."
+      "description": "Windows, Linux or another system on one of your hosts."
     },
     "container-workspace": {
       "title": "App or desktop",
-      "description": "Use Firefox, LibreOffice, VS Code or a whole Linux desktop from this console. Each runs in a container on the server."
+      "description": "Firefox, VS Code or a whole Linux desktop, in a container."
     },
     "remote-desktop": {
       "title": "Remote desktop",
-      "description": "Use a PC, a server or a virtual machine elsewhere over RDP, VNC or SSH. Rebroid only connects to it."
+      "description": "A computer you already have, over RDP, VNC or SSH."
     }
   },
   "vm": {

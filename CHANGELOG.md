@@ -80,6 +80,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
 - The browser loads the console's texts once and keeps them, instead of receiving them with every page. Pages are about 150 KB smaller.
 - Every tile on **Machines** says what it is under its name: Android, External Android, virtual machine, container or remote desktop. A virtual machine also names its host when there are several.
+- **New machine** shows every kind in one even row, or as a list on narrower pages, each with a picture of its own. **Machines** has one **New machine** button in place of **Add device** and the tiles at the end of the list.
 
 ### Fixed
 

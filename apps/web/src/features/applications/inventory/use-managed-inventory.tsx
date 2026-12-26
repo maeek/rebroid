@@ -5,7 +5,6 @@ import { AppsListItem } from '@/features/applications/list/components/apps-list-
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
-import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { managedDeviceAction, managedDeviceModel, packageMatch } from './managed-device-model'
@@ -50,7 +49,6 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
     rows: visibleApps,
     failed: managedUnavailable,
     selectable: visibleApps.length > 0 && (inventory.canStart || inventory.canStop || inventory.canDelete),
-    addTile: mayAdd ? { href: machineKinds.android.newHref, labelKey: 'android' } : undefined,
     detail: (device, query) => matchText(device, query) ?? statusLabel(device.status, device.lifecycleStage),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.displaySize),
     row: device => (

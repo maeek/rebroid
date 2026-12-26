@@ -3,7 +3,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
-import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { InventoryRow } from '@/shared/ui/inventory-row'
@@ -29,8 +28,7 @@ export function useExternalInventory({
   failed,
   filters,
   userId,
-  selecting,
-  mayAdd
+  selecting
 }: {
   /** Null while the account cannot see external devices, or when they could not be read. */
   inventory: ExternalInventory | null
@@ -39,7 +37,6 @@ export function useExternalInventory({
   userId: string
   /** Whether machines are being selected, which external devices cannot join. */
   selecting: boolean
-  mayAdd: boolean
 }): InventoryKind<ExternalDevice> {
   const t = useTranslations('machines')
   const stateLabel = useExternalDeviceStateLabel()
@@ -60,7 +57,6 @@ export function useExternalInventory({
     rows: all.filter(device => matchesInventory(device, externalDeviceModel, filters, userId)),
     failed,
     selectable: false,
-    addTile: mayAdd ? { href: machineKinds.external.newHref, labelKey: 'external' } : undefined,
     detail: device => stateLabel(device.connection.state),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.connection.displaySize),
     row: device => {

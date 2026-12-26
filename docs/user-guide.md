@@ -11,7 +11,7 @@ A tour of the Rebroid console. What you see depends on what is turned on and on 
 | [Virtual machine](#virtual-machines)         | A full system, such as Linux or Windows, on a libvirt host   |
 | [Container](#containers)                     | An app or a Linux desktop on the server, used in the browser |
 
-To add one, choose **New machine** next to **Machines** in the sidebar, or **Add device** on the page, then the kind. With only one kind available, you go straight to it.
+To add one, choose **New machine** next to **Machines** in the sidebar or on the page, then the kind. With only one kind available, you go straight to it.
 
 **Search.** Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, machines, workflows and APKs. On lists, it also finds the items of the list. On a phone, use **Shortcuts** in the bottom navigation.
 

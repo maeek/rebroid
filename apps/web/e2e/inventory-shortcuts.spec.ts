@@ -303,7 +303,7 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await expect(tile).toBeVisible()
 })
 
-test('overview keeps refresh in the title row on narrow screens, with Add device only among recent devices', async ({
+test('overview keeps refresh in the title row on narrow screens, with New machine only among recent devices', async ({
   page
 }) => {
   const overview = page
@@ -314,7 +314,7 @@ test('overview keeps refresh in the title row on narrow screens, with Add device
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=overview')
     await expect(refresh).toBeVisible()
-    await expect(overview.getByRole('link', { name: 'Add device' })).toHaveCount(0)
+    await expect(overview.getByRole('link', { name: 'New machine' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     const heading = overview.getByRole('heading', { name: 'Administration', exact: true })
     const center = async (locator: typeof refresh) => {
@@ -375,8 +375,8 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
   await expect(shortcuts.first()).toHaveAttribute('href', '/machines/android/recent-2')
   await expect(shortcuts.nth(1)).toContainText('Inventory worker')
-  // Recent machines stand as phone frames, the same tiles as the Devices page, with Add device last.
-  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new')
+  // Recent machines stand as phone frames, the same tiles as the Devices page, with New machine last.
+  await expect(recent.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new')
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -389,7 +389,7 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   apps = []
   await page.reload()
   await expect(recent.locator('[data-app-tile]')).toHaveCount(0)
-  await expect(recent.getByRole('link', { name: 'Add device' })).toBeVisible()
+  await expect(recent.getByRole('link', { name: 'New machine' })).toBeVisible()
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })

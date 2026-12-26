@@ -58,7 +58,7 @@ beforeEach(() => {
 it('keeps actionable destinations on Overview when the operator cannot run workflows', async () => {
   setAccess({ 'applications:create': true, 'devices:enroll-external': true })
   render(await PersonalShortcuts())
-  expect(await loadOverviewAddDevice()).toEqual({ href: '/machines/new', label: 'Add device' })
+  expect(await loadOverviewAddDevice()).toEqual({ href: '/machines/new', label: 'New machine' })
   expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
   expect(readShortcuts).toHaveBeenCalled()
 })

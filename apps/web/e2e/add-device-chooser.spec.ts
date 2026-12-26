@@ -8,7 +8,7 @@ test('device setup choices retain their layout while loading and fit the phone',
   await page.goto('/skeleton-contract-test?editor=add-device')
   const group = page.getByRole('group', { name: 'Machine kinds' })
   const managed = group.getByRole('link', { name: 'Android device' })
-  const external = group.getByRole('link', { name: 'External device' })
+  const external = group.getByRole('link', { name: 'External Android' })
   await expect(managed).toHaveAttribute('href', '/machines/new/android')
   await expect(external).toHaveAttribute('href', '/machines?connect=external')
   await expect(managed.locator('img')).toHaveAttribute('src', '/illustrations/device-frame.webp')

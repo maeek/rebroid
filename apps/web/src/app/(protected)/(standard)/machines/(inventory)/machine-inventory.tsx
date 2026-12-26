@@ -61,8 +61,7 @@ export function MachineInventory({
     failed: externalError,
     filters,
     userId,
-    selecting: selection.active,
-    mayAdd: offered.includes('external')
+    selecting: selection.active
   })
   const containers = useContainerWorkspaceInventory({
     inventory: containerWorkspaces,

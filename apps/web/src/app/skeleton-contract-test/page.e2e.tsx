@@ -530,7 +530,7 @@ export default async function SkeletonContractPage({
         <PlatformOverviewPageClient
           ownerId='preview'
           administrator
-          addDevice={{ href: '/machines/new', label: 'Add device' }}
+          addDevice={{ href: '/machines/new', label: 'New machine' }}
         />
       </ConsoleShellPreview>
     )
@@ -626,7 +626,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workflow-choose-type' || editor === 'workflow-choose-type-loading')
     return (
       <WorkflowTypeChooser
-        types={['android', 'virtual-machine']}
+        types={['android', 'virtual-machine', 'docker']}
         loading={editor === 'workflow-choose-type-loading'}
       />
     )

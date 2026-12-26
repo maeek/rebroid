@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
+import { IconChevronRight, IconPointerFilled } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,6 +7,7 @@ import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surfa
 import { cn } from '@/lib/utils'
 import { ConnectDeviceLink } from '@/shared/ui/device-frame/connect-device-link'
 import { StateIllustration } from '@/shared/ui/state-illustration'
+import { WorkspaceGlyph } from '@/shared/ui/workspace-icon/workspace-icon'
 import artwork from './machine-kind-cards.module.css'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { Route } from 'next'
@@ -23,22 +24,48 @@ export type MachineKindCard = {
   href?: Route
 }
 
+/**
+ * The cards stand side by side once each has room for its picture and text, and are rows of one list before that, so
+ * that no row is ever half empty. More cards need a wider page.
+ */
+const layouts = {
+  two: {
+    grid: 'max-w-[68rem] @xl/kinds:grid-cols-2 @xl/kinds:gap-5',
+    card: '@xl/kinds:grid-cols-1 @xl/kinds:content-start @xl/kinds:gap-y-5 @xl/kinds:p-6',
+    chevron: '@xl/kinds:hidden'
+  },
+  three: {
+    grid: 'max-w-[96rem] @3xl/kinds:grid-cols-3 @3xl/kinds:gap-5',
+    card: '@3xl/kinds:grid-cols-1 @3xl/kinds:content-start @3xl/kinds:gap-y-5 @3xl/kinds:p-6',
+    chevron: '@3xl/kinds:hidden'
+  },
+  more: {
+    grid: 'max-w-[108rem] @5xl/kinds:auto-cols-fr @5xl/kinds:grid-flow-col @5xl/kinds:gap-4',
+    card: '@5xl/kinds:grid-cols-1 @5xl/kinds:content-start @5xl/kinds:gap-y-5 @5xl/kinds:p-5',
+    chevron: '@5xl/kinds:hidden'
+  }
+}
+type Layout = (typeof layouts)[keyof typeof layouts]
+const layoutFor = (count: number): Layout => {
+  if (count <= 2) return layouts.two
+  return count === 3 ? layouts.three : layouts.more
+}
+
 const cardClass = cn(
   panelSurfaceClassName,
-  'grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_1rem] items-center gap-x-3 p-4 sm:grid-cols-[minmax(0,1fr)_1rem] sm:content-start sm:gap-x-5 sm:gap-y-4 sm:p-6'
+  'grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)_1rem] items-center gap-x-4 p-4 @md/kinds:grid-cols-[9rem_minmax(0,1fr)_1rem] @md/kinds:gap-x-6'
 )
-const artworkClass = 'flex w-full min-w-0 items-center justify-center sm:col-span-2 sm:h-40 md:h-44'
+const artworkClass = 'mx-auto block w-full min-w-0 max-w-72'
 
+/** Three handsets, the front one in use. */
 const VirtualDeviceArtwork = () => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.window}>
-      <span className={artwork.bar}>
-        <span className={artwork.indicator} />
-      </span>
-      <span className={artwork.phone}>
+    <span className={artwork.handsets}>
+      <span className={artwork.handsetBehind} />
+      <span className={artwork.handset}>
         <Image
           src='/illustrations/device-frame.webp'
           alt=''
@@ -50,23 +77,20 @@ const VirtualDeviceArtwork = () => (
         />
         <span className={artwork.mark} />
       </span>
+      <span className={artwork.handsetBehind} />
     </span>
   </span>
 )
 
-/** A desktop in a window: the guest screen of a virtual machine, with its taskbar and one open window. */
+/** A monitor on its stand with the desktop of the guest: one open window and a taskbar. */
 const VirtualMachineArtwork = () => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.window}>
-      <span className={artwork.bar}>
-        <span className={artwork.indicator} />
-      </span>
+    <span className={artwork.monitor}>
       <span className={artwork.desktop}>
         <span className={artwork.desktopWindow}>
-          <span className={artwork.desktopLine} />
           <span className={artwork.desktopLine} />
           <span className={artwork.desktopLineShort} />
         </span>
@@ -76,44 +100,42 @@ const VirtualMachineArtwork = () => (
   </span>
 )
 
-/** A browser in a window: its tab, its address and the page it shows. */
+/** Apps on top of the freight container they come in. */
 const ContainerWorkspaceArtwork = () => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.window}>
-      <span className={artwork.bar}>
-        <span className={artwork.indicator} />
-      </span>
-      <span className={artwork.browser}>
-        <span className={artwork.tab} />
-        <span className={artwork.address} />
-        <span className={artwork.webPage}>
-          <span className={artwork.webPicture} />
-          <span className={artwork.desktopLine} />
-          <span className={artwork.desktopLineShort} />
+    <span className={artwork.shipment}>
+      {(['firefox', 'desktop', 'vscode'] as const).map(app => (
+        <span
+          key={app}
+          className={artwork.app}
+        >
+          <WorkspaceGlyph
+            imageId={app}
+            className={artwork.appGlyph}
+            stroke={1.5}
+          />
         </span>
-      </span>
+      ))}
+      <span className={artwork.hold} />
     </span>
   </span>
 )
 
-/** Two computers with a line between them: the one in use, and the one it shows. */
+/** The laptop in use, and the computer it shows. */
 const RemoteDesktopArtwork = () => (
   <span
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.window}>
-      <span className={artwork.bar}>
-        <span className={artwork.indicator} />
+    <span className={artwork.remote}>
+      <span className={artwork.laptop}>
+        <IconPointerFilled className={artwork.pointer} />
       </span>
-      <span className={artwork.remote}>
-        <span className={artwork.computer} />
-        <span className={artwork.line} />
-        <span className={artwork.computerActive} />
-      </span>
+      <span className={artwork.line} />
+      <span className={artwork.tower} />
     </span>
   </span>
 )
@@ -124,17 +146,12 @@ const ContainerArtwork = () => (
     aria-hidden='true'
     className={artwork.artwork}
   >
-    <span className={artwork.window}>
-      <span className={artwork.bar}>
-        <span className={artwork.indicator} />
-      </span>
-      <span className={artwork.yard}>
-        <span className={artwork.freight} />
-        <span className={artwork.freightActive} />
-        <span className={artwork.freight} />
-        <span className={artwork.freight} />
-        <span className={artwork.freight} />
-      </span>
+    <span className={artwork.yard}>
+      <span className={artwork.freight} />
+      <span className={artwork.freightActive} />
+      <span className={artwork.freight} />
+      <span className={artwork.freight} />
+      <span className={artwork.freight} />
     </span>
   </span>
 )
@@ -153,23 +170,24 @@ const kindArtwork: Record<PictureId, ReactNode> = {
   )
 }
 
-const CardLink = ({ card, children }: { card: MachineKindCard; children: ReactNode }) => {
+const CardLink = ({ card, layout }: { card: MachineKindCard; layout: Layout }) => {
   const id = useId()
   const props = {
     'aria-labelledby': `${id}-title`,
     'aria-describedby': `${id}-description`,
     className: cn(
       cardClass,
+      layout.card,
       focusRingClassName,
       'group hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors'
     ),
     children: (
       <>
-        {children}
+        <span className={artworkClass}>{kindArtwork[card.kind]}</span>
         <span className='grid min-w-0 gap-1'>
           <strong
             id={`${id}-title`}
-            className='font-medium sm:text-lg'
+            className='font-medium @md/kinds:text-lg'
           >
             {card.title}
           </strong>
@@ -182,7 +200,7 @@ const CardLink = ({ card, children }: { card: MachineKindCard; children: ReactNo
         </span>
         <IconChevronRight
           aria-hidden
-          className='size-4 text-foreground-muted group-hover:text-foreground'
+          className={cn('size-4 text-foreground-muted group-hover:text-foreground', layout.chevron)}
         />
       </>
     )
@@ -206,43 +224,40 @@ export const MachineKindCards = ({
   label: string
   cards: readonly MachineKindCard[]
   loading?: boolean
-}) => (
-  <div
-    aria-busy={loading || undefined}
-    aria-label={label}
-    role='group'
-    className={cn(
-      'grid w-full gap-3 sm:grid-cols-2 sm:gap-5',
-      cards.length > 2 ? 'max-w-[96rem] xl:grid-cols-3' : 'max-w-[68rem]'
-    )}
-  >
-    {cards.map(card =>
-      loading ? (
-        <div
-          key={card.kind}
-          className={cardClass}
-          aria-hidden='true'
-        >
-          <div className={artworkClass}>
-            <Skeleton className='aspect-[7/4] w-full max-w-48 rounded-control' />
-          </div>
-          <div className='grid gap-2'>
-            <Skeleton className='h-5 w-36 max-w-full' />
-            <Skeleton className='h-4 w-full' />
-            <Skeleton className='h-4 w-2/3' />
-          </div>
-          <Skeleton className='size-4' />
-        </div>
-      ) : (
-        <CardLink
-          key={card.kind}
-          card={card}
-        >
-          <span className={artworkClass}>
-            <span className='block w-full min-w-0 max-w-72'>{kindArtwork[card.kind]}</span>
-          </span>
-        </CardLink>
-      )
-    )}
-  </div>
-)
+}) => {
+  const layout = layoutFor(cards.length)
+  return (
+    <div className='@container/kinds min-w-0'>
+      <div
+        aria-busy={loading || undefined}
+        aria-label={label}
+        role='group'
+        className={cn('grid w-full gap-3', layout.grid)}
+      >
+        {cards.map(card =>
+          loading ? (
+            <div
+              key={card.kind}
+              className={cn(cardClass, layout.card)}
+              aria-hidden='true'
+            >
+              <Skeleton className={cn(artworkClass, 'aspect-[7/4] rounded-control')} />
+              <div className='grid gap-2'>
+                <Skeleton className='h-5 w-36 max-w-full' />
+                <Skeleton className='h-4 w-full' />
+                <Skeleton className='h-4 w-2/3' />
+              </div>
+              <Skeleton className={cn('size-4', layout.chevron)} />
+            </div>
+          ) : (
+            <CardLink
+              key={card.kind}
+              card={card}
+              layout={layout}
+            />
+          )
+        )}
+      </div>
+    </div>
+  )
+}

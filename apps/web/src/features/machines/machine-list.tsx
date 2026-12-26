@@ -23,7 +23,6 @@ import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { GalleryChoices } from '@/shared/ui/data-grid/gallery-choices'
-import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -158,30 +157,14 @@ export function MachineList({
     if (namesSeen.has(folded)) duplicateNames.add(folded)
     namesSeen.add(folded)
   }
-  const galleryItems = [
-    ...rows.map(device => {
-      const kind = kindById[device.kind]
-      return {
-        key: device.kind + ':' + device.id,
-        ratio: kind.ratio(device, screenRatios[device.id]),
-        node: kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)
-      }
-    }),
-    ...kinds.flatMap(({ id, addTile }) =>
-      addTile
-        ? {
-            key: `add:${id}`,
-            ratio: 'compact' as const,
-            node: (
-              <AddDeviceTile
-                href={addTile.href}
-                label={t(`addTile.${addTile.labelKey}`)}
-              />
-            )
-          }
-        : []
-    )
-  ]
+  const galleryItems = rows.map(device => {
+    const kind = kindById[device.kind]
+    return {
+      key: device.kind + ':' + device.id,
+      ratio: kind.ratio(device, screenRatios[device.id]),
+      node: kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)
+    }
+  })
   const shownKinds = kinds.filter(kind => kind.shown)
   const sourceChoices = {
     all: t('filters.source.all'),
