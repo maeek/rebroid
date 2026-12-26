@@ -42,6 +42,7 @@ export const workspaceStreamSchema = named("WorkspaceStreamDto", {
   offers: named("WorkspaceStreamOffersDto", {
     clipboard: z.boolean(),
     uploads: z.boolean(),
+    downloads: z.boolean(),
   }).meta({
     description:
       "What the workspace itself allows, whatever the rights of the account.",

@@ -1,10 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { toast } from '@/hooks/use-toast'
-import { sendBff } from '@/lib/http/bff'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { PinnedConsoleContext, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { renderWithLocale } from '@/test/i18n'
@@ -13,7 +14,7 @@ import { readyWithinMs } from './stream-frame'
 import { streamClipboardKey, streamClipboardSendKey, streamQualityKey } from './stream-preferences'
 import { WorkspaceScreen, type WorkspaceScreenProps } from './workspace-screen'
 
-vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/hooks/use-desktop-viewport', () => ({ useDesktopViewport: vi.fn() }))
 vi.mock('@/hooks/use-toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
@@ -29,7 +30,7 @@ const framePath = '/w/ws-1/'
 const ticketOf = (number: number) => String(number).padStart(43, 'T')
 
 /** Every mint gives another ticket, as the orchestrator does. */
-const mint = ({ control = true, clipboard = true, uploads = true } = {}) => {
+const mint = ({ control = true, clipboard = true, uploads = true, downloads = false } = {}) => {
   let minted = 0
   vi.mocked(sendBff).mockImplementation(async () => {
     minted += 1
@@ -37,7 +38,7 @@ const mint = ({ control = true, clipboard = true, uploads = true } = {}) => {
       framePath,
       ticket: ticketOf(minted),
       rights: { control },
-      offers: { clipboard, uploads },
+      offers: { clipboard, uploads, downloads },
       expiresAt: '2026-01-01T00:00:00.000Z'
     }
   })
@@ -54,13 +55,16 @@ const refuse = (status: number, messageKey?: string) =>
   )
 
 const props: WorkspaceScreenProps = { workspaceId: 'ws-1', name: 'Research', canControl: true, running: true }
+const queryClient = new QueryClient()
 const element = (overrides: Partial<WorkspaceScreenProps> = {}) => (
-  <TooltipProvider>
-    <WorkspaceScreen
-      {...props}
-      {...overrides}
-    />
-  </TooltipProvider>
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <WorkspaceScreen
+        {...props}
+        {...overrides}
+      />
+    </TooltipProvider>
+  </QueryClientProvider>
 )
 
 const pass = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms))
@@ -87,6 +91,7 @@ const show = async (overrides: Partial<WorkspaceScreenProps> = {}) => {
 }
 
 beforeEach(() => {
+  queryClient.clear()
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
   vi.mocked(useDesktopViewport).mockReturnValue(true)
@@ -531,6 +536,28 @@ describe('the controls of a stream', () => {
       title: 'An upload was interrupted because the connection was lost',
       variant: 'danger'
     })
+  })
+
+  it('lists the shared folder, reads it again after an upload and saves a file', async () => {
+    mint({ downloads: true })
+    vi.mocked(getBff).mockResolvedValue({
+      entries: [{ name: 'may.pdf', kind: 'file', bytes: 12, modifiedAt: null }],
+      truncated: false
+    })
+    const { posted } = await show()
+    fireEvent.click(screen.getByRole('button', { name: 'Files' }))
+    await pass(0)
+    expect(getBff).toHaveBeenLastCalledWith('/api/bff/container-workspaces/ws-1/files?path=', expect.any(AbortSignal))
+    expect(screen.getByRole('link', { name: 'Download may.pdf' })).toHaveAttribute(
+      'href',
+      '/api/bff/container-workspaces/ws-1/files/content?path=may.pdf'
+    )
+    const files = [new File(['x'], 'a.txt')]
+    fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
+    expect(posted).toHaveBeenCalledWith({ type: 'upload', files }, '*')
+    await say({ type: 'uploaded', name: 'a.txt', error: null })
+    await pass(0)
+    expect(getBff).toHaveBeenCalledTimes(2)
   })
 
   it('says that an upload ended when the container stops first', async () => {

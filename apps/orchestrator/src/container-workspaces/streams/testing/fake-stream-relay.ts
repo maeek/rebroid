@@ -1,9 +1,10 @@
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { waitForOperation } from '../../../common/wait-for-operation';
 import {
   StreamRelayError,
   type StreamRelayPort,
+  type WorkspaceFolderEntry,
   type WorkspaceStreamTarget,
   type WorkspaceTokens,
 } from '../../../stream-relay/contracts/stream-relay.port';
@@ -34,6 +35,14 @@ export class FakeStreamRelay implements StreamRelayPort {
     path: string;
     body: Buffer;
   }[] = [];
+  /** The shared folders, by the address of the workspace and the path. */
+  readonly folders = new Map<string, WorkspaceFolderEntry[]>();
+  /** The files in them, likewise. */
+  readonly files = new Map<string, Buffer>();
+  /** The screens, by the address of the workspace. */
+  readonly screens = new Map<string, Buffer>();
+  /** The master tokens that files and screens were read with. */
+  readonly readWith: string[] = [];
   /** Runs before a table is taken. A throw is a write that failed. */
   beforeWrite: () => void | Promise<void> = () => undefined;
   /** Runs before a stream opens. */
@@ -98,5 +107,27 @@ export class FakeStreamRelay implements StreamRelayPort {
   ) {
     await within(this.beforeUpload(), signal);
     this.uploads.push({ address, token, path, body: await buffer(body) });
+  }
+
+  async screenshotOfWorkspace(target: WorkspaceStreamTarget) {
+    return this.found(target, this.screens.get(target.address));
+  }
+
+  async listWorkspaceFolder(target: WorkspaceStreamTarget, path: string) {
+    return this.found(target, this.folders.get(`${target.address}/${path}`));
+  }
+
+  async openWorkspaceFile(target: WorkspaceStreamTarget, path: string) {
+    const content = this.found(
+      target,
+      this.files.get(`${target.address}/${path}`),
+    );
+    return { bytes: content.length, body: Readable.from([content]) };
+  }
+
+  private found<T>({ masterToken }: WorkspaceStreamTarget, it?: T): T {
+    this.readWith.push(masterToken);
+    if (it === undefined) throw new StreamRelayError('not_found');
+    return it;
   }
 }

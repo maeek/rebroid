@@ -132,7 +132,10 @@
       "start": "Start container",
       "stop": "Stop container",
       "delete": "Delete container",
-      "open": "Open container screen"
+      "open": "Open container screen",
+      "reset_home": "Delete saved files of container",
+      "set_idle_limit": "Change idle limit of container",
+      "download": "Download file from container"
     },
     "container_workspace_template": {
       "create": "Create workspace",

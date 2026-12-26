@@ -1,14 +1,17 @@
 import {
   request as httpRequest,
   type ClientRequest,
+  type IncomingMessage,
   type OutgoingHttpHeaders,
 } from "node:http";
 import { WebSocket } from "ws";
 import type { Dial } from "./dial";
-import { RelayError } from "./relay-error";
+import { RelayError, type RelayErrorCode } from "./relay-error";
 
 const WORKSPACE_PORT = 3000;
 const HANDSHAKE_TIMEOUT_MS = 10_000;
+/** How long an answer that has begun may stand still. */
+const STALLED_AFTER_MS = 2 * 60_000;
 /** The origin workspaces are started with as the only allowed one. No page has it. */
 const WORKSPACE_ORIGIN = "https://stream.rebroid.internal";
 
@@ -24,6 +27,10 @@ interface WorkspacePost {
   /** Writes the body and ends the request. */
   send: (request: ClientRequest) => Promise<void>;
 }
+
+/** The path below `/api/files/`, one segment at a time, so that a name cannot add to the address. */
+const fileUrl = (path: string) =>
+  `/api/files/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 /** The Selkies server of a workspace, at an address `RelayTargets` allowed. */
 export class WorkspaceClient {
@@ -80,6 +87,26 @@ export class WorkspaceClient {
     });
   }
 
+  /** A PNG of the workspace's screen. */
+  screenshot(address: string, token: string, signal: AbortSignal) {
+    return this.get(address, token, "/api/screenshot", signal);
+  }
+
+  /** The entries of a folder below the one the workspace shares, as JSON. */
+  files(address: string, token: string, path: string, signal: AbortSignal) {
+    const query = new URLSearchParams({ path });
+    return this.get(
+      address,
+      token,
+      `/api/file-manager/browse?${query}`,
+      signal,
+    );
+  }
+
+  file(address: string, token: string, path: string, signal: AbortSignal) {
+    return this.get(address, token, fileUrl(path), signal);
+  }
+
   /** Opens the workspace's stream. The socket is paused, so that no message is lost. */
   async openStream(
     address: string,
@@ -127,6 +154,47 @@ export class WorkspaceClient {
         resolve(stream);
       });
       if (signal.aborted) refused();
+    });
+  }
+
+  /** Resolves once the workspace answered 200, with the body still to read. */
+  private async get(
+    address: string,
+    token: string,
+    path: string,
+    signal: AbortSignal,
+  ): Promise<IncomingMessage> {
+    const socket = await this.dial(address, WORKSPACE_PORT, signal);
+    return new Promise((resolve, reject) => {
+      const request = httpRequest({
+        createConnection: () => socket,
+        host: address,
+        port: WORKSPACE_PORT,
+        path,
+        headers: { authorization: `Bearer ${token}` },
+        signal,
+      });
+      const fail = (code: RelayErrorCode) => {
+        clearTimeout(timer);
+        reject(new RelayError(code));
+        request.destroy();
+      };
+      const timer = setTimeout(() => fail("timeout"), HANDSHAKE_TIMEOUT_MS);
+      // Also follows an end of the signal.
+      request.on("error", () => fail("upstream_refused"));
+      request.once("response", (response) => {
+        if (response.statusCode === 200) {
+          clearTimeout(timer);
+          request.setTimeout(STALLED_AFTER_MS, () => request.destroy());
+          resolve(response);
+          return;
+        }
+        // A folder asked for as a file is moved to its listing.
+        const missing =
+          response.statusCode === 404 || response.statusCode === 301;
+        fail(missing ? "not_found" : "upstream_refused");
+      });
+      request.end();
     });
   }
 

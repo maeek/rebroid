@@ -7,6 +7,7 @@ import {
 } from "node:http";
 import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
@@ -37,6 +38,7 @@ const MAX_STREAMS = { machines: 128, remote: 64 };
 const MAX_HEADER_BYTES = 64 * 1024;
 const MAX_TOKENS_BODY_BYTES = 64 * 1024;
 const MAX_UPLOAD_PATH_LENGTH = 1_024;
+const MAX_FILE_PATH_LENGTH = 4_096;
 /** A full upload over a slow connection fits. */
 const REQUEST_TIMEOUT_MS = 15 * 60_000;
 
@@ -102,6 +104,18 @@ const uploadPathOf = (request: IncomingMessage) => {
     /%(?:[01][\da-f]|7f)/i.test(path)
   )
     throw new InvalidRequestError(400, "Invalid upload path.");
+  return path;
+};
+
+/** A path below the folder a workspace shares. Without one, the folder itself. */
+const filePathOf = (query: string) => {
+  const path = new URLSearchParams(query).get("path") ?? "";
+  if (
+    path.length > MAX_FILE_PATH_LENGTH ||
+    hasControlCharacter(path) ||
+    path.split("/").some((name) => name === "." || name === "..")
+  )
+    throw new InvalidRequestError(400, "Invalid file path.");
   return path;
 };
 
@@ -236,14 +250,63 @@ export const createStreamRelayServer = ({
     }
   };
 
+  /** What a workspace shows of itself: its screen, a folder or a file. Null when the route is none of these. */
+  const readerOf = (path: string, query: string) => {
+    if (path === "/v1/workspaces/screenshot")
+      return (...of: [string, string, AbortSignal]) =>
+        workspaces.screenshot(...of);
+    if (path !== "/v1/workspaces/files" && path !== "/v1/workspaces/file")
+      return null;
+    const file = filePathOf(query);
+    return (address: string, token: string, signal: AbortSignal) =>
+      path === "/v1/workspaces/files"
+        ? workspaces.files(address, token, file, signal)
+        : workspaces.file(address, token, file, signal);
+  };
+
+  /** Copies what the workspace answers, whatever type it says it has. */
+  const readFromWorkspace = async (
+    read: NonNullable<ReturnType<typeof readerOf>>,
+    request: IncomingMessage,
+    response: ServerResponse,
+    signal: AbortSignal,
+  ) => {
+    const address = targets.workspace(headerOf(request, targetAddressHeader));
+    const token = sessionTokenOf(request);
+    const freePlace = takePlace("machines");
+    try {
+      const body = await read(address, token, signal);
+      const length = body.headers["content-length"];
+      response.writeHead(200, {
+        "content-type": "application/octet-stream",
+        ...(length && { "content-length": length }),
+      });
+      try {
+        await pipeline(body, response);
+      } catch {
+        // One end broke off, which closed the other. The answer has begun, so nothing can say so.
+      }
+    } finally {
+      freePlace();
+    }
+  };
+
+  /** Null when the response is already written. */
   const handleRequest = async (
     request: IncomingMessage,
+    response: ServerResponse,
     signal: AbortSignal,
-  ): Promise<Reply> => {
+  ): Promise<Reply | null> => {
     const route = `${request.method} ${request.url}`;
     if (route === "GET /v1/health")
       return { status: 200, body: { ok: true, version } };
     authorize(request);
+    const [path, query = ""] = (request.url ?? "").split("?", 2);
+    const read = request.method === "GET" ? readerOf(path, query) : null;
+    if (read) {
+      await readFromWorkspace(read, request, response, signal);
+      return null;
+    }
     if (route === "PUT /v1/workspaces/tokens")
       await setWorkspaceTokens(request, signal);
     else if (route === "POST /v1/workspaces/upload")
@@ -363,13 +426,14 @@ export const createStreamRelayServer = ({
     (request, response) => {
       const left = new AbortController();
       response.once("close", () => left.abort());
-      handleRequest(request, left.signal)
+      handleRequest(request, response, left.signal)
         .catch((error: unknown) => {
           // The caller left before its request was complete.
           if (request.destroyed && !request.complete) return null;
           return failure(error);
         })
         .then((reply) => {
+          if (response.writableFinished) return;
           if (reply && !left.signal.aborted) answer(response, reply);
           else response.destroy();
         })

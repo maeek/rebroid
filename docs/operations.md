@@ -59,7 +59,7 @@ Slow or failing requests usually come from a full disk, an engine restart, memor
 
 Its page shows the reason:
 
-- **Firewall needed**: Rebroid starts [containers](deployment.md#containers) only while the firewall service is available. Check that `firewall-agent` runs, and look at **Firewall enforcement** under **Administration → System → Features**. `CONTAINER_WORKSPACE_ALLOW_LAN=true` starts containers without it, and lets them reach your LAN.
+- **Firewall required**: Rebroid starts [containers](deployment.md#containers) only while the firewall service is available. Check that `firewall-agent` runs, and look at **Firewall enforcement** under **Administration → System → Features**. `CONTAINER_WORKSPACE_ALLOW_LAN=true` starts containers without it, and lets them reach your LAN.
 - **Limit reached**: the account is at its limit for running containers, for their CPUs and memory, or for open machines. Stop another container or machine, or change the [limits](configuration.md#containers).
 - **The server does not have enough free memory to start this container**: stop something else on the host, or create the container again with less memory.
 - **The container engine does not answer**: see [Container engine problems](#container-engine-problems).

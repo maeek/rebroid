@@ -1,15 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { OutgoingHttpHeaders } from 'node:http';
+import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import type { Duplex, Readable } from 'node:stream';
 import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { parseJsonBody } from '../common/bounded-json-response';
+import {
+  parseJsonBody,
+  readBoundedStream,
+} from '../common/bounded-json-response';
+import { ResponseBodyLimitError } from '../common/bounded-response-body';
 import {
   StreamRelayError,
   type StreamRelayHealth,
   type StreamRelayPort,
+  type WorkspaceFileContent,
+  type WorkspaceFolderEntry,
   type WorkspaceStreamTarget,
   type WorkspaceTokens,
 } from './contracts/stream-relay.port';
@@ -20,6 +26,8 @@ const HEALTH_TIMEOUT_MS = 2_000;
 /** Longer than the relay itself waits for a target: 3 s to look a name up and 12 s to connect, or 5 s and 10 s for an answer. */
 const ANSWER_TIMEOUT_MS = 20_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
+const MAX_SCREENSHOT_BYTES = 32 * 1024 * 1024;
+const MAX_LISTING_BYTES = 16 * 1024 * 1024;
 
 const targetAddressHeader = 'x-target-address';
 const sessionTokenHeader = 'x-session-token';
@@ -32,7 +40,19 @@ const refusalSchema = z.object({
     'timeout',
     'busy',
     'upstream_refused',
+    'not_found',
   ]),
+});
+
+const listingSchema = z.object({
+  entries: z.array(
+    z.object({
+      name: z.string(),
+      is_dir: z.boolean(),
+      size: z.number().nullable(),
+      mtime: z.string(),
+    }),
+  ),
 });
 
 interface RelayCall {
@@ -42,6 +62,7 @@ interface RelayCall {
   body?: string | Readable;
   answerWithinMs?: number;
   signal?: AbortSignal;
+  keepsBody?: boolean;
 }
 
 /** The orchestrator's end of the stream relay's Unix socket. */
@@ -155,6 +176,92 @@ export class StreamRelayService implements StreamRelayPort {
       body,
       signal,
     });
+  }
+
+  async screenshotOfWorkspace(
+    target: WorkspaceStreamTarget,
+    signal?: AbortSignal,
+  ): Promise<Buffer> {
+    const body = await this.read('screenshot', target, signal);
+    return this.whole(body, MAX_SCREENSHOT_BYTES, signal);
+  }
+
+  async listWorkspaceFolder(
+    target: WorkspaceStreamTarget,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceFolderEntry[]> {
+    const query = new URLSearchParams({ path });
+    const body = await this.read(`files?${query}`, target, signal);
+    const text = await this.whole(body, MAX_LISTING_BYTES, signal);
+    try {
+      return parseJsonBody(text.toString(), listingSchema).entries.map(
+        ({ name, is_dir, size, mtime }) => ({
+          name,
+          isFolder: is_dir,
+          bytes: is_dir ? null : size,
+          modified: mtime,
+        }),
+      );
+    } catch (cause) {
+      throw new StreamRelayError('upstream_refused', { cause });
+    }
+  }
+
+  async openWorkspaceFile(
+    target: WorkspaceStreamTarget,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceFileContent> {
+    const query = new URLSearchParams({ path });
+    const body = await this.read(`file?${query}`, target, signal);
+    const bytes = Number(body.headers['content-length'] ?? NaN);
+    return { bytes: Number.isSafeInteger(bytes) ? bytes : null, body };
+  }
+
+  private async read(
+    what: string,
+    { address, masterToken }: WorkspaceStreamTarget,
+    signal?: AbortSignal,
+  ): Promise<IncomingMessage> {
+    const { body } = await this.call({
+      method: 'GET',
+      path: `/v1/workspaces/${what}`,
+      headers: {
+        [targetAddressHeader]: address,
+        [sessionTokenHeader]: masterToken,
+      },
+      signal,
+      keepsBody: true,
+    });
+    if (!body) throw new StreamRelayError('unavailable');
+    return body;
+  }
+
+  /** Reads an answer to its end within the time the relay had to begin it. */
+  private async whole(
+    body: IncomingMessage,
+    maxBytes: number,
+    signal?: AbortSignal,
+  ) {
+    const late = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
+    const close = () => body.destroy();
+    const ends = signal ? AbortSignal.any([signal, late]) : late;
+    ends.addEventListener('abort', close, { once: true });
+    if (ends.aborted) close();
+    try {
+      return await readBoundedStream(body, maxBytes);
+    } catch (cause) {
+      signal?.throwIfAborted();
+      throw new StreamRelayError(
+        cause instanceof ResponseBodyLimitError
+          ? 'upstream_refused'
+          : 'unavailable',
+        { cause },
+      );
+    } finally {
+      ends.removeEventListener('abort', close);
+    }
   }
 
   private async openTcp(

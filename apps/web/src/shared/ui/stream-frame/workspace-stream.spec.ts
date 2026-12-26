@@ -6,6 +6,7 @@ import {
   openWorkspaceStream,
   streamEndingOf,
   streamRefusalOf,
+  streamGivesFiles,
   streamTakesFiles,
   takeTicket
 } from './workspace-stream'
@@ -31,7 +32,7 @@ describe('a stream of a workspace', () => {
       framePath: '/w/one/',
       ticket,
       rights: { control: false },
-      offers: { clipboard: true, uploads: true },
+      offers: { clipboard: true, uploads: true, downloads: true },
       expiresAt: '2026-01-01T00:00:00.000Z'
     })
     const { signal } = new AbortController()
@@ -39,14 +40,14 @@ describe('a stream of a workspace', () => {
     expect(sendBff).toHaveBeenCalledWith('/api/bff/container-workspaces/a%2Fb/streams', {}, 'POST', signal)
     expect(JSON.stringify(session)).not.toContain(ticket)
     expect(session.capabilities).toEqual({ control: false, clipboard: false })
-    expect(streamTakesFiles(session)).toBe(false)
+    expect([streamTakesFiles(session), streamGivesFiles(session)]).toEqual([false, false])
     expect(takeTicket(session)).toBe(ticket)
     expect(takeTicket(session)).toBeNull()
   })
 
   it.each([
-    { clipboard: true, uploads: false },
-    { clipboard: false, uploads: true }
+    { clipboard: true, uploads: false, downloads: true },
+    { clipboard: false, uploads: true, downloads: false }
   ])('gives control only what the workspace offers (%o)', async offers => {
     vi.mocked(sendBff).mockResolvedValue({
       framePath: '/w/one/',
@@ -57,7 +58,7 @@ describe('a stream of a workspace', () => {
     })
     const session = await openWorkspaceStream('one', new AbortController().signal)
     expect(session.capabilities).toEqual({ control: true, clipboard: offers.clipboard })
-    expect(streamTakesFiles(session)).toBe(offers.uploads)
+    expect([streamTakesFiles(session), streamGivesFiles(session)]).toEqual([offers.uploads, offers.downloads])
   })
 
   it.each([

@@ -17,6 +17,12 @@ export const readContainerWorkspace = async (id: string) => {
   return client.get(caller, parseRouteInput(z.uuid(), id, 'Invalid container.'))
 }
 
+/** A small picture of the screen, for an account that may open it. */
+export const readContainerWorkspaceScreenshot = async (id: string, signal?: AbortSignal) => {
+  const { caller } = await authorizeContainerWorkspaces('open')
+  return client.screenshot(caller, parseRouteInput(z.uuid(), id, 'Invalid container.'), signal)
+}
+
 /** The images a workspace can be made from, and the limits of one account. */
 export const readContainerWorkspaceCatalog = async () => {
   const { caller } = await authorizeContainerWorkspaces('view')

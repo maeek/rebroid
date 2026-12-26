@@ -10,9 +10,11 @@ import {
   containerWorkspaceCondition,
   containerWorkspaceHref,
   containerWorkspaceKeepsFiles,
+  containerWorkspacesBffPath,
   containerWorkspaceTone
 } from '@/shared/model/machines/container-workspace'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
+import { MachineScreen } from '@/shared/ui/app-icon/machine-screen'
 import {
   DesktopFrame,
   desktopFrameRatio,
@@ -36,6 +38,7 @@ export function ContainerWorkspaceTile({
   caption,
   identifier,
   quickAction,
+  showScreen,
   inactive
 }: {
   item: ContainerWorkspaceListItem
@@ -43,6 +46,8 @@ export function ContainerWorkspaceTile({
   identifier?: string
   /** What the account can do with it now, besides opening it. */
   quickAction?: { label: string; icon: ReactNode; disabled: boolean; onClick: () => void }
+  /** Whether the account may see the screen, which then covers the icon while the container runs. */
+  showScreen: boolean
   /** Steps aside while other machines are being selected, since a container cannot join a bulk action. */
   inactive: boolean
 }) {
@@ -88,6 +93,15 @@ export function ContainerWorkspaceTile({
                 <DesktopFrame
                   state={frameStates[workspace.state] ?? 'idle'}
                   status={{ label: status, tone: containerWorkspaceTone(condition) }}
+                  media={
+                    showScreen && workspace.state === 'running' ? (
+                      <MachineScreen
+                        name={name}
+                        path={`${containerWorkspacesBffPath}/${encodeURIComponent(item.id)}/screenshot`}
+                        queryKey={['container-screens', item.id]}
+                      />
+                    ) : undefined
+                  }
                 >
                   <WorkspaceGlyph
                     imageId={workspace.image.id}

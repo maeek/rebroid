@@ -29,7 +29,7 @@ const ticket = 'ticket-nobody-else-may-see'
 const minted = {
   ticket,
   path: `/w/${id}/`,
-  offers: { clipboard: true, uploads: false },
+  offers: { clipboard: true, uploads: false, downloads: false },
   expiresAt: '2026-12-24T10:01:00.000Z'
 }
 const orchestrator = vi.fn()

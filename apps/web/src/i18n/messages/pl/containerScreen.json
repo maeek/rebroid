@@ -4,6 +4,7 @@
   "toolbar": {
     "viewOnly": "Tylko podgląd",
     "clipboard": "Schowek",
+    "files": "Pliki",
     "upload": "Prześlij pliki",
     "uploading": "Przesyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
     "keyboard": "Klawiatura",

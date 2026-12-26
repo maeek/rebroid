@@ -34,10 +34,12 @@ import {
   closeReasonOf,
   openWorkspaceStream,
   streamEndingOf,
+  streamGivesFiles,
   streamNumber,
   streamRefusalOf,
   streamTakesFiles,
-  takeTicket
+  takeTicket,
+  workspaceFileSource
 } from './workspace-stream'
 import type { MessageFromStream, StreamStatistics } from './stream-messages'
 import type { WorkspaceScreenProps } from './types'
@@ -105,10 +107,11 @@ export const StreamPlayer = ({
   // The phase outlives a stream that ended because the workspace no longer runs.
   const session = running && (phase.kind === 'connecting' || phase.kind === 'connected') ? phase.session : null
   const control = session?.capabilities.control ?? canControl
-  // Until a stream says otherwise, the workspace has both, as most do.
+  // Until a stream says otherwise, the workspace has all of them, as most do.
   const latest = session ?? lastSession
   const offersClipboard = control && (latest?.capabilities.clipboard ?? true)
   const offersFiles = control && (latest ? streamTakesFiles(latest) : true)
+  const givesFiles = control && (latest ? streamGivesFiles(latest) : true)
 
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<StreamFrameHandle>(null)
@@ -387,6 +390,7 @@ export const StreamPlayer = ({
             }}
             sound={sound}
             volume={volume}
+            files={givesFiles ? { source: workspaceFileSource(workspaceId), revision: uploads.answered } : null}
             uploading={uploads.pending}
             onSound={on => {
               setSound(on)

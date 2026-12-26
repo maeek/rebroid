@@ -20,6 +20,8 @@ interface RelayRequest {
   /** Counted from when the whole request was sent. */
   answerWithinMs: number;
   signal?: AbortSignal;
+  /** Resolves a 200 before its body is read, and gives the body instead of the text. */
+  keepsBody?: boolean;
 }
 
 export interface RelayAnswer {
@@ -27,6 +29,8 @@ export interface RelayAnswer {
   text: string;
   /** The connection after an upgrade. */
   socket?: Duplex;
+  /** Still to read, and the caller's to close. */
+  body?: IncomingMessage;
 }
 
 export const relayAnswerOf = async (
@@ -45,6 +49,7 @@ export const askRelay = ({
   body,
   answerWithinMs,
   signal,
+  keepsBody = false,
 }: RelayRequest): Promise<RelayAnswer> =>
   waitForRelay(signal, ({ resolve, fail, answerWithin }) => {
     const request = httpRequest({
@@ -65,6 +70,12 @@ export const askRelay = ({
     request.on('error', unavailable);
     request.once('finish', () => answerWithin(answerWithinMs));
     request.once('response', (response) => {
+      if (keepsBody && response.statusCode === 200) {
+        // A relay that breaks off before anyone reads must not end the process.
+        response.on('error', () => undefined);
+        resolve({ status: 200, text: '', body: response });
+        return;
+      }
       relayAnswerOf(response)
         .then((answer) => {
           resolve(answer);

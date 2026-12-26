@@ -20,6 +20,7 @@ export const previewSettings: WorkspaceTemplateSettings = {
   idleMinutes: null,
   clipboard: true,
   uploads: true,
+  downloads: true,
   network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
   appArguments: '',
   environment: [],
@@ -51,6 +52,7 @@ export const previewTemplates: WorkspaceTemplate[] = [
         idleMinutes: 30,
         clipboard: false,
         uploads: false,
+        downloads: false,
         network: {
           internet: true,
           localNetworks: ['192.168.1.0/24'],

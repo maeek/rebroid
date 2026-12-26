@@ -7,6 +7,9 @@ Opens connections from the host's network for the orchestrator, which is not par
 | `GET /v1/health`                                 | Nothing                                                                        |
 | `PUT /v1/workspaces/tokens`                      | A container workspace, to set its session tokens                               |
 | `POST /v1/workspaces/upload`                     | A container workspace, to upload a file                                        |
+| `GET /v1/workspaces/screenshot`                  | A container workspace, for a PNG of its screen                                 |
+| `GET /v1/workspaces/files?path=`                 | A container workspace, for the entries of a folder it shares                   |
+| `GET /v1/workspaces/file?path=`                  | A container workspace, to download a file from there                           |
 | `GET /v1/workspaces/stream` (WebSocket)          | The stream of a container workspace                                            |
 | `GET /v1/guests/rdp?address=` (`rebroid-tcp`)    | Port 3389 of a virtual machine                                                 |
 | `GET /v1/remote/tcp?host=&port=` (`rebroid-tcp`) | Any port of a host that a user chose, or of a virtual machine for another port |

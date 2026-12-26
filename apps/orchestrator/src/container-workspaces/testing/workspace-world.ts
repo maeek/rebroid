@@ -403,6 +403,7 @@ export const openWorkspaceWorld = async (
           idleMinutes: null,
           clipboard: true,
           uploads: true,
+          downloads: true,
           allowInternet: true,
           allowCidrs: '[]',
           egressGatewayId: null,

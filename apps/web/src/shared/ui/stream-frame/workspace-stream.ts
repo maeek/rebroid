@@ -2,14 +2,19 @@ import {
   workspaceStreamEndReasons,
   type WorkspaceStreamEndReason
 } from '@rebroid/core/contracts/container-workspace-values'
-import { sendBff } from '@/lib/http/bff'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { containerWorkspacesBffPath } from '@/shared/model/machines/container-workspace'
 import { isAccessRefusal, type ConsoleClosure, type ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { ContainerWorkspaceStream } from '@/shared/contracts/container-workspaces'
+import type { MachineFiles } from '@/shared/contracts/machine-files'
+import type { MachineFileSource } from '@/shared/ui/machine-files/machine-files-panel'
 
 /** What belongs to a session and stays out of the player's state: a ticket opens one stream, so it is taken once. */
-const openings = new WeakMap<ConsoleSession, { number: number; ticket: string | null; uploads: boolean }>()
+const openings = new WeakMap<
+  ConsoleSession,
+  { number: number; ticket: string | null; uploads: boolean; downloads: boolean }
+>()
 let opened = 0
 
 /** Asks for a stream of a workspace. The session's `url` is the page to frame, which never holds the ticket. */
@@ -27,7 +32,12 @@ export const openWorkspaceStream = async (workspaceId: string, signal: AbortSign
     pointer: 'tablet'
   }
   opened += 1
-  openings.set(session, { number: opened, ticket, uploads: rights.control && offers.uploads })
+  openings.set(session, {
+    number: opened,
+    ticket,
+    uploads: rights.control && offers.uploads,
+    downloads: rights.control && offers.downloads
+  })
   return session
 }
 
@@ -36,6 +46,21 @@ export const streamNumber = (session: ConsoleSession) => openings.get(session)?.
 
 /** Whether a stream takes files. */
 export const streamTakesFiles = (session: ConsoleSession) => openings.get(session)?.uploads ?? false
+
+/** Whether the workspace of a stream gives the files in its Downloads folder. */
+export const streamGivesFiles = (session: ConsoleSession) => openings.get(session)?.downloads ?? false
+
+/** The files a workspace shares. They come through the console and not over the stream. */
+export const workspaceFileSource = (workspaceId: string): MachineFileSource => {
+  const path = `${containerWorkspacesBffPath}/${encodeURIComponent(workspaceId)}/files`
+  const query = (value: string) => new URLSearchParams({ path: value }).toString()
+  return {
+    root: 'Downloads',
+    queryKey: ['container-files', workspaceId],
+    list: (folder, signal) => getBff<MachineFiles>(`${path}?${query(folder)}`, signal),
+    downloadHref: file => `${path}/content?${query(file)}`
+  }
+}
 
 /** The ticket of a session, the first time only. */
 export const takeTicket = (session: ConsoleSession) => {

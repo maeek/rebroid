@@ -4,7 +4,9 @@ export type RelayErrorCode =
   | "target_unreachable"
   | "timeout"
   | "busy"
-  | "upstream_refused";
+  | "upstream_refused"
+  /** The workspace has no such file, folder or screen. */
+  | "not_found";
 
 const statusOf: Record<RelayErrorCode, number> = {
   target_refused: 403,
@@ -12,6 +14,7 @@ const statusOf: Record<RelayErrorCode, number> = {
   timeout: 504,
   busy: 503,
   upstream_refused: 502,
+  not_found: 404,
 };
 
 export class RelayError extends Error {

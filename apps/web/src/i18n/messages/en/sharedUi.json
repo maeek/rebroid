@@ -634,5 +634,18 @@
     "placeholder": "Search and add groups",
     "empty": "No groups match your search.",
     "selected": "{selected, number} of {count, plural, one {# group} other {# groups}} selected"
+  },
+  "machineFiles": {
+    "upload": "Upload",
+    "uploading": "Uploading {count, plural, one {# file} other {# files}}",
+    "up": "Parent folder",
+    "refresh": "Refresh",
+    "download": "Download {name}",
+    "openFolder": "Open folder {name}",
+    "loading": "Loading files",
+    "empty": "This folder is empty.",
+    "failed": "The folder could not be loaded.",
+    "retry": "Try again",
+    "truncated": "Only the first {count, number} entries are shown."
   }
 }

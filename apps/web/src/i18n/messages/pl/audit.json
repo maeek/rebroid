@@ -132,7 +132,10 @@
       "start": "Uruchomienie kontenera",
       "stop": "Zatrzymanie kontenera",
       "delete": "Usunięcie kontenera",
-      "open": "Otwarcie ekranu kontenera"
+      "open": "Otwarcie ekranu kontenera",
+      "reset_home": "Usunięcie zapisanych plików kontenera",
+      "set_idle_limit": "Zmiana limitu bezczynności kontenera",
+      "download": "Pobranie pliku z kontenera"
     },
     "container_workspace_template": {
       "create": "Utworzenie środowiska",

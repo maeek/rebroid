@@ -27,6 +27,7 @@ const specOf = (
       cpus: 1.5,
       clipboard: true,
       uploads: true,
+      downloads: true,
       allowInternet: true,
       allowCidrs: '[]',
       egressGatewayId: null,
@@ -56,7 +57,8 @@ it('gives the container exactly these rights, limits and settings', () => {
       'SELKIES_ENABLE_BASIC_AUTH=false',
       'SELKIES_ENCODER=h264enc,jpeg',
       'SELKIES_RATE_CONTROL_MODE=cbr',
-      'SELKIES_FILE_TRANSFERS=upload',
+      'SELKIES_FILE_TRANSFERS=upload,download',
+      'SELKIES_FILE_MANAGER_PATH=/config/Downloads',
       'SELKIES_ENABLE_CLIPBOARD=true',
       'SELKIES_COMMAND_ENABLED=false|locked',
       'SELKIES_MICROPHONE_ENABLED=false|locked',
@@ -165,11 +167,23 @@ describe('what a template adds', () => {
     ]);
   });
 
-  it('is nothing to paste or upload where it switches that off', () => {
-    const { env } = specOf('browser', {}, { clipboard: false, uploads: false });
+  it.each([
+    [true, true, 'upload,download'],
+    [true, false, 'upload'],
+    [false, true, 'download'],
+    [false, false, 'none'],
+  ])(
+    'moves files only the ways it allows: uploads %s, downloads %s',
+    (uploads, downloads, transfers) => {
+      const { env } = specOf('browser', {}, { uploads, downloads });
+      expect(env).toContain(`SELKIES_FILE_TRANSFERS=${transfers}`);
+      expect(env).toContain('SELKIES_FILE_MANAGER_PATH=/config/Downloads');
+    },
+  );
+
+  it('is nothing to paste where it switches that off', () => {
+    const { env } = specOf('browser', {}, { clipboard: false });
     expect(env).toContain('SELKIES_ENABLE_CLIPBOARD=false');
-    expect(env).toContain('SELKIES_FILE_TRANSFERS=none');
-    expect(env).not.toContain('SELKIES_FILE_TRANSFERS=upload');
   });
 
   it.each([

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -67,6 +67,7 @@ const show = (props: Shown = {}) =>
     { wrapper: QueryClientWrapper }
   )
 
+afterEach(() => vi.unstubAllGlobals())
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
@@ -187,4 +188,34 @@ it('offers no start for a container whose template was deleted', () => {
     inventory: { ...inventory, list: { workspaces: [{ ...previewWorkspace, state: 'stopped', template: null }] } }
   })
   expect(screen.queryByRole('button', { name: /^Start — / })).toBeNull()
+})
+
+it('covers the icon of a running container with its screen, for an account that may open it', async () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.report([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    }
+  )
+  vi.mocked(getBff).mockImplementation(path =>
+    path.endsWith('/screenshot') ? Promise.resolve({ pngBase64: 'iVBO' }) : new Promise(() => {})
+  )
+  const inventory = previewContainerWorkspaceInventory()
+  const { unmount } = show({ inventory })
+  expect(await screen.findByRole('img', { name: 'Screen of Research browser' })).toHaveAttribute(
+    'src',
+    'data:image/png;base64,iVBO'
+  )
+  expect(screen.queryByRole('img', { name: 'Screen of Office desktop' })).toBeNull()
+  unmount()
+
+  vi.mocked(getBff).mockClear()
+  show({
+    inventory: { ...inventory, abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false) }
+  })
+  expect(vi.mocked(getBff).mock.calls.filter(([path]) => path.endsWith('/screenshot'))).toEqual([])
 })

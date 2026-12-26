@@ -33,6 +33,7 @@ export const templateRequest = ({
     idleMinutes: null,
     clipboard: true,
     uploads: true,
+    downloads: true,
     appArguments: '',
     environment: [],
     command: [],

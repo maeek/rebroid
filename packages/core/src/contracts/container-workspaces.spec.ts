@@ -76,6 +76,7 @@ const template: SaveWorkspaceTemplate = {
     idleMinutes: null,
     clipboard: true,
     uploads: true,
+    downloads: true,
     network: {
       internet: true,
       localNetworks: [],

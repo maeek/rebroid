@@ -634,5 +634,18 @@
     "placeholder": "Wyszukaj i dodaj grupy",
     "empty": "Żadna grupa nie pasuje do wyszukiwania.",
     "selected": "Wybrano {selected, number} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
+  },
+  "machineFiles": {
+    "upload": "Prześlij",
+    "uploading": "Przesyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "up": "Folder nadrzędny",
+    "refresh": "Odśwież",
+    "download": "Pobierz plik {name}",
+    "openFolder": "Otwórz folder {name}",
+    "loading": "Wczytywanie plików",
+    "empty": "Ten folder jest pusty.",
+    "failed": "Nie udało się wczytać folderu.",
+    "retry": "Spróbuj ponownie",
+    "truncated": "Widać tylko pierwsze pozycje: {count, number}."
   }
 }

@@ -9,6 +9,19 @@ import type { WorkspaceNetwork } from './workspace-policy';
 
 const masterTokenVariable = 'SELKIES_MASTER_TOKEN';
 
+/**
+ * The only folder that files are read from and written to: where browsers save
+ * their downloads. Selkies makes it when it is missing.
+ */
+const sharedFolder = '/config/Downloads';
+
+const fileTransfersOf = ({
+  uploads,
+  downloads,
+}: Pick<ContainerWorkspace, 'downloads' | 'uploads'>) =>
+  [uploads && 'upload', downloads && 'download'].filter(Boolean).join() ||
+  'none';
+
 /** The port of Selkies' web server, which only the stream relay connects to. */
 const streamPort = 3_000;
 
@@ -36,6 +49,7 @@ export interface WorkspaceContainerInput {
     | 'address'
     | 'clipboard'
     | 'cpus'
+    | 'downloads'
     | 'homeVolume'
     | 'id'
     | 'memoryMb'
@@ -112,8 +126,9 @@ export const workspaceContainerSpec = ({
     // Constant quality, the default of the images, follows the speed of the link
     // only with some encoders.
     'SELKIES_RATE_CONTROL_MODE=cbr',
-    // Rebroid refuses uploads by itself too. Only the container can refuse the clipboard.
-    `SELKIES_FILE_TRANSFERS=${workspace.uploads ? 'upload' : 'none'}`,
+    // Rebroid refuses files by itself too. Only the container can refuse the clipboard.
+    `SELKIES_FILE_TRANSFERS=${fileTransfersOf(workspace)}`,
+    `SELKIES_FILE_MANAGER_PATH=${sharedFolder}`,
     `SELKIES_ENABLE_CLIPBOARD=${workspace.clipboard}`,
     'SELKIES_COMMAND_ENABLED=false|locked',
     'SELKIES_MICROPHONE_ENABLED=false|locked',
@@ -153,8 +168,13 @@ export const workspaceContainerSpec = ({
   logLimit: { maxSize: '10m', maxFiles: 3 },
 });
 
+const variableOf = (env: readonly string[], name: string) =>
+  env.find((entry) => entry.startsWith(`${name}=`))?.slice(name.length + 1) ||
+  null;
+
 /** The master token of a running container, from the environment that an inspect returns. */
 export const masterTokenOf = (env: readonly string[]) =>
-  env
-    .find((entry) => entry.startsWith(`${masterTokenVariable}=`))
-    ?.slice(masterTokenVariable.length + 1) || null;
+  variableOf(env, masterTokenVariable);
+
+export const timeZoneOf = (env: readonly string[]) =>
+  variableOf(env, 'TZ') ?? 'Etc/UTC';

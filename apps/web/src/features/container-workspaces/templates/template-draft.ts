@@ -50,6 +50,7 @@ export type TemplateDraft = {
   idleMinutes: string
   clipboard: boolean
   uploads: boolean
+  downloads: boolean
   appArguments: string
   environment: WorkspaceVariable[]
   commandLine: string
@@ -58,7 +59,7 @@ export type TemplateDraft = {
 /** The fields of each collapsed section, for its summary and for what is marked in it. */
 export const sectionFields = {
   limits: ['containersPerUser', 'idleStop', 'idleMinutes'],
-  screen: ['clipboard', 'uploads'],
+  screen: ['clipboard', 'uploads', 'downloads'],
   startUp: ['appArguments', 'environment', 'commandLine']
 } as const satisfies Record<string, readonly (keyof TemplateDraft)[]>
 
@@ -116,6 +117,7 @@ export const newDraft = (catalog: ContainerWorkspaceCatalog, image: TemplateDraf
   idleMinutes: String(catalog.idleMinutes ?? 60),
   clipboard: true,
   uploads: true,
+  downloads: true,
   appArguments: '',
   environment: [],
   commandLine: ''
@@ -141,6 +143,7 @@ const settingsDraft = (settings: WorkspaceTemplateSettings) => ({
   ...(settings.idleMinutes ? { idleMinutes: String(settings.idleMinutes) } : {}),
   clipboard: settings.clipboard,
   uploads: settings.uploads,
+  downloads: settings.downloads,
   appArguments: settings.appArguments,
   environment: settings.environment,
   commandLine: formatCommandLine(settings.command)
@@ -302,6 +305,7 @@ export const requestOf = (draft: TemplateDraft, catalog: ContainerWorkspaceCatal
     idleMinutes: idleMinutesOf(draft),
     clipboard: draft.clipboard,
     uploads: draft.uploads,
+    downloads: draft.downloads,
     network: {
       internet: hasInternet(draft),
       localNetworks: listsNetworks(draft) ? draft.localNetworks : [],

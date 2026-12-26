@@ -3937,6 +3937,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/container-workspaces/{id}/screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A small picture of the screen, which does not count as watching it. 409 `workspace_not_running` unless it runs, and not found while it has no screen yet. */
+        get: operations["WorkspaceFilesController_screenshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A folder of the Downloads folder of a running workspace, or that folder itself for an empty path. Folders come first. 403 when the workspace gives no files. */
+        get: operations["WorkspaceFilesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads a file from the Downloads folder of a running workspace. */
+        get: operations["WorkspaceFilesController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/container-workspaces/owners/clear": {
         parameters: {
             query?: never;
@@ -9724,6 +9775,7 @@ export interface components {
             idleMinutes: number | null;
             clipboard: boolean;
             uploads: boolean;
+            downloads: boolean;
             network: components["schemas"]["WorkspaceTemplateNetworkDto"];
             /**
              * @description Added to the start of the app, for images of the catalogue that take arguments.
@@ -9935,6 +9987,41 @@ export interface components {
             /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
             deleteHome: boolean;
         };
+        WorkspaceScreenshotDto: {
+            /**
+             * Format: base64
+             * @description A PNG, base64 encoded.
+             */
+            pngBase64: string;
+            width: number;
+            height: number;
+        };
+        MachineFolderQueryDto: {
+            /**
+             * @description Below the folder the machine shares. Empty is that folder.
+             * @default
+             * @example reports/2026
+             */
+            path: string;
+        };
+        MachineFilesDto: {
+            entries: components["schemas"]["MachineFileDto"][];
+            /** @description Whether the folder holds more than the answer. */
+            truncated: boolean;
+        };
+        MachineFileDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "file" | "folder";
+            /** @description Null for a folder. */
+            bytes: number | null;
+            /** Format: date-time */
+            modifiedAt: string | null;
+        };
+        MachineFileQueryDto: {
+            /** @example reports/2026/may.pdf */
+            path: string;
+        };
         ClearWorkspaceOwnersDto: {
             /** @description The accounts that were deleted. */
             ownerUserIds: string[];
@@ -9974,6 +10061,7 @@ export interface components {
         WorkspaceStreamOffersDto: {
             clipboard: boolean;
             uploads: boolean;
+            downloads: boolean;
         };
         RevokeWorkspaceStreamsDto: {
             /** @description Accounts whose open streams close and whose tickets and requests for one are refused. */
@@ -19193,6 +19281,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    WorkspaceFilesController_screenshot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceScreenshotDto"];
+                };
+            };
+        };
+    };
+    WorkspaceFilesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineFilesDto"];
+                };
+            };
+        };
+    };
+    WorkspaceFilesController_download: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

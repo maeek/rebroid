@@ -10,6 +10,7 @@ export const useStreamUploads = (session: ConsoleSession | null) => {
   /** Counted outside the state too, for several answers between two renders. */
   const left = useRef(0)
   const [pending, setPending] = useState(0)
+  const [answered, setAnswered] = useState(0)
   const count = (next: number) => {
     left.current = next
     setPending(next)
@@ -24,9 +25,12 @@ export const useStreamUploads = (session: ConsoleSession | null) => {
 
   return {
     pending,
+    /** How many the workspace has answered, whatever it said. */
+    answered,
     started: (files: number) => count(left.current + files),
     finished: (name: string, error: StreamUploadError) => {
       count(Math.max(left.current - 1, 0))
+      setAnswered(previous => previous + 1)
       if (error) toast({ title: t('failed', { name }), description: t(`error.${error}`), variant: 'danger' })
       else toast({ title: t('done', { name }), variant: 'success' })
     }

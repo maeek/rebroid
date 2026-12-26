@@ -2,14 +2,16 @@ import { workspaceStreamSchema, type CreateWorkspaceStream } from '@rebroid/core
 import {
   containerWorkspaceSchema,
   containerWorkspacesSchema,
+  workspaceScreenshotSchema,
   workspaceCatalogSchema,
   workspaceTemplateSchema,
   workspaceTemplatesSchema
 } from '@rebroid/core/contracts/container-workspaces'
+import { machineFilesSchema } from '@rebroid/core/contracts/machine-files'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, requestVoid } from '../request'
+import { emptyRequest, jsonRequest, requestVoid, responseRequest } from '../request'
 import { containerWorkspaceCallerHeaders, type ContainerWorkspaceCaller } from './caller'
 import type {
   CreateContainerWorkspaceInput,
@@ -22,6 +24,9 @@ import type {
 const root = '/container-workspaces'
 const workspacePath = (id: string) => `${root}/${encodePathSegment(id)}`
 const templatePath = (id: string) => `${root}/templates/${encodePathSegment(id)}`
+
+/** Covers the whole body of a file, which may be large. A browser that leaves ends it early. */
+const downloadTimeoutMs = 60 * 60_000
 
 /** Creating and starting pass on the account's open-machine limit. */
 const startHeaders = (caller: ContainerWorkspaceCaller, maxOpenMachines: number | null) => ({
@@ -113,6 +118,30 @@ export const containerWorkspacesClient = {
   delete(caller: ContainerWorkspaceCaller, id: string, input: DeleteContainerWorkspaceInput) {
     return jsonRequest(`${workspacePath(id)}/delete`, 'POST', input, containerWorkspaceSchema, {
       headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  /** A small picture of the screen. It does not count as watching it. */
+  screenshot(caller: ContainerWorkspaceCaller, id: string, signal?: AbortSignal) {
+    return emptyRequest(`${workspacePath(id)}/screenshot`, workspaceScreenshotSchema, {
+      headers: containerWorkspaceCallerHeaders(caller),
+      signal
+    })
+  },
+
+  /** What the Downloads folder holds, or a folder in it. */
+  listFiles(caller: ContainerWorkspaceCaller, id: string, path: string, signal?: AbortSignal) {
+    return emptyRequest(`${workspacePath(id)}/files?${new URLSearchParams({ path })}`, machineFilesSchema, {
+      headers: containerWorkspaceCallerHeaders(caller),
+      signal
+    })
+  },
+
+  downloadFile(caller: ContainerWorkspaceCaller, id: string, path: string, signal?: AbortSignal) {
+    return responseRequest(`${workspacePath(id)}/files/content?${new URLSearchParams({ path })}`, {
+      headers: { ...containerWorkspaceCallerHeaders(caller), accept: 'application/octet-stream' },
+      signal,
+      timeoutMs: downloadTimeoutMs
     })
   },
 

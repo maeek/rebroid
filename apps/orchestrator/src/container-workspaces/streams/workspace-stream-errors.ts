@@ -1,11 +1,18 @@
 import {
+  BadGatewayException,
   ConflictException,
   ForbiddenException,
   HttpException,
+  NotFoundException,
   PayloadTooLargeException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
+import {
+  isRelayDown,
+  StreamRelayError,
+} from '../../stream-relay/contracts/stream-relay.port';
 
 export const workspaceNotRunning = () =>
   new ConflictException(
@@ -35,6 +42,32 @@ export const streamUploadsOff = () =>
   new ForbiddenException(
     errorBody('forbidden', 'The container takes no files.'),
   );
+
+export const workspaceDownloadsOff = () =>
+  new ForbiddenException(
+    errorBody('forbidden', 'The container gives no files.'),
+  );
+
+/** What a failure of the relay is for the browser. `message` is for one that lies with the container. */
+export const relayFailure = (error: unknown, message: string) => {
+  if (!(error instanceof StreamRelayError)) return error;
+  if (error.code === 'not_found')
+    return new NotFoundException(
+      errorBody('not_found', 'The container does not have it.'),
+      { cause: error },
+    );
+  if (error.code === 'busy')
+    return new ServiceUnavailableException(
+      errorBody('unavailable', 'The stream relay is busy.', {
+        retryable: true,
+      }),
+      { cause: error },
+    );
+  if (isRelayDown(error)) return workspaceRelayUnavailable();
+  return new BadGatewayException(errorBody('upstream_error', message), {
+    cause: error,
+  });
+};
 
 export const uploadTooLarge = () =>
   new PayloadTooLargeException(

@@ -94,10 +94,10 @@ interface ReadableByteStream extends AsyncIterable<unknown> {
 }
 
 /**
- * Reads a Node.js stream, such as an `http.IncomingMessage`, as text and
- * destroys it at `maxBytes`.
+ * Reads a Node.js stream, such as an `http.IncomingMessage`, and destroys it at
+ * `maxBytes`.
  */
-export async function readBoundedStreamText(
+export async function readBoundedStream(
   stream: ReadableByteStream,
   maxBytes = DEFAULT_MAX_JSON_RESPONSE_BYTES,
 ) {
@@ -107,8 +107,7 @@ export async function readBoundedStreamText(
     stream.destroy?.();
     throw error;
   }
-  const decoder = new TextDecoder();
-  let text = '';
+  const chunks: Uint8Array[] = [];
   let bytes = 0;
   for await (const chunk of stream) {
     const data =
@@ -120,7 +119,13 @@ export async function readBoundedStreamText(
       // Leaving the loop destroys the stream and releases its socket.
       throw new ResponseBodyLimitError('Response body exceeds its byte limit.');
     }
-    text += decoder.decode(data, { stream: true });
+    chunks.push(data);
   }
-  return text + decoder.decode();
+  return Buffer.concat(chunks);
 }
+
+/** Reads a Node.js stream as text and destroys it at `maxBytes`. */
+export const readBoundedStreamText = async (
+  stream: ReadableByteStream,
+  maxBytes?: number,
+) => new TextDecoder().decode(await readBoundedStream(stream, maxBytes));

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import {
   IconAdjustments,
   IconClipboard,
+  IconFolder,
   IconKeyboard,
   IconLoader2,
   IconUpload,
@@ -22,6 +23,7 @@ import {
   type ConsoleToolbarFrameProps
 } from '@/shared/ui/console-player/console-toolbar-frame'
 import { ConsoleToolbarPanel } from '@/shared/ui/console-player/console-toolbar-panel'
+import { MachineFilesPanel } from '@/shared/ui/machine-files/machine-files-panel'
 import { StreamClipboardPanel } from './stream-clipboard-panel'
 import { StreamPicturePanel } from './stream-picture-panel'
 
@@ -32,6 +34,7 @@ export const StreamToolbar = ({
   picture,
   sound,
   volume,
+  files,
   uploading,
   onSound,
   onVolume,
@@ -47,6 +50,8 @@ export const StreamToolbar = ({
   sound: boolean
   /** In percent. */
   volume: number
+  /** The files the workspace gives, or null while it gives none. */
+  files: Pick<ComponentProps<typeof MachineFilesPanel>, 'source' | 'revision'> | null
   /** How many files are on their way. */
   uploading: number
   onSound: (on: boolean) => void
@@ -58,8 +63,9 @@ export const StreamToolbar = ({
   const { connected, fullscreen } = frame
   const t = useTranslations('containerScreen.toolbar')
   const desktop = useDesktopViewport() === true
-  const files = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState<'clipboard' | 'sound' | 'picture' | null>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const chooseFiles = () => picker.current?.click()
+  const [open, setOpen] = useState<'clipboard' | 'files' | 'sound' | 'picture' | null>(null)
   const panel = (name: NonNullable<typeof open>) => ({
     open: open === name,
     onOpenChange: (next: boolean) =>
@@ -105,17 +111,35 @@ export const StreamToolbar = ({
                 <StreamClipboardPanel {...clipboard} />
               </ConsoleToolbarPanel>
             ) : null}
+            {files ? (
+              <ConsoleToolbarPanel
+                {...panel('files')}
+                label={t('files')}
+                icon={uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconFolder />}
+                named={named}
+                align={fullscreen ? 'center' : 'start'}
+                disabled={!connected}
+              >
+                <MachineFilesPanel
+                  {...files}
+                  uploading={uploading}
+                  onUpload={onUpload && chooseFiles}
+                />
+              </ConsoleToolbarPanel>
+            ) : null}
             {onUpload ? (
               <>
-                <IconAction
-                  label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
-                  disabled={!connected}
-                  onClick={() => files.current?.click()}
-                >
-                  {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
-                </IconAction>
+                {files ? null : (
+                  <IconAction
+                    label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
+                    disabled={!connected}
+                    onClick={chooseFiles}
+                  >
+                    {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
+                  </IconAction>
+                )}
                 <input
-                  ref={files}
+                  ref={picker}
                   type='file'
                   multiple
                   hidden

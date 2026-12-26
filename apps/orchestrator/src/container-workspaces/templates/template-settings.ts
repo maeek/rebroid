@@ -49,6 +49,8 @@ const readSettings = (
   const stored = parseJson(settings);
   if (!isRecord(stored) || !isRecord(stored.network)) return null;
   const parsed = workspaceTemplateSettingsSchema.safeParse({
+    // Templates saved before this setting said the same of files both ways.
+    downloads: stored.uploads,
     ...stored,
     environment,
     // Templates saved before this setting opened no more than their list.

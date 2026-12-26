@@ -34,6 +34,7 @@ const input: SaveWorkspaceTemplateInput = {
     idleMinutes: null,
     clipboard: false,
     uploads: false,
+    downloads: false,
     network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
     appArguments: '',
     environment: [{ name: 'API_TOKEN', value: 'value-nobody-else-sees' }],

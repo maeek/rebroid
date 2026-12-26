@@ -177,10 +177,11 @@ The page shows the workspaces an administrator [set up](#workspaces) for you. If
 
 **Network.** Unless the workspace says otherwise, a container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve.
 
-**Screen.** The toolbar has the clipboard, file upload (up to 64 MiB a file), an on-screen keyboard, sound and picture quality. On desktop, pin the screen to the mini-player to keep it in view.
+**Screen.** The toolbar has the clipboard, files, an on-screen keyboard, sound and picture quality. On desktop, pin the screen to the mini-player to keep it in view.
 
 - **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container. Text copied in the container goes to your clipboard where the browser allows it; turn **Copy from the container** off to see it only in the **Clipboard** panel. **Send this device's clipboard**, in Chrome and Edge, sends your clipboard each time the screen gets the focus. It is off at first. The panel also sends text by hand, up to 380 KiB.
-- With **Open container screens** you can watch. Typing, clicking, uploading and the clipboard also need **Control container screens**. A workspace can turn off the clipboard and uploads for everyone.
+- **Files** shows the Downloads folder of the container. Choose a file to save it in your browser, or **Upload** to send files there, up to 64 MiB each.
+- With **Open container screens** you can watch. Typing, clicking, files and the clipboard also need **Control container screens**. A workspace can turn off the clipboard, uploads and downloads for everyone. A container that ran before downloads were turned on gives files after its next start.
 
 If a container does not start or its screen stays empty, see [Operations](operations.md#a-container-does-not-start).
 
@@ -196,7 +197,7 @@ Administrators decide under **Administration → Apps and desktops → Workspace
 | **Network access** | Approved destinations only, the internet, or unrestricted, with addresses on your LAN that its containers may reach. Rebroid and its server stay blocked. Without internet, names don't resolve                                              |
 | **Internet route** | A direct connection or an [egress gateway](egress-gateways.md)                                                                                                                                                                               |
 | **Limits**         | Containers per account from this workspace, and when one that nobody watches stops                                                                                                                                                           |
-| **Screen**         | Clipboard and file uploads                                                                                                                                                                                                                   |
+| **Screen**         | Clipboard, file uploads and file downloads                                                                                                                                                                                                   |
 | **Start-up**       | Arguments for the app where the image takes them, such as `--kiosk https://example.com` for Chromium, environment variables, and a command for the container. The command runs beside the app, and the container stops when the command ends |
 
 - A change applies when a container starts the next time. **Home folder** applies to new containers only.

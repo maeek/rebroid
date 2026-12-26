@@ -581,3 +581,106 @@ test("logs no token, and addresses only at debug", async (t) => {
       assert.ok(!line.includes(token));
   }
 });
+
+const readHeaders = {
+  "x-target-address": WORKSPACE,
+  "x-session-token": MASTER_TOKEN,
+};
+
+for (const [route, asked] of [
+  ["/v1/workspaces/screenshot", "/api/screenshot"],
+  ["/v1/workspaces/files", "/api/file-manager/browse?path="],
+  [
+    "/v1/workspaces/files?path=a%2Fb%26c",
+    "/api/file-manager/browse?path=a%2Fb%26c",
+  ],
+  [
+    "/v1/workspaces/file?path=a%2Fb%3Fc%23%25.txt",
+    "/api/files/a/b%3Fc%23%25.txt",
+  ],
+]) {
+  test(`reads ${asked} of a workspace`, async (t) => {
+    const selkies = await startSelkies(t, {
+      respond: (response) => response.end('"content"'),
+    });
+    const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+    assert.deepEqual(await relay.call("GET", route, { headers: readHeaders }), {
+      status: 200,
+      body: "content",
+    });
+    assert.deepEqual(relay.dialled, [`${WORKSPACE}:3000`]);
+    const [{ method, url, headers }] = selkies.requests;
+    assert.deepEqual(
+      [method, url, headers.authorization],
+      ["GET", asked, `Bearer ${MASTER_TOKEN}`],
+    );
+  });
+}
+
+for (const [status, answered, code] of [
+  [404, 404, "not_found"],
+  [301, 404, "not_found"],
+  [403, 502, "upstream_refused"],
+  [500, 502, "upstream_refused"],
+] as const) {
+  test(`says ${code} when a workspace answers a read with ${status}`, async (t) => {
+    const selkies = await startSelkies(t, {
+      respond: (response) =>
+        response.writeHead(status, { location: "/api/files/a/" }).end("words"),
+    });
+    const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+    assert.deepEqual(
+      await relay.call("GET", "/v1/workspaces/file?path=a", {
+        headers: readHeaders,
+      }),
+      { status: answered, body: { code } },
+    );
+    assert.equal(selkies.requests.length, 1);
+  });
+}
+
+test("reads no file outside the folder a workspace shares", async (t) => {
+  const relay = await startRelay(t);
+  for (const path of ["../a", "a/../../b", ".", "a%0Ab", "a".repeat(4_097)])
+    for (const route of ["file", "files"])
+      assert.equal(
+        (
+          await relay.call("GET", `/v1/workspaces/${route}?path=${path}`, {
+            headers: readHeaders,
+          })
+        ).status,
+        400,
+      );
+  assert.deepEqual(relay.dialled, []);
+});
+
+test("reads nothing without the secret or from another address", async (t) => {
+  const relay = await startRelay(t);
+  for (const route of ["screenshot", "files", "file?path=a"]) {
+    const path = `/v1/workspaces/${route}`;
+    const unauthorized = { ...readHeaders, [streamRelaySecretHeader]: "" };
+    const elsewhere = { ...readHeaders, "x-target-address": GUEST };
+    assert.equal(
+      (await relay.call("GET", path, { headers: unauthorized })).status,
+      401,
+    );
+    assert.equal(
+      (await relay.call("GET", path, { headers: elsewhere })).status,
+      403,
+    );
+  }
+  assert.deepEqual(relay.dialled, []);
+});
+
+test("breaks off when a workspace does not finish a file", async (t) => {
+  const selkies = await startSelkies(t, {
+    respond: (response) => {
+      response.writeHead(200, { "content-length": "100" });
+      response.write("part", () => response.destroy());
+    },
+  });
+  const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+  await assert.rejects(
+    relay.call("GET", "/v1/workspaces/file?path=a", { headers: readHeaders }),
+  );
+});

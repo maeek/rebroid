@@ -105,6 +105,16 @@ const ScreenSection = ({ form, summary }: SectionProps) => {
           onCheckedChange={uploads => update({ uploads })}
         />
       </SettingsField>
+      <SettingsField
+        field='downloads'
+        label={t('downloads')}
+        description={t('downloadsDescription')}
+      >
+        <Switch
+          checked={draft.downloads}
+          onCheckedChange={downloads => update({ downloads })}
+        />
+      </SettingsField>
     </SettingsSection>
   )
 }

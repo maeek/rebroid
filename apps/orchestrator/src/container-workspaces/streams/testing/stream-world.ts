@@ -70,17 +70,18 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
   const metrics = new MetricsService();
   const streamMetrics = new WorkspaceStreamMetrics(metrics);
   const relay = new FakeStreamRelay();
+  const targets = new WorkspaceStreamTargets(
+    workspaces.workspaces,
+    workspaces.rows,
+    workspaces.status,
+    workspaces.containers,
+  );
   const streams = new WorkspaceStreamsService(
     config,
     workspaces.features,
     workspaces.workspaces,
     workspaces.changes,
-    new WorkspaceStreamTargets(
-      workspaces.workspaces,
-      workspaces.rows,
-      workspaces.status,
-      workspaces.containers,
-    ),
+    targets,
     new WorkspaceStreamAccessClient(config),
     new WorkspaceStreamTokens(relay, streamMetrics),
     streamMetrics,
@@ -171,6 +172,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
   };
 
   return {
+    targets,
     workspaces,
     streams,
     relay,

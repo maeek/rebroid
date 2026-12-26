@@ -15,6 +15,7 @@ import { AddContainerWorkspaceTemplates1800000028000 } from './1800000028000-add
 import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-desktops';
 import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
 import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
+import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add-container-workspace-downloads';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1047,6 +1048,43 @@ describe('orchestrator migrations', () => {
 
       await migrated.undoLastMigration();
 
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('gives files out of the container workspaces that take them, and goes back', async () => {
+    const migration = AddContainerWorkspaceDownloads1800000032000;
+    const file = join(directory, 'workspace-downloads.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    for (const [id, uploads] of [
+      ['closed', 0],
+      ['open', 1],
+    ])
+      await db.query(
+        `INSERT INTO container_workspaces
+          (id, name, imageId, imageDigest, selkiesVersion, desiredState, networkName, subnet, address, homeVolume, memoryMb, cpus, uploads)
+         VALUES (?, 'One', 'browser', '', '', 'stopped', 'n', ?, '10.213.0.2', 'v', 512, 1, ?)`,
+        [id, `10.213.${uploads}.0/28`, uploads],
+      );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          'SELECT id, downloads FROM container_workspaces ORDER BY id',
+        ),
+      ).toEqual([
+        { id: 'closed', downloads: 0 },
+        { id: 'open', downloads: 1 },
+      ]);
+      await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {
       await migrated.destroy();

@@ -161,6 +161,7 @@ export function useContainerWorkspaceInventory({
         caption={captionOf(item) || tMachines('source.container')}
         identifier={identifier}
         quickAction={selecting ? undefined : switchOf(item)}
+        showScreen={shown && inventory.abilities.open}
         inactive={selecting}
       />
     ),

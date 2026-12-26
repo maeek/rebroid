@@ -9,6 +9,7 @@ export type {
   SaveWorkspaceTemplate as SaveWorkspaceTemplateInput,
   SetWorkspaceIdleLimit as SetWorkspaceIdleLimitInput,
   StartContainerWorkspace as StartContainerWorkspaceInput,
+  WorkspaceScreenshot,
   WorkspaceCatalog as ContainerWorkspaceCatalog,
   WorkspaceCatalogImage as ContainerWorkspaceCatalogImage,
   WorkspaceTemplate,

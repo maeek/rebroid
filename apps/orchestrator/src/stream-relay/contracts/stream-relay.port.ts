@@ -16,6 +16,8 @@ export type StreamRelayErrorCode =
   | 'busy'
   /** The workspace refused the request, or the relay refused its content. */
   | 'upstream_refused'
+  /** The workspace has no such file or folder, or no screen yet. */
+  | 'not_found'
   /** The relay itself does not answer, or does not serve this orchestrator. */
   | 'unavailable';
 
@@ -44,6 +46,21 @@ export interface WorkspaceStreamTarget {
 
 /** The session tokens of a workspace, and what each may do there. */
 export type WorkspaceTokens = Record<string, { role: 'controller' | 'viewer' }>;
+
+export interface WorkspaceFolderEntry {
+  name: string;
+  isFolder: boolean;
+  bytes: number | null;
+  /** By the clock of the workspace: ISO 8601 without a time zone. */
+  modified: string;
+}
+
+export interface WorkspaceFileContent {
+  /** Null when the workspace does not say. */
+  bytes: number | null;
+  /** Fails when the workspace or the relay breaks off. Destroy it to stop. */
+  body: Readable;
+}
 
 /**
  * Reaches virtual machines, container workspaces and the hosts users chose,
@@ -89,4 +106,20 @@ export interface StreamRelayPort {
     body: Readable,
     signal?: AbortSignal,
   ): Promise<void>;
+  /** A PNG of the workspace's screen, which the workspace made: do not trust it. */
+  screenshotOfWorkspace(
+    target: WorkspaceStreamTarget,
+    signal?: AbortSignal,
+  ): Promise<Buffer>;
+  /** Folders first, then by name. An empty path is the folder that the workspace shares. */
+  listWorkspaceFolder(
+    target: WorkspaceStreamTarget,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceFolderEntry[]>;
+  openWorkspaceFile(
+    target: WorkspaceStreamTarget,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<WorkspaceFileContent>;
 }

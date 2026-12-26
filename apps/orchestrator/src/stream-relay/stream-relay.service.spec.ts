@@ -82,6 +82,8 @@ const failureOf = (attempt: Promise<unknown>): Promise<unknown> =>
     (error: unknown) => error,
   );
 
+const target = { address: WORKSPACE, masterToken: MASTER_TOKEN };
+
 /** Every call that reaches a target. */
 const calls: [
   string,
@@ -113,6 +115,18 @@ const calls: [
         Readable.from(['text']),
         signal,
       ),
+  ],
+  [
+    'screenshotOfWorkspace',
+    (relay, signal) => relay.screenshotOfWorkspace(target, signal),
+  ],
+  [
+    'listWorkspaceFolder',
+    (relay, signal) => relay.listWorkspaceFolder(target, '', signal),
+  ],
+  [
+    'openWorkspaceFile',
+    (relay, signal) => relay.openWorkspaceFile(target, 'a.txt', signal),
   ],
 ];
 
@@ -208,6 +222,7 @@ describe.each(calls)('%s', (_name, call) => {
     [504, 'timeout'],
     [503, 'busy'],
     [502, 'upstream_refused'],
+    [404, 'not_found'],
   ])('passes on the refusal %i %s', async (status, code) => {
     refuseWith(status, JSON.stringify({ code }));
     const error = await failureOf(call(serviceAt(socketPath)));
@@ -512,5 +527,86 @@ describe('an upload to a workspace', () => {
         body,
       ),
     ).rejects.toBe(broken);
+  });
+});
+
+describe('reading from a workspace', () => {
+  const answerWith = (body: string | Buffer) => {
+    answer = (_request, response) => response.end(body);
+  };
+
+  it('lists a folder with the master token', async () => {
+    answerWith(
+      JSON.stringify({
+        status: 'ok',
+        path: 'a b',
+        entries: [
+          { name: 'c', path: 'a b/c', is_dir: true, size: null, mtime: 'x' },
+          { name: 'd', path: 'a b/d', is_dir: false, size: 3, mtime: 'y' },
+        ],
+      }),
+    );
+    await expect(
+      serviceAt(socketPath).listWorkspaceFolder(target, 'a b'),
+    ).resolves.toEqual([
+      { name: 'c', isFolder: true, bytes: null, modified: 'x' },
+      { name: 'd', isFolder: false, bytes: 3, modified: 'y' },
+    ]);
+    expect(seen).toEqual([
+      {
+        route: 'GET /v1/workspaces/files?path=a+b',
+        headers: expect.objectContaining({
+          'x-target-address': WORKSPACE,
+          'x-session-token': MASTER_TOKEN,
+        }),
+      },
+    ]);
+  });
+
+  it('refuses a listing that is none', async () => {
+    answerWith('<html>');
+    await expect(
+      serviceAt(socketPath).listWorkspaceFolder(target, ''),
+    ).rejects.toMatchObject({ code: 'upstream_refused' });
+  });
+
+  it('gives a picture whole, and none that never ends', async () => {
+    const png = Buffer.from([0x89, 0x50, 0, 255]);
+    answerWith(png);
+    await expect(
+      serviceAt(socketPath).screenshotOfWorkspace(target),
+    ).resolves.toEqual(png);
+
+    answer = (_request, response) => {
+      const chunk = Buffer.alloc(1024 ** 2);
+      const more = () => {
+        while (!response.destroyed && response.write(chunk));
+        response.once('drain', more);
+      };
+      more();
+    };
+    await expect(
+      serviceAt(socketPath).screenshotOfWorkspace(target),
+    ).rejects.toMatchObject({ code: 'upstream_refused' });
+  });
+
+  it('streams a file, and fails when the relay breaks off', async () => {
+    answer = (_request, response) => {
+      response.writeHead(200, { 'content-length': '8' });
+      response.write('half');
+      setTimeout(() => response.end('half'), 10);
+    };
+    const relay = serviceAt(socketPath);
+    const file = await relay.openWorkspaceFile(target, 'a/b?.txt');
+    expect(file.bytes).toBe(8);
+    await expect(text(file.body)).resolves.toBe('halfhalf');
+    expect(seen[0].route).toBe('GET /v1/workspaces/file?path=a%2Fb%3F.txt');
+
+    answer = (_request, response) => {
+      response.writeHead(200, { 'content-length': '8' });
+      response.write('half', () => response.destroy());
+    };
+    const broken = await relay.openWorkspaceFile(target, 'a');
+    await expect(text(broken.body)).rejects.toThrow();
   });
 });

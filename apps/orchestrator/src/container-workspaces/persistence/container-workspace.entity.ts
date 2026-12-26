@@ -83,6 +83,9 @@ export class ContainerWorkspace {
   uploads!: boolean;
 
   @Column({ type: 'boolean' })
+  downloads!: boolean;
+
+  @Column({ type: 'boolean' })
   allowInternet!: boolean;
 
   /** The local networks it may reach, as a JSON array. */
@@ -121,6 +124,7 @@ export type WorkspaceSnapshot = Pick<
   | 'allowInternet'
   | 'clipboard'
   | 'cpus'
+  | 'downloads'
   | 'egressGatewayId'
   | 'idleMinutes'
   | 'imageDigest'

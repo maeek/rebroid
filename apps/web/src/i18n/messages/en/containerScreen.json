@@ -4,6 +4,7 @@
   "toolbar": {
     "viewOnly": "View only",
     "clipboard": "Clipboard",
+    "files": "Files",
     "upload": "Upload files",
     "uploading": "Uploading {count, plural, one {# file} other {# files}}",
     "keyboard": "Keyboard",

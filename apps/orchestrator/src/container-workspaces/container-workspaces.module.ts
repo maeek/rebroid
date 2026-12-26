@@ -35,6 +35,9 @@ import { ContainerWorkspacesController } from './controllers/container-workspace
 import { WorkspaceTemplatesController } from './controllers/workspace-templates.controller';
 import { CONTAINER_WORKSPACE_SETUP_STATE } from './contracts/container-workspace-setup-state.port';
 import { ContainerWorkspaceFeed } from './feed/container-workspace-feed';
+import { WorkspaceFilesController } from './files/workspace-files.controller';
+import { WorkspaceFilesService } from './files/workspace-files.service';
+import { WorkspaceScreenshotsService } from './files/workspace-screenshots.service';
 import { ContainerWorkspacesService } from './lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from './lifecycle/workspace-changes';
 import { WorkspaceEgressRoutesService } from './lifecycle/workspace-egress-routes.service';
@@ -86,6 +89,7 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     // Before the one whose `:id` would take `templates`.
     WorkspaceTemplatesController,
     ContainerWorkspacesController,
+    WorkspaceFilesController,
     ContainerWorkspaceOwnersController,
     WorkspaceStreamsController,
     WorkspaceStreamRevocationController,
@@ -120,6 +124,8 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     WorkspaceStreamTargets,
     WorkspaceStreamTokens,
     WorkspaceStreamsService,
+    WorkspaceFilesService,
+    WorkspaceScreenshotsService,
   ],
   exports: [CONTAINER_WORKSPACE_SETUP_STATE],
 })

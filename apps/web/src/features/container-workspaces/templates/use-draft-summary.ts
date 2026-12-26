@@ -52,8 +52,11 @@ export const useDraftSummary = (draft: TemplateDraft, { catalog, groups, gateway
       idleMinutes ? t('editor.summary.idleAfter', { minutes: idleMinutes }) : t('editor.summary.idleNever')
     ]),
     screen:
-      line([draft.clipboard && t('editor.summary.clipboard'), draft.uploads && t('editor.summary.uploads')]) ||
-      t('editor.summary.nothing'),
+      line([
+        draft.clipboard && t('editor.summary.clipboard'),
+        draft.uploads && t('editor.summary.uploads'),
+        draft.downloads && t('editor.summary.downloads')
+      ]) || t('editor.summary.nothing'),
     startUp:
       line([
         takesArguments(draft, catalog) && draft.appArguments.trim() !== '' && t('editor.summary.arguments'),

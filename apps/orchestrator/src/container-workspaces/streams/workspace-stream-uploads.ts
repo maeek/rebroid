@@ -1,15 +1,9 @@
-import {
-  BadGatewayException,
-  BadRequestException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { type Readable, Transform } from 'node:stream';
 import { errorBody } from '../../common/errors/error-body';
+import type { StreamRelayPort } from '../../stream-relay/contracts/stream-relay.port';
 import {
-  StreamRelayError,
-  type StreamRelayPort,
-} from '../../stream-relay/contracts/stream-relay.port';
-import {
+  relayFailure,
   streamTicketRefused,
   tooManyUploads,
   uploadTooLarge,
@@ -47,21 +41,6 @@ const limited = (onBytes: (bytes: number) => void) => {
   });
 };
 
-const failureOf = (error: unknown) => {
-  if (!(error instanceof StreamRelayError)) return error;
-  return error.code === 'busy'
-    ? new ServiceUnavailableException(
-        errorBody('unavailable', 'The stream relay is busy.', {
-          retryable: true,
-        }),
-        { cause: error },
-      )
-    : new BadGatewayException(
-        errorBody('upstream_error', 'The container did not take the file.'),
-        { cause: error },
-      );
-};
-
 /** The uploads of one open stream. */
 export class WorkspaceStreamUploads {
   private running = 0;
@@ -96,7 +75,9 @@ export class WorkspaceStreamUploads {
         AbortSignal.any([this.signal, signal]),
       );
     } catch (error) {
-      throw this.signal.aborted ? streamTicketRefused() : failureOf(error);
+      throw this.signal.aborted
+        ? streamTicketRefused()
+        : relayFailure(error, 'The container did not take the file.');
     } finally {
       this.running -= 1;
       body.unpipe(file);

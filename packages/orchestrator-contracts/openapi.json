@@ -17465,6 +17465,193 @@
         ]
       }
     },
+    "/api/v1/container-workspaces/{id}/screenshot": {
+      "get": {
+        "operationId": "WorkspaceFilesController_screenshot",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceScreenshotDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A small picture of the screen, which does not count as watching it. 409 `workspace_not_running` unless it runs, and not found while it has no screen yet.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/container-workspaces/{id}/files": {
+      "get": {
+        "operationId": "WorkspaceFilesController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineFilesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A folder of the Downloads folder of a running workspace, or that folder itself for an empty path. Folders come first. 403 when the workspace gives no files.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/container-workspaces/{id}/files/content": {
+      "get": {
+        "operationId": "WorkspaceFilesController_download",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloads a file from the Downloads folder of a running workspace.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
     "/api/v1/container-workspaces/owners/clear": {
       "post": {
         "operationId": "ContainerWorkspaceOwnersController_clear",
@@ -38035,6 +38222,9 @@
           "uploads": {
             "type": "boolean"
           },
+          "downloads": {
+            "type": "boolean"
+          },
           "network": {
             "$ref": "#/components/schemas/WorkspaceTemplateNetworkDto"
           },
@@ -38070,6 +38260,7 @@
           "idleMinutes",
           "clipboard",
           "uploads",
+          "downloads",
           "network",
           "appArguments",
           "environment",
@@ -38761,6 +38952,111 @@
         ],
         "additionalProperties": false
       },
+      "WorkspaceScreenshotDto": {
+        "type": "object",
+        "properties": {
+          "pngBase64": {
+            "type": "string",
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "A PNG, base64 encoded."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "pngBase64",
+          "width",
+          "height"
+        ]
+      },
+      "MachineFolderQueryDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "default": "",
+            "description": "Below the folder the machine shares. Empty is that folder.",
+            "example": "reports/2026",
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false
+      },
+      "MachineFilesDto": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineFileDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Whether the folder holds more than the answer."
+          }
+        },
+        "required": [
+          "entries",
+          "truncated"
+        ]
+      },
+      "MachineFileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "folder"
+            ]
+          },
+          "bytes": {
+            "nullable": true,
+            "description": "Null for a folder.",
+            "type": "number"
+          },
+          "modifiedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "bytes",
+          "modifiedAt"
+        ]
+      },
+      "MachineFileQueryDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "example": "reports/2026/may.pdf"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
       "ClearWorkspaceOwnersDto": {
         "type": "object",
         "properties": {
@@ -38867,11 +39163,15 @@
           },
           "uploads": {
             "type": "boolean"
+          },
+          "downloads": {
+            "type": "boolean"
           }
         },
         "required": [
           "clipboard",
-          "uploads"
+          "uploads",
+          "downloads"
         ]
       },
       "RevokeWorkspaceStreamsDto": {

@@ -8,11 +8,19 @@ import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.se
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
-import { masterTokenOf } from '../runtime/workspace-container-spec';
+import { masterTokenOf, timeZoneOf } from '../runtime/workspace-container-spec';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
 import { workspaceOwner } from '../workspace-kind';
 import { workspaceNotRunning } from './workspace-stream-errors';
 import type { StreamSession, WorkspaceRun } from './workspace-stream-session';
+
+/** A running workspace, and how to reach its Selkies server. */
+export interface LiveWorkspace {
+  run: WorkspaceRun;
+  target: WorkspaceStreamTarget;
+  /** What the clock in the container goes by. */
+  timeZone: string;
+}
 
 /** The run of a workspace that a stream shows, and where its Selkies server is. */
 @Injectable()
@@ -25,15 +33,20 @@ export class WorkspaceStreamTargets {
     private readonly containers: ManagedContainersPort,
   ) {}
 
+  /** Fails unless the caller may see the workspace and it runs. */
+  async reach(caller: Caller, id: string): Promise<LiveWorkspace> {
+    const live = await this.live(await this.workspaces.visible(caller, id));
+    if (!live) throw workspaceNotRunning();
+    return live;
+  }
+
   /** The workspace and its run. Fails unless the caller may see it and it runs. */
   async forCaller(
     caller: Caller,
     id: string,
   ): Promise<WorkspaceRun & { workspaceId: string }> {
-    const row = await this.workspaces.visible(caller, id);
-    const live = await this.live(row);
-    if (!live) throw workspaceNotRunning();
-    return { workspaceId: row.id, ...live.run };
+    const { run } = await this.reach(caller, id);
+    return { workspaceId: id, ...run };
   }
 
   /** Where to open a ticket's stream now, or why it no longer can be. */
@@ -51,9 +64,7 @@ export class WorkspaceStreamTargets {
   }
 
   /** Null unless the container that Rebroid started and protected runs. A silent engine is an error. */
-  private async live(
-    row: ContainerWorkspace,
-  ): Promise<{ run: WorkspaceRun; target: WorkspaceStreamTarget } | null> {
+  private async live(row: ContainerWorkspace): Promise<LiveWorkspace | null> {
     const change = this.status.operation(row.id);
     if (change && change.kind !== 'settling') return null;
     if (row.reservation || row.desiredState !== 'running') return null;
@@ -62,10 +73,15 @@ export class WorkspaceStreamTargets {
     const masterToken = masterTokenOf(state.env);
     if (!masterToken) return null;
     const { containerId, startedAt } = state;
-    const { clipboard, uploads } = row;
+    const { clipboard, uploads, downloads } = row;
     return {
-      run: { containerId, startedAt, offers: { clipboard, uploads } },
+      run: {
+        containerId,
+        startedAt,
+        offers: { clipboard, uploads, downloads },
+      },
       target: { address: row.address, masterToken },
+      timeZone: timeZoneOf(state.env),
     };
   }
 }

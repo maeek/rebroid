@@ -65,7 +65,7 @@ describe('taking a ticket', () => {
       ticket: expect.stringMatching(/^[\w-]{43}$/),
       path: `/w/${id}/`,
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      offers: { clipboard: true, uploads: true },
+      offers: { clipboard: true, uploads: true, downloads: true },
     });
     const kept = w.streams['sessions'].list().map((session) => session.id);
     expect(kept).toEqual([
@@ -78,6 +78,7 @@ describe('taking a ticket', () => {
     expect((await w.mint(id, { caller: admin })).offers).toEqual({
       clipboard: false,
       uploads: true,
+      downloads: true,
     });
   });
 

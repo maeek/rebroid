@@ -92,7 +92,8 @@ export class WorkspaceStartPlans {
         caller.scope === 'all' ? problem.message : undefined,
       );
 
-    const { cpus, memoryMb, idleMinutes, clipboard, uploads } = settings;
+    const { cpus, memoryMb, idleMinutes, clipboard, uploads, downloads } =
+      settings;
     const { appArguments, command, environment } = settings;
     return {
       template,
@@ -104,6 +105,7 @@ export class WorkspaceStartPlans {
         idleMinutes,
         clipboard,
         uploads,
+        downloads,
       },
       image,
       startup: { appArguments, command, environment },

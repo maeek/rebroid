@@ -10,21 +10,22 @@ import type { VirtualMachineScreenshot } from '@/shared/contracts/virtual-machin
 
 const refreshIntervalMs = 60_000
 
-export type VirtualMachineScreenSource = { hostId: string; uuid: string; name: string }
+export type MachineScreenSource = {
+  name: string
+  /** Where the browser reads the picture. */
+  path: string
+  queryKey: readonly string[]
+}
 
 /** A running machine's screen, read while it is near the viewport and again every minute. Nothing until there is one. */
-export function VirtualMachineScreen({ hostId, uuid, name }: VirtualMachineScreenSource) {
+export function MachineScreen({ name, path, queryKey }: MachineScreenSource) {
   const t = useTranslations('sharedUi.appCard')
   const node = useRef<HTMLSpanElement>(null)
   const visible = useInView(node)
   const [failed, setFailed] = useState<string>()
   const { data, isError } = useQuery({
-    queryKey: ['virtual-machines', 'screenshot', hostId, uuid],
-    queryFn: ({ signal }) =>
-      getBff<VirtualMachineScreenshot>(
-        `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}/console/screenshot`,
-        signal
-      ),
+    queryKey,
+    queryFn: ({ signal }) => getBff<Pick<VirtualMachineScreenshot, 'pngBase64'>>(path, signal),
     enabled: visible,
     gcTime: 0,
     staleTime: refreshIntervalMs,
