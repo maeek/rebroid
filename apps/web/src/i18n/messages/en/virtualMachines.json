@@ -1741,7 +1741,7 @@
     },
     "connections": {
       "title": "Connections",
-      "description": "More ways to see the guest. The switch above the screen shows them beside the console.",
+      "description": "More ways to see the guest. They are tabs above the screen, beside the console.",
       "add": "Add",
       "edit": "Edit",
       "editNamed": "Edit {name}",
@@ -1778,7 +1778,7 @@
         "addressNoPermission": "Entering one needs the Add remote desktops permission.",
         "name": "Name",
         "nameTooShort": "Enter at least {min} characters.",
-        "ownRdp": "The switch above the screen already offers RDP on port 3389 at the address the host finds.",
+        "ownRdp": "A tab above the screen already offers RDP on port 3389 at the address the host finds.",
         "addFailed": "The connection was not added",
         "changeFailed": "The connection was not saved",
         "save": "Save",

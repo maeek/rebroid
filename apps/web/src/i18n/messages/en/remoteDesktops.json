@@ -32,10 +32,13 @@
     "failed": "The remote desktop was not added",
     "added": "{name} was added",
     "machines": {
-      "title": "My virtual machines",
-      "description": "Virtual machines already have a console. SSH, VNC or RDP can be added on the Console tab of each one.",
+      "title": "Is it one of your virtual machines?",
+      "description": "Do not add it here. Open its connections and add RDP, VNC or SSH there, beside the console it already has.",
       "name": "Name",
-      "host": "Host"
+      "host": "Host",
+      "connections": "Connections",
+      "open": "Open",
+      "openNamed": "Open the connections of {name}"
     }
   },
   "edit": {

@@ -119,7 +119,7 @@ export const TemplatesGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
-          cellContentClassName: 'grid min-h-10 grid-cols-[minmax(0,1fr)] content-center',
+          cellContentClassName: 'grid grid-cols-[minmax(0,1fr)]',
           skeleton: { kind: 'text', width: 'w-32' }
         },
         cell: ({ row: { original: template } }) => {

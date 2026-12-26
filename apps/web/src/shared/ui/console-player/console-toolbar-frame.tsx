@@ -132,12 +132,20 @@ export const ConsoleToolbarFrame = ({
 
   return (
     <>
-      {switcher && !desktop ? <div className='border-b border-border/60 px-2 py-1.5'>{switcher}</div> : null}
+      {switcher && !desktop ? <div className='border-b border-border/60 p-1'>{switcher}</div> : null}
       <div
         data-slot='console-toolbar'
         className='flex min-h-10 items-center gap-1 border-b border-border/60 px-2'
       >
-        {switcher && desktop ? <div className='mr-1 shrink-0'>{switcher}</div> : null}
+        {switcher && desktop ? (
+          <>
+            <div className='-ms-1 min-w-0'>{switcher}</div>
+            <span
+              aria-hidden
+              className='mx-1 h-5 w-px shrink-0 bg-foreground/20'
+            />
+          </>
+        ) : null}
         {input}
         {badge}
         <span className='flex-1' />

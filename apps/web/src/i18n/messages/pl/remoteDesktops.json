@@ -32,10 +32,13 @@
     "failed": "Nie dodano pulpitu zdalnego",
     "added": "Dodano: {name}",
     "machines": {
-      "title": "Moje maszyny wirtualne",
-      "description": "Maszyny wirtualne mają już konsolę. SSH, VNC lub RDP można dodać na karcie Konsola każdej z nich.",
+      "title": "Czy to jedna z Twoich maszyn wirtualnych?",
+      "description": "Nie dodawaj jej tutaj. Otwórz jej połączenia i tam dodaj RDP, VNC lub SSH, obok konsoli, którą już ma.",
       "name": "Nazwa",
-      "host": "Host"
+      "host": "Host",
+      "connections": "Połączenia",
+      "open": "Otwórz",
+      "openNamed": "Otwórz połączenia maszyny {name}"
     }
   },
   "edit": {

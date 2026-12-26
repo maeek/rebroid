@@ -22,16 +22,35 @@ describe('a remote desktop for a virtual machine of the account', () => {
       />,
       { wrapper: QueryClientWrapper }
     )
-    expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open the connections of Build server' })).toHaveAttribute(
       'href',
       `/machines/vm/lab-1/${machine.uuid}/console#connections`
     )
     expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeInTheDocument()
   })
 
+  it('names the host only where the machines are on several', () => {
+    const { rerender } = render(
+      <NewRemoteDesktopPage
+        available
+        ownMachines={[machine, { ...machine, uuid: 'other', name: 'Test server' }]}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.queryByText('Lab')).not.toBeInTheDocument()
+    rerender(
+      <NewRemoteDesktopPage
+        available
+        ownMachines={[machine, { ...machine, hostId: 'rack', hostName: 'Rack' }]}
+      />
+    )
+    expect(screen.getByText('Lab')).toBeInTheDocument()
+    expect(screen.getByText('Rack')).toBeInTheDocument()
+  })
+
   it('is not mentioned without such a machine', () => {
     render(<NewRemoteDesktopPage available />, { wrapper: QueryClientWrapper })
-    expect(screen.queryByRole('heading', { name: 'My virtual machines' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Is it one of your virtual machines?' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeInTheDocument()
   })
 })

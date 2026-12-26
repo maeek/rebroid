@@ -121,7 +121,7 @@ const renderConsole = (props: Partial<Parameters<typeof VmConsole>[0]> = {}) => 
     }
   )
 }
-const choose = async (name: string) => fireEvent.click(await screen.findByRole('radio', { name }))
+const choose = async (name: string) => fireEvent.click(await screen.findByRole('tab', { name }))
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -147,7 +147,7 @@ beforeEach(() => {
 describe('the choice between the console and linked connections', () => {
   it('opens the console by default, and a connection when it is chosen', async () => {
     renderConsole()
-    expect(await screen.findByRole('radio', { name: 'Console' })).toBeChecked()
+    expect(await screen.findByRole('tab', { name: 'Console', selected: true })).toBeInTheDocument()
     await choose('Shell')
     expect(screen.getByTestId('link')).toBeInTheDocument()
     expect(remoteScreen()).toMatchObject({ protocol: 'ssh', name: 'Shell', connectAtOnce: true, machineRunning: true })
@@ -161,11 +161,21 @@ describe('the choice between the console and linked connections', () => {
     expect(remoteScreen().blockActions?.stopped).toMatchObject([{ label: 'Start' }])
   })
 
-  it('becomes a menu when the names no longer fit', async () => {
+  it('has a tab for every connection, however many there are', async () => {
     links = [shell, connection('two', 'Desktop', 'vnc'), connection('three', 'Second desktop', 'vnc')]
     renderConsole()
-    expect(await screen.findByRole('combobox', { name: 'Screen' })).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    const tabs = within(await screen.findByRole('tablist', { name: 'Screen' })).getAllByRole('tab')
+    expect(tabs.map(tab => tab.textContent)).toEqual(['Console', 'Shell', 'Desktop', 'Second desktop'])
+  })
+
+  it('opens nothing while the arrow keys move between the tabs', async () => {
+    renderConsole()
+    const first = await screen.findByRole('tab', { name: 'Console' })
+    act(() => first.focus())
+    fireEvent.keyDown(first, { key: 'ArrowRight' })
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Shell' })).toHaveFocus())
+    expect(screen.queryByTestId('link')).not.toBeInTheDocument()
+    expect(first).toHaveAttribute('aria-selected', 'true')
   })
 
   it('is absent without a connection, and nothing is read while remote desktops are off', async () => {

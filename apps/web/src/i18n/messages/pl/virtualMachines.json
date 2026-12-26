@@ -1741,7 +1741,7 @@
     },
     "connections": {
       "title": "Połączenia",
-      "description": "Więcej sposobów korzystania z gościa. Przełącznik nad ekranem pokazuje je obok konsoli.",
+      "description": "Więcej sposobów korzystania z gościa. Są kartami nad ekranem, obok konsoli.",
       "add": "Dodaj",
       "edit": "Edytuj",
       "editNamed": "Edytuj {name}",
@@ -1778,7 +1778,7 @@
         "addressNoPermission": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych.",
         "name": "Nazwa",
         "nameTooShort": "Wpisz co najmniej {min} znaki.",
-        "ownRdp": "Przełącznik nad ekranem oferuje już RDP na porcie 3389 pod adresem znalezionym przez host.",
+        "ownRdp": "Karta nad ekranem oferuje już RDP na porcie 3389 pod adresem znalezionym przez host.",
         "addFailed": "Nie dodano połączenia",
         "changeFailed": "Nie zapisano połączenia",
         "save": "Zapisz",

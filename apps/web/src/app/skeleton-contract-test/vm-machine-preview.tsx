@@ -61,7 +61,7 @@ const consoleStateFor = (state: string | undefined): PreviewState => {
   return state === 'setup' ? 'setup' : 'connected'
 }
 
-/** More connections than the switch has room for, one with the longest texts. */
+/** More connections than the tabs have room for, one with the longest texts. */
 const manyConnections = {
   ...previewConnections,
   connections: [
