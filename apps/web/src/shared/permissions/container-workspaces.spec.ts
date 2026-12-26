@@ -9,14 +9,14 @@ import {
 } from './permissions'
 
 const view: PermissionMap = { 'container-workspaces:view': true }
-const nothing = { view: false, create: false, operate: false, open: false, control: false }
-const everything = { view: true, create: true, operate: true, open: true, control: true }
+const nothing = { view: false, create: false, operate: false, open: false, control: false, changeIdleLimit: false }
+const everything = { view: true, create: true, operate: true, open: true, control: true, changeIdleLimit: true }
 
 describe('container workspace permission ids', () => {
   const ids = allPermissionIds.filter(id => id.startsWith('container-workspaces:'))
 
   it('are in their own category, granted by full permissions and never by default', () => {
-    expect(ids).toHaveLength(5)
+    expect(ids).toHaveLength(6)
     for (const id of ids) {
       expect(permissionDefinitions.find(definition => definition.id === id)?.category).toBe('container-workspaces')
       expect(fullPermissions[id]).toBe(true)
@@ -45,6 +45,16 @@ describe('containerWorkspaceAbilities', () => {
     const own: PermissionMap = { [`container-workspaces:${ability}`]: true }
     expect(containerWorkspaceAbilities(own, false)).toEqual(nothing)
     expect(containerWorkspaceAbilities({ ...view, ...own }, false)).toEqual({ ...nothing, view: true, [ability]: true })
+  })
+
+  it('changing the idle limit needs its own permission and view', () => {
+    const own: PermissionMap = { 'container-workspaces:change-idle-limit': true }
+    expect(containerWorkspaceAbilities(own, false)).toEqual(nothing)
+    expect(containerWorkspaceAbilities({ ...view, ...own }, false)).toEqual({
+      ...nothing,
+      view: true,
+      changeIdleLimit: true
+    })
   })
 
   it('control needs open', () => {

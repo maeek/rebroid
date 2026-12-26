@@ -26,6 +26,8 @@ const workspace = {
   state: 'starting',
   template: { id: templateId, name: 'Firefox' },
   keepsHome: true,
+  cleanRun: false,
+  idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: 'sha256:1', selkiesVersion: '1', updateAvailable: false },
   memoryMb: 2048,
   cpus: 2,

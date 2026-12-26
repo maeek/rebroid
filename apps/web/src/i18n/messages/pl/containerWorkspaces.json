@@ -55,6 +55,7 @@
   "actions": {
     "open": "Otwórz",
     "start": "Uruchom",
+    "startClean": "Uruchom bez zapisanych plików",
     "starting": "Uruchamianie…",
     "stop": "Zatrzymaj",
     "stopping": "Zatrzymywanie…",
@@ -81,6 +82,32 @@
     "description": "Po zatrzymaniu wszystkie pliki w tym kontenerze zostaną usunięte. Nie da się ich odzyskać.",
     "confirm": "Zatrzymaj i usuń pliki"
   },
+  "reset": {
+    "action": "Resetuj pliki…",
+    "title": "Zresetować pliki kontenera {name}?",
+    "description": "Cała zawartość folderu domowego zostanie usunięta, także ustawienia aplikacji. Kontener uruchomi się z pustym folderem domowym. Tego nie można cofnąć.",
+    "confirm": "Usuń pliki",
+    "pending": "Usuwanie…",
+    "done": "Usunięto pliki kontenera {name}"
+  },
+  "idleLimit": {
+    "title": "Zatrzymywanie nieużywanego",
+    "description": "Jak długo ten kontener działa po zamknięciu jego ekranu.",
+    "label": "Kiedy się zatrzymuje",
+    "options": {
+      "workspace": "Domyślnie",
+      "own": "Własne",
+      "never": "Nigdy"
+    },
+    "inherited": "Środowisko zatrzymuje go po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}}.",
+    "inheritedNever": "Środowisko pozwala mu działać, dopóki ktoś go nie zatrzyma.",
+    "never": "Działa, dopóki ktoś go nie zatrzyma, i przez cały czas wlicza się do Twoich limitów.",
+    "minutes": "Zatrzymaj po",
+    "unit": "min",
+    "range": "Wpisz od {min, number} do {max, number} minut.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…"
+  },
   "create": {
     "description": "Uruchom aplikację lub cały pulpit Linuksa na serwerze i używaj ich w przeglądarce.",
     "search": "Szukaj aplikacji i pulpitów",
@@ -104,27 +131,19 @@
     "starting": "Uruchamianie…",
     "startAnother": "Uruchom kolejny",
     "startAnotherNamed": "Uruchom kolejny: {name}",
+    "more": "Inne sposoby uruchomienia: {name}",
+    "startEphemeral": "Uruchom bez zapisywania plików",
     "openNamed": "Otwórz {name}",
     "ownOne": "Masz już jeden ({state})",
     "ownMany": "Masz już {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
     "notOffered": "Niedostępne dla użytkowników",
     "home": {
       "kept": "Zachowuje pliki",
-      "temporary": "Usuwa pliki po zatrzymaniu",
-      "choice": "Decydujesz, czy zachować pliki"
+      "temporary": "Usuwa pliki po zatrzymaniu"
     },
     "blocked": {
       "firewall": "Wymaga usługi zapory, która jest niedostępna",
       "unreadable": "Nie udało się odczytać ustawień. Otwórz środowisko i zapisz je ponownie."
-    },
-    "files": {
-      "title": "Zachowywać pliki w {name}?",
-      "description": "Dla tego samego kontenera nie można tego później zmienić.",
-      "label": "Pliki w folderze domowym",
-      "keep": "Zachowuj pliki",
-      "keepDetail": "Pliki i ustawienia będą dostępne przy następnym uruchomieniu.",
-      "delete": "Zaczynaj od nowa",
-      "deleteDetail": "Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
     },
     "empty": {
       "title": "Brak dostępnych aplikacji i pulpitów",
@@ -228,11 +247,14 @@
       "idleStop": "Zatrzymywanie nieużywanego",
       "idleStopAfter": "Po {minutes, plural, one {# minucie} few {# minutach} many {# minutach} other {# minuty}}",
       "idleStopNever": "Nigdy",
+      "idleStopChange": "Zmień, kiedy ten kontener się zatrzymuje",
+      "change": "Zmień",
       "owner": "Właściciel",
       "ownerNone": "Brak konta",
       "created": "Utworzono",
       "home": "Folder domowy",
       "homeKept": "Pliki i ustawienia w folderze domowym pozostają po zatrzymaniu kontenera i po aktualizacji jego obrazu. Zmiany w innych miejscach przepadają. Kopie zapasowe Rebroid nie obejmują folderów domowych.",
+      "homeClean": "Tym razem kontener działa bez zapisanych plików. To, co teraz zapiszesz, zostanie usunięte po zatrzymaniu, a zapisane pliki wrócą przy następnym uruchomieniu.",
       "homeDeleted": "Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
     }
   },

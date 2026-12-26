@@ -5,6 +5,8 @@ import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import {
   deleteContainerWorkspaceAction,
+  resetContainerWorkspaceHomeAction,
+  setContainerWorkspaceIdleLimitAction,
   startContainerWorkspaceAction,
   stopContainerWorkspaceAction
 } from '@/server/orchestrator/container-workspaces/actions'
@@ -36,6 +38,8 @@ vi.mock('@/hooks/use-toast', async original => ({
 vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
   startContainerWorkspaceAction: vi.fn(),
   stopContainerWorkspaceAction: vi.fn(),
+  resetContainerWorkspaceHomeAction: vi.fn(),
+  setContainerWorkspaceIdleLimitAction: vi.fn(),
   deleteContainerWorkspaceAction: vi.fn()
 }))
 vi.mock('@/shared/ui/stream-frame/workspace-screen', () => ({
@@ -235,6 +239,66 @@ describe('switching it', () => {
   })
 })
 
+describe('a container with saved files', () => {
+  it('starts without them on request, and says what becomes of this run', async () => {
+    vi.mocked(startContainerWorkspaceAction).mockResolvedValue(
+      actionOk({ ...previewWorkspace, cleanRun: true, state: 'starting' })
+    )
+    show({ state: 'stopped' })
+    fireEvent.click(screen.getByRole('button', { name: 'Start without saved files' }))
+    await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'starting'))
+    expect(startContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id, { clean: true })
+    expect(screen.getByText('Ephemeral')).toBeInTheDocument()
+    expect(screen.getByText(/^This run started without the saved files\./)).toBeInTheDocument()
+  })
+
+  it('asks before it stops a run without them', async () => {
+    show({ cleanRun: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(await screen.findByRole('dialog', { name: 'Stop Research browser?' })).toBeInTheDocument()
+  })
+
+  it('deletes them only while it is stopped, and after a yes', async () => {
+    vi.mocked(resetContainerWorkspaceHomeAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'stopped' }))
+    const running = show()
+    expect(screen.queryByRole('button', { name: 'Reset files…' })).toBeNull()
+    running.unmount()
+
+    show({ state: 'stopped' })
+    fireEvent.click(screen.getByRole('button', { name: 'Reset files…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reset the files of Research browser?' })
+    expect(resetContainerWorkspaceHomeAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete files' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(resetContainerWorkspaceHomeAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id)
+  })
+})
+
+describe('when it stops because nobody watches', () => {
+  const change = () => screen.queryByRole('button', { name: 'Change when this container stops' })
+
+  it('is shown to everyone and changed only with the permission', () => {
+    show({}, { abilities: { ...administrator, changeIdleLimit: false } })
+    expect(screen.getByText('After 60 minutes')).toBeInTheDocument()
+    expect(change()).toBeNull()
+  })
+
+  it('can be never', async () => {
+    vi.mocked(setContainerWorkspaceIdleLimitAction).mockResolvedValue(
+      actionOk({ ...previewWorkspace, idleLimit: { minutes: null, inheritedMinutes: 60, own: true } })
+    )
+    show()
+    fireEvent.click(change()!)
+    const dialog = await screen.findByRole('dialog', { name: 'Stop when not in use' })
+    expect(within(dialog).getByText('The workspace stops it after 60 minutes.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Never' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('Never')).toBeInTheDocument()
+    expect(setContainerWorkspaceIdleLimitAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id, { minutes: 0 })
+  })
+})
+
 describe('a container that keeps no files', () => {
   const askToStop = async () => {
     show({ keepsHome: false })
@@ -353,7 +417,7 @@ describe('its details', () => {
 
   it('keeps what the container itself says when the images could not be read', () => {
     show({}, { catalog: null, templates: null })
-    expect(screen.queryByText('Stops when not in use')).toBeNull()
+    expect(screen.getByText('After 60 minutes')).toBeInTheDocument()
     expect(screen.getByText('Memory limit')).toBeInTheDocument()
   })
 })

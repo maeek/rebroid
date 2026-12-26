@@ -3,6 +3,7 @@ import type { WorkspaceHomeMode } from '@rebroid/core/contracts/container-worksp
 import {
   admin,
   alice,
+  bob,
   openWorkspaceWorld,
   type WorkspaceWorld,
 } from '../testing/workspace-world';
@@ -158,13 +159,12 @@ it('deletes a home that is not kept also when the request leaves the home', asyn
 });
 
 it.each<[WorkspaceHomeMode, boolean | undefined, boolean]>([
-  ['user-choice', undefined, true],
-  ['user-choice', true, true],
-  ['user-choice', false, false],
-  ['kept', false, true],
+  ['kept', undefined, true],
+  ['kept', true, true],
+  ['kept', false, false],
   ['temporary', true, false],
 ])(
-  'lets the user decide only where the template does: %s, asked %s',
+  'makes a container that keeps files unless the template or the user says no: %s, asked %s',
   async (home, keepHome, keepsHome) => {
     const templateId = await world.addTemplate({ home });
     const workspace = await world.create(alice, { templateId, keepHome });
@@ -172,6 +172,102 @@ it.each<[WorkspaceHomeMode, boolean | undefined, boolean]>([
     await world.settled(workspace.id);
   },
 );
+
+describe('a clean run of a workspace that keeps its home', () => {
+  const [kept, temp] = [
+    (id: string) => `rebroid-workspace-home-${id}`,
+    (id: string) => `rebroid-workspace-temp-${id}`,
+  ];
+  const runningClean = async () => {
+    const id = await running('kept');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id, { clean: true });
+    expect(await world.settled(id)).toBe(true);
+    return id;
+  };
+
+  it.each(stops)(
+    'loses its files and leaves the saved ones when %s',
+    async (_what, stop) => {
+      const id = await runningClean();
+      expect(new Set(homesOf(id))).toEqual(new Set([kept(id), temp(id)]));
+      expect(await world.workspaces.get(alice, id)).toMatchObject({
+        keepsHome: true,
+        cleanRun: true,
+      });
+      await stop(id);
+      expect(homesOf(id)).toEqual([kept(id)]);
+      expect(await world.rows.find(id)).toMatchObject({
+        cleanRun: false,
+        desiredState: 'stopped',
+      });
+    },
+  );
+
+  it('is that run only', async () => {
+    const id = await runningClean();
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id, { clean: false });
+    expect(await world.settled(id)).toBe(true);
+    expect((await world.workspaces.get(alice, id)).cleanRun).toBe(false);
+    expect(homesOf(id)).toEqual([kept(id)]);
+  });
+
+  it('is nothing special for one that keeps no files', async () => {
+    const id = await running('temporary');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id, { clean: true });
+    expect(await world.settled(id)).toBe(true);
+    expect((await world.rows.find(id))?.cleanRun).toBe(false);
+  });
+});
+
+describe('a reset of the saved files', () => {
+  it('deletes them and what still holds them, and the next start has an empty home', async () => {
+    const id = await running('kept');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    const view = await world.workspaces.resetHome(alice, id);
+    expect(view).toMatchObject({ state: 'stopped', keepsHome: true });
+    expect(world.containers.of(id)).toMatchObject({
+      container: undefined,
+      volumes: [],
+    });
+    await world.workspaces.start(alice, undefined, id);
+    expect(await world.settled(id)).toBe(true);
+    expect(homesOf(id)).toHaveLength(1);
+  });
+
+  it('is refused while the workspace runs, and to others', async () => {
+    const id = await running('kept');
+    await expect(world.workspaces.resetHome(alice, id)).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(world.workspaces.resetHome(bob, id)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(homesOf(id)).toHaveLength(1);
+  });
+
+  it('says that it failed', async () => {
+    const id = await running('kept');
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    world.containers.before = (call) => {
+      if (call === 'remove volume') throw new Error('The engine refused.');
+    };
+    await expect(world.workspaces.resetHome(alice, id)).rejects.toMatchObject({
+      status: 502,
+    });
+    expect(await world.rows.find(id)).toMatchObject({
+      desiredState: 'stopped',
+      reservation: null,
+    });
+  });
+});
 
 it('keeps a home although the template no longer does', async () => {
   const id = await running('kept');

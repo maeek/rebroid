@@ -86,6 +86,22 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
     description:
       "Whether its home folder outlives a stop. Decided when the workspace is made.",
   }),
+  cleanRun: z.boolean().meta({
+    description:
+      "Whether it runs without its saved home folder this time. The files of this run go at the stop, and the saved ones stay.",
+  }),
+  idleLimit: named("ContainerWorkspaceIdleLimitDto", {
+    minutes: z.number().nullable().meta({
+      description: "It stops after this long without a viewer. Null is never.",
+    }),
+    inheritedMinutes: z.number().nullable().meta({
+      description:
+        "What its template and the deployment say, which counts without a limit of its own. Null is never.",
+    }),
+    own: z.boolean().meta({
+      description: "Whether the workspace has a limit of its own.",
+    }),
+  }),
   image: named("ContainerWorkspaceImageDto", {
     id: z.string().meta({
       description:
@@ -383,12 +399,40 @@ export const createContainerWorkspaceSchema = request(
     templateId: z.uuid(),
     keepHome: z.boolean().optional().meta({
       description:
-        "Whether the home folder outlives a stop. Only for a template that leaves it to the user, and true without it.",
+        "Whether the home folder outlives a stop. True without it, and always false for a template with a temporary home.",
     }),
   },
 );
 export type CreateContainerWorkspace = z.output<
   typeof createContainerWorkspaceSchema
+>;
+
+export const startContainerWorkspaceSchema = request(
+  "StartContainerWorkspaceDto",
+  {
+    clean: z.boolean().meta({
+      description:
+        "Whether to run without the saved home folder this once. A workspace that keeps nothing always does.",
+    }),
+  },
+);
+export type StartContainerWorkspace = z.output<
+  typeof startContainerWorkspaceSchema
+>;
+
+export const setWorkspaceIdleLimitSchema = request("SetWorkspaceIdleLimitDto", {
+  minutes: z
+    .int()
+    .min(0)
+    .max(workspaceTemplateLimits.idleMinutes.max)
+    .nullable()
+    .meta({
+      description:
+        "It stops after this long without a viewer. 0 is never, and null follows the template.",
+    }),
+});
+export type SetWorkspaceIdleLimit = z.output<
+  typeof setWorkspaceIdleLimitSchema
 >;
 
 export const deleteContainerWorkspaceSchema = request(

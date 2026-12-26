@@ -18,7 +18,7 @@ const offers: Offer[] = [
     category: 'browsers',
     description: 'Opens the library catalogue, with the bookmarks and the certificates of the reading room.'
   },
-  { name: 'Debian desktop', image: 'desktop', category: 'desktops', home: 'user-choice' },
+  { name: 'Debian desktop', image: 'desktop', category: 'desktops', home: 'temporary' },
   { name: 'LibreOffice', image: 'libreoffice', category: 'office' },
   { name: 'Thunderbird', image: 'thunderbird', category: 'communication', needsFirewall: true },
   { name: 'GIMP', image: 'gimp', category: 'media' },
@@ -53,7 +53,7 @@ export const containerWorkspacePreviews = {
       initial={{ ...previewWorkspace, state: 'stopped' }}
       catalog={previewCatalog}
       templates={templates}
-      abilities={{ view: true, create: true, open: true, operate: true, control: true }}
+      abilities={{ view: true, create: true, open: true, operate: true, control: true, changeIdleLimit: true }}
     />
   ),
   'container-workspace-loading': () => <WorkspaceLoading />

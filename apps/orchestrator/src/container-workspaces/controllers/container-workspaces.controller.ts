@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
@@ -25,6 +26,10 @@ import {
   createContainerWorkspaceSchema,
   type DeleteContainerWorkspace,
   deleteContainerWorkspaceSchema,
+  type SetWorkspaceIdleLimit,
+  setWorkspaceIdleLimitSchema,
+  type StartContainerWorkspace,
+  startContainerWorkspaceSchema,
   type WorkspaceCatalog,
   workspaceCatalogSchema,
 } from '@rebroid/core/contracts/container-workspaces';
@@ -116,8 +121,10 @@ export class ContainerWorkspacesController {
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: startContainerWorkspaceSchema })
+    dto: StartContainerWorkspace,
   ): Promise<ContainerWorkspace> {
-    return this.workspaces.start(caller, maxOpenMachines, id);
+    return this.workspaces.start(caller, maxOpenMachines, id, dto);
   }
 
   @Post(':id/stop')
@@ -132,6 +139,35 @@ export class ContainerWorkspacesController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ContainerWorkspace> {
     return this.workspaces.stop(caller, id);
+  }
+
+  @Post(':id/reset-home')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Deletes the saved home folder of a stopped workspace, which starts with an empty one next time. 409 `conflict` unless it is stopped.',
+  })
+  @ApiOkResponse({ standardSchema: containerWorkspaceSchema })
+  resetHome(
+    @CallerParam() caller: Caller,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ContainerWorkspace> {
+    return this.workspaces.resetHome(caller, id);
+  }
+
+  @Put(':id/idle-limit')
+  @ApiOperation({
+    summary:
+      'Sets when the workspace stops without a viewer, in place of what its template says. It counts at once and stays until it is set again.',
+  })
+  @ApiOkResponse({ standardSchema: containerWorkspaceSchema })
+  setIdleLimit(
+    @CallerParam() caller: Caller,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: setWorkspaceIdleLimitSchema })
+    dto: SetWorkspaceIdleLimit,
+  ): Promise<ContainerWorkspace> {
+    return this.workspaces.setIdleLimit(caller, id, dto);
   }
 
   @Post(':id/delete')

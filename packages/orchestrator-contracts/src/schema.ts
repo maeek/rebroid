@@ -3886,6 +3886,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/container-workspaces/{id}/reset-home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes the saved home folder of a stopped workspace, which starts with an empty one next time. 409 `conflict` unless it is stopped. */
+        post: operations["ContainerWorkspacesController_resetHome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/container-workspaces/{id}/idle-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets when the workspace stops without a viewer, in place of what its template says. It counts at once and stays until it is set again. */
+        put: operations["ContainerWorkspacesController_setIdleLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/container-workspaces/{id}/delete": {
         parameters: {
             query?: never;
@@ -9650,7 +9684,7 @@ export interface components {
             enabled: boolean;
             image: components["schemas"]["WorkspaceTemplateImageDto"];
             /** @enum {string} */
-            home: "kept" | "temporary" | "user-choice";
+            home: "kept" | "temporary";
             containersPerUser: number;
             /** @description When its containers stop without a viewer, after the deployment's setting is applied. Null is never. */
             idleMinutes: number | null;
@@ -9726,7 +9760,7 @@ export interface components {
             enabled: boolean;
             image: components["schemas"]["WorkspaceTemplateImageInputDto"];
             /** @enum {string} */
-            home: "kept" | "temporary" | "user-choice";
+            home: "kept" | "temporary";
             containersPerUser: number;
             /** @enum {string} */
             audience: "everyone" | "groups";
@@ -9767,6 +9801,9 @@ export interface components {
             template: components["schemas"]["ContainerWorkspaceTemplateReferenceDto"] | null;
             /** @description Whether its home folder outlives a stop. Decided when the workspace is made. */
             keepsHome: boolean;
+            /** @description Whether it runs without its saved home folder this time. The files of this run go at the stop, and the saved ones stay. */
+            cleanRun: boolean;
+            idleLimit: components["schemas"]["ContainerWorkspaceIdleLimitDto"];
             image: components["schemas"]["ContainerWorkspaceImageDto"];
             memoryMb: number;
             cpus: number;
@@ -9789,6 +9826,14 @@ export interface components {
         ContainerWorkspaceTemplateReferenceDto: {
             id: string;
             name: string;
+        };
+        ContainerWorkspaceIdleLimitDto: {
+            /** @description It stops after this long without a viewer. Null is never. */
+            minutes: number | null;
+            /** @description What its template and the deployment say, which counts without a limit of its own. Null is never. */
+            inheritedMinutes: number | null;
+            /** @description Whether the workspace has a limit of its own. */
+            own: boolean;
         };
         ContainerWorkspaceImageDto: {
             /** @description The id in the catalogue, or empty for an image of an administrator's own. */
@@ -9875,8 +9920,16 @@ export interface components {
         CreateContainerWorkspaceDto: {
             /** Format: uuid */
             templateId: string;
-            /** @description Whether the home folder outlives a stop. Only for a template that leaves it to the user, and true without it. */
+            /** @description Whether the home folder outlives a stop. True without it, and always false for a template with a temporary home. */
             keepHome?: boolean;
+        };
+        StartContainerWorkspaceDto: {
+            /** @description Whether to run without the saved home folder this once. A workspace that keeps nothing always does. */
+            clean: boolean;
+        };
+        SetWorkspaceIdleLimitDto: {
+            /** @description It stops after this long without a viewer. 0 is never, and null follows the template. */
+            minutes: number | null;
         };
         DeleteContainerWorkspaceDto: {
             /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
@@ -19008,7 +19061,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartContainerWorkspaceDto"];
+            };
+        };
         responses: {
             202: {
                 headers: {
@@ -19039,6 +19096,66 @@ export interface operations {
         requestBody?: never;
         responses: {
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_resetHome: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
+    ContainerWorkspacesController_setIdleLimit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkspaceIdleLimitDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

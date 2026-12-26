@@ -16,6 +16,7 @@ test("has what an account may do with container workspaces", () => {
       "container-workspaces:operate",
       "container-workspaces:open",
       "container-workspaces:control",
+      "container-workspaces:change-idle-limit",
     ],
   );
 });

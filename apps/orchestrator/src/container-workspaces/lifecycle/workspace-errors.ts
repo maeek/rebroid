@@ -29,6 +29,11 @@ export const workspaceBusy = () =>
     }),
   );
 
+export const workspaceHomeNotDeleted = () =>
+  new BadGatewayException(
+    errorBody('upstream_error', 'The saved files could not be deleted.'),
+  );
+
 export const workspaceNeedsFirewall = (cause?: unknown) =>
   new ConflictException(
     errorBody(

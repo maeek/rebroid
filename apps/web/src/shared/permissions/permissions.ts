@@ -353,6 +353,13 @@ export const permissionDefinitions = [
       'Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens.'
   },
   {
+    id: 'container-workspaces:change-idle-limit',
+    category: 'container-workspaces',
+    name: 'Change when unused containers stop',
+    description:
+      'Set how long an owned container runs while its screen is closed, or keep it running without a limit. Requires View containers.'
+  },
+  {
     id: 'remote-desktops:view',
     category: 'remote-desktops',
     name: 'View remote desktops',

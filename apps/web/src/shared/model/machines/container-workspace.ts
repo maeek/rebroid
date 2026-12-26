@@ -71,6 +71,12 @@ export const containerWorkspaceFrameState = (condition: ContainerWorkspaceCondit
 }
 
 /** The change that switches a workspace on or off now, if one can. A stop also ends a start. */
+/** Whether the files of the present run, or of the next one while it is stopped, outlive a stop. */
+export const containerWorkspaceKeepsFiles = ({
+  keepsHome,
+  cleanRun
+}: Pick<ContainerWorkspace, 'cleanRun' | 'keepsHome'>) => keepsHome && !cleanRun
+
 export const containerWorkspaceSwitch = ({ state }: Pick<ContainerWorkspace, 'state'>): 'start' | 'stop' | null => {
   if (state === 'stopped') return 'start'
   return state === 'running' || state === 'starting' ? 'stop' : null

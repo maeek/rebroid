@@ -58,6 +58,10 @@ export class ContainerWorkspace {
   @Column({ type: 'boolean' })
   keepHome!: boolean;
 
+  /** Whether this run has a temporary home in place of the kept one. False once it stopped. */
+  @Column({ type: 'boolean', default: false })
+  cleanRun!: boolean;
+
   @Column({ type: 'integer' })
   memoryMb!: number;
 
@@ -67,6 +71,10 @@ export class ContainerWorkspace {
   /** It stops after this long without a viewer: 0 is never, and null follows the deployment. */
   @Column({ type: 'integer', nullable: true })
   idleMinutes!: number | null;
+
+  /** Set for this workspace alone, in place of `idleMinutes`: 0 is never, and null is not set. No start changes it. */
+  @Column({ type: 'integer', nullable: true })
+  ownIdleMinutes!: number | null;
 
   @Column({ type: 'boolean' })
   clipboard!: boolean;

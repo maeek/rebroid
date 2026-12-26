@@ -262,6 +262,7 @@ export const openWorkspaceWorld = async (
     );
     const status = new WorkspaceStatus();
     const views = new WorkspaceViews(
+      config,
       rows,
       templateRows,
       status,
@@ -301,7 +302,6 @@ export const openWorkspaceWorld = async (
       disk,
     );
     const watch = new WorkspaceWatchService(
-      config,
       features,
       rows,
       workspaces,
@@ -396,6 +396,8 @@ export const openWorkspaceWorld = async (
           address,
           homeVolume: `rebroid-workspace-home-${id}`,
           keepHome: true,
+          cleanRun: false,
+          ownIdleMinutes: null,
           memoryMb: 2_048,
           cpus: 1,
           idleMinutes: null,

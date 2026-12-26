@@ -14,6 +14,7 @@ import {
   containerWorkspaceCondition,
   containerWorkspaceListQueryKey,
   containerWorkspacesBffPath,
+  containerWorkspaceKeepsFiles,
   containerWorkspaceSwitch
 } from '@/shared/model/machines/container-workspace'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
@@ -54,7 +55,10 @@ export function useContainerWorkspaceInventory({
   const tMachines = useTranslations('machines')
   const failureText = useFailureText()
   const { run, pendingOf } = useWorkspaceSwitch((workspace, action, error) =>
-    failureText.toast(t(`actions.${action}Failed`, { name: workspace.name }), new ActionResultError(error))
+    failureText.toast(
+      t(action === 'stop' ? 'actions.stopFailed' : 'actions.startFailed', { name: workspace.name }),
+      new ActionResultError(error)
+    )
   )
   const shown = inventory.status !== 'hidden'
   const ready = inventory.status === 'ready' ? inventory : null
@@ -97,7 +101,7 @@ export function useContainerWorkspaceInventory({
       icon: <Icon aria-hidden />,
       disabled: pendingOf(workspace.id) !== undefined,
       onClick: () => {
-        if (action === 'stop' && !workspace.keepsHome) setStoppingId(workspace.id)
+        if (action === 'stop' && !containerWorkspaceKeepsFiles(workspace)) setStoppingId(workspace.id)
         else void run(workspace, action)
       }
     }
@@ -127,7 +131,11 @@ export function useContainerWorkspaceInventory({
           }
           device={item}
           href={containerWorkspaceModel.href(item)}
-          badge={item.workspace.keepsHome ? null : <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />}
+          badge={
+            containerWorkspaceKeepsFiles(item.workspace) ? null : (
+              <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />
+            )
+          }
           facts={[tMachines('source.container'), captionOf(item)].filter(Boolean).join(' · ')}
           status={stateOf(item)}
         >

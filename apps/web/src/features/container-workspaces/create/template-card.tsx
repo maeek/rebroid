@@ -1,10 +1,12 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { IconDotsVertical } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
@@ -18,13 +20,6 @@ import type { ContainerWorkspace, WorkspaceTemplate } from '@/shared/contracts/c
  */
 const wholeCardClassName =
   "after:absolute after:inset-0 after:rounded-panel after:content-[''] motion-safe:active:scale-none"
-
-/** What happens to the files at a stop, as `containerWorkspaces.create.home.*` says it. */
-const homeText = (home: WorkspaceTemplate['home']) => {
-  if (home === 'temporary') return 'temporary'
-  // A newer orchestrator may name another way. Only the user's own choice asks before the start.
-  return home === 'user-choice' ? 'choice' : 'kept'
-}
 
 /** Why nothing can start from a template now, as `containerWorkspaces.create.blocked.*` says it. */
 const blockOf = ({ management, needsFirewall }: WorkspaceTemplate) => {
@@ -61,7 +56,8 @@ export const TemplateCard = ({
   starting: boolean
   /** Another container starts now. */
   disabled: boolean
-  onStart: () => void
+  /** `keepHome` is false for a container that keeps no files, and left out for what the template says. */
+  onStart: (keepHome?: false) => void
 }) => {
   const t = useTranslations('containerWorkspaces')
   const id = useId()
@@ -84,7 +80,7 @@ export const TemplateCard = ({
       pendingLabel={t('create.starting')}
       disabled={disabled || !mayStart}
       className={another ? 'relative z-10' : wholeCardClassName}
-      onClick={onStart}
+      onClick={() => onStart()}
     >
       {t(another ? 'create.startAnother' : 'create.start')}
     </MutationButton>
@@ -128,7 +124,9 @@ export const TemplateCard = ({
                 : t('create.ownOne', { state: t(`state.${state}`) })}
             </p>
           ) : null}
-          <p>{blocked ? t(`create.blocked.${blocked}`) : t(`create.home.${homeText(home)}`)}</p>
+          <p>
+            {blocked ? t(`create.blocked.${blocked}`) : t(`create.home.${home === 'temporary' ? 'temporary' : 'kept'}`)}
+          </p>
         </div>
         <div className='ms-auto flex shrink-0 items-center gap-2'>
           {existing ? (
@@ -154,6 +152,24 @@ export const TemplateCard = ({
           ) : (
             start(false)
           )}
+          {mayStart && home !== 'temporary' ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size='icon-sm'
+                  variant='ghost'
+                  className='relative z-10'
+                  aria-label={t('create.more', { name })}
+                  disabled={held}
+                >
+                  <IconDotsVertical aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end'>
+                <DropdownMenuItem onSelect={() => onStart(false)}>{t('create.startEphemeral')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </div>
       </div>
     </li>

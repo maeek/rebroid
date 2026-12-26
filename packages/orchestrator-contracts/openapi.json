@@ -17169,6 +17169,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartContainerWorkspaceDto"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "",
@@ -17244,6 +17254,140 @@
           }
         },
         "summary": "Stops a workspace, or ends its start. Its programs get 10 seconds to close.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/container-workspaces/{id}/reset-home": {
+      "post": {
+        "operationId": "ContainerWorkspacesController_resetHome",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerWorkspaceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deletes the saved home folder of a stopped workspace, which starts with an empty one next time. 409 `conflict` unless it is stopped.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/container-workspaces/{id}/idle-limit": {
+      "put": {
+        "operationId": "ContainerWorkspacesController_setIdleLimit",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkspaceIdleLimitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerWorkspaceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sets when the workspace stops without a viewer, in place of what its template says. It counts at once and stays until it is set again.",
         "tags": [
           "container-workspaces"
         ]
@@ -37737,8 +37881,7 @@
             "type": "string",
             "enum": [
               "kept",
-              "temporary",
-              "user-choice"
+              "temporary"
             ]
           },
           "containersPerUser": {
@@ -38013,8 +38156,7 @@
             "type": "string",
             "enum": [
               "kept",
-              "temporary",
-              "user-choice"
+              "temporary"
             ]
           },
           "containersPerUser": {
@@ -38185,6 +38327,13 @@
             "type": "boolean",
             "description": "Whether its home folder outlives a stop. Decided when the workspace is made."
           },
+          "cleanRun": {
+            "type": "boolean",
+            "description": "Whether it runs without its saved home folder this time. The files of this run go at the stop, and the saved ones stay."
+          },
+          "idleLimit": {
+            "$ref": "#/components/schemas/ContainerWorkspaceIdleLimitDto"
+          },
           "image": {
             "$ref": "#/components/schemas/ContainerWorkspaceImageDto"
           },
@@ -38239,6 +38388,8 @@
           "state",
           "template",
           "keepsHome",
+          "cleanRun",
+          "idleLimit",
           "image",
           "memoryMb",
           "cpus",
@@ -38263,6 +38414,30 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "ContainerWorkspaceIdleLimitDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "nullable": true,
+            "description": "It stops after this long without a viewer. Null is never.",
+            "type": "number"
+          },
+          "inheritedMinutes": {
+            "nullable": true,
+            "description": "What its template and the deployment say, which counts without a limit of its own. Null is never.",
+            "type": "number"
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Whether the workspace has a limit of its own."
+          }
+        },
+        "required": [
+          "minutes",
+          "inheritedMinutes",
+          "own"
         ]
       },
       "ContainerWorkspaceImageDto": {
@@ -38535,12 +38710,41 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "keepHome": {
-            "description": "Whether the home folder outlives a stop. Only for a template that leaves it to the user, and true without it.",
+            "description": "Whether the home folder outlives a stop. True without it, and always false for a template with a temporary home.",
             "type": "boolean"
           }
         },
         "required": [
           "templateId"
+        ],
+        "additionalProperties": false
+      },
+      "StartContainerWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "clean": {
+            "type": "boolean",
+            "description": "Whether to run without the saved home folder this once. A workspace that keeps nothing always does."
+          }
+        },
+        "required": [
+          "clean"
+        ],
+        "additionalProperties": false
+      },
+      "SetWorkspaceIdleLimitDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "nullable": true,
+            "description": "It stops after this long without a viewer. 0 is never, and null follows the template.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10080
+          }
+        },
+        "required": [
+          "minutes"
         ],
         "additionalProperties": false
       },

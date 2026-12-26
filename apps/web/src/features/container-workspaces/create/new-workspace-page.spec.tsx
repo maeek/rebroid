@@ -168,33 +168,21 @@ describe('a start', () => {
   })
 })
 
-describe('the question about the files', () => {
-  const asking = { ...office, home: 'user-choice' } as const
-  const ask = async () => {
-    show({ templates: [asking] })
-    fireEvent.click(startOf('Accounting'))
-    return screen.findByRole('dialog', { name: 'Keep your files in Accounting?' })
-  }
+describe('a container without saved files', () => {
+  const more = (name: string) => screen.queryByRole('button', { name: `More ways to start ${name}` })
 
-  it('keeps them unless told otherwise', async () => {
-    const dialog = await ask()
-    expect(createContainerWorkspaceAction).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Start' }))
+  it('starts from the menu of a workspace that keeps them', async () => {
+    show({ templates: [{ ...office, home: 'kept' }] })
+    fireEvent.click(more('Accounting')!)
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Start without saving files' }))
     await waitFor(() => expect(router.push).toHaveBeenCalledOnce())
-    expect(createContainerWorkspaceAction).toHaveBeenCalledWith({ templateId: office.id, keepHome: true })
+    expect(createContainerWorkspaceAction).toHaveBeenCalledExactlyOnceWith({ templateId: office.id, keepHome: false })
   })
 
-  it('deletes them on request, and stays open with the reason when it is refused', async () => {
-    vi.mocked(createContainerWorkspaceAction).mockResolvedValue(refusal)
-    const dialog = await ask()
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Start fresh' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Start' }))
-    expect(
-      await within(dialog).findByText(/You have as many containers as your account can have\./)
-    ).toBeInTheDocument()
-    expect(createContainerWorkspaceAction).toHaveBeenCalledWith({ templateId: office.id, keepHome: false })
-    expect(toastFailure).not.toHaveBeenCalled()
-    expect(within(dialog).getByRole('radio', { name: 'Start fresh' })).toBeChecked()
+  it('needs no menu where the workspace never keeps them', () => {
+    show({ templates: [office] })
+    expect(more('Accounting')).toBeNull()
+    expect(startOf('Accounting')).toBeEnabled()
   })
 })
 

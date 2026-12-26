@@ -21,6 +21,8 @@ const workspace: ContainerWorkspace = {
   state: "running",
   template: { id: "4be2a0f1-6a54-4d0e-9f0c-1f4f3f6b7a01", name: "Browser" },
   keepsHome: true,
+  cleanRun: false,
+  idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: {
     id: "browser",
     name: "Chromium",
@@ -74,7 +76,12 @@ const template: SaveWorkspaceTemplate = {
     idleMinutes: null,
     clipboard: true,
     uploads: true,
-    network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
+    network: {
+      internet: true,
+      localNetworks: [],
+      allLocalNetworks: false,
+      egressGatewayId: null,
+    },
     appArguments: "",
     environment: [],
     command: [],

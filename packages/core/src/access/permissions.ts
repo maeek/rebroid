@@ -57,6 +57,7 @@ export const permissionIds = [
   "container-workspaces:operate",
   "container-workspaces:open",
   "container-workspaces:control",
+  "container-workspaces:change-idle-limit",
   "remote-desktops:view",
   "remote-desktops:create",
   "remote-desktops:open",

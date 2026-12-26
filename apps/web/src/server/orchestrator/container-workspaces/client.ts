@@ -14,7 +14,9 @@ import { containerWorkspaceCallerHeaders, type ContainerWorkspaceCaller } from '
 import type {
   CreateContainerWorkspaceInput,
   DeleteContainerWorkspaceInput,
-  SaveWorkspaceTemplateInput
+  SaveWorkspaceTemplateInput,
+  SetWorkspaceIdleLimitInput,
+  StartContainerWorkspaceInput
 } from '@/shared/contracts/container-workspaces'
 
 const root = '/container-workspaces'
@@ -76,9 +78,13 @@ export const containerWorkspacesClient = {
     })
   },
 
-  start(caller: ContainerWorkspaceCaller, id: string, maxOpenMachines: number | null) {
-    return emptyRequest(`${workspacePath(id)}/start`, containerWorkspaceSchema, {
-      method: 'POST',
+  start(
+    caller: ContainerWorkspaceCaller,
+    id: string,
+    input: StartContainerWorkspaceInput,
+    maxOpenMachines: number | null
+  ) {
+    return jsonRequest(`${workspacePath(id)}/start`, 'POST', input, containerWorkspaceSchema, {
       headers: startHeaders(caller, maxOpenMachines)
     })
   },
@@ -86,6 +92,20 @@ export const containerWorkspacesClient = {
   stop(caller: ContainerWorkspaceCaller, id: string) {
     return emptyRequest(`${workspacePath(id)}/stop`, containerWorkspaceSchema, {
       method: 'POST',
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  /** Deletes the saved home folder of a stopped workspace, and answers when it is gone. */
+  resetHome(caller: ContainerWorkspaceCaller, id: string) {
+    return emptyRequest(`${workspacePath(id)}/reset-home`, containerWorkspaceSchema, {
+      method: 'POST',
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  setIdleLimit(caller: ContainerWorkspaceCaller, id: string, input: SetWorkspaceIdleLimitInput) {
+    return jsonRequest(`${workspacePath(id)}/idle-limit`, 'PUT', input, containerWorkspaceSchema, {
       headers: containerWorkspaceCallerHeaders(caller)
     })
   },

@@ -14,6 +14,7 @@ import { AddVirtualMachineRdp1800000026000 } from './1800000026000-add-virtual-m
 import { AddContainerWorkspaceTemplates1800000028000 } from './1800000028000-add-container-workspace-templates';
 import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-desktops';
 import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
+import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1046,6 +1047,51 @@ describe('orchestrator migrations', () => {
 
       await migrated.undoLastMigration();
 
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('turns templates that asked the user into ones that keep files, and lets go of the overrides', async () => {
+    const migration = AddContainerWorkspaceOverrides1800000031000;
+    const file = join(directory, 'workspace-overrides.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    for (const home of ['kept', 'temporary', 'user-choice'])
+      await db.query(
+        `INSERT INTO container_workspace_templates
+           (id, name, imageId, home, containersPerUser, audience, settings)
+         VALUES (?, ?, 'browser', ?, 1, 'everyone', '{}')`,
+        [home, home, home],
+      );
+    await db.query(
+      `INSERT INTO container_workspaces
+        (id, name, imageId, imageDigest, selkiesVersion, desiredState, networkName, subnet, address, homeVolume, memoryMb, cpus, keepHome)
+       VALUES ('one', 'One', 'browser', '', '', 'stopped', 'n', '10.213.0.0/28', '10.213.0.2', 'v', 512, 1, 0)`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          'SELECT id, home FROM container_workspace_templates ORDER BY id',
+        ),
+      ).toEqual([
+        { id: 'kept', home: 'kept' },
+        { id: 'temporary', home: 'temporary' },
+        { id: 'user-choice', home: 'kept' },
+      ]);
+      expect(
+        await migrated.query(
+          'SELECT keepHome, cleanRun, ownIdleMinutes FROM container_workspaces',
+        ),
+      ).toEqual([{ keepHome: 0, cleanRun: 0, ownIdleMinutes: null }]);
+      await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {
       await migrated.destroy();

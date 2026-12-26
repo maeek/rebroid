@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useState } from 'react'
-import { IconPlayerStop, IconTrash } from '@tabler/icons-react'
+import { IconPlayerStop, IconRestore, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -18,6 +18,7 @@ import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrato
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import {
   containerWorkspaceCondition,
+  containerWorkspaceKeepsFiles,
   containerWorkspaceQueryKey,
   containerWorkspaceRecentId,
   containerWorkspacesBffPath,
@@ -38,6 +39,8 @@ import { EphemeralBadge } from '../ephemeral-badge'
 import { StopWorkspaceDialog } from '../stop-workspace-dialog'
 import { useWorkspaceAnswer, useWorkspaceSwitch } from '../use-workspace-switch'
 import { DeleteWorkspaceDialog } from './delete-workspace-dialog'
+import { IdleLimitDialog } from './idle-limit-dialog'
+import { ResetHomeDialog } from './reset-home-dialog'
 import { stageView } from './stage-view'
 import { WorkspaceDetails } from './workspace-details'
 import { WorkspaceStage } from './workspace-stage'
@@ -101,15 +104,18 @@ export const WorkspacePage = ({
   const formatters = useFormatters()
   const query = useWorkspace(initial)
   const workspace = query.data
-  const { state, name, keepsHome } = workspace
+  const { state, name } = workspace
+  const keepsFiles = containerWorkspaceKeepsFiles(workspace)
   const template = templates?.find(({ id }) => id === workspace.template?.id)
   const [refused, setRefused] = useState<ActionError | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [stopping, setStopping] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [changingIdleLimit, setChangingIdleLimit] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const answer = useWorkspaceAnswer()
   const { run, pendingOf } = useWorkspaceSwitch((_, action, error) => {
-    if (action === 'start') setRefused(error)
+    if (action !== 'stop') setRefused(error)
     else failureText.toast(t('actions.stopFailed', { name }), new ActionResultError(error))
   })
   // A refusal is about the stopped workspace it was given for.
@@ -167,7 +173,7 @@ export const WorkspacePage = ({
               tone={containerWorkspaceTone(condition)}
               label={t(`state.${condition}`)}
             />
-            {keepsHome ? null : <EphemeralBadge />}
+            {keepsFiles ? null : <EphemeralBadge />}
           </>
         }
         breadcrumbRefresh={
@@ -187,13 +193,23 @@ export const WorkspacePage = ({
                   pending={pending === 'stop'}
                   pendingLabel={t('actions.stopping')}
                   onClick={() => {
-                    if (keepsHome) void run(workspace, 'stop')
+                    if (keepsFiles) void run(workspace, 'stop')
                     else setStopping(true)
                   }}
                 >
                   <IconPlayerStop aria-hidden />
                   {t('actions.stop')}
                 </MutationButton>
+              ) : null}
+              {state === 'stopped' && workspace.keepsHome ? (
+                <Button
+                  variant='secondary'
+                  disabled={pending !== undefined}
+                  onClick={() => setResetting(true)}
+                >
+                  <IconRestore aria-hidden />
+                  {t('reset.action')}
+                </Button>
               ) : null}
               <Button
                 variant='secondary'
@@ -221,14 +237,14 @@ export const WorkspacePage = ({
             name={name}
             view={view}
             pull={workspace.pull}
-            keepsHome={keepsHome}
+            keepsFiles={keepsFiles}
             reason={trouble?.text ?? null}
-            starting={pending === 'start'}
+            starting={pending === 'start' || pending === 'startClean' ? pending : null}
             onStart={
               startable
-                ? () => {
+                ? action => {
                     setRefused(null)
-                    void run(workspace, 'start')
+                    void run(workspace, action)
                   }
                 : undefined
             }
@@ -252,7 +268,7 @@ export const WorkspacePage = ({
           <Notice
             tone='info'
             title={t('page.stoppingSoon.title', { time: formatters.clockTime(new Date(workspace.stopsAt)) })}
-            description={t(keepsHome ? 'page.stoppingSoon.description' : 'page.stoppingSoon.descriptionWithFiles')}
+            description={t(keepsFiles ? 'page.stoppingSoon.description' : 'page.stoppingSoon.descriptionWithFiles')}
           />
         ) : null}
         {trouble && state !== 'stopped' ? (
@@ -265,8 +281,8 @@ export const WorkspacePage = ({
         <WorkspaceDetails
           workspace={workspace}
           catalog={catalog}
-          template={template}
           owner={owner}
+          onChangeIdleLimit={abilities.changeIdleLimit ? () => setChangingIdleLimit(true) : undefined}
         />
       </PageContent>
       <StopWorkspaceDialog
@@ -275,6 +291,22 @@ export const WorkspacePage = ({
         onClose={() => setStopping(false)}
         onConfirm={() => void run(workspace, 'stop').then(() => setStopping(false))}
       />
+      {abilities.changeIdleLimit ? (
+        <IdleLimitDialog
+          workspace={workspace}
+          open={changingIdleLimit}
+          onOpenChange={setChangingIdleLimit}
+          onSaved={answer}
+        />
+      ) : null}
+      {abilities.operate && workspace.keepsHome ? (
+        <ResetHomeDialog
+          workspace={workspace}
+          open={resetting}
+          onOpenChange={setResetting}
+          onReset={answer}
+        />
+      ) : null}
       {abilities.operate ? (
         <DeleteWorkspaceDialog
           workspace={workspace}

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type {
   ContainerWorkspace as ContainerWorkspaceView,
   ContainerWorkspaces,
@@ -20,14 +21,27 @@ import { WorkspaceStatus } from './workspace-status';
 /** The workspaces as the console shows them. */
 @Injectable()
 export class WorkspaceViews {
+  /** For the workspaces whose template leaves it to the deployment. */
+  private readonly idleMinutes: number;
+
   constructor(
+    config: ConfigService,
     private readonly workspaces: ContainerWorkspacesRepository,
     private readonly templates: WorkspaceTemplatesRepository,
     private readonly status: WorkspaceStatus,
     private readonly features: FeatureFlagsService,
     @Inject(MANAGED_CONTAINERS)
     private readonly containers: ManagedContainersPort,
-  ) {}
+  ) {
+    this.idleMinutes = config.getOrThrow<number>(
+      'app.containerWorkspaces.idleMinutes',
+    );
+  }
+
+  /** How long the workspace runs without a viewer. 0 is never. */
+  idleMinutesOf({ idleMinutes, ownIdleMinutes }: ContainerWorkspace) {
+    return ownIdleMinutes ?? idleMinutes ?? this.idleMinutes;
+  }
 
   view(row: ContainerWorkspace): ContainerWorkspaceView {
     const image = findWorkspaceImage(row.imageId);
@@ -43,6 +57,13 @@ export class WorkspaceViews {
           ? null
           : { id: row.templateId, name: templateName },
       keepsHome: row.keepHome,
+      cleanRun: row.cleanRun,
+      idleLimit: {
+        minutes: this.idleMinutesOf(row) || null,
+        inheritedMinutes:
+          this.idleMinutesOf({ ...row, ownIdleMinutes: null }) || null,
+        own: row.ownIdleMinutes !== null,
+      },
       image: {
         id: row.imageId,
         // Only administrators see what an image of their own is called.

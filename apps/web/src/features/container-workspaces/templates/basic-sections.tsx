@@ -120,7 +120,6 @@ const HomeSection = ({ form: { draft, update } }: { form: EditorForm }) => {
       <SettingsBlock>
         <ChoiceTiles
           label={t('home')}
-          className='@min-[48rem]/settings-panel:grid-cols-3'
           value={draft.home}
           onValueChange={home => update({ home })}
           options={workspaceHomeModes.map(value => ({

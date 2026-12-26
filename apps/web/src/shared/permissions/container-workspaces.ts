@@ -8,6 +8,8 @@ export type ContainerWorkspaceAbilities = {
   open: boolean
   /** Send input and files to an open screen, and use its clipboard. */
   control: boolean
+  /** Change when a workspace stops because nobody watches it, or keep it running. */
+  changeIdleLimit: boolean
 }
 
 /**
@@ -18,7 +20,8 @@ export const containerWorkspaceAbilities = (
   permissions: PermissionMap,
   isPlatformAdmin: boolean
 ): ContainerWorkspaceAbilities => {
-  if (isPlatformAdmin) return { view: true, create: true, operate: true, open: true, control: true }
+  if (isPlatformAdmin)
+    return { view: true, create: true, operate: true, open: true, control: true, changeIdleLimit: true }
   const view = hasPermission(permissions, 'container-workspaces:view')
   const open = view && hasPermission(permissions, 'container-workspaces:open')
   return {
@@ -26,6 +29,7 @@ export const containerWorkspaceAbilities = (
     create: view && hasPermission(permissions, 'container-workspaces:create'),
     operate: view && hasPermission(permissions, 'container-workspaces:operate'),
     open,
-    control: open && hasPermission(permissions, 'container-workspaces:control')
+    control: open && hasPermission(permissions, 'container-workspaces:control'),
+    changeIdleLimit: view && hasPermission(permissions, 'container-workspaces:change-idle-limit')
   }
 }

@@ -10,7 +10,12 @@ import { containerWorkspaceListQueryKey, containerWorkspaceQueryKey } from '@/sh
 import type { ActionError } from '@/shared/actions/action-result'
 import type { ContainerWorkspace, ContainerWorkspaces } from '@/shared/contracts/container-workspaces'
 
-const actions = { start: startContainerWorkspaceAction, stop: stopContainerWorkspaceAction } as const
+const actions = {
+  start: (id: string) => startContainerWorkspaceAction(id),
+  /** Leaves the saved files out of this run. */
+  startClean: (id: string) => startContainerWorkspaceAction(id, { clean: true }),
+  stop: (id: string) => stopContainerWorkspaceAction(id)
+} as const
 type WorkspaceSwitch = keyof typeof actions
 
 /** Puts a workspace that an action answered with in place of the ones the pages hold. */

@@ -4,7 +4,6 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { getErrorMessage } from '../../common/error-message';
 import { type ManagedContainerListing } from '../../docker/contracts/managed-containers.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -32,14 +31,11 @@ export class WorkspaceWatchService
   implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(WorkspaceWatchService.name);
-  /** For the workspaces whose template leaves it to the deployment. */
-  private readonly idleMinutes: number;
   private unsubscribe?: () => void;
   private timer?: NodeJS.Timeout;
   private checking?: Promise<void>;
 
   constructor(
-    config: ConfigService,
     private readonly features: FeatureFlagsService,
     private readonly rows: ContainerWorkspacesRepository,
     private readonly workspaces: ContainerWorkspacesService,
@@ -47,11 +43,7 @@ export class WorkspaceWatchService
     private readonly status: WorkspaceStatus,
     private readonly views: WorkspaceViews,
     private readonly changes: WorkspaceChanges,
-  ) {
-    this.idleMinutes = config.getOrThrow<number>(
-      'app.containerWorkspaces.idleMinutes',
-    );
-  }
+  ) {}
 
   onApplicationBootstrap() {
     this.unsubscribe = this.features.subscribe(() => this.follow());
@@ -151,7 +143,7 @@ export class WorkspaceWatchService
 
   private async checkIdle(row: ContainerWorkspace) {
     const { id, lastViewedAt } = row;
-    const idleMs = (row.idleMinutes ?? this.idleMinutes) * minuteMs;
+    const idleMs = this.views.idleMinutesOf(row) * minuteMs;
     // 0 is never.
     if (idleMs <= 0) return;
     if (!lastViewedAt || this.status.stateOf(row) !== 'running') return;

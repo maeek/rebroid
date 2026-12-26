@@ -481,6 +481,10 @@
       "name": "Sterowanie ekranami kontenerów",
       "description": "Wysyłanie plików oraz wejścia z klawiatury i wskaźnika do otwartego ekranu kontenera i korzystanie z jego schowka. Wymaga uprawnienia Otwieranie ekranów kontenerów."
     },
+    "container-workspaces:change-idle-limit": {
+      "name": "Zmiana zatrzymywania nieużywanych kontenerów",
+      "description": "Ustawianie, jak długo własny kontener działa z zamkniętym ekranem, albo wyłączanie tego limitu. Wymaga uprawnienia Podgląd kontenerów."
+    },
     "remote-desktops:view": {
       "name": "Podgląd pulpitów zdalnych",
       "description": "Wyświetlanie zapisanych przez siebie pulpitów zdalnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do pulpitów zdalnych wymaga tego uprawnienia."

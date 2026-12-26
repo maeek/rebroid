@@ -4,6 +4,8 @@ import type {
   ContainerWorkspace as ContainerWorkspaceView,
   CreateContainerWorkspace,
   DeleteContainerWorkspace,
+  SetWorkspaceIdleLimit,
+  StartContainerWorkspace,
   WorkspaceProblem,
 } from '@rebroid/core/contracts/container-workspaces';
 import { randomUUID } from 'node:crypto';
@@ -48,6 +50,7 @@ import {
   firewallTurnedOff,
   gatewayDown,
   workspaceBusy,
+  workspaceHomeNotDeleted,
   workspaceNetworkUnavailable,
   workspaceNotFound,
 } from './workspace-errors';
@@ -68,7 +71,8 @@ const firstFreeName = (name: string, used: ReadonlySet<string>) => {
 /**
  * Creates, starts, stops and deletes container workspaces. Each start copies
  * what it needs from the template, inside the transaction that admits it. A
- * home that is not kept goes with the container, at every stop. A request is
+ * home that is not kept goes with the container, at every stop, and so does the
+ * one that a clean run has in place of a kept home. A request is
  * checked and admitted, and answered with the workspace as it is then; the
  * work on the engine goes on after that and is told through WorkspaceChanges.
  */
@@ -135,10 +139,7 @@ export class ContainerWorkspacesService {
         maxOpenMachines,
         host,
       );
-      const keepsHome =
-        template.home === 'user-choice'
-          ? keepHome
-          : template.home !== 'temporary';
+      const keepsHome = keepHome && template.home !== 'temporary';
       const row = await this.workspaces.insert(manager, {
         id,
         ...snapshot,
@@ -156,6 +157,8 @@ export class ContainerWorkspacesService {
           ? `${this.prefix}-workspace-home-${id}`
           : this.temporaryHomeOf(id),
         keepHome: keepsHome,
+        cleanRun: false,
+        ownIdleMinutes: null,
         lastViewedAt: null,
         reservation: this.workspaces.newReservation(),
       });
@@ -169,6 +172,7 @@ export class ContainerWorkspacesService {
     caller: Caller,
     maxOpenMachines: number | undefined,
     id: string,
+    { clean }: StartContainerWorkspace = { clean: false },
   ): Promise<ContainerWorkspaceView> {
     this.admission.assertOpen('device_start');
     let row = await this.visible(caller, id);
@@ -198,7 +202,11 @@ export class ContainerWorkspacesService {
       );
       const claimed = await this.workspaces.claim(
         fresh,
-        { ...plan.snapshot, desiredState: 'running' },
+        {
+          ...plan.snapshot,
+          cleanRun: clean && fresh.keepHome,
+          desiredState: 'running',
+        },
         manager,
       );
       return { claimed, plan };
@@ -235,6 +243,40 @@ export class ContainerWorkspacesService {
       }),
     );
     return this.views.view(row);
+  }
+
+  /** Deletes the kept home of a stopped workspace. The next start makes an empty one. */
+  async resetHome(caller: Caller, id: string): Promise<ContainerWorkspaceView> {
+    this.admission.assertOpen('device_change');
+    const row = await this.visible(caller, id);
+    const isStopped = ({ desiredState, reservation }: ContainerWorkspace) =>
+      desiredState === 'stopped' && !reservation;
+    if (this.status.operation(id) || !isStopped(row)) throw workspaceBusy();
+    const reset = this.begin(id, 'settling', () =>
+      this.whileClaimed(id, async (claimed) => {
+        if (claimed.desiredState !== 'stopped') throw workspaceBusy();
+        // The container of the last run still holds the volume.
+        await this.clear(claimed);
+        await this.removeHome(claimed);
+        await this.settledAsStopped(claimed, { containerId: null });
+      }),
+    );
+    if (!(await reset.done)) throw workspaceHomeNotDeleted();
+    return this.views.view(await this.visible(caller, id));
+  }
+
+  /** Whether the caller may is for web to decide, which knows its permissions. */
+  async setIdleLimit(
+    caller: Caller,
+    id: string,
+    { minutes }: SetWorkspaceIdleLimit,
+  ): Promise<ContainerWorkspaceView> {
+    await this.visible(caller, id);
+    await this.workspaces.setOwnIdleMinutes(id, minutes);
+    // The next check announces the stop again if it is still near.
+    this.status.setStopsAt(id, null);
+    await this.changes.publish(id);
+    return this.views.view(await this.visible(caller, id));
   }
 
   /** Call it while somebody watches the workspace. */
@@ -312,7 +354,7 @@ export class ContainerWorkspacesService {
           await this.workspaces.update(claimed, { reservation: null });
           return;
         }
-        if (running || !claimed.keepHome) await this.halt(claimed);
+        if (running || !this.keepsRun(claimed)) await this.halt(claimed);
         else await this.settledAsStopped(claimed);
         if (claimed.desiredState === 'running')
           this.status.setProblem(id, {
@@ -352,16 +394,28 @@ export class ContainerWorkspacesService {
   private async clear(row: ContainerWorkspace) {
     await this.runtime.clear(row.id);
     // Only now is nothing left that uses it.
-    if (!row.keepHome) await this.removeHome(row);
+    if (!this.keepsRun(row)) await this.removeHome(this.withRunHome(row));
   }
 
   private removeHome({ id, homeVolume }: ContainerWorkspace) {
     return this.containers.removeVolume(workspaceOwner(id), homeVolume);
   }
 
+  /** Whether the files of this run outlive it. */
+  private keepsRun({ keepHome, cleanRun }: ContainerWorkspace) {
+    return keepHome && !cleanRun;
+  }
+
+  /** The workspace with the home that this run uses. */
+  private withRunHome(row: ContainerWorkspace): ContainerWorkspace {
+    return row.cleanRun
+      ? { ...row, homeVolume: this.temporaryHomeOf(row.id) }
+      : row;
+  }
+
   /** Stops the workspace. What an interrupted change left is removed, as its container may lack its policy. */
   private async halt(row: ContainerWorkspace, interrupted = false) {
-    if (row.keepHome && !interrupted) {
+    if (this.keepsRun(row) && !interrupted) {
       await this.runtime.stop(row);
       await this.settledAsStopped(row);
       return;
@@ -416,7 +470,11 @@ export class ContainerWorkspacesService {
         // Every start gets a new container, so it also gets a new token and a clean system.
         await this.clear(row);
         row = await this.createNetwork(row);
-        const containerId = await this.runtime.create(row, image, startup);
+        const containerId = await this.runtime.create(
+          this.withRunHome(row),
+          image,
+          startup,
+        );
         row = await this.workspaces.update(row, { containerId });
         signal.throwIfAborted();
         this.features.assertEnabled(CONTAINER_WORKSPACES_FEATURE);
@@ -499,6 +557,7 @@ export class ContainerWorkspacesService {
   ) {
     await this.workspaces.update(row, {
       ...patch,
+      cleanRun: false,
       desiredState: 'stopped',
       reservation: null,
     });

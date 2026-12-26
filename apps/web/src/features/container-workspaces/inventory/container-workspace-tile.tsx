@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import {
   containerWorkspaceCondition,
   containerWorkspaceHref,
+  containerWorkspaceKeepsFiles,
   containerWorkspaceTone
 } from '@/shared/model/machines/container-workspace'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
@@ -51,6 +52,7 @@ export function ContainerWorkspaceTile({
   const gallery = useDeviceGalleryItemProps()
   const screen = deviceScreenProps(desktopFrameRatio)
   const { name, workspace } = item
+  const keepsFiles = containerWorkspaceKeepsFiles(workspace)
   const condition = containerWorkspaceCondition(workspace)
   const status = t(`state.${condition}`)
   const href = containerWorkspaceHref(item.id)
@@ -78,7 +80,7 @@ export function ContainerWorkspaceTile({
             aria-label={
               identifier ? tMachines('tile.openWithId', { name, id: identifier }) : tMachines('tile.open', { name })
             }
-            aria-describedby={workspace.keepsHome ? statusId : `${statusId} ${statusId}-ephemeral`}
+            aria-describedby={keepsFiles ? statusId : `${statusId} ${statusId}-ephemeral`}
             className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
           >
             <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
@@ -107,7 +109,7 @@ export function ContainerWorkspaceTile({
                 >
                   {detail}
                 </span>
-                {workspace.keepsHome ? null : (
+                {keepsFiles ? null : (
                   <EphemeralBadge
                     id={`${statusId}-ephemeral`}
                     className='px-1.5 py-0 text-3xs leading-4'

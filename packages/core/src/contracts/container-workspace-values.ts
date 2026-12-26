@@ -76,8 +76,8 @@ export const workspaceTemplateLimits = {
   commandArgument: 1_024,
 } as const;
 
-/** Whether the files of a home folder outlive a stop. */
-export const workspaceHomeModes = ["kept", "temporary", "user-choice"] as const;
+/** `kept` gives each container a home folder that outlives a stop. With `temporary` it goes with the container. */
+export const workspaceHomeModes = ["kept", "temporary"] as const;
 export type WorkspaceHomeMode = (typeof workspaceHomeModes)[number];
 
 export const workspaceAudiences = ["everyone", "groups"] as const;

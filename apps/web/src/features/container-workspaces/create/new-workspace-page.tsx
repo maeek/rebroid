@@ -21,7 +21,6 @@ import { StateView } from '@/shared/ui/state-view'
 import { useImageDescription } from '../use-image-description'
 import { imageGridClassName } from './image-grid'
 import { containsWords, imageGroup } from './image-groups'
-import { KeepFilesDialog } from './keep-files-dialog'
 import { NewWorkspaceHeader } from './new-workspace-header'
 import { NoMatch } from './no-match'
 import { TemplateCard } from './template-card'
@@ -79,9 +78,6 @@ const Gallery = ({
   const failureText = useFailureText()
   const descriptionOf = useImageDescription()
   const [search, setSearch] = useState('')
-  /** The template whose start waits for an answer about the files. */
-  const [asked, setAsked] = useState<WorkspaceTemplate | null>(null)
-  const [refused, setRefused] = useState<unknown>(null)
   const { data } = useQuery({
     queryKey: containerWorkspaceListQueryKey,
     queryFn: ({ signal }) => getBff<ContainerWorkspaces>(containerWorkspacesBffPath, signal),
@@ -89,8 +85,7 @@ const Gallery = ({
     ...useLiveQueryOptions(['container-workspaces'], 5_000)
   })
   const { start, startingId } = useStartTemplate((template, error) => {
-    if (template.home === 'user-choice') setRefused(error)
-    else failureText.toast(t('actions.startFailed', { name: template.name }), error)
+    failureText.toast(t('actions.startFailed', { name: template.name }), error)
   })
 
   const own = data?.workspaces.filter(({ ownerUserId }) => ownerUserId === userId) ?? []
@@ -130,30 +125,13 @@ const Gallery = ({
               own={own.filter(workspace => workspace.template?.id === template.id)}
               starting={startingId === template.id}
               disabled={startingId !== null && startingId !== template.id}
-              onStart={() => {
-                if (template.home !== 'user-choice') {
-                  void start(template)
-                  return
-                }
-                setRefused(null)
-                setAsked(template)
-              }}
+              onStart={keepHome => void start(template, keepHome)}
             />
           ))}
         </ul>
       ) : (
         <NoMatch text={t('create.noMatch', { search })} />
       )}
-      <KeepFilesDialog
-        template={asked}
-        pending={startingId !== null}
-        failure={refused}
-        onClose={() => setAsked(null)}
-        onStart={(template, keepHome) => {
-          setRefused(null)
-          void start(template, keepHome)
-        }}
-      />
     </div>
   )
 }

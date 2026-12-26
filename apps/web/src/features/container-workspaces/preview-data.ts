@@ -13,6 +13,8 @@ export const previewWorkspace: ContainerWorkspace = {
   state: 'running',
   template: { id: '3d5e1b7a-2c4f-4a6b-8d9e-0f1a2b3c4d01', name: 'Chromium' },
   keepsHome: true,
+  cleanRun: false,
+  idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: browserDigest, selkiesVersion: '1.6.2', updateAvailable: false },
   memoryMb: 2048,
   cpus: 1,

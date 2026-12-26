@@ -93,6 +93,17 @@ const post = (
     headers,
     payload,
   });
+const putIdleLimit = (
+  id: string,
+  minutes: unknown,
+  headers: Record<string, string> = callerOf('alice'),
+) =>
+  server.inject({
+    method: 'PUT',
+    url: `/container-workspaces/${id}/idle-limit`,
+    headers,
+    payload: { minutes },
+  });
 const create = async (changed: object = {}, headers = callerOf('alice')) => {
   const response = await post(
     '',
@@ -116,7 +127,7 @@ it('takes a workspace through its life', async () => {
 
   for (const [action, payload, during] of [
     ['stop', {}, 'stopping'],
-    ['start', {}, 'starting'],
+    ['start', { clean: false }, 'starting'],
     ['delete', { deleteHome: true }, 'removing'],
   ] as const) {
     const response = await post(`/${id}/${action}`, payload);
@@ -139,12 +150,31 @@ it('shows an account only its own, and an administrator all', async () => {
 
   for (const response of [
     await get(`/${id}`, callerOf('bob')),
-    await post(`/${id}/start`, {}, callerOf('bob', 'owner')),
+    await post(`/${id}/start`, { clean: false }, callerOf('bob', 'owner')),
     await post(`/${id}/stop`, {}, callerOf('bob')),
+    await post(`/${id}/reset-home`, {}, callerOf('bob')),
+    await putIdleLimit(id, 0, callerOf('bob')),
     await post(`/${id}/delete`, { deleteHome: true }, callerOf('bob')),
   ])
     expect(response.statusCode).toBe(404);
   expect(await world.rows.find(id)).not.toBeNull();
+});
+
+it('resets the saved files of a stopped workspace and sets when it stops', async () => {
+  const id = await world.addStopped();
+  const reset = await post(`/${id}/reset-home`);
+  expect(reset.statusCode).toBe(200);
+  expect(containerWorkspaceSchema.parse(reset.json()).state).toBe('stopped');
+
+  const limited = await putIdleLimit(id, 0);
+  expect(limited.statusCode).toBe(200);
+  expect(containerWorkspaceSchema.parse(limited.json()).idleLimit).toEqual({
+    minutes: null,
+    inheritedMinutes: 60,
+    own: true,
+  });
+  for (const refused of [-1, 1.5, 10_081, '60'])
+    expect((await putIdleLimit(id, refused)).statusCode).toBe(400);
 });
 
 it('answers nothing without a caller, or with a scope it does not know', async () => {
@@ -155,7 +185,9 @@ it('answers nothing without a caller, or with a scope it does not know', async (
 it('applies the open-machine limit the web service sends', async () => {
   const id = await world.addStopped();
   const none = { ...callerOf('alice'), 'x-rebroid-max-open-apps': '0' };
-  expect((await post(`/${id}/start`, {}, none)).json()).toMatchObject({
+  expect(
+    (await post(`/${id}/start`, { clean: false }, none)).json(),
+  ).toMatchObject({
     code: 'open_machine_quota_exceeded',
   });
   expect(

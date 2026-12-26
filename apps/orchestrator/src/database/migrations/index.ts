@@ -20,6 +20,7 @@ import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-contain
 import { AddContainerWorkspaceTemplates1800000028000 } from './1800000028000-add-container-workspace-templates';
 import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-desktops';
 import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
+import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -48,6 +49,7 @@ export const orchestratorMigrations = [
   AddContainerWorkspaceTemplates1800000028000,
   AddRemoteDesktops1800000029000,
   AddVirtualMachineConnections1800000030000,
+  AddContainerWorkspaceOverrides1800000031000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

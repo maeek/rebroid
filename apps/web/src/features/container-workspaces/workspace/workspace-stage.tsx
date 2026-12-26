@@ -10,6 +10,9 @@ import { PullProgress } from './pull-progress'
 import { stageMoods, type StageView } from './stage-view'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
+const starts = ['start', 'startClean'] as const
+type StartAction = (typeof starts)[number]
+
 type Words = Pick<ComponentProps<typeof StateView>, 'kind' | 'title' | 'description'>
 
 /** Takes the screen's place while the workspace does not run or its screen is not for this account. */
@@ -17,7 +20,7 @@ export const WorkspaceStage = ({
   name,
   view,
   pull,
-  keepsHome,
+  keepsFiles,
   reason,
   onStart,
   starting
@@ -26,17 +29,18 @@ export const WorkspaceStage = ({
   view: Exclude<StageView, 'screen'>
   pull: ContainerWorkspace['pull']
   /** Whether its files are still there after a stop. */
-  keepsHome: boolean
+  keepsFiles: boolean
   /** What the orchestrator or the refused start said, in the active language. */
   reason: string | null
   /** Left out while it cannot be started, or not by this account. */
-  onStart?: () => void
-  starting: boolean
+  onStart?: (action: StartAction) => void
+  /** The start that was just asked for. */
+  starting: StartAction | null
 }) => {
   const t = useTranslations('containerWorkspaces')
   const [height] = useConsoleHeight()
 
-  const files = keepsHome ? 'filesKept' : 'filesDeleted'
+  const files = keepsFiles ? 'filesKept' : 'filesDeleted'
   const words = (): Words => {
     switch (view) {
       case 'downloading':
@@ -101,14 +105,17 @@ export const WorkspaceStage = ({
           detail={view === 'downloading' && pull ? <PullProgress pull={pull} /> : undefined}
           actions={
             onStart
-              ? [
-                  {
-                    label: t('actions.start'),
-                    onClick: onStart,
-                    pending: starting,
+              ? starts
+                  .filter(action => action === 'start' || keepsFiles)
+                  .map(action => ({
+                    label: t(`actions.${action}`),
+                    variant: action === 'start' ? 'secondary' : 'ghost',
+                    onClick: () => {
+                      if (starting === null) onStart(action)
+                    },
+                    pending: starting === action,
                     pendingLabel: t('actions.starting')
-                  }
-                ]
+                  }))
               : undefined
           }
         />

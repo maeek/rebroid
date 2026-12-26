@@ -7,6 +7,8 @@ export type {
   CreateContainerWorkspace as CreateContainerWorkspaceInput,
   DeleteContainerWorkspace as DeleteContainerWorkspaceInput,
   SaveWorkspaceTemplate as SaveWorkspaceTemplateInput,
+  SetWorkspaceIdleLimit as SetWorkspaceIdleLimitInput,
+  StartContainerWorkspace as StartContainerWorkspaceInput,
   WorkspaceCatalog as ContainerWorkspaceCatalog,
   WorkspaceCatalogImage as ContainerWorkspaceCatalogImage,
   WorkspaceTemplate,

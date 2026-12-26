@@ -12,9 +12,8 @@
     "enabled": "Available"
   },
   "home": {
-    "kept": "Kept",
-    "temporary": "Deleted on stop",
-    "user-choice": "User decides"
+    "kept": "User profile",
+    "temporary": "Ephemeral"
   },
   "access": {
     "everyone": "Everyone",
@@ -67,16 +66,12 @@
     "homeDescription": "Where apps save files and settings. A change applies to new containers only.",
     "homeOptions": {
       "kept": {
-        "title": "Keep files",
-        "detail": "Files and settings are still there at the next start."
+        "title": "User profile",
+        "detail": "Each container keeps its files and settings between starts. Users can start it without them or reset them."
       },
       "temporary": {
-        "title": "Start fresh",
-        "detail": "Files and settings are deleted when the container stops."
-      },
-      "user-choice": {
-        "title": "Let the user decide",
-        "detail": "People choose when they create their container."
+        "title": "Ephemeral",
+        "detail": "Every start begins with an empty home folder. Files are deleted when the container stops."
       }
     },
     "access": "Access",

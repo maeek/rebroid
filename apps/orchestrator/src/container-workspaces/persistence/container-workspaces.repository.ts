@@ -22,6 +22,7 @@ type WorkspacePatch = Partial<
     Pick<
       ContainerWorkspace,
       | 'address'
+      | 'cleanRun'
       | 'containerId'
       | 'desiredState'
       | 'lastViewedAt'
@@ -226,6 +227,11 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
   /** Not a change of the workspace, so it needs no claim and leaves `updatedAt`. */
   async markViewed(id: string, at: Date) {
     await this.rows.update({ id }, { lastViewedAt: at });
+  }
+
+  /** Counts from the next check on, also in the middle of a change, so it needs no claim. */
+  async setOwnIdleMinutes(id: string, ownIdleMinutes: number | null) {
+    await this.rows.update({ id }, { ownIdleMinutes });
   }
 
   async delete({ id, reservation }: ContainerWorkspace) {

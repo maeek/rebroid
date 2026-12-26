@@ -15,6 +15,8 @@ const workspace = {
   state: 'starting',
   template: { id: templateId, name: 'Firefox' },
   keepsHome: true,
+  cleanRun: false,
+  idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: 'sha256:1', selkiesVersion: '1', updateAvailable: false },
   memoryMb: 2048,
   cpus: 2,
@@ -104,15 +106,30 @@ it('passes the open-machine limit on when it creates and starts, and leaves it o
   expect(lastCall()).toMatchObject({ path: '/api/v1/container-workspaces', method: 'POST', body: creation })
   expect(lastCall().headers.get('x-rebroid-max-open-apps')).toBe('2')
 
-  await client.start(owner, id, 3)
-  expect(lastCall()).toMatchObject({ path: `/api/v1/container-workspaces/${id}/start`, method: 'POST' })
+  await client.start(owner, id, { clean: true }, 3)
+  expect(lastCall()).toMatchObject({
+    path: `/api/v1/container-workspaces/${id}/start`,
+    method: 'POST',
+    body: { clean: true }
+  })
   expect(lastCall().headers.get('x-rebroid-max-open-apps')).toBe('3')
 
-  await client.start(owner, id, null)
+  await client.start(owner, id, { clean: false }, null)
   expect(lastCall().headers.has('x-rebroid-max-open-apps')).toBe(false)
   await client.stop(owner, id)
   expect(lastCall()).toMatchObject({ path: `/api/v1/container-workspaces/${id}/stop`, method: 'POST' })
   expect(lastCall().headers.has('x-rebroid-max-open-apps')).toBe(false)
+})
+
+it('resets the home folder and sets the idle limit of one workspace', async () => {
+  await client.resetHome(owner, id)
+  expect(lastCall()).toMatchObject({ path: `/api/v1/container-workspaces/${id}/reset-home`, method: 'POST' })
+  await client.setIdleLimit(owner, id, { minutes: 0 })
+  expect(lastCall()).toMatchObject({
+    path: `/api/v1/container-workspaces/${id}/idle-limit`,
+    method: 'PUT',
+    body: { minutes: 0 }
+  })
 })
 
 it('deletes with a command that says what happens to the home folder', async () => {

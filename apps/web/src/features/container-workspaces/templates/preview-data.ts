@@ -67,7 +67,7 @@ export const previewTemplates: WorkspaceTemplate[] = [
     id: '3d5e1b7a-2c4f-4a6b-8d9e-0f1a2b3c4d03',
     name: 'Accounting desktop with the long name of a department',
     enabled: false,
-    home: 'user-choice',
+    home: 'kept',
     image: { id: null, name: 'Own image', category: null, downloadMb: null },
     management: {
       audience: 'groups',

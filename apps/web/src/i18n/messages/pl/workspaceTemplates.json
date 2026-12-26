@@ -12,9 +12,8 @@
     "enabled": "Dostępne"
   },
   "home": {
-    "kept": "Zachowywany",
-    "temporary": "Usuwany po zatrzymaniu",
-    "user-choice": "Decyduje użytkownik"
+    "kept": "Profil użytkownika",
+    "temporary": "Tymczasowy"
   },
   "access": {
     "everyone": "Wszyscy",
@@ -67,16 +66,12 @@
     "homeDescription": "Miejsce, w którym aplikacje zapisują pliki i ustawienia. Zmiana dotyczy tylko nowych kontenerów.",
     "homeOptions": {
       "kept": {
-        "title": "Zachowuj pliki",
-        "detail": "Pliki i ustawienia są dostępne przy następnym uruchomieniu."
+        "title": "Profil użytkownika",
+        "detail": "Każdy kontener zachowuje pliki i ustawienia między uruchomieniami. Użytkownik może uruchomić go bez nich albo je zresetować."
       },
       "temporary": {
-        "title": "Zaczynaj od nowa",
-        "detail": "Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
-      },
-      "user-choice": {
-        "title": "Decyduje użytkownik",
-        "detail": "Każdy wybiera sam, gdy tworzy kontener."
+        "title": "Tymczasowy",
+        "detail": "Każde uruchomienie zaczyna się z pustym folderem domowym. Pliki są usuwane po zatrzymaniu kontenera."
       }
     },
     "access": "Dostęp",

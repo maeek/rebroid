@@ -55,6 +55,7 @@
   "actions": {
     "open": "Open",
     "start": "Start",
+    "startClean": "Start without saved files",
     "starting": "Starting…",
     "stop": "Stop",
     "stopping": "Stopping…",
@@ -81,6 +82,32 @@
     "description": "All files in this container are deleted when it stops. They cannot be recovered.",
     "confirm": "Stop and delete files"
   },
+  "reset": {
+    "action": "Reset files…",
+    "title": "Reset the files of {name}?",
+    "description": "Everything in its home folder is deleted, including app settings. The container starts with an empty home folder. This cannot be undone.",
+    "confirm": "Delete files",
+    "pending": "Deleting…",
+    "done": "Files of {name} deleted"
+  },
+  "idleLimit": {
+    "title": "Stop when not in use",
+    "description": "How long this container runs after its screen is closed.",
+    "label": "When it stops",
+    "options": {
+      "workspace": "Default",
+      "own": "Custom",
+      "never": "Never"
+    },
+    "inherited": "The workspace stops it after {minutes, plural, one {# minute} other {# minutes}}.",
+    "inheritedNever": "The workspace keeps it running until someone stops it.",
+    "never": "It runs until someone stops it, and counts toward your limits the whole time.",
+    "minutes": "Stop after",
+    "unit": "min",
+    "range": "Enter {min, number} to {max, number} minutes.",
+    "save": "Save",
+    "saving": "Saving…"
+  },
   "create": {
     "description": "Start an app or a full Linux desktop on the server and use it in your browser.",
     "search": "Search apps and desktops",
@@ -104,27 +131,19 @@
     "starting": "Starting…",
     "startAnother": "Start another",
     "startAnotherNamed": "Start another {name}",
+    "more": "More ways to start {name}",
+    "startEphemeral": "Start without saving files",
     "openNamed": "Open {name}",
     "ownOne": "You have one ({state})",
     "ownMany": "You have {count, plural, one {# container} other {# containers}}",
     "notOffered": "Not available to users",
     "home": {
       "kept": "Keeps your files",
-      "temporary": "Deletes files when it stops",
-      "choice": "You decide whether to keep files"
+      "temporary": "Deletes files when it stops"
     },
     "blocked": {
       "firewall": "Requires the firewall service, which is not available",
       "unreadable": "Its settings could not be read. Open the workspace and save it again."
-    },
-    "files": {
-      "title": "Keep your files in {name}?",
-      "description": "You cannot change this later for the same container.",
-      "label": "Files in the home folder",
-      "keep": "Keep files",
-      "keepDetail": "Your files and settings are still there at the next start.",
-      "delete": "Start fresh",
-      "deleteDetail": "Your files and settings are deleted when the container stops."
     },
     "empty": {
       "title": "No apps or desktops available",
@@ -228,11 +247,14 @@
       "idleStop": "Stops when not in use",
       "idleStopAfter": "After {minutes, plural, one {# minute} other {# minutes}}",
       "idleStopNever": "Never",
+      "idleStopChange": "Change when this container stops",
+      "change": "Change",
       "owner": "Owner",
       "ownerNone": "No account",
       "created": "Created",
       "home": "Home folder",
       "homeKept": "Files and settings in the home folder stay when the container stops or its image is updated. Changes anywhere else are lost. Rebroid backups do not include home folders.",
+      "homeClean": "This run started without the saved files. What you save now is deleted when the container stops, and the saved files are back at the next start.",
       "homeDeleted": "Files and settings are deleted when the container stops."
     }
   },

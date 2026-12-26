@@ -79,7 +79,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - A page from a container must never run on Rebroid's origin (ADR-0009). Screens are below `/w/` on the console's address, with fixed routes in `deploy/edge/nginx.conf.template`. Every one of them includes `stream-headers.conf`, whose `sandbox` is what separates them. Never add `allow-same-origin` there or to the frame in `shared/ui/stream-frame`. Nothing below `/w/` reads a cookie.
 - Change the Selkies version in `deploy/app/Dockerfile` and `workspace-images.ts` together.
 - A workspace that needs the firewall stops when it is turned off, and never because the firewall agent is silent. Its template and the deployment decide whether it needs it.
-- A user starts a workspace from a template and chooses nothing but whether to keep its files, where the template lets them. What a template sets never reaches an account that is not an administrator.
+- A user starts a workspace from a template and chooses nothing but to leave out the saved files, and, with a permission of its own, when an unused one stops. What a template sets never reaches an account that is not an administrator.
 
 ### Android devices
 

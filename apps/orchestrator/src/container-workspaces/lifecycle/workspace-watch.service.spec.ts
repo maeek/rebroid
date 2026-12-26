@@ -3,6 +3,7 @@ import type { TemplateChanges } from '../testing/template-request';
 import {
   admin,
   alice,
+  bob,
   openWorkspaceWorld,
   type WorkspaceSettings,
   type WorkspaceWorld,
@@ -265,6 +266,44 @@ describe('a workspace that nobody watches', () => {
       state: 'running',
       stopsAt: null,
     });
+  });
+
+  it('has a limit of its own, which no start changes, until it is taken back', async () => {
+    await open({ idleMinutes: 60 });
+    const id = await running({ settings: { idleMinutes: 10 } });
+    expect((await viewOf(id)).idleLimit).toEqual({
+      minutes: 10,
+      inheritedMinutes: 10,
+      own: false,
+    });
+    const setTo = (minutes: number | null) =>
+      world.workspaces.setIdleLimit(alice, id, { minutes });
+
+    jest.setSystemTime(startedAt + 5 * minute);
+    await world.watch.check();
+    expect((await viewOf(id)).stopsAt).not.toBeNull();
+    expect(await setTo(0)).toMatchObject({
+      idleLimit: { minutes: null, inheritedMinutes: 10, own: true },
+      stopsAt: null,
+    });
+    jest.setSystemTime(startedAt + 100_000 * minute);
+    await world.watch.check();
+    expect((await viewOf(id)).state).toBe('running');
+
+    await world.workspaces.stop(alice, id);
+    await world.settled(id);
+    await world.workspaces.start(alice, undefined, id);
+    await world.settled(id);
+    expect((await viewOf(id)).idleLimit.own).toBe(true);
+
+    expect((await setTo(null)).idleLimit).toEqual({
+      minutes: 10,
+      inheritedMinutes: 10,
+      own: false,
+    });
+    await expect(
+      world.workspaces.setIdleLimit(bob, id, { minutes: 0 }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('stops after the time of its template where the deployment sets none', async () => {

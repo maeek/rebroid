@@ -5,7 +5,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 /** Audits what an account did with a workspace. The orchestrator does not report it. */
 export const recordWorkspaceEvent = (
   user: AuditActor,
-  action: 'create' | 'start' | 'stop' | 'delete' | 'open',
+  action: 'create' | 'start' | 'stop' | 'reset_home' | 'set_idle_limit' | 'delete' | 'open',
   workspace: { id: string; name?: string },
   details?: Record<string, unknown>
 ) =>
