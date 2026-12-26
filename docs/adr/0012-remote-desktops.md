@@ -17,6 +17,7 @@ It comes in two forms:
 - **A linked one without an address** uses the one that the machine's host finds, and connects from that host. A typed address always goes out from Rebroid's own server. An address that only the guest's agent names counts once the host sees the machine there on its own network, because an agent can name any. So nobody can make another host connect to an address of their choice. A host reached over SSH offers only typed ones: Rebroid can't tell there that a guest claims an address of the host itself.
 - **One answer for a refused address and one for a silent one.** The page doesn't say whether a port was closed or filtered. Attempts are limited for each account.
 - **Sessions** are those of the other consoles: single use, bound to the account's sign-in, checked again while open and ended when access is taken away. A linked one also ends with the machine's run, and a workflow that blocks input closes it, SSH included.
+- **Files** belong to an open session. SSH has the home folder over SFTP on the same connection, so nothing signs in a second time, and the computer decides what the account may read and write. RDP moves them over its clipboard. Nothing is installed for it, so a VNC screen has none.
 - **They don't count as open machines,** because nothing runs on the server. Their number and their sessions have limits of their own.
 
 ## Credentials

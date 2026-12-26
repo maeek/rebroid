@@ -34,6 +34,7 @@ import { ConsoleAuthorizationClient } from './console/sessions/console-authoriza
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { registerConsoleSessionWebSocket } from './console/sessions/console-session-websocket';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
+import { MachineConnectionFilesController } from './controllers/machine-connection-files.controller';
 import { MachineConnectionsController } from './controllers/machine-connections.controller';
 import { MachineDefinitionController } from './controllers/machine-definition.controller';
 import { MachineDefinitionService } from './definition/machine-definition.service';
@@ -124,6 +125,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineSnapshotsController,
     VmConsoleController,
     VmConsoleRdpController,
+    MachineConnectionFilesController,
     MachineConnectionsController,
     MachineOwnersController,
     HostInventoryController,

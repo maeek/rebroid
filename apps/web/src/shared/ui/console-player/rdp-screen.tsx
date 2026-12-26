@@ -12,7 +12,8 @@ import {
   gfxH264,
   init,
   keyboardLayout,
-  performanceFlags
+  performanceFlags,
+  RdpFileTransferProvider
 } from '@devolutions/iron-remote-desktop-rdp'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { watchFirstPicture } from './first-picture'
@@ -86,17 +87,19 @@ const RdpScreen = ({
   onPainted,
   onClosed,
   onTaken,
-  onLeave
+  onLeave,
+  onCopiedFiles
 }: ConsoleScreenProps) => {
   const target = useRef<HTMLDivElement>(null)
   const component = useRef<IronRemoteDesktop | null>(null)
   const client = useRef<UserInteraction | null>(null)
   const audio = useRef<ReturnType<typeof createRdpAudio> | null>(null)
-  const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onLeave, remoteDesktop })
+  const transfer = useRef<RdpFileTransferProvider | null>(null)
+  const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onLeave, onCopiedFiles, remoteDesktop })
   const options = useRef({ viewOnly, scaling, sound })
 
   useEffect(() => {
-    callbacks.current = { onConnected, onPainted, onClosed, onTaken, onLeave, remoteDesktop }
+    callbacks.current = { onConnected, onPainted, onClosed, onTaken, onLeave, onCopiedFiles, remoteDesktop }
     options.current = { viewOnly, scaling, sound }
   })
 
@@ -179,6 +182,25 @@ const RdpScreen = ({
           // The browser may refuse it when the person did not just press a key.
           interaction.saveRemoteClipboardData().catch(() => undefined)
         })
+        const files = new RdpFileTransferProvider()
+        files.on('files-available', available =>
+          callbacks.current.onCopiedFiles(
+            available.flatMap((file, index) =>
+              file.isDirectory
+                ? []
+                : {
+                    name: file.name,
+                    path: file.path ? `${file.path}\\${file.name}` : file.name,
+                    bytes: file.size,
+                    read: () => files.downloadFile(file, index).completion
+                  }
+            )
+          )
+        )
+        // Its own types hide the two callbacks that the component replaces.
+        interaction.enableFileTransfer(files as unknown as Parameters<typeof interaction.enableFileTransfer>[0])
+        transfer.current = files
+        cleanups.push(() => files.dispose())
         const player = createRdpAudio(!options.current.sound)
         audio.current = player
         cleanups.push(player.close)
@@ -311,6 +333,7 @@ const RdpScreen = ({
       client.current = null
       for (const cleanup of cleanups.toReversed()) cleanup()
       audio.current = null
+      transfer.current = null
       component.current?.remove()
       component.current = null
     }
@@ -333,7 +356,11 @@ const RdpScreen = ({
       },
       sendCtrlAltDel: () => client.current?.ctrlAltDel(),
       sendWindowsKey: () => client.current?.metaKey(),
-      sendClipboard: async () => client.current?.sendClipboardData()
+      sendClipboard: async () => client.current?.sendClipboardData(),
+      offerFiles: async files => {
+        if (!client.current || !transfer.current) throw new Error('The session has ended.')
+        await transfer.current.uploadFiles(files).completion
+      }
     }),
     []
   )

@@ -12,6 +12,7 @@ import {
   type KnownSignIn,
   SignInExchange,
 } from '../../console-sessions/sign-in-exchange';
+import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
 import { serveSsh } from '../../console-sessions/ssh/serve-ssh';
 import { consolePolicyOf } from '../../console-sessions/vnc/console-session-policy';
 import { serveVnc } from '../../console-sessions/vnc/serve-vnc';
@@ -20,6 +21,8 @@ type ServeOptions = Omit<ServeRdpOptions, 'exchange' | 'signal' | 'socket'> & {
   settings: RemoteDesktopOptions;
   /** The saved sign-in, for what Rebroid signs in to itself. */
   signIn: KnownSignIn;
+  /** The files of a computer reached over SSH. */
+  onFiles: (files: SshFiles) => void;
 };
 
 /** What the browser and Rebroid say to each other before a screen or a terminal opens. */
@@ -42,14 +45,18 @@ export const startExchange = (
     // Before the monitor's own listener, which closes the socket.
     signal.addEventListener('abort', end, { once: true });
     return {
-      serve: ({ settings: _settings, signIn: _signIn, ...options }) =>
-        serveRdp({ ...options, exchange, signal, socket }),
+      serve: ({
+        settings: _settings,
+        signIn: _signIn,
+        onFiles: _onFiles,
+        ...options
+      }) => serveRdp({ ...options, exchange, signal, socket }),
       end,
     };
   }
   const exchange = new SignInExchange(socket, signal);
   return {
-    serve: ({ identity, onDrained, settings, signIn, ...options }) => {
+    serve: ({ identity, onDrained, settings, signIn, onFiles, ...options }) => {
       exchange.offer(signIn);
       return protocol === 'ssh'
         ? serveSsh({
@@ -59,6 +66,7 @@ export const startExchange = (
             signal,
             socket,
             command: settings.command,
+            onFiles,
           })
         : serveVnc({
             ...options,

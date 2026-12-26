@@ -5,7 +5,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 /** Audits what an account did with a remote desktop. A sign-in to the computer is never part of it. */
 export const recordRemoteDesktopEvent = (
   user: AuditActor,
-  action: 'create' | 'update' | 'delete' | 'open' | 'trust',
+  action: 'create' | 'update' | 'delete' | 'open' | 'trust' | 'download' | 'upload',
   desktop: { id: string; name: string },
   details?: Record<string, unknown>
 ) =>

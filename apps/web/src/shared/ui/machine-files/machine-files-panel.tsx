@@ -39,8 +39,8 @@ export const MachineFilesPanel = ({
   revision: number
   /** How many files are on their way. */
   uploading: number
-  /** Lets the person choose files. Null while the machine takes none. */
-  onUpload: (() => void) | null
+  /** Lets the person choose files for the open folder. Null while the machine takes none. */
+  onUpload: ((folder: string) => void) | null
 }) => {
   const t = useTranslations('sharedUi.machineFiles')
   const locale = useLocale()
@@ -186,7 +186,7 @@ export const MachineFilesPanel = ({
             variant='secondary'
             pending={uploading > 0}
             pendingLabel={t('uploading', { count: uploading })}
-            onClick={onUpload}
+            onClick={() => onUpload(folder)}
           >
             <IconUpload className='size-4' />
             {t('upload')}

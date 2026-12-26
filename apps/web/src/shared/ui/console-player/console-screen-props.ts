@@ -35,6 +35,17 @@ type RdpScreenHandle = {
   sendWindowsKey: () => void
   /** Sends what the browser's clipboard holds, where the browser does not let it follow by itself. */
   sendClipboard: () => Promise<void>
+  /** Puts files on the guest's clipboard. Settles once a paste there took them all, and fails when none did in time. */
+  offerFiles: (files: File[]) => Promise<void>
+}
+
+/** A file that was copied in a Remote Desktop guest. It can be read until something else is copied there. */
+export type CopiedFile = {
+  name: string
+  /** With the copied folders that it is in. */
+  path: string
+  bytes: number
+  read: () => Promise<Blob>
 }
 
 /** What only a terminal can do. It also takes text through `pasteClipboard`. */
@@ -87,6 +98,8 @@ export type ConsoleScreenProps = {
   /** The player takes the screen away while it still shows a picture. */
   onTaken: (picture: HeldPicture) => void
   onClipboard: (text: string) => void
+  /** Files were copied in the guest. Only Remote Desktop has any. */
+  onCopiedFiles: (files: CopiedFile[]) => void
   /** The person asked for the keyboard back, from a screen that takes every key. */
   onLeave: () => void
 }

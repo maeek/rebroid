@@ -25,6 +25,8 @@ export type RemoteScreenProps = {
     signal: AbortSignal,
     choice: { askSignIn: boolean }
   ) => Promise<Pick<RemoteDesktopTicket, 'url' | 'signIn'>>
+  /** The BFF route that mints the sessions. The files of an SSH session are below it. */
+  sessionsUrl: string
   /** Reads the trusted and the offered identity. The screen calls it when another computer answered, also after its page is gone. */
   readIdentity: () => Promise<RemoteIdentity>
   /** Trusts the offered fingerprint from now on. */

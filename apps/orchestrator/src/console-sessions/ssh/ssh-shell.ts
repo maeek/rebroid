@@ -11,6 +11,7 @@ import {
   hostKeyFingerprint,
   type HostKeyFamily,
 } from './ssh-host-keys';
+import { SshFiles } from './ssh-files';
 import { SshShellStream } from './ssh-shell-stream';
 import { SshSignIn } from './ssh-sign-in';
 
@@ -26,6 +27,8 @@ const defaultSize = { cols: 80, rows: 24 };
 const maxUnsentBytes = 1024 * 1024;
 
 export interface SshShell extends TerminalBackend {
+  /** The files of the account, on the same connection. */
+  files: SshFiles;
   /** Ends the shell and its connection. Resolves with the exit code, null without one. */
   close(): Promise<number | null>;
 }
@@ -84,6 +87,8 @@ const guardChannels = (client: Client) => {
   const update = channels.update.bind(channels);
   channels.update = (id, channel) => {
     channel.stderr.on('error', () => undefined);
+    // The channel of files fails when the server breaks SFTP.
+    channel.on('error', () => undefined);
     update(id, channel);
   };
 };
@@ -254,7 +259,7 @@ const closeConnection = (client: Client, stream: Duplex): Promise<void> =>
 /**
  * Opens a shell on an SSH server for a browser: checks and pins the server's
  * key, then signs in with what the person types, then opens the terminal. It
- * offers the server nothing else: no forwarding, no agent and no files.
+ * offers the server nothing: no forwarding, no agent and no files of its own.
  *
  * Fails with a `ConsoleFailure`, or with an error that `exchange.reasonOf`
  * knows the reason of. Nothing stays open then.
@@ -314,6 +319,7 @@ const shellOf = (
   const stream = new SshShellStream(client, channel, connection);
   return {
     stream,
+    files: new SshFiles(client),
     resize: (cols, rows) => {
       channel.setWindow(rows, cols, 0, 0);
       endWhenOverfull(connection);

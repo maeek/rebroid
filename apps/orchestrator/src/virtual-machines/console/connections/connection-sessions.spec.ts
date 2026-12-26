@@ -14,6 +14,7 @@ import {
   FakeRdpGuest,
 } from '../../../console-sessions/rdp/testing/fake-rdp-guest';
 import { clientRequest } from '../../../console-sessions/rdp/testing/rdcleanpath-client';
+import { FakeSftpFiles } from '../../../console-sessions/ssh/testing/fake-sftp-files';
 import {
   FakeSshServer,
   passwordOnly,
@@ -363,6 +364,39 @@ describe('sessions of linked remote desktops', () => {
       expect((await viewer.read(4)).toString()).toBe('file');
       expect(typed[0]).toEqual([typedHost, 22]);
       expect(found).toEqual([]);
+    });
+
+    it('gives the files of the computer to its own account while the shell is open', async () => {
+      ssh.files = new FakeSftpFiles({
+        '/home/ada/a.txt': Buffer.from('hello'),
+      });
+      const id = await create(shell);
+      const other = await create({ ...shell, name: 'Other', port: 23 });
+      const { sessionId } = (await mint(id)).json<RemoteDesktopSession>();
+      const ask = async (
+        path = '',
+        connection = id,
+        caller: object = alice,
+      ) => {
+        const url = `/${connection}/sessions/${sessionId}/files${path}`;
+        const answer = await send('GET', url, undefined, { ...caller });
+        return [answer.statusCode, answer.body];
+      };
+      const notOpen = [409, expect.stringContaining('remote_session_not_open')];
+      expect(await ask()).toEqual(notOpen);
+
+      const viewer = await w.connect(sessionId);
+      await viewer.told('sign-in-needed');
+      viewer.say({ type: 'sign-in', username, password });
+      await viewer.told('ready');
+      expect(await ask()).toEqual([200, expect.stringContaining('"a.txt"')]);
+      expect(await ask('/content?path=a.txt')).toEqual([200, 'hello']);
+      expect(await ask('', other)).toEqual(notOpen);
+      expect(await ask('', id, admin)).toEqual(notOpen);
+
+      ssh.shell?.end();
+      await closing(viewer);
+      expect(await ask()).toEqual(notOpen);
     });
 
     it('signs in to a screen at the address that the host finds', async () => {

@@ -24,6 +24,7 @@ type DockedScreenProps = Pick<
   | 'signInId'
   | 'options'
   | 'createSession'
+  | 'sessionsUrl'
   | 'readIdentity'
   | 'onTrust'
   | 'onWithdrawn'
@@ -61,6 +62,7 @@ const Dock = ({
   signInId,
   options,
   createSession,
+  sessionsUrl,
   readIdentity,
   onTrust,
   onWithdrawn,
@@ -89,6 +91,7 @@ const Dock = ({
         username={username}
         signInId={signInId}
         options={options}
+        sessionsUrl={sessionsUrl}
         createSession={(...args) => calls.current.createSession(...args)}
         readIdentity={() => calls.current.readIdentity()}
         onTrust={fingerprint => calls.current.onTrust(fingerprint)}
@@ -102,7 +105,7 @@ const Dock = ({
         className={floating ? undefined : 'w-full'}
       />
     ),
-    [protocol, name, username, signInId, options, connectAtOnce, icon, viewerHref]
+    [protocol, name, username, signInId, options, sessionsUrl, connectAtOnce, icon, viewerHref]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`closed.${closure}`), [t])
 

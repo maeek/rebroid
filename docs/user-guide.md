@@ -123,6 +123,8 @@ Use the console for a machine that has no network, does not start or does not ac
 
 You can add other ways to see a virtual machine you own: SSH, a VNC server that runs inside it, or RDP on another port. They stand in the same switch on the **Console** tab, and the machine's own console always stays there. An administrator first turns on [remote desktops](#remote-desktops).
 
+An SSH connection and RDP also move [files](#remote-desktops) to and from the machine.
+
 Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port. Leave the address empty to use the one the machine's host finds, or enter one. Typing an address also needs the **Add remote desktops** permission. On a host over SSH an address is always needed.
 
 A connection belongs to the machine. Whoever may control its console and use its clipboard can use it. Each of them chooses a [sign-in](#remote-desktops) of their own, and nobody sees whose is saved. Connections close when the machine stops, and when a workflow starts to use its screen.
@@ -214,6 +216,10 @@ Choose **New machine → Remote desktop**, then the protocol, the address and a 
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network. Some are always refused, such as the server itself and its containers.
 - **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one. SSH takes a password or a private key, also one with a passphrase. You can use a saved sign-in for several computers, and change or delete it under **Account → Security**. It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it. After the protocol, the address or the port changes, choose it again.
 - **More settings.** SSH can run a command instead of a shell. VNC can be view only, or disconnect everybody else who shares the screen. RDP has the keyboard layout and the visual effects.
+- **Files.** **Files** in the toolbar moves files while you are connected:
+  - Over SSH it shows the home folder of the account you signed in with. Choose a file to download it, or **Upload** to send files to the open folder, up to 256 MiB each. A name that is taken gets a number. The server needs SFTP, which OpenSSH has turned on.
+  - Over RDP it goes through the clipboard. Copy files on the computer and they appear in the list. Choose **Send files**, then paste on the computer within a minute.
+  - Over VNC there is none.
 - **Certificate or host key.** Rebroid remembers the first one it sees. If the computer shows another one later, nothing opens until you compare the two and choose **Trust and connect**.
 - **VNC.** Works with servers that ask for a VNC password or for nothing. Servers that require encryption or a user account, such as RealVNC as installed, do not work yet. Everything between the Rebroid server and the VNC server is unencrypted. The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.
 - **Keys.** In a terminal, **Ctrl+Shift+Esc** moves the keyboard back to the toolbar.

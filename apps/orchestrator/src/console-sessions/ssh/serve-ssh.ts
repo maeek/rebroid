@@ -5,6 +5,7 @@ import {
   type TerminalFault,
 } from '../../common/terminal/terminal-stream';
 import type { ConsoleCloseReason } from '../console-close-reasons';
+import type { SshFiles } from './ssh-files';
 import { openSshShell, type SshShell, type SshShellOptions } from './ssh-shell';
 
 export interface ServeSshOptions extends SshShellOptions {
@@ -13,6 +14,8 @@ export interface ServeSshOptions extends SshShellOptions {
   signal: AbortSignal;
   onInput: () => void;
   onEstablished: () => void;
+  /** The files of the computer, until the session ends. Called before the browser hears that it is ready. */
+  onFiles?: (files: SshFiles) => void;
   onBytes: (direction: 'to_browser' | 'to_guest', bytes: number) => void;
 }
 
@@ -35,6 +38,7 @@ export const serveSsh = async ({
   exchange,
   onInput,
   onEstablished,
+  onFiles,
   onBytes,
   ...options
 }: ServeSshOptions): Promise<ConsoleCloseReason> => {
@@ -44,6 +48,8 @@ export const serveSsh = async ({
     // The window may have changed while the shell opened.
     const { terminalSize } = exchange;
     if (terminalSize) void shell.resize(terminalSize.cols, terminalSize.rows);
+    shell.files.onUse = onInput;
+    onFiles?.(shell.files);
     exchange.ready(true);
     onEstablished();
     // Still in the same turn, so that no message of the browser is lost.

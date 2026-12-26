@@ -32,15 +32,17 @@ export const useScreenCalls = (
   { onOpening, onOutdated }: { onOpening?: () => void; onOutdated: () => void }
 ): Pick<
   RemoteScreenProps,
-  'username' | 'signInId' | 'options' | 'createSession' | 'readIdentity' | 'onTrust' | 'onWithdrawn'
+  'username' | 'signInId' | 'options' | 'createSession' | 'sessionsUrl' | 'readIdentity' | 'onTrust' | 'onWithdrawn'
 > => {
   const calls = useMemo(() => {
     const url = remoteDesktopBffPath(id)
+    const sessionsUrl = `${url}/sessions`
     const target: RemoteDesktopTarget = { protocol, host, port }
     return {
+      sessionsUrl,
       createSession: async (signal: AbortSignal, choice: { askSignIn: boolean }) => {
         try {
-          const ticket = await sendBff<RemoteDesktopTicket>(`${url}/sessions`, { ...target, ...choice }, 'POST', signal)
+          const ticket = await sendBff<RemoteDesktopTicket>(sessionsUrl, { ...target, ...choice }, 'POST', signal)
           onOpening?.()
           return ticket
         } catch (error) {

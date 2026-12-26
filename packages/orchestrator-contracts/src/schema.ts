@@ -3089,6 +3089,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/sessions/{sessionId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A folder of the computer behind an open SSH session of the caller, below the home folder of the account that signed in. Folders come first. 409 `remote_session_not_open` for any other session, 422 `remote_files_unsupported` without SFTP, 404 `remote_file_not_found` and 403 `remote_file_refused` as the computer says, here and below. */
+        get: operations["MachineConnectionFilesController_list"];
+        put?: never;
+        /** Writes a new file into a folder of the computer. A name that is taken gets a number. 413 `payload_too_large` over 256 MiB, and 429 `rate_limited` while four files are on their way. */
+        post: operations["MachineConnectionFilesController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/sessions/{sessionId}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads a file of the computer. */
+        get: operations["MachineConnectionFilesController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections": {
         parameters: {
             query?: never;
@@ -4069,6 +4104,41 @@ export interface paths {
         put?: never;
         /** Closes the streams of the supplied accounts and refuses their tickets that are not used yet. */
         post: operations["WorkspaceStreamRevocationController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/{id}/sessions/{sessionId}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A folder of the computer behind an open SSH session of the caller, below the home folder of the account that signed in. Folders come first. 409 `remote_session_not_open` for any other session, 422 `remote_files_unsupported` without SFTP, 404 `remote_file_not_found` and 403 `remote_file_refused` as the computer says, here and below. */
+        get: operations["RemoteDesktopFilesController_list"];
+        put?: never;
+        /** Writes a new file into a folder of the computer. A name that is taken gets a number. 413 `payload_too_large` over 256 MiB, and 429 `rate_limited` while four files are on their way. */
+        post: operations["RemoteDesktopFilesController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-desktops/{id}/sessions/{sessionId}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Downloads a file of the computer. */
+        get: operations["RemoteDesktopFilesController_download"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8562,6 +8632,45 @@ export interface components {
         RdpAddressDto: {
             address: string | null;
         };
+        MachineFolderQueryDto: {
+            /**
+             * @description Below the folder the machine shares. Empty is that folder.
+             * @default
+             * @example reports/2026
+             */
+            path: string;
+        };
+        MachineFilesDto: {
+            entries: components["schemas"]["MachineFileDto"][];
+            /** @description Whether the folder holds more than the answer. */
+            truncated: boolean;
+        };
+        MachineFileDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "file" | "folder";
+            /** @description Null for a folder. */
+            bytes: number | null;
+            /** Format: date-time */
+            modifiedAt: string | null;
+        };
+        MachineFileQueryDto: {
+            /** @example reports/2026/may.pdf */
+            path: string;
+        };
+        MachineUploadQueryDto: {
+            /**
+             * @description The folder that takes the file, below the shared folder.
+             * @default
+             */
+            path: string;
+            /** @example may.pdf */
+            name: string;
+        };
+        MachineUploadDto: {
+            /** @description The name the file got, which has a number when the folder had one of that name. */
+            name: string;
+        };
         MachineConnectionsDto: {
             connections: components["schemas"]["MachineConnectionDto"][];
             /** @description False without the stream relay, through which Rebroid reaches addresses that were typed. */
@@ -10143,32 +10252,6 @@ export interface components {
             width: number;
             height: number;
         };
-        MachineFolderQueryDto: {
-            /**
-             * @description Below the folder the machine shares. Empty is that folder.
-             * @default
-             * @example reports/2026
-             */
-            path: string;
-        };
-        MachineFilesDto: {
-            entries: components["schemas"]["MachineFileDto"][];
-            /** @description Whether the folder holds more than the answer. */
-            truncated: boolean;
-        };
-        MachineFileDto: {
-            name: string;
-            /** @enum {string} */
-            kind: "file" | "folder";
-            /** @description Null for a folder. */
-            bytes: number | null;
-            /** Format: date-time */
-            modifiedAt: string | null;
-        };
-        MachineFileQueryDto: {
-            /** @example reports/2026/may.pdf */
-            path: string;
-        };
         ClearWorkspaceOwnersDto: {
             /** @description The accounts that were deleted. */
             ownerUserIds: string[];
@@ -11218,7 +11301,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "remote_session_not_open" | "remote_files_unsupported" | "remote_file_not_found" | "remote_file_refused" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -17612,6 +17695,100 @@ export interface operations {
             };
         };
     };
+    MachineConnectionFilesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineFilesDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionFilesController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineUploadDto"];
+                };
+            };
+        };
+    };
+    MachineConnectionFilesController_download: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
     MachineConnectionsController_list: {
         parameters: {
             query?: never;
@@ -19723,6 +19900,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedWorkspaceStreamsDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopFilesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineFilesDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopFilesController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineUploadDto"];
+                };
+            };
+        };
+    };
+    RemoteDesktopFilesController_download: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-remote-desktop-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only remote desktops it owns. */
+                "x-rebroid-remote-desktop-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

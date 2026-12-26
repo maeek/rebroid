@@ -69,6 +69,8 @@ import { RdCleanPathExchange } from '../../../console-sessions/rdp/rdcleanpath-e
 import { RdpAccessService } from '../rdp/rdp-access.service';
 import { serveRdp } from '../../../console-sessions/rdp/serve-rdp';
 import { SignInExchange } from '../../../console-sessions/sign-in-exchange';
+import { remoteSessionNotOpen } from '../../../console-sessions/ssh/ssh-file-errors';
+import type { SshFiles } from '../../../console-sessions/ssh/ssh-files';
 import { serveSsh } from '../../../console-sessions/ssh/serve-ssh';
 import { serveVnc } from '../../../console-sessions/vnc/serve-vnc';
 import {
@@ -292,6 +294,8 @@ export class ConsoleSessionService
    * the owner the machine had then. They end on the same events.
    */
   private readonly watches = new Map<ConsoleRunWatch, string | null>();
+  /** The files of every terminal that is open. */
+  private readonly files = new Map<VmConsoleSession, SshFiles>();
   /** The protocol of the mint that the sessions check and store now, which takes no turn of the event loop. */
   private mintedProtocol: RemoteDesktopProtocol = 'vnc';
   private readonly connectionAttempts = new ConnectionAttempts();
@@ -703,6 +707,7 @@ export class ConsoleSessionService
 
   /** Forgets a session: one that ended, or was admitted and will not be connected. */
   release(session: VmConsoleSession) {
+    this.files.delete(session);
     this.sessions.release(session);
   }
 
@@ -911,6 +916,7 @@ export class ConsoleSessionService
         exchange: exchange.signIn,
         open,
         identity,
+        onFiles: (files) => this.files.set(session, files),
       });
     }
     const pipe = {
@@ -962,6 +968,25 @@ export class ConsoleSessionService
     } catch (error) {
       throw guestFailureOf(error);
     }
+  }
+
+  /** The files behind an open terminal of the caller, on a remote desktop linked to a machine. */
+  filesOf(
+    caller: Caller,
+    ref: MachineRef,
+    connectionId: string,
+    sessionId: string,
+  ): SshFiles {
+    for (const [session, files] of this.files) {
+      if (
+        session.id === sessionId &&
+        session.connection?.id === connectionId &&
+        session.targetKey === consoleTargetKeyOf(ref) &&
+        session.userId === caller.userId
+      )
+        return files;
+    }
+    throw remoteSessionNotOpen();
   }
 
   // ---- what ends a console ----

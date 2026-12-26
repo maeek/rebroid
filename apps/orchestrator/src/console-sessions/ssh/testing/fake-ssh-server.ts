@@ -8,6 +8,7 @@ import {
   utils,
   type WindowChangeInfo,
 } from 'ssh2';
+import type { FakeSftpFiles } from './fake-sftp-files';
 import { hostKeyFingerprint } from '../ssh-host-keys';
 
 export interface TestHostKey {
@@ -91,6 +92,8 @@ export class FakeSshServer {
   shell: ServerChannel | null = null;
   /** What it was asked to run instead of a shell. */
   command: string | null = null;
+  /** What it serves over SFTP. Null refuses that. */
+  files: FakeSftpFiles | null = null;
   /** What the client typed. */
   typed = '';
   /** The last connection's. */
@@ -133,7 +136,12 @@ export class FakeSshServer {
           session.on('window-change', (_accept, _reject, info) => {
             this.resizes.push(info);
           });
-          for (const name of ['auth-agent', 'x11', 'env', 'sftp']) {
+          session.on('sftp', (accept, reject) => {
+            this.requests.push('sftp');
+            if (this.files) this.files.serve(accept());
+            else reject?.();
+          });
+          for (const name of ['auth-agent', 'x11', 'env']) {
             session.on(name as 'x11', () => this.requests.push(name));
           }
           const open = (shell: ServerChannel) => {

@@ -118,5 +118,18 @@
       "down": "Arrow down",
       "right": "Arrow right"
     }
+  },
+  "files": {
+    "title": "Files",
+    "copied": "Copied on the computer",
+    "empty": "Files copied on the computer appear here.",
+    "choose": "Send files",
+    "download": "Download {name}",
+    "paste": "Paste on the computer to finish sending {count, plural, one {# file} other {# files}}",
+    "pasted": "{count, plural, one {# file was} other {# files were}} sent",
+    "notPasted": "{count, plural, one {# file was} other {# files were}} not sent",
+    "notPastedReason": "The files were not pasted on the computer within a minute, or the paste was interrupted.",
+    "notDownloaded": "{name} was not downloaded",
+    "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB."
   }
 }

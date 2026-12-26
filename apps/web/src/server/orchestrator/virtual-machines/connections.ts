@@ -18,6 +18,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
 import { requireFeature } from '@/server/orchestrator/features'
 import { machineConnectionAbilities } from '@/shared/permissions/machine-connections'
+import { downloadMachineFile, listMachineFiles, uploadMachineFile } from '../machine-files'
 import { encodePathSegment } from '../path-segment'
 import { assertSameTarget, remoteDesktopTargetSchema } from '../remote-desktops/target'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
@@ -168,4 +169,33 @@ export const mintMachineConnectionSession = async (
     return minted
   })
   return { url, expiresAt: session.expiresAt, signIn: session.signIn }
+}
+
+export type ConnectionSessionParams = { hostId: string; uuid: string; id: string; sessionId: string }
+
+/** The files behind an open SSH session on a connection. Whoever may open the terminal can reach them there too. */
+const sessionFiles = async (params: ConnectionSessionParams) => {
+  const { caller } = await authorizeConnections()
+  const user = await getCurrentUser('api')
+  const ref = machineRef(params.hostId, params.uuid)
+  const id = parseConnectionId(params.id)
+  const sessionId = parseRouteInput(z.uuid(), params.sessionId, 'Invalid session.')
+  return {
+    target: { path: `${connectionPath(ref, id)}/sessions/${encodePathSegment(sessionId)}/files`, ...scoped(caller) },
+    audit: (action: 'connection.download' | 'connection.upload', path: string) =>
+      void auditMachineChange(user, action, ref, { connectionId: id, path })
+  }
+}
+
+export const listConnectionFiles = async (params: ConnectionSessionParams, request: Request) =>
+  listMachineFiles((await sessionFiles(params)).target, request)
+
+export const downloadConnectionFile = async (params: ConnectionSessionParams, request: Request) => {
+  const { target, audit } = await sessionFiles(params)
+  return downloadMachineFile(target, request, path => audit('connection.download', path))
+}
+
+export const uploadConnectionFile = async (params: ConnectionSessionParams, request: Request) => {
+  const { target, audit } = await sessionFiles(params)
+  return uploadMachineFile(target, request, path => audit('connection.upload', path))
 }

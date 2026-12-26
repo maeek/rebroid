@@ -23,6 +23,7 @@ import {
   type ConsoleToolbarFrameProps
 } from '@/shared/ui/console-player/console-toolbar-frame'
 import { ConsoleToolbarPanel } from '@/shared/ui/console-player/console-toolbar-panel'
+import { chooseFiles, FileInput } from '@/shared/ui/machine-files/file-input'
 import { MachineFilesPanel } from '@/shared/ui/machine-files/machine-files-panel'
 import { StreamClipboardPanel } from './stream-clipboard-panel'
 import { StreamPicturePanel } from './stream-picture-panel'
@@ -64,7 +65,7 @@ export const StreamToolbar = ({
   const t = useTranslations('containerScreen.toolbar')
   const desktop = useDesktopViewport() === true
   const picker = useRef<HTMLInputElement>(null)
-  const chooseFiles = () => picker.current?.click()
+  const openPicker = () => chooseFiles(picker.current)
   const [open, setOpen] = useState<'clipboard' | 'files' | 'sound' | 'picture' | null>(null)
   const panel = (name: NonNullable<typeof open>) => ({
     open: open === name,
@@ -123,7 +124,7 @@ export const StreamToolbar = ({
                 <MachineFilesPanel
                   {...files}
                   uploading={uploading}
-                  onUpload={onUpload && chooseFiles}
+                  onUpload={onUpload && openPicker}
                 />
               </ConsoleToolbarPanel>
             ) : null}
@@ -133,22 +134,15 @@ export const StreamToolbar = ({
                   <IconAction
                     label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
                     disabled={!connected}
-                    onClick={chooseFiles}
+                    onClick={openPicker}
                   >
                     {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
                   </IconAction>
                 )}
-                <input
+                <FileInput
                   ref={picker}
-                  type='file'
-                  multiple
-                  hidden
-                  aria-label={t('upload')}
-                  onChange={event => {
-                    const chosen = [...(event.currentTarget.files ?? [])]
-                    event.currentTarget.value = ''
-                    if (chosen.length > 0) onUpload(chosen)
-                  }}
+                  label={t('upload')}
+                  onChoose={onUpload}
                 />
               </>
             ) : null}

@@ -13360,6 +13360,255 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/sessions/{sessionId}/files": {
+      "get": {
+        "operationId": "MachineConnectionFilesController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineFilesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A folder of the computer behind an open SSH session of the caller, below the home folder of the account that signed in. Folders come first. 409 `remote_session_not_open` for any other session, 422 `remote_files_unsupported` without SFTP, 404 `remote_file_not_found` and 403 `remote_file_refused` as the computer says, here and below.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "post": {
+        "operationId": "MachineConnectionFilesController_upload",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineUploadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Writes a new file into a folder of the computer. A name that is taken gets a number. 413 `payload_too_large` over 256 MiB, and 429 `rate_limited` while four files are on their way.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections/{id}/sessions/{sessionId}/files/content": {
+      "get": {
+        "operationId": "MachineConnectionFilesController_download",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloads a file of the computer.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/connections": {
       "get": {
         "operationId": "MachineConnectionsController_list",
@@ -17938,6 +18187,207 @@
         "summary": "Closes the streams of the supplied accounts and refuses their tickets that are not used yet.",
         "tags": [
           "container-workspaces"
+        ]
+      }
+    },
+    "/api/v1/remote-desktops/{id}/sessions/{sessionId}/files": {
+      "get": {
+        "operationId": "RemoteDesktopFilesController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-remote-desktop-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-remote-desktop-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only remote desktops it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineFilesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A folder of the computer behind an open SSH session of the caller, below the home folder of the account that signed in. Folders come first. 409 `remote_session_not_open` for any other session, 422 `remote_files_unsupported` without SFTP, 404 `remote_file_not_found` and 403 `remote_file_refused` as the computer says, here and below.",
+        "tags": [
+          "remote-desktops"
+        ]
+      },
+      "post": {
+        "operationId": "RemoteDesktopFilesController_upload",
+        "parameters": [
+          {
+            "name": "x-rebroid-remote-desktop-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-remote-desktop-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only remote desktops it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineUploadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Writes a new file into a folder of the computer. A name that is taken gets a number. 413 `payload_too_large` over 256 MiB, and 429 `rate_limited` while four files are on their way.",
+        "tags": [
+          "remote-desktops"
+        ]
+      }
+    },
+    "/api/v1/remote-desktops/{id}/sessions/{sessionId}/files/content": {
+      "get": {
+        "operationId": "RemoteDesktopFilesController_download",
+        "parameters": [
+          {
+            "name": "x-rebroid-remote-desktop-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-remote-desktop-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only remote desktops it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloads a file of the computer.",
+        "tags": [
+          "remote-desktops"
         ]
       }
     },
@@ -33361,6 +33811,117 @@
           "address"
         ]
       },
+      "MachineFolderQueryDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "default": "",
+            "description": "Below the folder the machine shares. Empty is that folder.",
+            "example": "reports/2026",
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false
+      },
+      "MachineFilesDto": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineFileDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Whether the folder holds more than the answer."
+          }
+        },
+        "required": [
+          "entries",
+          "truncated"
+        ]
+      },
+      "MachineFileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "folder"
+            ]
+          },
+          "bytes": {
+            "nullable": true,
+            "description": "Null for a folder.",
+            "type": "number"
+          },
+          "modifiedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "bytes",
+          "modifiedAt"
+        ]
+      },
+      "MachineFileQueryDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "example": "reports/2026/may.pdf"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "MachineUploadQueryDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "default": "",
+            "description": "The folder that takes the file, below the shared folder.",
+            "type": "string",
+            "maxLength": 4096
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "example": "may.pdf"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "MachineUploadDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the file got, which has a number when the folder had one of that name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "MachineConnectionsDto": {
         "type": "object",
         "properties": {
@@ -39446,84 +40007,6 @@
           "height"
         ]
       },
-      "MachineFolderQueryDto": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "default": "",
-            "description": "Below the folder the machine shares. Empty is that folder.",
-            "example": "reports/2026",
-            "type": "string",
-            "maxLength": 4096
-          }
-        },
-        "additionalProperties": false
-      },
-      "MachineFilesDto": {
-        "type": "object",
-        "properties": {
-          "entries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineFileDto"
-            }
-          },
-          "truncated": {
-            "type": "boolean",
-            "description": "Whether the folder holds more than the answer."
-          }
-        },
-        "required": [
-          "entries",
-          "truncated"
-        ]
-      },
-      "MachineFileDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "file",
-              "folder"
-            ]
-          },
-          "bytes": {
-            "nullable": true,
-            "description": "Null for a folder.",
-            "type": "number"
-          },
-          "modifiedAt": {
-            "nullable": true,
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "name",
-          "kind",
-          "bytes",
-          "modifiedAt"
-        ]
-      },
-      "MachineFileQueryDto": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 4096,
-            "example": "reports/2026/may.pdf"
-          }
-        },
-        "required": [
-          "path"
-        ],
-        "additionalProperties": false
-      },
       "ClearWorkspaceOwnersDto": {
         "type": "object",
         "properties": {
@@ -43260,6 +43743,10 @@
               "remote_desktop_session_limit",
               "remote_desktop_unavailable",
               "remote_identity_not_offered",
+              "remote_session_not_open",
+              "remote_files_unsupported",
+              "remote_file_not_found",
+              "remote_file_refused",
               "saved_sign_in_limit_reached",
               "saved_sign_in_missing",
               "saved_sign_in_key_invalid",

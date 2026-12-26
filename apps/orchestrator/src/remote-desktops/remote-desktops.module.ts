@@ -11,6 +11,7 @@ import { SavedSignInsModule } from '../saved-sign-ins/saved-sign-ins.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { REMOTE_DESKTOP_SETUP_STATE } from './contracts/remote-desktop-setup-state.port';
 import { RemoteDesktopAccountsController } from './controllers/remote-desktop-accounts.controller';
+import { RemoteDesktopFilesController } from './controllers/remote-desktop-files.controller';
 import { RemoteDesktopsController } from './controllers/remote-desktops.controller';
 import { RemoteDesktopIdentities } from './desktops/remote-desktop-identities';
 import { RemoteDesktopsService } from './desktops/remote-desktops.service';
@@ -32,7 +33,11 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
     StreamRelayModule,
     TypeOrmModule.forFeature([RemoteDesktop]),
   ],
-  controllers: [RemoteDesktopsController, RemoteDesktopAccountsController],
+  controllers: [
+    RemoteDesktopFilesController,
+    RemoteDesktopsController,
+    RemoteDesktopAccountsController,
+  ],
   providers: [
     RemoteDesktopsRepository,
     {

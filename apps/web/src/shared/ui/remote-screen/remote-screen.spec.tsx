@@ -40,6 +40,7 @@ const show = (props: Partial<RemoteScreenProps> & Pick<RemoteScreenProps, 'proto
       <RemoteScreen
         name='office'
         createSession={createSession}
+        sessionsUrl='/api/bff/remote-desktops/office/sessions'
         readIdentity={readIdentity}
         onTrust={onTrust}
         {...props}

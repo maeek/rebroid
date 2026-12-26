@@ -305,6 +305,13 @@ http {
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
+    # Files sent to a computer over its open SSH session.
+    location ~ ^/api/bff/(?:remote-desktops|virtual-machines/machines)/.+/sessions/[^/]+/files/upload$ {
+      client_max_body_size 257m;
+      proxy_read_timeout 5m;
+      include /opt/rebroid-edge/web-proxy.conf;
+    }
+
     # The screens of container workspaces: a small page of Rebroid's, the pinned
     # Selkies client and the streams, and nothing a container serves. Every answer
     # is sandboxed by stream-headers.conf, so none of it runs on the console's

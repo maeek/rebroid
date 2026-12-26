@@ -118,5 +118,18 @@
       "down": "Strzałka w dół",
       "right": "Strzałka w prawo"
     }
+  },
+  "files": {
+    "title": "Pliki",
+    "copied": "Skopiowane na komputerze",
+    "empty": "Tutaj pojawią się pliki skopiowane na komputerze.",
+    "choose": "Wyślij pliki",
+    "download": "Pobierz {name}",
+    "paste": "Wklej na komputerze, aby dokończyć wysyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "pasted": "Wysłano {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}",
+    "notPasted": "Nie wysłano {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
+    "notPastedReason": "Plików nie wklejono na komputerze w ciągu minuty lub wklejanie zostało przerwane.",
+    "notDownloaded": "Nie pobrano {name}",
+    "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB."
   }
 }

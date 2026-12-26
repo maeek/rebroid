@@ -9,7 +9,9 @@ import type { ConsoleSession } from './console-session'
 const guest = vi.hoisted(() => ({
   shown: null as { protocol: string; props: unknown } | null,
   sendCtrlAltDel: vi.fn(),
-  sendWindowsKey: vi.fn()
+  sendWindowsKey: vi.fn(),
+  offerFiles: vi.fn<(files: File[]) => Promise<void>>(),
+  toast: vi.fn()
 }))
 const shown = () => guest.shown as { protocol: string; props: ConsoleScreenProps }
 
@@ -20,12 +22,18 @@ vi.mock('./console-screens', () => {
       focus: () => undefined,
       guestSize: () => null,
       sendCtrlAltDel: guest.sendCtrlAltDel,
-      sendWindowsKey: guest.sendWindowsKey
+      sendWindowsKey: guest.sendWindowsKey,
+      offerFiles: guest.offerFiles
     }))
     return <div data-testid={protocol} />
   }
   return { consoleScreens: { vnc: screenOf('vnc'), rdp: screenOf('rdp') } }
 })
+vi.mock('@/hooks/use-toast', async original => ({
+  ...(await original<typeof import('@/hooks/use-toast')>()),
+  toast: guest.toast
+}))
+vi.mock('@/hooks/use-desktop-viewport', () => ({ useDesktopViewport: () => true }))
 vi.mock('@/shared/ui/screen-stage/screen-stage', () => ({
   ScreenStage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
 }))
@@ -107,6 +115,71 @@ describe('ConsolePlayer with RDP', () => {
     close('upstream_failed')
     expect(await screen.findByRole('button', { name: 'Reconnect' })).toBeInTheDocument()
     expect(createSession).toHaveBeenCalledOnce()
+  })
+
+  describe('and its files', () => {
+    const connect = async () => {
+      const view = render(player({}))
+      await screen.findByTestId('rdp')
+      act(() => shown().props.onConnected())
+      return view
+    }
+    const titles = () => guest.toast.mock.calls.map(([{ title }]) => title as string)
+    const choose = (...names: string[]) =>
+      fireEvent.change(screen.getByLabelText('Send files', { selector: 'input' }), {
+        target: { files: names.map(name => new File(['a'], name)) }
+      })
+    beforeEach(() => {
+      guest.toast.mockReset()
+      guest.offerFiles.mockReset()
+    })
+
+    it('saves what was copied in the guest', async () => {
+      const read = vi.fn(async () => new Blob(['a']))
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:a', revokeObjectURL: () => undefined }))
+      await connect()
+      fireEvent.click(screen.getByRole('button', { name: 'Files' }))
+      expect(screen.getByText('Files copied on the computer appear here.')).toBeInTheDocument()
+      act(() => shown().props.onCopiedFiles([{ name: 'may.pdf', path: 'reports\\may.pdf', bytes: 1536, read }]))
+      fireEvent.click(screen.getByRole('button', { name: 'Download may.pdf' }))
+      await waitFor(() => expect(click).toHaveBeenCalledOnce())
+      expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('may.pdf')
+
+      read.mockRejectedValueOnce(new Error('internal'))
+      fireEvent.click(screen.getByRole('button', { name: 'Download may.pdf' }))
+      await waitFor(() => expect(titles()).toEqual(['may.pdf was not downloaded']))
+      click.mockRestore()
+    })
+
+    it('says to paste what was chosen, and how that ended', async () => {
+      await connect()
+      guest.offerFiles.mockResolvedValueOnce(undefined)
+      choose('a.txt', 'b.txt')
+      expect(guest.offerFiles.mock.calls[0][0].map(({ name }) => name)).toEqual(['a.txt', 'b.txt'])
+      await waitFor(() =>
+        expect(titles()).toEqual(['Paste on the computer to finish sending 2 files', '2 files were sent'])
+      )
+      guest.toast.mockReset()
+      guest.offerFiles.mockRejectedValueOnce(new Error('internal'))
+      choose('a.txt')
+      await waitFor(() => expect(titles().at(-1)).toBe('1 file was not sent'))
+    })
+
+    it('says nothing about files whose place others took', async () => {
+      await connect()
+      let settle = () => {}
+      guest.offerFiles.mockReturnValueOnce(
+        new Promise(resolve => {
+          settle = resolve
+        })
+      )
+      guest.offerFiles.mockReturnValueOnce(new Promise(() => {}))
+      choose('a.txt')
+      choose('b.txt')
+      await act(async () => settle())
+      expect(titles().filter(title => title.endsWith('sent'))).toEqual([])
+    })
   })
 
   it('switches the sound and keeps the choice', async () => {

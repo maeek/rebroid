@@ -15,6 +15,7 @@ import {
   passwordOnly,
   testHostKey,
 } from '../../console-sessions/ssh/testing/fake-ssh-server';
+import { FakeSftpFiles } from '../../console-sessions/ssh/testing/fake-sftp-files';
 import { useTestKeyring } from '../../saved-sign-ins/testing/sign-in-keyring';
 import {
   accountSessionId,
@@ -329,6 +330,36 @@ describe('an SSH session', () => {
         }),
       ]),
     );
+  });
+
+  it('gives the files of the computer to its own account while it is open', async () => {
+    const server = serveSshAt('pc.test:22');
+    server.files = new FakeSftpFiles({
+      '/home/ada/a.txt': Buffer.from('hello'),
+    });
+    const { id } = await world.save();
+    const other = await world.save({ name: 'Other' });
+    const { sessionId } = (await world.mint(id)).json<RemoteDesktopSession>();
+    const ask = async (path = '', desktop = id, caller = callers.alice) => {
+      const url = `/${desktop}/sessions/${sessionId}/files${path}`;
+      const answer = await world.ask('GET', url, undefined, caller);
+      return [answer.statusCode, answer.body];
+    };
+    const notOpen = [409, expect.stringContaining('remote_session_not_open')];
+    expect(await ask()).toEqual(notOpen);
+
+    const viewer = await world.connect(sessionId);
+    await viewer.signIn();
+    await viewer.hears('ready');
+    expect(await ask()).toEqual([200, expect.stringContaining('"a.txt"')]);
+    expect(await ask('/content?path=a.txt')).toEqual([200, 'hello']);
+    expect(await ask('', other.id)).toEqual(notOpen);
+    for (const caller of [callers.bob, callers.admin])
+      expect(await ask('', id, caller)).toEqual(notOpen);
+
+    server.shell?.end();
+    await viewer.closed;
+    expect(await ask()).toEqual(notOpen);
   });
 
   it('keeps what a person typed out of the log and the entry', async () => {

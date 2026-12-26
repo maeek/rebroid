@@ -27,6 +27,8 @@ import {
   ConsoleSessions,
   waitForConsolesToEnd,
 } from '../../console-sessions/console-sessions';
+import { remoteSessionNotOpen } from '../../console-sessions/ssh/ssh-file-errors';
+import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { browserSignInOf } from '../../saved-sign-ins/contracts/browser-sign-in';
 import {
@@ -118,6 +120,8 @@ export class RemoteDesktopSessionsService
     closeSocket: closeConsoleSocket,
   });
   private readonly attempts = new RemoteDesktopAttempts();
+  /** The files of every terminal that is open. */
+  private readonly files = new Map<RemoteDesktopSession, SshFiles>();
   private unsubscribe: (() => void) | undefined;
 
   constructor(
@@ -234,6 +238,7 @@ export class RemoteDesktopSessionsService
 
   /** Forgets a session: one that ended, or was admitted and will not be connected. */
   release(session: RemoteDesktopSession) {
+    this.files.delete(session);
     this.sessions.release(session);
   }
 
@@ -328,6 +333,7 @@ export class RemoteDesktopSessionsService
             : this.signIns.open(userId, row),
         onInput,
         onDrained,
+        onFiles: (files) => this.files.set(session, files),
         onEstablished: () => {
           established = true;
           this.attempts.opened(userId, row);
@@ -369,6 +375,19 @@ export class RemoteDesktopSessionsService
         `Could not note that remote desktop ${desktopId} was opened: ${getErrorMessage(error)}`,
       );
     }
+  }
+
+  /** The files behind an open terminal of the caller. */
+  filesOf(caller: Caller, desktopId: string, sessionId: string): SshFiles {
+    for (const [session, files] of this.files) {
+      if (
+        session.id === sessionId &&
+        session.desktopId === desktopId &&
+        session.userId === caller.userId
+      )
+        return files;
+    }
+    throw remoteSessionNotOpen();
   }
 
   // ---- what ends a session ----

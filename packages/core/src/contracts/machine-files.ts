@@ -9,6 +9,10 @@ export const machineFileLimits = {
   path: 4_096,
   /** The entries of a folder that a listing holds. */
   entries: 2_000,
+  /** The bytes of a file that is sent to a machine over SSH. */
+  upload: 256 * 1024 * 1024,
+  /** The characters of a file's name. */
+  name: 255,
 };
 
 /** Below the folder a machine shares, without a way out of it. Empty is that folder. */
@@ -36,6 +40,30 @@ export const machineFileQuerySchema = request("MachineFileQueryDto", {
   path: folderPathField.min(1).meta({ example: "reports/2026/may.pdf" }),
 });
 export type MachineFileQuery = z.output<typeof machineFileQuerySchema>;
+
+export const machineUploadQuerySchema = request("MachineUploadQueryDto", {
+  path: folderPathField.default("").meta({
+    description: "The folder that takes the file, below the shared folder.",
+  }),
+  name: z
+    .string()
+    .min(1)
+    .max(machineFileLimits.name)
+    .refine(
+      (name) => !/[\0-\x1f\x7f/\\]/.test(name) && name !== "." && name !== "..",
+      { error: "Enter the name of a file." },
+    )
+    .meta({ example: "may.pdf" }),
+});
+export type MachineUploadQuery = z.output<typeof machineUploadQuerySchema>;
+
+export const machineUploadSchema = named("MachineUploadDto", {
+  name: z.string().meta({
+    description:
+      "The name the file got, which has a number when the folder had one of that name.",
+  }),
+});
+export type MachineUpload = z.output<typeof machineUploadSchema>;
 
 export const machineFilesSchema = named("MachineFilesDto", {
   entries: z.array(

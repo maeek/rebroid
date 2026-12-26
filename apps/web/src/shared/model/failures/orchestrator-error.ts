@@ -163,6 +163,10 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   remote_desktop_unavailable: 'Remote desktops need the stream-relay service, which is not available.',
   remote_identity_not_offered:
     'The computer did not offer this key or certificate in the last 10 minutes. Connect again.',
+  remote_session_not_open: 'The connection is not open. Connect again.',
+  remote_files_unsupported: 'The SSH server does not offer file transfer (SFTP).',
+  remote_file_not_found: 'The file or folder is no longer on the computer.',
+  remote_file_refused: 'The account on the computer does not have access to this file or folder.',
   machine_connection_limit_reached: 'The machine has the most remote connections it can.',
   machine_connection_duplicate: 'The console of this machine already offers RDP at the address its host finds.',
   saved_sign_in_limit_reached: 'You have as many saved sign-ins as your account can have.',

@@ -646,6 +646,11 @@
     "empty": "Ten folder jest pusty.",
     "failed": "Nie udało się wczytać folderu.",
     "retry": "Spróbuj ponownie",
-    "truncated": "Widać tylko pierwsze pozycje: {count, number}."
+    "truncated": "Widać tylko pierwsze pozycje: {count, number}.",
+    "title": "Pliki",
+    "home": "Folder domowy",
+    "uploaded": "Przesłano {name}",
+    "notUploaded": "Nie przesłano {name}",
+    "tooLarge": "Plik jest większy niż 256 MiB."
   }
 }

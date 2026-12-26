@@ -59,7 +59,7 @@ export const proxy = (request: NextRequest) => {
 export const config = {
   matcher: [
     // Next.js clones bodies matched by Proxy. These routes check CSRF themselves and stream uploads.
-    '/api/((?!(?:apks/upload|public/v1/apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload)/?$).*)',
+    '/api/((?!(?:apks/upload|public/v1/apks/upload|runtime-images/build-context/upload|bff/devices/[^/]+/runtime/files/upload|bff/(?:remote-desktops|virtual-machines/machines)/.+/sessions/[^/]+/files/upload)/?$).*)',
     {
       source: '/((?!api/|_next/static|_next/image|favicon.ico).*)',
       missing: [

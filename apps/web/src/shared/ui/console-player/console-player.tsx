@@ -49,9 +49,10 @@ import { ConsoleToolbar } from './console-toolbar'
 import { RdpToolbar } from './rdp-toolbar'
 import { useConsoleConnection } from './use-console-connection'
 import type { ConsoleClipboardInfo } from './console-clipboard-panel'
-import type { ConsoleScreenHandle, RemoteDesktopOptions, SessionSignIn } from './console-screen-props'
+import type { ConsoleScreenHandle, CopiedFile, RemoteDesktopOptions, SessionSignIn } from './console-screen-props'
 import type { ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
+import type { SessionFiles } from '@/shared/ui/machine-files/session-files'
 import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import type { Route } from 'next'
 
@@ -142,6 +143,8 @@ export type ConsolePlayerProps = {
   remoteDesktop?: RemoteDesktopOptions
   /** Shows a terminal instead of a screen. Mount another player to change it. */
   terminal?: boolean
+  /** The files of the computer behind a session of the terminal. */
+  filesOf?: (session: ConsoleSession) => SessionFiles
   /** Signs in over the session's socket before a VNC screen or a terminal starts. */
   signIn?: SessionSignIn
   /** A sign-in over the socket is under way, so an attempt that takes long does not start over. */
@@ -208,6 +211,7 @@ export const ConsolePlayer = ({
   createSession,
   remoteDesktop,
   terminal = false,
+  filesOf,
   signIn,
   signingIn = false,
   mayReconnect,
@@ -276,6 +280,8 @@ export const ConsolePlayer = ({
   /** The player's own element while it is fullscreen. */
   const [fullscreenElement, setFullscreenElement] = useState<HTMLElement | null>(null)
   const fullscreen = fullscreenElement !== null
+  /** What was last copied in the guest of a Remote Desktop, and the session that can read it. */
+  const [copied, setCopied] = useState<{ files: CopiedFile[]; session: ConsoleSession | null } | null>(null)
   const [received, setReceived] = useState<string | null>(null)
   /** What the on-screen keyboard could not type, and the session it was meant for. */
   const [untyped, setUntyped] = useState<{ characters: string; session: ConsoleSession | null } | null>(null)
@@ -573,6 +579,7 @@ export const ConsolePlayer = ({
             screen.current?.pasteClipboard?.(text)
             screen.current?.focus()
           }}
+          files={filesOf && session && { session: session.url, source: filesOf(session) }}
           badge={badge}
         />
       )
@@ -594,6 +601,11 @@ export const ConsolePlayer = ({
             screen.current?.focus()
           }}
           onSendClipboard={() => void sendGuestClipboard()}
+          files={{
+            session: session?.url ?? '',
+            copied: copied?.session === session ? copied.files : [],
+            onOffer: async files => screen.current?.offerFiles?.(files)
+          }}
         />
       )
     return (
@@ -710,6 +722,7 @@ export const ConsolePlayer = ({
               }}
               onTaken={setHeld}
               onClipboard={setReceived}
+              onCopiedFiles={files => setCopied({ files, session })}
               onLeave={focusToolbar}
             />
           ) : null}

@@ -39,6 +39,7 @@ import {
   type StreamRelayErrorCode,
 } from '../../stream-relay/contracts/stream-relay.port';
 import { RemoteDesktopAccountsController } from '../controllers/remote-desktop-accounts.controller';
+import { RemoteDesktopFilesController } from '../controllers/remote-desktop-files.controller';
 import { RemoteDesktopsController } from '../controllers/remote-desktops.controller';
 import { RemoteDesktopIdentities } from '../desktops/remote-desktop-identities';
 import { RemoteDesktopsService } from '../desktops/remote-desktops.service';
@@ -198,7 +199,11 @@ export const openRemoteDesktopWorld = async () => {
 
   const metrics = new MetricsService();
   const module = await Test.createTestingModule({
-    controllers: [RemoteDesktopsController, RemoteDesktopAccountsController],
+    controllers: [
+      RemoteDesktopFilesController,
+      RemoteDesktopsController,
+      RemoteDesktopAccountsController,
+    ],
     providers: [
       RemoteDesktopsRepository,
       RemoteDesktopIdentities,

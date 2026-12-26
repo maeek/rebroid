@@ -49,6 +49,7 @@ import { MachineConnectionsService } from '../console/connections/machine-connec
 import { RdpAccessService } from '../console/rdp/rdp-access.service';
 import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { MachineConnectionFilesController } from '../controllers/machine-connection-files.controller';
 import { MachineConnectionsController } from '../controllers/machine-connections.controller';
 import { VmConsoleRdpController } from '../controllers/vm-console-rdp.controller';
 import { VmConsoleRevocationController } from '../controllers/vm-console-revocation.controller';
@@ -315,6 +316,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     controllers: [
       VmConsoleSessionsController,
       VmConsoleRdpController,
+      MachineConnectionFilesController,
       MachineConnectionsController,
       VmConsoleRevocationController,
     ],

@@ -13,6 +13,7 @@ import {
   type ConsoleSession
 } from '@/shared/ui/console-player/console-session'
 import { ConsoleTextsContext } from '@/shared/ui/console-player/console-texts'
+import { sessionFilesOf } from '@/shared/ui/machine-files/session-files'
 import { IdentityDialog, type RemoteIdentity } from './identity-dialog'
 import { PromptsDialog } from './prompts-dialog'
 import { SignInDialog } from './sign-in-dialog'
@@ -68,6 +69,7 @@ export const RemotePlayer = ({
   signInId = null,
   options,
   createSession,
+  sessionsUrl,
   readIdentity,
   onTrust,
   onWithdrawn,
@@ -362,6 +364,7 @@ export const RemotePlayer = ({
         createSession={mint}
         remoteDesktop={protocol === 'rdp' ? remoteDesktop : undefined}
         terminal={protocol === 'ssh'}
+        filesOf={protocol === 'ssh' ? ({ url }) => sessionFilesOf(sessionsUrl, url) : undefined}
         signIn={protocol === 'rdp' ? undefined : signIn}
         signingIn={signingIn}
         mayReconnect={() => opened.current && !once.current}

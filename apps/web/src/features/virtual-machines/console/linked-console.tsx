@@ -24,6 +24,7 @@ type LinkedConsoleProps = Omit<
   | 'signInId'
   | 'options'
   | 'createSession'
+  | 'sessionsUrl'
   | 'readIdentity'
   | 'onTrust'
   | 'fallbackAction'
@@ -55,6 +56,7 @@ export const LinkedConsole = ({
   const queryClient = useQueryClient()
   const query = machineConnectionsQuery(hostId, uuid)
   const route = `${connectionsRoute(hostId, uuid)}/${encodeURIComponent(connection.id)}`
+  const sessionsUrl = `${route}/sessions`
   /** The person agreed to connect beside a workflow. It counts for that workflow only. */
   const duringAutomation = useRef(false)
   const [waiting, setWaiting] = useState(false)
@@ -72,7 +74,7 @@ export const LinkedConsole = ({
   const createSession: RemoteScreenProps['createSession'] = async (signal, { askSignIn }) => {
     try {
       return await sendBff<RemoteDesktopTicket>(
-        `${route}/sessions`,
+        sessionsUrl,
         { target: { protocol, host, port }, duringAutomation: duringAutomation.current, askSignIn },
         'POST',
         signal
@@ -128,6 +130,7 @@ export const LinkedConsole = ({
       signInId={connection.signInId}
       options={connection.options}
       createSession={createSession}
+      sessionsUrl={sessionsUrl}
       readIdentity={async () => {
         const { connections } = await readList()
         return connections.find(({ id }) => id === connection.id)?.identity ?? { pinned: null, offered: null }

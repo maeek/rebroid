@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import {
   IconAdjustments,
   IconBrandWindows,
@@ -18,6 +18,7 @@ import { useConsoleTexts } from './console-texts'
 import { ConsoleToolbarFrame, IconAction, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import { ConsoleToolbarPanel } from './console-toolbar-panel'
 import { clipboardFollows } from './rdp-browser'
+import { RdpFilesTool } from './rdp-files-tool'
 import type { ConsoleScalingMode } from './console-session'
 
 /** What gives the keyboard back from the guest, as in Microsoft's own client. `rdp-screen` listens for it. */
@@ -48,6 +49,7 @@ export const RdpToolbar = ({
   onCtrlAltDel,
   onWindowsKey,
   onSendClipboard,
+  files,
   ...frame
 }: ConsoleToolbarFrameProps & {
   sound: boolean
@@ -59,6 +61,8 @@ export const RdpToolbar = ({
   onCtrlAltDel: () => void
   onWindowsKey: () => void
   onSendClipboard: () => void
+  /** What was copied in the guest, and how files get there. `session` tells one connection from the next. */
+  files: Pick<ComponentProps<typeof RdpFilesTool>, 'copied' | 'onOffer'> & { session: string }
 }) => {
   const t = useTranslations('virtualMachines.console.remote.toolbar')
   const texts = useConsoleTexts()
@@ -114,6 +118,14 @@ export const RdpToolbar = ({
               <IconClipboardText />
             </IconAction>
           ) : null}
+          <RdpFilesTool
+            key={files.session}
+            copied={files.copied}
+            onOffer={files.onOffer}
+            connected={connected}
+            named={named}
+            align={fullscreen ? 'center' : 'start'}
+          />
         </>
       }
       view={
