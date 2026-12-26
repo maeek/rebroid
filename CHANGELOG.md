@@ -79,6 +79,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - In a workflow with a secret input, the run history keeps only the length of the text the AI agent types.
 - **Prune unused volumes** and **Full Docker cleanup** remove only unnamed volumes, on every container engine. The confirmation says so.
 - The browser loads the console's texts once and keeps them, instead of receiving them with every page. Pages are about 150 KB smaller.
+- Every tile on **Machines** says what it is under its name: Android, External Android, virtual machine, container or remote desktop. A virtual machine also names its host when there are several.
 
 ### Fixed
 

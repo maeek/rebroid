@@ -28,13 +28,14 @@ export type VirtualMachineSelection = { selected: boolean; onToggle: () => void 
 /** The shape every virtual machine tile gives the gallery. */
 export const virtualMachineTileRatio = desktopFrameRatio
 
-/** A virtual machine in the gallery: a monitor, its name, its host, a quick action and the menu of the rest. */
+/** A virtual machine in the gallery: a monitor, its name, its type, a quick action and the menu of the rest. */
 export function VirtualMachineInventoryTile({
   item,
   abilities,
   isBlocked,
   shuttingDown,
   showScreen,
+  showHost,
   identifier,
   selection,
   onAction,
@@ -48,6 +49,8 @@ export function VirtualMachineInventoryTile({
   shuttingDown: boolean
   /** Whether the monitor shows what the machine's screen shows. */
   showScreen: boolean
+  /** Whether it says which host it runs on, which matters only with several. */
+  showHost: boolean
   identifier?: string
   selection?: VirtualMachineSelection
   onAction: (action: VirtualMachineLifecycleAction) => void
@@ -55,6 +58,7 @@ export function VirtualMachineInventoryTile({
   onSelect?: () => void
 }) {
   const t = useTranslations('machines.vm')
+  const typeName = useTranslations('machines.source')
   const tileT = useTranslations('machines.tile')
   const stateText = useVirtualMachineStateText()
   const actionLabel = useVirtualMachineActionLabels()
@@ -68,8 +72,9 @@ export function VirtualMachineInventoryTile({
   // Force off and reset lose guest data, so they stay in the menu, behind their confirmation.
   const quick = virtualMachineQuickAction(actions)
   const QuickIcon = quick ? virtualMachineActionIcons[quick] : null
-  const hostName = host?.name ?? machine.hostId
-  const caption = [hostName, identifier].filter(Boolean).join(' · ')
+  const caption = [typeName('vm'), showHost ? (host?.name ?? machine.hostId) : null, identifier]
+    .filter(Boolean)
+    .join(' · ')
   const linkLabel = identifier
     ? tileT('openWithId', { name: item.name, id: identifier })
     : tileT('open', { name: item.name })

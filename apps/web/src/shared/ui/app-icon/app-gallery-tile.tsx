@@ -22,7 +22,7 @@ import {
   DeviceStage,
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
-import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
+import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
 import { MachineIconGlyph, MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { WorkspaceGlyph, WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
@@ -190,7 +190,7 @@ function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
 }
 
 export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
-  const t = useTranslations('sharedUi.externalDevice')
+  const typeName = useTranslations('machines.source')
   const statusText = useRecentAppStatusLabel()
   if (!app)
     return (
@@ -225,6 +225,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
+          type={typeName('container')}
           detail={app.ownerDisplayName}
         />
       </div>
@@ -244,6 +245,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
+          type={typeName('remote')}
           detail={app.ownerDisplayName ?? `${app.remote.protocol.toUpperCase()} · ${app.remote.address}`}
         />
       </div>
@@ -256,7 +258,8 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
-          detail={app.ownerDisplayName ?? externalDeviceDetail(app.external.transport, undefined, t('external'))}
+          type={typeName('external')}
+          detail={app.ownerDisplayName}
         />
       </div>
     )
@@ -281,6 +284,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
       </DeviceStage>
       <DeviceTileCaption
         name={app.name}
+        type={typeName('managed')}
         detail={detail}
         egressRoute={app.egressRoute}
       />
@@ -288,15 +292,19 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
   )
 }
 
+/** The name of a machine, and under it what kind of machine it is, with what else tells it apart. */
 function DeviceTileCaption({
   name,
+  type,
   detail,
   egressRoute
 }: {
   name: string
+  type: string
   detail?: string | null
   egressRoute?: AndroidEgressRoute | null
 }) {
+  const line = [type, detail].filter(Boolean).join(' · ')
   return (
     <>
       <span
@@ -313,9 +321,9 @@ function DeviceTileCaption({
       </span>
       <span
         className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
-        title={detail ?? undefined}
+        title={line}
       >
-        {detail}
+        {line}
       </span>
     </>
   )

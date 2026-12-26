@@ -87,7 +87,9 @@ export function useContainerWorkspaceInventory({
   /** Most containers have the name of what they were made from, which is not worth saying twice. */
   const captionOf = ({ name, workspace, ownerDisplayName }: ContainerWorkspaceListItem) => {
     const origin = containerWorkspaceOrigin(workspace)
-    return [origin === name ? null : origin, showOwner ? ownerDisplayName : null].filter(Boolean).join(' · ')
+    return [tMachines('source.container'), origin === name ? null : origin, showOwner ? ownerDisplayName : null]
+      .filter(Boolean)
+      .join(' · ')
   }
   const stateOf = ({ workspace }: ContainerWorkspaceListItem) => t(`state.${containerWorkspaceCondition(workspace)}`)
   const switchOf = ({ workspace }: ContainerWorkspaceListItem) => {
@@ -136,7 +138,7 @@ export function useContainerWorkspaceInventory({
               <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />
             )
           }
-          facts={[tMachines('source.container'), captionOf(item)].filter(Boolean).join(' · ')}
+          facts={captionOf(item)}
           status={stateOf(item)}
         >
           {change ? (
@@ -158,7 +160,7 @@ export function useContainerWorkspaceInventory({
       <ContainerWorkspaceTile
         key={item.id}
         item={item}
-        caption={captionOf(item) || tMachines('source.container')}
+        caption={captionOf(item)}
         identifier={identifier}
         quickAction={selecting ? undefined : switchOf(item)}
         showScreen={shown && inventory.abilities.open}

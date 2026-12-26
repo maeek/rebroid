@@ -401,7 +401,6 @@
     "title": "Run summary"
   },
   "externalDevice": {
-    "external": "External",
     "state": {
       "disconnected": "Disconnected",
       "connecting": "Connecting…",

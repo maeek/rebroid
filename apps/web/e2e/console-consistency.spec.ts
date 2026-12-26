@@ -19,7 +19,7 @@ test('collapsed app shortcuts keep full-size icons centered with corner status d
     expect(Math.abs(iconBox!.x + iconBox!.width / 2 - rowBox!.x - rowBox!.width / 2)).toBeLessThan(1)
   }
   const running = sidebar.getByRole('link', { name: 'Running app', exact: true })
-  await expect(running).toHaveAccessibleDescription('Virtual device · Running')
+  await expect(running).toHaveAccessibleDescription('Android · Running')
   const runningStatus = running.getByRole('img', { name: 'Running', exact: true })
   await expect(runningStatus).toHaveCSS('position', 'absolute')
   await expect(runningStatus).toHaveCSS('width', '6px')

@@ -9,8 +9,8 @@
   "count": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
   "countAvailable": "{count, plural, one {# maszyna w dostępnych wynikach} few {# maszyny w dostępnych wynikach} many {# maszyn w dostępnych wynikach} other {# maszyny w dostępnych wynikach}}",
   "source": {
-    "managed": "Urządzenie wirtualne",
-    "external": "Zewnętrzne",
+    "managed": "Android",
+    "external": "Zewnętrzny Android",
     "vm": "Maszyna wirtualna",
     "container": "Kontener",
     "remote": "Pulpit zdalny"
@@ -61,8 +61,8 @@
     "source": {
       "label": "Rodzaj",
       "all": "Wszystkie źródła",
-      "managed": "Urządzenie wirtualne",
-      "external": "Zewnętrzne",
+      "managed": "Android",
+      "external": "Zewnętrzny Android",
       "vm": "Maszyna wirtualna",
       "container": "Kontener",
       "remote": "Pulpit zdalny"

@@ -58,10 +58,11 @@ export function useRemoteDesktopInventory({
     [all, filters, userId]
   )
 
-  const captionOf = ({ desktop, ownerDisplayName }: RemoteDesktopListItem) =>
+  const detailOf = ({ desktop, ownerDisplayName }: RemoteDesktopListItem) =>
     [protocolName(desktop.protocol), remoteDesktopAddress(desktop), showOwner ? ownerDisplayName : null]
       .filter(Boolean)
       .join(' · ')
+  const captionOf = (item: RemoteDesktopListItem) => `${tMachines('source.remote')} · ${detailOf(item)}`
   const openedText = ({ desktop: { lastOpenedAt } }: RemoteDesktopListItem) =>
     lastOpenedAt ? t('opened', { when: formatters.dateTime(lastOpenedAt) }) : t('neverOpened')
   const connectTo = ({ id, desktop }: RemoteDesktopListItem) =>
@@ -78,7 +79,7 @@ export function useRemoteDesktopInventory({
     rows,
     failed: inventory.status === 'unavailable',
     selectable: false,
-    detail: captionOf,
+    detail: detailOf,
     ratio: () => desktopFrameRatio,
     row: item => {
       const connect = connectTo(item)
@@ -93,7 +94,7 @@ export function useRemoteDesktopInventory({
           }
           device={item}
           href={remoteDesktopModel.href(item)}
-          facts={`${tMachines('source.remote')} · ${captionOf(item)}`}
+          facts={captionOf(item)}
           status={openedText(item)}
         >
           {connect ? (

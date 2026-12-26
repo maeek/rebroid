@@ -147,3 +147,18 @@ it('lists the menu actions the account is allowed', async () => {
   expect(within(menu).queryByRole('menuitem', { name: 'Force off…' })).toBeNull()
   expect(within(menu).getByRole('menuitem', { name: 'Open' })).toBeVisible()
 })
+
+it('says what each is, and on which host only when there are several', () => {
+  const several = inventoryPreviewVirtualMachineInventory()
+  if (several.status !== 'ready') throw new Error('The preview has machines.')
+  const { list } = several
+  const { unmount } = gallery({ inventory: several })
+  expect(screen.getByText('Virtual machine · lab-2')).toBeInTheDocument()
+  unmount()
+
+  const [host] = list.hosts
+  const machines = list.machines.filter(({ hostId }) => hostId === host.hostId)
+  gallery({ inventory: { ...several, list: { ...list, hosts: [host], machines } } })
+  expect(screen.getAllByText('Virtual machine')).toHaveLength(screen.getAllByRole('link', { name: /^Open / }).length)
+  expect(screen.queryByText(/^Virtual machine · /)).toBeNull()
+})

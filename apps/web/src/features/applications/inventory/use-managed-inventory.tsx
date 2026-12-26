@@ -73,11 +73,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
           <AppsListItem
             liveScreenHref={primary.action === 'openLiveScreen' ? primary.href : null}
             app={device}
-            detail={
-              identifier
-                ? [device.apkLabel ?? device.apkPackageName, identifier].filter(Boolean).join(' · ')
-                : undefined
-            }
+            identifier={identifier}
             showOwner={!owned}
             canClone={mayAdd && !owned}
             canStart={owned && inventory.canStart}

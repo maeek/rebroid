@@ -190,6 +190,7 @@ export function useVirtualMachineInventory({
             isVirtualMachineHostCurrent(item.host) &&
             (!item.machine.ownerUserId || item.machine.ownerUserId === userId)
           }
+          showHost={(list?.hosts.length ?? 0) > 1}
           identifier={identifier}
           onSelect={abilities.start || abilities.stop ? () => selection.start(item.id) : undefined}
           {...cardProps(item)}

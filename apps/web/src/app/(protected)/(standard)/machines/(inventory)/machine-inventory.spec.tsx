@@ -111,7 +111,7 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
   ).toBeVisible()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Actions for Warehouse scanner' }), { key: 'Escape' })
   expect(within(results).getByRole('list', { name: 'Machines' })).toBeVisible()
-  expect(within(results).getAllByText(/^External · /).length).toBeGreaterThan(0)
+  expect(within(results).getAllByText(/^External Android/).length).toBeGreaterThan(0)
   expect(within(results).getByRole('link', { name: 'Open live screen — Warehouse scanner' })).toHaveAttribute(
     'href',
     expect.stringContaining('/machines/external/')
@@ -212,7 +212,7 @@ it('lists virtual machines next to devices, with their host, state and the machi
   expect(within(results).getByRole('link', { name: 'Open Windows 11 test' })).toHaveAccessibleDescription('Stopped')
   expect(within(results).getByRole('link', { name: 'Open staging-db' })).toHaveAccessibleDescription('Crashed')
   expect(within(results).getByRole('link', { name: 'Open paused-lab' })).toHaveAccessibleDescription('Paused (By user)')
-  expect(within(results).getAllByText('local').length).toBeGreaterThan(0)
+  expect(within(results).getAllByText(/^Virtual machine · local/).length).toBeGreaterThan(0)
 })
 
 it('keeps devices and shows a notice when the virtual machine read fails', () => {

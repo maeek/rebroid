@@ -49,8 +49,8 @@ it('describes each by protocol, address, owner and when it was opened, and never
     'href',
     `/machines/remote/${previewRemoteDesktop.id}`
   )
-  expect(screen.getByText('RDP · office.example.com:3389')).toBeInTheDocument()
-  expect(screen.getByText('SSH · 192.168.1.20:22 · Alex Kim')).toBeInTheDocument()
+  expect(screen.getByText('Remote desktop · RDP · office.example.com:3389')).toBeInTheDocument()
+  expect(screen.getByText('Remote desktop · SSH · 192.168.1.20:22 · Alex Kim')).toBeInTheDocument()
   expect(screen.getByText(/^Opened /)).toBeInTheDocument()
   expect(screen.getByText('Not opened yet')).toBeInTheDocument()
 })

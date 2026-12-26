@@ -23,7 +23,7 @@ import type { Route } from 'next'
 export const AppsListItem = ({
   liveScreenHref,
   app,
-  detail,
+  identifier,
   showOwner = false,
   canClone = false,
   canStart,
@@ -33,8 +33,8 @@ export const AppsListItem = ({
 }: {
   liveScreenHref?: Route | null
   app: AppGalleryItem
-  /** Overrides the line under the name, which defaults to the APK label. */
-  detail?: string
+  /** Tells it apart from another machine with the same name. */
+  identifier?: string
   showOwner?: boolean
   canClone?: boolean
   canStart: boolean
@@ -60,7 +60,8 @@ export const AppsListItem = ({
         statusKey: getAppStatusKey(app.status, app.lifecycleStage),
         statusLabel: getAppStatusLabel(app.status, app.lifecycleStage),
         ownerDisplayName: showOwner ? (app.ownerDisplayName ?? t('unknownOwner')) : null,
-        detail: detail ?? app.apkLabel ?? app.apkPackageName,
+        // Most devices have the name of their app, which is not worth saying twice.
+        detail: identifier ?? (app.apkLabel === app.name ? null : app.apkLabel),
         canClone,
         canViewSnapshot,
         displaySize: app.displaySize,

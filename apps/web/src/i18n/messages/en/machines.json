@@ -9,8 +9,8 @@
   "count": "{count, plural, one {# machine} other {# machines}}",
   "countAvailable": "{count, plural, one {# machine in available results} other {# machines in available results}}",
   "source": {
-    "managed": "Virtual device",
-    "external": "External",
+    "managed": "Android",
+    "external": "External Android",
     "vm": "Virtual machine",
     "container": "Container",
     "remote": "Remote desktop"
@@ -61,8 +61,8 @@
     "source": {
       "label": "Kind",
       "all": "All sources",
-      "managed": "Virtual device",
-      "external": "External",
+      "managed": "Android",
+      "external": "External Android",
       "vm": "Virtual machine",
       "container": "Container",
       "remote": "Remote desktop"

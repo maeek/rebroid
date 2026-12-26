@@ -17,18 +17,6 @@ const frameTone: Record<ConnectionState, DeviceFrameStatus['tone']> = {
   offline: 'warning'
 }
 
-const transportLabel: Record<ExternalDevice['transport'], string> = { usb: 'USB', tcp: 'Wi-Fi' }
-
-/**
- * The muted line under an external device's name, such as "External · USB · R58M". `externalLabel` is the
- * translated "External" (`sharedUi.externalDevice.external`); it defaults to English for callers not yet translated.
- */
-export const externalDeviceDetail = (
-  transport: ExternalDevice['transport'],
-  identifier?: string,
-  externalLabel = 'External'
-) => [externalLabel, transportLabel[transport], identifier].filter(Boolean).join(' · ')
-
 /** A phone connected over ADB: its connection state on the frame, and its screen when one is captured. */
 export function ExternalDeviceFrame({ state, media }: { state: ConnectionState; media?: ReactNode }) {
   const t = useTranslations('sharedUi.externalDevice.state')

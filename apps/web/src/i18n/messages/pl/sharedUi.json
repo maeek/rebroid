@@ -401,7 +401,6 @@
     "title": "Podsumowanie uruchomienia"
   },
   "externalDevice": {
-    "external": "Zewnętrzne",
     "state": {
       "disconnected": "Rozłączono",
       "connecting": "Łączenie…",

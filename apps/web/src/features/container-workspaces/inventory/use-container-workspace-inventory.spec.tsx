@@ -78,7 +78,7 @@ it('describes each container by its state, what it was made from and owner and l
   const tile = screen.getByRole('link', { name: 'Open Research browser' })
   expect(tile).toHaveAttribute('href', `/machines/containers/${previewWorkspace.id}`)
   expect(tile).toHaveAccessibleDescription('Running')
-  expect(screen.getByText('Accounting · Alex Kim')).toBeInTheDocument()
+  expect(screen.getByText('Container · Accounting · Alex Kim')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Open Office desktop' })).toHaveAccessibleDescription('Stopped Ephemeral')
 })
 

@@ -24,7 +24,7 @@ import {
   DeviceStage,
   deviceScreenProps
 } from '@/shared/ui/device-frame/device-frame'
-import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
+import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
 import type { Route } from 'next'
 
 const refreshIntervalMs = 60_000
@@ -77,7 +77,7 @@ export function ExternalDeviceInventoryTile({
   inactive?: boolean
 }) {
   const t = useTranslations('machines.tile')
-  const sharedT = useTranslations('sharedUi.externalDevice')
+  const typeName = useTranslations('machines.source')
   const stateLabel = useExternalDeviceStateLabel()
   const statusId = useId()
   const tile = useRef<HTMLLIElement>(null)
@@ -87,7 +87,7 @@ export function ExternalDeviceInventoryTile({
   const visible = useInView(tile, !!attachmentId)
   const preview = useExternalScreenPreview(device, attachmentId, visible)
   const screen = deviceScreenProps(useDeviceScreenRatio(device.id, device.connection.displaySize ?? undefined))
-  const detail = externalDeviceDetail(device.transport, identifier, sharedT('external'))
+  const detail = [typeName('external'), identifier].filter(Boolean).join(' · ')
   const deviceHref = externalDeviceHref(device.id)
   const quickAction = primaryAction && primaryAction.href !== deviceHref ? primaryAction : undefined
   return (
