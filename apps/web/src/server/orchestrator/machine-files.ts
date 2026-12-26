@@ -1,5 +1,5 @@
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values'
 import {
-  machineFileLimits,
   machineFileQuerySchema,
   type MachineFiles,
   machineFilesSchema,

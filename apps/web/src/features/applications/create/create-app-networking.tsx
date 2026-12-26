@@ -8,7 +8,7 @@ import { reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
 import { outboundAccessMode, outboundAccessPolicy } from '@/shared/model/network/outbound-policy'
 import { SettingsItem } from '@/shared/ui/settings/settings-layout'
 import type { CreateAppFormValues } from './create-app-form.types'
-import type { EgressGatewayOptions } from '@/shared/ui/network/egress-gateway-api'
+import type { EgressGatewayOptions } from '@/hooks/use-egress-gateways'
 
 /**
  * Network access and the internet route as one row that summarizes them; Change opens the same editors as the

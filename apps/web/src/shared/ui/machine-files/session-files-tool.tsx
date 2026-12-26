@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { machineFileLimits } from '@rebroid/core/contracts/machine-files'
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values'
 import { IconFolder, IconLoader2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'

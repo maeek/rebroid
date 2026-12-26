@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useEgressGatewayApi } from '@/hooks/use-egress-gateways'
 import { toast } from '@/hooks/use-toast'
 import { AddEgressGatewayDialog } from './add-egress-gateway-dialog'
-import { useEgressGatewayApi } from './egress-gateway-api'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 type InPlaceGatewayAdd = {

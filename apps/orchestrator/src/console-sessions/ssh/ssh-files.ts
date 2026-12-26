@@ -1,9 +1,9 @@
 import { Readable } from 'node:stream';
-import {
-  machineFileLimits,
-  type MachineFile,
-  type MachineFiles,
-  type MachineUpload,
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
+import type {
+  MachineFile,
+  MachineFiles,
+  MachineUpload,
 } from '@rebroid/core/contracts/machine-files';
 import type { Client, FileEntryWithStats, SFTPWrapper, Stats } from 'ssh2';
 import {

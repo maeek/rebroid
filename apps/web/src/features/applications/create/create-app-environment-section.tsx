@@ -11,9 +11,9 @@ import { CreateAppNetworking } from './create-app-networking'
 import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { AppRuntimeFieldErrors } from '../model/app-runtime-settings'
+import type { EgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
-import type { EgressGatewayOptions } from '@/shared/ui/network/egress-gateway-api'
 
 type CreateAppEnvironmentSectionProps = {
   values: CreateAppFormValues

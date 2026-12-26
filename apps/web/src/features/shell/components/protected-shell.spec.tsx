@@ -57,7 +57,9 @@ describe('protected shell service health', () => {
     )
     const options = vi.mocked(usePollingQuery).mock.calls.findLast(([key]) => key === 'navigation:recent-apps')?.[2]
     expect(options?.intervalMs).toBe(intervalMs)
-    expect(options?.meta).toEqual(matches ? { topics: ['devices', 'virtual-machines', 'container-workspaces'] } : undefined)
+    expect(options?.meta).toEqual(
+      matches ? { topics: ['devices', 'virtual-machines', 'container-workspaces'] } : undefined
+    )
   })
 
   it('keeps Health in the System group of the sidebar and the collapsed rail', () => {

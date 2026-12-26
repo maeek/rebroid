@@ -1,7 +1,7 @@
-import {
-  type MachineUpload,
-  machineFileLimits,
-  type MachineUploadQuery,
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
+import type {
+  MachineUpload,
+  MachineUploadQuery,
 } from '@rebroid/core/contracts/machine-files';
 import { BadRequestException } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';

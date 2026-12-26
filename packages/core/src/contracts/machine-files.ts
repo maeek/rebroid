@@ -1,19 +1,9 @@
 import { z } from "zod";
 import { isoDateTimeField } from "./fields";
+import { machineFileLimits } from "./machine-file-values";
 import { named, openEnum, request } from "./schema";
 
 /** The files a machine shows beside its screen, of whatever kind the machine is. */
-
-export const machineFileLimits = {
-  /** The characters of a path. */
-  path: 4_096,
-  /** The entries of a folder that a listing holds. */
-  entries: 2_000,
-  /** The bytes of a file that is sent to a machine over SSH. */
-  upload: 256 * 1024 * 1024,
-  /** The characters of a file's name. */
-  name: 255,
-};
 
 /** Below the folder a machine shares, without a way out of it. Empty is that folder. */
 const folderPathField = z

@@ -112,6 +112,7 @@ const standsBesideTheDomains = [
     ...importsOnly(vmDomains, [
       "console-sessions",
       "host-agents",
+      "saved-sign-ins",
       "stream-relay",
       ...platformModules,
     ]),
@@ -156,8 +157,33 @@ const standsBesideTheDomains = [
     severity: "error",
     ...importsOnly(
       ["remote-desktops"],
-      ["console-sessions", "stream-relay", ...platformModules],
+      [
+        "console-sessions",
+        "saved-sign-ins",
+        "stream-relay",
+        ...platformModules,
+      ],
     ),
+  },
+  {
+    // Saved sign-ins serve several kinds of machine and know none of them.
+    name: "orchestrator-saved-sign-ins-import-only-platform-modules",
+    severity: "error",
+    ...importsOnly(
+      ["saved-sign-ins"],
+      ["console-sessions", ...platformModules],
+    ),
+  },
+  {
+    name: "orchestrator-saved-sign-ins-through-contracts",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!saved-sign-ins/)",
+      pathNot: notFromSpecs,
+    },
+    to: {
+      path: "^apps/orchestrator/src/saved-sign-ins/(?!contracts/|saved-sign-ins\\.module\\.ts$)",
+    },
   },
   {
     // The firewall's policy service has no port yet, so its file is allowed.
@@ -252,7 +278,7 @@ const sharedModuleConsumers = [
     name: "orchestrator-console-sessions-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|remote-desktops|virtual-machines)/)",
+      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|remote-desktops|saved-sign-ins|virtual-machines)/)",
     },
     to: { path: orchestratorDomainPath(["console-sessions"]) },
   },
@@ -549,7 +575,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|remote-desktop-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|machine-file-values|remote-desktop-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

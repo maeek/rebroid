@@ -1,8 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  machineFileLimits,
-  type MachineFiles,
-} from '@rebroid/core/contracts/machine-files';
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
+import type { MachineFiles } from '@rebroid/core/contracts/machine-files';
 import { zonedTime } from '../../common/zoned-time';
 import {
   STREAM_RELAY,

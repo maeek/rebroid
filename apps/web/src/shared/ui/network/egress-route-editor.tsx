@@ -10,7 +10,7 @@ import { SettingsBlock, SettingsItem } from '@/shared/ui/settings/settings-layou
 import { EgressGatewayCard } from './egress-gateway-card'
 import { NetworkEditorHeading } from './network-access-editor'
 import { useEgressGatewayText } from './use-egress-gateway-text'
-import type { EgressGatewayOptions } from './egress-gateway-api'
+import type { EgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 
 type RouteMode = 'direct' | 'gateway'

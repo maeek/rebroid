@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
-import { machineFileLimits } from '@rebroid/core/contracts/machine-files';
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
 import {
   OfferedIdentities,
   ServerIdentity,

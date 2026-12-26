@@ -10,9 +10,9 @@ import type {
   SavedSignIn as SavedSignInView,
   SavedSignIns,
 } from '@rebroid/core/contracts/saved-sign-ins';
-import { utils } from 'ssh2';
 import type { DataSource } from 'typeorm';
 import { HttpValidationPipe } from '../common/http-validation.pipe';
+import { generatePrivateKey } from '../console-sessions/ssh/testing/generate-private-key';
 import { orchestratorMigrations } from '../database/migrations';
 import { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
@@ -194,12 +194,8 @@ describe('saved sign-ins', () => {
   });
 
   it('refuses a private key that cannot be used', async () => {
-    const { private: key } = utils.generateKeyPairSync('ed25519');
-    const { private: encrypted } = utils.generateKeyPairSync('ed25519', {
-      cipher: 'aes256-ctr',
-      passphrase: 'open',
-      rounds: 4,
-    });
+    const key = generatePrivateKey();
+    const encrypted = generatePrivateKey('open');
     const keyed = (privateKey: string, passphrase?: string) => ({
       name: 'Key',
       username: 'ada',

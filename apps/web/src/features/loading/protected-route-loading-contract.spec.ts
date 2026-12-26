@@ -119,6 +119,7 @@ const renderableRoutes = [
   '(standard)/admin/(area)/workspaces',
   '(standard)/admin/(area)/workspaces/new',
   '(standard)/admin/(area)/workspaces/[id]',
+  '(standard)/admin/(area)/workspaces/registries',
   '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
   'setup/password',
   'setup/usage',

@@ -1,12 +1,8 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
+import { EgressGatewayApiProvider, egressGatewayServerApi, type EgressGatewayApi } from '@/hooks/use-egress-gateways'
 import { setEgressRouteAction } from '@/server/orchestrator/applications/actions/configuration/egress-route-actions'
-import {
-  EgressGatewayApiProvider,
-  egressGatewayServerApi,
-  type EgressGatewayApi
-} from '@/shared/ui/network/egress-gateway-api'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { AndroidApplication } from '@/shared/contracts/application'
 

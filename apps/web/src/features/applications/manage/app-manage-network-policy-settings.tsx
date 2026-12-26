@@ -18,6 +18,7 @@ import {
 } from '@/features/applications/components/outbound-destinations'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
+import { useEgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -33,7 +34,6 @@ import {
   outboundEnforcement,
   type OutboundAccessMode
 } from '@/shared/model/network/outbound-policy'
-import { useEgressGatewayOptions } from '@/shared/ui/network/egress-gateway-api'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'

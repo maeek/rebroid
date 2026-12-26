@@ -7,7 +7,7 @@ import {
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { machineFileLimits } from '@rebroid/core/contracts/machine-files';
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
 import { errorBody } from '../../common/errors/error-body';
 
 /** Also for a session of somebody else, or of another computer. */

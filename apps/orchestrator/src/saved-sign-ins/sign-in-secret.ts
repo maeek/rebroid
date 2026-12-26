@@ -16,7 +16,7 @@ const storedSchema = z.object({
   privateKey: z.string().optional(),
   passphrase: z.string().optional(),
 });
-export type PlainSecret = z.output<typeof storedSchema>;
+type PlainSecret = z.output<typeof storedSchema>;
 
 const plainOf = (secret: SignInSecret): PlainSecret | null => {
   switch (secret.type) {

@@ -7,9 +7,9 @@ import {
   listEgressGatewayCandidatesAction
 } from '@/server/orchestrator/egress-gateways/actions'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
-import type { EgressGatewayCreateApi } from './add-egress-gateway-dialog'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+import type { EgressGatewayCreateApi } from '@/shared/ui/network/add-egress-gateway-dialog'
 
 /** What gateway pickers ask of the server; e2e fixtures swap in a local fake. */
 export type EgressGatewayApi = {
