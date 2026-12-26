@@ -64,6 +64,15 @@
   border-color: hsl(var(--foreground-muted) / 0.85);
 }
 
+/* The row sets its height, so one without a checkbox or a menu is not drawn as if it were compact. */
+.panel {
+  --grid-row-size: 3.5rem;
+}
+
+.panel td {
+  block-size: var(--grid-row-size);
+}
+
 /* Column kinds: amounts line up on the right, identifiers recede. */
 .panel :is(th, td):is([data-kind='number'], [data-kind='bytes']) {
   font-variant-numeric: tabular-nums;
@@ -214,6 +223,7 @@
   }
 
   .settings td {
+    block-size: auto;
     padding-block: 0;
   }
 
@@ -419,12 +429,17 @@
 }
 
 @variant precise-pointer {
+  .panel[data-density='compact'] {
+    --grid-row-size: 2.25rem;
+  }
+
   .panel[data-density='compact'] tbody td {
     padding-block: 0.125rem;
   }
 
+  /* Cells that reserve the full height give it up. */
   .panel[data-density='compact'] tbody td > div {
-    min-block-size: 2rem;
+    min-block-size: 0;
   }
 }
 

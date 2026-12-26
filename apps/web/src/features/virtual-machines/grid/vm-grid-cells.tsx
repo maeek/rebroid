@@ -18,11 +18,8 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
 import type { Route } from 'next'
 
-/**
- * The first cell of a row sets its height, as Docker's two-line name cells do. Single-line cells would otherwise
- * draw the grid in compact density whatever the user chose; the compact density still wins over this minimum.
- */
-export const vmGridPrimaryCell = 'grid min-h-10 grid-cols-[minmax(0,1fr)] content-center'
+/** Keeps a long name in the first cell of a row to the width of its column. */
+export const vmGridPrimaryCell = 'grid grid-cols-[minmax(0,1fr)]'
 
 /** A machine or host state as the dot and word Docker's grids use. States still changing pulse. */
 export const VmStateStatus = ({ tone, label }: { tone: MachineStateTone; label: string }) => (
