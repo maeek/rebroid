@@ -40,6 +40,18 @@ type SignInFields = Extract<
   { type: 'sign-in-needed' }
 >['fields'];
 
+/** A sign-in that is known already, or null when the person has to be asked after all. */
+export type KnownSignIn = () => Promise<SignIn | null>;
+
+/** Whether it has what the server asks for. */
+const answers = (
+  { username, password, privateKey }: SignIn,
+  fields: SignInFields,
+) =>
+  fields === 'password'
+    ? Boolean(password)
+    : Boolean(username) && Boolean(password || privateKey);
+
 interface Waiting {
   type: 'sign-in' | 'answers';
   resolve: (message: ClientMessage) => void;
@@ -76,6 +88,7 @@ export class SignInExchange {
   /** A sign-in that came before it was asked for. */
   private early: SignIn | null = null;
   private hasSignIn = false;
+  private known: KnownSignIn | null = null;
 
   constructor(
     private readonly socket: WebSocket,
@@ -86,15 +99,23 @@ export class SignInExchange {
     this.limitConnecting();
   }
 
-  /** Asks for the sign-in, unless the browser sent it already. `problem` says why it is asked for again. */
+  /** Uses this for the first question, unless the browser sent a sign-in by then. */
+  offer(known: KnownSignIn) {
+    this.known = known;
+  }
+
+  /** Asks for the sign-in, unless the browser sent it already or it is known. `problem` says why it is asked for again. */
   async askSignIn(
     fields: SignInFields,
     problem?: RemoteDesktopKeyProblem,
   ): Promise<SignIn> {
     this.signal.throwIfAborted();
-    const { early } = this;
+    const { early, known } = this;
     this.early = null;
+    this.known = null;
     if (early) return early;
+    const signIn = known && (await abortable(known(), this.signal));
+    if (signIn && answers(signIn, fields)) return signIn;
     return this.ask({ type: 'sign-in-needed', fields, problem }, 'sign-in');
   }
 
@@ -133,6 +154,7 @@ export class SignInExchange {
     clearTimeout(this.timer);
     this.socket.off('message', this.onMessage);
     this.early = null;
+    this.known = null;
     this.waiting = null;
   }
 

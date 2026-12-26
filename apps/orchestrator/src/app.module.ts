@@ -21,6 +21,7 @@ import { InstanceAdmissionModule } from './instance-admission/instance-admission
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
 import { RemoteDesktopsModule } from './remote-desktops/remote-desktops.module';
+import { SavedSignInsModule } from './saved-sign-ins/saved-sign-ins.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
 import { SecurityAuditModule } from './security-audit/security-audit.module';
@@ -48,6 +49,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ContainerWorkspacesModule,
     DockerMaintenanceModule,
     RemoteDesktopsModule,
+    SavedSignInsModule,
     ScheduledTasksModule,
     SettingsModule,
     FeatureFlagsModule,

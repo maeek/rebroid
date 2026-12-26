@@ -15,7 +15,10 @@ const settle = async (turns = 30) => {
 };
 
 describe('serveVnc', () => {
-  const start = (open: () => Promise<Duplex>) => {
+  const start = (
+    open: () => Promise<Duplex>,
+    settings: { exclusive?: boolean } = {},
+  ) => {
     const socket = new FakeBrowserSocket();
     const session = new AbortController();
     const exchange = new SignInExchange(socket.webSocket, session.signal);
@@ -30,6 +33,7 @@ describe('serveVnc', () => {
       onEstablished,
       onBytes: () => undefined,
       onDrained: () => undefined,
+      ...settings,
     }).then((value) => {
       reason = value;
       return value;
@@ -58,14 +62,17 @@ describe('serveVnc', () => {
     };
   };
 
-  const serve = (options: FakeRfbServerOptions = {}) => {
+  const serve = (
+    options: FakeRfbServerOptions = {},
+    settings?: { exclusive?: boolean },
+  ) => {
     const server = createFakeRfbServer(options);
     const connections: Duplex[] = [];
     const started = start(() => {
       const stream = server.connect();
       connections.push(stream);
       return Promise.resolve(stream);
-    });
+    }, settings);
     return { server, connections, ...started };
   };
 
@@ -88,6 +95,14 @@ describe('serveVnc', () => {
     expect(onEstablished).toHaveBeenCalledTimes(1);
     expect(server.clientInits).toEqual([true]);
     expect(socket.sentBytes.includes('Office')).toBe(true);
+  });
+
+  it('disconnects the other viewers when it wants the screen alone', async () => {
+    const { server, openScreen } = serve({}, { exclusive: true });
+    await settle();
+    await openScreen();
+
+    expect(server.clientInits).toEqual([false]);
   });
 
   it.each(['3.3', '3.7', '3.8'] as const)(

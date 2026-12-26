@@ -10,14 +10,27 @@ export const remoteDesktopPorts: Readonly<
   Record<RemoteDesktopProtocol, number>
 > = { rdp: 3389, vnc: 5900, ssh: 22 };
 
+/** How much of its own decoration a Windows computer draws, which costs bandwidth. */
+export const remoteDesktopEffects = ["reduced", "standard", "full"] as const;
+export type RemoteDesktopEffects = (typeof remoteDesktopEffects)[number];
+
+/** What a saved sign-in holds beside the user name. */
+export const signInSecretTypes = ["none", "password", "key"] as const;
+export type SignInSecretType = (typeof signInSecretTypes)[number];
+
 export const remoteDesktopLimits = {
   /** Saved by one account. */
   perAccount: 50,
   /** Linked to one virtual machine. */
   perMachine: 10,
+  /** Saved sign-ins of one account. */
+  signIns: 50,
   host: 253,
   username: 256,
+  domain: 255,
   password: 1_024,
+  /** The command that an SSH connection starts instead of a shell. */
+  command: 1_000,
   /** A private key in PEM or OpenSSH form, in characters. */
   privateKey: 16_384,
   prompts: 8,

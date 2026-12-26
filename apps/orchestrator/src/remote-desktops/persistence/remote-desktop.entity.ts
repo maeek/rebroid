@@ -1,4 +1,5 @@
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
+import type { RemoteDesktopOptions } from '@rebroid/core/contracts/remote-desktops';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 /** A computer that its owner uses in the console, and that Rebroid only connects to. */
@@ -22,6 +23,14 @@ export class RemoteDesktop {
 
   @Column({ type: 'integer' })
   port!: number;
+
+  /** Filled in when the sign-in is asked for. May be empty. */
+  @Column({ type: 'varchar' })
+  username!: string;
+
+  /** Read with `readRemoteDesktopOptions`: rows from before an option have none. */
+  @Column({ type: 'simple-json' })
+  options!: Partial<RemoteDesktopOptions>;
 
   /** The fingerprint of the trusted certificate or host key, or null until a session used one. */
   @Column({ type: 'varchar', nullable: true })

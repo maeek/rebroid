@@ -48,13 +48,13 @@ The orchestrator, the web console and nginx.
 
 ### Access
 
-| Variable                  | Default   | Values                                                 | Description                                                                                                                                                                                                                                                                                               |
-| ------------------------- | --------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `REBROID_TLS_HOSTS`       | empty     | Host names and IPs, comma-separated                    | Names browsers use to open Rebroid, besides `localhost` and `127.0.0.1`. Other names are refused with `421`. The generated certificate covers these names, and a change makes a new one.                                                                                                                  |
-| `REBROID_TRUSTED_PROXIES` | empty     | IPs and CIDRs, comma-separated                         | Reverse proxies allowed to set `X-Forwarded-For`. See [Client addresses](deployment.md#client-addresses).                                                                                                                                                                                                 |
-| `REBROID_TLS_CERT_DAYS`   | `825`     | Days                                                   | Validity of a newly generated certificate.                                                                                                                                                                                                                                                                |
-| `INITIAL_ADMIN_PASSWORD`  | generated | Text                                                   | First password of `admin`, used only when the account database is created. Remove it after the first sign-in.                                                                                                                                                                                             |
-| `TZ`                      | `UTC`     | IANA time zone, such as `Europe/Warsaw`                | Time zone of Rebroid and of the Android devices and containers it starts.                                                                                                                                                                                                                                 |
+| Variable                  | Default   | Values                                  | Description                                                                                                                                                                              |
+| ------------------------- | --------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REBROID_TLS_HOSTS`       | empty     | Host names and IPs, comma-separated     | Names browsers use to open Rebroid, besides `localhost` and `127.0.0.1`. Other names are refused with `421`. The generated certificate covers these names, and a change makes a new one. |
+| `REBROID_TRUSTED_PROXIES` | empty     | IPs and CIDRs, comma-separated          | Reverse proxies allowed to set `X-Forwarded-For`. See [Client addresses](deployment.md#client-addresses).                                                                                |
+| `REBROID_TLS_CERT_DAYS`   | `825`     | Days                                    | Validity of a newly generated certificate.                                                                                                                                               |
+| `INITIAL_ADMIN_PASSWORD`  | generated | Text                                    | First password of `admin`, used only when the account database is created. Remove it after the first sign-in.                                                                            |
+| `TZ`                      | `UTC`     | IANA time zone, such as `Europe/Warsaw` | Time zone of Rebroid and of the Android devices and containers it starts.                                                                                                                |
 
 ### Devices
 
@@ -246,7 +246,7 @@ Do not set these yourself. On first start Rebroid writes the secrets its service
 
 ### Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers and the environment variables of [workspaces](user-guide.md#workspaces). Rebroid creates it at `/app/workflow-secrets/input-keys`.
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it at `/app/workflow-secrets/input-keys`.
 
 To use a file of your own, write one or more keys of 64 hex digits to it, separated by commas. If Rebroid already has data, start with the keys from its current file. Mount yours in `deploy/compose.override.yaml`:
 

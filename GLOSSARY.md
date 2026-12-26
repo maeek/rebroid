@@ -56,6 +56,10 @@ _Avoid_: Template (alone, that is one of virtual machines), image
 A computer that Rebroid doesn't manage, saved by a user and shown in the browser over RDP, VNC or SSH (ADR-0012). Rebroid is only the client. One that is linked to a **Virtual machine** is another way to see that machine, and the console lists it among the machine's connections.
 _Avoid_: Remote Desktop for the RDP server in a guest (say RDP), external desktop
 
+**Sign-in**:
+A user name with a password or a private key that a user saved for **Remote desktops**, sealed with the orchestrator keyring (ADR-0012). It belongs to that user, and several remote desktops can use the same one.
+_Avoid_: Credentials, identity (that is the certificate or host key of the computer), profile
+
 ### Infrastructure
 
 **Backend**:

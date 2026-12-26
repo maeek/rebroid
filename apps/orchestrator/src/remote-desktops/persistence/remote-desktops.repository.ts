@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { UpdateRemoteDesktop } from '@rebroid/core/contracts/remote-desktops';
 import { In, IsNull, type Repository } from 'typeorm';
 import type { RemoteDesktopSetupStatePort } from '../contracts/remote-desktop-setup-state.port';
 import { type Caller, canSeeDesktop } from '../scope/caller';
@@ -9,6 +8,12 @@ import {
   RemoteDesktop,
   type RemoteEndpoint,
 } from './remote-desktop.entity';
+
+/** What its form changes. */
+export type DesktopChanges = Pick<
+  RemoteDesktop,
+  'host' | 'name' | 'options' | 'port' | 'protocol' | 'username'
+>;
 
 /** A row as it was before a change and as it is now. */
 export interface ChangedDesktop {
@@ -69,7 +74,7 @@ export class RemoteDesktopsRepository implements RemoteDesktopSetupStatePort {
   update(
     caller: Caller,
     id: string,
-    changes: UpdateRemoteDesktop,
+    changes: DesktopChanges,
   ): Promise<ChangedDesktop | null> {
     return this.rows.manager.transaction(async (manager) => {
       const rows = manager.getRepository(RemoteDesktop);

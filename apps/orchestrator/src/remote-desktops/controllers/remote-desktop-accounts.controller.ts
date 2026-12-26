@@ -43,7 +43,7 @@ export class RemoteDesktopAccountsController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Deletes the remote desktops of the supplied deleted accounts and ends every session on them.',
+      'Deletes the remote desktops and the saved sign-ins of the supplied deleted accounts and ends every session on them.',
   })
   @ApiOkResponse({ standardSchema: removedRemoteDesktopOwnersSchema })
   async removeOwners(

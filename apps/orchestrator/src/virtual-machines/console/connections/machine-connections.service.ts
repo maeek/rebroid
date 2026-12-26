@@ -1,6 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values';
-import type { RemoteDesktopIdentity } from '@rebroid/core/contracts/remote-desktops';
+import {
+  readRemoteDesktopOptions,
+  type RemoteDesktopIdentity,
+} from '@rebroid/core/contracts/remote-desktops';
 import type {
   MachineConnection,
   MachineConnections,
@@ -25,6 +28,10 @@ import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../../libvirt/contracts/libvirt-hosts.port';
+import {
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+} from '../../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
   StreamRelayError,
@@ -87,6 +94,7 @@ export class MachineConnectionsService {
     @Inject(LIBVIRT_CONSOLE) private readonly consoles: LibvirtConsolePort,
     @Inject(STREAM_RELAY)
     private readonly relay: Pick<StreamRelayPort, 'installed' | 'openRemote'>,
+    @Inject(SAVED_SIGN_INS) private readonly signIns: SavedSignInsPort,
   ) {}
 
   /** Calls the listener when a connection leads somewhere else, or is gone. Returns the way to stop. */
@@ -106,10 +114,12 @@ export class MachineConnectionsService {
     this.assertVisible(caller, ref);
     const foundAddresses = await this.foundAddressesOf(ref);
     signal?.throwIfAborted();
+    const connections = this.metadata.connectionsOf(ref);
+    const used = await this.signIns.usedAt(caller.userId, connections);
     return {
-      connections: this.metadata
-        .connectionsOf(ref)
-        .map((connection) => this.viewOf(ref, connection)),
+      connections: connections.map((connection) =>
+        this.viewOf(ref, connection, used),
+      ),
       typedAddresses: this.relay.installed,
       foundAddresses,
     };
@@ -118,9 +128,10 @@ export class MachineConnectionsService {
   async create(
     caller: Caller,
     ref: MachineRef,
-    input: SaveMachineConnection,
+    { signInId, ...input }: SaveMachineConnection,
   ): Promise<MachineConnection> {
     this.assertVisible(caller, ref);
+    await this.signIns.assertOwned(caller.userId, signInId);
     await this.assertReachable(ref, input);
     const connection: StoredConnection = {
       ...input,
@@ -134,17 +145,19 @@ export class MachineConnectionsService {
       }
       return [...connections, connection];
     });
-    return this.viewOf(ref, connection);
+    await this.signIns.use(caller.userId, connection, signInId);
+    return this.viewFor(caller, ref, connection);
   }
 
-  /** Another protocol, address or port is another computer: its identity is forgotten and its sessions end. */
+  /** Another protocol, address or port is another computer: its identity is forgotten, its sessions end, and no sign-in is used there but the one that this caller chose now. */
   async change(
     caller: Caller,
     ref: MachineRef,
     id: string,
-    input: SaveMachineConnection,
+    { signInId, ...input }: SaveMachineConnection,
   ): Promise<MachineConnection> {
     const known = this.get(caller, ref, id);
+    await this.signIns.assertOwned(caller.userId, signInId);
     // A name can be changed also while the computer cannot be reached.
     if (!isSameTarget(known, { ...input, id })) {
       await this.assertReachable(ref, input);
@@ -161,12 +174,15 @@ export class MachineConnectionsService {
       },
     );
     if (!after || !isSameTarget(before, after)) this.letGo(ref, before);
-    return this.viewOf(ref, after ?? before);
+    const saved = after ?? before;
+    await this.signIns.use(caller.userId, saved, signInId);
+    return this.viewFor(caller, ref, saved);
   }
 
   async remove(caller: Caller, ref: MachineRef, id: string): Promise<void> {
     const { before } = await this.replace(caller, ref, id, () => null);
     this.letGo(ref, before);
+    await this.signIns.forget([id]);
   }
 
   /** The connection as it is now. */
@@ -209,9 +225,19 @@ export class MachineConnectionsService {
     for (const listener of [...this.listeners]) listener(ref, connection.id);
   }
 
+  private async viewFor(
+    { userId }: Caller,
+    ref: MachineRef,
+    connection: StoredConnection,
+  ): Promise<MachineConnection> {
+    const used = await this.signIns.usedAt(userId, [connection]);
+    return this.viewOf(ref, connection, used);
+  }
+
   private viewOf(
     ref: MachineRef,
     connection: StoredConnection,
+    usedSignIns: ReadonlyMap<string, string>,
   ): MachineConnection {
     const { id, name, protocol, host, port, identity, createdAt } = connection;
     return {
@@ -220,6 +246,9 @@ export class MachineConnectionsService {
       protocol,
       host,
       port,
+      username: connection.username ?? '',
+      options: readRemoteDesktopOptions(connection.options),
+      signInId: usedSignIns.get(id) ?? null,
       identity: {
         pinned: identity,
         offered: this.offers.get(offerKeyOf(ref, connection)),

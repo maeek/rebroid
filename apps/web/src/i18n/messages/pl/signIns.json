@@ -1,0 +1,92 @@
+{
+  "fields": {
+    "username": "Nazwa użytkownika",
+    "usernameHint": "Zostaw puste dla hasła VNC.",
+    "usernameMissing": "Wpisz nazwę użytkownika.",
+    "method": "Sposób logowania",
+    "methods": {
+      "password": "Hasło",
+      "key": "Klucz prywatny"
+    },
+    "password": "Hasło",
+    "passwordKept": "Zostaw puste, aby zachować zapisane hasło.",
+    "passwordMissing": "Wpisz hasło.",
+    "key": "Klucz prywatny",
+    "keyNone": "Nie wybrano pliku",
+    "keyKept": "Zapisany klucz pozostanie, dopóki nie wybierzesz innego pliku.",
+    "keyMissing": "Wybierz plik.",
+    "keyTooLarge": "Plik jest za duży na klucz prywatny.",
+    "keyInvalid": "Ten plik nie zawiera klucza prywatnego.",
+    "passphrase": "Hasło klucza",
+    "passphraseHint": "Zostaw puste, jeśli klucz go nie ma.",
+    "domain": "Domena",
+    "domainHint": "Zostaw puste dla konta lokalnego.",
+    "domainAnyHint": "Używana tylko w RDP. Zostaw puste dla konta lokalnego.",
+    "name": "Nazwa logowania",
+    "nameHint": "Widoczna przy wyborze logowania.",
+    "nameInvalid": "Wpisz nazwę o długości od {min, number} do {max, number} znaków."
+  },
+  "choice": {
+    "label": "Logowanie",
+    "ask": "Pytaj za każdym razem",
+    "new": "Nowe logowanie",
+    "saved": "Zapisane logowanie",
+    "askHint": "Rebroid pyta o hasło podczas łączenia.",
+    "savedHint": "Przechowywane w postaci zaszyfrowanej i używane tylko przez Twoje konto.",
+    "username": "Nazwa użytkownika",
+    "usernameHint": "Wpisywana, gdy Rebroid pyta o hasło."
+  },
+  "options": {
+    "title": "Więcej ustawień",
+    "command": "Polecenie startowe",
+    "commandHint": "Uruchamiane po połączeniu zamiast powłoki użytkownika.",
+    "viewOnly": "Tylko podgląd",
+    "viewOnlyHint": "Pokazuje ekran bez wysyłania klawiszy, wskaźnika i schowka.",
+    "exclusive": "Rozłącz innych",
+    "exclusiveHint": "Podczas łączenia prosi serwer VNC o zamknięcie pozostałych połączeń.",
+    "keyboardLayout": "Układ klawiatury",
+    "computersLayout": "Ustawiony na komputerze",
+    "effects": "Efekty wizualne",
+    "effectsHint": "Ograniczone pomijają tapetę, motywy i animacje.",
+    "effectLevels": {
+      "reduced": "Ograniczone",
+      "standard": "Standardowe",
+      "full": "Pełne"
+    },
+    "layouts": {
+      "us": "angielski (USA)",
+      "gb": "angielski (Wielka Brytania)",
+      "de": "niemiecki",
+      "fr": "francuski",
+      "es": "hiszpański",
+      "it": "włoski",
+      "pl": "polski",
+      "se": "szwedzki",
+      "ch-de": "szwajcarski niemiecki"
+    }
+  },
+  "manage": {
+    "title": "Zapisane logowania",
+    "description": "Do pulpitów zdalnych i połączeń maszyn wirtualnych. Może ich używać tylko Twoje konto.",
+    "add": "Dodaj logowanie",
+    "empty": "Nie masz zapisanych logowań.",
+    "readFailed": "Nie udało się odczytać zapisanych logowań",
+    "withPassword": "Hasło",
+    "withKey": "Klucz prywatny",
+    "withoutSecret": "Bez hasła",
+    "edit": "Edytuj",
+    "editNamed": "Edytuj {name}",
+    "delete": "Usuń",
+    "deleteNamed": "Usuń {name}",
+    "addTitle": "Dodaj logowanie",
+    "addDescription": "Wybierzesz je później w ustawieniach połączenia.",
+    "editTitle": "Edytuj {name}",
+    "editDescription": "Zmiana dotyczy każdego połączenia, które używa tego logowania.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "failed": "Nie zapisano logowania",
+    "deleteTitle": "Usunąć {name}?",
+    "deleteDescription": "Połączenia, które używają tego logowania, znowu zapytają o hasło.",
+    "deleting": "Usuwanie…"
+  }
+}

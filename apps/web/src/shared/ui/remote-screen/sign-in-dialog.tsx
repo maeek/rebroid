@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
+import { PlainInput, SecretInput } from './credential-inputs'
 import { QuestionDialog, QuestionHeading, type QuestionProps } from './question-dialog'
 import type { RdpCredentials } from '@/shared/ui/console-player/console-screen-props'
 
@@ -15,6 +15,9 @@ export type SignInProps = QuestionProps & {
   /** Why the last sign-in was turned away. */
   refusal: string | null
 }
+
+/** The user name that is filled in, unless the last attempt had another. */
+export type KnownUsername = { username?: string }
 
 /**
  * The form of every sign-in. Its fields have no names and hold no state, so nothing keeps what was typed, and it is
@@ -61,26 +64,6 @@ export const SignInForm = ({
   )
 }
 
-/** A field for something that is no secret. */
-export const PlainInput = (props: ComponentProps<'input'>) => (
-  <Input
-    autoComplete='off'
-    autoCapitalize='off'
-    autoCorrect='off'
-    spellCheck={false}
-    {...props}
-  />
-)
-
-export const SecretInput = (props: ComponentProps<'input'>) => (
-  <Input
-    type='password'
-    // Browsers fill in the account of Rebroid itself for `off`.
-    autoComplete='new-password'
-    {...props}
-  />
-)
-
 export const valueOf = (input: RefObject<HTMLInputElement | null>) => input.current?.value ?? ''
 
 /** Asks for an account of the computer, for Remote Desktop. */
@@ -90,10 +73,11 @@ export const SignInDialog = ({
   open,
   onOpenChange,
   ...form
-}: SignInProps & {
-  domainHint: string
-  onSignIn: (credentials: RdpCredentials) => void
-}) => (
+}: SignInProps &
+  KnownUsername & {
+    domainHint: string
+    onSignIn: (credentials: RdpCredentials) => void
+  }) => (
   <QuestionDialog
     open={open}
     onOpenChange={onOpenChange}
@@ -108,12 +92,14 @@ export const SignInDialog = ({
 
 const AccountForm = ({
   domainHint,
+  username: knownUsername,
   onSignIn,
   ...form
-}: Omit<SignInProps, keyof QuestionProps> & {
-  domainHint: string
-  onSignIn: (credentials: RdpCredentials) => void
-}) => {
+}: Omit<SignInProps, keyof QuestionProps> &
+  KnownUsername & {
+    domainHint: string
+    onSignIn: (credentials: RdpCredentials) => void
+  }) => {
   const t = useTranslations('remoteScreen.signIn')
   const username = useRef<HTMLInputElement>(null)
   const password = useRef<HTMLInputElement>(null)
@@ -136,6 +122,7 @@ const AccountForm = ({
       >
         <PlainInput
           ref={username}
+          defaultValue={knownUsername}
           required
         />
       </FormField>

@@ -9,6 +9,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { POST as trustRoute } from './[id]/identity/route'
 import { DELETE, PATCH } from './[id]/route'
 import { POST as sessionRoute } from './[id]/sessions/route'
@@ -39,7 +40,7 @@ const sessionId = '9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d'
 const listPath = `/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/connections`
 const fingerprint = 'bb'.repeat(32)
 
-const found = { name: 'Shell', protocol: 'ssh', port: 22, host: null }
+const found = { name: 'Shell', protocol: 'ssh', port: 22, host: null, ...plainConnectionAccess }
 const typed = { ...found, host: '192.0.2.20' }
 const stored = (connection: typeof found | typeof typed) => ({
   id,
@@ -269,9 +270,10 @@ describe('opening a connection', () => {
     sessionId,
     protocol: 'ssh',
     path: `/console/vm/sessions/${sessionId}`,
-    expiresAt: '2026-12-25T10:01:00.000Z'
+    expiresAt: '2026-12-25T10:01:00.000Z',
+    signIn: null
   }
-  const { name: _, ...target } = found
+  const target = { protocol: 'ssh', host: null, port: 22 }
   /** The mint, and the list that is read after it. */
   const answers =
     (session: object = minted, connection: typeof found | typeof typed = found) =>
@@ -281,10 +283,15 @@ describe('opening a connection', () => {
   it('answers with an absolute socket URL and nothing else', async () => {
     signIn(use)
     orchestrator.mockImplementation(answers())
-    const answer = await (await mint({ target, duringAutomation: true })).json()
-    expect(answer.data).toEqual({ url: `wss://rebroid.example${minted.path}`, expiresAt: minted.expiresAt })
+    const response = await mint({ target, duringAutomation: true })
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect((await response.json()).data).toEqual({
+      url: `wss://rebroid.example${minted.path}`,
+      expiresAt: minted.expiresAt,
+      signIn: null
+    })
     expect(sent()).toEqual([
-      { path: `${listPath}/${id}/sessions`, method: 'POST', body: { duringAutomation: true } },
+      { path: `${listPath}/${id}/sessions`, method: 'POST', body: { duringAutomation: true, askSignIn: false } },
       { path: listPath, method: 'GET' }
     ])
   })
@@ -292,7 +299,7 @@ describe('opening a connection', () => {
   it('asks before it opens beside a workflow, and takes no sign-in', async () => {
     orchestrator.mockImplementation(answers())
     await mint({ target })
-    expect(sent()[0]?.body).toEqual({ duringAutomation: false })
+    expect(sent()[0]?.body).toEqual({ duringAutomation: false, askSignIn: false })
     expect((await mint({ target, password: 'secret' })).status).toBe(400)
   })
 

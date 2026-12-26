@@ -9,6 +9,7 @@ import { orchestratorRefusal } from '@/shared/ui/console-player/console-session'
 import { RemoteScreen, type RemoteScreenProps } from '@/shared/ui/remote-screen/remote-screen'
 import { WorkflowDialog } from './remote-desktop-dialogs'
 import { connectionsRoute, machineConnectionsQuery } from './use-machine-connections'
+import type { RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 import type { ConsolePlayerProps, ConsolePrompt } from '@/shared/ui/console-player/console-player'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
@@ -17,7 +18,16 @@ import type { MachineConnection } from '@rebroid/core/virtual-machines/connectio
 
 type LinkedConsoleProps = Omit<
   RemoteScreenProps,
-  'protocol' | 'name' | 'createSession' | 'readIdentity' | 'onTrust' | 'fallbackAction' | 'prompt'
+  | 'protocol'
+  | 'name'
+  | 'username'
+  | 'signInId'
+  | 'options'
+  | 'createSession'
+  | 'readIdentity'
+  | 'onTrust'
+  | 'fallbackAction'
+  | 'prompt'
 > &
   Pick<ConsolePlayerProps, 'variant' | 'onPin' | 'onClosure'> & {
     hostId: string
@@ -59,11 +69,11 @@ export const LinkedConsole = ({
   const readList = () => queryClient.fetchQuery({ ...query, staleTime: 0 })
   const checkList = () => void queryClient.invalidateQueries({ queryKey: query.queryKey })
 
-  const createSession = async (signal: AbortSignal) => {
+  const createSession: RemoteScreenProps['createSession'] = async (signal, { askSignIn }) => {
     try {
-      return await sendBff<{ url: string }>(
+      return await sendBff<RemoteDesktopTicket>(
         `${route}/sessions`,
-        { target: { protocol, host, port }, duringAutomation: duringAutomation.current },
+        { target: { protocol, host, port }, duringAutomation: duringAutomation.current, askSignIn },
         'POST',
         signal
       )
@@ -114,6 +124,9 @@ export const LinkedConsole = ({
       automation={automation}
       protocol={connection.protocol}
       name={connection.name}
+      username={connection.username}
+      signInId={connection.signInId}
+      options={connection.options}
       createSession={createSession}
       readIdentity={async () => {
         const { connections } = await readList()

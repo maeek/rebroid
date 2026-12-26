@@ -5,7 +5,7 @@ import {
 } from '@rebroid/core/contracts/remote-desktop-values'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { isRemoteDesktopProtocol } from '../protocol'
-import type { CreateRemoteDesktopInput, RemoteDesktop } from '@/shared/contracts/remote-desktops'
+import type { RemoteDesktop, RemoteDesktopEndpointInput } from '@/shared/contracts/remote-desktops'
 
 /** What the form holds. A port or name of null was not typed, so it follows the protocol or the address. */
 export type RemoteDesktopDraft = {
@@ -34,7 +34,7 @@ export const draftValues = ({ protocol, host, port, name }: RemoteDesktopDraft) 
 /** What the draft would save, and which fields keep it from that. */
 export const readDraft = (
   draft: RemoteDesktopDraft
-): { input: CreateRemoteDesktopInput; invalid: RemoteDesktopField[] } => {
+): { input: RemoteDesktopEndpointInput; invalid: RemoteDesktopField[] } => {
   const values = draftValues(draft)
   const input = {
     protocol: values.protocol,

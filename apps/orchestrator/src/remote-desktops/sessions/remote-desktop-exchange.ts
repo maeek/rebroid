@@ -7,11 +7,20 @@ import {
   serveRdp,
   type ServeRdpOptions,
 } from '../../console-sessions/rdp/serve-rdp';
-import { SignInExchange } from '../../console-sessions/sign-in-exchange';
+import type { RemoteDesktopOptions } from '@rebroid/core/contracts/remote-desktops';
+import {
+  type KnownSignIn,
+  SignInExchange,
+} from '../../console-sessions/sign-in-exchange';
 import { serveSsh } from '../../console-sessions/ssh/serve-ssh';
+import { consolePolicyOf } from '../../console-sessions/vnc/console-session-policy';
 import { serveVnc } from '../../console-sessions/vnc/serve-vnc';
 
-type ServeOptions = Omit<ServeRdpOptions, 'exchange' | 'signal' | 'socket'>;
+type ServeOptions = Omit<ServeRdpOptions, 'exchange' | 'signal' | 'socket'> & {
+  settings: RemoteDesktopOptions;
+  /** The saved sign-in, for what Rebroid signs in to itself. */
+  signIn: KnownSignIn;
+};
 
 /** What the browser and Rebroid say to each other before a screen or a terminal opens. */
 export interface RemoteDesktopExchange {
@@ -33,16 +42,38 @@ export const startExchange = (
     // Before the monitor's own listener, which closes the socket.
     signal.addEventListener('abort', end, { once: true });
     return {
-      serve: (options) => serveRdp({ ...options, exchange, signal, socket }),
+      serve: ({ settings: _settings, signIn: _signIn, ...options }) =>
+        serveRdp({ ...options, exchange, signal, socket }),
       end,
     };
   }
   const exchange = new SignInExchange(socket, signal);
   return {
-    serve: ({ identity, onDrained, ...options }) =>
-      protocol === 'ssh'
-        ? serveSsh({ ...options, identity, exchange, signal, socket })
-        : serveVnc({ ...options, onDrained, exchange, signal, socket }),
+    serve: ({ identity, onDrained, settings, signIn, ...options }) => {
+      exchange.offer(signIn);
+      return protocol === 'ssh'
+        ? serveSsh({
+            ...options,
+            identity,
+            exchange,
+            signal,
+            socket,
+            command: settings.command,
+          })
+        : serveVnc({
+            ...options,
+            onDrained,
+            exchange,
+            signal,
+            socket,
+            exclusive: settings.exclusive,
+            policy: () =>
+              consolePolicyOf({
+                control: !settings.viewOnly,
+                clipboard: !settings.viewOnly,
+              }),
+          });
+    },
     end: () => exchange.dispose(),
   };
 };

@@ -11,6 +11,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { remoteDesktopHref } from '@/shared/model/machines/remote-desktop'
+import { loadingConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { newRemoteDesktopDraft } from '../form/remote-desktop-draft'
@@ -68,7 +69,6 @@ export const NewRemoteDesktopPage = ({
   const router = useRouter()
   const failureText = useFailureText()
   const form = useRemoteDesktopForm({
-    initial: newRemoteDesktopDraft,
     save: createRemoteDesktopAction,
     onSaved: ({ id, name }) => {
       toast({ title: t('added', { name }), variant: 'success' })
@@ -88,6 +88,8 @@ export const NewRemoteDesktopPage = ({
             draft={form.draft}
             onChange={form.change}
             invalid={form.invalid}
+            access={form.access}
+            accessInvalid={form.accessInvalid}
             pending={form.pending}
           />
         </form>
@@ -114,6 +116,7 @@ export const NewRemoteDesktopLoading = () => (
           draft={newRemoteDesktopDraft}
           onChange={() => undefined}
           invalid={[]}
+          access={loadingConnectionAccess}
           pending={false}
           loading
         />

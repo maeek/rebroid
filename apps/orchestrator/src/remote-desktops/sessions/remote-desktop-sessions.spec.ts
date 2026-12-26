@@ -15,6 +15,7 @@ import {
   passwordOnly,
   testHostKey,
 } from '../../console-sessions/ssh/testing/fake-ssh-server';
+import { useTestKeyring } from '../../saved-sign-ins/testing/sign-in-keyring';
 import {
   accountSessionId,
   browserHeaders,
@@ -59,6 +60,95 @@ const codeOf = async (response: ReturnType<RemoteDesktopWorld['mint']>) => {
   return [answer.statusCode, answer.json<{ code?: string }>().code];
 };
 
+describe('a saved sign-in', () => {
+  useTestKeyring();
+
+  const saveSignIn = async (password = 'secret', userId = 'alice') =>
+    (
+      await world.signIns.create(userId, {
+        name: 'Mine',
+        username: 'ada',
+        domain: 'corp',
+        secret: { type: 'password', password },
+      })
+    ).id;
+
+  it('opens a shell without asking, unless the person wants to be asked', async () => {
+    serveSshAt('pc.test:22');
+    const { id } = await world.save({ signInId: await saveSignIn() });
+    const viewer = await world.open(id);
+    await viewer.hears('ready');
+    expect(viewer.messages).toEqual([{ type: 'ready', encrypted: true }]);
+
+    const asked = (
+      await world.mint(id, callers.alice, true)
+    ).json<RemoteDesktopSession>();
+    const again = await world.connect(asked.sessionId);
+    await again.signIn();
+    await again.hears('ready');
+  });
+
+  it('is never used by somebody else, an administrator included', async () => {
+    serveSshAt('pc.test:22');
+    const { id } = await world.save({ signInId: await saveSignIn() });
+    expect((await world.read(id)).signInId).toBeNull();
+    const viewer = await world.open(id, callers.admin);
+    await viewer.hears('sign-in-needed');
+  });
+
+  it('is not sent to another computer that an administrator names', async () => {
+    serveSshAt('other.test:22');
+    const signInId = await saveSignIn();
+    const { id } = await world.save({ signInId });
+    expect((await world.read(id, callers.alice)).signInId).toBe(signInId);
+    const moved = await world.ask(
+      'PUT',
+      `/${id}`,
+      { name: 'Server', protocol: 'ssh', host: 'other.test', port: 22 },
+      callers.admin,
+    );
+    expect(moved.statusCode).toBe(200);
+    expect((await world.read(id, callers.alice)).signInId).toBeNull();
+    const viewer = await world.open(id);
+    await viewer.hears('sign-in-needed');
+  });
+
+  it('comes with a session of RDP only, for its own account and unless asked otherwise', async () => {
+    const signInId = await saveSignIn();
+    const rdp = await world.save({ protocol: 'rdp', port: 3389, signInId });
+    const ssh = await world.save({ signInId });
+    const signInOf = async (...asked: Parameters<typeof world.mint>) =>
+      (await world.mint(...asked)).json<RemoteDesktopSession>().signIn;
+    expect(await signInOf(rdp.id)).toEqual({
+      username: 'ada',
+      domain: 'corp',
+      password: 'secret',
+    });
+    expect(await signInOf(rdp.id, callers.alice, true)).toBeNull();
+    expect(await signInOf(rdp.id, callers.admin)).toBeNull();
+    expect(await signInOf(ssh.id)).toBeNull();
+    expect(JSON.stringify(logged)).not.toContain('secret');
+  });
+
+  it('that is not the account’s own cannot be chosen', async () => {
+    const response = world.ask('POST', '', {
+      name: 'Server',
+      protocol: 'ssh',
+      host: 'pc.test',
+      port: 22,
+      signInId: await saveSignIn('secret', 'bob'),
+    });
+    expect(await codeOf(response)).toEqual([409, 'saved_sign_in_missing']);
+  });
+
+  it('that is refused ends the session as any other', async () => {
+    serveSshAt('pc.test:22');
+    const { id } = await world.save({ signInId: await saveSignIn('wrong') });
+    const viewer = await world.open(id);
+    expect((await viewer.closed).reason).toBe('sign_in_refused');
+  });
+});
+
 describe('asking for a session', () => {
   it('answers a single-use path that is good for a minute', async () => {
     const { id } = await world.save();
@@ -69,6 +159,7 @@ describe('asking for a session', () => {
       protocol: 'ssh',
       path: `/console/remote/sessions/${session.sessionId}`,
       expiresAt: expect.any(String),
+      signIn: null,
     });
     const validMs = Date.parse(session.expiresAt) - before;
     expect(validMs).toBeGreaterThanOrEqual(60_000);

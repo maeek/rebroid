@@ -168,7 +168,12 @@
     "remote_desktop_unavailable": "Pulpity zdalne wymagają usługi stream-relay, która jest niedostępna.",
     "remote_identity_not_offered": "Komputer nie przedstawił tego klucza ani certyfikatu w ciągu ostatnich 10 minut. Połącz się ponownie.",
     "machine_connection_limit_reached": "Maszyna ma już największą dozwoloną liczbę połączeń zdalnych.",
-    "machine_connection_duplicate": "Konsola tej maszyny oferuje już RDP pod adresem, który znajduje jej host."
+    "machine_connection_duplicate": "Konsola tej maszyny oferuje już RDP pod adresem, który znajduje jej host.",
+    "saved_sign_in_limit_reached": "Masz już tyle zapisanych logowań, ile może mieć Twoje konto.",
+    "saved_sign_in_missing": "Wybrane logowanie zostało usunięte. Wybierz inne.",
+    "saved_sign_in_key_invalid": "Ten klucz prywatny jest uszkodzony lub Rebroid nie obsługuje jego rodzaju.",
+    "saved_sign_in_key_passphrase": "To hasło nie otwiera tego klucza prywatnego.",
+    "saved_sign_in_unavailable": "Nie udało się zapisać logowania, bo pęk kluczy szyfrowania jest niedostępny."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",

@@ -65,7 +65,7 @@ export class RemoteDesktopsController {
   @Post()
   @ApiOperation({
     summary:
-      'Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account.',
+      'Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account, and `saved_sign_in_missing` for a sign-in that is not the caller’s.',
   })
   @ApiCreatedResponse({ standardSchema: remoteDesktopSchema })
   create(
@@ -91,7 +91,7 @@ export class RemoteDesktopsController {
   @Put(':id')
   @ApiOperation({
     summary:
-      'Changes a remote desktop. Another protocol, host or port ends its sessions and forgets the trusted certificate or host key.',
+      'Changes a remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and no account’s saved sign-in is used there until it is chosen again.',
   })
   @ApiOkResponse({ standardSchema: remoteDesktopSchema })
   update(
@@ -133,7 +133,7 @@ export class RemoteDesktopsController {
   @Post(':id/sessions')
   @ApiOperation({
     summary:
-      'Gives a single-use session on a remote desktop, valid for 60 seconds. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes.',
+      'Gives a single-use session on a remote desktop, valid for 60 seconds. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes.',
   })
   @ApiCreatedResponse({ standardSchema: remoteDesktopSessionSchema })
   open(

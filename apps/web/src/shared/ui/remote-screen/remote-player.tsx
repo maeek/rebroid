@@ -53,6 +53,7 @@ const formOutlives = (closure: ConsoleClosure) =>
 const untilAnswered = () => new Promise<never>(() => undefined)
 
 const allCapabilities = { control: true, clipboard: true }
+const noCapabilities = { control: false, clipboard: false }
 /** VNC servers take text without an agent. */
 const clipboard = { state: 'agent-connected', reason: null } as const
 
@@ -63,6 +64,9 @@ const clipboard = { state: 'agent-connected', reason: null } as const
 export const RemotePlayer = ({
   protocol,
   name,
+  username,
+  signInId = null,
+  options,
   createSession,
   readIdentity,
   onTrust,
@@ -86,7 +90,7 @@ export const RemotePlayer = ({
 
   const [question, setQuestion] = useState<Question | null>(() => {
     if (!connectAtOnce) return { name: 'start' }
-    return protocol === 'rdp' ? { name: 'sign-in' } : null
+    return protocol === 'rdp' && signInId === null ? { name: 'sign-in' } : null
   })
   const [asking, setAsking] = useState(connectAtOnce && asksAtOnce)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
@@ -107,7 +111,16 @@ export const RemotePlayer = ({
   /** The last connection that took this sign-in opened, so losing it says nothing against the sign-in. */
   const opened = useRef(false)
 
+  /** The person typed the sign-in in use, so a saved one is left out. */
+  const typed = useRef(false)
+  /** The saved sign-in that did not work here. The person is asked from then on, until another one is chosen. */
+  const [failedSignIn, setFailedSignIn] = useState<string | null>(null)
+  const asksPerson = signInId === null || failedSignIn === signInId
+  /** The browser signs in to Remote Desktop itself, so a sign-in that has to be typed comes before the connection. */
+  const asksFirst = protocol === 'rdp' && asksPerson
+
   const forgetSignIn = () => {
+    typed.current = false
     credentials.current = null
     rdpCredentials.current = null
     once.current = false
@@ -144,12 +157,15 @@ export const RemotePlayer = ({
     onSignInNeeded: (problem, answer) => {
       setSigningIn(true)
       if (problem) {
-        const { username = '', privateKey = '' } = credentials.current ?? {}
+        const { username: typedUsername = '', privateKey = '' } = credentials.current ?? {}
         forgetSignIn()
         keyProblems.current += 1
         const number = keyProblems.current
         if (problem === 'refused') setRefusal('sign_in_refused')
-        else setKeyProblem(problem === 'key' ? { problem, number } : { problem, number, username, privateKey })
+        else
+          setKeyProblem(
+            problem === 'key' ? { problem, number } : { problem, number, username: typedUsername, privateKey }
+          )
       }
       if (credentials.current) {
         // Until this one opens the screen, only the person sends it again: every try can count against the account.
@@ -198,15 +214,30 @@ export const RemotePlayer = ({
       })(socket, screen),
     []
   )
-  const remoteDesktop = useMemo(() => ({ credentials: () => rdpCredentials.current }), [])
+  const keyboardLayout = options?.keyboardLayout
+  const effects = options?.effects
+  const remoteDesktop = useMemo(
+    () => ({ credentials: () => rdpCredentials.current, keyboardLayout, effects }),
+    [keyboardLayout, effects]
+  )
+  const capabilities = protocol === 'vnc' && options?.viewOnly ? noCapabilities : allCapabilities
 
   const mint = async (signal: AbortSignal): Promise<ConsoleSession> => {
-    if (protocol === 'rdp' && !rdpCredentials.current) {
+    if (asksFirst && !rdpCredentials.current) {
       ask({ name: 'sign-in' })
       return untilAnswered()
     }
-    const { url } = await createSession(signal)
-    return { protocol, url, capabilities: allCapabilities, pointer: 'tablet' }
+    const askSignIn = typed.current || asksPerson
+    const { url, signIn: saved } = await createSession(signal, { askSignIn })
+    if (protocol === 'rdp' && !askSignIn) {
+      if (!saved) {
+        setFailedSignIn(signInId)
+        ask({ name: 'sign-in' })
+        return untilAnswered()
+      }
+      rdpCredentials.current = { ...saved, domain: saved.domain || undefined }
+    }
+    return { protocol, url, capabilities, pointer: 'tablet' }
   }
 
   const showOffer = async () => {
@@ -238,6 +269,7 @@ export const RemotePlayer = ({
   const handleClosure = (closure: ConsoleClosure | null) => {
     if (closure) {
       setUnencrypted(false)
+      if (isRefusal(closure) && !typed.current) setFailedSignIn(signInId)
       if (!keepsSignIn(closure)) forgetSignIn()
     }
     if (isRefusal(closure)) {
@@ -255,23 +287,23 @@ export const RemotePlayer = ({
   }
 
   const openQuestion = () => setAsking(true)
-  // The sign-in of Remote Desktop comes before the connection, so there is nothing to wait for.
-  const start = () => (protocol === 'rdp' ? ask({ name: 'sign-in' }) : goOn())
+  const start = () => (asksFirst ? ask({ name: 'sign-in' }) : goOn())
   const takeSignIn = () => {
     // Nothing opened with this one yet.
     opened.current = false
+    typed.current = true
     setRefusal(null)
     goOn()
   }
-  const signInRdp = (typed: RdpCredentials) => {
-    rdpCredentials.current = typed
+  const signInRdp = (account: RdpCredentials) => {
+    rdpCredentials.current = account
     takeSignIn()
   }
-  const signInOverSocket = (typed: SocketCredentials) => {
-    credentials.current = typed
-    once.current = typed.privateKey !== undefined
+  const signInOverSocket = (account: SocketCredentials) => {
+    credentials.current = account
+    once.current = account.privateKey !== undefined
     takeSignIn()
-    if (question?.name === 'sign-in') question.answer?.(typed)
+    if (question?.name === 'sign-in') question.answer?.(account)
   }
 
   const identityKind = protocol === 'ssh' ? 'hostKey' : 'certificate'
@@ -339,7 +371,7 @@ export const RemotePlayer = ({
         block={machineRunning ? null : 'stopped'}
         machineRunning={machineRunning}
         clipboard={clipboard}
-        capabilities={allCapabilities}
+        capabilities={capabilities}
         prompt={prompt}
         fallbackAction={fallbackAction}
         badge={protocol === 'vnc' && unencrypted ? <Badge className='shrink-0'>{t('unencrypted')}</Badge> : undefined}
@@ -349,7 +381,7 @@ export const RemotePlayer = ({
           setRefusal(null)
           setUnencrypted(false)
           setAsking(false)
-          setQuestion(protocol === 'rdp' ? { name: 'sign-in' } : null)
+          setQuestion(asksFirst ? { name: 'sign-in' } : null)
         }}
       >
         {children}
@@ -358,6 +390,7 @@ export const RemotePlayer = ({
             {...signInDialog}
             description={t('signIn.rdpDescription')}
             domainHint={t('signIn.domainHint')}
+            username={username}
             onSignIn={signInRdp}
           />
         ) : null}
@@ -374,6 +407,7 @@ export const RemotePlayer = ({
               {...signInDialog}
               description={t('signIn.sshDescription')}
               keyProblem={keyProblem}
+              username={username}
               onSignIn={signInOverSocket}
             />
             <PromptsDialog

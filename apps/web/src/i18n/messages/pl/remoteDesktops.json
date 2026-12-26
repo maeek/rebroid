@@ -46,7 +46,7 @@
     "pending": "Zapisywanie…",
     "failed": "Nie zapisano zmian",
     "saved": "Zapisano: {name}",
-    "forgets": "Zmiana protokołu, adresu lub portu zamyka otwarte połączenia. Rebroid usuwa też zapisane dane logowania oraz zapamiętany certyfikat lub klucz hosta."
+    "forgets": "Zmiana protokołu, adresu lub portu zamyka otwarte połączenia i usuwa zapamiętany certyfikat lub klucz hosta."
   },
   "delete": {
     "action": "Usuń",

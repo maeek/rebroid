@@ -13,7 +13,7 @@ test('the form of a remote desktop fills in what it can and checks the rest', as
   await expect(port).toHaveValue('22')
   await address.fill('office.example.com')
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('office.example.com')
-  // The sign-in is asked for when it connects, and never saved.
+  // It asks each time it connects, unless somebody chooses to save a sign-in.
   await expect(page.locator('input[type="password"]')).toHaveCount(0)
   await address.fill('ssh://office.example.com')
   await page.getByRole('button', { name: 'Add remote desktop' }).click()

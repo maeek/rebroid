@@ -4,8 +4,9 @@ import { useRef } from 'react'
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
+import { SecretInput } from './credential-inputs'
 import { QuestionDialog, type QuestionProps } from './question-dialog'
-import { SecretInput, SignInForm, valueOf, type SignInProps } from './sign-in-dialog'
+import { SignInForm, valueOf, type SignInProps } from './sign-in-dialog'
 import type { SocketCredentials } from './sign-in-exchange'
 
 type VncSignInProps = { onSignIn: (credentials: SocketCredentials) => void }

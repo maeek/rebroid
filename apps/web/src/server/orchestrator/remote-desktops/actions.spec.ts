@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { requireFeature } from '../features'
 import { createRemoteDesktopAction, deleteRemoteDesktopAction, updateRemoteDesktopAction } from './actions'
 import type { PublicUser } from '@/shared/contracts/auth-user'
@@ -14,7 +15,13 @@ vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn() }))
 
 const id = '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01'
-const input = { name: 'Office PC', protocol: 'rdp', host: 'office.example.com', port: 3389 } as const
+const input = {
+  name: 'Office PC',
+  protocol: 'rdp',
+  host: 'office.example.com',
+  port: 3389,
+  ...plainConnectionAccess
+} as const
 const desktop: RemoteDesktop = {
   ...input,
   id,

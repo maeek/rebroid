@@ -15,6 +15,8 @@ export interface RemoteDesktopSessionData extends ConsoleSessionData {
   readonly ownerUserId: string;
   /** What the browser's client speaks. An entry with another one by now ends the session. */
   readonly protocol: RemoteDesktopProtocol;
+  /** The person is asked, also with a saved sign-in. */
+  readonly askSignIn: boolean;
 }
 
 export type RemoteDesktopSession = ConsoleSession<RemoteDesktopSessionData>;

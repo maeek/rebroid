@@ -24,6 +24,7 @@ import { emptyRequest, jsonRequest, requestVoid } from '../request'
 import { authorizeVirtualMachines, virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import { mintForBrowser } from './console-sessions'
 import { assertFullConsoleAccess, auditMachineChange, machinePath, machineRef, type MachineRef } from './rdp'
+import type { RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 
 const connectionsPath = (ref: MachineRef) => `${machinePath(ref)}/connections`
 const connectionPath = (ref: MachineRef, id: string) => `${connectionsPath(ref)}/${encodePathSegment(id)}`
@@ -138,16 +139,19 @@ export const trustMachineConnection = async (hostId: string, uuid: string, idPar
 
 const sessionChoiceSchema = z.strictObject({
   target: remoteDesktopTargetSchema,
-  duringAutomation: createMachineConnectionSessionSchema.shape.duringAutomation
+  ...createMachineConnectionSessionSchema.shape
 })
 
-/** A single-use session for the browser. A sign-in goes over its socket or stays in the browser, so none is taken here. */
+/**
+ * A single-use session for the browser. For RDP it comes with the caller's own saved sign-in, so the answer must not be
+ * stored on the way. A sign-in that is typed goes over the session's socket or stays in the browser.
+ */
 export const mintMachineConnectionSession = async (
   hostId: string,
   uuid: string,
   idParam: string,
   readChoice: () => Promise<unknown>
-) => {
+): Promise<RemoteDesktopTicket> => {
   const authorized = await authorizeConnections()
   const ref = machineRef(hostId, uuid)
   const id = parseConnectionId(idParam)
@@ -163,5 +167,5 @@ export const mintMachineConnectionSession = async (
     assertSameTarget(target, await storedConnection(authorized.caller, ref, id))
     return minted
   })
-  return { url, expiresAt: session.expiresAt }
+  return { url, expiresAt: session.expiresAt, signIn: session.signIn }
 }

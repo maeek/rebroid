@@ -9,6 +9,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { findActiveAccountSession } from '@/server/persistence/account-sessions-repository'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { POST } from './route'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { PermissionMap } from '@/shared/permissions/permissions'
@@ -31,13 +32,15 @@ const minted = {
   sessionId,
   protocol: 'ssh',
   path: `/console/remote/sessions/${sessionId}`,
-  expiresAt: '2026-12-24T10:01:00.000Z'
+  expiresAt: '2026-12-24T10:01:00.000Z',
+  signIn: null
 }
 const target = { protocol: 'ssh', host: 'nas.example.com', port: 22 }
 const saved = {
   id,
   name: 'NAS',
   ...target,
+  ...plainConnectionAccess,
   ownerUserId: 'user-1',
   identity: { pinned: null, offered: null },
   lastOpenedAt: null,
@@ -115,17 +118,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('POST remote desktop sessions', () => {
-  it('answers with the socket on the console origin, not cached, and asks for nothing but the sign-in', async () => {
+  it('answers with the socket on the console origin, not cached, and names the sign-in of the account', async () => {
     const response = await mint()
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect((await response.json()).data).toEqual({
       url: `wss://rebroid.example/console/remote/sessions/${sessionId}`,
-      expiresAt: minted.expiresAt
+      expiresAt: minted.expiresAt,
+      signIn: null
     })
     const [url, init] = orchestrator.mock.calls[0] as [string, RequestInit]
     expect(new URL(url).pathname).toBe(`/api/v1/remote-desktops/${id}/sessions`)
-    expect(JSON.parse(String(init.body))).toEqual({ accountSessionId })
+    expect(JSON.parse(String(init.body))).toEqual({ accountSessionId, askSignIn: false })
+  })
+
+  it('passes on the saved sign-in that RDP needs in the browser, and never writes it down', async () => {
+    const own = { username: 'anna', domain: 'OFFICE', password: 'test-password' }
+    orchestrator.mockImplementation(answers({ ...minted, signIn: own }))
+    const response = await mint(id, { ...target, askSignIn: false })
+    expect((await response.json()).data).toMatchObject({ signIn: own })
+    const written = [logger.error, logger.warn, logger.info, recordAuditEvent].map(log => vi.mocked(log).mock.calls)
+    expect(JSON.stringify(written)).not.toContain('test-password')
+  })
+
+  it('leaves the saved sign-in out when the person wants to type one', async () => {
+    await mint(id, { ...target, askSignIn: true })
+    const [, init] = orchestrator.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ accountSessionId, askSignIn: true })
   })
 
   it('records who opened which one, without the session', async () => {

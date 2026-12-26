@@ -13484,7 +13484,7 @@
             }
           }
         },
-        "summary": "Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay.",
+        "summary": "Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway, and `saved_sign_in_missing` for a sign-in that is not the caller’s. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay.",
         "tags": [
           "virtual-machines"
         ]
@@ -13563,7 +13563,7 @@
             }
           }
         },
-        "summary": "Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and is refused as for a new one.",
+        "summary": "Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key and which saved sign-in each account uses, and is refused as for a new one.",
         "tags": [
           "virtual-machines"
         ]
@@ -13781,7 +13781,7 @@
             }
           }
         },
-        "summary": "Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes.",
+        "summary": "Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes.",
         "tags": [
           "virtual-machines"
         ]
@@ -16572,6 +16572,159 @@
         ]
       }
     },
+    "/api/v1/saved-sign-ins": {
+      "get": {
+        "operationId": "SavedSignInsController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-sign-in-owner",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSignInsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The caller’s saved sign-ins, by name. Passwords and private keys are never answered.",
+        "tags": [
+          "saved-sign-ins"
+        ]
+      },
+      "post": {
+        "operationId": "SavedSignInsController_create",
+        "parameters": [
+          {
+            "name": "x-rebroid-sign-in-owner",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSignInDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Saves a sign-in for the caller. 400 `saved_sign_in_key_invalid` or `saved_sign_in_key_passphrase` for a private key that cannot be used; 409 `saved_sign_in_limit_reached` at 50 for one account; 503 `saved_sign_in_unavailable` without the keyring that seals it.",
+        "tags": [
+          "saved-sign-ins"
+        ]
+      }
+    },
+    "/api/v1/saved-sign-ins/{id}": {
+      "put": {
+        "operationId": "SavedSignInsController_update",
+        "parameters": [
+          {
+            "name": "x-rebroid-sign-in-owner",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSignInDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes a saved sign-in, everywhere the caller uses it. Without a secret the saved one stays. Refused as for a new one.",
+        "tags": [
+          "saved-sign-ins"
+        ]
+      },
+      "delete": {
+        "operationId": "SavedSignInsController_remove",
+        "parameters": [
+          {
+            "name": "x-rebroid-sign-in-owner",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Deletes a saved sign-in. Connections that used it ask for the sign-in again.",
+        "tags": [
+          "saved-sign-ins"
+        ]
+      }
+    },
     "/api/v1/container-workspaces/templates": {
       "get": {
         "operationId": "WorkspaceTemplatesController_list",
@@ -17880,7 +18033,7 @@
             }
           }
         },
-        "summary": "Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account.",
+        "summary": "Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account, and `saved_sign_in_missing` for a sign-in that is not the caller’s.",
         "tags": [
           "remote-desktops"
         ]
@@ -17994,7 +18147,7 @@
             }
           }
         },
-        "summary": "Changes a remote desktop. Another protocol, host or port ends its sessions and forgets the trusted certificate or host key.",
+        "summary": "Changes a remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and no account’s saved sign-in is used there until it is chosen again.",
         "tags": [
           "remote-desktops"
         ]
@@ -18164,7 +18317,7 @@
             }
           }
         },
-        "summary": "Gives a single-use session on a remote desktop, valid for 60 seconds. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes.",
+        "summary": "Gives a single-use session on a remote desktop, valid for 60 seconds. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes.",
         "tags": [
           "remote-desktops"
         ]
@@ -18228,7 +18381,7 @@
             }
           }
         },
-        "summary": "Deletes the remote desktops of the supplied deleted accounts and ends every session on them.",
+        "summary": "Deletes the remote desktops and the saved sign-ins of the supplied deleted accounts and ends every session on them.",
         "tags": [
           "remote-desktops"
         ]
@@ -33261,6 +33414,17 @@
           "port": {
             "type": "number"
           },
+          "username": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RemoteDesktopOptionsDto"
+          },
+          "signInId": {
+            "nullable": true,
+            "description": "The saved sign-in that the caller uses here.",
+            "type": "string"
+          },
           "identity": {
             "$ref": "#/components/schemas/RemoteDesktopIdentityDto"
           },
@@ -33275,8 +33439,55 @@
           "protocol",
           "host",
           "port",
+          "username",
+          "options",
+          "signInId",
           "identity",
           "createdAt"
+        ]
+      },
+      "RemoteDesktopOptionsDto": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "viewOnly": {
+            "type": "boolean"
+          },
+          "exclusive": {
+            "type": "boolean"
+          },
+          "keyboardLayout": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ]
+          },
+          "effects": {
+            "type": "string",
+            "enum": [
+              "reduced",
+              "standard",
+              "full"
+            ]
+          }
+        },
+        "required": [
+          "command",
+          "viewOnly",
+          "exclusive",
+          "keyboardLayout",
+          "effects"
         ]
       },
       "RemoteDesktopIdentityDto": {
@@ -33320,6 +33531,28 @@
             "minimum": 1,
             "maximum": 65535
           },
+          "username": {
+            "default": "",
+            "description": "Filled in when Rebroid asks for the sign-in.",
+            "type": "string",
+            "maxLength": 256
+          },
+          "options": {
+            "default": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteDesktopOptionsInputDto"
+              }
+            ]
+          },
+          "signInId": {
+            "default": null,
+            "description": "The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "host": {
             "nullable": true,
             "description": "A host name or an IP address, which Rebroid's own server connects to. Null uses the address that the machine's host finds, and connects from that host.",
@@ -33333,6 +33566,57 @@
           "port",
           "host"
         ],
+        "additionalProperties": false
+      },
+      "RemoteDesktopOptionsInputDto": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "default": "",
+            "description": "SSH: runs in the terminal instead of the user's shell. Empty starts the shell.",
+            "example": "tmux new -A -s main",
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^[^\\r\\n\\0]*$"
+          },
+          "viewOnly": {
+            "default": false,
+            "description": "VNC: shows the screen and sends no keys, pointer or text.",
+            "type": "boolean"
+          },
+          "exclusive": {
+            "default": false,
+            "description": "VNC: asks the server to disconnect its other viewers.",
+            "type": "boolean"
+          },
+          "keyboardLayout": {
+            "default": null,
+            "description": "RDP: the keyboard layout to ask the computer for. Null leaves it to the computer.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ]
+          },
+          "effects": {
+            "default": "standard",
+            "description": "RDP: `reduced` leaves out the wallpaper, themes and animations, and `full` asks for all of them.",
+            "type": "string",
+            "enum": [
+              "reduced",
+              "standard",
+              "full"
+            ]
+          }
+        },
         "additionalProperties": false
       },
       "TrustRemoteDesktopDto": {
@@ -33355,6 +33639,11 @@
           "duringAutomation": {
             "default": false,
             "description": "Open it also while a workflow uses the machine without blocking viewers’ input.",
+            "type": "boolean"
+          },
+          "askSignIn": {
+            "default": false,
+            "description": "Ask for the sign-in also when the caller uses a saved one here, as after it was refused.",
             "type": "boolean"
           }
         },
@@ -33382,13 +33671,42 @@
             "type": "string",
             "format": "date-time",
             "description": "The session can be opened once, until this time."
+          },
+          "signIn": {
+            "nullable": true,
+            "description": "The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteDesktopSignInDto"
+              }
+            ]
           }
         },
         "required": [
           "sessionId",
           "protocol",
           "path",
-          "expiresAt"
+          "expiresAt",
+          "signIn"
+        ]
+      },
+      "RemoteDesktopSignInDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "domain",
+          "password"
         ]
       },
       "ClearMachineOwnersDto": {
@@ -38032,6 +38350,155 @@
         ],
         "additionalProperties": false
       },
+      "SavedSignInsDto": {
+        "type": "object",
+        "properties": {
+          "signIns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedSignInDto"
+            }
+          }
+        },
+        "required": [
+          "signIns"
+        ]
+      },
+      "SavedSignInDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "enum": [
+              "none",
+              "password",
+              "key"
+            ],
+            "description": "What is saved beside the user name."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "username",
+          "domain",
+          "secret",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SaveSignInDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Work account"
+          },
+          "username": {
+            "default": "",
+            "type": "string",
+            "maxLength": 256
+          },
+          "domain": {
+            "default": "",
+            "description": "The Windows domain, for RDP.",
+            "type": "string",
+            "maxLength": 255
+          },
+          "secret": {
+            "description": "The password, or the private key for SSH. It is never answered. Leave it out of a change to keep the saved one.",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "none"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "password"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "type",
+                  "password"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "key"
+                    ]
+                  },
+                  "privateKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16384
+                  },
+                  "passphrase": {
+                    "type": "string",
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "type",
+                  "privateKey"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
       "WorkspaceTemplatesDto": {
         "type": "object",
         "properties": {
@@ -39252,6 +39719,17 @@
           "ownerUserId": {
             "type": "string"
           },
+          "username": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RemoteDesktopOptionsDto"
+          },
+          "signInId": {
+            "nullable": true,
+            "description": "The saved sign-in that the caller uses here.",
+            "type": "string"
+          },
           "identity": {
             "$ref": "#/components/schemas/RemoteDesktopIdentityDto"
           },
@@ -39276,6 +39754,9 @@
           "host",
           "port",
           "ownerUserId",
+          "username",
+          "options",
+          "signInId",
           "identity",
           "lastOpenedAt",
           "createdAt",
@@ -39303,6 +39784,28 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 65535
+          },
+          "username": {
+            "default": "",
+            "description": "Filled in when Rebroid asks for the sign-in.",
+            "type": "string",
+            "maxLength": 256
+          },
+          "options": {
+            "default": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteDesktopOptionsInputDto"
+              }
+            ]
+          },
+          "signInId": {
+            "default": null,
+            "description": "The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "host": {
             "type": "string",
@@ -39340,6 +39843,28 @@
             "minimum": 1,
             "maximum": 65535
           },
+          "username": {
+            "default": "",
+            "description": "Filled in when Rebroid asks for the sign-in.",
+            "type": "string",
+            "maxLength": 256
+          },
+          "options": {
+            "default": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteDesktopOptionsInputDto"
+              }
+            ]
+          },
+          "signInId": {
+            "default": null,
+            "description": "The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "host": {
             "type": "string",
             "description": "A host name or an IP address.",
@@ -39362,6 +39887,11 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "The sign-in the session belongs to. It ends with it, and when the account loses the right to open it."
+          },
+          "askSignIn": {
+            "default": false,
+            "description": "Ask for the sign-in also when the caller uses a saved one here, as after it was refused.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -42730,6 +43260,11 @@
               "remote_desktop_session_limit",
               "remote_desktop_unavailable",
               "remote_identity_not_offered",
+              "saved_sign_in_limit_reached",
+              "saved_sign_in_missing",
+              "saved_sign_in_key_invalid",
+              "saved_sign_in_key_passphrase",
+              "saved_sign_in_unavailable",
               "machine_connection_limit_reached",
               "machine_connection_duplicate"
             ]

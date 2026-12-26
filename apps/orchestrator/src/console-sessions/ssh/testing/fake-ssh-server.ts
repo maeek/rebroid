@@ -89,6 +89,8 @@ export class FakeSshServer {
   terminal: PseudoTtyInfo | null = null;
   readonly resizes: WindowChangeInfo[] = [];
   shell: ServerChannel | null = null;
+  /** What it was asked to run instead of a shell. */
+  command: string | null = null;
   /** What the client typed. */
   typed = '';
   /** The last connection's. */
@@ -131,15 +133,19 @@ export class FakeSshServer {
           session.on('window-change', (_accept, _reject, info) => {
             this.resizes.push(info);
           });
-          for (const name of ['auth-agent', 'x11', 'env', 'exec', 'sftp']) {
+          for (const name of ['auth-agent', 'x11', 'env', 'sftp']) {
             session.on(name as 'x11', () => this.requests.push(name));
           }
-          session.on('shell', (accept) => {
-            const shell = accept();
+          const open = (shell: ServerChannel) => {
             shell.on('data', (chunk: Buffer) => {
               this.typed += chunk.toString();
             });
             this.shell = shell;
+          };
+          session.on('shell', (accept) => open(accept()));
+          session.on('exec', (accept, _reject, { command }) => {
+            this.command = command;
+            open(accept());
           });
         });
       },

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
-import { changesEndpoint, draftOf } from '../form/remote-desktop-draft'
+import { changesEndpoint } from '../form/remote-desktop-draft'
 import { RemoteDesktopFields } from '../form/remote-desktop-fields'
 import { useRemoteDesktopForm } from '../form/use-remote-desktop-form'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
@@ -22,7 +22,7 @@ const EditForm = ({ desktop, onSaved }: { desktop: RemoteDesktop; onSaved: (desk
   const t = useTranslations('remoteDesktops.edit')
   const failureText = useFailureText()
   const form = useRemoteDesktopForm({
-    initial: draftOf(desktop),
+    desktop,
     save: input => updateRemoteDesktopAction(desktop.id, input),
     onSaved
   })
@@ -36,6 +36,8 @@ const EditForm = ({ desktop, onSaved }: { desktop: RemoteDesktop; onSaved: (desk
         draft={form.draft}
         onChange={form.change}
         invalid={form.invalid}
+        access={form.access}
+        accessInvalid={form.accessInvalid}
         disabled={form.pending}
       />
       {changesEndpoint(desktop, form.draft) ? (

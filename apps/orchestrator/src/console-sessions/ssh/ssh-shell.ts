@@ -1,5 +1,5 @@
 import type { Duplex } from 'node:stream';
-import { Client, type ClientChannel } from 'ssh2';
+import { Client, type ClientCallback, type ClientChannel } from 'ssh2';
 import type { TerminalBackend } from '../../common/terminal/terminal-stream';
 import { ConsoleFailure } from '../console-failure';
 import type { ServerIdentity } from '../server-identity';
@@ -35,6 +35,8 @@ export interface SshShellOptions {
   open: (signal: AbortSignal) => Promise<Duplex>;
   exchange: SignInExchange;
   identity: ServerIdentity;
+  /** Runs in the terminal instead of the user's shell. */
+  command?: string;
 }
 
 // ---- the server's key ----
@@ -92,6 +94,7 @@ interface AttemptOptions {
   exchange: SignInExchange;
   identity: ServerIdentity;
   pinned: string | null;
+  command?: string;
   /** The server has the trusted key. */
   onTrusted: () => void;
 }
@@ -103,6 +106,7 @@ const connect = ({
   exchange,
   identity,
   pinned,
+  command,
   onTrusted,
 }: AttemptOptions): Promise<{ client: Client; channel: ClientChannel }> =>
   new Promise((resolve, reject) => {
@@ -151,17 +155,22 @@ const connect = ({
       }
       signIn.forget();
       exchange.failsAs = 'upstream_failed';
-      const size = exchange.terminalSize ?? defaultSize;
+      const terminal = {
+        term: 'xterm-256color',
+        ...(exchange.terminalSize ?? defaultSize),
+      };
+      const opened: ClientCallback = (error, channel) => {
+        if (error) {
+          fail(error);
+          return;
+        }
+        if (settled) return;
+        settle();
+        resolve({ client, channel });
+      };
       try {
-        client.shell({ term: 'xterm-256color', ...size }, (error, channel) => {
-          if (error) {
-            fail(error);
-            return;
-          }
-          if (settled) return;
-          settle();
-          resolve({ client, channel });
-        });
+        if (command) client.exec(command, { pty: terminal }, opened);
+        else client.shell(terminal, opened);
       } catch (error) {
         fail(error);
       }
@@ -254,6 +263,7 @@ export const openSshShell = async ({
   open,
   exchange,
   identity,
+  command,
 }: SshShellOptions): Promise<SshShell> => {
   const { pinned } = await identity.view();
   const known = pinned === null ? undefined : knownFamilies.get(pinned);
@@ -273,6 +283,7 @@ export const openSshShell = async ({
         exchange,
         identity,
         pinned,
+        command,
         onTrusted: () => {
           isTrusted = true;
         },

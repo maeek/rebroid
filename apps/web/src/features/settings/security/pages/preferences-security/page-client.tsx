@@ -8,6 +8,7 @@ import { AccountApiTokens } from '../../ui/account-api-tokens'
 import { AccountMfaSettings } from '../../ui/account-mfa-settings'
 import { AccountPasswordSettings } from '../../ui/account-password-settings'
 import { AccountSessionsSection } from '../../ui/account-sessions-section'
+import { SavedSignInsSection } from '../../ui/saved-sign-ins-section'
 import type { AccountSession } from '@/shared/contracts/account-session'
 import type { ApiTokenSummary, ApiTokenScope } from '@/shared/contracts/api-token'
 
@@ -18,6 +19,7 @@ export const PreferencesSecurityPageClient = ({
   sessions,
   apiTokens = [],
   tokenScopes = [],
+  savedSignIns = false,
   loading = false
 }: {
   mfaEnabled: boolean
@@ -25,6 +27,8 @@ export const PreferencesSecurityPageClient = ({
   tokenMaxExpiryDays?: number
   apiTokens?: ApiTokenSummary[]
   tokenScopes?: ApiTokenScope[]
+  /** Whether the account can save sign-ins for remote desktops. */
+  savedSignIns?: boolean
   sessions?: AccountSession[]
   loading?: boolean
 }) => {
@@ -48,6 +52,7 @@ export const PreferencesSecurityPageClient = ({
             scopes={tokenScopes}
             maxExpiryDays={tokenMaxExpiryDays}
           />
+          {savedSignIns ? <SavedSignInsSection /> : null}
         </SettingsSections>
         <AccountSessionsSection
           sessions={sessions}

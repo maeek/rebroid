@@ -13,7 +13,7 @@ import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { recordRemoteDesktopEvent } from './audit'
 import { authorizeRemoteDesktops } from './caller'
 import { remoteDesktopsClient as client } from './client'
-import { assertSameTarget, remoteDesktopTargetSchema } from './target'
+import { assertSameTarget, remoteDesktopSessionInput } from './target'
 import type { RemoteDesktopIdentity, RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 
 const sessionPath = /^\/console\/remote\/sessions\/[0-9a-f-]{36}$/
@@ -39,20 +39,25 @@ const assertRevocationComplete = (userId: string) => {
 /**
  * Takes a session on a remote desktop for the browser. The account, the feature, the permission and any pending
  * revocation are checked before the mint and again after it: a change in between answers 403 without the URL and closes
- * the session that was just minted. `readTarget` says which computer the browser means.
+ * the session that was just minted. `readInput` says which computer the browser means, and whether to leave out the
+ * saved sign-in. That one is the caller's own, so the answer must not be stored on the way.
  */
 export const mintRemoteDesktopSession = async (
   idParam: string,
-  readTarget: () => Promise<unknown>
+  readInput: () => Promise<unknown>
 ): Promise<RemoteDesktopTicket> => {
   const { user, caller } = await authorizeRemoteDesktops('open')
   const id = desktopId(idParam)
-  const meant = parseRouteInput(remoteDesktopTargetSchema, await readTarget(), 'Invalid remote desktop session.')
+  const { askSignIn, ...meant } = parseRouteInput(
+    remoteDesktopSessionInput,
+    await readInput(),
+    'Invalid remote desktop session.'
+  )
   const identity = await getCurrentSessionIdentity()
   if (identity.userId !== caller.userId) throw staleGrant()
   assertRevocationComplete(caller.userId)
 
-  const minted = await client.createSession(caller, id, identity.sessionId)
+  const minted = await client.createSession(caller, id, { accountSessionId: identity.sessionId, askSignIn })
 
   const account = await userService.getUserById(caller.userId)
   if (
@@ -80,7 +85,7 @@ export const mintRemoteDesktopSession = async (
   assertSameTarget(meant, desktop)
   const url = await browserOriginSocketUrl(minted.path)
   recordRemoteDesktopEvent(user, 'open', desktop, { protocol: minted.protocol })
-  return { url, expiresAt: minted.expiresAt }
+  return { url, expiresAt: minted.expiresAt, signIn: minted.signIn }
 }
 
 /** Trusts the certificate or host key the computer offered instead of the one remembered, as opening it needs. */

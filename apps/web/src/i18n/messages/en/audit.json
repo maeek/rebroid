@@ -149,6 +149,11 @@
       "open": "Open remote desktop",
       "trust": "Trust another certificate or host key"
     },
+    "saved_sign_in": {
+      "create": "Save a sign-in",
+      "update": "Change a saved sign-in",
+      "delete": "Delete a saved sign-in"
+    },
     "docker": {
       "container": {
         "start": "Start container",
@@ -368,6 +373,7 @@
     "group": "Group",
     "network": "Network",
     "remote_desktop": "Remote desktop",
+    "saved_sign_in": "Saved sign-in",
     "settings": "Settings",
     "user": "User",
     "virtual_machine": "Virtual machine",

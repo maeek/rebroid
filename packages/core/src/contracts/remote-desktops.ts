@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
 import { displayNameField, isoDateTimeField } from "./fields";
+import { keyboardLayouts } from "../virtual-machines/limits";
 import {
   isRemoteDesktopHost,
+  remoteDesktopEffects,
   remoteDesktopLimits,
   remoteDesktopProtocols,
 } from "./remote-desktop-values";
@@ -23,12 +25,89 @@ export const remoteDesktopHostField = z
     example: "192.168.1.20",
   });
 
+const optionFields = {
+  command: z
+    .string()
+    .trim()
+    .max(remoteDesktopLimits.command)
+    .regex(/^[^\r\n\0]*$/)
+    .default("")
+    .meta({
+      description:
+        "SSH: runs in the terminal instead of the user's shell. Empty starts the shell.",
+      example: "tmux new -A -s main",
+    }),
+  viewOnly: z.boolean().default(false).meta({
+    description: "VNC: shows the screen and sends no keys, pointer or text.",
+  }),
+  exclusive: z.boolean().default(false).meta({
+    description: "VNC: asks the server to disconnect its other viewers.",
+  }),
+  keyboardLayout: z.enum(keyboardLayouts).nullable().default(null).meta({
+    description:
+      "RDP: the keyboard layout to ask the computer for. Null leaves it to the computer.",
+  }),
+  effects: z.enum(remoteDesktopEffects).default("standard").meta({
+    description:
+      "RDP: `reduced` leaves out the wallpaper, themes and animations, and `full` asks for all of them.",
+  }),
+};
+const optionsSchema = request("RemoteDesktopOptionsInputDto", optionFields);
+
+/** Settings of one protocol are kept and ignored while the connection uses another. */
+export const remoteDesktopOptionsSchema = named("RemoteDesktopOptionsDto", {
+  command: z.string(),
+  viewOnly: z.boolean(),
+  exclusive: z.boolean(),
+  keyboardLayout: openEnum(keyboardLayouts).nullable(),
+  effects: openEnum(remoteDesktopEffects),
+});
+export type RemoteDesktopOptions = z.output<typeof optionsSchema>;
+
+/** Reads stored options. Whatever is missing or unknown takes its default. */
+export const readRemoteDesktopOptions = (
+  stored: unknown,
+): RemoteDesktopOptions => {
+  const known: Record<string, unknown> =
+    typeof stored === "object" && stored !== null ? { ...stored } : {};
+  for (const [name, field] of Object.entries(optionFields))
+    if (!field.safeParse(known[name]).success) delete known[name];
+  return z.object(optionFields).parse(known);
+};
+
 /** What both forms of a remote desktop save beside the address. */
 export const remoteDesktopFields = {
   name: displayNameField.meta({ example: "Office PC" }),
   protocol: z.enum(remoteDesktopProtocols),
   port: z.int().min(1).max(65_535),
+  username: z
+    .string()
+    .trim()
+    .max(remoteDesktopLimits.username)
+    .default("")
+    .meta({
+      description: "Filled in when Rebroid asks for the sign-in.",
+    }),
+  options: optionsSchema.prefault({}),
+  signInId: z.uuid().nullable().default(null).meta({
+    description:
+      "The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.",
+  }),
 };
+
+/** What both kinds of a remote desktop answer beside the address. */
+export const remoteDesktopViewFields = {
+  username: z.string(),
+  options: remoteDesktopOptionsSchema,
+  signInId: z.string().nullable().meta({
+    description: "The saved sign-in that the caller uses here.",
+  }),
+};
+
+export const askSignInField = z.boolean().default(false).meta({
+  description:
+    "Ask for the sign-in also when the caller uses a saved one here, as after it was refused.",
+});
 
 export const createRemoteDesktopSchema = request("CreateRemoteDesktopDto", {
   ...remoteDesktopFields,
@@ -61,6 +140,7 @@ export const createRemoteDesktopSessionSchema = request(
       description:
         "The sign-in the session belongs to. It ends with it, and when the account loses the right to open it.",
     }),
+    askSignIn: askSignInField,
   },
 );
 export type CreateRemoteDesktopSession = z.output<
@@ -111,6 +191,7 @@ export const remoteDesktopSchema = named("RemoteDesktopDto", {
   host: z.string(),
   port: z.number(),
   ownerUserId: z.string(),
+  ...remoteDesktopViewFields,
   identity: remoteDesktopIdentitySchema,
   lastOpenedAt: isoDateTimeField.nullable(),
   createdAt: isoDateTimeField,
@@ -137,6 +218,16 @@ export const remoteDesktopSessionSchema = named("RemoteDesktopSessionDto", {
   expiresAt: isoDateTimeField.meta({
     description: "The session can be opened once, until this time.",
   }),
+  signIn: named("RemoteDesktopSignInDto", {
+    username: z.string(),
+    domain: z.string(),
+    password: z.string(),
+  })
+    .nullable()
+    .meta({
+      description:
+        "The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol.",
+    }),
 });
 export type RemoteDesktopSession = z.output<typeof remoteDesktopSessionSchema>;
 

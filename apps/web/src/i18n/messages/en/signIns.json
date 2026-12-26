@@ -1,0 +1,92 @@
+{
+  "fields": {
+    "username": "User name",
+    "usernameHint": "Leave empty for a VNC password.",
+    "usernameMissing": "Enter the user name.",
+    "method": "Sign in with",
+    "methods": {
+      "password": "Password",
+      "key": "Private key"
+    },
+    "password": "Password",
+    "passwordKept": "Leave empty to keep the saved password.",
+    "passwordMissing": "Enter the password.",
+    "key": "Private key",
+    "keyNone": "No file chosen",
+    "keyKept": "The saved key stays until you choose another file.",
+    "keyMissing": "Choose a file.",
+    "keyTooLarge": "The file is too large for a private key.",
+    "keyInvalid": "This file does not contain a private key.",
+    "passphrase": "Passphrase",
+    "passphraseHint": "Leave empty if the key has none.",
+    "domain": "Domain",
+    "domainHint": "Leave empty for a local account.",
+    "domainAnyHint": "Used for RDP only. Leave empty for a local account.",
+    "name": "Name of the sign-in",
+    "nameHint": "Shown when you choose a sign-in.",
+    "nameInvalid": "Enter a name with {min, number} to {max, number} characters."
+  },
+  "choice": {
+    "label": "Sign-in",
+    "ask": "Ask each time",
+    "new": "New sign-in",
+    "saved": "Saved sign-in",
+    "askHint": "Rebroid asks for the password when you connect.",
+    "savedHint": "Stored encrypted and used only by your account.",
+    "username": "User name",
+    "usernameHint": "Filled in when Rebroid asks for the password."
+  },
+  "options": {
+    "title": "More settings",
+    "command": "Start command",
+    "commandHint": "Runs when you connect, in place of the user's shell.",
+    "viewOnly": "View only",
+    "viewOnlyHint": "Shows the screen without sending keys, the pointer or the clipboard.",
+    "exclusive": "Disconnect other viewers",
+    "exclusiveHint": "Asks the VNC server to close its other connections when you connect.",
+    "keyboardLayout": "Keyboard layout",
+    "computersLayout": "Set by the computer",
+    "effects": "Visual effects",
+    "effectsHint": "Reduced leaves out the wallpaper, themes and animations.",
+    "effectLevels": {
+      "reduced": "Reduced",
+      "standard": "Standard",
+      "full": "Full"
+    },
+    "layouts": {
+      "us": "English (US)",
+      "gb": "English (UK)",
+      "de": "German",
+      "fr": "French",
+      "es": "Spanish",
+      "it": "Italian",
+      "pl": "Polish",
+      "se": "Swedish",
+      "ch-de": "Swiss German"
+    }
+  },
+  "manage": {
+    "title": "Saved sign-ins",
+    "description": "For remote desktops and the connections of virtual machines. Only your account can use them.",
+    "add": "Add sign-in",
+    "empty": "You have no saved sign-ins.",
+    "readFailed": "The saved sign-ins could not be read",
+    "withPassword": "Password",
+    "withKey": "Private key",
+    "withoutSecret": "No password",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "addTitle": "Add sign-in",
+    "addDescription": "Choose it later in the settings of a connection.",
+    "editTitle": "Edit {name}",
+    "editDescription": "The change applies to every connection that uses this sign-in.",
+    "save": "Save",
+    "saving": "Saving…",
+    "failed": "The sign-in was not saved",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "Connections that use this sign-in will ask for the password again.",
+    "deleting": "Deleting…"
+  }
+}

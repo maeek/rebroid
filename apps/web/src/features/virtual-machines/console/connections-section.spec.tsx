@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ConnectionsSection } from './connections-section'
+import type { SavedSignIn } from '@rebroid/core/contracts/saved-sign-ins'
 import type { MachineConnection, MachineConnections } from '@rebroid/core/virtual-machines/connections'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
@@ -15,12 +17,14 @@ const connection = (overrides: Partial<MachineConnection> = {}): MachineConnecti
   protocol: 'ssh',
   host: null,
   port: 22,
+  ...plainConnectionAccess,
   identity: { pinned: null, offered: null },
   createdAt: '2026-12-25T10:00:00.000Z',
   ...overrides
 })
 
 let answer: MachineConnections
+let savedSignIns: SavedSignIn[] = []
 const everything = { use: true, manage: true, typeAddress: true }
 
 const renderSection = (props: Partial<Parameters<typeof ConnectionsSection>[0]> = {}) =>
@@ -52,8 +56,11 @@ const type = (dialog: HTMLElement, label: string | RegExp, value: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks()
+  savedSignIns = []
   answer = { connections: [connection()], typedAddresses: true, foundAddresses: 'available' }
-  vi.mocked(getBff).mockImplementation(async () => answer)
+  vi.mocked(getBff).mockImplementation(async path =>
+    path.endsWith('saved-sign-ins') ? { signIns: savedSignIns } : answer
+  )
   vi.mocked(sendBff).mockResolvedValue(connection())
 })
 
@@ -109,7 +116,13 @@ describe('adding a connection', () => {
     expect(within(dialog).getByLabelText('Port')).toHaveValue(5900)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
-      expect(sendBff).toHaveBeenCalledWith(url, { name: 'VNC', protocol: 'vnc', port: 5900, host: null })
+      expect(sendBff).toHaveBeenCalledWith(url, {
+        name: 'VNC',
+        protocol: 'vnc',
+        port: 5900,
+        host: null,
+        ...plainConnectionAccess
+      })
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
@@ -124,7 +137,32 @@ describe('adding a connection', () => {
     type(dialog, 'Name', 'Shell')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
-      expect(sendBff).toHaveBeenCalledWith(url, { name: 'Shell', protocol: 'ssh', port: 22, host: '192.0.2.20' })
+      expect(sendBff).toHaveBeenCalledWith(url, {
+        name: 'Shell',
+        protocol: 'ssh',
+        port: 22,
+        host: '192.0.2.20',
+        ...plainConnectionAccess
+      })
+    )
+  })
+
+  it('uses a saved sign-in that the protocol can use', async () => {
+    const signIn = { domain: '', createdAt: '2026-12-25T10:00:00.000Z', updatedAt: '2026-12-25T10:00:00.000Z' }
+    savedSignIns = [
+      { ...signIn, id: 'with-key', name: 'Deploy key', username: 'deploy', secret: 'key' },
+      { ...signIn, id: 'with-password', name: 'Lab screens', username: '', secret: 'password' }
+    ]
+    renderSection()
+    const dialog = await openAdd()
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Sign-in' }))
+    const option = await screen.findByRole('option', { name: 'Deploy key (deploy)' })
+    expect(screen.queryByRole('option', { name: 'Lab screens' })).not.toBeInTheDocument()
+    fireEvent.pointerDown(option, { pointerType: 'mouse' })
+    fireEvent.click(option)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    await waitFor(() =>
+      expect(sendBff).toHaveBeenCalledWith(url, expect.objectContaining({ protocol: 'ssh', signInId: 'with-key' }))
     )
   })
 
@@ -203,7 +241,7 @@ describe('editing a connection', () => {
     await waitFor(() =>
       expect(sendBff).toHaveBeenCalledWith(
         `${url}/one`,
-        { name: 'Shell', protocol: 'ssh', port: 2222, host: null },
+        { name: 'Shell', protocol: 'ssh', port: 2222, host: null, ...plainConnectionAccess },
         'PATCH'
       )
     )

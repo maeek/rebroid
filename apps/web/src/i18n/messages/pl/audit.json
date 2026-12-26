@@ -149,6 +149,11 @@
       "open": "Otwarcie pulpitu zdalnego",
       "trust": "Zaufanie innemu certyfikatowi lub kluczowi hosta"
     },
+    "saved_sign_in": {
+      "create": "Zapisanie logowania",
+      "update": "Zmiana zapisanego logowania",
+      "delete": "Usunięcie zapisanego logowania"
+    },
     "docker": {
       "container": {
         "start": "Uruchomienie kontenera",
@@ -368,6 +373,7 @@
     "group": "Grupa",
     "network": "Sieć",
     "remote_desktop": "Pulpit zdalny",
+    "saved_sign_in": "Zapisane logowanie",
     "settings": "Ustawienia",
     "user": "Użytkownik",
     "virtual_machine": "Maszyna wirtualna",

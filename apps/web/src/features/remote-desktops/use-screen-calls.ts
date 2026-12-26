@@ -28,16 +28,19 @@ const isOutdated = (error: unknown) =>
  * `onOutdated` when the entry may no longer be what the page shows.
  */
 export const useScreenCalls = (
-  { id, protocol, host, port }: RemoteDesktop,
+  { id, protocol, host, port, username, signInId, options }: RemoteDesktop,
   { onOpening, onOutdated }: { onOpening?: () => void; onOutdated: () => void }
-): Pick<RemoteScreenProps, 'createSession' | 'readIdentity' | 'onTrust' | 'onWithdrawn'> =>
-  useMemo(() => {
+): Pick<
+  RemoteScreenProps,
+  'username' | 'signInId' | 'options' | 'createSession' | 'readIdentity' | 'onTrust' | 'onWithdrawn'
+> => {
+  const calls = useMemo(() => {
     const url = remoteDesktopBffPath(id)
     const target: RemoteDesktopTarget = { protocol, host, port }
     return {
-      createSession: async signal => {
+      createSession: async (signal: AbortSignal, choice: { askSignIn: boolean }) => {
         try {
-          const ticket = await sendBff<RemoteDesktopTicket>(`${url}/sessions`, target, 'POST', signal)
+          const ticket = await sendBff<RemoteDesktopTicket>(`${url}/sessions`, { ...target, ...choice }, 'POST', signal)
           onOpening?.()
           return ticket
         } catch (error) {
@@ -46,7 +49,9 @@ export const useScreenCalls = (
         }
       },
       readIdentity: async () => (await getBff<RemoteDesktop>(url)).identity,
-      onTrust: fingerprint => sendBff<RemoteDesktopIdentity>(`${url}/identity`, { fingerprint }),
+      onTrust: (fingerprint: string) => sendBff<RemoteDesktopIdentity>(`${url}/identity`, { fingerprint }),
       onWithdrawn: onOutdated
     }
   }, [id, protocol, host, port, onOpening, onOutdated])
+  return { ...calls, username, signInId, options }
+}

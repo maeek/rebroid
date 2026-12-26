@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { consoleProtocolKey } from '@/shared/ui/console-player/console-preferences'
 import { VmConsole } from './vm-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -68,6 +69,7 @@ const connection = (id: string, name: string, protocol: MachineConnection['proto
   protocol,
   host: null,
   port: 22,
+  ...plainConnectionAccess,
   identity: { pinned: null, offered: null },
   createdAt: '2026-12-25T10:00:00.000Z'
 })
@@ -230,7 +232,7 @@ describe('opening a connection', () => {
     await choose('Shell')
   }
   const target = { protocol: 'ssh', host: null, port: 22 }
-  const mint = () => remoteScreen().createSession(new AbortController().signal)
+  const mint = () => remoteScreen().createSession(new AbortController().signal, { askSignIn: false })
 
   it('mints for the connection', async () => {
     vi.mocked(sendBff).mockResolvedValue({ url: 'wss://rebroid.test/console/vm/sessions/1' })
@@ -238,7 +240,7 @@ describe('opening a connection', () => {
     expect(await mint()).toEqual({ url: 'wss://rebroid.test/console/vm/sessions/1' })
     expect(sendBff).toHaveBeenCalledWith(
       `${listUrl}/one/sessions`,
-      { target, duringAutomation: false },
+      { target, duringAutomation: false, askSignIn: false },
       'POST',
       expect.any(AbortSignal)
     )
@@ -256,10 +258,10 @@ describe('opening a connection', () => {
 
     vi.mocked(sendBff).mockResolvedValue({ url: 'wss://rebroid.test/console/vm/sessions/1' })
     await mint()
-    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: true })
+    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: true, askSignIn: false })
     act(() => remoteScreen().onClosure?.('workflow'))
     await mint()
-    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: false })
+    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: false, askSignIn: false })
   })
 
   it('offers the console instead of waiting for the workflow', async () => {

@@ -181,6 +181,11 @@ const userDesktopErrorCodes = [
   "remote_desktop_session_limit",
   "remote_desktop_unavailable",
   "remote_identity_not_offered",
+  "saved_sign_in_limit_reached",
+  "saved_sign_in_missing",
+  "saved_sign_in_key_invalid",
+  "saved_sign_in_key_passphrase",
+  "saved_sign_in_unavailable",
   "machine_connection_limit_reached",
   "machine_connection_duplicate",
 ] as const;

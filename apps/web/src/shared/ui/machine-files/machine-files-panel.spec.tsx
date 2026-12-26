@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { MachineFilesPanel, type MachineFileSource } from './machine-files-panel'
-import type { MachineFiles } from '@/shared/contracts/machine-files'
+import type { MachineFiles } from '@rebroid/core/contracts/machine-files'
 
 const list = vi.fn<MachineFileSource['list']>()
 const source: MachineFileSource = {

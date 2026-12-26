@@ -681,6 +681,7 @@ export const ConsolePlayer = ({
               syncClipboard={clipboardSync && shownScreen.capabilities.clipboard && clipboard.state !== 'unavailable'}
               remoteDesktop={
                 remoteDesktop && {
+                  ...remoteDesktop,
                   credentials: () => {
                     const credentials = remoteDesktop.credentials()
                     if (credentials) setSignInSentTo(shownScreen)

@@ -7,8 +7,8 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import { containerWorkspacesBffPath } from '@/shared/model/machines/container-workspace'
 import { isAccessRefusal, type ConsoleClosure, type ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { ContainerWorkspaceStream } from '@/shared/contracts/container-workspaces'
-import type { MachineFiles } from '@/shared/contracts/machine-files'
 import type { MachineFileSource } from '@/shared/ui/machine-files/machine-files-panel'
+import type { MachineFiles } from '@rebroid/core/contracts/machine-files'
 
 /** What belongs to a session and stays out of the player's state: a ticket opens one stream, so it is taken once. */
 const openings = new WeakMap<

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { getBff, sendBff } from '@/lib/http/bff'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewRemoteDesktop } from '../preview-data'
 import { NewRemoteDesktopPage } from './new-remote-desktop-page'
@@ -17,6 +19,7 @@ vi.mock('@/hooks/use-toast', async original => ({
   ...(await original<typeof import('@/hooks/use-toast')>()),
   toast: vi.fn()
 }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/server/orchestrator/remote-desktops/actions', () => ({ createRemoteDesktopAction: vi.fn() }))
 
 const show = (available = true) =>
@@ -28,10 +31,17 @@ const show = (available = true) =>
   )
 const field = (name: RegExp) => screen.getByRole('textbox', { name })
 const type = (name: RegExp, value: string) => fireEvent.change(field(name), { target: { value } })
+const chooseNewSignIn = async () => {
+  fireEvent.click(screen.getByRole('combobox', { name: 'Sign-in' }))
+  const option = await screen.findByRole('option', { name: 'New sign-in' })
+  fireEvent.pointerDown(option, { pointerType: 'mouse' })
+  fireEvent.click(option)
+}
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Add remote desktop' }))
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
+  vi.mocked(getBff).mockResolvedValue({ signIns: [] })
   vi.mocked(createRemoteDesktopAction).mockResolvedValue(actionOk(previewRemoteDesktop))
 })
 
@@ -52,13 +62,48 @@ it('fills in the port and the name, saves them and opens the page of the new ent
     protocol: 'ssh',
     host: 'pc.example.com',
     port: 22,
-    name: 'Office'
+    name: 'Office',
+    ...plainConnectionAccess
   })
 })
 
-it('asks for no credentials', () => {
+it('asks for a password only when somebody saves a sign-in', async () => {
   show()
-  expect(screen.queryByLabelText(/password|user name/i)).toBeNull()
+  expect(screen.queryByLabelText(/^Password/)).toBeNull()
+  await chooseNewSignIn()
+  submit()
+  expect(screen.getByText('Enter the user name.')).toBeInTheDocument()
+  expect(screen.getByText('Enter the password.')).toBeInTheDocument()
+  expect(sendBff).not.toHaveBeenCalled()
+})
+
+it('saves a new sign-in once, also when the entry is refused at first', async () => {
+  vi.mocked(sendBff).mockResolvedValue({
+    id: 'sign-in-1',
+    name: 'anna',
+    username: 'anna',
+    domain: '',
+    secret: 'password'
+  })
+  vi.mocked(createRemoteDesktopAction).mockResolvedValueOnce(actionError({ code: 'conflict', message: 'Refused.' }))
+  show()
+  type(/^Address/, 'office.example.com')
+  await chooseNewSignIn()
+  type(/^User name/, 'anna')
+  fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'test-password' } })
+  submit()
+  expect(await screen.findByText('The remote desktop was not added')).toBeInTheDocument()
+  submit()
+  await waitFor(() => expect(router.push).toHaveBeenCalled())
+
+  expect(sendBff).toHaveBeenCalledExactlyOnceWith('/api/bff/saved-sign-ins', {
+    name: 'anna',
+    username: 'anna',
+    domain: '',
+    secret: { type: 'password', password: 'test-password' }
+  })
+  expect(createRemoteDesktopAction).toHaveBeenLastCalledWith(expect.objectContaining({ signInId: 'sign-in-1' }))
+  expect(JSON.stringify(vi.mocked(createRemoteDesktopAction).mock.calls)).not.toContain('test-password')
 })
 
 it('says what is wrong with a field once it should be saved, and saves nothing', () => {

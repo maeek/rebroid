@@ -54,6 +54,7 @@ describe('preferences and console settings scope', () => {
       tokenMaxExpiryDays: 365,
       sessions: [],
       apiTokens: [],
+      savedSignIns: false,
       tokenScopes: []
     })
     expect(listActiveAccountSessions).toHaveBeenCalledWith('operator', 'browser-session')

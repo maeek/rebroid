@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { isoDateTimeField } from "../contracts/fields";
 import {
+  askSignInField,
   remoteDesktopFields,
   remoteDesktopHostField,
   remoteDesktopIdentitySchema,
+  remoteDesktopViewFields,
 } from "../contracts/remote-desktops";
 import { remoteDesktopProtocols } from "../contracts/remote-desktop-values";
 import { named, openEnum, request } from "../contracts/schema";
@@ -30,6 +32,7 @@ export const machineConnectionSchema = named("MachineConnectionDto", {
   protocol: openEnum(remoteDesktopProtocols),
   host: z.string().nullable(),
   port: z.number(),
+  ...remoteDesktopViewFields,
   identity: remoteDesktopIdentitySchema,
   createdAt: isoDateTimeField,
 });
@@ -57,6 +60,7 @@ export const createMachineConnectionSessionSchema = request(
       description:
         "Open it also while a workflow uses the machine without blocking viewers’ input.",
     }),
+    askSignIn: askSignInField,
   },
 );
 export type CreateMachineConnectionSession = z.output<

@@ -251,7 +251,7 @@ The row reads **Turning off…** meanwhile. If a step fails, it reads **Sync fai
 
 ## Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers and the environment variables of [workspaces](user-guide.md#workspaces). Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
 
 If you lose the keyring, encrypted values cannot be recovered. Rebroid then starts, but cannot use them, and does not make a new keyring while they exist. [Backups](#backups) include it.
 
@@ -392,7 +392,7 @@ With Compose, run `docker compose down -v` in the folder of its `compose.yaml` i
 
 The keys Rebroid uses to prove itself to agents are encrypted with the [keyring](#keyring). Someone who has both the database and the keyring, for example from a backup without a passphrase, can pose as Rebroid to your hosts if they also control the address the agents use. In both cases:
 
-1. Replace the keyring with a new key and restart Rebroid. If you use a file of your own, write the key there instead. Secret workflow inputs, webhook URLs, the API keys of AI providers and the settings of workspaces with environment variables are lost and must be entered again. On the host of Rebroid, in `deploy`:
+1. Replace the keyring with a new key and restart Rebroid. If you use a file of your own, write the key there instead. Secret workflow inputs, webhook URLs, the API keys of AI providers, the settings of workspaces with environment variables and the sign-ins saved for remote desktops are lost and must be entered again. On the host of Rebroid, in `deploy`:
 
    ```bash
    docker compose exec rebroid node -e "require('fs').writeFileSync('/app/workflow-secrets/input-keys', require('crypto').randomBytes(32).toString('hex'), { mode: 0o600 })"

@@ -13,5 +13,5 @@ export const GET = (_request: Request, context: Context) =>
 export const POST = (request: Request, context: Context) =>
   runRouteHandler(async () => {
     const { hostId, uuid } = await context.params
-    return createMachineConnection(hostId, uuid, await readRouteJson(request, undefined, 4096))
+    return createMachineConnection(hostId, uuid, await readRouteJson(request, undefined, 16_384))
   })

@@ -75,7 +75,7 @@ export class MachineConnectionsController {
   @RequiresLinkedDesktops()
   @ApiOperation({
     summary:
-      'Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay.',
+      'Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway, and `saved_sign_in_missing` for a sign-in that is not the caller’s. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay.',
   })
   @ApiCreatedResponse({ standardSchema: machineConnectionSchema })
   create(
@@ -90,7 +90,7 @@ export class MachineConnectionsController {
   @RequiresLinkedDesktops()
   @ApiOperation({
     summary:
-      'Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and is refused as for a new one.',
+      'Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key and which saved sign-in each account uses, and is refused as for a new one.',
   })
   @ApiOkResponse({ standardSchema: machineConnectionSchema })
   update(
@@ -137,7 +137,7 @@ export class MachineConnectionsController {
   @RequiresLinkedDesktops()
   @ApiOperation({
     summary:
-      'Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes.',
+      'Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes.',
   })
   @ApiCreatedResponse({ standardSchema: remoteDesktopSessionSchema })
   async open(
@@ -145,10 +145,10 @@ export class MachineConnectionsController {
     @MachineRefParam() ref: MachineRef,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: createMachineConnectionSessionSchema })
-    { duringAutomation }: CreateMachineConnectionSession,
+    dto: CreateMachineConnectionSession,
   ): Promise<RemoteDesktopSession> {
     return connectionSessionDto(
-      await this.sessions.mintConnection(caller, ref, id, duringAutomation),
+      await this.sessions.mintConnection(caller, ref, id, dto),
     );
   }
 }

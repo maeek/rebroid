@@ -30,6 +30,13 @@ const shell = {
   port: 22,
 };
 const found = { name: 'Screen', protocol: 'vnc', host: null, port: 5900 };
+const defaultOptions = {
+  command: '',
+  viewOnly: false,
+  exclusive: false,
+  keyboardLayout: null,
+  effects: 'standard',
+};
 const first = 'a1'.repeat(32);
 const second = 'b2'.repeat(32);
 
@@ -125,6 +132,9 @@ describe('MachineConnectionsController', () => {
       expect(one).toEqual({
         ...shell,
         id: expect.any(String) as string,
+        username: '',
+        options: defaultOptions,
+        signInId: null,
         identity: { pinned: null, offered: null },
         createdAt: expect.any(String) as string,
       });
@@ -135,6 +145,29 @@ describe('MachineConnectionsController', () => {
       expect((await send('DELETE', `/${one.id}`)).statusCode).toBe(404);
       expect(typed).not.toHaveBeenCalled();
       expect(w.fake.callCount('openGuest')).toBe(0);
+    });
+
+    it('keeps the user name, the settings and the sign-in of each account', async () => {
+      const signInId = randomUUID();
+      const { id } = await create();
+      const saved = {
+        ...shell,
+        username: 'deploy',
+        options: { command: 'tmux attach' },
+        signInId,
+      };
+      const changed = await send('PUT', `/${id}`, saved);
+      expect(changed.json()).toMatchObject({
+        username: 'deploy',
+        options: { ...defaultOptions, command: 'tmux attach' },
+        signInId,
+      });
+      expect((await list()).connections[0]).toMatchObject({ signInId });
+      const others = await list(web, consoleCallers.admin);
+      expect(others.connections[0]).toMatchObject({
+        username: 'deploy',
+        signInId: null,
+      });
     });
 
     it('answers 404 outside the caller’s scope and for one of another machine', async () => {

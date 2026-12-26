@@ -6,15 +6,12 @@ import { useTranslations } from 'next-intl'
 import { FileUploadField } from '@/components/ui/file-upload-field'
 import { FormField } from '@/components/ui/form-field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { readPrivateKeyFile } from '@/shared/ui/connection-access/private-key-file'
+import { signInMethods, type SignInMethod } from '@/shared/ui/connection-access/sign-in-draft'
+import { PlainInput, SecretInput } from './credential-inputs'
 import { QuestionDialog, type QuestionProps } from './question-dialog'
-import { PlainInput, SecretInput, SignInForm, valueOf, type SignInProps } from './sign-in-dialog'
+import { SignInForm, valueOf, type KnownUsername, type SignInProps } from './sign-in-dialog'
 import type { SocketCredentials } from './sign-in-exchange'
-
-const signInMethods = ['password', 'key'] as const
-type SignInMethod = (typeof signInMethods)[number]
-
-/** A key in PEM or OpenSSH form, or one of PuTTY. A public key beside it is an easy mistake. */
-const privateKeyHeader = /PRIVATE KEY|^PuTTY-User-Key-File/
 
 /**
  * Why the last private key could not be used; the computer heard nothing of it. With `passphrase` the key and the user
@@ -24,7 +21,7 @@ export type KeyProblem = { number: number } & (
   { problem: 'key' } | { problem: 'passphrase'; username: string; privateKey: string }
 )
 
-type SshSignInProps = {
+type SshSignInProps = KnownUsername & {
   keyProblem: KeyProblem | null
   onSignIn: (credentials: SocketCredentials) => void
 }
@@ -43,7 +40,12 @@ export const SshSignInDialog = ({ open, onOpenChange, ...form }: SignInProps & S
   </QuestionDialog>
 )
 
-const SshForm = ({ keyProblem, onSignIn, ...form }: Omit<SignInProps, keyof QuestionProps> & SshSignInProps) => {
+const SshForm = ({
+  keyProblem,
+  username: knownUsername,
+  onSignIn,
+  ...form
+}: Omit<SignInProps, keyof QuestionProps> & SshSignInProps) => {
   const t = useTranslations('remoteScreen.signIn')
   const [method, setMethod] = useState<SignInMethod>(keyProblem ? 'key' : 'password')
   const kept = keyProblem?.problem === 'passphrase' ? keyProblem : null
@@ -61,15 +63,11 @@ const SshForm = ({ keyProblem, onSignIn, ...form }: Omit<SignInProps, keyof Ques
     setKeyName(file?.name ?? '')
     setKeyError(null)
     if (!file) return
-    if (file.size > remoteDesktopLimits.privateKey) {
-      setKeyError('keyTooLarge')
-      return
-    }
-    const text = await file.text().catch(() => '')
+    const read = await readPrivateKeyFile(file)
     // Another file was chosen meanwhile.
     if (currentTarget.files?.[0] !== file) return
-    if (privateKeyHeader.test(text)) privateKey.current = text
-    else setKeyError('keyInvalid')
+    if ('text' in read) privateKey.current = read.text
+    else setKeyError(read.problem)
   }
 
   const keyErrorText = () => {
@@ -103,7 +101,7 @@ const SshForm = ({ keyProblem, onSignIn, ...form }: Omit<SignInProps, keyof Ques
       >
         <PlainInput
           ref={username}
-          defaultValue={kept?.username}
+          defaultValue={kept?.username ?? knownUsername}
           required
           maxLength={remoteDesktopLimits.username}
         />

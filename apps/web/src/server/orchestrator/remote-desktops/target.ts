@@ -1,4 +1,5 @@
 import { remoteDesktopLimits, remoteDesktopProtocols } from '@rebroid/core/contracts/remote-desktop-values'
+import { askSignInField } from '@rebroid/core/contracts/remote-desktops'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -9,6 +10,12 @@ export const remoteDesktopTargetSchema = z.strictObject({
   protocol: z.enum(remoteDesktopProtocols),
   host: z.string().min(1).max(remoteDesktopLimits.host).nullable(),
   port: z.int().min(1).max(65_535)
+})
+
+/** What a browser sends to open a remote desktop of its own. */
+export const remoteDesktopSessionInput = z.strictObject({
+  ...remoteDesktopTargetSchema.shape,
+  askSignIn: askSignInField
 })
 
 /**

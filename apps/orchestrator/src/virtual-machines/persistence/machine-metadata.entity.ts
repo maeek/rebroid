@@ -6,6 +6,7 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { RemoteDesktopOptions } from '@rebroid/core/contracts/remote-desktops';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 
 /** A remote desktop that is linked to a machine. */
@@ -16,6 +17,10 @@ export interface StoredConnection {
   /** The typed address. Null uses what the machine's host finds. */
   host: string | null;
   port: number;
+  /** Filled in when the sign-in is asked for. Absent in rows from before it. */
+  username?: string;
+  /** Read with `readRemoteDesktopOptions`: rows from before an option have none. */
+  options?: Partial<RemoteDesktopOptions>;
   /** The fingerprint of the certificate or host key it is trusted with. Null until a session used one. */
   identity: string | null;
   /** In ISO 8601. */

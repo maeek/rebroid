@@ -164,7 +164,12 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   remote_identity_not_offered:
     'The computer did not offer this key or certificate in the last 10 minutes. Connect again.',
   machine_connection_limit_reached: 'The machine has the most remote connections it can.',
-  machine_connection_duplicate: 'The console of this machine already offers RDP at the address its host finds.'
+  machine_connection_duplicate: 'The console of this machine already offers RDP at the address its host finds.',
+  saved_sign_in_limit_reached: 'You have as many saved sign-ins as your account can have.',
+  saved_sign_in_missing: 'The chosen sign-in was deleted. Choose another one.',
+  saved_sign_in_key_invalid: 'This private key is damaged or of a type that Rebroid does not support.',
+  saved_sign_in_key_passphrase: 'The passphrase does not open this private key.',
+  saved_sign_in_unavailable: 'The sign-in could not be saved because the encryption keyring is unavailable.'
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

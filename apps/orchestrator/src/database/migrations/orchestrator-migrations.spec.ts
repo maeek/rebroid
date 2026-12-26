@@ -16,6 +16,7 @@ import { AddRemoteDesktops1800000029000 } from './1800000029000-add-remote-deskt
 import { AddVirtualMachineConnections1800000030000 } from './1800000030000-add-virtual-machine-connections';
 import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add-container-workspace-overrides';
 import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add-container-workspace-downloads';
+import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1084,6 +1085,44 @@ describe('orchestrator migrations', () => {
         { id: 'closed', downloads: 0 },
         { id: 'open', downloads: 1 },
       ]);
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('keeps remote desktops when saved sign-ins are added, and undoes it', async () => {
+    const migration = AddSavedSignIns1800000033000;
+    const file = join(directory, 'saved-sign-ins.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO remote_desktops (id, ownerUserId, name, protocol, host, port)
+       VALUES ('pc', 'alice', 'PC', 'rdp', 'pc.test', 3389)`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          'SELECT id, host, username, options FROM remote_desktops',
+        ),
+      ).toEqual([{ id: 'pc', host: 'pc.test', username: '', options: '{}' }]);
+      await migrated.query(
+        `INSERT INTO saved_sign_ins VALUES ('s', 'alice', 'Mine', 'ada', '', 'none', NULL, 0, 0)`,
+      );
+      await migrated.query(
+        `INSERT INTO saved_sign_in_uses VALUES ('alice', 'pc', 'x', 's')`,
+      );
+      await migrated.query('DELETE FROM saved_sign_ins');
+      expect(await migrated.query('SELECT * FROM saved_sign_in_uses')).toEqual(
+        [],
+      );
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

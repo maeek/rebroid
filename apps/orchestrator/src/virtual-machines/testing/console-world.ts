@@ -24,6 +24,11 @@ import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import type { InMemoryLibvirt } from '@rebroid/libvirt-adapter/testing';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
+  SAVED_SIGN_INS,
+  type OpenedSignIn,
+  type SavedSignInsPort,
+} from '../../saved-sign-ins/contracts/saved-sign-ins.port';
+import {
   STREAM_RELAY,
   StreamRelayError,
   type StreamRelayPort,
@@ -263,6 +268,37 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       Promise.reject(new StreamRelayError('target_unreachable')),
   };
 
+  /** Which sign-in an account uses on a connection, by both ids, and what is in each. */
+  const usedSignIns = new Map<string, string>();
+  const openedSignIns = new Map<string, OpenedSignIn>();
+  const signIns: SavedSignInsPort = {
+    usedAt: (userId: string, connections: readonly { id: string }[]) =>
+      Promise.resolve(
+        new Map(
+          connections.flatMap(({ id }) => {
+            const signInId = usedSignIns.get(`${userId}/${id}`);
+            return signInId ? [[id, signInId] as const] : [];
+          }),
+        ),
+      ),
+    assertOwned: () => Promise.resolve(),
+    use: (userId: string, { id }: { id: string }, signInId: string | null) => {
+      if (signInId) usedSignIns.set(`${userId}/${id}`, signInId);
+      else usedSignIns.delete(`${userId}/${id}`);
+      return Promise.resolve();
+    },
+    open: (userId: string, { id }: { id: string }) =>
+      Promise.resolve(
+        openedSignIns.get(usedSignIns.get(`${userId}/${id}`) ?? '') ?? null,
+      ),
+    forget: (ids: readonly string[]) => {
+      for (const key of usedSignIns.keys())
+        if (ids.some((id) => key.endsWith(`/${id}`))) usedSignIns.delete(key);
+      return Promise.resolve();
+    },
+    removeOwners: () => Promise.resolve(),
+  };
+
   const metrics = new MetricsService();
   const sender = { wake: () => undefined } as unknown as ActivityOutboxSender;
   const recorder = new MachineActivityRecorder(
@@ -295,6 +331,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
       { provide: LIBVIRT_MACHINE_INSIGHTS, useValue: fake.insightsPort },
       { provide: STREAM_RELAY, useValue: relay },
+      { provide: SAVED_SIGN_INS, useValue: signIns },
       { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
@@ -440,6 +477,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     world,
     rfb,
     relay,
+    openedSignIns,
     features,
     settings,
     web,

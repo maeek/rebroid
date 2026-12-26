@@ -2,7 +2,7 @@ import 'server-only'
 import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 
-/** Audits what an account did with a remote desktop. No sign-in to the computer passes through web, so none is here. */
+/** Audits what an account did with a remote desktop. A sign-in to the computer is never part of it. */
 export const recordRemoteDesktopEvent = (
   user: AuditActor,
   action: 'create' | 'update' | 'delete' | 'open' | 'trust',

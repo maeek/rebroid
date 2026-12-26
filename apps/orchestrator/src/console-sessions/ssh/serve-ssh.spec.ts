@@ -33,6 +33,7 @@ describe('serveSsh', () => {
     server: FakeSshServer,
     pinned: string | null = null,
     open: () => Promise<Duplex> = () => Promise.resolve(server.connect()),
+    command?: string,
   ) => {
     const socket = new FakeBrowserSocket();
     const session = new AbortController();
@@ -59,6 +60,7 @@ describe('serveSsh', () => {
       exchange: new SignInExchange(socket.webSocket, session.signal),
       identity,
       open,
+      command,
       onInput: () => undefined,
       onEstablished,
       onBytes: (direction, count) => {
@@ -102,6 +104,20 @@ describe('serveSsh', () => {
 
   afterEach(() => {
     for (const session of sessions.splice(0)) session.abort('closed');
+  });
+
+  it('starts a command in the terminal instead of the shell', async () => {
+    const server = new FakeSshServer([hostKey], passwordOnly('secret'));
+    const s = start(server, null, undefined, 'tmux new -A');
+    await s.signIn({ password: 'secret' });
+    await s.next('ready');
+    expect(server.command).toBe('tmux new -A');
+    expect(server.terminal).toMatchObject({ cols: 80, rows: 24 });
+    s.socket.receive('ls\n');
+    await until(() => server.typed === 'ls\n');
+    server.shell?.exit(0);
+    server.shell?.end();
+    await expect(s.ended).resolves.toBe('closed');
   });
 
   it('serves a shell until it ends and tells its exit code', async () => {

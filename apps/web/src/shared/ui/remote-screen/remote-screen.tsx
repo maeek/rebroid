@@ -20,6 +20,9 @@ type DockedScreenProps = Pick<
   RemoteScreenProps,
   | 'protocol'
   | 'name'
+  | 'username'
+  | 'signInId'
+  | 'options'
   | 'createSession'
   | 'readIdentity'
   | 'onTrust'
@@ -54,6 +57,9 @@ const Dock = ({
   dock: { id, pageHref },
   protocol,
   name,
+  username,
+  signInId,
+  options,
   createSession,
   readIdentity,
   onTrust,
@@ -80,7 +86,10 @@ const Dock = ({
       <RemotePlayer
         protocol={protocol}
         name={name}
-        createSession={signal => calls.current.createSession(signal)}
+        username={username}
+        signInId={signInId}
+        options={options}
+        createSession={(...args) => calls.current.createSession(...args)}
         readIdentity={() => calls.current.readIdentity()}
         onTrust={fingerprint => calls.current.onTrust(fingerprint)}
         onWithdrawn={() => calls.current.onWithdrawn?.()}
@@ -93,7 +102,7 @@ const Dock = ({
         className={floating ? undefined : 'w-full'}
       />
     ),
-    [protocol, name, connectAtOnce, icon, viewerHref]
+    [protocol, name, username, signInId, options, connectAtOnce, icon, viewerHref]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`closed.${closure}`), [t])
 

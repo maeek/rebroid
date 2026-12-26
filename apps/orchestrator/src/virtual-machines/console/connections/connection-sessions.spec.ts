@@ -210,6 +210,7 @@ describe('sessions of linked remote desktops', () => {
           sessionId: session.sessionId,
           protocol,
           path: `/console/vm/sessions/${session.sessionId}`,
+          signIn: null,
           expiresAt: expect.any(String) as string,
         });
         expect([...typed, ...found]).toEqual([]);
@@ -308,6 +309,48 @@ describe('sessions of linked remote desktops', () => {
         ]);
       },
     );
+  });
+
+  describe('with a saved sign-in', () => {
+    const signInId = randomUUID();
+    beforeEach(() => {
+      w.openedSignIns.set(signInId, { username, domain: 'OFFICE', password });
+    });
+
+    it('signs in to a shell and a screen without asking', async () => {
+      for (const connection of [shell, screen]) {
+        const id = await create(connection);
+        await send('PUT', `/${id}`, { ...connection, signInId });
+
+        const viewer = await connect(id);
+        await viewer.told('ready');
+        viewer.close();
+      }
+      expect(vnc.authResults).toEqual(['ok']);
+    });
+
+    it('hands the browser the one for RDP, and to its owner only', async () => {
+      const id = await create(desktop);
+      await send('PUT', `/${id}`, { ...desktop, signInId });
+      const signInOf = async (...args: Parameters<typeof mint>) =>
+        (await mint(...args)).json<RemoteDesktopSession>().signIn;
+
+      expect(await signInOf(id)).toEqual({
+        username,
+        domain: 'OFFICE',
+        password,
+      });
+      expect(await signInOf(id, { askSignIn: true })).toBeNull();
+      expect(await signInOf(id, {}, admin)).toBeNull();
+    });
+
+    it('asks the person when they want to type another', async () => {
+      const id = await create(shell);
+      await send('PUT', `/${id}`, { ...shell, signInId });
+
+      const viewer = await connect(id, { askSignIn: true });
+      await expect(viewer.told('sign-in-needed')).resolves.toBeDefined();
+    });
   });
 
   describe('opening one', () => {

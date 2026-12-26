@@ -5,8 +5,9 @@ import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-valu
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
+import { PlainInput, SecretInput } from './credential-inputs'
 import { QuestionDialog, type QuestionProps } from './question-dialog'
-import { PlainInput, SecretInput, SignInForm } from './sign-in-dialog'
+import { SignInForm } from './sign-in-dialog'
 import type { SignInPrompts } from './sign-in-exchange'
 
 /** Shows what an SSH server asks, such as a one-time code. The words are the server's own. */

@@ -6,6 +6,7 @@ import { getBff, sendBff } from '@/lib/http/bff'
 import { deleteRemoteDesktopAction, updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { ActionResultError, actionError, actionOk } from '@/shared/actions/action-result'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { previewRemoteDesktop } from '../preview-data'
@@ -86,10 +87,10 @@ describe('the screen', () => {
     const url = `/api/bff/remote-desktops/${previewRemoteDesktop.id}`
     vi.mocked(sendBff).mockResolvedValue({ url: 'wss://rebroid.example/console/remote/sessions/1' })
     const { signal } = new AbortController()
-    await act(async () => void (await props.createSession(signal)))
+    await act(async () => void (await props.createSession(signal, { askSignIn: true })))
     expect(sendBff).toHaveBeenLastCalledWith(
       `${url}/sessions`,
-      { protocol: 'rdp', host: 'office.example.com', port: 3389 },
+      { protocol: 'rdp', host: 'office.example.com', port: 3389, askSignIn: true },
       'POST',
       signal
     )
@@ -119,7 +120,8 @@ describe('the screen', () => {
       protocol: 'rdp',
       host: 'other.example.com',
       port: 3389,
-      name: 'Office PC'
+      name: 'Office PC',
+      ...plainConnectionAccess
     })
   })
 
@@ -141,7 +143,9 @@ describe('the screen', () => {
           })
         )
         await act(async () => {
-          await expect(props.createSession(new AbortController().signal)).rejects.toThrow('Changed')
+          await expect(props.createSession(new AbortController().signal, { askSignIn: false })).rejects.toThrow(
+            'Changed'
+          )
         })
       }
       await waitFor(() => expect(screen.getByTestId('screen')).toHaveTextContent('screen 2'))

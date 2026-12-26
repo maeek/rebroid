@@ -25,6 +25,47 @@ describe('SignInExchange', () => {
   beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
   afterEach(() => jest.useRealTimers());
 
+  it('uses a known sign-in once, when it has what the server asks for', async () => {
+    const { exchange, say, told } = start();
+    const known = jest.fn(() =>
+      Promise.resolve({ username: 'ada', password: 'saved' }),
+    );
+    exchange.offer(known);
+    await expect(
+      exchange.askSignIn('username-password'),
+    ).resolves.toMatchObject({ password: 'saved' });
+    expect(told()).toEqual([]);
+
+    const again = exchange.askSignIn('username-password', 'key');
+    say({ type: 'sign-in', username: 'ada', password: 'typed' });
+    await expect(again).resolves.toMatchObject({ password: 'typed' });
+    expect(known).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['username-password', { username: 'ada' }],
+    ['username-password', { password: 'x' }],
+    ['password', { username: 'ada', privateKey: 'k' }],
+    ['password', null],
+  ] as const)('asks for %s with only %j known', async (fields, known) => {
+    const { exchange, told } = start();
+    exchange.offer(() => Promise.resolve(known));
+    void exchange.askSignIn(fields).catch(() => undefined);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(told()).toEqual([{ type: 'sign-in-needed', fields }]);
+  });
+
+  it('prefers what the browser sent', async () => {
+    const { exchange, say } = start();
+    const known = jest.fn();
+    exchange.offer(known);
+    say({ type: 'sign-in', username: 'ada', password: 'typed' });
+    await expect(
+      exchange.askSignIn('username-password'),
+    ).resolves.toMatchObject({ password: 'typed' });
+    expect(known).not.toHaveBeenCalled();
+  });
+
   it('asks for the sign-in and hands over the answer', async () => {
     const { exchange, say, told } = start();
 

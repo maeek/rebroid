@@ -44,9 +44,9 @@ export const remoteDesktopsClient = {
     })
   },
 
-  /** A session that opens once. What signs in to the computer is no part of it. */
-  createSession(caller: RemoteDesktopCaller, id: string, accountSessionId: string) {
-    return jsonRequest(`${desktopPath(id)}/sessions`, 'POST', { accountSessionId }, remoteDesktopSessionSchema, {
+  /** A session that opens once. For RDP it has the caller's saved sign-in, unless they want to be asked. */
+  createSession(caller: RemoteDesktopCaller, id: string, input: { accountSessionId: string; askSignIn: boolean }) {
+    return jsonRequest(`${desktopPath(id)}/sessions`, 'POST', input, remoteDesktopSessionSchema, {
       headers: remoteDesktopCallerHeaders(caller)
     })
   }

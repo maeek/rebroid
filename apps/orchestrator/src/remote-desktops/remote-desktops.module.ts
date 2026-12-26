@@ -7,6 +7,7 @@ import {
   type RawRoutes,
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
+import { SavedSignInsModule } from '../saved-sign-ins/saved-sign-ins.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { REMOTE_DESKTOP_SETUP_STATE } from './contracts/remote-desktop-setup-state.port';
 import { RemoteDesktopAccountsController } from './controllers/remote-desktop-accounts.controller';
@@ -27,6 +28,7 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
     FeatureFlagsModule,
     MetricsModule,
     RawRoutesModule,
+    SavedSignInsModule,
     StreamRelayModule,
     TypeOrmModule.forFeature([RemoteDesktop]),
   ],

@@ -38,6 +38,8 @@ export interface ConsolePipeOptions {
   socket: WebSocket;
   /** The machine's VNC connection, past the security handshake. */
   upstream: Duplex;
+  /** Asks the server to disconnect its other viewers. */
+  exclusive?: boolean;
   /** Read for every message, so the policy can change while the console is open. */
   policy: () => FilterPolicy;
   /** Calls the listener when the policy may have changed. Returns the way to stop. */
@@ -69,7 +71,7 @@ const userInputTypes: ReadonlySet<string> = new Set([
 
 /**
  * The console's byte pipe. Opens in the order of the spec: the rest of the
- * handshake with the machine's VNC server (ClientInit, always shared, and
+ * handshake with the machine's VNC server (ClientInit, shared unless `exclusive`, and
  * ServerInit; the caller did the security phase), the handshake with the
  * browser (RFB 3.8, no security), the machine's `ServerInit` to the browser,
  * then a splice. The browser's messages go through the parser and the filter;
@@ -223,7 +225,7 @@ export const runConsolePipe = (
       let stage: 'machine' | 'browser' = 'machine';
       try {
         const init = await upstreamInitHandshake(upstream, {
-          shared: true,
+          shared: !options.exclusive,
           signal,
         });
         stage = 'browser';

@@ -7,7 +7,7 @@ type Context = { params: Promise<{ hostId: string; uuid: string; id: string }> }
 export const PATCH = (request: Request, context: Context) =>
   runRouteHandler(async () => {
     const { hostId, uuid, id } = await context.params
-    return changeMachineConnection(hostId, uuid, id, await readRouteJson(request, undefined, 4096))
+    return changeMachineConnection(hostId, uuid, id, await readRouteJson(request, undefined, 16_384))
   })
 
 export const DELETE = (_request: Request, context: Context) =>

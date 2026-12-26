@@ -10,7 +10,9 @@ import {
   displayControl,
   displayUpdates,
   gfxH264,
-  init
+  init,
+  keyboardLayout,
+  performanceFlags
 } from '@devolutions/iron-remote-desktop-rdp'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { watchFirstPicture } from './first-picture'
@@ -19,6 +21,7 @@ import { catchSessionSocket, clipboardFollows, holdClipboardReads } from './rdp-
 import { rdpEndClosure, rdpFailureClosure, type RdpSocketEnd } from './rdp-closure'
 import { rdpDesktopSize } from './rdp-desktop-size'
 import { createFreezeGuard } from './rdp-freeze-guard'
+import { effectFlags, layoutIds } from './rdp-settings'
 import type { ConsoleScreenProps } from './console-screen-props'
 import type { ConsoleClosure, ConsoleScalingMode } from './console-session'
 import type { UserInteraction } from '@devolutions/iron-remote-desktop'
@@ -193,9 +196,15 @@ const RdpScreen = ({
         cleanups.push(releaseSocket, () => socket?.close())
 
         const h264 = offersH264()
+        const { keyboardLayout: layout, effects = 'standard' } = callbacks.current.remoteDesktop ?? {}
+        const settings = [
+          // The component has defaults of its own for both.
+          ...(layout ? [keyboardLayout(layoutIds[layout])] : []),
+          ...(effects === 'standard' ? [] : [performanceFlags(effectFlags[effects])])
+        ]
         const connection = await interaction.connect(
-          interaction
-            .configBuilder()
+          settings
+            .reduce((builder, setting) => builder.withExtension(setting), interaction.configBuilder())
             // The orchestrator knows the guest, and the URL is the permission. The component wants both fields filled.
             .withDestination('guest')
             .withAuthToken('session')

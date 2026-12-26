@@ -1,4 +1,5 @@
 import type { RemoteIdentity } from './identity-dialog'
+import type { RemoteDesktopOptions, RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 import type { Route } from 'next'
@@ -10,8 +11,20 @@ import type { Route } from 'next'
 export type RemoteScreenProps = {
   protocol: RemoteDesktopProtocol
   name: string
-  /** Mints a session, on every connect and reconnect. `url` is the absolute `wss:` URL. */
-  createSession: (signal: AbortSignal) => Promise<{ url: string }>
+  /** The user name to fill in when a person signs in. */
+  username?: string
+  /** The saved sign-in that is used. Once it did not work, the person is asked. Null asks each time. */
+  signInId?: string | null
+  /** The settings of the protocol. */
+  options?: RemoteDesktopOptions
+  /**
+   * Mints a session, on every connect and reconnect. `url` is the absolute `wss:` URL. With `askSignIn` the saved
+   * sign-in is left out.
+   */
+  createSession: (
+    signal: AbortSignal,
+    choice: { askSignIn: boolean }
+  ) => Promise<Pick<RemoteDesktopTicket, 'url' | 'signIn'>>
   /** Reads the trusted and the offered identity. The screen calls it when another computer answered, also after its page is gone. */
   readIdentity: () => Promise<RemoteIdentity>
   /** Trusts the offered fingerprint from now on. */

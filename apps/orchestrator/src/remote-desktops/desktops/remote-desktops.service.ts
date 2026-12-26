@@ -1,13 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values';
-import type {
-  CreateRemoteDesktop,
-  RemoteDesktop as RemoteDesktopView,
-  RemoteDesktopIdentity,
-  RemoteDesktops,
-  UpdateRemoteDesktop,
+import {
+  type CreateRemoteDesktop,
+  readRemoteDesktopOptions,
+  type RemoteDesktop as RemoteDesktopView,
+  type RemoteDesktopIdentity,
+  type RemoteDesktops,
+  type UpdateRemoteDesktop,
 } from '@rebroid/core/contracts/remote-desktops';
 import { randomUUID } from 'node:crypto';
+import {
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+} from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
   type StreamRelayPort,
@@ -35,24 +40,28 @@ export class RemoteDesktopsService {
     private readonly sessions: RemoteDesktopSessionsService,
     @Inject(STREAM_RELAY)
     private readonly relay: Pick<StreamRelayPort, 'installed'>,
+    @Inject(SAVED_SIGN_INS) private readonly signIns: SavedSignInsPort,
   ) {}
 
   async list(caller: Caller): Promise<RemoteDesktops> {
     const rows = await this.rows.list(caller);
+    const used = await this.signIns.usedAt(caller.userId, rows);
     return {
-      remoteDesktops: rows.map((row) => this.viewOf(row)),
+      remoteDesktops: rows.map((row) => this.viewOf(row, used)),
       available: this.relay.installed,
     };
   }
 
   async get(caller: Caller, id: string): Promise<RemoteDesktopView> {
-    return this.viewOf(await this.find(caller, id));
+    return this.viewFor(caller, await this.find(caller, id));
   }
 
   async create(
-    { userId }: Caller,
-    request: CreateRemoteDesktop,
+    caller: Caller,
+    { signInId, ...request }: CreateRemoteDesktop,
   ): Promise<RemoteDesktopView> {
+    const { userId } = caller;
+    await this.signIns.assertOwned(userId, signInId);
     const now = new Date();
     const row: RemoteDesktop = {
       ...request,
@@ -65,26 +74,30 @@ export class RemoteDesktopsService {
     };
     if (!(await this.rows.insertWithin(remoteDesktopLimits.perAccount, row)))
       throw remoteDesktopLimitReached();
-    return this.viewOf(row);
+    await this.signIns.use(userId, row, signInId);
+    return this.viewFor(caller, row);
   }
 
-  /** With another protocol, host or port it is another computer: its sessions end, and so does the trust in it. */
+  /** With another protocol, host or port it is another computer: its sessions end, and so does the trust in it. No sign-in is used there but the one that this caller chose now. */
   async update(
     caller: Caller,
     id: string,
-    request: UpdateRemoteDesktop,
+    { signInId, ...request }: UpdateRemoteDesktop,
   ): Promise<RemoteDesktopView> {
+    await this.signIns.assertOwned(caller.userId, signInId);
     const changed = await this.rows.update(caller, id, request);
     if (!changed) throw remoteDesktopNotFound();
     const { before, after } = changed;
     if (!isSameEndpoint(before, after)) this.letGo(before);
-    return this.viewOf(after);
+    await this.signIns.use(caller.userId, after, signInId);
+    return this.viewFor(caller, after);
   }
 
   async remove(caller: Caller, id: string): Promise<void> {
     const row = await this.find(caller, id);
     await this.rows.delete(id);
     this.letGo(row);
+    await this.signIns.forget([id]);
   }
 
   /** Trusts a certificate or host key that the computer offered in the last minutes, and no other. */
@@ -98,11 +111,13 @@ export class RemoteDesktopsService {
     return identity.view();
   }
 
-  /** Deletes the remote desktops of deleted accounts. Returns how many. */
+  /** Deletes the remote desktops and the saved sign-ins of deleted accounts. Returns how many remote desktops. */
   async removeOwners(ownerUserIds: readonly string[]): Promise<number> {
     this.sessions.revokeForUsers(ownerUserIds);
     const rows = await this.rows.deleteOwned(ownerUserIds);
     for (const row of rows) this.letGo(row);
+    await this.signIns.forget(rows.map(({ id }) => id));
+    await this.signIns.removeOwners(ownerUserIds);
     return rows.length;
   }
 
@@ -118,7 +133,17 @@ export class RemoteDesktopsService {
     this.identities.forget(row);
   }
 
-  private viewOf(row: RemoteDesktop): RemoteDesktopView {
+  private async viewFor(
+    { userId }: Caller,
+    row: RemoteDesktop,
+  ): Promise<RemoteDesktopView> {
+    return this.viewOf(row, await this.signIns.usedAt(userId, [row]));
+  }
+
+  private viewOf(
+    row: RemoteDesktop,
+    usedSignIns: ReadonlyMap<string, string>,
+  ): RemoteDesktopView {
     return {
       id: row.id,
       name: row.name,
@@ -126,6 +151,9 @@ export class RemoteDesktopsService {
       host: row.host,
       port: row.port,
       ownerUserId: row.ownerUserId,
+      username: row.username,
+      options: readRemoteDesktopOptions(row.options),
+      signInId: usedSignIns.get(row.id) ?? null,
       identity: this.identities.viewOf(row),
       lastOpenedAt: row.lastOpenedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),

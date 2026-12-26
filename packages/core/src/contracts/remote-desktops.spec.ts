@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { isRemoteDesktopHost } from "./remote-desktop-values";
 import {
   createRemoteDesktopSchema,
+  readRemoteDesktopOptions,
   remoteDesktopClientMessageSchema,
   trustRemoteDesktopSchema,
 } from "./remote-desktops";
@@ -42,12 +43,40 @@ test("a host is a name or an address and nothing around it", () => {
     assert.equal(isRemoteDesktopHost(host), false, host);
 });
 
-test("a remote desktop has an address, a port and no credentials", () => {
+test("a remote desktop names a saved sign-in and never holds a secret", () => {
   assert.equal(creates({}), true);
   assert.equal(creates({ host: null }), false);
   assert.equal(creates({ port: 0 }), false);
   assert.equal(creates({ protocol: "spice" }), false);
   assert.equal(creates({ password: "secret" }), false);
+  assert.equal(creates({ username: "ada" }), true);
+  assert.equal(creates({ signInId: "mine" }), false);
+  assert.equal(creates({ options: { command: "a\nb" } }), false);
+});
+
+test("options that are missing or unknown take their defaults", () => {
+  const defaults = {
+    command: "",
+    viewOnly: false,
+    exclusive: false,
+    keyboardLayout: null,
+    effects: "standard",
+  };
+  const { options, username, signInId } =
+    createRemoteDesktopSchema.parse(desktop);
+  assert.deepEqual(
+    { options, username, signInId },
+    {
+      options: defaults,
+      username: "",
+      signInId: null,
+    },
+  );
+  assert.deepEqual(readRemoteDesktopOptions(null), defaults);
+  assert.deepEqual(
+    readRemoteDesktopOptions({ viewOnly: true, effects: "none", other: 1 }),
+    { ...defaults, viewOnly: true },
+  );
 });
 
 test("a fingerprint is one of a certificate or a host key", () => {

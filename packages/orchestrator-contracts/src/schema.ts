@@ -3099,7 +3099,7 @@ export interface paths {
         /** The remote desktops linked to the machine, and which addresses a new one can have. Not found when the machine is outside the caller’s scope, here and below. */
         get: operations["MachineConnectionsController_list"];
         put?: never;
-        /** Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay. */
+        /** Links a remote desktop to the machine. Nothing connects to it. 409 `machine_connection_limit_reached` at 10 for one machine, and `machine_connection_duplicate` for RDP on port 3389 without an address, which the console offers anyway, and `saved_sign_in_missing` for a sign-in that is not the caller’s. Without an address, 422 `unsupported` when Rebroid cannot reach the host’s guests or reaches the host over SSH, and `agent_outdated` when its agent needs an update. With one, 503 `remote_desktop_unavailable` without the stream relay. */
         post: operations["MachineConnectionsController_create"];
         delete?: never;
         options?: never;
@@ -3115,7 +3115,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and is refused as for a new one. */
+        /** Changes a linked remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key and which saved sign-in each account uses, and is refused as for a new one. */
         put: operations["MachineConnectionsController_update"];
         post?: never;
         /** Removes a linked remote desktop and ends its sessions. */
@@ -3151,7 +3151,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes. */
+        /** Takes a single-use session on a linked remote desktop of a running or paused machine, valid for 60 seconds. It is a console session of the machine: its path is `/console/vm/sessions/<sessionId>`, it ends with the machine’s run, and it needs an account that may control the machine and use its clipboard. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 409 `console_unavailable_state` for a machine that is off, `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses it, and `rdp_address_unknown` when its host finds no address; 422 and 503 as for a new one, and an error while the remote desktops feature is off; 429 `console_session_limit` over a limit, and `rate_limited` after 30 sessions of the account in 5 minutes. */
         post: operations["MachineConnectionsController_open"];
         delete?: never;
         options?: never;
@@ -3763,6 +3763,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/saved-sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller’s saved sign-ins, by name. Passwords and private keys are never answered. */
+        get: operations["SavedSignInsController_list"];
+        put?: never;
+        /** Saves a sign-in for the caller. 400 `saved_sign_in_key_invalid` or `saved_sign_in_key_passphrase` for a private key that cannot be used; 409 `saved_sign_in_limit_reached` at 50 for one account; 503 `saved_sign_in_unavailable` without the keyring that seals it. */
+        post: operations["SavedSignInsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saved-sign-ins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes a saved sign-in, everywhere the caller uses it. Without a secret the saved one stays. Refused as for a new one. */
+        put: operations["SavedSignInsController_update"];
+        post?: never;
+        /** Deletes a saved sign-in. Connections that used it ask for the sign-in again. */
+        delete: operations["SavedSignInsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/container-workspaces/templates": {
         parameters: {
             query?: never;
@@ -4049,7 +4085,7 @@ export interface paths {
         /** The remote desktops the caller may see, and whether this deployment can open them. */
         get: operations["RemoteDesktopsController_list"];
         put?: never;
-        /** Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account. */
+        /** Saves a remote desktop for the caller. Nothing connects to it, so an address that Rebroid refuses is only found out when a session opens. 409 `remote_desktop_limit_reached` at 50 for one account, and `saved_sign_in_missing` for a sign-in that is not the caller’s. */
         post: operations["RemoteDesktopsController_create"];
         delete?: never;
         options?: never;
@@ -4066,7 +4102,7 @@ export interface paths {
         };
         /** One remote desktop. Not found when it is outside the caller’s scope, here and below. */
         get: operations["RemoteDesktopsController_get"];
-        /** Changes a remote desktop. Another protocol, host or port ends its sessions and forgets the trusted certificate or host key. */
+        /** Changes a remote desktop. Another protocol, host or port ends its sessions, forgets the trusted certificate or host key, and no account’s saved sign-in is used there until it is chosen again. */
         put: operations["RemoteDesktopsController_update"];
         post?: never;
         /** Deletes a remote desktop and ends its sessions. */
@@ -4102,7 +4138,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Gives a single-use session on a remote desktop, valid for 60 seconds. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes. */
+        /** Gives a single-use session on a remote desktop, valid for 60 seconds. Rebroid signs in with the caller’s saved sign-in, which for RDP is in the answer. 503 `remote_desktop_unavailable` without the stream relay; 429 `remote_desktop_session_limit` over a limit, and `rate_limited` after too many attempts in 5 minutes. */
         post: operations["RemoteDesktopsController_open"];
         delete?: never;
         options?: never;
@@ -4136,7 +4172,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Deletes the remote desktops of the supplied deleted accounts and ends every session on them. */
+        /** Deletes the remote desktops and the saved sign-ins of the supplied deleted accounts and ends every session on them. */
         post: operations["RemoteDesktopAccountsController_removeOwners"];
         delete?: never;
         options?: never;
@@ -8543,9 +8579,22 @@ export interface components {
             protocol: "rdp" | "vnc" | "ssh";
             host: string | null;
             port: number;
+            username: string;
+            options: components["schemas"]["RemoteDesktopOptionsDto"];
+            /** @description The saved sign-in that the caller uses here. */
+            signInId: string | null;
             identity: components["schemas"]["RemoteDesktopIdentityDto"];
             /** Format: date-time */
             createdAt: string;
+        };
+        RemoteDesktopOptionsDto: {
+            command: string;
+            viewOnly: boolean;
+            exclusive: boolean;
+            /** @enum {string|null} */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de" | null;
+            /** @enum {string} */
+            effects: "reduced" | "standard" | "full";
         };
         RemoteDesktopIdentityDto: {
             /** @description The fingerprint of the trusted RDP certificate or SSH host key. Null before the first connection, and always for VNC. */
@@ -8560,10 +8609,53 @@ export interface components {
             protocol: "rdp" | "vnc" | "ssh";
             port: number;
             /**
+             * @description Filled in when Rebroid asks for the sign-in.
+             * @default
+             */
+            username: string;
+            /** @default {} */
+            options: components["schemas"]["RemoteDesktopOptionsInputDto"];
+            /**
+             * Format: uuid
+             * @description The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.
+             * @default null
+             */
+            signInId: string | null;
+            /**
              * @description A host name or an IP address, which Rebroid's own server connects to. Null uses the address that the machine's host finds, and connects from that host.
              * @example 192.168.1.20
              */
             host: string | null;
+        };
+        RemoteDesktopOptionsInputDto: {
+            /**
+             * @description SSH: runs in the terminal instead of the user's shell. Empty starts the shell.
+             * @default
+             * @example tmux new -A -s main
+             */
+            command: string;
+            /**
+             * @description VNC: shows the screen and sends no keys, pointer or text.
+             * @default false
+             */
+            viewOnly: boolean;
+            /**
+             * @description VNC: asks the server to disconnect its other viewers.
+             * @default false
+             */
+            exclusive: boolean;
+            /**
+             * @description RDP: the keyboard layout to ask the computer for. Null leaves it to the computer.
+             * @default null
+             * @enum {string|null}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de" | null;
+            /**
+             * @description RDP: `reduced` leaves out the wallpaper, themes and animations, and `full` asks for all of them.
+             * @default standard
+             * @enum {string}
+             */
+            effects: "reduced" | "standard" | "full";
         };
         TrustRemoteDesktopDto: {
             /** @description The fingerprint to trust from now on. It must be the one the server offered in the last 10 minutes. */
@@ -8575,6 +8667,11 @@ export interface components {
              * @default false
              */
             duringAutomation: boolean;
+            /**
+             * @description Ask for the sign-in also when the caller uses a saved one here, as after it was refused.
+             * @default false
+             */
+            askSignIn: boolean;
         };
         RemoteDesktopSessionDto: {
             sessionId: string;
@@ -8587,6 +8684,13 @@ export interface components {
              * @description The session can be opened once, until this time.
              */
             expiresAt: string;
+            /** @description The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol. */
+            signIn: components["schemas"]["RemoteDesktopSignInDto"] | null;
+        };
+        RemoteDesktopSignInDto: {
+            username: string;
+            domain: string;
+            password: string;
         };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
@@ -9725,6 +9829,49 @@ export interface components {
             maxPerUser?: number | null;
             enabled: boolean;
         };
+        SavedSignInsDto: {
+            signIns: components["schemas"]["SavedSignInDto"][];
+        };
+        SavedSignInDto: {
+            id: string;
+            name: string;
+            username: string;
+            domain: string;
+            /**
+             * @description What is saved beside the user name.
+             * @enum {string}
+             */
+            secret: "none" | "password" | "key";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SaveSignInDto: {
+            /** @example Work account */
+            name: string;
+            /** @default  */
+            username: string;
+            /**
+             * @description The Windows domain, for RDP.
+             * @default
+             */
+            domain: string;
+            /** @description The password, or the private key for SSH. It is never answered. Leave it out of a change to keep the saved one. */
+            secret?: {
+                /** @enum {string} */
+                type: "none";
+            } | {
+                /** @enum {string} */
+                type: "password";
+                password: string;
+            } | {
+                /** @enum {string} */
+                type: "key";
+                privateKey: string;
+                passphrase?: string;
+            };
+        };
         WorkspaceTemplatesDto: {
             templates: components["schemas"]["WorkspaceTemplateDto"][];
         };
@@ -10084,6 +10231,10 @@ export interface components {
             host: string;
             port: number;
             ownerUserId: string;
+            username: string;
+            options: components["schemas"]["RemoteDesktopOptionsDto"];
+            /** @description The saved sign-in that the caller uses here. */
+            signInId: string | null;
             identity: components["schemas"]["RemoteDesktopIdentityDto"];
             /** Format: date-time */
             lastOpenedAt: string | null;
@@ -10099,6 +10250,19 @@ export interface components {
             protocol: "rdp" | "vnc" | "ssh";
             port: number;
             /**
+             * @description Filled in when Rebroid asks for the sign-in.
+             * @default
+             */
+            username: string;
+            /** @default {} */
+            options: components["schemas"]["RemoteDesktopOptionsInputDto"];
+            /**
+             * Format: uuid
+             * @description The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.
+             * @default null
+             */
+            signInId: string | null;
+            /**
              * @description A host name or an IP address.
              * @example 192.168.1.20
              */
@@ -10111,6 +10275,19 @@ export interface components {
             protocol: "rdp" | "vnc" | "ssh";
             port: number;
             /**
+             * @description Filled in when Rebroid asks for the sign-in.
+             * @default
+             */
+            username: string;
+            /** @default {} */
+            options: components["schemas"]["RemoteDesktopOptionsInputDto"];
+            /**
+             * Format: uuid
+             * @description The saved sign-in that the caller uses here. Null asks each time. It concerns nobody but the caller.
+             * @default null
+             */
+            signInId: string | null;
+            /**
              * @description A host name or an IP address.
              * @example 192.168.1.20
              */
@@ -10122,6 +10299,11 @@ export interface components {
              * @description The sign-in the session belongs to. It ends with it, and when the account loses the right to open it.
              */
             accountSessionId: string;
+            /**
+             * @description Ask for the sign-in also when the caller uses a saved one here, as after it was refused.
+             * @default false
+             */
+            askSignIn: boolean;
         };
         RevokeRemoteDesktopSessionsDto: {
             ownerUserIds: string[];
@@ -11036,7 +11218,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "machine_connection_limit_reached" | "machine_connection_duplicate";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -18861,6 +19043,104 @@ export interface operations {
                 "x-rebroid-vm-user": string;
                 /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
                 "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SavedSignInsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-sign-in-owner": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSignInsDto"];
+                };
+            };
+        };
+    };
+    SavedSignInsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-sign-in-owner": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSignInDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSignInDto"];
+                };
+            };
+        };
+    };
+    SavedSignInsController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-sign-in-owner": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSignInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSignInDto"];
+                };
+            };
+        };
+    };
+    SavedSignInsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-sign-in-owner": string;
             };
             path: {
                 id: string;

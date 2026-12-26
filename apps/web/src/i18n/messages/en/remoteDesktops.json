@@ -46,7 +46,7 @@
     "pending": "Saving…",
     "failed": "The changes were not saved",
     "saved": "{name} was saved",
-    "forgets": "Changing the protocol, address or port closes open connections. Rebroid also deletes the saved sign-in and the remembered certificate or host key."
+    "forgets": "Changing the protocol, address or port closes open connections and forgets the remembered certificate or host key."
   },
   "delete": {
     "action": "Delete",

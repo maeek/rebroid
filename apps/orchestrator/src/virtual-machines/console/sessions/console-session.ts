@@ -3,6 +3,7 @@ import type {
   ConsoleSession,
   ConsoleSessionData,
 } from '../../../console-sessions/console-session.store';
+import type { RemoteDesktopOptions } from '@rebroid/core/contracts/remote-desktops';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import type { ConsoleCapabilities } from '../../../console-sessions/vnc/console-session-policy';
 import type { ConnectionTarget } from '../../metadata/machine-metadata.rules';
@@ -16,6 +17,10 @@ export interface VmConsoleSessionData extends ConsoleSessionData {
   readonly protocol: RemoteDesktopProtocol;
   /** The linked remote desktop, as it was when the session was minted. Null for the machine's own console. */
   readonly connection: ConnectionTarget | null;
+  /** How the linked remote desktop is opened. Null for the machine's own console. */
+  readonly settings: RemoteDesktopOptions | null;
+  /** The person is asked, also with a saved sign-in. */
+  readonly askSignIn: boolean;
   /** The user opened it knowing that a workflow uses the machine. Not used for the machine's VNC console. */
   readonly duringAutomation: boolean;
   readonly hostId: string;

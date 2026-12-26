@@ -1,6 +1,7 @@
 'use client'
 
 import { pagePath, withQuery } from '@/shared/navigation/path'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { RawMachinesPageClient } from './raw-machines-page-client'
 import type {
   VirtualMachineDetailRead,
@@ -180,6 +181,8 @@ export const previewConnections: MachineConnections = {
       protocol: 'ssh',
       host: null,
       port: 22,
+      ...plainConnectionAccess,
+      username: 'builder',
       identity: { pinned: `SHA256:${'k'.repeat(43)}`, offered: null },
       createdAt: '2026-12-20T10:00:00.000Z'
     },
@@ -189,6 +192,7 @@ export const previewConnections: MachineConnections = {
       protocol: 'vnc',
       host: 'build.lab.example',
       port: 5901,
+      ...plainConnectionAccess,
       identity: { pinned: null, offered: null },
       createdAt: '2026-12-21T10:00:00.000Z'
     }

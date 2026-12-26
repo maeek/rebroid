@@ -7,9 +7,10 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type {
-  CreateRemoteDesktopSession,
-  RemoteDesktopSession as RemoteDesktopSessionView,
+import {
+  type CreateRemoteDesktopSession,
+  readRemoteDesktopOptions,
+  type RemoteDesktopSession as RemoteDesktopSessionView,
 } from '@rebroid/core/contracts/remote-desktops';
 import { randomUUID } from 'node:crypto';
 import type { BrowserCredentials } from '../../browser-access/browser-credentials';
@@ -27,6 +28,11 @@ import {
   waitForConsolesToEnd,
 } from '../../console-sessions/console-sessions';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { browserSignInOf } from '../../saved-sign-ins/contracts/browser-sign-in';
+import {
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+} from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
   isRelayDown,
@@ -39,7 +45,10 @@ import {
   tooManyAttempts,
 } from '../desktops/remote-desktop-errors';
 import { RemoteDesktopIdentities } from '../desktops/remote-desktop-identities';
-import type { RemoteDesktop } from '../persistence/remote-desktop.entity';
+import {
+  isSameEndpoint,
+  type RemoteDesktop,
+} from '../persistence/remote-desktop.entity';
 import { RemoteDesktopsRepository } from '../persistence/remote-desktops.repository';
 import { REMOTE_DESKTOPS_FEATURE } from '../remote-desktops-feature';
 import type { Caller } from '../scope/caller';
@@ -119,6 +128,8 @@ export class RemoteDesktopSessionsService
     private readonly metrics: RemoteDesktopMetrics,
     @Inject(STREAM_RELAY)
     private readonly relay: Pick<StreamRelayPort, 'installed' | 'openRemote'>,
+    @Inject(SAVED_SIGN_INS)
+    private readonly signIns: Pick<SavedSignInsPort, 'open'>,
   ) {}
 
   onModuleInit() {
@@ -145,12 +156,20 @@ export class RemoteDesktopSessionsService
   mint(
     caller: Caller,
     desktopId: string,
-    { accountSessionId }: CreateRemoteDesktopSession,
+    { accountSessionId, askSignIn }: CreateRemoteDesktopSession,
   ): Promise<RemoteDesktopSessionView> {
     const { userId } = caller;
     return this.sessions.mint(userId, async (attempt) => {
+      const asked = await this.rows.findVisible(caller, desktopId);
+      if (!asked) throw remoteDesktopNotFound();
+      // The browser signs in to RDP itself, so it gets the caller's own sign-in.
+      const signIn =
+        asked.protocol === 'rdp' && !askSignIn
+          ? await this.signIns.open(userId, asked)
+          : null;
       const row = await this.rows.findVisible(caller, desktopId);
-      if (!row) throw remoteDesktopNotFound();
+      // The sign-in is for the computer that was asked for. From here on nothing waits, so whatever changes later ends the stored session.
+      if (!row || !isSameEndpoint(asked, row)) throw remoteDesktopNotFound();
       if (!this.relay.installed) {
         this.metrics.mint('unavailable');
         throw remoteDesktopUnavailable();
@@ -169,6 +188,7 @@ export class RemoteDesktopSessionsService
         desktopId,
         ownerUserId,
         protocol,
+        askSignIn,
       });
       this.attempts.started(userId);
       return {
@@ -176,6 +196,7 @@ export class RemoteDesktopSessionsService
         protocol,
         path: `${remoteDesktopSessionsPath}/${id}`,
         expiresAt: new Date(admitBy).toISOString(),
+        signIn: browserSignInOf(signIn),
       };
     });
   }
@@ -300,6 +321,11 @@ export class RemoteDesktopSessionsService
           }
         },
         identity: this.identities.of(row),
+        settings: readRemoteDesktopOptions(row.options),
+        signIn: () =>
+          session.askSignIn
+            ? Promise.resolve(null)
+            : this.signIns.open(userId, row),
         onInput,
         onDrained,
         onEstablished: () => {

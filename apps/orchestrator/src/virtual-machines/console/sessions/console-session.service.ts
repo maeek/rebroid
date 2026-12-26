@@ -13,6 +13,11 @@ import { ConfigService } from '@nestjs/config';
 import type { WebSocket } from '@fastify/websocket';
 import { randomUUID } from 'node:crypto';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
+import {
+  readRemoteDesktopOptions,
+  type RemoteDesktopSession,
+} from '@rebroid/core/contracts/remote-desktops';
+import type { CreateMachineConnectionSession } from '@rebroid/core/virtual-machines/connections';
 import type {
   ConsoleProtocol,
   CreateConsoleSession,
@@ -45,6 +50,11 @@ import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../../libvirt/contracts/libvirt-hosts.port';
+import { browserSignInOf } from '../../../saved-sign-ins/contracts/browser-sign-in';
+import {
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+} from '../../../saved-sign-ins/contracts/saved-sign-ins.port';
 import { MachineActivityRecorder } from '../../activity/machine-activity.recorder';
 import { ConsoleAutomationState } from '../automation/console-automation-state';
 import { InventoryReadModel } from '../../inventory/inventory-read-model.service';
@@ -112,6 +122,12 @@ export interface MintedConsole {
   session: VmConsoleSession;
   protocol: ConsoleProtocol;
   info: MachineConsoleInfo;
+}
+
+/** A minted session of a linked remote desktop, with the caller's saved sign-in where the browser signs in itself. */
+export interface MintedConnection {
+  session: VmConsoleSession;
+  signIn: RemoteDesktopSession['signIn'];
 }
 
 /** A session whose browser was authorized: the upgrade may proceed. */
@@ -296,6 +312,8 @@ export class ConsoleSessionService
     @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
     private readonly rdp: RdpAccessService,
     private readonly connections: MachineConnectionsService,
+    @Inject(SAVED_SIGN_INS)
+    private readonly signIns: Pick<SavedSignInsPort, 'open'>,
   ) {}
 
   onModuleInit() {
@@ -473,6 +491,8 @@ export class ConsoleSessionService
       capabilities: { ...capabilities },
       protocol,
       connection: null,
+      settings: null,
+      askSignIn: false,
       duringAutomation,
     });
     return { session, protocol, info };
@@ -488,9 +508,12 @@ export class ConsoleSessionService
     caller: Caller,
     ref: MachineRef,
     connectionId: string,
-    duringAutomation: boolean,
+    {
+      duringAutomation,
+      askSignIn,
+    }: Pick<CreateMachineConnectionSession, 'askSignIn' | 'duringAutomation'>,
     signal?: AbortSignal,
-  ): Promise<VmConsoleSession> {
+  ): Promise<MintedConnection> {
     return this.sessions.mint(caller.userId, async (attempt) => {
       const asked = this.connections.get(caller, ref, connectionId);
       const { protocol, host, port } = asked;
@@ -502,6 +525,11 @@ export class ConsoleSessionService
       ) {
         this.refuseUnknownAddress(protocol);
       }
+      // The browser signs in to RDP itself, so it gets the caller's own sign-in.
+      const signIn =
+        protocol === 'rdp' && !askSignIn
+          ? await this.signIns.open(caller.userId, asked)
+          : null;
       // From here on nothing waits, so whatever changes later ends the stored session.
       if (
         !isSameTarget(asked, this.connections.get(caller, ref, connectionId))
@@ -516,7 +544,7 @@ export class ConsoleSessionService
         this.metrics.mint(protocol, 'rate_limited');
         throw tooManyConnections();
       }
-      return attempt.store({
+      const session = attempt.store({
         id: randomUUID(),
         userId: caller.userId,
         targetKey: consoleTargetKeyOf(ref),
@@ -527,8 +555,11 @@ export class ConsoleSessionService
         capabilities: { control: true, clipboard: true },
         protocol,
         connection: { id: connectionId, protocol, host, port },
+        settings: readRemoteDesktopOptions(asked.options),
+        askSignIn,
         duringAutomation,
       });
+      return { session, signIn: browserSignInOf(signIn) };
     });
   }
 
@@ -867,10 +898,16 @@ export class ConsoleSessionService
     if (exchange.kind === 'rdp') {
       return serveRdp({ ...serving, exchange: exchange.rdp, open, identity });
     }
+    if (exchange.kind === 'sign-in' && connection && !session.askSignIn) {
+      exchange.signIn.offer(() =>
+        this.signIns.open(session.userId, connection),
+      );
+    }
     if (exchange.kind === 'sign-in' && session.protocol === 'ssh') {
       const { onDrained: _, ...terminal } = serving;
       return serveSsh({
         ...terminal,
+        command: session.settings?.command,
         exchange: exchange.signIn,
         open,
         identity,
@@ -880,14 +917,24 @@ export class ConsoleSessionService
       ...serving,
       // What an automation holding the machine takes from the viewer, read for every message.
       policy: () =>
-        consolePolicyOf(session.capabilities, this.automation.holdOf(ref)),
+        consolePolicyOf(
+          session.settings?.viewOnly
+            ? { control: false, clipboard: false }
+            : session.capabilities,
+          this.automation.holdOf(ref),
+        ),
       onPolicyChange: (listener: () => void) =>
         this.automation.subscribe((changed) => {
           if (changed.hostId === hostId && changed.uuid === uuid) listener();
         }),
     };
     if (exchange.kind === 'sign-in') {
-      return serveVnc({ ...pipe, exchange: exchange.signIn, open });
+      return serveVnc({
+        ...pipe,
+        exclusive: session.settings?.exclusive,
+        exchange: exchange.signIn,
+        open,
+      });
     }
     const { stream } = await this.consoles.openVnc(ref, runId, serving.signal);
     if (serving.signal.aborted) {

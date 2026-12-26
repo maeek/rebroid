@@ -26,6 +26,13 @@ import {
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
 import { MetricsService } from '../../metrics/metrics.service';
+import { SAVED_SIGN_INS } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
+import {
+  SavedSignIn,
+  SavedSignInUse,
+} from '../../saved-sign-ins/persistence/saved-sign-in.entity';
+import { SavedSignInsRepository } from '../../saved-sign-ins/persistence/saved-sign-ins.repository';
+import { SavedSignInsService } from '../../saved-sign-ins/saved-sign-ins.service';
 import {
   STREAM_RELAY,
   StreamRelayError,
@@ -141,7 +148,7 @@ export const openRemoteDesktopWorld = async () => {
     database: ':memory:',
     migrations: orchestratorMigrations,
     migrationsRun: true,
-    entities: [RemoteDesktop],
+    entities: [RemoteDesktop, SavedSignIn, SavedSignInUse],
   }).initialize();
   const listeners = new Set<() => void>();
   const features = {
@@ -204,6 +211,13 @@ export const openRemoteDesktopWorld = async () => {
         provide: getRepositoryToken(RemoteDesktop),
         useValue: db.getRepository(RemoteDesktop),
       },
+      SavedSignInsRepository,
+      SavedSignInsService,
+      { provide: SAVED_SIGN_INS, useExisting: SavedSignInsService },
+      ...[SavedSignIn, SavedSignInUse].map((entity) => ({
+        provide: getRepositoryToken(entity),
+        useValue: db.getRepository<SavedSignIn | SavedSignInUse>(entity),
+      })),
       { provide: MetricsService, useValue: metrics },
       { provide: STREAM_RELAY, useValue: relay },
       { provide: FeatureFlagsService, useValue: features },
@@ -276,8 +290,11 @@ export const openRemoteDesktopWorld = async () => {
     return response.json<RemoteDesktopView>();
   };
 
-  const mint = (id: string, caller: CallerHeaders = callers.alice) =>
-    ask('POST', `/${id}/sessions`, { accountSessionId }, caller);
+  const mint = (
+    id: string,
+    caller: CallerHeaders = callers.alice,
+    askSignIn = false,
+  ) => ask('POST', `/${id}/sessions`, { accountSessionId, askSignIn }, caller);
 
   /** Opens the WebSocket of a session, as the edge hands it over. */
   const connect = async (
@@ -322,6 +339,7 @@ export const openRemoteDesktopWorld = async () => {
     relay,
     web,
     sessions,
+    signIns: module.get(SavedSignInsService),
     shutdown: module.get(RemoteDesktopFeatureShutdownService),
     /** One entry as the API shows it. */
     read: async (id: string, caller: CallerHeaders = callers.admin) =>

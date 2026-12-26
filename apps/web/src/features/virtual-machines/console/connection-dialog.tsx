@@ -26,6 +26,8 @@ import {
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
+import { ConnectionAccessFields } from '@/shared/ui/connection-access/connection-access-fields'
+import { useConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
 import { connectionsRoute, machineConnectionsQuery } from './use-machine-connections'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 import type {
@@ -99,7 +101,13 @@ const ConnectionForm = ({
   const port = typedPort ?? String(remoteDesktopPorts[protocol])
   const name = typedName ?? protocolNames[protocol]
   const host = address.trim() || null
-  const draft: SaveMachineConnection = { name: name.trim(), protocol, port: Number(port), host }
+  const access = useConnectionAccess(connection ?? undefined, { protocol, name: name.trim() })
+  const target: Pick<SaveMachineConnection, 'name' | 'protocol' | 'port' | 'host'> = {
+    name: name.trim(),
+    protocol,
+    port: Number(port),
+    host
+  }
 
   const findsAddress = reach.foundAddresses === 'available'
   const takesAddress = reach.typedAddresses && mayType
@@ -107,23 +115,24 @@ const ConnectionForm = ({
   const fixedTarget = Boolean(connection?.host) && !mayType
   const sameTarget =
     connection !== null &&
-    connection.protocol === draft.protocol &&
-    connection.port === draft.port &&
-    connection.host === draft.host
+    connection.protocol === target.protocol &&
+    connection.port === target.port &&
+    connection.host === target.host
   // The machine's own RDP needs no connection: the switch offers it already.
-  const isOwnRdp = protocol === 'rdp' && host === null && draft.port === remoteDesktopPorts.rdp
+  const isOwnRdp = protocol === 'rdp' && host === null && target.port === remoteDesktopPorts.rdp
 
   const nameError =
-    draft.name.length > 0 && draft.name.length < displayNameLength.min
+    target.name.length > 0 && target.name.length < displayNameLength.min
       ? t('form.nameTooShort', { min: String(displayNameLength.min) })
       : undefined
   const portError = port !== '' && !isPort(port) ? t('form.portInvalid') : undefined
   const addressError = host !== null && !isRemoteDesktopHost(host) ? t('form.addressInvalid') : undefined
   const reachable = host === null ? findsAddress : takesAddress
   const canSubmit =
-    draft.name.length >= displayNameLength.min &&
+    target.name.length >= displayNameLength.min &&
     isPort(port) &&
     !addressError &&
+    access.invalid.length === 0 &&
     (sameTarget || (reachable && !isOwnRdp))
 
   /** What an empty address does here, and why one cannot be entered. */
@@ -143,6 +152,7 @@ const ConnectionForm = ({
     setError(undefined)
     try {
       const route = connectionsRoute(hostId, uuid)
+      const draft: SaveMachineConnection = { ...target, ...(await access.save()) }
       if (connection) await sendBff(`${route}/${encodeURIComponent(connection.id)}`, draft, 'PATCH')
       else await sendBff(route, draft)
       await queryClient.invalidateQueries({ queryKey: machineConnectionsQuery(hostId, uuid).queryKey })
@@ -225,6 +235,13 @@ const ConnectionForm = ({
           onChange={event => setTypedName(event.target.value)}
         />
       </FormField>
+      <ConnectionAccessFields
+        access={access}
+        invalid={[]}
+        protocol={protocol}
+        connectionName={target.name}
+        disabled={pending}
+      />
       {isOwnRdp && !sameTarget ? (
         <Notice
           tone='info'

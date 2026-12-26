@@ -4,7 +4,10 @@ import {
   capabilitiesOfPolicy,
   consolePolicyOf,
 } from '../../console-sessions/vnc/console-session-policy';
-import type { MintedConsole } from '../console/sessions/console-session.service';
+import type {
+  MintedConnection,
+  MintedConsole,
+} from '../console/sessions/console-session.service';
 import {
   consoleSessionsPath,
   type VmConsoleSession,
@@ -31,11 +34,13 @@ export const consoleSessionDto = ({
 });
 
 /** The response of a mint for a linked remote desktop, which knows nothing of the VNC console. */
-export const connectionSessionDto = (
-  session: VmConsoleSession,
-): RemoteDesktopSession => ({
+export const connectionSessionDto = ({
+  session,
+  signIn,
+}: MintedConnection): RemoteDesktopSession => ({
   sessionId: session.id,
   protocol: session.protocol,
   path: pathOf(session),
   expiresAt: expiryOf(session),
+  signIn,
 });

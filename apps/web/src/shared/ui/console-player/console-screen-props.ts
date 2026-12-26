@@ -5,6 +5,7 @@ import type { ConsoleScalingMode } from './console-session'
 import type { ConsoleTraffic } from './console-traffic'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
 import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+import type { RemoteDesktopEffects } from '@rebroid/core/contracts/remote-desktop-values'
 
 /** What a screen does for the player, whatever it speaks. This file imports no player library, so any module can use it. */
 export type ConsoleScreenHandle = {
@@ -55,6 +56,9 @@ export type RdpCredentials = { username: string; password: string; domain?: stri
 export type RemoteDesktopOptions = {
   /** Read once, when the connection asks for them. Never a value, so no component holds the password. */
   credentials: () => RdpCredentials | null
+  /** The keyboard layout to ask the computer for. Without one it takes its own. */
+  keyboardLayout?: VirtualMachineKeyboardLayout | null
+  effects?: RemoteDesktopEffects
 }
 
 export type ConsoleScreenProps = {

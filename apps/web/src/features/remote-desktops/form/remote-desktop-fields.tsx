@@ -8,7 +8,9 @@ import { ChoiceTiles, ChoiceTilesPlaceholder } from '@/components/ui/choice-tile
 import { FormField } from '@/components/ui/form-field'
 import { Input, plainNumberClassName } from '@/components/ui/input'
 import { displayNameLength } from '@/shared/model/input-limits'
+import { ConnectionAccessFields } from '@/shared/ui/connection-access/connection-access-fields'
 import { draftValues, type RemoteDesktopDraft, type RemoteDesktopField } from './remote-desktop-draft'
+import type { ConnectionAccessForm } from '@/shared/ui/connection-access/use-connection-access'
 
 const protocolIcons = { rdp: IconBrandWindows, vnc: IconScreenShare, ssh: IconTerminal2 } as const
 const protocolTilesClassName = 'sm:grid-cols-3'
@@ -18,12 +20,17 @@ export const RemoteDesktopFields = ({
   draft,
   onChange,
   invalid,
+  access,
+  accessInvalid = [],
   disabled = false,
   loading = false
 }: {
   draft: RemoteDesktopDraft
   onChange: (part: Partial<RemoteDesktopDraft>) => void
   invalid: readonly RemoteDesktopField[]
+  /** The sign-in and the settings. */
+  access: Pick<ConnectionAccessForm, 'draft' | 'choices' | 'change'>
+  accessInvalid?: ConnectionAccessForm['invalid']
   disabled?: boolean
   loading?: boolean
 }) => {
@@ -117,6 +124,13 @@ export const RemoteDesktopFields = ({
           onChange={event => onChange({ name: event.target.value })}
         />
       </FormField>
+      <ConnectionAccessFields
+        access={access}
+        invalid={accessInvalid}
+        protocol={values.protocol}
+        connectionName={values.name}
+        disabled={disabled}
+      />
     </div>
   )
 }

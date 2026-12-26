@@ -16,6 +16,7 @@ import {
   type RawRoutes,
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
+import { SavedSignInsModule } from '../saved-sign-ins/saved-sign-ins.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
@@ -103,6 +104,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
     RawRoutesModule,
+    SavedSignInsModule,
     SecurityAuditContributionsModule,
     StreamRelayModule,
     WorkflowTargetsModule,

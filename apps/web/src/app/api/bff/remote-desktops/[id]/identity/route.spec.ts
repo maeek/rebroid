@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { requireFeature } from '@/server/orchestrator/features'
+import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { POST } from './route'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 
@@ -29,6 +30,7 @@ const answers = (change: () => Response) => async (_url: string, init?: RequestI
         protocol: 'ssh',
         host: 'nas.example.com',
         port: 22,
+        ...plainConnectionAccess,
         ownerUserId: 'user-1',
         identity: { pinned: previous, offered: fingerprint },
         lastOpenedAt: null,

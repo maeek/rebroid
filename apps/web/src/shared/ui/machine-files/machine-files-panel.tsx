@@ -12,7 +12,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { useFormatters } from '@/lib/use-formatters'
 import { StateView } from '@/shared/ui/state-view'
-import type { MachineFile, MachineFiles } from '@/shared/contracts/machine-files'
+import type { MachineFile, MachineFiles } from '@rebroid/core/contracts/machine-files'
 
 /** Where the files of a machine come from. Paths are below the folder it shares, and that folder itself is empty. */
 export type MachineFileSource = {

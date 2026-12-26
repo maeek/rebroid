@@ -2,6 +2,7 @@ import { useImperativeHandle, type ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { defaultConnectionOptions } from '@/shared/ui/connection-access/use-connection-access'
 import { RemoteScreen, type RemoteScreenProps } from './remote-screen'
 import { asWebSocket, FakeSignInSocket } from './sign-in.test-support'
 import type { ConsoleScreenProps } from '@/shared/ui/console-player/console-screen-props'
@@ -26,9 +27,9 @@ const secret = 'test-password'
 const pinned = `SHA256:${'a'.repeat(43)}`
 const offered = `SHA256:${'b'.repeat(43)}`
 let minted = 0
-const createSession = vi.fn(async () => {
+const createSession = vi.fn<RemoteScreenProps['createSession']>(async () => {
   minted += 1
-  return { url: `wss://rebroid.test/console/remote/sessions/${minted}` }
+  return { url: `wss://rebroid.test/console/remote/sessions/${minted}`, signIn: null }
 })
 const readIdentity = vi.fn<RemoteScreenProps['readIdentity']>()
 const onTrust = vi.fn<RemoteScreenProps['onTrust']>()
@@ -317,6 +318,50 @@ describe('RemoteScreen with Remote Desktop', () => {
     expect(player().signIn).toBeUndefined()
     act(() => window.dispatchEvent(new Event('pagehide')))
     expect(player().remoteDesktop?.credentials()).toBeNull()
+  })
+})
+
+describe('RemoteScreen with a saved sign-in', () => {
+  const account = { username: 'anna', domain: '', password: secret }
+
+  it('opens Remote Desktop without asking, and asks once the computer rejected it', async () => {
+    createSession.mockResolvedValueOnce({ url: 'wss://rebroid.test/console/remote/sessions/1', signIn: account })
+    show({ protocol: 'rdp', signInId: 'one', username: 'anna' })
+    await screen.findByTestId('rdp')
+    expect(createSession).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal), { askSignIn: false })
+    expect(player().remoteDesktop?.credentials()).toMatchObject({ username: 'anna', password: secret })
+
+    closes(null, 'sign_in_refused')
+    const dialog = await form()
+    expect(within(dialog).getByLabelText('User name')).toHaveValue('anna')
+    type(dialog, 'Password', 'another')
+    send(dialog)
+    await waitFor(() => expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: true }))
+  })
+
+  it('asks for Remote Desktop when the saved one could not be read', async () => {
+    show({ protocol: 'rdp', signInId: 'one' })
+    expect(await form()).toBeInTheDocument()
+    expect(screen.queryByTestId('rdp')).not.toBeInTheDocument()
+  })
+
+  it('asks for another one over SSH once it was rejected', async () => {
+    show({ protocol: 'ssh', signInId: 'one' })
+    const socket = await open('ssh')
+    expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: false })
+    closes(socket, 'sign_in_refused')
+    const dialog = await form()
+    type(dialog, 'User name', 'anna')
+    type(dialog, 'Password', secret)
+    send(dialog)
+    await waitFor(() => expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: true }))
+  })
+
+  it('only shows a screen that is set to view only', async () => {
+    show({ protocol: 'vnc', options: { ...defaultConnectionOptions, viewOnly: true } })
+    const socket = await open('vnc')
+    says(socket, { type: 'ready', encrypted: true })
+    expect(player().viewOnly).toBe(true)
   })
 })
 
