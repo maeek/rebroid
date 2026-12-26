@@ -229,6 +229,10 @@ export const workspaceTemplateSettingsSchema = request(
             "Local addresses its containers may reach. The server and Rebroid stay blocked.",
           example: ["192.168.1.0/24"],
         }),
+      allLocalNetworks: z.boolean().meta({
+        description:
+          "Its containers may reach every local network, whatever localNetworks lists. The server and Rebroid stay blocked.",
+      }),
       egressGatewayId: egressGatewayIdField.nullable().meta({
         description:
           "The egress gateway its internet traffic goes through, or null for the server's own connection.",

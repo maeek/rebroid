@@ -72,8 +72,9 @@ export class ContainerWorkspacesSecurityAuditContribution implements SecurityAud
   /** The templates whose containers reach a part of the local network, also the ones only administrators can use. */
   private async countOpened() {
     const templates = await this.templates.list();
-    return templates.filter(
-      (template) => storedNetworkOf(template)?.localNetworks.length,
-    ).length;
+    return templates.filter((template) => {
+      const network = storedNetworkOf(template);
+      return network?.allLocalNetworks || network?.localNetworks.length;
+    }).length;
   }
 }

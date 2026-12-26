@@ -9,6 +9,7 @@ import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-sta
 import { getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { useApplicationSnapshot } from '@/shared/model/applications/use-application-snapshot'
 import { rememberDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { containerWorkspaceFrameState, containerWorkspaceTone } from '@/shared/model/machines/container-workspace'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
@@ -24,6 +25,7 @@ import {
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
 import { MachineIconGlyph, MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
+import { WorkspaceGlyph, WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { DeviceScreenImage } from './device-screen-image'
 import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
@@ -43,6 +45,7 @@ export type AppGalleryCardData = Pick<
   | 'canViewSnapshot'
   | 'external'
   | 'vm'
+  | 'workspace'
   | 'remote'
 > & {
   href?: Route
@@ -56,6 +59,13 @@ export type AppGalleryCardData = Pick<
 }
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
+  if (app.workspace)
+    return (
+      <WorkspaceIconTile
+        imageId={app.workspace.imageId}
+        glyphClassName='size-6'
+      />
+    )
   if (app.vm || app.remote)
     return (
       <MachineIconTile
@@ -197,6 +207,29 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         vm={app.vm}
       />
     )
+  if (app.workspace) {
+    const { condition, imageId } = app.workspace
+    return (
+      <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+        <DeviceStage>
+          <DesktopFrame
+            state={containerWorkspaceFrameState(condition)}
+            status={{ label: statusText(app) ?? '', tone: containerWorkspaceTone(condition) }}
+          >
+            <WorkspaceGlyph
+              imageId={imageId}
+              className='size-7'
+              stroke={1.5}
+            />
+          </DesktopFrame>
+        </DeviceStage>
+        <DeviceTileCaption
+          name={app.name}
+          detail={app.ownerDisplayName}
+        />
+      </div>
+    )
+  }
   if (app.remote)
     return (
       <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>

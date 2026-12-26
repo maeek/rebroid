@@ -3,6 +3,8 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { readContainerWorkspaceCatalog, readWorkspaceTemplates } from '@/server/orchestrator/container-workspaces/reads'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import type { TemplateOptions } from './editor-form'
 
 const readGroups = async () =>
@@ -17,10 +19,16 @@ export const getTemplatesPageData = async () => {
 /** What the editor offers. Gateways that cannot be read leave the rest of it usable. */
 export const getTemplateOptions = async (): Promise<TemplateOptions> => {
   await requireAdmin()
-  const [catalog, groups, gateways] = await Promise.all([
+  const [catalog, groups, gateways, flags] = await Promise.all([
     readContainerWorkspaceCatalog(),
     readGroups(),
-    listEgressGatewayOptionsAction()
+    listEgressGatewayOptionsAction(),
+    loadFeatureFlags()
   ])
-  return { catalog, groups, gateways: gateways.ok ? gateways.data : null }
+  return {
+    catalog,
+    groups,
+    gateways: gateways.ok ? gateways.data : null,
+    egressRouting: isFeatureEffective(flags, 'feature.egress-gateways')
+  }
 }

@@ -41,7 +41,7 @@ export const ProtectedShell = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed)
   const [animateSidebar, setAnimateSidebar] = useState(false)
   const isDesktop = useDesktopViewport()
-  const { meta, refetchInterval } = useLiveQueryOptions(['devices', 'virtual-machines'], 5_000)
+  const { meta, refetchInterval } = useLiveQueryOptions(['devices', 'virtual-machines', 'container-workspaces'], 5_000)
   const recentAppsQuery = usePollingQuery<RecentApp[]>(
     'navigation:recent-apps',
     () => getBff<RecentApp[]>('/api/bff/shell/recent-devices'),

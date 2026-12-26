@@ -14,9 +14,9 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { SettingsBlock, SettingsField } from '@/shared/ui/settings/settings-layout'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { ImageCatalogue } from '../create/image-catalogue'
 import { useImageDescription } from '../use-image-description'
-import { WorkspaceIconTile } from '../workspace-icon'
 import { catalogueImage, type TemplateDraft } from './template-draft'
 import type { EditorForm } from './editor-form'
 

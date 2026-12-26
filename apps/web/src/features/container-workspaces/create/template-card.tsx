@@ -9,7 +9,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { containerWorkspaceCondition, containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
-import { WorkspaceIconTile } from '../workspace-icon'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import type { ContainerWorkspace, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
 /**

@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import {
+  containerWorkspaceSearchArtwork,
   externalDeviceSearchArtwork,
   managedDeviceSearchArtwork,
   virtualMachineSearchArtwork
@@ -30,7 +31,7 @@ export function useRecentMachines(enabled: boolean) {
     refetchOnWindowFocus: false
   })
   const toItem = (machine: RecentApp): LocalSearchItem => {
-    const { id, name, vm, remote, external, icon } = machine
+    const { id, name, vm, workspace, remote, external, icon } = machine
     const href = machine.href ?? appResourceHref(id)
     const item = { key: href, href, title: name }
     if (vm)
@@ -42,6 +43,12 @@ export function useRecentMachines(enabled: boolean) {
           machineStatus(virtualMachineState(vm, { stale: vm.stale })).text,
           vm.hostName
         ].join(' · ')
+      }
+    if (workspace)
+      return {
+        ...item,
+        artwork: containerWorkspaceSearchArtwork(workspace.imageId),
+        detail: [areaName('Container workspaces'), deviceStatus(machine)].filter(Boolean).join(' · ')
       }
     if (remote)
       return {

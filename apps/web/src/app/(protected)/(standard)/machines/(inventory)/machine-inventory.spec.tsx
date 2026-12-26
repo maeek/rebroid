@@ -347,7 +347,7 @@ it('shows containers as a section of rows in list view and leaves them out of a 
   navigation.params = new URLSearchParams({ view: 'list' })
   show(<MachineInventoryPreview containers />)
   const section = screen.getByRole('region', { name: 'Containers' })
-  expect(within(section).getByText(/Container · Accounting · Alex Kim · Files are deleted when it stops/)).toBeVisible()
+  expect(within(section).getByText(/Container · Accounting · Alex Kim/)).toBeVisible()
   expect(within(section).getByRole('button', { name: 'Start — Office desktop' })).toBeVisible()
   expect(within(section).queryByRole('checkbox')).toBeNull()
 })

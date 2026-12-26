@@ -103,17 +103,29 @@ export const WorkspaceGlyph = ({
 }
 
 /** The glyph on an accent-tinted tile. */
-export const WorkspaceIconTile = ({ imageId, compact }: { imageId: string; compact?: boolean }) => (
+export const WorkspaceIconTile = ({
+  imageId,
+  compact,
+  className,
+  glyphClassName
+}: {
+  imageId: string
+  /** The small tile that sits in dense rows and the sidebar. */
+  compact?: boolean
+  className?: string
+  glyphClassName?: string
+}) => (
   <span
     aria-hidden
     className={cn(
       'inline-flex shrink-0 items-center justify-center rounded-control',
-      compact ? 'size-6 bg-accent text-accent-foreground' : 'size-10 bg-primary/12 text-primary'
+      compact ? 'size-6 bg-accent text-accent-foreground' : 'size-10 bg-primary/12 text-primary',
+      className
     )}
   >
     <WorkspaceGlyph
       imageId={imageId}
-      className={compact ? 'size-4' : 'size-5.5'}
+      className={cn(compact ? 'size-4' : 'size-5.5', glyphClassName)}
     />
   </span>
 )

@@ -5,12 +5,9 @@ import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { useEgressRouteLabels } from '@/shared/ui/network/use-egress-route-labels'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { EnvironmentField } from './environment-field'
-import { LocalNetworksField } from './local-networks-field'
 import { catalogueImage, idleStops, sectionFields, takesArguments } from './template-draft'
 import type { EditorForm } from './editor-form'
 import type { DraftSummary } from './use-draft-summary'
@@ -25,79 +22,6 @@ const useCollapsed = ({ errors }: EditorForm, summary: DraftSummary, section: Se
 }
 
 type SectionProps = { form: EditorForm; summary: DraftSummary }
-
-/** The select's value for the server's own connection, which has no gateway. */
-const direct = 'direct'
-
-const GatewayField = ({ form: { draft, gateways, errors, update } }: { form: EditorForm }) => {
-  const t = useTranslations('workspaceTemplates.editor')
-  const labels = useEgressRouteLabels()
-  const known = gateways ?? []
-  const { egressGatewayId } = draft
-  if (known.length === 0 && egressGatewayId === null && gateways !== null) return null
-  // A saved gateway stays in the list after it was removed, so that the field does not read as the direct route.
-  const items: Record<string, string> = {
-    [direct]: t('gatewayDirect'),
-    ...(egressGatewayId === null ? {} : { [egressGatewayId]: t('gatewayUnknown') }),
-    ...Object.fromEntries(known.map(gateway => [gateway.id, labels.option(gateway)]))
-  }
-  return (
-    <SettingsField
-      wide
-      field='egressGatewayId'
-      label={t('gateway')}
-      description={gateways === null ? t('gatewaysFailed') : t('gatewayDescription')}
-      error={errors.egressGatewayId}
-    >
-      <Select
-        items={items}
-        value={egressGatewayId ?? direct}
-        onValueChange={value => update({ egressGatewayId: value === direct ? null : String(value) })}
-      >
-        <SelectTrigger className='w-full'>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(items).map(([value, label]) => (
-            <SelectItem
-              key={value}
-              value={value}
-            >
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </SettingsField>
-  )
-}
-
-const NetworkSection = ({ form, summary }: SectionProps) => {
-  const t = useTranslations('workspaceTemplates.editor')
-  const { draft, errors, update } = form
-  return (
-    <SettingsSection {...useCollapsed(form, summary, 'network')}>
-      <SettingsField
-        field='internet'
-        label={t('internet')}
-        description={t('internetDescription')}
-        error={errors.internet}
-      >
-        <Switch
-          checked={draft.internet}
-          onCheckedChange={internet => update({ internet })}
-        />
-      </SettingsField>
-      {draft.internet ? <GatewayField form={form} /> : null}
-      <LocalNetworksField
-        networks={draft.localNetworks}
-        entry={draft.localEntry}
-        error={errors.localEntry ?? errors.localNetworks}
-        onChange={update}
-      />
-    </SettingsSection>
-  )
-}
 
 const LimitsSection = ({ form, summary }: SectionProps) => {
   const t = useTranslations('workspaceTemplates.editor')
@@ -244,7 +168,6 @@ const StartUpSection = ({ form, summary }: SectionProps) => {
 /** What works without a choice. Each section starts collapsed and says what is set in it. */
 export const OptionalSections = (props: SectionProps) => (
   <>
-    <NetworkSection {...props} />
     <LimitsSection {...props} />
     <ScreenSection {...props} />
     <StartUpSection {...props} />

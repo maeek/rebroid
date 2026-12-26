@@ -68,8 +68,8 @@ describe('the switch in a row', () => {
   it('changes only that, and reads the list again', async () => {
     show([managedTemplate])
     vi.mocked(getBff).mockResolvedValue({ templates: [{ ...managedTemplate, enabled: false }] })
-    fireEvent.click(screen.getByRole('switch', { name: 'Stop offering Chromium' }))
-    expect(await screen.findByRole('switch', { name: 'Offer Chromium' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'Make Chromium unavailable' }))
+    expect(await screen.findByRole('switch', { name: 'Make Chromium available' })).toBeInTheDocument()
     expect(offerWorkspaceTemplateAction).toHaveBeenCalledExactlyOnceWith(managedTemplate.id, false)
     expect(router.push).not.toHaveBeenCalled()
   })
@@ -92,7 +92,9 @@ describe('deleting', () => {
   it('says what happens to the containers that were made from it', async () => {
     show()
     const dialog = await openMenu('Chromium')
-    expect(dialog).toHaveTextContent('2 containers made from it stay, and cannot start again once they stop.')
+    expect(dialog).toHaveTextContent(
+      '2 containers created from it are not deleted, but they cannot be started again after they stop.'
+    )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(deleteWorkspaceTemplateAction).toHaveBeenCalledWith(managedTemplate.id))
   })
@@ -101,7 +103,7 @@ describe('deleting', () => {
     vi.mocked(deleteWorkspaceTemplateAction).mockResolvedValue(actionError({ code: 'conflict', message: 'Refused.' }))
     show()
     const dialog = await openMenu('Private browser')
-    expect(dialog).not.toHaveTextContent('made from it')
+    expect(dialog).not.toHaveTextContent('created from it')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await within(dialog).findByText(/Refused\./)).toBeInTheDocument()
   })

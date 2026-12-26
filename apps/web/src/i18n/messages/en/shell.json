@@ -184,6 +184,7 @@
     "withStatus": "{label} · {status}",
     "kind": {
       "vm": "Virtual machine",
+      "workspace": "Container",
       "remote": "Remote desktop",
       "external": "External device",
       "android": "Virtual device"

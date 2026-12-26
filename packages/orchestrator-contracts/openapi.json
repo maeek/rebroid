@@ -37952,6 +37952,10 @@
               "192.168.1.0/24"
             ]
           },
+          "allLocalNetworks": {
+            "type": "boolean",
+            "description": "Its containers may reach every local network, whatever localNetworks lists. The server and Rebroid stay blocked."
+          },
           "egressGatewayId": {
             "nullable": true,
             "description": "The egress gateway its internet traffic goes through, or null for the server's own connection.",
@@ -37962,6 +37966,7 @@
         "required": [
           "internet",
           "localNetworks",
+          "allLocalNetworks",
           "egressGatewayId"
         ],
         "additionalProperties": false

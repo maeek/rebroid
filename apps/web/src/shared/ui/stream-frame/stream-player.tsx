@@ -431,7 +431,7 @@ export const StreamPlayer = ({
                 : consoleMood({ block: stopped ? 'stopped' : null, phase, starting: false, painted })
             }
             state={shown?.name ?? 'live'}
-            emblem={mini ? null : 'desktop'}
+            emblem={mini ? null : 'docker'}
           >
             {shown ? (
               <StateView

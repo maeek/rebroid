@@ -105,9 +105,10 @@ describe('the request', () => {
   const settings = (patch: Partial<TemplateDraft>) => requestOf(draft(patch), catalog).settings
 
   it('has no gateway without internet', () => {
-    expect(settings({ internet: false, egressGatewayId: 'gateway' }).network).toEqual({
+    expect(settings({ access: 'approved', egressGatewayId: 'gateway' }).network).toEqual({
       internet: false,
       localNetworks: [],
+      allLocalNetworks: false,
       egressGatewayId: null
     })
   })
@@ -162,7 +163,7 @@ describe('a saved template', () => {
   it('opens with defaults when its settings cannot be read', () => {
     expect(draftOf(previewTemplates[2], catalog, previewGroups)).toMatchObject({
       image: { source: 'own', reference: 'registry.example.com/accounting/desktop:2026.12' },
-      internet: true,
+      access: 'internet',
       idleStop: 'deployment',
       memoryGib: '2'
     })

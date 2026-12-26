@@ -74,7 +74,7 @@ const template: SaveWorkspaceTemplate = {
     idleMinutes: null,
     clipboard: true,
     uploads: true,
-    network: { internet: true, localNetworks: [], egressGatewayId: null },
+    network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
     appArguments: "",
     environment: [],
     command: [],

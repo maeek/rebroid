@@ -79,7 +79,7 @@ export const replaceOutboundDestinations = (
   const next: string[] = []
   for (const entry of entries) {
     const cidr = normalizeDestination(entry)
-    if (!cidr) return { error: outboundDestinationError(entry, t) }
+    if (!cidr) return { error: message(t, 'invalidEntry', { entry: shortLabel(entry) }) }
     if (!next.includes(cidr)) next.push(cidr)
   }
   if (!canUseInternet && allowsBroadInternetAccess(next)) return { error: message(t, 'broadAccess') }

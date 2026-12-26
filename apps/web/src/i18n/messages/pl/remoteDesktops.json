@@ -12,20 +12,20 @@
   "fields": {
     "protocol": "Protokół",
     "protocolDetail": {
-      "rdp": "Pulpit komputera z systemem Windows lub innego serwera RDP.",
+      "rdp": "Komputer z systemem Windows lub inny serwer RDP.",
       "vnc": "Ekran udostępniany przez serwer VNC.",
-      "ssh": "Wiersz poleceń serwera lub innego komputera."
+      "ssh": "Terminal na serwerze lub innym komputerze."
     },
     "address": "Adres",
-    "addressDescription": "Nazwa hosta lub adres IP dostępny dla serwera.",
+    "addressDescription": "Nazwa hosta lub adres IP, z którym może się połączyć serwer Rebroid.",
     "addressInvalid": "Wpisz nazwę hosta lub adres IP, bez portu.",
     "port": "Port",
     "portInvalid": "Wpisz port od 1 do 65535.",
     "name": "Nazwa",
-    "nameInvalid": "Wpisz nazwę o długości od {min, number} do {max, number} znaków."
+    "nameInvalid": "Wpisz nazwę, która ma od {min, number} do {max, number} znaków."
   },
   "new": {
-    "description": "Pokazuje komputer, którym Rebroid nie zarządza, na przykład PC lub serwer. Musi on już przyjmować połączenia RDP, VNC lub SSH. Logujesz się przy każdym połączeniu.",
+    "description": "Połącz się z komputerem lub serwerem, który przyjmuje już połączenia RDP, VNC lub SSH, i używaj go w przeglądarce.",
     "title": "Komputer",
     "submit": "Dodaj pulpit zdalny",
     "pending": "Dodawanie…",
@@ -33,7 +33,7 @@
     "added": "Dodano: {name}",
     "machines": {
       "title": "Moje maszyny wirtualne",
-      "description": "Mają tu już swoją konsolę. SSH, VNC lub RDP dodaje się do maszyny jako połączenie, na jej karcie Konsola.",
+      "description": "Maszyny wirtualne mają już konsolę. SSH, VNC lub RDP można dodać na karcie Konsola każdej z nich.",
       "name": "Nazwa",
       "host": "Host"
     }
@@ -41,17 +41,17 @@
   "edit": {
     "action": "Edytuj",
     "title": "Edytuj: {name}",
-    "description": "Zmienia tylko wpis w Rebroid.",
+    "description": "Zmienia się tylko połączenie w Rebroid. Na komputerze nic się nie zmienia.",
     "submit": "Zapisz",
     "pending": "Zapisywanie…",
     "failed": "Nie zapisano zmian",
     "saved": "Zapisano: {name}",
-    "forgets": "Po zmianie protokołu, adresu lub portu otwarte połączenia zostają zamknięte, a Rebroid zapomina certyfikat lub klucz hosta."
+    "forgets": "Zmiana protokołu, adresu lub portu zamyka otwarte połączenia. Rebroid usuwa też zapisane dane logowania oraz zapamiętany certyfikat lub klucz hosta."
   },
   "delete": {
     "action": "Usuń",
     "title": "Usunąć {name}?",
-    "description": "Usuwa wpis z Rebroid i zamyka jego otwarte połączenia. Na samym komputerze nic się nie zmienia.",
+    "description": "Połączenie zostanie usunięte z Rebroid, a jego otwarte sesje zamknięte. Na komputerze nic się nie zmienia.",
     "confirm": "Usuń",
     "pending": "Usuwanie…",
     "failed": "Nie usunięto pulpitu zdalnego",
@@ -59,7 +59,7 @@
   },
   "relayMissing": {
     "title": "Nie można otwierać pulpitów zdalnych",
-    "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, zmieniać i usuwać."
+    "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, edytować i usuwać."
   },
   "page": {
     "screen": "Ekran: {name}",
@@ -67,12 +67,12 @@
     "backToMachines": "Wróć do maszyn",
     "loadFailed": {
       "title": "Nie udało się wczytać pulpitu zdalnego",
-      "description": "Spróbuj ponownie, aby go wczytać."
+      "description": "Orkiestrator nie zwrócił jego szczegółów."
     },
     "stage": {
       "relayMissing": {
         "title": "Nie można otworzyć tego pulpitu zdalnego",
-        "description": "W tym wdrożeniu nie zainstalowano przekaźnika strumieni."
+        "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni."
       },
       "noAccess": {
         "title": "Nie możesz otworzyć tego pulpitu zdalnego",
@@ -80,7 +80,7 @@
       },
       "unknownProtocol": {
         "title": "Nie można otworzyć tego pulpitu zdalnego",
-        "description": "Ta wersja konsoli nie zna jego protokołu."
+        "description": "Ta wersja Rebroid nie obsługuje jego protokołu."
       }
     },
     "details": {
@@ -93,7 +93,7 @@
       "added": "Dodano",
       "certificate": "Certyfikat (SHA-256)",
       "hostKey": "Klucz hosta (SHA-256)",
-      "notRemembered": "Zostanie zapamiętany przy pierwszym połączeniu"
+      "notRemembered": "Zapisywany przy pierwszym połączeniu"
     }
   }
 }

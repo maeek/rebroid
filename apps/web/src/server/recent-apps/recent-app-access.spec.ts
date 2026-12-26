@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
+import { readContainerWorkspace } from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { readRemoteDesktop } from '@/server/orchestrator/remote-desktops/reads'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -11,6 +12,7 @@ import { rememberStoredRecentApp } from './store'
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { getApplication: vi.fn() }
 }))
+vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({ readContainerWorkspace: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
 vi.mock('@/server/orchestrator/remote-desktops/reads', () => ({ readRemoteDesktop: vi.fn() }))
@@ -33,6 +35,7 @@ beforeEach(() => {
   vi.mocked(authorizeVirtualMachines).mockResolvedValue({
     caller: { userId: 'signed-in-user', scope: 'owner' }
   } as Awaited<ReturnType<typeof authorizeVirtualMachines>>)
+  vi.mocked(readContainerWorkspace).mockResolvedValue({} as Awaited<ReturnType<typeof readContainerWorkspace>>)
   vi.mocked(readRemoteDesktop).mockResolvedValue({} as Awaited<ReturnType<typeof readRemoteDesktop>>)
   vi.mocked(orchestratorVirtualMachinesClient.getMachine).mockResolvedValue(
     {} as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.getMachine>>
@@ -51,6 +54,18 @@ describe('remembering a remote desktop as a recent machine', () => {
     vi.mocked(readRemoteDesktop).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
     await expect(rememberRecentApp('remote:desktop-1')).rejects.toMatchObject({ status: 404 })
     expect(rememberStoredRecentApp).not.toHaveBeenCalled()
+  })
+})
+
+describe('remembering a container as a recent machine', () => {
+  it('stores the visit when the account may see it, and refuses one that is gone', async () => {
+    await rememberRecentApp('container:workspace-1')
+    expect(readContainerWorkspace).toHaveBeenCalledWith('workspace-1')
+    expect(rememberStoredRecentApp).toHaveBeenCalledExactlyOnceWith('signed-in-user', 'container:workspace-1')
+    vi.mocked(readContainerWorkspace).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
+    await expect(rememberRecentApp('container:workspace-1')).rejects.toMatchObject({ status: 404 })
+    expect(rememberStoredRecentApp).toHaveBeenCalledOnce()
+    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
   })
 })
 

@@ -1,5 +1,6 @@
 import type { ExternalDevice } from './external-device'
 import type { VirtualMachineSummary } from './virtual-machines'
+import type { ContainerWorkspaceCondition } from '@/shared/model/machines/container-workspace'
 import type { Route } from 'next'
 
 export type RecentApp = {
@@ -24,6 +25,8 @@ export type RecentApp = {
   }
   /** Set for remote desktops, whose state Rebroid does not know. */
   remote?: { protocol: string; address: string }
+  /** Set for container workspaces: the app or desktop they run and what they are doing. */
+  workspace?: { imageId: string; condition: ContainerWorkspaceCondition }
   /** Configured or reported screen size, which sets the frame shape before a preview is captured. */
   displaySize?: { width: number; height: number } | null
   icon?: string | null

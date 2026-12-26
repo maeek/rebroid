@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import {
   searchCategoryForArea,
   type LocalSearchItem,
@@ -85,6 +86,15 @@ export function SearchResultArtwork({
       <MachineIconTile
         icon={artwork.icon}
         className='size-8 shrink-0 rounded-control'
+      />
+    )
+  }
+  if (artwork?.kind === 'container') {
+    return (
+      <WorkspaceIconTile
+        imageId={artwork.imageId}
+        className='size-8'
+        glyphClassName='size-4.5'
       />
     )
   }

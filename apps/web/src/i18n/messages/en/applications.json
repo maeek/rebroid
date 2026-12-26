@@ -349,50 +349,17 @@
     "networkPolicy": {
       "title": "Network access",
       "description": "Choose where this device can connect. Rebroid services always stay reachable.",
-      "needsInternet": "Needs permission to use the internet.",
-      "outboundAccess": "Outbound access",
-      "mode": {
-        "approved": "Approved destinations only",
-        "internet": "Internet only",
-        "unrestricted": "Unrestricted"
-      },
-      "modeDescription": {
-        "approved": "Rebroid services and the destinations you list below.",
-        "internet": "The internet, but not your local network or other private networks.",
-        "unrestricted": "Any destination, including your local network."
-      },
-      "allowedLocal": "Allowed local destinations",
-      "allowed": "Allowed destinations",
-      "count": "{count, plural, one {# destination} other {# destinations}}",
-      "editAsText": "Edit as text",
-      "addLabel": "Add IPv4 destination",
+      "approvedDescription": "Rebroid services and the destinations you list below.",
       "entryDescription": {
         "approved": "An address or a CIDR range. Paste several at once, separated by commas or spaces.",
         "internet": "Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
       },
-      "add": "Add",
       "rebroidServices": "Rebroid services",
-      "rebroidServicesDescription": "API, display service and platform defaults",
-      "editLocalTitle": "Edit allowed local destinations",
-      "editTitle": "Edit allowed destinations",
-      "editDescription": "Saving replaces the list. Save the page to apply it.",
-      "useList": "Use list"
+      "rebroidServicesDescription": "API, display service and platform defaults"
     },
     "egressRoute": {
       "title": "Internet route",
       "description": "Choose how the device reaches the internet. Rebroid services and addresses on the host's local networks always use a direct connection.",
-      "direct": "Direct",
-      "summary": "{name} · {state}",
-      "loadFailed": "Could not load egress gateways.",
-      "headingSeparator": ": ",
-      "noPermission": "You need permission to use egress gateways to change the internet route.",
-      "gateway": "Gateway",
-      "gatewayDescription": "Devices on the same gateway share its exit IP.",
-      "mode": {
-        "gateway": "Through an egress gateway",
-        "directDescription": "Through the server’s own internet connection.",
-        "gatewayDescription": "Through a VPN container. If the gateway is down, the device has no internet."
-      },
       "noTraffic": {
         "title": "The gateway carries no traffic",
         "description": "This device may reach only approved local addresses, and those always connect directly. For traffic to use the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination."
@@ -406,52 +373,6 @@
         "description": "{state}. {detail} {nextStep}",
         "nextStepChange": "To use the server’s own connection meanwhile, set the internet route to Direct and save.",
         "nextStepAdmin": "A platform administrator can check the gateway under Networking."
-      },
-      "added": {
-        "title": "{name} added",
-        "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
-      },
-      "card": {
-        "add": "Add gateway",
-        "loadFailed": "Could not load egress gateways",
-        "retry": "Retry",
-        "emptyTitle": "No egress gateways yet",
-        "emptyManage": "Add one on a VPN container you run, then choose it here.",
-        "emptyAdmin": "A platform administrator can add one under Networking.",
-        "change": "Change",
-        "choose": "Choose",
-        "changeLabel": "Change gateway",
-        "chooseLabel": "Choose gateway",
-        "manage": "Manage egress gateways",
-        "noneChosenTitle": "No gateway chosen",
-        "noneChosenDescription": "Select a gateway for this device's internet traffic.",
-        "previous": "was {name}"
-      },
-      "state": {
-        "connected": {
-          "label": "Connected",
-          "description": "The VPN container is running and devices on this gateway reach the internet through it."
-        },
-        "reconnecting": {
-          "label": "Reconnecting",
-          "description": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects."
-        },
-        "container-stopped": {
-          "label": "Container stopped",
-          "description": "The VPN container is not running. Devices on this gateway have no internet until it runs."
-        },
-        "tunnel-down": {
-          "label": "Tunnel down",
-          "description": "The VPN container is running, but its tunnel is down. Devices on this gateway lose internet access until the tunnel reconnects."
-        },
-        "setup-required": {
-          "label": "Setup required",
-          "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
-        },
-        "failed": {
-          "label": "Failing",
-          "description": "Gateway setup failed. Rebroid is retrying, and connected devices have no internet access until it succeeds."
-        }
       }
     }
   },

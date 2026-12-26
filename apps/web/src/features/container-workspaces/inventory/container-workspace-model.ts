@@ -1,4 +1,4 @@
-import { virtualMachineSearchArtwork } from '@/shared/contracts/workspace-search'
+import { containerWorkspaceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { containerWorkspaceOrigin, type ContainerWorkspaceListItem } from './container-workspace-inventory'
 import type { InventoryModel } from '@/shared/model/machines/machine-inventory'
@@ -17,8 +17,7 @@ export const containerWorkspaceModel: InventoryModel<ContainerWorkspaceListItem>
     [name, containerWorkspaceOrigin(workspace), workspace.image.name, ownerDisplayName].some(text =>
       text?.toLocaleLowerCase().includes(search)
     ),
-  // Without an icon of its own, a machine is drawn as a desktop.
-  artwork: () => virtualMachineSearchArtwork(null),
+  artwork: ({ workspace }) => containerWorkspaceSearchArtwork(workspace.image.id),
   keywords: ({ workspace, ownerDisplayName }) => [
     containerWorkspaceOrigin(workspace),
     workspace.image.name,

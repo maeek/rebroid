@@ -3,8 +3,8 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
-import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
-import { useEgressRouteApi } from './egress-route-api'
+import { AddEgressGatewayDialog } from './add-egress-gateway-dialog'
+import { useEgressGatewayApi } from './egress-gateway-api'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 type InPlaceGatewayAdd = {
@@ -26,8 +26,8 @@ export const useAddEgressGateway = (
   canManageGateways: boolean,
   onAdded: (option: EgressGatewayOption) => void
 ): InPlaceGatewayAdd => {
-  const t = useTranslations('applications.components.egressRoute.added')
-  const { addGateway } = useEgressRouteApi()
+  const t = useTranslations('sharedUi.egressRoute.added')
+  const { addGateway } = useEgressGatewayApi()
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState<EgressGatewayOption[]>([])
   const available = canManageGateways && addGateway !== undefined

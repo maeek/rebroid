@@ -14,6 +14,8 @@ export type TemplateOptions = {
   groups: readonly UserGroupOption[]
   /** Null when they could not be read. */
   gateways: readonly EgressGatewayOption[] | null
+  /** Whether internet traffic can go through a gateway in this deployment. */
+  egressRouting: boolean
 }
 
 export type FieldErrors = Partial<Record<keyof TemplateDraft, string>>
@@ -50,6 +52,7 @@ export const useDraftErrors = (
   if (problems.memoryGib) errors.memoryGib = outOfRange(memoryGib)
   if (problems.cpus) errors.cpus = outOfRange(cpus)
   if (problems.localEntry && submitted) errors.localEntry = t('localNotAdded')
+  if (problems.egressGatewayId && submitted) errors.egressGatewayId = t('gatewayMissing')
   if (problems.containersPerUser) errors.containersPerUser = outOfRange(containersPerUser)
   if (problems.idleMinutes) errors.idleMinutes = outOfRange(idleMinutes)
   if (problems.environment) errors.environment = t('variables')

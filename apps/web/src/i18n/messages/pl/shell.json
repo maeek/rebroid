@@ -184,6 +184,7 @@
     "withStatus": "{label} · {status}",
     "kind": {
       "vm": "Maszyna wirtualna",
+      "workspace": "Kontener",
       "remote": "Pulpit zdalny",
       "external": "Urządzenie zewnętrzne",
       "android": "Urządzenie wirtualne"

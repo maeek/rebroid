@@ -19,7 +19,7 @@ test('an app is found by its purpose and starts from its card', async ({ page, i
   expect(nameOnTop).toBe('Start LibreOffice')
 
   // A second action on a card stays its own.
-  const chromium = page.getByRole('listitem').filter({ hasText: 'You have one: Running' })
+  const chromium = page.getByRole('listitem').filter({ hasText: 'You have one (Running)' })
   await expect(chromium.getByRole('link', { name: 'Open Chromium' })).toBeVisible()
   await chromium.getByRole('button', { name: 'Start another Chromium' }).click({ trial: true })
   await expect(page.getByRole('button', { name: 'Start Thunderbird' })).toBeDisabled()
@@ -34,8 +34,8 @@ test('an app is found by its purpose and starts from its card', async ({ page, i
 test('asks only about the files where that is up to the user', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=new-container')
   await page.getByRole('button', { name: 'Start Debian desktop' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Keep the files of Debian desktop?' })
-  await expect(dialog.getByRole('radio', { name: 'Keep them' })).toBeChecked()
+  const dialog = page.getByRole('dialog', { name: 'Keep your files in Debian desktop?' })
+  await expect(dialog.getByRole('radio', { name: 'Keep files' })).toBeChecked()
   await expect(dialog.getByRole('textbox')).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Start', exact: true })).toBeInViewport({ ratio: 0.99 })
   await page.screenshot({ path: testInfo.outputPath('files.png') })

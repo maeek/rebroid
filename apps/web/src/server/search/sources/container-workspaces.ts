@@ -3,7 +3,7 @@ import 'server-only'
 import { containerWorkspacesClient } from '@/server/orchestrator/container-workspaces/client'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
-import { virtualMachineSearchArtwork } from '@/shared/contracts/workspace-search'
+import { containerWorkspaceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { containerWorkspaceCondition, containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { IncompleteSearchError } from '@/shared/model/workspace-search'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
@@ -36,7 +36,7 @@ export const containerWorkspacesSource: WorkspaceSearchSource = {
       return {
         area: 'Container workspaces',
         id,
-        artwork: virtualMachineSearchArtwork(null),
+        artwork: containerWorkspaceSearchArtwork(image.id),
         title: name,
         href: containerWorkspaceHref(id),
         detail: `${state} · ${template?.name ?? image.name}`,

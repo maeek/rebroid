@@ -20,6 +20,7 @@ import type {
   WorkspaceTemplateSettings,
   WorkspaceVariable
 } from '@/shared/contracts/container-workspaces'
+import type { OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 
 const mbPerGib = 1024
 
@@ -38,7 +39,8 @@ export type TemplateDraft = {
   home: WorkspaceHomeMode
   audience: WorkspaceAudience
   groupIds: string[]
-  internet: boolean
+  access: OutboundAccessMode
+  /** Null for the server's own connection, and empty while a gateway is still to be chosen. */
   egressGatewayId: string | null
   localNetworks: string[]
   /** An address that is typed and not in the list yet. */
@@ -55,7 +57,6 @@ export type TemplateDraft = {
 
 /** The fields of each collapsed section, for its summary and for what is marked in it. */
 export const sectionFields = {
-  network: ['internet', 'egressGatewayId', 'localNetworks', 'localEntry'],
   limits: ['containersPerUser', 'idleStop', 'idleMinutes'],
   screen: ['clipboard', 'uploads'],
   startUp: ['appArguments', 'environment', 'commandLine']
@@ -106,7 +107,7 @@ export const newDraft = (catalog: ContainerWorkspaceCatalog, image: TemplateDraf
   home: 'kept',
   audience: 'everyone',
   groupIds: [],
-  internet: true,
+  access: 'internet',
   egressGatewayId: null,
   localNetworks: [],
   localEntry: '',
@@ -125,10 +126,15 @@ const idleStopOf = (minutes: number | null): IdleStop => {
   return minutes === 0 ? 'never' : 'own'
 }
 
+const accessOf = ({ internet, allLocalNetworks }: WorkspaceTemplateSettings['network']): OutboundAccessMode => {
+  if (!internet) return 'approved'
+  return allLocalNetworks ? 'unrestricted' : 'internet'
+}
+
 const settingsDraft = (settings: WorkspaceTemplateSettings) => ({
   memoryGib: String(settings.memoryMb / mbPerGib),
   cpus: String(settings.cpus),
-  internet: settings.network.internet,
+  access: accessOf(settings.network),
   egressGatewayId: settings.network.egressGatewayId,
   localNetworks: settings.network.localNetworks,
   idleStop: idleStopOf(settings.idleMinutes),
@@ -228,13 +234,25 @@ const commandProblem = (line: string): CommandProblem | null => {
 }
 
 type ProblemCode =
-  'nameTooShort' | 'imageReference' | 'imageUnknown' | 'outOfRange' | 'localNotAdded' | 'variables' | CommandProblem
+  | 'nameTooShort'
+  | 'imageReference'
+  | 'imageUnknown'
+  | 'outOfRange'
+  | 'localNotAdded'
+  | 'gatewayMissing'
+  | 'variables'
+  | CommandProblem
 export type DraftProblems = Partial<Record<keyof TemplateDraft, ProblemCode>>
 
 const imageProblem = ({ image }: TemplateDraft, catalog: ContainerWorkspaceCatalog) => {
   if (image.source === 'catalogue') return catalogueImage(catalog, image) ? null : 'imageUnknown'
   return isWorkspaceImageReference(image.reference.trim()) ? null : 'imageReference'
 }
+
+/** A gateway carries internet traffic, so there is no route to choose without it. */
+export const hasInternet = ({ access }: Pick<TemplateDraft, 'access'>) => access !== 'approved'
+
+const listsNetworks = ({ access }: TemplateDraft) => access !== 'unrestricted'
 
 /** What keeps the draft from being saved, by field. `workspaceTemplates.problems.*` words each. */
 export const draftProblems = (draft: TemplateDraft, catalog: ContainerWorkspaceCatalog): DraftProblems => {
@@ -246,7 +264,8 @@ export const draftProblems = (draft: TemplateDraft, catalog: ContainerWorkspaceC
     ...(image ? { image } : {}),
     ...(sizeValue(draft.memoryGib, limits.memoryGib) === null ? { memoryGib: 'outOfRange' } : {}),
     ...(sizeValue(draft.cpus, limits.cpus) === null ? { cpus: 'outOfRange' } : {}),
-    ...(draft.localEntry.trim() ? { localEntry: 'localNotAdded' } : {}),
+    ...(listsNetworks(draft) && draft.localEntry.trim() ? { localEntry: 'localNotAdded' } : {}),
+    ...(hasInternet(draft) && draft.egressGatewayId === '' ? { egressGatewayId: 'gatewayMissing' } : {}),
     ...(wholeNumber(draft.containersPerUser, workspaceTemplateLimits.containersPerUser) === null
       ? { containersPerUser: 'outOfRange' }
       : {}),
@@ -284,10 +303,10 @@ export const requestOf = (draft: TemplateDraft, catalog: ContainerWorkspaceCatal
     clipboard: draft.clipboard,
     uploads: draft.uploads,
     network: {
-      internet: draft.internet,
-      localNetworks: draft.localNetworks,
-      // A gateway carries internet traffic, so there is none without it.
-      egressGatewayId: draft.internet ? draft.egressGatewayId : null
+      internet: hasInternet(draft),
+      localNetworks: listsNetworks(draft) ? draft.localNetworks : [],
+      allLocalNetworks: draft.access === 'unrestricted',
+      egressGatewayId: hasInternet(draft) ? draft.egressGatewayId : null
     },
     appArguments: takesArguments(draft, catalog) ? draft.appArguments.trim() : '',
     environment: draft.environment
@@ -297,7 +316,14 @@ export const requestOf = (draft: TemplateDraft, catalog: ContainerWorkspaceCatal
   }
 })
 
-export type NetworkEntryProblem = { code: 'empty' | 'invalid' | 'notLocal' | 'listed' | 'tooMany'; entry: string }
+type NetworkEntryProblem = { code: 'empty' | 'invalid' | 'notLocal' | 'listed' | 'tooMany'; entry: string }
+
+/** What is wrong with one local address, or null. */
+export const localNetworkProblem = (entry: string): NetworkEntryProblem | null => {
+  const cidr = normalizeIpv4Cidr(entry)
+  if (!cidr) return { code: 'invalid', entry }
+  return isPrivateNetworkCidr(cidr) ? null : { code: 'notLocal', entry }
+}
 
 /** Adds typed or pasted local addresses to the list, or says which of them cannot be. */
 export const addLocalNetworks = (
@@ -307,10 +333,10 @@ export const addLocalNetworks = (
   const entries = text.split(/[\s,]+/).filter(Boolean)
   const networks = [...current]
   for (const entry of entries) {
+    const problem = localNetworkProblem(entry)
+    if (problem) return { problem }
     const cidr = normalizeIpv4Cidr(entry)
-    if (!cidr) return { problem: { code: 'invalid', entry } }
-    if (!isPrivateNetworkCidr(cidr)) return { problem: { code: 'notLocal', entry } }
-    if (!networks.includes(cidr)) networks.push(cidr)
+    if (cidr && !networks.includes(cidr)) networks.push(cidr)
   }
   if (!entries.length) return { problem: { code: 'empty', entry: '' } }
   if (networks.length === current.length) return { problem: { code: 'listed', entry: entries[0] } }

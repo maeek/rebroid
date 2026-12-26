@@ -54,7 +54,7 @@ it('describes a container by its state and what it was made from and links its p
       id: 'workspace-1',
       title: 'Research',
       href: '/machines/containers/workspace-1',
-      artwork: { kind: 'machine', icon: null },
+      artwork: { kind: 'container', imageId: 'browser' },
       detail: 'Running · Safe browser',
       state: 'Running',
       fields: [

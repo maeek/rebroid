@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
+import { readContainerWorkspace } from '@/server/orchestrator/container-workspaces/reads'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { readRemoteDesktop } from '@/server/orchestrator/remote-desktops/reads'
@@ -10,6 +11,7 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { authorizeVirtualMachines } from '@/server/orchestrator/virtual-machines/caller'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { isApplicationId } from '@/shared/model/application-id'
+import { parseContainerWorkspaceRecentId } from '@/shared/model/machines/container-workspace'
 import { parseRemoteDesktopRecentId } from '@/shared/model/machines/remote-desktop'
 import { parseVirtualMachineRecentId } from '@/shared/model/machines/virtual-machine-links'
 import { canReadApplication } from '@/shared/permissions/applications'
@@ -36,6 +38,11 @@ const getRecentVirtualMachineUser = async (target: { hostId: string; uuid: strin
 export const getRecentAppUser = async (appId: string) => {
   const virtualMachine = parseVirtualMachineRecentId(appId)
   if (virtualMachine) return getRecentVirtualMachineUser(virtualMachine)
+  const workspace = parseContainerWorkspaceRecentId(appId)
+  if (workspace) {
+    await readContainerWorkspace(workspace).catch(machineNotFound)
+    return getCurrentUserContext()
+  }
   const remoteDesktop = parseRemoteDesktopRecentId(appId)
   if (remoteDesktop) {
     await readRemoteDesktop(remoteDesktop).catch(machineNotFound)

@@ -92,7 +92,7 @@ export const WorkspaceStage = ({
       <ScreenStage
         mood={stageMoods[view]}
         state={view}
-        emblem='desktop'
+        emblem='docker'
       >
         <StateView
           {...words()}

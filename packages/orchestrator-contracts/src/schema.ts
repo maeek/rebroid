@@ -9709,6 +9709,8 @@ export interface components {
              *     ]
              */
             localNetworks: string[];
+            /** @description Its containers may reach every local network, whatever localNetworks lists. The server and Rebroid stay blocked. */
+            allLocalNetworks: boolean;
             /** @description The egress gateway its internet traffic goes through, or null for the server's own connection. */
             egressGatewayId: string | null;
         };

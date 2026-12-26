@@ -12,20 +12,20 @@
   "fields": {
     "protocol": "Protocol",
     "protocolDetail": {
-      "rdp": "The desktop of a Windows computer or of another RDP server.",
-      "vnc": "The screen that a VNC server shares.",
-      "ssh": "The command line of a server or another computer."
+      "rdp": "A Windows PC or another RDP server.",
+      "vnc": "A screen shared by a VNC server.",
+      "ssh": "A terminal on a server or another computer."
     },
     "address": "Address",
-    "addressDescription": "A host name or IP address the server can reach.",
+    "addressDescription": "A host name or IP address that the Rebroid server can reach.",
     "addressInvalid": "Enter a host name or an IP address, without a port.",
     "port": "Port",
     "portInvalid": "Enter a port from 1 to 65535.",
     "name": "Name",
-    "nameInvalid": "Enter a name of {min, number} to {max, number} characters."
+    "nameInvalid": "Enter a name with {min, number} to {max, number} characters."
   },
   "new": {
-    "description": "Shows a computer that Rebroid does not manage, such as a PC or a server. It has to accept RDP, VNC or SSH connections already. You sign in each time you connect.",
+    "description": "Connect to a PC or server that already accepts RDP, VNC or SSH, and use it in your browser.",
     "title": "Computer",
     "submit": "Add remote desktop",
     "pending": "Adding…",
@@ -33,7 +33,7 @@
     "added": "{name} was added",
     "machines": {
       "title": "My virtual machines",
-      "description": "These already have a console here. SSH, VNC or RDP is added to one as a connection, on its Console tab.",
+      "description": "Virtual machines already have a console. SSH, VNC or RDP can be added on the Console tab of each one.",
       "name": "Name",
       "host": "Host"
     }
@@ -41,17 +41,17 @@
   "edit": {
     "action": "Edit",
     "title": "Edit {name}",
-    "description": "Changes the entry in Rebroid only.",
+    "description": "Only the connection in Rebroid changes. Nothing changes on the computer.",
     "submit": "Save",
     "pending": "Saving…",
     "failed": "The changes were not saved",
     "saved": "{name} was saved",
-    "forgets": "With another protocol, address or port, open connections close and Rebroid forgets the certificate or host key."
+    "forgets": "Changing the protocol, address or port closes open connections. Rebroid also deletes the saved sign-in and the remembered certificate or host key."
   },
   "delete": {
     "action": "Delete",
     "title": "Delete {name}?",
-    "description": "Removes the entry from Rebroid and closes its open connections. Nothing changes on the computer.",
+    "description": "The connection is deleted from Rebroid, and its open sessions are closed. Nothing changes on the computer.",
     "confirm": "Delete",
     "pending": "Deleting…",
     "failed": "The remote desktop was not deleted",
@@ -59,7 +59,7 @@
   },
   "relayMissing": {
     "title": "Remote desktops cannot be opened",
-    "description": "The stream relay is not installed in this deployment. Remote desktops can still be added, changed and deleted."
+    "description": "The stream relay is not installed on this server. You can still add, edit and delete remote desktops."
   },
   "page": {
     "screen": "Screen of {name}",
@@ -67,12 +67,12 @@
     "backToMachines": "Back to Machines",
     "loadFailed": {
       "title": "The remote desktop could not be loaded",
-      "description": "Try again to load it."
+      "description": "The orchestrator did not return its details."
     },
     "stage": {
       "relayMissing": {
         "title": "This remote desktop cannot be opened",
-        "description": "The stream relay is not installed in this deployment."
+        "description": "The stream relay is not installed on this server."
       },
       "noAccess": {
         "title": "You cannot open this remote desktop",
@@ -80,7 +80,7 @@
       },
       "unknownProtocol": {
         "title": "This remote desktop cannot be opened",
-        "description": "This version of the console does not know its protocol."
+        "description": "This version of Rebroid does not support its protocol."
       }
     },
     "details": {
@@ -93,7 +93,7 @@
       "added": "Added",
       "certificate": "Certificate (SHA-256)",
       "hostKey": "Host key (SHA-256)",
-      "notRemembered": "Remembered at the first connection"
+      "notRemembered": "Saved at the first connection"
     }
   }
 }

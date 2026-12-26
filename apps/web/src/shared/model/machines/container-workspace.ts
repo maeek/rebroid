@@ -13,6 +13,15 @@ export const containerWorkspacesBffPath = '/api/bff/container-workspaces'
 
 export const containerWorkspaceHref = (id: string) => pagePath('/machines/containers/[id]', { id })
 
+const recentIdPrefix = 'container:'
+
+/** The id a container workspace has among the recently opened machines. */
+export const containerWorkspaceRecentId = (id: string) => `${recentIdPrefix}${id}`
+
+/** Reads such an id back, or null when it is not a container workspace's. */
+export const parseContainerWorkspaceRecentId = (id: string) =>
+  id.startsWith(recentIdPrefix) && id.length > recentIdPrefix.length ? id.slice(recentIdPrefix.length) : null
+
 const conditionTones = {
   running: 'success',
   stoppingSoon: 'warning',
@@ -26,7 +35,7 @@ const conditionTones = {
 } as const satisfies Record<string, MachineStateTone>
 
 /** What the console says a workspace is doing: `containerWorkspaces.state.*` names each. */
-type ContainerWorkspaceCondition = keyof typeof conditionTones
+export type ContainerWorkspaceCondition = keyof typeof conditionTones
 
 type Observed = Pick<ContainerWorkspace, 'state' | 'pull' | 'problem' | 'stopsAt'>
 
@@ -54,6 +63,12 @@ export const containerWorkspaceCondition = ({
 
 export const containerWorkspaceTone = (condition: ContainerWorkspaceCondition): MachineStateTone =>
   conditionTones[condition]
+
+/** How the monitor on its tile is drawn. */
+export const containerWorkspaceFrameState = (condition: ContainerWorkspaceCondition): 'live' | 'idle' | 'off' => {
+  if (condition === 'running' || condition === 'stoppingSoon') return 'live'
+  return condition === 'stopped' || condition === 'failed' ? 'off' : 'idle'
+}
 
 /** The change that switches a workspace on or off now, if one can. A stop also ends a start. */
 export const containerWorkspaceSwitch = ({ state }: Pick<ContainerWorkspace, 'state'>): 'start' | 'stop' | null => {

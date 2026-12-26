@@ -20,6 +20,7 @@ import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { BasicSections } from './basic-sections'
 import { useDraftErrors, type FieldErrors, type TemplateOptions } from './editor-form'
+import { NetworkSections } from './network-sections'
 import { OptionalSections } from './optional-sections'
 import { draftOf, draftProblems, newDraft, refusedFields, requestOf, type TemplateDraft } from './template-draft'
 import { TemplateSummary } from './template-summary'
@@ -150,6 +151,7 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
         />
       ) : null}
       <BasicSections form={form} />
+      <NetworkSections form={form} />
       <OptionalSections
         form={form}
         summary={summary}

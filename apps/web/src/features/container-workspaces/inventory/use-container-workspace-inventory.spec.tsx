@@ -78,9 +78,7 @@ it('describes each container by its state, what it was made from and owner and l
   expect(tile).toHaveAttribute('href', `/machines/containers/${previewWorkspace.id}`)
   expect(tile).toHaveAccessibleDescription('Running')
   expect(screen.getByText('Accounting · Alex Kim')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Open Office desktop' })).toHaveAccessibleDescription(
-    'Stopped Files are deleted when it stops'
-  )
+  expect(screen.getByRole('link', { name: 'Open Office desktop' })).toHaveAccessibleDescription('Stopped Ephemeral')
 })
 
 it('filters by search, state and owner', () => {
@@ -116,7 +114,7 @@ it('says that states may be old while the container engine is silent', () => {
       } as typeof inventory.list
     }
   })
-  expect(screen.getByText('The container engine does not answer')).toBeInTheDocument()
+  expect(screen.getByText('The container engine is not responding')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Open Research browser' })).toHaveAccessibleDescription('Unknown')
   expect(screen.queryByRole('button', { name: /^(Start|Stop) — / })).toBeNull()
 })

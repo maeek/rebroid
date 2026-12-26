@@ -19,7 +19,8 @@ import {
   type DesktopFrameState
 } from '@/shared/ui/desktop-frame/desktop-frame'
 import { deviceQuickActionClassName, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
-import { WorkspaceGlyph } from '../workspace-icon'
+import { WorkspaceGlyph } from '@/shared/ui/workspace-icon/workspace-icon'
+import { EphemeralBadge } from '../ephemeral-badge'
 import type { ContainerWorkspaceListItem } from './container-workspace-inventory'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
@@ -77,7 +78,7 @@ export function ContainerWorkspaceTile({
             aria-label={
               identifier ? tMachines('tile.openWithId', { name, id: identifier }) : tMachines('tile.open', { name })
             }
-            aria-describedby={workspace.keepsHome ? statusId : `${statusId} ${statusId}-files`}
+            aria-describedby={workspace.keepsHome ? statusId : `${statusId} ${statusId}-ephemeral`}
             className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
           >
             <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
@@ -99,20 +100,20 @@ export function ContainerWorkspaceTile({
               >
                 {name}
               </span>
-              <span
-                className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
-                title={detail}
-              >
-                {detail}
-              </span>
-              {workspace.keepsHome ? null : (
+              <span className='flex h-4 w-full min-w-0 items-center justify-center gap-1.5'>
                 <span
-                  id={`${statusId}-files`}
-                  className='line-clamp-2 w-full text-xs leading-4 text-foreground-muted'
+                  className='truncate text-xs leading-4 text-foreground-muted'
+                  title={detail}
                 >
-                  {t('filesDeleted')}
+                  {detail}
                 </span>
-              )}
+                {workspace.keepsHome ? null : (
+                  <EphemeralBadge
+                    id={`${statusId}-ephemeral`}
+                    className='px-1.5 py-0 text-3xs leading-4'
+                  />
+                )}
+              </span>
               <span
                 id={statusId}
                 className='sr-only'

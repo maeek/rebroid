@@ -25,12 +25,12 @@
       "failed": "Failing"
     },
     "stateDescription": {
-      "connected": "The VPN container is running and devices on this gateway reach the internet through it.",
-      "reconnecting": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects.",
-      "container-stopped": "The VPN container is not running. Devices on this gateway have no internet until it runs.",
-      "tunnel-down": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back.",
-      "setup-required": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then.",
-      "failed": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+      "connected": "The VPN container is running, and internet traffic goes through it.",
+      "reconnecting": "Rebroid is connecting to the VPN container. Whatever uses this gateway has no internet until it connects.",
+      "container-stopped": "The VPN container is not running. Whatever uses this gateway has no internet until it runs.",
+      "tunnel-down": "The VPN container is running, but its tunnel is down. Whatever uses this gateway has no internet until the tunnel is back.",
+      "setup-required": "Rebroid cannot attach the VPN container until you change it. Whatever uses this gateway has no internet until then.",
+      "failed": "Rebroid could not set up the gateway and keeps retrying. Whatever uses this gateway has no internet until it connects."
     }
   },
   "aiModel": {

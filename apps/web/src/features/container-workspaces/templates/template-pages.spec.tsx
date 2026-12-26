@@ -89,12 +89,12 @@ describe('a new workspace', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of variable 1', hidden: true }), {
       target: { value: 'SELKIES_PORT' }
     })
-    expect(screen.getByText('Rebroid or the image sets this variable itself.')).toBeInTheDocument()
+    expect(screen.getByText('Rebroid or the image already sets this variable.')).toBeInTheDocument()
   })
 
   it('does not lose a local address that was typed and not added', async () => {
     showNew('image=browser')
-    const entry = screen.getByRole('textbox', { name: 'Add local address or range', hidden: true })
+    const entry = screen.getByRole('textbox', { name: 'Add IPv4 destination' })
     fireEvent.change(entry, { target: { value: '192.168.1.0/24' } })
     expect(entry).not.toHaveAttribute('aria-invalid', 'true')
     create()
@@ -111,10 +111,33 @@ describe('a new workspace', () => {
     ])
   })
 
+  it('sets where containers connect with the editors that devices use', async () => {
+    showNew('image=browser')
+    const access = screen.getByRole('radiogroup', { name: 'Outbound access' })
+    fireEvent.click(within(access).getByRole('radio', { name: 'Unrestricted' }))
+    expect(screen.queryByRole('textbox', { name: 'Add IPv4 destination' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Through an egress gateway' }))
+    expect(screen.getByText('Sweden VPN')).toBeInTheDocument()
+    create()
+    await waitFor(() => expect(saveWorkspaceTemplateAction).toHaveBeenCalledOnce())
+    expect(vi.mocked(saveWorkspaceTemplateAction).mock.calls[0][1].settings.network).toEqual({
+      internet: true,
+      localNetworks: [],
+      allLocalNetworks: true,
+      egressGatewayId: 'gateway-sweden'
+    })
+  })
+
+  it('has no internet route without internet', () => {
+    showNew('image=browser')
+    fireEvent.click(screen.getByRole('radio', { name: 'Approved destinations only' }))
+    expect(screen.queryByRole('radiogroup', { name: 'Internet route' })).toBeNull()
+  })
+
   it('loads as the step that the address names', () => {
     navigation.query = 'image=browser'
     render(<NewTemplateLoading />, { wrapper: QueryClientWrapper })
-    expect(screen.getByText(/^Accounts start containers with these settings\./)).toBeInTheDocument()
+    expect(screen.getByText(/^Everyone who starts this workspace gets a container/)).toBeInTheDocument()
   })
 
   it('offers app arguments only where the app takes them', () => {
@@ -128,7 +151,7 @@ describe('a saved workspace', () => {
 
   it('says when a change applies and saves it', async () => {
     showSaved()
-    expect(screen.getByText('Changes apply to a container when it starts next.')).toBeInTheDocument()
+    expect(screen.getByText('Containers use the new settings the next time they start.')).toBeInTheDocument()
     type('Name', 'Research')
     await save()
     await waitFor(() =>
@@ -139,21 +162,16 @@ describe('a saved workspace', () => {
     )
   })
 
-  it('opens the section of a field that the server refused', async () => {
+  it('marks the local addresses that the server refused', async () => {
+    const message = 'The range overlaps the network of Rebroid.'
     vi.mocked(saveWorkspaceTemplateAction).mockResolvedValue(
-      actionError({
-        code: 'validation',
-        message: 'The range overlaps the network of Rebroid.',
-        fieldErrors: { 'settings.network.localNetworks': ['The range overlaps the network of Rebroid.'] }
-      })
+      actionError({ code: 'validation', message, fieldErrors: { 'settings.network.localNetworks': [message] } })
     )
     showSaved(previewTemplates[1])
-    const internet = screen.getByRole('switch', { name: 'Internet', hidden: true })
-    expect(internet).not.toBeVisible()
     type('Name', 'Research')
     await save()
-    expect(await screen.findByText('The range overlaps the network of Rebroid.')).toBeInTheDocument()
-    expect(internet).toBeVisible()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Add IPv4 destination' })).toHaveFocus())
   })
 
   it('moves to a refusal of the variables, which marks no row', async () => {

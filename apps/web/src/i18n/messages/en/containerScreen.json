@@ -13,11 +13,11 @@
   },
   "clipboard": {
     "copies": "Copy from the container",
-    "copiesOn": "Text copied in the container goes to the clipboard of this device where the browser allows it.",
-    "copiesOff": "Text copied in the container shows only here.",
+    "copiesOn": "Text you copy in the container is also copied to this device, if the browser allows it.",
+    "copiesOff": "Text you copy in the container appears only below.",
     "sends": "Send this device's clipboard",
-    "sendsOn": "Text on the clipboard of this device goes to the container each time the screen gets the focus, where the browser allows it.",
-    "sendsOff": "Text goes to the container only when you paste it in the screen or send it here.",
+    "sendsOn": "When you return to the screen, the text on this device's clipboard is sent to the container, if the browser allows it.",
+    "sendsOff": "Text is sent only when you paste it on the screen or send it below.",
     "sendLabel": "Text to send to the container",
     "send": "Send to container",
     "rejected": "Not sent: the text is larger than 380 KiB.",
@@ -43,39 +43,39 @@
     "failed": "{name} was not uploaded",
     "error": {
       "too_large": "The file is larger than 64 MiB.",
-      "failed": "The container did not take the file."
+      "failed": "The container did not accept the file."
     },
-    "interrupted": "{count, plural, one {An upload} other {# uploads}} ended with the connection"
+    "interrupted": "{count, plural, one {An upload was} other {# uploads were}} interrupted because the connection was lost"
   },
   "state": {
     "connecting": "Connecting to the container",
     "reconnecting": "Reconnecting to the container",
-    "waiting": "Waiting for the first picture",
+    "waiting": "Waiting for the picture",
     "disconnected": "The screen is disconnected.",
     "failed": "The screen could not be opened."
   },
   "refusal": {
-    "session-limit": "Too many container screens are open.",
-    "no-access": "This account cannot open the screen of this container.",
-    "relay-unavailable": "The stream relay is not installed.",
-    "needs-https": "Container screens need HTTPS, and this address does not use it.",
+    "session-limit": "Too many container screens are open. Close one and try again.",
+    "no-access": "Your account cannot open the screen of this container.",
+    "relay-unavailable": "The stream relay is not installed on this server.",
+    "needs-https": "Container screens only work over HTTPS. Open Rebroid at an https:// address.",
     "feature-off": "Containers are turned off.",
     "not-running": "The container is not running."
   },
-  "unreachable": "The screen did not load.",
+  "unreachable": "The screen could not be loaded.",
   "ended": {
     "machine_stopped": "The container stopped.",
-    "idle": "The screen closed after being idle.",
-    "expired": "The screen reached its time limit.",
+    "idle": "The screen was closed because it was not used.",
+    "expired": "The screen was closed at its time limit.",
     "closed": "The screen was closed.",
-    "revoked": "Access to this screen was withdrawn.",
-    "denied": "Rebroid refused this connection to the screen.",
-    "unverified": "Rebroid could not check the access to this screen.",
-    "upstream_failed": "The screen of the container could not be reached.",
-    "slow_client": "The screen closed because the browser did not keep up with it.",
-    "limit": "Too many container screens are open.",
-    "client_failed": "The player of the screen did not load.",
-    "lost": "The connection to the screen was lost."
+    "revoked": "You no longer have access to this screen.",
+    "denied": "Rebroid refused to open this screen.",
+    "unverified": "Rebroid could not check your access to this screen.",
+    "upstream_failed": "Rebroid could not connect to the screen of the container.",
+    "slow_client": "The screen was closed because the browser could not keep up.",
+    "limit": "Too many container screens are open. Close one and try again.",
+    "client_failed": "The screen player could not be loaded.",
+    "lost": "The connection was lost."
   },
   "pinned": {
     "title": "The screen is in the mini-player",

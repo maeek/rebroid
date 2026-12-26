@@ -7,10 +7,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
-import {
-  useEgressGatewayOptions,
-  useEgressRouteApi
-} from '@/features/applications/components/egress-route/egress-route-api'
+import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
 import {
   EgressRouteDownNotice,
   EgressRouteSection
@@ -36,6 +33,7 @@ import {
   outboundEnforcement,
   type OutboundAccessMode
 } from '@/shared/model/network/outbound-policy'
+import { useEgressGatewayOptions } from '@/shared/ui/network/egress-gateway-api'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'

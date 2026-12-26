@@ -40,6 +40,7 @@ export const templateRequest = ({
     network: {
       internet: true,
       localNetworks: [],
+      allLocalNetworks: false,
       egressGatewayId: null,
       ...network,
     },

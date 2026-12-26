@@ -18,9 +18,10 @@ import {
 } from '@/shared/model/machines/container-workspace'
 import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
 import { InventoryRow } from '@/shared/ui/inventory-row'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
+import { EphemeralBadge } from '../ephemeral-badge'
 import { StopWorkspaceDialog } from '../stop-workspace-dialog'
 import { useWorkspaceSwitch } from '../use-workspace-switch'
-import { WorkspaceIconTile } from '../workspace-icon'
 import {
   containerWorkspaceOrigin,
   toContainerWorkspaceListItems,
@@ -126,9 +127,8 @@ export function useContainerWorkspaceInventory({
           }
           device={item}
           href={containerWorkspaceModel.href(item)}
-          facts={[tMachines('source.container'), captionOf(item), item.workspace.keepsHome ? null : t('filesDeleted')]
-            .filter(Boolean)
-            .join(' · ')}
+          badge={item.workspace.keepsHome ? null : <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />}
+          facts={[tMachines('source.container'), captionOf(item)].filter(Boolean).join(' · ')}
           status={stateOf(item)}
         >
           {change ? (

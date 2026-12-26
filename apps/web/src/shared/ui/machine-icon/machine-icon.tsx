@@ -3,6 +3,7 @@ import {
   IconBrandAndroid,
   IconBrandArchLinux,
   IconBrandDebian,
+  IconBrandDocker,
   IconBrandFedora,
   IconBrandLinux,
   IconBrandRedhat,
@@ -17,6 +18,9 @@ import {
 import { cn } from '@/lib/utils'
 import type { MachineIconKey } from '@rebroid/core/machines/icons'
 
+/** The icons a record can have, and the one of containers, which nobody picks. */
+export type MachineGlyphKey = MachineIconKey | 'docker'
+
 const glyphs = {
   linux: IconBrandLinux,
   ubuntu: IconBrandUbuntu,
@@ -30,8 +34,9 @@ const glyphs = {
   android: IconBrandAndroid,
   server: IconServer,
   desktop: IconDeviceDesktop,
-  terminal: IconTerminal2
-} as const satisfies Record<MachineIconKey, ComponentType<{ className?: string; 'aria-hidden'?: boolean }>>
+  terminal: IconTerminal2,
+  docker: IconBrandDocker
+} as const satisfies Record<MachineGlyphKey, ComponentType<{ className?: string; 'aria-hidden'?: boolean }>>
 
 /** The glyph for a machine record's icon key; no key (or one a later release dropped) reads as the desktop glyph. */
 export const MachineIconGlyph = ({
@@ -43,7 +48,7 @@ export const MachineIconGlyph = ({
   className?: string
   stroke?: number
 }) => {
-  const Glyph = icon && Object.hasOwn(glyphs, icon) ? glyphs[icon as MachineIconKey] : IconDeviceDesktop
+  const Glyph = icon && Object.hasOwn(glyphs, icon) ? glyphs[icon as MachineGlyphKey] : IconDeviceDesktop
   return (
     <Glyph
       aria-hidden

@@ -3,15 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { actionOk } from '@/shared/actions/action-result'
+import { EgressGatewayApiProvider, type EgressGatewayApi } from './egress-gateway-api'
 import { EgressGatewayCard } from './egress-gateway-card'
-import { EgressRouteApiProvider, type EgressRouteApi } from './egress-route-api'
+import type { EgressGatewayCreateApi } from './add-egress-gateway-dialog'
 import type { EgressGateway, EgressGatewayOption } from '@/shared/contracts/egress-gateways'
-import type { EgressGatewayCreateApi } from '@/shared/ui/network/add-egress-gateway-dialog'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
-vi.mock('@/server/orchestrator/applications/actions/configuration/egress-route-actions', () => ({
-  setEgressRouteAction: vi.fn()
-}))
 vi.mock('@/server/orchestrator/egress-gateways/options-actions', () => ({ listEgressGatewayOptionsAction: vi.fn() }))
 vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   listEgressGatewayCandidatesAction: vi.fn(),
@@ -51,9 +48,8 @@ const addGatewayApi = (): EgressGatewayCreateApi => ({
   create: vi.fn(input => Promise.resolve(actionOk(created(input.name, input.containerName))))
 })
 
-const routeApi = (addGateway?: EgressGatewayCreateApi): EgressRouteApi => ({
+const routeApi = (addGateway?: EgressGatewayCreateApi): EgressGatewayApi => ({
   listOptions: vi.fn(() => Promise.resolve(actionOk([sweden]))),
-  setRoute: vi.fn(),
   addGateway
 })
 
@@ -91,12 +87,12 @@ describe('EgressGatewayCard', () => {
     const add = addGatewayApi()
     const onRetry = vi.fn()
     render(
-      <EgressRouteApiProvider value={routeApi(add)}>
+      <EgressGatewayApiProvider value={routeApi(add)}>
         <Card
           options={[]}
           onRetry={onRetry}
         />
-      </EgressRouteApiProvider>
+      </EgressGatewayApiProvider>
     )
     expect(screen.getByText('No egress gateways yet')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Add gateway' })).toBeNull()
@@ -113,9 +109,9 @@ describe('EgressGatewayCard', () => {
 
   it('adds a gateway from the Choose menu', async () => {
     render(
-      <EgressRouteApiProvider value={routeApi(addGatewayApi())}>
+      <EgressGatewayApiProvider value={routeApi(addGatewayApi())}>
         <Card options={[sweden]} />
-      </EgressRouteApiProvider>
+      </EgressGatewayApiProvider>
     )
     fireEvent.click(screen.getByRole('button', { name: 'Choose gateway' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Add gateway' }))
@@ -127,9 +123,9 @@ describe('EgressGatewayCard', () => {
 
   it('links to the gateway list when it cannot add in place', () => {
     render(
-      <EgressRouteApiProvider value={routeApi()}>
+      <EgressGatewayApiProvider value={routeApi()}>
         <Card options={[]} />
-      </EgressRouteApiProvider>
+      </EgressGatewayApiProvider>
     )
     expect(screen.getByRole('link', { name: 'Add gateway' })).toHaveAttribute(
       'href',

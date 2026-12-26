@@ -25,12 +25,12 @@
       "failed": "Błąd"
     },
     "stateDescription": {
-      "connected": "Kontener VPN działa, a urządzenia korzystające z tej bramy łączą się przez nią z internetem.",
-      "reconnecting": "Rebroid łączy się z kontenerem VPN. Urządzenia korzystające z tej bramy nie mają internetu, dopóki połączenie nie zostanie nawiązane.",
-      "container-stopped": "Kontener VPN nie działa. Urządzenia korzystające z tej bramy nie mają internetu, dopóki go nie uruchomisz.",
-      "tunnel-down": "Kontener VPN działa, ale jego tunel nie działa. Urządzenia korzystające z tej bramy nie mają internetu, dopóki tunel nie wróci.",
-      "setup-required": "Rebroid nie może podłączyć kontenera VPN, dopóki go nie zmienisz. Do tego czasu urządzenia korzystające z tej bramy nie mają internetu.",
-      "failed": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Urządzenia korzystające z tej bramy nie mają internetu, dopóki połączenie nie zostanie nawiązane."
+      "connected": "Kontener VPN działa, a ruch internetowy przechodzi przez niego.",
+      "reconnecting": "Rebroid łączy się z kontenerem VPN. Do czasu połączenia wszystko, co korzysta z tej bramy, nie ma internetu.",
+      "container-stopped": "Kontener VPN nie działa. Do czasu jego uruchomienia wszystko, co korzysta z tej bramy, nie ma internetu.",
+      "tunnel-down": "Kontener VPN działa, ale jego tunel jest rozłączony. Do czasu przywrócenia tunelu wszystko, co korzysta z tej bramy, nie ma internetu.",
+      "setup-required": "Rebroid nie może podłączyć kontenera VPN, dopóki go nie zmienisz. Do tego czasu wszystko, co korzysta z tej bramy, nie ma internetu.",
+      "failed": "Nie udało się skonfigurować bramy i Rebroid ponawia próby. Do czasu połączenia wszystko, co korzysta z tej bramy, nie ma internetu."
     }
   },
   "aiModel": {

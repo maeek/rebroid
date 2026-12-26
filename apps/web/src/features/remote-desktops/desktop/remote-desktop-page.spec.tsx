@@ -106,11 +106,11 @@ describe('the screen', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog', { name: 'Edit Office PC' })
-    expect(within(dialog).queryByText(/open connections close/)).toBeNull()
+    expect(within(dialog).queryByText(/closes open connections/)).toBeNull()
     fireEvent.change(within(dialog).getByRole('textbox', { name: /^Address/ }), {
       target: { value: 'other.example.com' }
     })
-    expect(within(dialog).getByText(/open connections close/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/closes open connections/)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.getByTestId('screen')).toHaveTextContent('screen 2'))
@@ -160,7 +160,7 @@ describe('the screen', () => {
       'for a protocol of a later release',
       { protocol: 'other' as RemoteDesktop['protocol'] },
       {},
-      'This version of the console does not know its protocol.'
+      'This version of Rebroid does not support its protocol.'
     ]
   ])('gives way to the reason %s, and the rest stays usable', (_name, changes, options, text) => {
     show(changes, options)
@@ -188,7 +188,7 @@ describe('the details', () => {
   it('name a host key for SSH and nothing for VNC', () => {
     const view = show({ protocol: 'ssh', identity: { pinned: null, offered: null }, lastOpenedAt: null })
     expect(within(details()).getByText('Host key (SHA-256)')).toBeInTheDocument()
-    expect(within(details()).getByText('Remembered at the first connection')).toBeInTheDocument()
+    expect(within(details()).getByText('Saved at the first connection')).toBeInTheDocument()
     expect(within(details()).getByText('Not opened yet')).toBeInTheDocument()
     view.unmount()
     show({ protocol: 'vnc', identity: { pinned: null, offered: null } })

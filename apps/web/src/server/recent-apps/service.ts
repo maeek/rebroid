@@ -10,11 +10,13 @@ import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { parseContainerWorkspaceRecentId } from '@/shared/model/machines/container-workspace'
 import { parseRemoteDesktopRecentId } from '@/shared/model/machines/remote-desktop'
 import { isVirtualMachineRecentId } from '@/shared/model/machines/virtual-machine-links'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
 import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { listRecentContainerWorkspaces } from './container-workspace-entries'
 import { selectNavigationAppEntries, selectRecentlyOpenedAppEntries } from './navigation'
 import { listRecentRemoteDesktops } from './remote-desktop-entries'
 import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
@@ -36,7 +38,10 @@ const toRecentApp = async (
 })
 
 /** Ids of the machines that are no devices, which the orchestrator's device catalog never sees. */
-const isOtherMachineId = (id: string) => isVirtualMachineRecentId(id) || parseRemoteDesktopRecentId(id) !== null
+const isOtherMachineId = (id: string) =>
+  isVirtualMachineRecentId(id) ||
+  parseContainerWorkspaceRecentId(id) !== null ||
+  parseRemoteDesktopRecentId(id) !== null
 
 const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   const user = await getCurrentUserContext()
@@ -96,7 +101,11 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
     })
   )
   const otherMachines = (
-    await Promise.all([listRecentVirtualMachines(user, stored), listRecentRemoteDesktops(user, stored)])
+    await Promise.all([
+      listRecentVirtualMachines(user, stored),
+      listRecentContainerWorkspaces(user, stored),
+      listRecentRemoteDesktops(user, stored)
+    ])
   ).flat()
   const finish = (devices: RecentApp[]) => {
     const combined = [...devices, ...otherMachines]

@@ -191,12 +191,12 @@ describe('the connection of a stream', () => {
   )
 
   it.each([
-    ['idle', 'The screen closed after being idle.', true],
-    ['expired', 'The screen reached its time limit.', true],
-    ['limit', 'Too many container screens are open.', true],
-    ['client_failed', 'The player of the screen did not load.', true],
-    ['revoked', 'Access to this screen was withdrawn.', false],
-    ['denied', 'Rebroid refused this connection to the screen.', false]
+    ['idle', 'The screen was closed because it was not used.', true],
+    ['expired', 'The screen was closed at its time limit.', true],
+    ['limit', 'Too many container screens are open. Close one and try again.', true],
+    ['client_failed', 'The screen player could not be loaded.', true],
+    ['revoked', 'You no longer have access to this screen.', false],
+    ['denied', 'Rebroid refused to open this screen.', false]
   ])('stays closed after %s', async (reason, text, offersReconnect) => {
     await show()
     await say({ type: 'ended', reason })
@@ -219,16 +219,20 @@ describe('the connection of a stream', () => {
   })
 
   it.each([
-    [429, 'errors.orchestrator.workspace_session_limit', 'Too many container screens are open.'],
-    [409, 'errors.orchestrator.workspace_relay_unavailable', 'The stream relay is not installed.'],
+    [
+      429,
+      'errors.orchestrator.workspace_session_limit',
+      'Too many container screens are open. Close one and try again.'
+    ],
+    [409, 'errors.orchestrator.workspace_relay_unavailable', 'The stream relay is not installed on this server.'],
     [409, 'errors.orchestrator.workspace_not_running', 'The container is not running.'],
     [
       409,
       'errors.containerWorkspaces.streamNeedsHttps',
-      'Container screens need HTTPS, and this address does not use it.'
+      'Container screens only work over HTTPS. Open Rebroid at an https:// address.'
     ],
     [409, 'errors.orchestrator.conflict', 'The screen could not be opened.'],
-    [403, 'errors.forbidden', 'This account cannot open the screen of this container.'],
+    [403, 'errors.forbidden', 'Your account cannot open the screen of this container.'],
     [404, undefined, 'Containers are turned off.']
   ])('does not retry a mint refused with %s %s', async (status, messageKey, text) => {
     refuse(status, messageKey)
@@ -263,7 +267,7 @@ describe('the connection of a stream', () => {
     render(element())
     await pass(0)
     await pass(readyWithinMs)
-    expect(screen.getByText('The screen did not load.')).toBeInTheDocument()
+    expect(screen.getByText('The screen could not be loaded.')).toBeInTheDocument()
 
     await pass(500)
     expect(sendBff).toHaveBeenCalledTimes(2)
@@ -359,9 +363,7 @@ describe('the clipboard of this device', () => {
     expect(sent(posted)).toEqual([])
     await openPanel()
     expect(sendSwitch()).not.toBeChecked()
-    expect(
-      screen.getByText('Text goes to the container only when you paste it in the screen or send it here.')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Text is sent only when you paste it on the screen or send it below.')).toBeInTheDocument()
   })
 
   it('goes to the container with the focus once that is on, and stops when it is off', async () => {
@@ -525,7 +527,10 @@ describe('the controls of a stream', () => {
       variant: 'danger'
     })
     await say({ type: 'ended', reason: 'connection_lost' })
-    expect(toast).toHaveBeenLastCalledWith({ title: 'An upload ended with the connection', variant: 'danger' })
+    expect(toast).toHaveBeenLastCalledWith({
+      title: 'An upload was interrupted because the connection was lost',
+      variant: 'danger'
+    })
   })
 
   it('says that an upload ended when the container stops first', async () => {
@@ -534,7 +539,10 @@ describe('the controls of a stream', () => {
     fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
     rerender(element({ running: false }))
     expect(iframe()).toBeNull()
-    expect(toast).toHaveBeenLastCalledWith({ title: 'An upload ended with the connection', variant: 'danger' })
+    expect(toast).toHaveBeenLastCalledWith({
+      title: 'An upload was interrupted because the connection was lost',
+      variant: 'danger'
+    })
   })
 
   it('speaks Polish', async () => {

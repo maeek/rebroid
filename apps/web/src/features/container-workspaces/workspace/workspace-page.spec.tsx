@@ -97,29 +97,29 @@ describe('the place of the screen', () => {
 
     show({}, { abilities: { ...administrator, open: false, control: false } })
     expect(screen.queryByText(/^screen of/)).toBeNull()
-    expect(screen.getByText('Screen not available to you')).toBeInTheDocument()
+    expect(screen.getByText('You cannot open this screen')).toBeInTheDocument()
   })
 
   it.each<[string, Partial<ContainerWorkspace>, string]>([
-    ['stopped', { state: 'stopped' }, 'The home folder is kept while the container is stopped.'],
-    ['starting', { state: 'starting' }, 'The screen opens when the container runs.'],
-    ['stopping', { state: 'stopping' }, 'The home folder is kept.'],
-    ['removing', { state: 'removing' }, 'The container and its network are being removed.'],
-    ['unknown', { state: 'unknown' }, 'The container engine does not answer'],
+    ['stopped', { state: 'stopped' }, 'Your files are saved and will be there when you start it again.'],
+    ['starting', { state: 'starting' }, 'The screen opens as soon as the container is ready.'],
+    ['stopping', { state: 'stopping' }, 'Your files stay in the home folder.'],
+    ['removing', { state: 'removing' }, 'Removing the container and its network.'],
+    ['unknown', { state: 'unknown' }, 'The container engine is not responding'],
     [
       'firewallNeeded',
       { state: 'stopped', problem: problem('workspace_needs_firewall') },
-      'This container starts only while the firewall service is available, and it is not.'
+      'This container only runs behind the firewall service, which is not available.'
     ],
     [
       'stoppedByItself',
       { state: 'stopped', problem: problem('workspace_not_running') },
-      'The container stopped by itself'
+      'The container stopped unexpectedly'
     ],
     [
       'limitReached',
       { state: 'stopped', problem: problem('workspace_limit_reached') },
-      'The CPU or memory limit for your containers has been reached.'
+      'Your running containers already use all the memory or CPUs your account can have. Stop one to start this one.'
     ],
     [
       'failed',
@@ -149,7 +149,7 @@ describe('the place of the screen', () => {
   it('says why a container cannot start again, without a way to start it', () => {
     const deleted = show({ state: 'stopped', template: null })
     expect(stage()).toHaveAttribute('data-state', 'templateDeleted')
-    expect(within(stage()).getByText('The workspace it was made from was deleted.')).toBeInTheDocument()
+    expect(within(stage()).getByText('The workspace it was created from has been deleted.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
     deleted.unmount()
 
@@ -244,12 +244,12 @@ describe('a container that keeps no files', () => {
 
   it('says so, and what a stop did to them', () => {
     const running = show({ keepsHome: false, stopsAt: '2026-12-24T10:35:00.000Z' })
-    expect(screen.getByText('Files are deleted when it stops')).toBeInTheDocument()
-    expect(screen.getByText(/keeps it running\. Its files are deleted when it stops\.$/)).toBeInTheDocument()
-    expect(screen.getByText('Files and settings are deleted each time the container stops.')).toBeInTheDocument()
+    expect(screen.getByText('Ephemeral')).toBeInTheDocument()
+    expect(screen.getByText(/keep it running\. Its files are deleted when it stops\.$/)).toBeInTheDocument()
+    expect(screen.getByText('Files and settings are deleted when the container stops.')).toBeInTheDocument()
     running.unmount()
     show({ keepsHome: false, state: 'stopped' })
-    expect(within(stage()).getByText(/^Its files were deleted when it stopped\./)).toBeInTheDocument()
+    expect(within(stage()).getByText(/^This container does not keep files\./)).toBeInTheDocument()
   })
 
   it('stops only after a yes that names the loss', async () => {
@@ -258,7 +258,7 @@ describe('a container that keeps no files', () => {
     )
     const dialog = await askToStop()
     expect(
-      within(dialog).getByText('Its files are deleted when it stops and cannot be brought back.')
+      within(dialog).getByText('All files in this container are deleted when it stops. They cannot be recovered.')
     ).toBeInTheDocument()
     expect(stopContainerWorkspaceAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Stop and delete files' }))
@@ -279,7 +279,7 @@ describe('a container that keeps no files', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete Research browser?' })
     expect(within(dialog).queryByRole('checkbox')).toBeNull()
-    expect(within(dialog).getByText(/its files are deleted\.$/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/together with its files\.$/)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() =>
       expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
@@ -297,7 +297,7 @@ describe('news about it', () => {
   it('keeps the screen and names a change that failed while it runs', () => {
     show({ problem: problem('not_a_known_code', 'The container did not stop.') })
     expect(screen.getByText(/^screen of/)).toBeInTheDocument()
-    expect(screen.getByText('The last change did not finish')).toBeInTheDocument()
+    expect(screen.getByText('The last action did not finish')).toBeInTheDocument()
     expect(screen.getByText('The container did not stop.')).toBeInTheDocument()
   })
 
@@ -313,7 +313,7 @@ describe('news about it', () => {
   it('keeps an open screen while the container engine is silent', async () => {
     vi.mocked(getBff).mockResolvedValue({ ...previewWorkspace, state: 'unknown' })
     show()
-    expect(await screen.findByText('The container engine does not answer')).toBeInTheDocument()
+    expect(await screen.findByText('The container engine is not responding')).toBeInTheDocument()
     expect(screen.getByText(/^screen of/)).toBeInTheDocument()
   })
 
@@ -334,26 +334,26 @@ describe('its details', () => {
     )
     for (const text of ['Safe browser', 'Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
       expect(screen.getByText(text)).toBeInTheDocument()
-    expect(screen.getByText(/Home folders are not part of Rebroid backups\./)).toBeInTheDocument()
-    expect(screen.queryByText('Newer image')).toBeNull()
+    expect(screen.getByText(/Rebroid backups do not include home folders\./)).toBeInTheDocument()
+    expect(screen.queryByText('Image update')).toBeNull()
   })
 
   it('gives no date for a digest that is no longer offered', () => {
     show({ image: { ...previewWorkspace.image, digest: 'sha256:old', updateAvailable: true } })
-    expect(screen.queryByText('Image from')).toBeNull()
-    expect(screen.getByText('Newer image')).toBeInTheDocument()
+    expect(screen.queryByText('Image date')).toBeNull()
+    expect(screen.getByText('Image update')).toBeInTheDocument()
   })
 
   it('leaves out the digest of an image that has none', () => {
     show({ image: { ...previewWorkspace.image, id: '', name: 'ghcr.io/example/desktop:1', digest: '' } })
     expect(screen.getByText('ghcr.io/example/desktop:1')).toBeInTheDocument()
     expect(screen.queryByText('Image digest')).toBeNull()
-    expect(screen.queryByText('Image from')).toBeNull()
+    expect(screen.queryByText('Image date')).toBeNull()
   })
 
   it('keeps what the container itself says when the images could not be read', () => {
     show({}, { catalog: null, templates: null })
-    expect(screen.queryByText('Stops when nobody watches')).toBeNull()
+    expect(screen.queryByText('Stops when not in use')).toBeNull()
     expect(screen.getByText('Memory limit')).toBeInTheDocument()
   })
 })
@@ -379,9 +379,9 @@ describe('deleting it', () => {
     vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(refusal('workspace_needs_firewall'))
     const dialog = await ask()
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Also delete the home folder' }))
-    expect(within(dialog).getByText(/^Its files cannot be brought back\./)).toBeInTheDocument()
+    expect(within(dialog).getByText(/^The files cannot be recovered\./)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-    expect(await within(dialog).findByText(/the firewall service is not available/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/only runs behind the firewall service/)).toBeInTheDocument()
     expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
     expect(router.replace).not.toHaveBeenCalled()
   })

@@ -1,11 +1,12 @@
-import { isMachineIconKey, type MachineIconKey } from '@rebroid/core/machines/icons'
 import { android, chameleon, daemon } from './creatures'
 import { desktop, server, terminal } from './hardware'
 import { arch, debian, fedora, redhat, ubuntu, windows } from './marks'
 import { penguin } from './penguin'
+import { whale } from './whale'
 import type { EmblemModel } from './shapes'
+import type { MachineGlyphKey } from '@/shared/ui/machine-icon/machine-icon'
 
-const models: Record<MachineIconKey, () => EmblemModel> = {
+const models: Record<MachineGlyphKey, () => EmblemModel> = {
   linux: penguin,
   ubuntu,
   debian,
@@ -18,8 +19,9 @@ const models: Record<MachineIconKey, () => EmblemModel> = {
   android,
   server,
   desktop,
-  terminal
+  terminal,
+  docker: whale
 }
 
 /** The model of a machine's icon. As with the glyph, an unknown icon is the desktop. */
-export const modelFor = (icon: string) => (isMachineIconKey(icon) ? models[icon] : desktop)()
+export const modelFor = (icon: string) => (Object.hasOwn(models, icon) ? models[icon as MachineGlyphKey] : desktop)()

@@ -166,6 +166,27 @@ describe('what a start takes from the template', () => {
     });
   });
 
+  it('opens every local network where the template says so, and none for one saved before that was a setting', async () => {
+    const { id, templateId } = await running({
+      settings: { network: { allLocalNetworks: true } },
+    });
+    const allowed = async () =>
+      JSON.parse((await world.rows.find(id))!.allowCidrs) as string[];
+    expect(await allowed()).toEqual([
+      '10.0.0.0/8',
+      '172.16.0.0/12',
+      '192.168.0.0/16',
+    ]);
+    await world.db.query(
+      `UPDATE container_workspace_templates SET settings = json_remove(settings, '$.network.allLocalNetworks') WHERE id = ?`,
+      [templateId],
+    );
+    await stop(id);
+    await world.workspaces.start(alice, undefined, id);
+    expect(await world.settled(id)).toBe(true);
+    expect(await allowed()).toEqual([]);
+  });
+
   it('changes at the next start and not before', async () => {
     const { id, templateId } = await running({ name: 'Before' });
     await edit(templateId, {

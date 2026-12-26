@@ -10,7 +10,8 @@ export const previewGroups: TemplateOptions['groups'] = [
 export const previewOptions: TemplateOptions = {
   catalog: previewCatalog,
   groups: previewGroups,
-  gateways: [{ id: 'gateway-sweden', name: 'Sweden VPN', state: 'connected' }]
+  gateways: [{ id: 'gateway-sweden', name: 'Sweden VPN', state: 'connected' }],
+  egressRouting: true
 }
 
 export const previewSettings: WorkspaceTemplateSettings = {
@@ -19,7 +20,7 @@ export const previewSettings: WorkspaceTemplateSettings = {
   idleMinutes: null,
   clipboard: true,
   uploads: true,
-  network: { internet: true, localNetworks: [], egressGatewayId: null },
+  network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
   appArguments: '',
   environment: [],
   command: []
@@ -50,7 +51,12 @@ export const previewTemplates: WorkspaceTemplate[] = [
         idleMinutes: 30,
         clipboard: false,
         uploads: false,
-        network: { internet: true, localNetworks: ['192.168.1.0/24'], egressGatewayId: 'gateway-sweden' },
+        network: {
+          internet: true,
+          localNetworks: ['192.168.1.0/24'],
+          allLocalNetworks: false,
+          egressGatewayId: 'gateway-sweden'
+        },
         appArguments: '--incognito',
         environment: [{ name: 'LANG', value: 'pl_PL.UTF-8' }]
       }

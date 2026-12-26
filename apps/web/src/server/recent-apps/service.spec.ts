@@ -255,7 +255,8 @@ describe('recent virtual machines', () => {
     vi.mocked(listStoredRecentApps).mockReturnValue([
       { id: 'older', openedAt: 100 },
       { id: `vm:lab-2:${uuid}`, openedAt: 200 },
-      { id: 'remote:desktop-1', openedAt: 300 }
+      { id: 'remote:desktop-1', openedAt: 300 },
+      { id: 'container:workspace-1', openedAt: 400 }
     ])
     await listRecentlyOpenedApps()
     expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenCalledExactlyOnceWith({

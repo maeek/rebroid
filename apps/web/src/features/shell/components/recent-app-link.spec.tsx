@@ -199,6 +199,18 @@ describe('recent machine kind glyph', () => {
       'vm'
     ],
     [
+      'a container',
+      {
+        id: 'container:workspace-1',
+        name: 'VS Code',
+        openedAt: 1,
+        href: pagePath('/machines/containers/[id]', { id: 'workspace-1' }),
+        status: 'running',
+        workspace: { imageId: 'vscode', condition: 'running' }
+      },
+      'workspace'
+    ],
+    [
       'a remote desktop',
       {
         id: 'remote:desktop-1',

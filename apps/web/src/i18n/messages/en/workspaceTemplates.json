@@ -1,5 +1,5 @@
 {
-  "description": "What accounts can start containers from, and what each of those containers may use.",
+  "description": "The apps and desktops people can start, and what each of them can use.",
   "add": "New workspace",
   "back": "Back to workspaces",
   "search": "Search workspaces",
@@ -9,19 +9,19 @@
     "home": "Home folder",
     "access": "Access",
     "containers": "Containers",
-    "enabled": "Offered"
+    "enabled": "Available"
   },
   "home": {
     "kept": "Kept",
-    "temporary": "Deleted at stop",
-    "user-choice": "User chooses"
+    "temporary": "Deleted on stop",
+    "user-choice": "User decides"
   },
   "access": {
     "everyone": "Everyone",
     "nobody": "Administrators only"
   },
-  "offer": "Offer {name}",
-  "withdraw": "Stop offering {name}",
+  "offer": "Make {name} available",
+  "withdraw": "Make {name} unavailable",
   "offerFailed": "Could not change {name}",
   "unreadable": "The saved settings cannot be read",
   "edit": "Edit {name}",
@@ -29,23 +29,23 @@
   "deleteAction": "Delete…",
   "empty": {
     "title": "No workspaces yet",
-    "description": "Accounts can start containers once a workspace is offered to them."
+    "description": "Add a workspace to let people start an app or a Linux desktop."
   },
   "delete": {
     "title": "Delete {name}?",
-    "description": "Nobody can start containers from this workspace any more.",
-    "containers": "{count, plural, one {# container made from it stays, and cannot start again once it stops.} other {# containers made from it stay, and cannot start again once they stop.}}",
+    "description": "No one can start new containers from this workspace.",
+    "containers": "{count, plural, one {# container created from it is not deleted, but it cannot be started again after it stops.} other {# containers created from it are not deleted, but they cannot be started again after they stop.}}",
     "confirm": "Delete",
     "pending": "Deleting…",
     "done": "{name} deleted"
   },
-  "chooseDescription": "Pick the app or desktop that the containers run.",
+  "chooseDescription": "Choose the app or desktop to run.",
   "editor": {
-    "newDescription": "Accounts start containers with these settings. Each container belongs to the account that started it.",
-    "editDescription": "Changes apply to a container when it starts next.",
+    "newDescription": "Everyone who starts this workspace gets a container of their own with these settings.",
+    "editDescription": "Containers use the new settings the next time they start.",
     "unreadable": {
       "title": "The saved settings cannot be read",
-      "description": "Another release of Rebroid saved them, or the encryption keyring does not open their environment variables. No container can start from this workspace until it is saved again. The settings below are the defaults.",
+      "description": "They were saved by another version of Rebroid, or the encryption keyring cannot unlock the environment variables. Containers cannot start from this workspace until you save it again. The settings below are the defaults.",
       "save": "Save these settings"
     },
     "details": "Details",
@@ -54,97 +54,87 @@
     "changeTitle": "Change image",
     "ownImage": "Your own image",
     "reference": "Image reference",
-    "referenceDescription": "A full reference with a tag or a digest. It is used exactly as written, without credentials, and is pulled when it is missing.",
+    "referenceDescription": "The full image name with a tag or digest. Rebroid pulls it without signing in to the registry.",
     "name": "Name",
     "descriptionLabel": "Description",
-    "descriptionPlaceholder": "What it is for",
-    "size": "Size",
-    "sizeDescription": "What each container may use. The running containers of one account share up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}}.",
+    "descriptionPlaceholder": "Browser for the support team",
+    "size": "Resources",
+    "sizeDescription": "The most a container can use. All running containers of one person can use up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}} together.",
     "memory": "Memory",
     "cpus": "CPUs",
     "cpusValue": "{cpus, plural, one {# CPU} other {# CPUs}}",
     "home": "Home folder",
-    "homeDescription": "The files and settings a user makes in a container. Changing this does not affect containers that exist.",
+    "homeDescription": "Where apps save files and settings. A change applies to new containers only.",
     "homeOptions": {
       "kept": {
-        "title": "Kept",
-        "detail": "Files stay when the container stops."
+        "title": "Keep files",
+        "detail": "Files and settings are still there at the next start."
       },
       "temporary": {
-        "title": "Deleted at stop",
-        "detail": "Each start begins with an empty folder."
+        "title": "Start fresh",
+        "detail": "Files and settings are deleted when the container stops."
       },
       "user-choice": {
-        "title": "User chooses",
-        "detail": "Asked when a container is made."
+        "title": "Let the user decide",
+        "detail": "People choose when they create their container."
       }
     },
     "access": "Access",
-    "accessLabel": "Who can start containers",
+    "accessLabel": "Who can start this workspace",
     "audience": {
       "everyone": {
         "title": "Everyone",
-        "detail": "Every account that may create containers."
+        "detail": "Anyone with permission to create containers."
       },
       "groups": {
         "title": "Selected groups",
-        "detail": "Members of at least one of the groups who may create containers."
+        "detail": "Members of the selected groups with permission to create containers."
       }
     },
     "groups": "Groups",
-    "groupsNobody": "With no group selected, only administrators can use it.",
-    "enabled": "Offered",
-    "enabledDescription": "While off, only administrators can start its containers. Running ones keep running.",
+    "groupsNobody": "No groups selected. Only administrators can start this workspace.",
+    "enabled": "Available to users",
+    "enabledDescription": "When off, only administrators can start this workspace. Running containers are not affected.",
     "network": "Network",
-    "internet": "Internet",
-    "internetDescription": "Containers can reach addresses outside local networks.",
-    "gateway": "Internet route",
-    "gatewayDescription": "While a gateway is down, containers that use it have no internet.",
-    "gatewayDirect": "Server’s own connection",
-    "gatewayUnknown": "Saved gateway, not available",
-    "gatewaysFailed": "Egress gateways could not be loaded.",
-    "local": "Local addresses",
-    "localDescription": "Addresses on local networks that containers can reach. The server and Rebroid stay blocked. Several can be added at once, separated by commas or spaces.",
-    "localAdd": "Add local address or range",
-    "add": "Add",
+    "gatewayUnknown": "an unavailable gateway",
     "limits": "Limits",
-    "containersPerUser": "Containers per account",
-    "containersPerUserDescription": "How many containers one account can have from this workspace, running or not.",
+    "containersPerUser": "Containers per person",
+    "containersPerUserDescription": "How many containers one person can have from this workspace, including stopped ones.",
     "containersUnit": "{count, plural, one {container} other {containers}}",
-    "idle": "Stop when nobody watches",
+    "idle": "Stop when not in use",
     "idleDescription": {
-      "deployment": "The setting of this deployment: {when}.",
-      "own": "After this long without a viewer.",
+      "deployment": "Uses the server setting: {when}.",
+      "own": "Stops a container after its screen has been closed for this long.",
       "never": "Containers run until someone stops them."
     },
     "idleWhen": {
       "never": "never",
-      "after": "after {minutes, plural, one {# minute} other {# minutes}} without a viewer"
+      "after": "after {minutes, plural, one {# minute} other {# minutes}} with the screen closed"
     },
     "idleOptions": {
       "deployment": "Default",
-      "own": "Own time",
+      "own": "Custom",
       "never": "Never"
     },
-    "idleMinutes": "Idle time",
+    "idleMinutes": "Stop after",
     "minutesUnit": "min",
     "screen": "Screen",
     "clipboard": "Clipboard",
-    "clipboardDescription": "Text can be copied between the browser and the container.",
+    "clipboardDescription": "Copy and paste text between the browser and the container.",
     "uploads": "File uploads",
-    "uploadsDescription": "Files can be sent from the browser to the container.",
+    "uploadsDescription": "Send files from the browser to the container.",
     "startUp": "Start-up",
     "arguments": "App arguments",
     "argumentsDescription": "Added to the command that starts {app}.",
     "variables": "Environment variables",
-    "variablesDescription": "Set in every container. Rebroid’s own variables cannot be changed.",
+    "variablesDescription": "Set in every container. Variables that Rebroid sets itself cannot be changed.",
     "variableName": "Name of variable {number, number}",
     "variableValue": "Value of variable {number, number}",
     "variableRemove": "Remove variable {number, number}",
     "variableAdd": "Add variable",
     "command": "Command",
-    "commandDescription": "Runs beside the app. The container stops when the command ends. Quotes keep words together, and nothing is expanded.",
-    "commandOwnDescription": "Runs instead of the command of the image. The container stops when it ends. Quotes keep words together, and nothing is expanded.",
+    "commandDescription": "Runs alongside the app, and the container stops when it ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
+    "commandOwnDescription": "Replaces the command of the image, and the container stops when it ends. Put arguments with spaces in quotes. Variables such as $HOME are not expanded.",
     "summary": {
       "title": "Summary",
       "correct": "Correct the marked fields",
@@ -152,40 +142,53 @@
       "internetThrough": "Internet through {gateway}",
       "noInternet": "No internet",
       "local": "{count, plural, one {# local address} other {# local addresses}}",
-      "containers": "{count, plural, one {# container per account} other {# containers per account}}",
-      "idleAfter": "stops after {minutes, plural, one {# minute} other {# minutes}} without a viewer",
-      "idleNever": "never stops by itself",
+      "containers": "{count, plural, one {# container per person} other {# containers per person}}",
+      "idleAfter": "stops after {minutes, plural, one {# minute} other {# minutes}} unused",
+      "idleNever": "keeps running when unused",
       "clipboard": "Clipboard",
       "uploads": "File uploads",
-      "nothing": "No clipboard and no file uploads",
+      "nothing": "Clipboard and file uploads are off",
       "arguments": "App arguments",
       "variables": "{count, plural, one {# variable} other {# variables}}",
-      "command": "Own command",
-      "default": "As the image starts"
+      "command": "Custom command",
+      "default": "Image defaults",
+      "allLocal": "all local networks"
     },
     "create": "Create workspace",
     "creating": "Creating…",
-    "created": "{name} created"
+    "created": "{name} created",
+    "networkAccess": {
+      "title": "Network access",
+      "description": "Where containers can connect. Rebroid and the server it runs on are always blocked.",
+      "approved": "Only the local addresses you list below.",
+      "entryApproved": "A local address or CIDR range, such as a file server. Paste several at once, separated by commas or spaces.",
+      "entryInternet": "Local addresses the containers may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
+    },
+    "internetRoute": {
+      "description": "How containers reach the internet. Addresses on the server's local networks always use a direct connection.",
+      "loadFailed": "The list of gateways could not be read."
+    }
   },
   "problems": {
     "nameTooShort": "Enter at least {min, plural, one {# character} other {# characters}}.",
-    "imageReference": "Enter a full image, such as ghcr.io/example/desktop:1.0.",
+    "imageReference": "Enter a full image name, such as ghcr.io/example/desktop:1.0.",
     "outOfRange": "Enter a number from {min} to {max}.",
     "localNotAdded": "Add this address or clear the field.",
     "variables": "Correct the marked variables.",
-    "variableName": "A name has letters, digits and underscores, and does not start with a digit.",
-    "variableReserved": "Rebroid or the image sets this variable itself.",
+    "variableName": "Use letters, digits and underscores. The first character cannot be a digit.",
+    "variableReserved": "Rebroid or the image already sets this variable.",
     "variableTwice": "This variable is already in the list.",
-    "commandIncomplete": "A quote or a backslash at the end has no match.",
+    "commandIncomplete": "Close the quote or remove the backslash at the end.",
     "commandEmptyArgument": "An argument cannot be empty.",
-    "commandTooLong": "A command has up to {arguments, number} arguments of {length, number} characters.",
-    "imageUnknown": "This release does not offer the image {id}."
+    "commandTooLong": "Use up to {arguments, number} arguments of {length, number} characters each.",
+    "imageUnknown": "This release does not offer the image {id}.",
+    "gatewayMissing": "Choose a gateway."
   },
   "networks": {
-    "empty": "Enter a local address or range.",
-    "invalid": "{entry} is not an IPv4 address or range.",
-    "notLocal": "{entry} is not on a local network.",
+    "empty": "Enter a local address or CIDR range.",
+    "invalid": "{entry} is not an IPv4 address or CIDR range.",
+    "notLocal": "{entry} is not a local address. Only 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are.",
     "listed": "{entry} is already in the list.",
-    "tooMany": "The list has room for {max, number} entries."
+    "tooMany": "The list can have up to {max, number} entries."
   }
 }

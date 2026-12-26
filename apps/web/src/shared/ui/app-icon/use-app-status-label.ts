@@ -41,16 +41,21 @@ export function useExternalDeviceStateLabel() {
   return useCallback((state: ExternalState) => t(state), [t])
 }
 
-/** The state shown for a navigation or gallery entry: an external device's connection, else the app's state. */
+/**
+ * The state shown for a navigation or gallery entry: an external device's connection, a container's
+ * condition, else the app's state.
+ */
 export function useRecentAppStatusLabel() {
   const appLabel = useAppStatusKeyLabel()
   const externalLabel = useExternalDeviceStateLabel()
+  const workspaceLabel = useTranslations('containerWorkspaces.state')
   return useCallback(
-    (app: Pick<RecentApp, 'status' | 'statusKey' | 'statusLabel' | 'external'>) => {
+    (app: Pick<RecentApp, 'status' | 'statusKey' | 'statusLabel' | 'external' | 'workspace'>) => {
       if (app.external) return externalLabel(app.external.state)
+      if (app.workspace) return workspaceLabel(app.workspace.condition)
       const fallback = app.statusLabel ?? app.status
       return fallback ? appLabel(app.statusKey, fallback) : undefined
     },
-    [appLabel, externalLabel]
+    [appLabel, externalLabel, workspaceLabel]
   )
 }

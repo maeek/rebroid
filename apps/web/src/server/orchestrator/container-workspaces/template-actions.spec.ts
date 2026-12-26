@@ -34,7 +34,7 @@ const input: SaveWorkspaceTemplateInput = {
     idleMinutes: null,
     clipboard: false,
     uploads: false,
-    network: { internet: true, localNetworks: [], egressGatewayId: null },
+    network: { internet: true, localNetworks: [], allLocalNetworks: false, egressGatewayId: null },
     appArguments: '',
     environment: [{ name: 'API_TOKEN', value: 'value-nobody-else-sees' }],
     command: ['/kiosk', '--key=argument-nobody-else-sees']

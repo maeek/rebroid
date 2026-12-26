@@ -349,50 +349,17 @@
     "networkPolicy": {
       "title": "Dostęp do sieci",
       "description": "Wybierz, z czym to urządzenie może się łączyć. Usługi Rebroid są zawsze osiągalne.",
-      "needsInternet": "Wymaga uprawnienia do korzystania z internetu.",
-      "outboundAccess": "Dostęp wychodzący",
-      "mode": {
-        "approved": "Tylko zatwierdzone miejsca docelowe",
-        "internet": "Tylko internet",
-        "unrestricted": "Bez ograniczeń"
-      },
-      "modeDescription": {
-        "approved": "Usługi Rebroid i miejsca docelowe wymienione poniżej.",
-        "internet": "Internet, ale bez Twojej sieci lokalnej i innych sieci prywatnych.",
-        "unrestricted": "Dowolne miejsce docelowe, w tym Twoja sieć lokalna."
-      },
-      "allowedLocal": "Dozwolone lokalne miejsca docelowe",
-      "allowed": "Dozwolone miejsca docelowe",
-      "count": "{count, plural, one {# miejsce docelowe} few {# miejsca docelowe} many {# miejsc docelowych} other {# miejsca docelowego}}",
-      "editAsText": "Edytuj jako tekst",
-      "addLabel": "Dodaj miejsce docelowe IPv4",
+      "approvedDescription": "Usługi Rebroid i miejsca docelowe wymienione poniżej.",
       "entryDescription": {
         "approved": "Adres lub zakres CIDR. Możesz wkleić kilka naraz, oddzielając je przecinkami lub spacjami.",
         "internet": "Adresy lokalne, z którymi to urządzenie nadal może się łączyć, na przykład drukarka lub serwer. Możesz wkleić kilka naraz, oddzielając je przecinkami lub spacjami."
       },
-      "add": "Dodaj",
       "rebroidServices": "Usługi Rebroid",
-      "rebroidServicesDescription": "API, usługa ekranu i ustawienia domyślne platformy",
-      "editLocalTitle": "Edytuj dozwolone lokalne miejsca docelowe",
-      "editTitle": "Edytuj dozwolone miejsca docelowe",
-      "editDescription": "Zapisanie zastępuje listę. Zapisz stronę, aby ją zastosować.",
-      "useList": "Użyj listy"
+      "rebroidServicesDescription": "API, usługa ekranu i ustawienia domyślne platformy"
     },
     "egressRoute": {
       "title": "Trasa do internetu",
       "description": "Wybierz sposób dostępu urządzenia do internetu. Usługi Rebroida i adresy w lokalnych sieciach hosta zawsze korzystają z połączenia bezpośredniego.",
-      "direct": "Bezpośrednio",
-      "summary": "{name} · {state}",
-      "loadFailed": "Nie udało się wczytać bram wyjściowych.",
-      "headingSeparator": ": ",
-      "noPermission": "Aby zmienić trasę do internetu, potrzebujesz uprawnienia do korzystania z bram wyjściowych.",
-      "gateway": "Brama",
-      "gatewayDescription": "Urządzenia korzystające z tej samej bramy mają wspólny wyjściowy adres IP.",
-      "mode": {
-        "gateway": "Przez bramę wyjściową",
-        "directDescription": "Przez własne połączenie internetowe serwera.",
-        "gatewayDescription": "Przez kontener VPN. Gdy brama nie działa, urządzenie nie ma internetu."
-      },
       "noTraffic": {
         "title": "Brama nie przenosi żadnego ruchu",
         "description": "To urządzenie może łączyć się tylko z zatwierdzonymi adresami lokalnymi, a te zawsze łączą się bezpośrednio. Aby ruch szedł przez bramę, wybierz Tylko internet lub Bez ograniczeń w sekcji Dostęp do sieci albo zatwierdź miejsce docelowe w internecie."
@@ -406,52 +373,6 @@
         "description": "{state}. {detail} {nextStep}",
         "nextStepChange": "Aby w tym czasie korzystać z połączenia serwera, ustaw trasę do internetu na Bezpośrednio i zapisz.",
         "nextStepAdmin": "Administrator platformy może sprawdzić bramę w sekcji Sieć."
-      },
-      "added": {
-        "title": "Dodano {name}",
-        "description": "Rebroid łączy się z kontenerem. Gdy tunel zacznie działać, brama będzie miała stan Połączona."
-      },
-      "card": {
-        "add": "Dodaj bramę",
-        "loadFailed": "Nie udało się wczytać bram wyjściowych",
-        "retry": "Spróbuj ponownie",
-        "emptyTitle": "Brak bram wyjściowych",
-        "emptyManage": "Dodaj bramę na uruchomionym przez siebie kontenerze VPN, a potem wybierz ją tutaj.",
-        "emptyAdmin": "Administrator platformy może ją dodać w sekcji Sieć.",
-        "change": "Zmień",
-        "choose": "Wybierz",
-        "changeLabel": "Zmień bramę",
-        "chooseLabel": "Wybierz bramę",
-        "manage": "Zarządzaj bramami wyjściowymi",
-        "noneChosenTitle": "Nie wybrano bramy",
-        "noneChosenDescription": "Wybierz bramę dla ruchu internetowego tego urządzenia.",
-        "previous": "wcześniej {name}"
-      },
-      "state": {
-        "connected": {
-          "label": "Połączona",
-          "description": "Kontener VPN działa, a urządzenia korzystające z tej bramy łączą się przez nią z internetem."
-        },
-        "reconnecting": {
-          "label": "Ponowne łączenie",
-          "description": "Rebroid łączy się z kontenerem VPN. Do czasu połączenia urządzenia korzystające z tej bramy nie mają internetu."
-        },
-        "container-stopped": {
-          "label": "Kontener zatrzymany",
-          "description": "Kontener VPN nie działa. Do czasu jego uruchomienia urządzenia korzystające z tej bramy nie mają internetu."
-        },
-        "tunnel-down": {
-          "label": "Tunel nie działa",
-          "description": "Kontener VPN działa, ale tunel jest rozłączony. Urządzenia korzystające z tej bramy nie mają dostępu do internetu do czasu ponownego połączenia tunelu."
-        },
-        "setup-required": {
-          "label": "Wymaga konfiguracji",
-          "description": "Rebroid nie może podłączyć kontenera VPN, dopóki go nie zmienisz. Do tego czasu urządzenia korzystające z tej bramy nie mają internetu."
-        },
-        "failed": {
-          "label": "Błąd",
-          "description": "Nie udało się skonfigurować bramy. Rebroid ponawia próby, a podłączone urządzenia nie mają dostępu do internetu do czasu powodzenia."
-        }
       }
     }
   },

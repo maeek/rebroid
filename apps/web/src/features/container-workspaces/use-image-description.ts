@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { isKnownImage } from './known-image'
+import { isKnownImage } from '@/shared/ui/workspace-icon/known-image'
 
 /** What an app or desktop is for, in a few words. */
 export const useImageDescription = () => {

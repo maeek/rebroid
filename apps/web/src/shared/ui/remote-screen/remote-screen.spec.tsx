@@ -163,7 +163,7 @@ describe('RemoteScreen with VNC', () => {
     const socket = await vnc()
     closes(socket, 'sign_in_refused')
     const dialog = await form()
-    expect(within(dialog).getByText('The computer did not accept the sign-in.')).toBeInTheDocument()
+    expect(within(dialog).getByText('The computer rejected the sign-in.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Password')).toHaveValue('')
     expect(createSession).toHaveBeenCalledOnce()
     type(dialog, 'Password', 'another')
@@ -211,7 +211,7 @@ describe('RemoteScreen with SSH', () => {
       instructions: '',
       prompts: [{ text: 'Verification code', echo: false }]
     })
-    const questions = await screen.findByRole('dialog', { name: 'The computer asks' })
+    const questions = await screen.findByRole('dialog', { name: 'Continue signing in' })
     expect(within(questions).getByText('Two-factor')).toBeInTheDocument()
     type(questions, 'Verification code', '000000')
     send(questions)
@@ -245,7 +245,7 @@ describe('RemoteScreen with SSH', () => {
     says(socket, { type: 'sign-in-needed', fields: 'username-password', problem: 'passphrase' })
     const again = await form()
     await waitFor(() => expect(within(again).getByLabelText('Passphrase')).toBeInvalid())
-    expect(within(again).queryByText('The computer did not accept the sign-in.')).not.toBeInTheDocument()
+    expect(within(again).queryByText('The computer rejected the sign-in.')).not.toBeInTheDocument()
     expect(within(again).getByLabelText('User name')).toHaveValue('anna')
     type(again, 'Passphrase', secret)
     send(again)
@@ -258,10 +258,10 @@ describe('RemoteScreen with SSH', () => {
     await chooseKey(dialog)
     send(dialog)
     says(socket, { type: 'sign-in-needed', fields: 'username-password', problem: 'key' })
-    const text = 'Rebroid cannot use this key. It is damaged or of a kind that is not supported.'
+    const text = 'This key is damaged or of a type that Rebroid does not support.'
     const again = await form()
     expect(await within(again).findByText(text)).toBeInTheDocument()
-    expect(within(again).queryByText('The computer did not accept the sign-in.')).not.toBeInTheDocument()
+    expect(within(again).queryByText('The computer rejected the sign-in.')).not.toBeInTheDocument()
     await chooseKey(again)
     expect(within(again).queryByText(text)).not.toBeInTheDocument()
   })
@@ -270,7 +270,7 @@ describe('RemoteScreen with SSH', () => {
     show({ protocol: 'ssh' })
     const socket = await open('ssh')
     closes(socket, 'identity_changed')
-    const dialog = await screen.findByRole('dialog', { name: 'The host key of the computer changed' })
+    const dialog = await screen.findByRole('dialog', { name: 'The host key has changed' })
     expect(within(dialog).getByText(pinned)).toBeInTheDocument()
     expect(within(dialog).getByText(offered)).toBeInTheDocument()
     expect(createSession).toHaveBeenCalledOnce()
@@ -281,7 +281,7 @@ describe('RemoteScreen with SSH', () => {
 })
 
 describe('RemoteScreen after another identity answered', () => {
-  const title = { name: 'The host key of the computer changed' }
+  const title = { name: 'The host key has changed' }
 
   it('asks only once it read what this attempt met', async () => {
     let answer = (_identity: { pinned: string; offered: string }) => {}

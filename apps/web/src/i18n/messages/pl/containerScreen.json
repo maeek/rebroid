@@ -13,11 +13,11 @@
   },
   "clipboard": {
     "copies": "Kopiuj z kontenera",
-    "copiesOn": "Tekst skopiowany w kontenerze trafia do schowka tego urządzenia, jeśli przeglądarka na to pozwala.",
-    "copiesOff": "Tekst skopiowany w kontenerze widać tylko tutaj.",
+    "copiesOn": "Tekst skopiowany w kontenerze trafia też do schowka tego urządzenia, jeśli przeglądarka na to pozwala.",
+    "copiesOff": "Tekst skopiowany w kontenerze widać tylko poniżej.",
     "sends": "Wysyłaj schowek tego urządzenia",
-    "sendsOn": "Tekst ze schowka tego urządzenia trafia do kontenera za każdym razem, gdy ekran staje się aktywny, jeśli przeglądarka na to pozwala.",
-    "sendsOff": "Tekst trafia do kontenera tylko wtedy, gdy wkleisz go na ekranie lub wyślesz tutaj.",
+    "sendsOn": "Gdy wracasz do ekranu, tekst ze schowka tego urządzenia trafia do kontenera, jeśli przeglądarka na to pozwala.",
+    "sendsOff": "Tekst jest wysyłany tylko wtedy, gdy wkleisz go na ekranie lub wyślesz poniżej.",
     "sendLabel": "Tekst do wysłania do kontenera",
     "send": "Wyślij do kontenera",
     "rejected": "Nie wysłano: tekst jest większy niż 380 KiB.",
@@ -45,37 +45,37 @@
       "too_large": "Plik jest większy niż 64 MiB.",
       "failed": "Kontener nie przyjął pliku."
     },
-    "interrupted": "{count, plural, one {Przesyłanie # pliku} few {Przesyłanie # plików} many {Przesyłanie # plików} other {Przesyłanie # pliku}} przerwało się wraz z połączeniem"
+    "interrupted": "{count, plural, one {Przerwano przesyłanie # pliku} few {Przerwano przesyłanie # plików} many {Przerwano przesyłanie # plików} other {Przerwano przesyłanie # pliku}} z powodu utraty połączenia"
   },
   "state": {
     "connecting": "Łączenie z kontenerem",
     "reconnecting": "Ponowne łączenie z kontenerem",
-    "waiting": "Oczekiwanie na pierwszy obraz",
+    "waiting": "Oczekiwanie na obraz",
     "disconnected": "Ekran jest rozłączony.",
     "failed": "Nie udało się otworzyć ekranu."
   },
   "refusal": {
-    "session-limit": "Otwartych jest zbyt wiele ekranów kontenerów.",
-    "no-access": "To konto nie może otworzyć ekranu tego kontenera.",
-    "relay-unavailable": "Przekaźnik strumieni nie jest zainstalowany.",
-    "needs-https": "Ekrany kontenerów wymagają HTTPS, a ten adres go nie używa.",
+    "session-limit": "Otwartych jest zbyt wiele ekranów kontenerów. Zamknij jeden i spróbuj ponownie.",
+    "no-access": "Twoje konto nie może otworzyć ekranu tego kontenera.",
+    "relay-unavailable": "Na tym serwerze nie zainstalowano przekaźnika strumieni.",
+    "needs-https": "Ekrany kontenerów działają tylko przez HTTPS. Otwórz Rebroid pod adresem https://.",
     "feature-off": "Kontenery są wyłączone.",
     "not-running": "Kontener nie jest uruchomiony."
   },
-  "unreachable": "Ekran się nie wczytał.",
+  "unreachable": "Nie udało się wczytać ekranu.",
   "ended": {
     "machine_stopped": "Kontener się zatrzymał.",
-    "idle": "Ekran zamknął się po bezczynności.",
-    "expired": "Ekran osiągnął limit czasu.",
+    "idle": "Ekran został zamknięty, bo nie był używany.",
+    "expired": "Ekran został zamknięty po osiągnięciu limitu czasu.",
     "closed": "Ekran został zamknięty.",
-    "revoked": "Dostęp do tego ekranu został cofnięty.",
-    "denied": "Rebroid odrzucił to połączenie z ekranem.",
-    "unverified": "Rebroid nie mógł sprawdzić dostępu do tego ekranu.",
-    "upstream_failed": "Nie udało się połączyć z ekranem kontenera.",
-    "slow_client": "Ekran zamknął się, bo przeglądarka za nim nie nadążała.",
-    "limit": "Otwartych jest zbyt wiele ekranów kontenerów.",
-    "client_failed": "Odtwarzacz ekranu się nie wczytał.",
-    "lost": "Połączenie z ekranem zostało utracone."
+    "revoked": "Nie masz już dostępu do tego ekranu.",
+    "denied": "Rebroid odmówił otwarcia tego ekranu.",
+    "unverified": "Rebroid nie mógł sprawdzić Twojego dostępu do tego ekranu.",
+    "upstream_failed": "Rebroid nie mógł połączyć się z ekranem kontenera.",
+    "slow_client": "Ekran został zamknięty, bo przeglądarka nie nadążała.",
+    "limit": "Otwartych jest zbyt wiele ekranów kontenerów. Zamknij jeden i spróbuj ponownie.",
+    "client_failed": "Nie udało się wczytać odtwarzacza ekranu.",
+    "lost": "Połączenie zostało utracone."
   },
   "pinned": {
     "title": "Ekran jest w miniodtwarzaczu",

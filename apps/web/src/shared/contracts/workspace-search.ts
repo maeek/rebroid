@@ -11,11 +11,16 @@ export const workspaceCatalogAreas = [
 export type WorkspaceCatalogArea = (typeof workspaceCatalogAreas)[number]
 
 export type SearchArtwork =
-  { kind: 'device' } | { kind: 'machine'; icon: string | null } | { kind: 'app' | 'apk'; src?: string | null }
+  | { kind: 'device' }
+  | { kind: 'container'; imageId: string }
+  | { kind: 'machine'; icon: string | null }
+  | { kind: 'app' | 'apk'; src?: string | null }
 
 export const managedDeviceSearchArtwork = (src?: string | null): SearchArtwork => ({ kind: 'app', src })
 /** A virtual machine: its icon, or the one its operating system suggests. */
 export const virtualMachineSearchArtwork = (icon: string | null): SearchArtwork => ({ kind: 'machine', icon })
+/** A container workspace: the app or desktop it runs. */
+export const containerWorkspaceSearchArtwork = (imageId: string): SearchArtwork => ({ kind: 'container', imageId })
 export const externalDeviceSearchArtwork = { kind: 'device' } as const
 export const apkSearchArtwork = (id: string): SearchArtwork => ({
   kind: 'apk',

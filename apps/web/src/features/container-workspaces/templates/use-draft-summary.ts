@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl'
 import { useFormatters } from '@/lib/use-formatters'
 import { parseCommandLine } from '@/shared/model/command-line'
 import { memoryMbOf } from '../create/workspace-draft'
-import { takesArguments, type TemplateDraft } from './template-draft'
+import { hasInternet, takesArguments, type TemplateDraft } from './template-draft'
 import type { TemplateOptions } from './editor-form'
 
 const bytesPerMb = 1024 ** 2
@@ -19,7 +19,7 @@ export const useDraftSummary = (draft: TemplateDraft, { catalog, groups, gateway
   const { command } = parseCommandLine(draft.commandLine)
 
   const internet = () => {
-    if (!draft.internet) return t('editor.summary.noInternet')
+    if (!hasInternet(draft)) return t('editor.summary.noInternet')
     if (!draft.egressGatewayId) return t('editor.summary.internet')
     return t('editor.summary.internetThrough', { gateway: gateway?.name ?? t('editor.gatewayUnknown') })
   }
@@ -42,7 +42,10 @@ export const useDraftSummary = (draft: TemplateDraft, { catalog, groups, gateway
     access: access(),
     network: line([
       internet(),
-      draft.localNetworks.length > 0 && t('editor.summary.local', { count: draft.localNetworks.length })
+      draft.access === 'unrestricted' && t('editor.summary.allLocal'),
+      draft.access !== 'unrestricted' &&
+        draft.localNetworks.length > 0 &&
+        t('editor.summary.local', { count: draft.localNetworks.length })
     ]),
     limits: line([
       t('editor.summary.containers', { count: Number(draft.containersPerUser) }),

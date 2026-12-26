@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppNetworkPolicyEditorFields } from '@/features/applications/components/app-network-policy-editor-section'
-import { EgressRouteFields } from '@/features/applications/components/egress-route/egress-route-section'
+import { AppEgressRouteFields } from '@/features/applications/components/egress-route/egress-route-section'
 import { outboundDestinationEntries } from '@/features/applications/components/outbound-destinations'
 import { reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
 import { outboundAccessMode, outboundAccessPolicy } from '@/shared/model/network/outbound-policy'
 import { SettingsItem } from '@/shared/ui/settings/settings-layout'
 import type { CreateAppFormValues } from './create-app-form.types'
-import type { EgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
+import type { EgressGatewayOptions } from '@/shared/ui/network/egress-gateway-api'
 
 /**
  * Network access and the internet route as one row that summarizes them; Change opens the same editors as the
@@ -106,7 +106,7 @@ export const CreateAppNetworking = ({
             />
           ) : null}
           {egressGateways ? (
-            <EgressRouteFields
+            <AppEgressRouteFields
               heading={t('internetRoute')}
               route={null}
               value={values.egressGatewayId}

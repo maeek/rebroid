@@ -2,6 +2,7 @@ import {
   type WorkspaceTemplateSettings,
   workspaceTemplateSettingsSchema,
 } from '@rebroid/core/contracts/container-workspaces';
+import { PRIVATE_NETWORK_CIDRS } from '@rebroid/core/firewall/policy';
 import type { WorkspaceTemplate } from '../persistence/workspace-template.entity';
 import type { WorkspaceNetwork } from '../runtime/workspace-policy';
 import type { Caller } from '../scope/caller';
@@ -50,7 +51,8 @@ const readSettings = (
   const parsed = workspaceTemplateSettingsSchema.safeParse({
     ...stored,
     environment,
-    network: { ...stored.network, egressGatewayId },
+    // Templates saved before this setting opened no more than their list.
+    network: { allLocalNetworks: false, ...stored.network, egressGatewayId },
   });
   return parsed.success ? parsed.data : null;
 };
@@ -75,10 +77,12 @@ export const storedNetworkOf = (
 
 /** What the containers of a template may connect to. */
 export const networkOf = ({
-  network: { internet, localNetworks, egressGatewayId },
+  network: { internet, localNetworks, allLocalNetworks, egressGatewayId },
 }: Pick<WorkspaceTemplateSettings, 'network'>): WorkspaceNetwork => ({
   allowInternet: internet,
-  allowCidrs: JSON.stringify(localNetworks),
+  allowCidrs: JSON.stringify(
+    allLocalNetworks ? PRIVATE_NETWORK_CIDRS : localNetworks,
+  ),
   egressGatewayId,
 });
 

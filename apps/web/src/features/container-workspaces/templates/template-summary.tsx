@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { WorkspaceIconTile } from '../workspace-icon'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { catalogueImage, type TemplateDraft } from './template-draft'
 import type { DraftSummary } from './use-draft-summary'
 import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'

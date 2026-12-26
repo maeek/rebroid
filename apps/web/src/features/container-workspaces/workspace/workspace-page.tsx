@@ -19,10 +19,12 @@ import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import {
   containerWorkspaceCondition,
   containerWorkspaceQueryKey,
+  containerWorkspaceRecentId,
   containerWorkspacesBffPath,
   containerWorkspaceSwitch,
   containerWorkspaceTone
 } from '@/shared/model/machines/container-workspace'
+import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
@@ -31,9 +33,10 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { WorkspaceScreen } from '@/shared/ui/stream-frame/workspace-screen'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
+import { EphemeralBadge } from '../ephemeral-badge'
 import { StopWorkspaceDialog } from '../stop-workspace-dialog'
 import { useWorkspaceAnswer, useWorkspaceSwitch } from '../use-workspace-switch'
-import { WorkspaceIconTile } from '../workspace-icon'
 import { DeleteWorkspaceDialog } from './delete-workspace-dialog'
 import { stageView } from './stage-view'
 import { WorkspaceDetails } from './workspace-details'
@@ -121,6 +124,8 @@ export const WorkspacePage = ({
     if (gone) leave()
   }, [gone])
 
+  useEffect(() => rememberRecentApp(containerWorkspaceRecentId(initial.id)), [initial.id])
+
   const trouble = useTrouble(workspace, refused, owner !== undefined)
   const view = stageView(workspace, {
     trouble,
@@ -150,18 +155,20 @@ export const WorkspacePage = ({
     <StandardPage>
       <MachineDocumentIdentity
         title={name}
-        icon='desktop'
+        icon='docker'
       />
       <PageHeader
         page={page}
         title={name}
-        description={keepsHome ? undefined : t('filesDeleted')}
         leading={<WorkspaceIconTile imageId={workspace.image.id} />}
         badges={
-          <MachineStateBadge
-            tone={containerWorkspaceTone(condition)}
-            label={t(`state.${condition}`)}
-          />
+          <>
+            <MachineStateBadge
+              tone={containerWorkspaceTone(condition)}
+              label={t(`state.${condition}`)}
+            />
+            {keepsHome ? null : <EphemeralBadge />}
+          </>
         }
         breadcrumbRefresh={
           <PlatformPageRefreshButton

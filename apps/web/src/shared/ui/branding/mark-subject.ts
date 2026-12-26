@@ -23,5 +23,6 @@ export const isMarkTile = (subject: MarkSubject): subject is MarkTile =>
 /** Every Linux distribution is the penguin. As with the glyph, no icon or an unknown one is the desktop. */
 export const markSubjectOf = (icon: string | null | undefined): MarkSubject => {
   if (icon && distributions.has(icon)) return 'linux'
+  if (icon === 'docker') return icon
   return isMachineIconKey(icon) ? icon : 'desktop'
 }

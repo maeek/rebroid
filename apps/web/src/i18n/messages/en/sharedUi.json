@@ -135,6 +135,62 @@
     "remove": "Remove {range}",
     "alwaysAllowed": "Always allowed"
   },
+  "networkAccess": {
+    "needsInternet": "Needs permission to use the internet.",
+    "outboundAccess": "Outbound access",
+    "mode": {
+      "approved": "Approved destinations only",
+      "internet": "Internet only",
+      "unrestricted": "Unrestricted"
+    },
+    "modeDescription": {
+      "internet": "The internet, but not your local network or other private networks.",
+      "unrestricted": "Any destination, including your local network."
+    },
+    "allowedLocal": "Allowed local destinations",
+    "allowed": "Allowed destinations",
+    "count": "{count, plural, one {# destination} other {# destinations}}",
+    "editAsText": "Edit as text",
+    "addLabel": "Add IPv4 destination",
+    "add": "Add",
+    "editLocalTitle": "Edit allowed local destinations",
+    "editTitle": "Edit allowed destinations",
+    "editDescription": "Saving replaces the list. Save the page to apply it.",
+    "useList": "Use list"
+  },
+  "egressRoute": {
+    "title": "Internet route",
+    "loadFailed": "Could not load egress gateways.",
+    "headingSeparator": ": ",
+    "noPermission": "You need permission to use egress gateways to change the internet route.",
+    "gateway": "Gateway",
+    "gatewayDescription": "Everything on the same gateway shares its exit IP address.",
+    "mode": {
+      "gateway": "Through an egress gateway",
+      "directDescription": "Through the server’s own internet connection.",
+      "gatewayDescription": "Through a VPN container. There is no internet while the gateway is down."
+    },
+    "added": {
+      "title": "{name} added",
+      "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
+    },
+    "card": {
+      "add": "Add gateway",
+      "loadFailed": "Could not load egress gateways",
+      "retry": "Retry",
+      "emptyTitle": "No egress gateways yet",
+      "emptyManage": "Add one on a VPN container you run, then choose it here.",
+      "emptyAdmin": "A platform administrator can add one under Networking.",
+      "change": "Change",
+      "choose": "Choose",
+      "changeLabel": "Change gateway",
+      "chooseLabel": "Choose gateway",
+      "manage": "Manage egress gateways",
+      "noneChosenTitle": "No gateway chosen",
+      "noneChosenDescription": "Select the gateway for the internet traffic.",
+      "previous": "was {name}"
+    }
+  },
   "ipRangeBulkEdit": {
     "lineError": "Line {line, number, ::group-off}: {error}",
     "tooMany": "Enter up to {max, number} entries. This list has {count, number}.",

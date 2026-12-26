@@ -135,6 +135,62 @@
     "remove": "Usuń {range}",
     "alwaysAllowed": "Zawsze dozwolone"
   },
+  "networkAccess": {
+    "needsInternet": "Wymaga uprawnienia do korzystania z internetu.",
+    "outboundAccess": "Dostęp wychodzący",
+    "mode": {
+      "approved": "Tylko zatwierdzone miejsca docelowe",
+      "internet": "Tylko internet",
+      "unrestricted": "Bez ograniczeń"
+    },
+    "modeDescription": {
+      "internet": "Internet, ale bez Twojej sieci lokalnej i innych sieci prywatnych.",
+      "unrestricted": "Dowolne miejsce docelowe, w tym Twoja sieć lokalna."
+    },
+    "allowedLocal": "Dozwolone lokalne miejsca docelowe",
+    "allowed": "Dozwolone miejsca docelowe",
+    "count": "{count, plural, one {# miejsce docelowe} few {# miejsca docelowe} many {# miejsc docelowych} other {# miejsca docelowego}}",
+    "editAsText": "Edytuj jako tekst",
+    "addLabel": "Dodaj miejsce docelowe IPv4",
+    "add": "Dodaj",
+    "editLocalTitle": "Edytuj dozwolone lokalne miejsca docelowe",
+    "editTitle": "Edytuj dozwolone miejsca docelowe",
+    "editDescription": "Zapisanie zastępuje listę. Zapisz stronę, aby ją zastosować.",
+    "useList": "Użyj listy"
+  },
+  "egressRoute": {
+    "title": "Trasa do internetu",
+    "loadFailed": "Nie udało się wczytać bram wyjściowych.",
+    "headingSeparator": ": ",
+    "noPermission": "Aby zmienić trasę do internetu, potrzebujesz uprawnienia do korzystania z bram wyjściowych.",
+    "gateway": "Brama",
+    "gatewayDescription": "Wszystko, co korzysta z tej samej bramy, ma wspólny wyjściowy adres IP.",
+    "mode": {
+      "gateway": "Przez bramę wyjściową",
+      "directDescription": "Przez własne połączenie internetowe serwera.",
+      "gatewayDescription": "Przez kontener VPN. Gdy brama nie działa, nie ma internetu."
+    },
+    "added": {
+      "title": "Dodano {name}",
+      "description": "Rebroid łączy się z kontenerem. Gdy tunel zacznie działać, brama będzie miała stan Połączona."
+    },
+    "card": {
+      "add": "Dodaj bramę",
+      "loadFailed": "Nie udało się wczytać bram wyjściowych",
+      "retry": "Spróbuj ponownie",
+      "emptyTitle": "Brak bram wyjściowych",
+      "emptyManage": "Dodaj bramę na uruchomionym przez siebie kontenerze VPN, a potem wybierz ją tutaj.",
+      "emptyAdmin": "Administrator platformy może ją dodać w sekcji Sieć.",
+      "change": "Zmień",
+      "choose": "Wybierz",
+      "changeLabel": "Zmień bramę",
+      "chooseLabel": "Wybierz bramę",
+      "manage": "Zarządzaj bramami wyjściowymi",
+      "noneChosenTitle": "Nie wybrano bramy",
+      "noneChosenDescription": "Wybierz bramę dla ruchu internetowego.",
+      "previous": "wcześniej {name}"
+    }
+  },
   "ipRangeBulkEdit": {
     "lineError": "Wiersz {line, number, ::group-off}: {error}",
     "tooMany": "Wpisz maksymalnie {max, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}}. Ta lista ma {count, number}.",

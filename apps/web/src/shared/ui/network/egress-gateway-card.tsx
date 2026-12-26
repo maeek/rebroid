@@ -80,7 +80,7 @@ const AddGatewayAction = ({
   disabled: boolean
   onAdd?: () => void
 }) => {
-  const t = useTranslations('applications.components.egressRoute.card')
+  const t = useTranslations('sharedUi.egressRoute.card')
   if (onAdd)
     return (
       <Button
@@ -127,7 +127,7 @@ const EgressGatewayCardBody = ({
   /** Opens the add dialog; unset while this person cannot add a gateway here. */
   onAdd?: () => void
 }) => {
-  const t = useTranslations('applications.components.egressRoute.card')
+  const t = useTranslations('sharedUi.egressRoute.card')
   const text = useEgressGatewayText()
   if (options.length === 0) {
     if (loading) return <ChoiceCardSkeleton />

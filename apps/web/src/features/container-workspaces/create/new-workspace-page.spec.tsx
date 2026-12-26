@@ -76,8 +76,8 @@ describe('what is offered', () => {
     // Without words of its own, a template has those of its image.
     expect(screen.getByText('The open-source browser behind Chrome')).toBeInTheDocument()
     expect(screen.getByText('The books of the shop')).toBeInTheDocument()
-    expect(startOf('Chromium')).toHaveAccessibleDescription('Files are kept when it stops')
-    expect(startOf('Accounting')).toHaveAccessibleDescription('Files are deleted when it stops')
+    expect(startOf('Chromium')).toHaveAccessibleDescription('Keeps your files')
+    expect(startOf('Accounting')).toHaveAccessibleDescription('Deletes files when it stops')
     expect(screen.queryByText('Debian Xfce')).toBeNull()
   })
 
@@ -94,7 +94,7 @@ describe('what is offered', () => {
 
   it('is nothing until an administrator adds something', () => {
     const user = show({ templates: [] })
-    expect(screen.getByText('No apps or desktops are offered to you')).toBeInTheDocument()
+    expect(screen.getByText('No apps or desktops available')).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Add workspace' })).toBeNull()
     user.unmount()
@@ -104,7 +104,7 @@ describe('what is offered', () => {
 
   it('marks what only administrators see', () => {
     show({ templates: [previewTemplate, { ...office, enabled: false }], administrator: true })
-    expect(screen.getAllByText('Not offered')).toHaveLength(1)
+    expect(screen.getAllByText('Not available to users')).toHaveLength(1)
     expect(startOf('Accounting')).toBeEnabled()
   })
 })
@@ -144,14 +144,14 @@ describe('a start', () => {
     show({ templates: [{ ...previewTemplate, needsFirewall: true }, office] })
     expect(screen.getByText('Some containers cannot start now')).toBeInTheDocument()
     expect(startOf('Chromium')).toBeDisabled()
-    expect(startOf('Chromium')).toHaveAccessibleDescription('The firewall service it needs is not available')
+    expect(startOf('Chromium')).toHaveAccessibleDescription('Requires the firewall service, which is not available')
     expect(startOf('Accounting')).toBeEnabled()
   })
 
   it('names what the deployment lacks', () => {
     show({ templates: [{ ...previewTemplate, needsFirewall: true }], relayInstalled: false })
     expect(screen.getByText('Containers cannot start now')).toBeInTheDocument()
-    expect(screen.getByText('Container screens cannot be shown')).toBeInTheDocument()
+    expect(screen.getByText('Container screens cannot be opened')).toBeInTheDocument()
   })
 
   it('waits for settings that this release can read', () => {
@@ -173,7 +173,7 @@ describe('the question about the files', () => {
   const ask = async () => {
     show({ templates: [asking] })
     fireEvent.click(startOf('Accounting'))
-    return screen.findByRole('dialog', { name: 'Keep the files of Accounting?' })
+    return screen.findByRole('dialog', { name: 'Keep your files in Accounting?' })
   }
 
   it('keeps them unless told otherwise', async () => {
@@ -187,14 +187,14 @@ describe('the question about the files', () => {
   it('deletes them on request, and stays open with the reason when it is refused', async () => {
     vi.mocked(createContainerWorkspaceAction).mockResolvedValue(refusal)
     const dialog = await ask()
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'Delete them' }))
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Start fresh' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start' }))
     expect(
-      await within(dialog).findByText(/You have reached the limit of containers for your account\./)
+      await within(dialog).findByText(/You have as many containers as your account can have\./)
     ).toBeInTheDocument()
     expect(createContainerWorkspaceAction).toHaveBeenCalledWith({ templateId: office.id, keepHome: false })
     expect(toastFailure).not.toHaveBeenCalled()
-    expect(within(dialog).getByRole('radio', { name: 'Delete them' })).toBeChecked()
+    expect(within(dialog).getByRole('radio', { name: 'Start fresh' })).toBeChecked()
   })
 })
 
@@ -203,7 +203,7 @@ describe('a container the account already has', () => {
     show({ workspaces: [mine] })
     const open = screen.getByRole('link', { name: 'Open Chromium' })
     expect(open).toHaveAttribute('href', `/machines/containers/${mine.id}`)
-    expect(open).toHaveAccessibleDescription(/^You have one: Running/)
+    expect(open).toHaveAccessibleDescription(/^You have one \(Running\)/)
     expect(screen.queryByRole('button', { name: /Chromium/ })).toBeNull()
   })
 
