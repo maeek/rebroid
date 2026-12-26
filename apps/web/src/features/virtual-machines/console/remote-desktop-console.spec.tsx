@@ -124,7 +124,7 @@ const renderConsole = (props: Partial<Parameters<typeof VmConsole>[0]> = {}) => 
 }
 
 const chooseRdp = async () => {
-  fireEvent.click(await screen.findByRole('radio', { name: 'RDP' }))
+  fireEvent.click(await screen.findByRole('tab', { name: 'RDP' }))
 }
 const signIn = async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Sign in to the guest' })
@@ -187,7 +187,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the choice of RDP', () => {
   it('opens the console by default', async () => {
     renderConsole()
-    expect(await screen.findByRole('radio', { name: 'RDP' })).not.toBeChecked()
+    expect(await screen.findByRole('tab', { name: 'RDP' })).toHaveAttribute('aria-selected', 'false')
     expect(await screen.findByTestId('vnc')).toBeInTheDocument()
     expect(posts(sessionsUrl)).toEqual([{}])
   })
@@ -197,7 +197,7 @@ describe('the choice of RDP', () => {
     window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
     renderConsole()
     expect(await screen.findByTestId('vnc')).toBeInTheDocument()
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(rdpMints()).toEqual([])
   })
 
@@ -206,7 +206,7 @@ describe('the choice of RDP', () => {
     expect(await screen.findByTestId('vnc')).toBeInTheDocument()
     view.unmount()
     renderConsole({ initial: detail('shutoff') })
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(getBff).not.toHaveBeenCalledWith(rdpUrl, expect.anything())
   })
 
@@ -298,7 +298,7 @@ describe('the sign-in to the guest', () => {
     const view = renderConsole()
     await connect()
     const asked = rdpScreen()
-    fireEvent.click(screen.getByRole('radio', { name: 'Console' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Console' }))
     expect(asked.remoteDesktop?.credentials()).toBeNull()
     view.unmount()
 
