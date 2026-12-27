@@ -30,8 +30,10 @@ import {
 } from './run-history-cursor';
 
 const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
-// The run-kind expression is also a key in SQLite's per-device history indexes.
+// The run-kind expression is also a key in SQLite's history indexes.
 const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
+// The run history's default order, and the last key of its index.
+const runStart = 'julianday(coalesce(run.startedAt, run.createdAt))';
 const historyBatchSize = 250;
 /** The host stored for a device. Every other kind has one. */
 export const deviceHostId = '';
@@ -101,34 +103,25 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     const query = this.runs.createQueryBuilder('run').where({ ownerUserId });
     if (automationId !== undefined)
       query.andWhere('run.automationId = :automationId', { automationId });
-    else query.andWhere(`NOT ${adHocRunKind}`);
-    return query
-      .select([
-        'run.id',
-        'run.automationId',
-        'run.targetDeviceId',
-        'run.targetHostId',
-        'run.targetKind',
-        'run.targetAttachmentId',
-        'run.targetProfileMode',
-        'run.targetProfileName',
-        'run.trigger',
-        'run.draft',
-        'run.status',
-        'run.startedAt',
-        'run.completedAt',
-        'run.createdAt',
-        'run.error',
-      ])
-      .addSelect(
-        `(
-        SELECT json_array(count(*),
-          count(*) FILTER (WHERE json_extract(result.resultJson, '$.status') = 'success'),
-          count(*) FILTER (WHERE json_extract(result.resultJson, '$.status') = 'failed'))
-        FROM automation_run_step_results result WHERE result.runId = run.id
-      )`,
-        'stepCounts',
-      );
+    // Compared, not negated: SQLite then finds the runs in the index.
+    else query.andWhere(`${adHocRunKind} = 0`);
+    return query.select([
+      'run.id',
+      'run.automationId',
+      'run.targetDeviceId',
+      'run.targetHostId',
+      'run.targetKind',
+      'run.targetAttachmentId',
+      'run.targetProfileMode',
+      'run.targetProfileName',
+      'run.trigger',
+      'run.draft',
+      'run.status',
+      'run.startedAt',
+      'run.completedAt',
+      'run.createdAt',
+      'run.error',
+    ]);
   }
 
   listHistoryForAutomation(
@@ -184,11 +177,12 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       : Math.min(input.page ?? 1, Math.max(1, Math.ceil(total / pageSize)));
     const offset = cursor?.offset ?? (page - 1) * pageSize;
     const columns: Record<string, string> = {
-      startedAt: 'julianday(coalesce(run.startedAt, run.createdAt))',
+      startedAt: runStart,
       trigger: 'run.trigger',
       target: 'run.targetDeviceId',
       status: 'run.status',
-      steps: "json_extract(stepCounts, '$[0]')",
+      steps:
+        '(SELECT count(*) FROM automation_run_step_results result WHERE result.runId = run.id)',
       duration: 'julianday(run.completedAt) - julianday(run.startedAt)',
     };
     for (const { id, desc } of parseAutomationGridSort(input.sort, 'runs')) {
@@ -213,16 +207,36 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     return row?.latest ?? 0;
   }
 
+  /** Counts the steps of the rows it read only: in the same query, SQLite counts those of every run it sorts. */
   private async historyRows(query: SelectQueryBuilder<AutomationRun>) {
-    const { entities, raw } = await query.getRawAndEntities<{
-      stepCounts: string;
-    }>();
-    return entities.map((run, index) => {
-      const [stepCount, completedSteps, failedSteps] = JSON.parse(
-        raw[index].stepCounts,
-      ) as [number, number, number];
-      return { run, stepCount, completedSteps, failedSteps };
-    });
+    const entities = await query.getMany();
+    if (!entities.length) return [];
+    const counts = await this.runs.manager.query<
+      {
+        runId: string;
+        stepCount: number;
+        completedSteps: number;
+        failedSteps: number;
+      }[]
+    >(
+      `SELECT runId, count(*) AS stepCount,
+         count(*) FILTER (WHERE json_extract(resultJson, '$.status') = 'success') AS completedSteps,
+         count(*) FILTER (WHERE json_extract(resultJson, '$.status') = 'failed') AS failedSteps
+       FROM automation_run_step_results
+       WHERE runId IN (SELECT value FROM json_each(?)) GROUP BY runId`,
+      [JSON.stringify(entities.map(({ id }) => id))],
+    );
+    const byRun = new Map(
+      counts.map(({ runId, ...stepCounts }) => [runId, stepCounts]),
+    );
+    return entities.map((run) => ({
+      run,
+      ...(byRun.get(run.id) ?? {
+        stepCount: 0,
+        completedSteps: 0,
+        failedSteps: 0,
+      }),
+    }));
   }
 
   async latestForAutomations(ownerUserId: string, id?: string) {
