@@ -30,7 +30,7 @@ const startup = { appArguments: '', command: [], environment: [] };
 
 const target = {
   id: 'workspace-1',
-  kind: 'container-workspace',
+  machineKind: 'container-workspace',
   containerId: 'container-1',
   networkName: 'rebroid-workspace-1',
   networkIp: '10.213.0.2',

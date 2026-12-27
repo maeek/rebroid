@@ -25,7 +25,7 @@ it('names every workspace that has a container, with rules that keep Rebroid out
     expect(all.map(({ id }) => id).sort()).toEqual([first, second].sort());
     for (const target of all) {
       expect(target).toMatchObject({
-        kind: 'container-workspace',
+        machineKind: 'container-workspace',
         networkPolicyEnabled: true,
         networkPolicyAllowInternet: true,
         networkPolicyAllowCidrs: '[]',

@@ -135,7 +135,7 @@ describe('manual firewall reconciliation completeness', () => {
   it('sends the runtimes of every kind of machine in one snapshot', async () => {
     const { service, agent, observeStartupRuntime } = setup(
       sourceOf(app('device')),
-      sourceOf({ ...app('workspace'), kind: 'container-workspace' }),
+      sourceOf({ ...app('workspace'), machineKind: 'container-workspace' }),
     );
     observeStartupRuntime
       .mockResolvedValueOnce({ state: 'live', address: '10.1.0.2' })
@@ -574,7 +574,7 @@ describe('runtimes that may not reach Rebroid', () => {
     overrides: Partial<NetworkPolicyTarget> = {},
   ): NetworkPolicyTarget => ({
     id: 'workspace-1',
-    kind: 'container-workspace',
+    machineKind: 'container-workspace',
     containerId: 'container-1',
     networkName: 'network-1',
     networkPolicyEnabled: true,
@@ -688,14 +688,14 @@ describe('runtimes that may not reach Rebroid', () => {
     [undefined, 'android'],
   ])(
     'guards the network of the machine of its own kind (%s)',
-    async (kind, expected) => {
+    async (machineKind, expected) => {
       const { service, networks } = setup();
       const owner = { kind: expected, id: 'workspace-1' };
 
-      await service.guardStartup(workspace({ kind }));
+      await service.guardStartup(workspace({ machineKind }));
       await service.guardStartup(
         workspace({
-          kind,
+          machineKind,
           egressGatewayId: 'gateway-nl',
           networkIp: '10.1.0.2',
         }),
@@ -727,7 +727,7 @@ describe('runtimes that may not reach Rebroid', () => {
     'leaves the policies of a runtime that may reach Rebroid as they are (%s)',
     async (reachesRebroid) => {
       const { service, agent } = setup();
-      const device = workspace({ kind: undefined, reachesRebroid });
+      const device = workspace({ machineKind: undefined, reachesRebroid });
 
       await service.apply(device, 100);
       await service.guardStartup(device);

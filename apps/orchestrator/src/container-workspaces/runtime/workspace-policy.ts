@@ -56,7 +56,7 @@ export const workspacePolicyTarget = (
   const opensLan = allowLan && allowInternet && egressGatewayId === null;
   return {
     id,
-    kind: workspaceKind,
+    machineKind: workspaceKind,
     containerId,
     networkName,
     networkIp: address,

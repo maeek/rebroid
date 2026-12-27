@@ -71,8 +71,8 @@ type RuntimePolicyObservation =
 
 const POLICY_CONCURRENCY = 4;
 
-const ownerOf = ({ kind = androidKind, id }: NetworkPolicyTarget) => ({
-  kind,
+const ownerOf = ({ machineKind = androidKind, id }: NetworkPolicyTarget) => ({
+  kind: machineKind,
   id,
 });
 

@@ -60,7 +60,7 @@ export class NetworkPolicyRuntimeService {
   private observe(app: NetworkPolicyTarget, runtimeId: string) {
     return this.runtimes.observe({
       applicationId: app.id,
-      kind: app.kind,
+      kind: app.machineKind,
       runtimeId,
       networkName: app.networkName,
     });

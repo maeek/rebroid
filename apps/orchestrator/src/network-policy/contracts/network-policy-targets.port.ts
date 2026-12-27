@@ -6,8 +6,12 @@ export const NETWORK_POLICY_TARGETS = Symbol('NETWORK_POLICY_TARGETS');
 
 export interface NetworkPolicyTarget {
   id: string;
-  /** The kind of machine the runtime belongs to; absent means `android`. */
-  kind?: string;
+  /**
+   * The kind of machine the runtime belongs to; absent means `android`. Not
+   * named `kind`, because an Android device is passed as it is stored and its
+   * own `kind` says something else.
+   */
+  machineKind?: string;
   containerId: string | null;
   networkName: string;
   networkPolicyEnabled: boolean;
