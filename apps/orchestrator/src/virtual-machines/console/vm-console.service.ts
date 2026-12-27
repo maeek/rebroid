@@ -6,7 +6,6 @@ import {
   type LibvirtConsolePort,
   type MachineConsoleInfo,
   type MachineScreenshot,
-  LibvirtAdapterError,
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -45,9 +44,7 @@ export class VmConsoleService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<VmConsoleInfo> {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     const info = await this.console.getConsoleInfo(ref, signal);
     return {
       ...info,
@@ -62,9 +59,7 @@ export class VmConsoleService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineScreenshot> {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     return this.console.screenshot(ref, signal);
   }
 

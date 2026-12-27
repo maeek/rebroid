@@ -18,7 +18,7 @@ const collectSourceFiles = (directory: string): string[] =>
   })
 
 const readSource = () =>
-  [...collectSourceFiles(sourceRoot), join(projectRoot, 'tailwind.config.js')]
+  collectSourceFiles(sourceRoot)
     .map(file => readFileSync(file, 'utf8'))
     .join('\n')
 

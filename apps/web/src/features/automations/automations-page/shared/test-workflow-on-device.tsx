@@ -17,15 +17,13 @@ import {
   ResponsiveDialogTrigger
 } from '@/components/ui/responsive-dialog'
 import { Switch } from '@/components/ui/switch'
-import { useAction } from '@/hooks/use-action'
-import { toast } from '@/hooks/use-toast'
 import {
   runAutomationFromEditorAction,
   runOnMachineAction
 } from '@/server/orchestrator/automations/automation-run-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { isDevice, machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import {
   canRunOnMachine,
@@ -147,7 +145,7 @@ function TestRunDialog({
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
   const [startIfNeeded, setStartIfNeeded] = useState(false)
-  const { run: launch, pending: running } = useAction()
+  const { start, pending: running } = useStartWorkflowRun()
   const options = useWorkflowRunTargets(type && { type })
   const target = options.data?.targets.find(
     machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
@@ -173,21 +171,17 @@ function TestRunDialog({
             draft
           )
         : runOnMachineAction(workflow.id, { target: machineTarget(target), ...entered }, draft)
-    await launch(
-      async () => {
-        const result = unwrapActionResult(await request())
-        if ('staleInputs' in result) {
-          setValues({})
-          toast({ title: t('runFailed'), description: t('staleInputs'), variant: 'danger' })
-          return
-        }
+    await start(request, {
+      started: result => {
         rememberTarget(workflowMachineKey(target))
         if (isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
         onRunStarted({ run: result, target })
         close()
       },
-      { failed: t('runFailed'), fallback: t('runFailedFallback') }
-    )
+      staleInputs: () => setValues({}),
+      failed: t('runFailed'),
+      fallback: t('runFailedFallback')
+    })
   }
 
   return (

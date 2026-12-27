@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { removeVolumesAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
-import { bulkFailure } from '@/shared/actions/bulk-action-results'
+import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** The pool a volume lives in, as far as the actions need. */
@@ -33,22 +33,13 @@ const useVolumeDelete = (pool: VolumePool) => {
     setPending(true)
     try {
       const results = await runBulkItems(names, part => removeVolumesAction(pool.hostId, pool.uuid, part))
-      const deleted = names.filter((_, index) => !bulkFailure(results[index]))
-      const failed = results.flatMap(result => bulkFailure(result) ?? [])
-      const done = deleted.length
-      if (failed.length === 0) {
-        toast({ title: t('done', { count: done }), variant: 'success' })
-      } else if (done === 0 && failed.length === 1) {
-        toast({ title: t('failed'), ...failureText.toastFields(failed[0].error), variant: 'danger' })
-      } else {
-        toast({
-          title: t('partial', { done: String(done), failed: String(failed.length) }),
-          ...failureText.toastFields(failed[0].error),
-          variant: 'danger'
-        })
-      }
+      const count = names.length
+      toast({
+        variant: 'success',
+        ...summarizeBulkResults(failureText, results, t('done', { count }), t('failed', { count }))
+      })
       router.refresh()
-      return deleted
+      return names.filter((_, index) => !bulkFailure(results[index]))
     } finally {
       setPending(false)
     }

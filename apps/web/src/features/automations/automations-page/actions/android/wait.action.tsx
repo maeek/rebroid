@@ -19,7 +19,6 @@ function WaitEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'in
 
 export const waitAction: AutomationActionDefinition = {
   uses: 'flow.wait',
-  category: 'Device',
   iconKey: 'clock',
   defaultInput: () => ({ durationMs: 1000 }),
   normalizeInput: input => ({ durationMs: numberInputValue(input, 'durationMs', 1000) }),

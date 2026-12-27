@@ -39,8 +39,8 @@ import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   getAutomationActionDefinition,
-  getBackendActionInput,
   getDefaultActionInput,
+  normalizeActionInput,
   summarizeActionInput
 } from '../automations-page/actions/action-registry'
 import { useStepCatalogLabel, WorkflowMachineTypeContext } from '../automations-page/steps/shared/workflow-machine-type'
@@ -255,7 +255,7 @@ function StepTrial(machine: WorkflowStepToolsTarget) {
 
   const runStep = async () => {
     if (!selectedUses) return
-    const input = getBackendActionInput(selectedUses, draft.input, draft.ui)
+    const input = normalizeActionInput(selectedUses, draft.input)
     const id = crypto.randomUUID()
     await attempt(
       async () => {

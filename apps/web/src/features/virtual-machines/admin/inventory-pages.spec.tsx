@@ -354,7 +354,11 @@ describe('VolumesPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '1 deleted, 1 failed', variant: 'danger' }))
+    expect(toast).toHaveBeenCalledWith({
+      title: 'Some volumes could not be deleted',
+      description: expect.stringMatching(/^1 succeeded, 1 failed\..*In use\./),
+      variant: 'danger'
+    })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const [deleted, failed] = poolActions.removeVolumesAction.mock.calls[0][2]
     expect(within(row(deleted)).getByRole('checkbox')).not.toBeChecked()

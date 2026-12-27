@@ -1,12 +1,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import { useVirtualMachineActions } from '@/shared/machine-actions/virtual-machine/use-virtual-machine-actions'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
-import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -19,44 +15,6 @@ import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-
 const emptyList: VirtualMachineList = { hosts: [], machines: [] }
 
 const refreshedQueries = [virtualMachineListQueryKey]
-
-const Content = ({
-  list,
-  accounts,
-  loading,
-  host
-}: {
-  list: VirtualMachineList
-  accounts: readonly VirtualMachineAccount[]
-  loading: boolean
-  host?: string
-}) => {
-  const router = useRouter()
-  const runner = useVirtualMachineActionRunner()
-  const actions = useVirtualMachineActions({ runner, accounts, isAdmin: true })
-  return (
-    <>
-      <HostReadStatusNotices hosts={list.hosts} />
-      <RawMachinesGrid
-        machines={list.machines}
-        hosts={list.hosts}
-        accounts={accounts}
-        runner={runner}
-        loading={loading}
-        initialHost={host}
-        onOpen={machine => router.push(virtualMachineHref(machine.hostId, machine.uuid))}
-        handlers={{
-          onAdopt: machine => actions.ask('adopt', machine),
-          onChangeOwner: machine => actions.ask('transfer', machine),
-          onRelease: machine => actions.ask('release', machine),
-          onEditDetails: machine => actions.ask('details', machine),
-          onDelete: machine => actions.ask('delete', machine)
-        }}
-      />
-      {actions.dialogs}
-    </>
-  )
-}
 
 /** Administration → Virtual machines → Machines: every libvirt machine on every host, owned or not. */
 export const RawMachinesPageClient = ({
@@ -100,12 +58,16 @@ export const RawMachinesPageClient = ({
           description={t('loadFailureDescription')}
         />
       ) : (
-        <Content
-          list={list}
-          accounts={accounts}
-          loading={loading}
-          host={host}
-        />
+        <>
+          <HostReadStatusNotices hosts={list.hosts} />
+          <RawMachinesGrid
+            machines={list.machines}
+            hosts={list.hosts}
+            accounts={accounts}
+            loading={loading}
+            initialHost={host}
+          />
+        </>
       )}
     </VmInventoryPage>
   )

@@ -12,9 +12,9 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -32,12 +32,10 @@ export function ExternalWorkflowRun({
   workflows: RunnableAutomationOption[]
 }) {
   const t = useTranslations('applications.externalViewer.workflow')
-  const tInputs = useTranslations('sharedUi.runInputs')
   const [workflow, setWorkflow] = useState(initialWorkflowId ?? '')
   const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { start, pending, failure } = useStartWorkflowRun()
   const selectedWorkflow = workflows.find(item => item.id === workflow)
   const inputs = useManualRunInputs(selectedWorkflow)
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, false, async () => {
@@ -47,30 +45,19 @@ export function ExternalWorkflowRun({
     }
   })
 
-  const start = async () => {
-    if (!selectedWorkflow || pending || active) return
-    setPending(true)
-    setError('')
-    try {
-      const result = unwrapActionResult(
-        await runAutomationAction(workflow, {
-          targetDeviceId: deviceId,
-          attachmentId,
-          ...inputs.payload
-        })
-      )
-      inputs.setValues({})
-      if ('staleInputs' in result) {
-        setError(tInputs('stale'))
+  const submit = async () => {
+    if (!selectedWorkflow || active) return
+    await start(() => runAutomationAction(workflow, { targetDeviceId: deviceId, attachmentId, ...inputs.payload }), {
+      started: result => {
+        inputs.setValues({})
+        setRun(result)
+      },
+      staleInputs: () => {
+        inputs.setValues({})
         router.refresh()
-        return
-      }
-      setRun(result)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('startFailed'))
-    } finally {
-      setPending(false)
-    }
+      },
+      fallback: t('startFailed')
+    })
   }
 
   return (
@@ -82,7 +69,7 @@ export function ExternalWorkflowRun({
         className='grid gap-3'
         onSubmit={event => {
           event.preventDefault()
-          void start()
+          void submit()
         }}
       >
         <FormField
@@ -140,7 +127,7 @@ export function ExternalWorkflowRun({
             }
           />
         </div>
-        {error || stopError ? <Notice tone='danger'>{error || stopError?.message}</Notice> : null}
+        {failure || stopError ? <Notice tone='danger'>{failure?.message ?? stopError}</Notice> : null}
         {run && active ? (
           <WorkflowRunProgress
             runId={run.id}

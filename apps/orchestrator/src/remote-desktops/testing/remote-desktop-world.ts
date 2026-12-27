@@ -16,8 +16,10 @@ import type {
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { WebSocket } from 'ws';
+import { browserCredentials } from '../../browser-access/browser-credentials';
 import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
+import { registerSessionWebSocket } from '../../console-sessions/session-websocket';
 import { orchestratorMigrations } from '../../database/migrations';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
@@ -52,7 +54,7 @@ import {
   remoteDesktopAuthorizePath,
 } from '../sessions/remote-desktop-access.client';
 import { RemoteDesktopMetrics } from '../sessions/remote-desktop-metrics';
-import { registerRemoteDesktopWebSocket } from '../sessions/remote-desktop-session-websocket';
+import { remoteDesktopSessionsPath } from '../sessions/remote-desktop-session';
 import { RemoteDesktopSessionsService } from '../sessions/remote-desktop-sessions.service';
 
 const publicHost = 'rebroid.test';
@@ -252,7 +254,12 @@ export const openRemoteDesktopWorld = async () => {
     options: { maxPayload: websocketMaxPayload },
   });
   const sessions = module.get(RemoteDesktopSessionsService);
-  registerRemoteDesktopWebSocket(fastify, sessions);
+  registerSessionWebSocket(
+    fastify,
+    remoteDesktopSessionsPath,
+    browserCredentials,
+    sessions,
+  );
   await app.listen(0, '127.0.0.1');
   const { port } = app.getHttpServer().address() as AddressInfo;
 

@@ -155,7 +155,7 @@ export const registerVolumeUploadRoutes = async (
         features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
         await pools.uploadVolume(
           { userId: identity.userId, scope: 'all' },
-          { hostId: host, uuid: pool },
+          { hostId: host, uuid: pool.toLowerCase() },
           { name, sizeBytes },
           request.body as Readable,
           aborted.signal,

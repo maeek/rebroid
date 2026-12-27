@@ -1,5 +1,5 @@
 import type { LibvirtMachineInsightsPort } from '@rebroid/libvirt-adapter/contracts';
-import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { scopeModel } from '../testing/scope-model';
 import { MachineInsightsService } from './machine-insights.service';
 
 const ref = { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' };
@@ -68,8 +68,7 @@ const port: LibvirtMachineInsightsPort = {
   },
 };
 
-const model = { isVisible: () => true } as unknown as InventoryReadModel;
-const service = new MachineInsightsService(port, model);
+const service = new MachineInsightsService(port, scopeModel(owner.userId));
 
 describe('MachineInsightsService', () => {
   it('gives an owner only resource fields and the devices their editor shows', async () => {
@@ -95,9 +94,7 @@ describe('MachineInsightsService', () => {
   });
 
   it('treats a machine outside the caller’s scope as missing', async () => {
-    const hidden = new MachineInsightsService(port, {
-      isVisible: () => false,
-    } as unknown as InventoryReadModel);
+    const hidden = new MachineInsightsService(port, scopeModel('bob'));
 
     await expect(hidden.health(owner, ref)).rejects.toMatchObject({
       kind: 'NotFound',

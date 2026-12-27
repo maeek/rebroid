@@ -3,12 +3,8 @@ import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
 import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { stringify as stringifyYaml } from 'yaml'
-import {
-  getActionUiStateFromInput,
-  getBackendActionInput,
-  getDefaultActionInput,
-  normalizeActionInput
-} from '../actions/action-registry'
+import { getActionUiStateFromInput, getDefaultActionInput, normalizeActionInput } from '../actions/action-registry'
+import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep } from '../steps/tree/step-branches'
 import type { Automation, AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationActionStep,
@@ -236,17 +232,7 @@ export const definitionToForm = (
       const stepId = step.id.trim()
       if (!keyByStepId.has(stepId)) keyByStepId.set(stepId, step.clientKey)
       usedKeys.add(step.clientKey)
-      if (step.kind === 'condition') {
-        collectKeys(step.thenSteps)
-        collectKeys(step.elseSteps)
-      } else if (step.kind === 'switch') {
-        step.cases.forEach(item => collectKeys(item.steps))
-        collectKeys(step.defaultSteps)
-      } else if (step.kind === 'repeat') {
-        collectKeys(step.steps)
-      } else if (step.kind === 'action') {
-        for (const { outcome } of actionOutcomeEntries(step)) if (isOutcomeBranch(outcome)) collectKeys(outcome.steps)
-      }
+      nestedListsForStep(step).forEach(branch => collectKeys(branch.steps))
     }
   }
   collectKeys(previousSteps)
@@ -265,17 +251,6 @@ export const definitionToForm = (
     steps: definition.spec.steps.map((step, index) => stepToForm(step, `spec.steps[${index}]`, resolveKey))
   }
 }
-
-export const isOutcomeBranch = (
-  outcome: AutomationStepOutcomeForm | undefined
-): outcome is { steps: AutomationStepForm[] } => typeof outcome === 'object' && outcome !== null
-
-/** The outcomes an action has set, in their fixed order. */
-export const actionOutcomeEntries = (step: AutomationActionStepForm) =>
-  AUTOMATION_STEP_OUTCOMES.flatMap(key => {
-    const outcome = step.outcomes?.[key]
-    return outcome === undefined ? [] : [{ key, outcome }]
-  })
 
 export const automationToForm = (automation: Automation): AutomationFormState =>
   definitionToForm(automation.definition, automation.id)
@@ -405,7 +380,7 @@ const stepFormToDefinition = (step: AutomationStepForm, index: number): Automati
     return {
       id: workflowStepId(step, index),
       uses: step.uses,
-      with: getBackendActionInput(step.uses, parseObjectJson(step.withJson), step.uiState ?? {}),
+      with: normalizeActionInput(step.uses, parseObjectJson(step.withJson)),
       ...(step.timeoutMs !== undefined && { timeoutMs: step.timeoutMs }),
       ...Object.fromEntries(
         actionOutcomeEntries(step).flatMap(({ key, outcome }) => {

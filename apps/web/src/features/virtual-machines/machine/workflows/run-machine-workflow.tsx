@@ -9,14 +9,12 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
-import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
 import type { MachineWorkflowLaunch } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
@@ -31,11 +29,10 @@ export const RunMachineWorkflow = ({
   onRunStarted
 }: MachineWorkflowLaunch & { machine: { hostId: string; uuid: string } }) => {
   const t = useTranslations('virtualMachines.machine.workflows')
-  const tInputs = useTranslations('sharedUi.runInputs')
   const failureText = useFailureText()
   const cancelButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(Boolean(initialWorkflowId))
-  const { run: start, pending: running } = useAction()
+  const { start, pending: running } = useStartWorkflowRun()
   const [chosenId, setChosenId] = useState(initialWorkflowId)
   const { items, loading, error, retry } = usePickerOptions(
     ['runnable-workflows', 'virtual-machine'],
@@ -53,23 +50,23 @@ export const RunMachineWorkflow = ({
   const run = async () => {
     if (!workflow) return
     await start(
-      async () => {
-        const result = unwrapActionResult(
-          await runOnMachineAction(workflow.id, {
-            target: { kind: 'virtual-machine', hostId, uuid },
-            ...inputs.payload
-          })
-        )
-        if ('staleInputs' in result) {
+      () =>
+        runOnMachineAction(workflow.id, {
+          target: { kind: 'virtual-machine', hostId, uuid },
+          ...inputs.payload
+        }),
+      {
+        started: result => {
+          onRunStarted(result, workflow.name)
+          close()
+        },
+        staleInputs: () => {
           inputs.setValues({})
           retry()
-          toast({ title: t('failed'), description: tInputs('stale'), variant: 'danger' })
-          return
-        }
-        onRunStarted(result, workflow.name)
-        close()
-      },
-      { failed: t('failed'), fallback: t('failedFallback') }
+        },
+        failed: t('failed'),
+        fallback: t('failedFallback')
+      }
     )
   }
 

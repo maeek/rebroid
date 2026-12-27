@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
+import { maxWorkflowInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
-  maxWorkflowInputs,
-  maxWorkflowInputValueLength,
-  workflowInputKeyPattern,
-} from '@rebroid/core/automation/workflow-inputs';
+  workflowInputKeyPatternField,
+  workflowInputValueField,
+} from '@rebroid/core/contracts/automations';
 import type {
   CreateWebhookListener,
   WebhookMachine,
@@ -20,9 +20,8 @@ const pointer = z
   .string()
   .max(512)
   .regex(/^(?:\/(?:[^~/]|~[01])*)*$/);
-const inputKey = z.string().regex(workflowInputKeyPattern);
 const valuesSchema = z
-  .record(inputKey, z.string().max(maxWorkflowInputValueLength))
+  .record(workflowInputKeyPatternField, workflowInputValueField)
   .refine((v) => Object.keys(v).length <= maxWorkflowInputs);
 export const workflowReviewConflict = () =>
   new ConflictException(
@@ -42,7 +41,7 @@ export const listenerConfigSchema = z.strictObject({
   startPolicy: z.enum(['require-running', 'start-if-needed']),
   values: valuesSchema.optional(),
   mappings: z
-    .record(inputKey, pointer)
+    .record(workflowInputKeyPatternField, pointer)
     .refine((value) => Object.keys(value).length <= 32),
 });
 

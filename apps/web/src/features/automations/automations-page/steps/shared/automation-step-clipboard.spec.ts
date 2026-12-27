@@ -22,6 +22,34 @@ describe('automation step clipboard', () => {
     expect(cloneAutomationStep(step, existing).id).toBe('wake-device-copy-2')
   })
 
+  it('avoids the ids of steps inside every kind of block', () => {
+    const base = { clientKey: 'block', id: 'block' }
+    const inside = [actionStep('tap'), actionStep('tap-copy')]
+    const blocks: AutomationStepForm[] = [
+      { ...base, kind: 'condition', condition: { groups: [] }, thenSteps: inside, elseSteps: [] },
+      { ...base, kind: 'condition', condition: { groups: [] }, thenSteps: [], elseSteps: inside },
+      {
+        ...base,
+        kind: 'switch',
+        value: output('source'),
+        cases: [{ clientKey: 'case', value: 'a', steps: inside }],
+        defaultSteps: []
+      },
+      { ...base, kind: 'switch', value: output('source'), cases: [], defaultSteps: inside },
+      {
+        ...base,
+        kind: 'repeat',
+        mode: 'count',
+        count: 2,
+        while: { groups: [] },
+        maxIterations: 2,
+        steps: inside
+      },
+      { ...actionStep('block'), outcomes: { onFailure: { steps: inside } } }
+    ]
+    for (const block of blocks) expect(cloneAutomationStep(actionStep('tap'), [block]).id).toBe('tap-copy-2')
+  })
+
   it('gives the steps an older Rebroid copied their new names, in every branch', () => {
     const old = (id: string, uses: string, withJson = '{}') => ({ ...actionStep(id, withJson), uses })
     const task = { prompt: 'Check', capabilities: ['android.getClipboard', 'clipboard.read', 'android.key'] }

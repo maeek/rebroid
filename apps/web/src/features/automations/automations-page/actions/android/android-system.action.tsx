@@ -11,13 +11,11 @@ const settingKeyExample = 'screen_brightness…'
 
 export const expandQuickSettingsAction = createNoInputAction({
   uses: 'android.expandQuickSettings',
-  category: 'Device',
   iconKey: 'device',
   noInputMessage: 'systemPanels.expandQuickSettings'
 })
 export const collapsePanelsAction = createNoInputAction({
   uses: 'android.collapsePanels',
-  category: 'Device',
   iconKey: 'device',
   noInputMessage: 'systemPanels.collapsePanels'
 })
@@ -50,7 +48,6 @@ function OpenSystemSettingsEditor({ input, patchInput }: Pick<AutomationActionEd
 
 export const openSystemSettingsAction: AutomationActionDefinition = {
   uses: 'android.openSystemSettings',
-  category: 'Device',
   iconKey: 'device',
   defaultInput: () => ({ screen: 'main', timeoutMs: 10000 }),
   summary: (_input, t) => t('openSettings.mainScreen'),
@@ -103,7 +100,6 @@ function GetSettingEditor({ input, patchInput }: Pick<AutomationActionEditorProp
 
 export const getSettingAction: AutomationActionDefinition = {
   uses: 'android.getSetting',
-  category: 'Device',
   iconKey: 'device',
   defaultInput: () => ({ namespace: 'system', key: '', timeoutMs: 10000 }),
   summary: (input, t) => stringInputValue(input, 'key') || t('getSetting.summaryEmpty'),

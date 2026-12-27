@@ -98,8 +98,6 @@ export class VisionAutomationCommandsService {
           },
         ],
         editor: {
-          category: 'Vision',
-          iconKey: 'scan',
           inputDefaults: { maxDetections: 40 },
           yamlSnippetFields: ['maxDetections'],
         },
@@ -194,8 +192,6 @@ export class VisionAutomationCommandsService {
           ocrStatusOutput,
         ],
         editor: {
-          category: 'Vision',
-          iconKey: 'scan-search',
           inputDefaults: {
             query: '',
             threshold: 0.5,

@@ -14,13 +14,17 @@ const documentsPathParams =
     }
   };
 
+/** libvirt writes UUIDs in lower case, and so do the read model and the queues, so one typed in capitals is lowered here. */
 const hostObjectRef = (uuidParam: string) =>
   createParamDecorator(
     (_data: unknown, context: ExecutionContext) => {
       const { params } = context
         .switchToHttp()
         .getRequest<{ params: Record<string, string> }>();
-      return { hostId: params.hostId as HostId, uuid: params[uuidParam] };
+      return {
+        hostId: params.hostId as HostId,
+        uuid: params[uuidParam].toLowerCase(),
+      };
     },
     [documentsPathParams('hostId', uuidParam)],
   );

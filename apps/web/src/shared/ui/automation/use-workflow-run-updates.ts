@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { sendBff } from '@/lib/http/bff'
@@ -29,10 +30,11 @@ export const useWorkflowRunUpdates = (
   refresh: () => Promise<unknown>
 ) => {
   const t = useTranslations('sharedUi.runEvents')
+  const failureText = useFailureText()
   const runId = run?.id ?? ''
   const active = !!run && isActiveRunStatus(run.status)
   const feed = useAutomationRunEvents(run ?? { id: runId, status: 'queued' }, !!run && (active || showEvents))
-  const [cancellation, setCancellation] = useState<{ runId: string; error?: Error }>()
+  const [cancellation, setCancellation] = useState<{ runId: string; error?: string }>()
   const canStop = !!run && isActiveRunStatus(feed.status)
   const currentCancellation = cancellation?.runId === runId ? cancellation : undefined
   const [failedRunId, setFailedRunId] = useState<string>()
@@ -102,7 +104,7 @@ export const useWorkflowRunUpdates = (
       await sendBff(`/api/bff/automations/runs/${encodeURIComponent(runId)}/cancel`, {})
     } catch (error) {
       if (queue.current === current) {
-        setCancellation({ runId, error: error instanceof Error ? error : new Error(t('stopFailed')) })
+        setCancellation({ runId, error: failureText.message(error, t('stopFailed')) })
       }
       return
     }

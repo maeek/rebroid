@@ -6,15 +6,9 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { ChangeDialog, ChangeDialogHead, type ChangeView } from './change-dialog'
+import { pendingFieldLabel, useChangeLabels } from './change-labels'
 import { ChangeList, ChangeTally, type ChangeListItem, type ChangeStatus } from './change-list'
-import { useChangeLabels } from './definition-review-dialog'
 import { formatReviewXml } from './definition-review-model'
 import { DefinitionXmlDiff } from './definition-xml-diff'
 import { deviceOptionLabel } from './xml-device-field-options'
@@ -25,8 +19,6 @@ const statusOf: Record<VirtualMachinePendingChange['change'], ChangeStatus> = {
   removed: 'remove',
   changed: 'update'
 }
-
-const words = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
 
 /**
  * Says that a running machine has hardware changes waiting for its next start. The changes open in a dialog as
@@ -53,11 +45,10 @@ export const PendingChangesNotice = ({
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const p = useTranslations('virtualMachines.machine.devices.pending')
-  const r = useTranslations('virtualMachines.machine.devices.review')
   const labels = useChangeLabels()
   const [listOpen, setListOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [view, setView] = useState<'settings' | 'xml'>('settings')
+  const [view, setView] = useState<ChangeView>('settings')
   const xml = pending?.xml
   const comparison = useMemo(
     () => (xml ? { before: formatReviewXml(xml.running), after: formatReviewXml(xml.next) } : null),
@@ -66,12 +57,6 @@ export const PendingChangesNotice = ({
   if (!pending?.running || pending.changes.length === 0) return null
   const count = pending.changes.length
 
-  const fieldLabel = (change: VirtualMachinePendingChange, name: string) => {
-    if (change.kind && t.has(`fields.${change.kind}.${name}` as never))
-      return t(`fields.${change.kind}.${name}` as never)
-    if (t.has(`resources.${name}` as never)) return t(`resources.${name}` as never)
-    return words(name)
-  }
   const items: ChangeListItem[] = pending.changes.map(change => {
     const select = onSelect?.(change)
     const name = nameOf(change)
@@ -84,7 +69,7 @@ export const PendingChangesNotice = ({
       emptyNote: p('xmlOnly'),
       fields: change.fields.map(field => ({
         id: field.name,
-        label: fieldLabel(change, field.name),
+        label: pendingFieldLabel(change, field.name, t),
         before: field.running === null ? null : deviceOptionLabel(field.running),
         after: field.next === null ? null : deviceOptionLabel(field.next)
       })),
@@ -130,74 +115,59 @@ export const PendingChangesNotice = ({
           </>
         }
       />
-      <ResponsiveDialog
+      <ChangeDialog
         open={listOpen}
         onOpenChange={setListOpen}
+        wide={comparison !== null}
       >
-        <ResponsiveDialogContent
-          dialogClassName={comparison ? 'sm:max-w-5xl' : 'sm:max-w-3xl'}
-          drawerClassName='max-h-[88dvh]'
-          className='flex max-h-[85dvh] flex-col gap-4 overflow-hidden max-lg:px-5 max-lg:pb-5'
+        <ChangeDialogHead
+          title={p('title', { count })}
+          description={p('listDescription')}
+          hasXml={comparison !== null}
+          view={view}
+          onViewChange={setView}
         >
-          <div className='grid shrink-0 gap-2 px-1 lg:pe-9'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <ResponsiveDialogTitle>{p('title', { count })}</ResponsiveDialogTitle>
-              {comparison ? (
-                <SegmentedControl<'settings' | 'xml'>
-                  size='sm'
-                  aria-label={r('view')}
-                  value={view}
-                  onValueChange={setView}
-                  options={[
-                    { value: 'settings', label: r('settings') },
-                    { value: 'xml', label: 'XML' }
-                  ]}
-                />
-              ) : null}
-            </div>
-            <ResponsiveDialogDescription>{p('listDescription')}</ResponsiveDialogDescription>
-            {view === 'settings' ? (
-              <ChangeTally
-                items={items}
-                labels={labels}
-              />
-            ) : null}
-          </div>
-          {view === 'xml' && comparison ? (
-            <div className='flex h-[min(62dvh,40rem)] min-h-0 flex-col'>
-              <DefinitionXmlDiff
-                before={comparison.before}
-                after={comparison.after}
-              />
-            </div>
-          ) : (
-            <div className='scrollbar-thin grid min-h-0 content-start gap-2 overflow-y-auto pe-1 [scrollbar-gutter:stable]'>
-              <ChangeList
-                items={items}
-                labels={{ ...labels, before: p('running'), after: p('next') }}
-              />
-            </div>
-          )}
-          {onDiscard ? (
-            <div className='flex shrink-0 justify-end gap-2 border-t border-surface-border pt-3'>
-              <Button
-                variant='secondary'
-                onClick={() => setListOpen(false)}
-              >
-                {p('close')}
-              </Button>
-              <Button
-                variant='secondary'
-                disabled={discarding}
-                onClick={() => setConfirmOpen(true)}
-              >
-                <IconArrowBackUp className='size-4' />
-                {p('discard')}
-              </Button>
-            </div>
+          {view === 'settings' ? (
+            <ChangeTally
+              items={items}
+              labels={labels}
+            />
           ) : null}
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
+        </ChangeDialogHead>
+        {view === 'xml' && comparison ? (
+          <div className='flex h-[min(62dvh,40rem)] min-h-0 flex-col'>
+            <DefinitionXmlDiff
+              before={comparison.before}
+              after={comparison.after}
+            />
+          </div>
+        ) : (
+          <div className='scrollbar-thin grid min-h-0 content-start gap-2 overflow-y-auto pe-1 [scrollbar-gutter:stable]'>
+            <ChangeList
+              items={items}
+              labels={{ ...labels, before: p('running'), after: p('next') }}
+            />
+          </div>
+        )}
+        {onDiscard ? (
+          <div className='flex shrink-0 justify-end gap-2 border-t border-surface-border pt-3'>
+            <Button
+              variant='secondary'
+              onClick={() => setListOpen(false)}
+            >
+              {p('close')}
+            </Button>
+            <Button
+              variant='secondary'
+              disabled={discarding}
+              onClick={() => setConfirmOpen(true)}
+            >
+              <IconArrowBackUp className='size-4' />
+              {p('discard')}
+            </Button>
+          </div>
+        ) : null}
+      </ChangeDialog>
       {onDiscard ? (
         <ConfirmMutationDialog
           open={confirmOpen}

@@ -1,8 +1,12 @@
 import { createHash, createHmac } from 'node:crypto'
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
-import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { apiRunReceiptSchema } from '@rebroid/core/contracts/automation-runs'
+import {
+  workflowInputKeyPatternField,
+  workflowInputValueField,
+  workflowSecretChangeField
+} from '@rebroid/core/contracts/automations'
 import { z } from 'zod'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -42,9 +46,9 @@ const pageQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional()
 })
 const yaml = z.strictObject({ yaml: z.string().min(1).max(250000) })
-const inputKey = z.string().regex(workflowInputKeyPattern)
+const inputs = z.record(workflowInputKeyPatternField, workflowInputValueField).optional()
 const secretChanges = z
-  .record(inputKey, z.string().min(1).max(maxWorkflowInputValueLength).nullable())
+  .record(workflowInputKeyPatternField, workflowSecretChangeField)
   .meta({ writeOnly: true })
   .optional()
 const revision = z.int().nonnegative().optional()
@@ -57,7 +61,7 @@ const runInput = z.strictObject({
   startPolicy: z.enum(['require-running', 'start-if-needed']).optional(),
   useCurrentProfile: z.boolean().optional(),
   inputRevision: revision.describe('Send the revision from GET /workflows when supplying input values.'),
-  inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional(),
+  inputs,
   target: oneMachineInput.target
 })
 type RunInput = z.output<typeof runInput>
@@ -93,7 +97,7 @@ const schedule = z.strictObject({
   profileMode: runInput.shape.profileMode,
   profileName: runInput.shape.profileName,
   triggerConfig: z.strictObject({
-    inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional(),
+    inputs,
     cronExpression: cronExpressionSchema,
     startPolicy: runInput.shape.startPolicy
   })

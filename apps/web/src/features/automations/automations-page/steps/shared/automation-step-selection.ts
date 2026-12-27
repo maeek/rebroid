@@ -1,4 +1,4 @@
-import { nestedListsForStep } from '../tree/automation-step-tree'
+import { nestedListsForStep } from '../tree/step-branches'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 
 /** The client keys of every step in the tree, in document order. */

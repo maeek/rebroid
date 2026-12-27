@@ -6,6 +6,7 @@ import { allowsBroadInternetAccess } from '@rebroid/core/firewall/policy'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
+import { assertPermission, forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
   unconfirmedAppCreationMessage,
@@ -16,7 +17,6 @@ import { isApplicationId } from '@/shared/model/application-id'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { mayUseEgressGateways } from '@/shared/permissions/network'
-import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
 import { OrchestratorRequestError } from '../../../request'
@@ -30,9 +30,14 @@ import {
   enforceSessionQuota,
   sanitizeAndroidApplicationForUser
 } from '../../safety'
-import { requireApplicationPermissions, getAccessibleApplication } from '../common/action-helpers'
+import {
+  requireApplicationPermissions,
+  getAccessibleApplication,
+  type CurrentUserContext
+} from '../common/action-helpers'
 import { applicationTarget, createApplicationInput, updateApplicationInput } from '../common/action-input'
 import { toCreateApplicationError, toUpdateApplicationError, validationMessages } from './create-application-error'
+import type { PermissionId } from '@/shared/permissions/permissions'
 
 const settingsInputOptions = {
   message: 'Review the highlighted fields and try again.',
@@ -40,104 +45,80 @@ const settingsInputOptions = {
 }
 const apkUpdateInput = updateAndroidDeviceApkSchema.extend(applicationTarget.shape)
 
-const assertCanChangeResources = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: UpdateAndroidApplicationInput
-) => {
-  if (
-    (input.memoryLimitMb !== undefined || input.cpuLimitCpus !== undefined) &&
-    !hasPermission(user.permissions, 'applications:change-resources')
-  ) {
-    throw new PublicActionError('You do not have permission to change resource limits.', {
-      code: 'forbidden',
-      status: 403
-    })
+type SettingField = keyof CreateApplicationActionInput
+
+const networkPolicyFields: SettingField[] = [
+  'networkPolicyEnabled',
+  'networkPolicyAllowInternet',
+  'networkPolicyAllowCidrs'
+]
+
+/** The permission that each group of settings needs, in the order they are checked. */
+const settingPermissions: { fields: SettingField[]; permission: PermissionId; message: string }[] = [
+  {
+    fields: ['memoryLimitMb', 'cpuLimitCpus'],
+    permission: 'applications:change-resources',
+    message: 'You do not have permission to change resource limits.'
+  },
+  {
+    fields: ['inactivityTimeoutSeconds'],
+    permission: 'applications:change-session-limit',
+    message: 'You do not have permission to change session limits.'
+  },
+  {
+    fields: ['containerArgs'],
+    permission: 'applications:change-container-args',
+    message: 'You do not have permission to change container arguments.'
+  },
+  {
+    fields: networkPolicyFields,
+    permission: 'applications:configure-egress',
+    message: 'You do not have permission to configure network access.'
+  }
+]
+
+const hasAnySetting = (input: Partial<Record<SettingField, unknown>>, fields: SettingField[]) =>
+  fields.some(field => input[field] !== undefined)
+
+/** A setting that is null or false is a change too. */
+const assertCanChangeSettings = (user: CurrentUserContext, input: Partial<Record<SettingField, unknown>>) => {
+  for (const { fields, permission, message } of settingPermissions) {
+    if (hasAnySetting(input, fields)) assertPermission(user.permissions, permission, message)
   }
 }
 
-const assertCanChangeSessionLimit = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: UpdateAndroidApplicationInput
-) => {
-  if (
-    input.inactivityTimeoutSeconds !== undefined &&
-    !hasPermission(user.permissions, 'applications:change-session-limit')
-  ) {
-    throw new PublicActionError('You do not have permission to change session limits.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
+const assertCanChangeContainerImage = (user: CurrentUserContext, { containerImage }: { containerImage?: string }) => {
+  if (!containerImage) return
+  assertPermission(
+    user.permissions,
+    'applications:change-base-image',
+    'You do not have permission to change the base image.'
+  )
 }
 
-const assertCanChangeContainerArgs = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: UpdateAndroidApplicationInput
-) => {
-  if (input.containerArgs !== undefined && !hasPermission(user.permissions, 'applications:change-container-args')) {
-    throw new PublicActionError('You do not have permission to change container arguments.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
-}
-
-const assertCanChangeContainerImage = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: Pick<CreateApplicationActionInput, 'containerImage'>
-) => {
-  if (input.containerImage && !hasPermission(user.permissions, 'applications:change-base-image')) {
-    throw new PublicActionError('You do not have permission to change the base image.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
-}
-
-const assertCanConfigureCreateNetworkPolicy = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
-  input: CreateApplicationActionInput
-) => {
+const assertCanAllowBroadInternet = (user: CurrentUserContext, input: CreateApplicationActionInput) => {
   if (
-    input.networkPolicyEnabled === undefined &&
-    input.networkPolicyAllowInternet === undefined &&
-    input.networkPolicyAllowCidrs === undefined
+    input.networkPolicyEnabled === false ||
+    input.networkPolicyAllowInternet === true ||
+    allowsBroadInternetAccess(input.networkPolicyAllowCidrs ?? [])
   ) {
-    return
-  }
-
-  if (!hasPermission(user.permissions, 'applications:configure-egress')) {
-    throw new PublicActionError('You do not have permission to configure network access.', {
-      code: 'forbidden',
-      status: 403
-    })
-  }
-
-  if (
-    (input.networkPolicyEnabled === false ||
-      input.networkPolicyAllowInternet === true ||
-      allowsBroadInternetAccess(input.networkPolicyAllowCidrs ?? [])) &&
-    !hasPermission(user.permissions, 'applications:use-internet')
-  ) {
-    throw new PublicActionError('You do not have permission to allow broad internet access.', {
-      code: 'forbidden',
-      status: 403
-    })
+    assertPermission(
+      user.permissions,
+      'applications:use-internet',
+      'You do not have permission to allow broad internet access.'
+    )
   }
 }
 
 /** A device created with a gateway is routed from its first start, so it needs the same access as a later change. */
 const assertCanRouteCreatedDevice = (
-  user: Awaited<ReturnType<typeof getCurrentUserContext>>,
+  user: CurrentUserContext,
   input: CreateApplicationActionInput,
   manifest: Awaited<ReturnType<typeof loadFeatureFlags>>
 ) => {
   if (!input.egressGatewayId) return
   if (!mayUseEgressGateways(user.permissions)) {
-    throw new PublicActionError('You do not have permission to use egress gateways.', {
-      code: 'forbidden',
-      status: 403
-    })
+    throw forbiddenError('You do not have permission to use egress gateways.')
   }
   if (!isFeatureEffective(manifest, 'feature.egress-gateways')) {
     throw new PublicActionError('The Egress gateways feature is off.', { code: 'conflict', status: 409 })
@@ -151,9 +132,7 @@ export const updateApplicationAction = async (applicationId: string, requested: 
       const input = parseActionInput(updateApplicationInput, requested, settingsInputOptions)
       const { user } = await getAccessibleApplication(id, {
         authorize(actor) {
-          assertCanChangeResources(actor, input)
-          assertCanChangeSessionLimit(actor, input)
-          assertCanChangeContainerArgs(actor, input)
+          assertCanChangeSettings(actor, input)
           assertCanChangeContainerImage(actor, input)
         }
       })
@@ -186,33 +165,22 @@ export const submitCreateApplicationAction = async (requested: CreateApplication
     async requestId => {
       const input = parseActionInput(createApplicationInput, requested, settingsInputOptions)
       const user = await getCurrentUserContext()
-      if (!hasPermission(user.permissions, 'applications:create')) {
-        throw new PublicActionError('You do not have permission to create applications.', {
-          code: 'forbidden',
-          status: 403
-        })
-      }
+      assertPermission(user.permissions, 'applications:create', 'You do not have permission to create applications.')
       assertCanChangeContainerImage(user, input)
-      assertCanChangeResources(user, input)
-      assertCanChangeSessionLimit(user, input)
-      assertCanChangeContainerArgs(user, input)
-      assertCanConfigureCreateNetworkPolicy(user, input)
+      assertCanChangeSettings(user, input)
+      assertCanAllowBroadInternet(user, input)
       const manifest = await loadFeatureFlags()
       assertCanRouteCreatedDevice(user, input, manifest)
       const firewall = manifest?.features.find(feature => feature.key === 'feature.firewall')
       const useUnrestrictedDefault =
-        input.networkPolicyEnabled === undefined &&
-        input.networkPolicyAllowInternet === undefined &&
-        input.networkPolicyAllowCidrs === undefined &&
+        !hasAnySetting(input, networkPolicyFields) &&
         firewall !== undefined &&
         (!firewall.enabled || !firewall.supported)
-      if (useUnrestrictedDefault && !hasPermission(user.permissions, 'applications:use-internet')) {
-        throw new PublicActionError(
-          'Creating an app while Firewall is unavailable requires unrestricted internet access permission.',
-          {
-            code: 'forbidden',
-            status: 403
-          }
+      if (useUnrestrictedDefault) {
+        assertPermission(
+          user.permissions,
+          'applications:use-internet',
+          'Creating an app while Firewall is unavailable requires unrestricted internet access permission.'
         )
       }
       const quotas = await getEnforcedResourceQuota(user.quotas, manifest)

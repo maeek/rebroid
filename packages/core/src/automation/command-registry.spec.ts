@@ -107,11 +107,9 @@ describe("automation command registry helpers", () => {
       {
         inputFieldOrder: ["timeoutMs", "command"],
         inputDefaults: { command: "default" },
-        category: "android",
       },
     );
 
-    assert.equal(metadata.category, "android");
     assert.equal(metadata.yamlSnippetFields[0], "timeoutMs");
     assert.equal(metadata.inputDefaults.timeoutMs, 15000);
   });

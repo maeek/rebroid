@@ -74,7 +74,6 @@ function RevertSnapshotEditor({ input, patchInput }: EditorProps) {
 
 export const createSnapshotAction: AutomationActionDefinition = {
   uses: 'machine.createSnapshot',
-  category: 'Snapshots',
   iconKey: 'camera',
   defaultInput: () => ({ name: '' }),
   normalizeInput: input => normalizeStringInput(input, 'name'),
@@ -89,7 +88,6 @@ export const createSnapshotAction: AutomationActionDefinition = {
 
 export const revertSnapshotAction: AutomationActionDefinition = {
   uses: 'machine.revertSnapshot',
-  category: 'Snapshots',
   iconKey: 'restore',
   defaultInput: () => ({ name: '' }),
   normalizeInput: input => normalizeStringInput(input, 'name'),

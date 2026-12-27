@@ -73,7 +73,7 @@ export class RdpAccessService {
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
   async info(caller: Caller, ref: MachineRef): Promise<MachineRdpInfo> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const known = {
       storedAddress: this.storedAddressOf(ref),
       certificate: await this.certificateOf(ref),
@@ -161,7 +161,7 @@ export class RdpAccessService {
     ref: MachineRef,
     { address, signInId }: ChooseRdpSignIn,
   ): Promise<string | null> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const connection = this.signInConnectionOf(ref);
     // Somebody entered another address since the caller looked.
     if (connection.host !== address) {
@@ -217,7 +217,7 @@ export class RdpAccessService {
     ref: MachineRef,
     fingerprint: string,
   ): Promise<MachineRdpCertificate> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     if (!(await this.identityOf(ref).trust(fingerprint))) {
       throw new ConflictException(
         errorBody(
@@ -272,11 +272,5 @@ export class RdpAccessService {
       ),
     }));
     return { running, addresses: running ? rdpAddressesOf(reports) : [] };
-  }
-
-  private assertVisible(caller: Caller, ref: MachineRef) {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
   }
 }

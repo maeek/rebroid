@@ -318,6 +318,19 @@ describe('virtual machines read API', () => {
       }
     });
 
+    it('finds the machine of an owner by an id in capitals', async () => {
+      const response = await get(
+        `/virtual-machines/hosts/a/machines/${web.uuid.toUpperCase()}`,
+        alice,
+      );
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().machine).toMatchObject({
+        uuid: web.uuid,
+        tags: ['prod'],
+      });
+    });
+
     it('answers 404 for a machine outside the caller’s scope, as if it did not exist', async () => {
       const outside = await get(
         `/virtual-machines/hosts/a/machines/${web.uuid}`,
@@ -438,6 +451,18 @@ describe('virtual machines read API', () => {
         ]),
         refreshedAt: expect.any(String),
       });
+    });
+
+    it('reads the volumes of a pool named in capitals as those of the same pool', async () => {
+      const reads = jest.spyOn(fake.inventoryPort, 'listVolumes');
+      for (const uuid of [images.uuid, images.uuid.toUpperCase()]) {
+        const response = await get(
+          `/virtual-machines/hosts/a/storage-pools/${uuid}/volumes`,
+        );
+        expect(response.json()).toMatchObject({ poolUuid: images.uuid });
+      }
+
+      expect(reads).toHaveBeenCalledTimes(1);
     });
 
     it('answers 409 for the volumes of a pool that is not running', async () => {

@@ -1,5 +1,6 @@
 import { Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   type MachineHardwareList,
   machineHardwareListSchema,
@@ -24,6 +25,7 @@ import { machineHardwareDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
+import { StoragePoolRefParam } from '../scope/host-object-ref.decorator';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Networks, storage pools and volumes of a host. Only for the `all` scope. */
@@ -81,17 +83,16 @@ export class HostInventoryController {
   @ApiOkResponse({ standardSchema: volumeListSchema })
   async volumes(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
   ): Promise<VolumeList> {
     const { host, volumes, refreshedAt } = await this.model.listVolumes(
       caller,
-      hostId,
-      poolUuid,
+      ref.hostId,
+      ref.uuid,
     );
     return {
       host: hostReadStatusDto(host),
-      poolUuid,
+      poolUuid: ref.uuid,
       volumes: volumes.map(volumeDto),
       refreshedAt: refreshedAt?.toISOString() ?? null,
     };

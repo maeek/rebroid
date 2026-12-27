@@ -78,7 +78,6 @@
     "runOnDevice": "Uruchom przepływ",
     "run": "Uruchom",
     "runFailed": "Nie udało się uruchomić przepływu",
-    "staleInputs": "Dane wejściowe przepływu się zmieniły. Sprawdź bieżące pola i wpisz wartości ponownie.",
     "runFailedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ.",
     "draftTitle": "Testuj szkic",
     "title": "Uruchom przepływ",

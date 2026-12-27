@@ -49,7 +49,6 @@ function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorPr
 
 export const waitForMachineStateAction: AutomationActionDefinition = {
   uses: 'machine.waitForState',
-  category: 'Power',
   iconKey: 'clock',
   defaultInput: () => ({ state: defaultState, timeoutMs: defaultTimeoutMs }),
   normalizeInput: input => ({

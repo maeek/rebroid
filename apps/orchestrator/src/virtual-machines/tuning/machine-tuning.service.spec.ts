@@ -4,9 +4,9 @@ import {
   type LibvirtMachineTuningPort,
   type MachineTuning,
 } from '@rebroid/libvirt-adapter/contracts';
-import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import { scopeModel } from '../testing/scope-model';
 import { MachineTuningService } from './machine-tuning.service';
 
 const ref = { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' };
@@ -50,12 +50,15 @@ const world = () => {
       },
     ),
   } as unknown as VirtualMachineLifecycleService;
-  const model = { isVisible: () => true } as unknown as InventoryReadModel;
   return {
     port,
     calls,
     actions,
-    service: new MachineTuningService(port, lifecycle, model),
+    service: new MachineTuningService(
+      port,
+      lifecycle,
+      scopeModel(owner.userId),
+    ),
   };
 };
 

@@ -133,7 +133,7 @@ export function MachineRunDetails({
       {stopError ? (
         <Notice
           title={t('details.stopFailed')}
-          description={stopError.message}
+          description={stopError}
           tone='danger'
         />
       ) : null}

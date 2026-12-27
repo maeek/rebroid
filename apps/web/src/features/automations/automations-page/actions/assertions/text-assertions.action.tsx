@@ -51,7 +51,6 @@ function TextAssertionEditor({
 
 const createTextAssertion = (uses: string, iconKey: 'check' | 'x'): AutomationActionDefinition => ({
   uses,
-  category: 'Assertions',
   iconKey,
   defaultInput: () => ({ text: '' }),
   summary: (input, t) => stringInputValue(input, 'text') || t('assertions.summaryEmpty'),

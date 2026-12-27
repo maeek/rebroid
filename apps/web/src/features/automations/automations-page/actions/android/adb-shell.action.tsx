@@ -41,7 +41,6 @@ function AdbShellEditor({ input, patchInput }: Pick<AutomationActionEditorProps,
 
 export const adbShellAction: AutomationActionDefinition = {
   uses: 'android.adbShell',
-  category: 'Device',
   iconKey: 'terminal',
   defaultInput: () => ({ command: '', timeoutMs: 15000 }),
   normalizeInput: input => ({

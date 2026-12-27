@@ -45,7 +45,6 @@ function SwipeEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'i
 
 export const swipeAction: AutomationActionDefinition = {
   uses: 'android.swipe',
-  category: 'Touch',
   iconKey: 'swipe',
   defaultInput: () => ({ x1: 100, y1: 800, x2: 100, y2: 200, durationMs: 300 }),
   normalizeInput: input => ({

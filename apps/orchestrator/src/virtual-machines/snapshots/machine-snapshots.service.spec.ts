@@ -2,10 +2,10 @@ import type {
   LibvirtMachineSnapshotsPort,
   DefinitionDifference,
 } from '@rebroid/libvirt-adapter/contracts';
-import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineClaims } from '../lifecycle/machine-claims.service';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import { userContext } from '../lifecycle/machine-actions';
+import { scopeModel } from '../testing/scope-model';
 import { MachineSnapshotsService } from './machine-snapshots.service';
 
 const ref = { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' };
@@ -23,7 +23,7 @@ const snapshot = {
   disks: [],
 };
 
-const world = (state = 'running') => {
+const world = (state = 'running', ownerUserId = owner.userId) => {
   const port = {
     list: jest.fn(async () => [snapshot]),
     create: jest.fn(async () => ({ ...snapshot, name: 'next' })),
@@ -53,10 +53,8 @@ const world = (state = 'running') => {
     ),
     readAfterChange: async () => fresh,
   } as unknown as VirtualMachineLifecycleService;
-  const model = {
-    isVisible: () => true,
-    readFresh: jest.fn(async () => fresh),
-  } as unknown as InventoryReadModel;
+  const model = scopeModel(ownerUserId);
+  jest.spyOn(model, 'readFresh').mockResolvedValue(fresh as never);
   const claims = {
     observe: jest.fn(async () => undefined),
   } as unknown as MachineClaims;
@@ -143,10 +141,7 @@ describe('MachineSnapshotsService', () => {
   });
 
   it('hides the snapshots of a machine the caller does not see', async () => {
-    const { port, service } = world();
-    (
-      service as unknown as { model: { isVisible: () => boolean } }
-    ).model.isVisible = () => false;
+    const { port, service } = world('running', 'bob');
     await expect(
       service.create(userContext(owner), ref, { name: 'next' }),
     ).rejects.toMatchObject({ kind: 'NotFound' });

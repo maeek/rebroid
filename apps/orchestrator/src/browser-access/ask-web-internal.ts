@@ -24,14 +24,14 @@ const parseBody = (text: string): WebInternalAnswer => {
 
 /**
  * Asks an internal web route to act for a browser's session, presenting the
- * service secret. `extraHeaders` name what the route is asked about; they
- * never replace the credentials.
+ * service secret, or without credentials for no browser. `extraHeaders` name
+ * what the route is asked about; they never replace the credentials.
  * Nothing is logged: the request and response can include account credentials.
  */
 export const requestWebInternal = async (
   config: ConfigService,
   path: string,
-  credentials: BrowserCredentials,
+  credentials: BrowserCredentials | null,
   signal?: AbortSignal,
   extraHeaders: Readonly<Record<string, string>> = {},
 ): Promise<WebInternalAnswer> => {
@@ -42,9 +42,11 @@ export const requestWebInternal = async (
     const response = await fetch(new URL(path, web), {
       headers: {
         ...extraHeaders,
-        cookie: credentials.cookie,
-        'x-forwarded-host': credentials.host,
-        'x-forwarded-proto': 'https',
+        ...(credentials && {
+          cookie: credentials.cookie,
+          'x-forwarded-host': credentials.host,
+          'x-forwarded-proto': 'https',
+        }),
         [orchestratorSecretHeader]: secret,
       },
       // Not followed; `error` would make a redirect look like a network error.

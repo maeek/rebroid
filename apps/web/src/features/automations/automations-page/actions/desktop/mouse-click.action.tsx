@@ -44,7 +44,6 @@ function MouseClickEditor({ input, patchInput }: Pick<AutomationActionEditorProp
 
 export const mouseClickAction: AutomationActionDefinition = {
   uses: 'mouse.click',
-  category: 'Desktop',
   iconKey: 'click',
   defaultInput: () => ({ x: 0.5, y: 0.5, button: defaultButton, clicks: 1 }),
   normalizeInput: input => ({

@@ -27,7 +27,7 @@ const openDaemon = async (libVersion: number) => {
     machine: await inventory.getMachine(ref, signal),
   });
   const model = {
-    isVisible: () => true,
+    assertVisible: () => undefined,
     getMachine: (_caller: unknown, ref: MachineRef, signal?: AbortSignal) =>
       getMachine(ref, signal),
     readFresh: getMachine,

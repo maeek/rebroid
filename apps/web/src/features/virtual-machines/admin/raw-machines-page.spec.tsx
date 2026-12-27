@@ -365,6 +365,35 @@ describe('lifecycle from the list', () => {
     expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toBeVisible()
   })
 
+  it('keeps the actions of a machine in an unknown state in the menu, disabled, with the reason and the console', async () => {
+    const machines = previewList.machines.map(machine =>
+      machine.uuid === bsd.uuid ? { ...machine, state: 'unknown' as const } : machine
+    )
+    render(
+      <RawMachinesPageClient
+        initialList={{ ...previewList, machines }}
+        accounts={previewAccounts}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(within(row('legacy-bsd')).getByRole('button', { name: 'Start legacy-bsd' })).toBeDisabled()
+    fireEvent.contextMenu(row('legacy-bsd'))
+    await screen.findByRole('menuitem', { name: 'Adopt' })
+    const items = screen.getAllByRole('menuitem')
+    expect(items.map(item => item.textContent)).toEqual([
+      'Open machine page',
+      'Open console',
+      'The state of this machine is not known, so actions are unavailable.',
+      'Start',
+      'Shut down',
+      'Force off',
+      'Edit',
+      'Adopt',
+      'Delete'
+    ])
+    expect(items.filter(item => item.getAttribute('aria-disabled') === 'true')).toEqual(items.slice(2, 6))
+  })
+
   it('asks before shutting a machine down from its row', async () => {
     vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
       actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'running' as const } })

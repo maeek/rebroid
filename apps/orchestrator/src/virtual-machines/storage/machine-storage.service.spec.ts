@@ -4,12 +4,12 @@ import {
   type MachineJobStats,
   type MachineStorageDisk,
 } from '@rebroid/libvirt-adapter/contracts';
-import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import { scopeModel } from '../testing/scope-model';
 import { MachineStorageService } from './machine-storage.service';
 
-const ref = { hostId: 'a', uuid: 'A0000000-0000-4000-8000-000000000001' };
+const ref = { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' };
 const owner = { userId: 'alice', scope: 'owner' as const };
 const admin = { userId: 'admin', scope: 'all' as const };
 const idle: MachineJobStats = {
@@ -61,15 +61,18 @@ const world = () => {
         work: (machine: typeof ref) => Promise<unknown>,
       ) => {
         actions.push(what.action);
-        return work({ ...machine, uuid: machine.uuid.toLowerCase() });
+        return work(machine);
       },
     ),
   } as unknown as VirtualMachineLifecycleService;
-  const model = { isVisible: () => true } as unknown as InventoryReadModel;
   return {
     port,
     actions,
-    service: new MachineStorageService(port, lifecycle, model),
+    service: new MachineStorageService(
+      port,
+      lifecycle,
+      scopeModel(owner.userId),
+    ),
   };
 };
 
@@ -99,10 +102,7 @@ describe('MachineStorageService', () => {
       job: null,
       backup: null,
     });
-    expect(port.listDisks).toHaveBeenCalledWith(
-      { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' },
-      undefined,
-    );
+    expect(port.listDisks).toHaveBeenCalledWith(ref, undefined);
   });
 
   it('shows only a running domain job', async () => {

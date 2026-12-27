@@ -4,7 +4,6 @@ import { CidrActionFields } from './cidr-action-fields'
 export const allowCidrAction = {
   ...createTextAction({
     uses: 'android.network.allowCidr',
-    category: 'Network',
     iconKey: 'network',
     field: 'cidr',
     fieldLabel: 'network.cidrLabel'

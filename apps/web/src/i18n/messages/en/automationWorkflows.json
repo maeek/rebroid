@@ -78,7 +78,6 @@
     "runOnDevice": "Run workflow",
     "run": "Run",
     "runFailed": "Could not run workflow",
-    "staleInputs": "Workflow inputs changed. Review the current fields and enter the values again.",
     "runFailedFallback": "Check run history before starting the workflow again.",
     "draftTitle": "Test draft",
     "title": "Run workflow",

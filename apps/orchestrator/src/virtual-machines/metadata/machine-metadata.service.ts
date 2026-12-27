@@ -129,9 +129,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
     const icon = input.icon === undefined ? undefined : parseIcon(input.icon);
     const color =
       input.color === undefined ? undefined : parseColor(input.color);
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     this.assertInLiveSnapshot(ref);
     const now = new Date();
     await this.store.update([ref], (current) => {
@@ -189,9 +187,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
     layout: unknown,
   ): Promise<KeyboardLayoutId> {
     const chosen = parseKeyboardLayout(layout);
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     this.assertInLiveSnapshot(ref);
     const now = new Date();
     const keyboardLayout = storedKeyboardLayout(chosen);
@@ -292,9 +288,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
     ref: MachineRef,
     change: (connections: readonly StoredConnection[]) => StoredConnection[],
   ): Promise<void> {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     this.assertInLiveSnapshot(ref);
     const now = new Date();
     await this.store.update([ref], (current) => {

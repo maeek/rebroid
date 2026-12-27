@@ -2,28 +2,17 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime';
 import type {
-  CreateAiProvider,
-  CreateAiProviderModel,
-  UpdateAiProvider,
-  UpdateAiProviderModel,
-} from '@rebroid/core/contracts/ai-providers';
-import type {
   OrchestratorSettings,
   UpdateOrchestratorSettings,
 } from '@rebroid/core/contracts/orchestrator-settings';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import type { SavedLogLevels } from './contracts/settings-ports';
 import { asRecord } from '../common/object-record';
-import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
-import { AiProviderSettingsService } from './ai-provider-settings.service';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
 
 @Injectable()
 export class SettingsService {
-  constructor(
-    private readonly store: OrchestratorSettingsStore,
-    private readonly aiProviders: AiProviderSettingsService,
-  ) {}
+  constructor(private readonly store: OrchestratorSettingsStore) {}
 
   async getSettings(): Promise<OrchestratorSettings> {
     return this.store.toPublicSettings(await this.store.getStoredSettings());
@@ -154,69 +143,5 @@ export class SettingsService {
   async getMaxApkUploadBytes() {
     const settings = await this.getSettings();
     return settings.maxApkUploadSizeMb * 1024 * 1024;
-  }
-
-  listAiProviders() {
-    return this.aiProviders.listProviders();
-  }
-
-  listEnabledAiModelCatalog() {
-    return this.aiProviders.listEnabledModelCatalog();
-  }
-
-  checkAiProviderHealth(
-    providerId: string,
-    modelId?: string,
-    role?: AutomationAiProviderModelRole,
-  ) {
-    return this.aiProviders.checkProviderHealth(providerId, modelId, role);
-  }
-
-  checkAiProviderCandidateHealth(dto: CreateAiProvider) {
-    return this.aiProviders.checkCandidateHealth(dto);
-  }
-
-  listAiProviderRemoteModels(providerId: string) {
-    return this.aiProviders.listRemoteModels(providerId);
-  }
-
-  createAiProvider(dto: CreateAiProvider) {
-    return this.aiProviders.createProvider(dto);
-  }
-
-  updateAiProvider(providerId: string, dto: UpdateAiProvider) {
-    return this.aiProviders.updateProvider(providerId, dto);
-  }
-
-  deleteAiProvider(providerId: string) {
-    return this.aiProviders.deleteProvider(providerId);
-  }
-
-  createAiProviderModel(providerId: string, dto: CreateAiProviderModel) {
-    return this.aiProviders.createProviderModel(providerId, dto);
-  }
-
-  updateAiProviderModel(
-    providerId: string,
-    modelId: string,
-    dto: UpdateAiProviderModel,
-  ) {
-    return this.aiProviders.updateProviderModel(providerId, modelId, dto);
-  }
-
-  deleteAiProviderModel(providerId: string, modelId: string) {
-    return this.aiProviders.deleteProviderModel(providerId, modelId);
-  }
-
-  downloadAiProviderModel(providerId: string, modelId: string, label?: string) {
-    return this.aiProviders.downloadProviderModel(providerId, modelId, label);
-  }
-
-  listActiveAiProviderModelDownloads(providerId: string) {
-    return this.aiProviders.listActiveProviderModelDownloads(providerId);
-  }
-
-  getAiProviderModelDownload(providerId: string, downloadId: string) {
-    return this.aiProviders.getProviderModelDownload(providerId, downloadId);
   }
 }

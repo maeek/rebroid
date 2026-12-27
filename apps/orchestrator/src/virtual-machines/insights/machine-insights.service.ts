@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  LibvirtAdapterError,
   type MachineRef,
   supportsDeviceFields,
   LIBVIRT_MACHINE_INSIGHTS,
@@ -61,7 +60,7 @@ export class MachineInsightsService {
     caller: Caller,
     ref: MachineRef,
   ): Promise<MachinePendingChanges> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const result = await this.insights.pendingChanges(ref);
     if (caller.scope === 'all') return result;
     return {
@@ -78,7 +77,7 @@ export class MachineInsightsService {
     caller: Caller,
     ref: MachineRef,
   ): Promise<MachineCompatibility> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const result = await this.insights.compatibility(ref);
     if (caller.scope === 'all') return result;
     return {
@@ -89,19 +88,13 @@ export class MachineInsightsService {
   }
 
   async health(caller: Caller, ref: MachineRef): Promise<MachineHealth> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const result = await this.insights.health(ref);
     return caller.scope === 'all' ? result : { ...result, messages: [] };
   }
 
   async guest(caller: Caller, ref: MachineRef): Promise<MachineGuestInfo> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     return this.insights.guest(ref);
-  }
-
-  /** A machine outside the caller's scope is `NotFound`, as one that does not exist. */
-  private assertVisible(caller: Caller, ref: MachineRef) {
-    if (!this.model.isVisible(caller, ref))
-      throw new LibvirtAdapterError('NotFound');
   }
 }

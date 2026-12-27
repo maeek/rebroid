@@ -74,10 +74,10 @@ export class MachineStorageService {
 
   async read(
     caller: Caller,
-    given: MachineRef,
+    ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineStorageView> {
-    const ref = this.assertAdmin(caller, given);
+    this.model.assertAdmin(caller);
     const [disks, checkpoints, job, backup] = await Promise.all([
       this.storage.listDisks(ref, signal),
       orNull(this.storage.listCheckpoints(ref, signal)),
@@ -225,16 +225,8 @@ export class MachineStorageService {
     action: MachineStorageAction,
     work: (ref: MachineRef, signal?: AbortSignal) => Promise<T>,
   ): Promise<T> {
-    this.assertAdmin(context.caller, ref);
+    this.model.assertAdmin(context.caller);
     return this.lifecycle.runExclusive(context, ref, { action }, work);
-  }
-
-  private assertAdmin(caller: Caller, given: MachineRef): MachineRef {
-    const ref = { hostId: given.hostId, uuid: given.uuid.toLowerCase() };
-    if (caller.scope !== 'all' || !this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
-    return ref;
   }
 }
 

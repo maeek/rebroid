@@ -33,7 +33,6 @@ function TapEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'inp
 
 export const tapAction: AutomationActionDefinition = {
   uses: 'android.tap',
-  category: 'Touch',
   iconKey: 'click',
   defaultInput: () => ({ x: 100, y: 100 }),
   normalizeInput: input => ({

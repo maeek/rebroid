@@ -4,7 +4,6 @@ import type { AutomationActionDefinition } from '../automation-action-definition
 
 export const tapNormalizedAction: AutomationActionDefinition = {
   uses: 'screen.tap',
-  category: 'Touch',
   iconKey: 'click',
   defaultInput: () => ({ x: 0.5, y: 0.5 }),
   normalizeInput: screenPoint,

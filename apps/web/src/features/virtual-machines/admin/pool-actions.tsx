@@ -13,7 +13,7 @@ import {
   setStoragePoolsAutostartAction
 } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { bulkFailure } from '@/shared/actions/bulk-action-results'
+import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** What the actions need of a pool. */
@@ -51,26 +51,18 @@ export const usePoolActions = () => {
         targets.map(pool => ({ hostId: pool.hostId, poolUuid: pool.uuid })),
         part => requestChange(part, kind)
       )
-      const changed = targets.filter((_, index) => !bulkFailure(results[index]))
-      const failed = results.flatMap(result => bulkFailure(result) ?? [])
-      const done = changed.length
-      if (failed.length === 0) {
-        toast({ title: t(`toasts.${kind}` as 'toasts.activate', { count: done }), variant: 'success' })
-      } else if (done === 0 && failed.length === 1) {
-        toast({
-          title: t(`toasts.${kind}Failed`),
-          ...failureText.toastFields(failed[0].error),
-          variant: 'danger'
-        })
-      } else {
-        toast({
-          title: t('toasts.partial', { done: String(done), failed: String(failed.length) }),
-          ...failureText.toastFields(failed[0].error),
-          variant: 'danger'
-        })
-      }
+      const count = targets.length
+      toast({
+        variant: 'success',
+        ...summarizeBulkResults(
+          failureText,
+          results,
+          t(`toasts.${kind}` as 'toasts.activate', { count }),
+          t(`toasts.${kind}Failed` as 'toasts.activateFailed', { count })
+        )
+      })
       router.refresh()
-      return changed
+      return targets.filter((_, index) => !bulkFailure(results[index]))
     } finally {
       setPending(false)
     }

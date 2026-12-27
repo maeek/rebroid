@@ -168,6 +168,14 @@ describe('storage pool action routes', () => {
     expect(volumes.map((volume) => volume.name)).toEqual(['a-web.qcow2']);
   });
 
+  it('counts a pool named in upper case as the same pool', async () => {
+    const reads = jest.spyOn(world.model, 'readFreshVolumes');
+    const url = `${base(active.toUpperCase())}/volumes/blank.img`;
+
+    expect((await call('DELETE', url)).statusCode).toBe(204);
+    expect(reads).toHaveBeenCalledWith(expect.anything(), 'a', active);
+  });
+
   it('creates a blank disk and refreshes the inventory, refusing duplicates and owners', async () => {
     const url = `${base(active)}/volumes`;
     const payload = { name: 'new.qcow2', sizeGiB: 1 };

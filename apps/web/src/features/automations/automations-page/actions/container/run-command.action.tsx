@@ -117,7 +117,6 @@ function RunCommandEditor({
 
 export const runContainerCommandAction: AutomationActionDefinition = {
   uses: containerCommandUses,
-  category: 'Container',
   iconKey: 'terminal',
   defaultInput: () => ({ command: [], timeoutMs: defaultTimeoutMs }),
   normalizeInput: input => ({

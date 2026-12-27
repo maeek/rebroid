@@ -54,6 +54,14 @@ import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machi
 type OwnerDialog = 'adopt' | 'transfer' | 'release'
 type VirtualMachineDialog = ConfirmedVirtualMachineAction | OwnerDialog | 'details' | 'delete'
 
+type VirtualMachineActionOptions = MachineActionOptions & {
+  /** Lists the power actions as disabled while the host is away or the state unknown. The caller says why. */
+  showUnavailable?: boolean
+}
+
+/** What a machine whose state is not known might offer, for a menu that shows what cannot run now. */
+const unknownStateActions: readonly VirtualMachineLifecycleAction[] = ['start', 'shutdown', 'force-off']
+
 const noAccounts: readonly VirtualMachineAccount[] = []
 const isOwnerDialog = (dialog: VirtualMachineDialog): dialog is OwnerDialog =>
   dialog === 'adopt' || dialog === 'transfer' || dialog === 'release'
@@ -79,7 +87,7 @@ export const useVirtualMachineActions = ({
   busy?: boolean
   /** The machine is gone. A page about it has to be left. */
   onDeleted?: (machine: VirtualMachineSummary) => void
-}): MachineActions<VirtualMachineActionTarget, VirtualMachineAbilities> & {
+}): MachineActions<VirtualMachineActionTarget, VirtualMachineAbilities, VirtualMachineActionOptions> & {
   ask: (dialog: VirtualMachineDialog, machine: VirtualMachineSummary) => void
 } => {
   const t = useTranslations('virtualMachines')
@@ -114,12 +122,20 @@ export const useVirtualMachineActions = ({
     }
     show(dialog, machine)
   }
-  const powerOf = ({ machine, host }: VirtualMachineActionTarget, abilities: VirtualMachineAbilities) =>
-    isVirtualMachineHostCurrent(host)
-      ? virtualMachinePowerActions(machine.state, abilities, { inFlightShutdown: runner.shutdownInFlight(machine) })
-      : []
-  const blocks = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) =>
-    runner.blocks(machine, action) || (busy && action !== 'force-off')
+  const isUnavailable = ({ machine, host }: VirtualMachineActionTarget) =>
+    !isVirtualMachineHostCurrent(host) || machine.state === 'unknown'
+  const powerOf = (
+    target: VirtualMachineActionTarget,
+    abilities: VirtualMachineAbilities,
+    { showUnavailable = false }: VirtualMachineActionOptions
+  ) => {
+    const { machine } = target
+    if (isUnavailable(target) && !showUnavailable) return []
+    if (machine.state === 'unknown') return unknownStateActions
+    return virtualMachinePowerActions(machine.state, abilities, { inFlightShutdown: runner.shutdownInFlight(machine) })
+  }
+  const blocks = (target: VirtualMachineActionTarget, action: VirtualMachineLifecycleAction) =>
+    isUnavailable(target) || runner.blocks(target.machine, action) || (busy && action !== 'force-off')
   const run = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) => {
     if (needsVirtualMachineConfirmation(action)) show(action, machine)
     else void runner.run(machine, action)
@@ -127,9 +143,9 @@ export const useVirtualMachineActions = ({
 
   return {
     ask: (dialog, machine) => void ask(dialog, machine),
-    primaryFor: (target, abilities) => {
+    primaryFor: (target, abilities, options = {}) => {
       const { machine } = target
-      const action = virtualMachineQuickAction(powerOf(target, abilities))
+      const action = virtualMachineQuickAction(powerOf(target, abilities, options))
       if (!action) return null
       return {
         id: action,
@@ -138,15 +154,16 @@ export const useVirtualMachineActions = ({
         variant: action === 'shutdown' ? 'secondary' : 'primary',
         pending: runner.pending(machine) === action,
         pendingLabel: actionLabel(action),
-        disabled: blocks(machine, action),
+        disabled: blocks(target, action),
         onSelect: () => run(machine, action)
       }
     },
-    groupsFor: (target, abilities, { page = false }: MachineActionOptions = {}) => {
+    groupsFor: (target, abilities, options = {}) => {
+      const { page = false } = options
       const { machine, host } = target
       const { hostId, uuid } = machine
       const current = isVirtualMachineHostCurrent(host)
-      const power = powerOf(target, abilities)
+      const power = powerOf(target, abilities, options)
       const inHeading = page ? virtualMachineQuickAction(power) : undefined
       return machineActionGroups({
         open: page
@@ -168,7 +185,7 @@ export const useVirtualMachineActions = ({
             id: action,
             label: actionLabel(action),
             icon: virtualMachineActionIcons[action],
-            disabled: blocks(machine, action),
+            disabled: blocks(target, action),
             onSelect: () => run(machine, action)
           })),
         edit: [

@@ -2,22 +2,6 @@ import type { ReactNode } from 'react'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { MessageKeys, Messages, NestedKeyOf, useTranslations } from 'next-intl'
 
-export type AutomationActionCategory =
-  | 'Device'
-  | 'Power'
-  | 'Snapshots'
-  | 'Container'
-  | 'Touch'
-  | 'Desktop'
-  | 'Text'
-  | 'Files'
-  | 'Network'
-  | 'Assertions'
-  | 'Flow'
-  | 'Debug'
-  | 'Vision'
-  | 'AI'
-
 export type AutomationActionIconKey =
   | 'alert'
   | 'camera'
@@ -71,14 +55,12 @@ export interface AutomationActionEditorProps {
 
 export interface AutomationActionDefinition {
   uses: string
-  category: AutomationActionCategory
   iconKey: AutomationActionIconKey
   label?: string
   description?: string
   defaultInput: () => Record<string, unknown>
   normalizeInput?: (input: Record<string, unknown>) => Record<string, unknown>
   fromBackendInput?: (input: Record<string, unknown>) => Record<string, unknown>
-  toBackendInput?: (input: Record<string, unknown>, uiState: Record<string, unknown>) => Record<string, unknown>
   summary: (input: Record<string, unknown>, t: AutomationActionTranslator) => string
   /** The summary says every setting in words, so a card with one does not list the settings under it. */
   summaryIsComplete?: boolean

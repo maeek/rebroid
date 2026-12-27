@@ -1,12 +1,7 @@
-import {
-  actionOutcomeEntries,
-  isOutcomeBranch,
-  workflowStepId,
-  type AutomationActionStepForm,
-  type AutomationStepForm
-} from '../../editor/builder-utils'
+import { workflowStepId, type AutomationActionStepForm, type AutomationStepForm } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
-import { nestedListsForStep, outcomeListId, ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
+import { ROOT_STEP_LIST_ID } from '../tree/automation-step-tree'
+import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep, outcomeListId } from '../tree/step-branches'
 import type { AutomationStepOutcomeAction } from '@rebroid/core/automation/definition'
 
 /**

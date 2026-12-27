@@ -229,6 +229,16 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     return canSeeMachine(caller, this.ownership.ownerOf(ref));
   }
 
+  /** `NotFound` for a machine outside the caller's scope, as for one that does not exist. */
+  assertVisible(caller: Caller, ref: MachineRef) {
+    if (!this.isVisible(caller, ref)) throw new LibvirtAdapterError('NotFound');
+  }
+
+  /** The same answer for the parts of a machine that only the `all` scope has. That scope sees every machine. */
+  assertAdmin(caller: Caller) {
+    if (caller.scope !== 'all') throw new LibvirtAdapterError('NotFound');
+  }
+
   /** The owner of a machine, for responses. */
   ownerOf(ref: MachineRef): string | null {
     return this.ownership.ownerOf(ref);
@@ -946,10 +956,6 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
       hostId: machine.hostId,
       uuid: machine.uuid,
     });
-  }
-
-  private assertVisible(caller: Caller, ref: MachineRef) {
-    if (!this.isVisible(caller, ref)) throw new LibvirtAdapterError('NotFound');
   }
 
   /** Host-level objects are for `all`: the BFF never sends an owner scope here. */

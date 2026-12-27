@@ -28,7 +28,6 @@ function RotateDisplayEditor({ input, patchInput }: Pick<AutomationActionEditorP
 
 export const rotateDisplayAction: AutomationActionDefinition = {
   uses: 'android.rotateDisplay',
-  category: 'Device',
   iconKey: 'rotate',
   defaultInput: () => ({ orientation: 'landscape' }),
   normalizeInput: input => normalizeStringInput(input, 'orientation', 'landscape'),

@@ -45,10 +45,7 @@ import {
   type MachineActionJournal,
   type MachineActionResult,
 } from '../lifecycle/machine-actions';
-import {
-  lowerCased,
-  VirtualMachineLifecycleService,
-} from '../lifecycle/virtual-machine-lifecycle.service';
+import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import {
   newRecord,
   normalizeDisplayName,
@@ -347,9 +344,7 @@ export class MachineProvisioningService
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<RemovalPlanDisk[]> {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     const disks = await this.provisioning.removalDisks(ref, signal);
     const others = this.model
       .listMachineHardware(systemCaller, ref.hostId)
@@ -401,10 +396,9 @@ export class MachineProvisioningService
    */
   async remove(
     context: MachineActionContext,
-    given: MachineRef,
+    ref: MachineRef,
     input: { volumes: BlueprintVolumeRef[]; forceOff: boolean },
   ): Promise<{ host: HostReadStatus; report: RemovalReport }> {
-    const ref = lowerCased(given);
     // A transient machine is gone once it is off, so its deletion turns it off.
     if (
       input.forceOff &&

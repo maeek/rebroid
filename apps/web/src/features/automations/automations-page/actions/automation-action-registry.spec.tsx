@@ -7,7 +7,6 @@ import { buildYaml, defaultStep, definitionToForm } from '../editor/builder-util
 import {
   getAutomationActionDefinition,
   getAutomationActionDefinitions,
-  getBackendActionInput,
   getDefaultActionInput,
   normalizeActionInput,
   summarizeActionInput
@@ -72,20 +71,20 @@ const knownV1Uses = [
 
 describe('automation action registry', () => {
   it.each([
-    ['ai.newFile', 'AI', 'sparkles'],
-    ['vision.newFile', 'Vision', 'search'],
-    ['android.network.newFile', 'Network', 'network'],
-    ['assert.newFile', 'Assertions', 'check'],
-    ['flow.newFile', 'Flow', 'route'],
-    ['debug.newFile', 'Debug', 'debug'],
-    ['screen.newFile', 'Touch', 'click'],
-    ['mouse.newFile', 'Desktop', 'mouse'],
-    ['keyboard.newFile', 'Desktop', 'keyboard'],
-    ['clipboard.newFile', 'Text', 'message'],
-    ['android.newFile', 'Files', 'file'],
-    ['unknown', 'Device', 'device']
-  ])('chooses the fallback presentation for %s', (uses, category, iconKey) => {
-    expect(getAutomationActionDefinition(uses)).toMatchObject({ uses, category, iconKey })
+    ['ai.newFile', 'sparkles'],
+    ['vision.newFile', 'search'],
+    ['android.network.newFile', 'network'],
+    ['assert.newFile', 'check'],
+    ['flow.newFile', 'route'],
+    ['debug.newFile', 'debug'],
+    ['screen.newFile', 'click'],
+    ['mouse.newFile', 'mouse'],
+    ['keyboard.newFile', 'keyboard'],
+    ['clipboard.newFile', 'message'],
+    ['android.newFile', 'file'],
+    ['unknown', 'device']
+  ])('chooses the fallback presentation for %s', (uses, iconKey) => {
+    expect(getAutomationActionDefinition(uses)).toMatchObject({ uses, iconKey })
   })
 
   it('defines every V1 action explicitly', () => {
@@ -99,7 +98,7 @@ describe('automation action registry', () => {
       const input = getDefaultActionInput(uses)
 
       expect(input).toEqual(expect.any(Object))
-      expect(() => getBackendActionInput(uses, input, {})).not.toThrow()
+      expect(() => normalizeActionInput(uses, input)).not.toThrow()
     }
   })
 
@@ -150,7 +149,7 @@ describe('automation action registry', () => {
   it('keeps the argument list of a command, and shows it as one line', () => {
     const input = normalizeActionInput('container.exec', { command: ['sh', '-c', 'ls | wc -l'] })
     expect(input).toEqual({ command: ['sh', '-c', 'ls | wc -l'], timeoutMs: 60_000 })
-    expect(getBackendActionInput('container.exec', input, { commandLine: 'something else' })).toEqual(input)
+    expect(normalizeActionInput('container.exec', input)).toEqual(input)
     expect(summarizeActionInput(englishActionTranslator(), 'container.exec', input)).toBe("sh -c 'ls | wc -l'")
   })
 
@@ -165,23 +164,15 @@ describe('automation action registry', () => {
   })
 
   it('serializes coordinate actions as absolute backend coordinates', () => {
-    expect(
-      getBackendActionInput(
-        'android.tap',
-        { x: 540, y: 960 },
-        { coordinateMode: 'percent', xPercent: 50, yPercent: 50 }
-      )
-    ).toEqual({ x: 540, y: 960 })
+    expect(normalizeActionInput('android.tap', { x: 540, y: 960 })).toEqual({ x: 540, y: 960 })
 
-    expect(
-      getBackendActionInput(
-        'android.swipe',
-        { x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 },
-        {
-          coordinateMode: 'percent'
-        }
-      )
-    ).toEqual({ x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 })
+    expect(normalizeActionInput('android.swipe', { x1: 540, y1: 1500, x2: 540, y2: 420, durationMs: 300 })).toEqual({
+      x1: 540,
+      y1: 1500,
+      x2: 540,
+      y2: 420,
+      durationMs: 300
+    })
   })
 })
 

@@ -61,7 +61,6 @@ function ListPackagesEditor({ input, patchInput }: Pick<AutomationActionEditorPr
 
 export const listPackagesAction: AutomationActionDefinition = {
   uses: 'android.listPackages',
-  category: 'Device',
   iconKey: 'search',
   defaultInput: () => ({ query: '', includeSystem: false, maxResults: 50, timeoutMs: 10000 }),
   normalizeInput: input => ({

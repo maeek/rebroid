@@ -1,60 +1,12 @@
 import { automationJumpTargets, forkAutomationStepScope } from '@rebroid/core/automation/definition'
-import {
-  actionOutcomeEntries,
-  isOutcomeBranch,
-  workflowStepId,
-  type AutomationActionStepForm,
-  type AutomationStepForm,
-  type AutomationStepOutcomeForm
-} from '../../editor/builder-utils'
-import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
+import { workflowStepId, type AutomationStepForm } from '../../editor/builder-utils'
+import { mapStepBranches, nestedListsForStep } from './step-branches'
 
 export const ROOT_STEP_LIST_ID = 'root'
 
 type StepLocation = {
   listId: string
   index: number
-}
-
-export const nestedListsForStep = (step: AutomationStepForm): Array<{ id: string; steps: AutomationStepForm[] }> => {
-  if (step.kind === 'condition') {
-    return [
-      { id: `${step.clientKey}:then`, steps: step.thenSteps },
-      { id: `${step.clientKey}:else`, steps: step.elseSteps }
-    ]
-  }
-  if (step.kind === 'switch') {
-    return [
-      ...step.cases.map(item => ({ id: `${step.clientKey}:case:${item.clientKey}`, steps: item.steps })),
-      { id: `${step.clientKey}:default`, steps: step.defaultSteps }
-    ]
-  }
-  if (step.kind === 'repeat') {
-    return [{ id: `${step.clientKey}:steps`, steps: step.steps }]
-  }
-  if (step.kind === 'action') {
-    return actionOutcomeEntries(step).flatMap(({ key, outcome }) =>
-      isOutcomeBranch(outcome) ? [{ id: outcomeListId(step.clientKey, key), steps: outcome.steps }] : []
-    )
-  }
-  return []
-}
-
-/** The list ID of an action's outcome branch. */
-export const outcomeListId = (clientKey: string, key: AutomationStepOutcomeKey) => `${clientKey}:${key}`
-
-const mapOutcomeBranches = (
-  step: AutomationActionStepForm,
-  map: (steps: AutomationStepForm[], listId: string) => AutomationStepForm[]
-): AutomationActionStepForm => {
-  if (!step.outcomes) return step
-  const outcomes = Object.fromEntries(
-    actionOutcomeEntries(step).map(({ key, outcome }): [AutomationStepOutcomeKey, AutomationStepOutcomeForm] => [
-      key,
-      isOutcomeBranch(outcome) ? { steps: map(outcome.steps, outcomeListId(step.clientKey, key)) } : outcome
-    ])
-  )
-  return { ...step, outcomes }
 }
 
 export const visitStepScopes = (
@@ -91,34 +43,7 @@ export const mapAutomationSteps = (
   steps: AutomationStepForm[],
   transform: (step: AutomationStepForm) => AutomationStepForm
 ): AutomationStepForm[] =>
-  steps.map(original => {
-    const step = transform(original)
-    if (step.kind === 'condition') {
-      return {
-        ...step,
-        thenSteps: mapAutomationSteps(step.thenSteps, transform),
-        elseSteps: mapAutomationSteps(step.elseSteps, transform)
-      }
-    }
-    if (step.kind === 'switch') {
-      return {
-        ...step,
-        cases: step.cases.map(item => ({
-          ...item,
-          steps: mapAutomationSteps(item.steps, transform)
-        })),
-        defaultSteps: mapAutomationSteps(step.defaultSteps, transform)
-      }
-    }
-    if (step.kind === 'repeat') {
-      return {
-        ...step,
-        steps: mapAutomationSteps(step.steps, transform)
-      }
-    }
-    if (step.kind === 'action') return mapOutcomeBranches(step, list => mapAutomationSteps(list, transform))
-    return step
-  })
+  steps.map(step => mapStepBranches(transform(step), list => mapAutomationSteps(list, transform)))
 
 const collectListRefs = (steps: AutomationStepForm[], map = new Map<string, AutomationStepForm[]>()) => {
   map.set(ROOT_STEP_LIST_ID, steps)
@@ -171,39 +96,11 @@ export const updateStepList = (
   if (listId === ROOT_STEP_LIST_ID) return mapper(steps)
 
   return steps.map(step => {
-    if (step.kind === 'condition') {
-      if (`${step.clientKey}:then` === listId) return { ...step, thenSteps: mapper(step.thenSteps) }
-      if (`${step.clientKey}:else` === listId) return { ...step, elseSteps: mapper(step.elseSteps) }
-      return {
-        ...step,
-        thenSteps: updateStepList(step.thenSteps, listId, mapper),
-        elseSteps: updateStepList(step.elseSteps, listId, mapper)
-      }
-    }
-    if (step.kind === 'switch') {
-      return {
-        ...step,
-        cases: step.cases.map(item =>
-          `${step.clientKey}:case:${item.clientKey}` === listId
-            ? { ...item, steps: mapper(item.steps) }
-            : { ...item, steps: updateStepList(item.steps, listId, mapper) }
-        ),
-        defaultSteps:
-          `${step.clientKey}:default` === listId
-            ? mapper(step.defaultSteps)
-            : updateStepList(step.defaultSteps, listId, mapper)
-      }
-    }
-    if (step.kind === 'repeat') {
-      if (`${step.clientKey}:steps` === listId) return { ...step, steps: mapper(step.steps) }
-      return { ...step, steps: updateStepList(step.steps, listId, mapper) }
-    }
-    if (step.kind === 'action') {
-      return mapOutcomeBranches(step, (list, id) =>
-        id === listId ? mapper(list) : updateStepList(list, listId, mapper)
-      )
-    }
-    return step
+    const holdsList = nestedListsForStep(step).some(({ id }) => id === listId)
+    return mapStepBranches(step, (list, id) => {
+      if (id === listId) return mapper(list)
+      return holdsList ? list : updateStepList(list, listId, mapper)
+    })
   })
 }
 

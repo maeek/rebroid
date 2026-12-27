@@ -155,9 +155,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     outcomeOf?: (value: T) => { appliesAt?: ConsoleSetupAppliesAt },
   ): Promise<T> {
     const ref = lowerCased(given);
-    if (!this.model.isVisible(context.caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(context.caller, ref);
     const change = async () => {
       await context.assertStillAllowed?.();
       const handle = this.journal.begin({

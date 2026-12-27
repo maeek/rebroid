@@ -928,14 +928,13 @@
         },
         "toasts": {
           "activate": "{count, plural, one {Storage started} other {Storage started (#)}}",
-          "activateFailed": "Could not start the storage",
+          "activateFailed": "{count, plural, one {Could not start the storage} other {Some storage could not be started}}",
           "deactivate": "{count, plural, one {Storage stopped} other {Storage stopped (#)}}",
-          "deactivateFailed": "Could not stop the storage",
+          "deactivateFailed": "{count, plural, one {Could not stop the storage} other {Some storage could not be stopped}}",
           "autostartOn": "{count, plural, one {Autostart turned on} other {Autostart turned on (#)}}",
-          "autostartOnFailed": "Could not turn on autostart",
+          "autostartOnFailed": "{count, plural, one {Could not turn on autostart} other {Could not turn on autostart for some storage}}",
           "autostartOff": "{count, plural, one {Autostart turned off} other {Autostart turned off (#)}}",
-          "autostartOffFailed": "Could not turn off autostart",
-          "partial": "{done} changed, {failed} failed"
+          "autostartOffFailed": "{count, plural, one {Could not turn off autostart} other {Could not turn off autostart for some storage}}"
         }
       },
       "deactivate": {
@@ -1039,8 +1038,7 @@
         "inUseTitle": "{count, plural, one {A machine uses this volume} other {Machines use # of these volumes}}",
         "inUseItem": "{volume} is used by {machines}. Those machines may fail to start.",
         "done": "{count, plural, one {Volume deleted} other {# volumes deleted}}",
-        "failed": "Could not delete the volume",
-        "partial": "{done} deleted, {failed} failed"
+        "failed": "{count, plural, one {Could not delete the volume} other {Some volumes could not be deleted}}"
       },
       "upload": {
         "title": "Upload an image",

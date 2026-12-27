@@ -9,7 +9,9 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import type { Socket } from 'node:net';
 import { type Duplex, PassThrough } from 'node:stream';
+import { browserCredentials } from '../../browser-access/browser-credentials';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
+import { registerSessionWebSocket } from '../../console-sessions/session-websocket';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,
@@ -49,7 +51,7 @@ import type { ConsoleAutomationTimings } from '../console/automation/console-aut
 import { ConsoleMetrics } from '../console/sessions/console-metrics';
 import { MachineConnectionsService } from '../console/connections/machine-connections.service';
 import { RdpAccessService } from '../console/rdp/rdp-access.service';
-import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
+import { consoleSessionsPath } from '../console/sessions/console-session';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { MachineConnectionFilesController } from '../controllers/machine-connection-files.controller';
 import { MachineConnectionsController } from '../controllers/machine-connections.controller';
@@ -369,7 +371,12 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   const service = module.get(ConsoleSessionService);
   const automation = module.get(ConsoleAutomationService);
   const automationState = module.get(ConsoleAutomationState);
-  registerConsoleSessionWebSocket(fastify, service);
+  registerSessionWebSocket(
+    fastify,
+    consoleSessionsPath,
+    browserCredentials,
+    service,
+  );
   await app.init();
   await fastify.ready();
 

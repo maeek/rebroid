@@ -24,7 +24,6 @@ export const createDesktopInputAutomationCommands =
         'Clicks a mouse button at a point of the screen, given from 0 to 1.',
       requiredPermissions: ['automations:run'],
       needs: ['pointer', 'desktop-input'],
-      editor: { category: 'Mouse & keyboard' },
       schema: normalizedPointSchema.extend({
         button: z.enum(['left', 'middle', 'right']).default('left'),
         clicks: z
@@ -55,7 +54,6 @@ export const createDesktopInputAutomationCommands =
         'Turns the mouse wheel at a point of the screen, given from 0 to 1.',
       requiredPermissions: ['automations:run'],
       needs: ['pointer', 'desktop-input'],
-      editor: { category: 'Mouse & keyboard' },
       schema: z.object({
         direction: z.enum(['up', 'down']).default('down'),
         notches: z
@@ -86,7 +84,6 @@ export const createDesktopInputAutomationCommands =
         'Presses a key or a combination, such as Enter, Ctrl+S or Ctrl+Alt+Delete.',
       requiredPermissions: ['automations:run'],
       needs: ['desktop-input'],
-      editor: { category: 'Mouse & keyboard' },
       schema: z.object({
         keys: z
           .string()

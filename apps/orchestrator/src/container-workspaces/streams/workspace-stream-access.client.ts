@@ -1,25 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  orchestratorSecretHeader,
-  workspaceAuthorizationHeaders,
-} from '@rebroid/core/access/headers';
+import { workspaceAuthorizationHeaders } from '@rebroid/core/access/headers';
 import { workspaceStreamAccessSchema } from '@rebroid/core/contracts/container-workspace-streams';
+import { requestWebInternal } from '../../browser-access/ask-web-internal';
 import type { ConsoleAccessCheck } from '../../console-sessions/console-session-monitor';
 import type { StreamSessionData } from './workspace-stream-session';
 
 export const workspaceAuthorizePath =
   '/api/internal/container-workspaces/authorize';
-
-const timeoutMs = 2_000;
-
-const jsonOf = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Asks the web app whether the account of a stream may still have it. A page
@@ -30,7 +18,6 @@ const jsonOf = (text: string): unknown => {
 export class WorkspaceStreamAccessClient {
   constructor(private readonly config: ConfigService) {}
 
-  /** Nothing is logged: the request has the service secret. */
   async check(
     session: Pick<
       StreamSessionData,
@@ -38,35 +25,20 @@ export class WorkspaceStreamAccessClient {
     >,
     signal: AbortSignal,
   ): Promise<ConsoleAccessCheck> {
-    const url = new URL(
+    const answer = await requestWebInternal(
+      this.config,
       workspaceAuthorizePath,
-      this.config.getOrThrow<string>('app.webInternalUrl'),
+      null,
+      signal,
+      {
+        [workspaceAuthorizationHeaders.user]: session.userId,
+        [workspaceAuthorizationHeaders.accountSession]:
+          session.accountSessionId,
+        [workspaceAuthorizationHeaders.workspace]: session.workspaceId,
+      },
     );
-    let status: number;
-    let text: string;
-    try {
-      const response = await fetch(url, {
-        headers: {
-          [orchestratorSecretHeader]:
-            this.config.getOrThrow<string>('app.sharedSecret'),
-          [workspaceAuthorizationHeaders.user]: session.userId,
-          [workspaceAuthorizationHeaders.accountSession]:
-            session.accountSessionId,
-          [workspaceAuthorizationHeaders.workspace]: session.workspaceId,
-        },
-        // Not followed; `error` would make a redirect look like a network error.
-        redirect: 'manual',
-        cache: 'no-store',
-        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
-      });
-      status = response.status;
-      text = await response.text();
-    } catch {
-      return { state: 'unreachable' };
-    }
-    if (status >= 500) return { state: 'unreachable' };
-    if (status !== 200) return { state: 'refused' };
-    const access = workspaceStreamAccessSchema.safeParse(jsonOf(text));
+    if (answer.state !== 'answered') return answer;
+    const access = workspaceStreamAccessSchema.safeParse(answer.body);
     if (!access.success) return { state: 'refused' };
     const { userId, accountSessionId, rights } = access.data;
     const isSame =

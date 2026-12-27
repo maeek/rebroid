@@ -3,7 +3,7 @@ import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { useTranslations } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
-import { getBackendActionInput, summarizeActionInput } from '../action-registry'
+import { normalizeActionInput, summarizeActionInput } from '../action-registry'
 import { setEgressGatewayAction } from './set-egress-gateway.action'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
@@ -54,9 +54,9 @@ describe('Set egress gateway action', () => {
 
   it('never asks to wait for a new exit IP when routing Direct', () => {
     expect(
-      getBackendActionInput('android.network.setEgressGateway', { gateway: '  ', waitForExitIpChange: true })
+      normalizeActionInput('android.network.setEgressGateway', { gateway: '  ', waitForExitIpChange: true })
     ).toEqual({ gateway: null, waitForExitIpChange: false })
-    expect(getBackendActionInput('android.network.setEgressGateway', { gateway: { $input: 'country' } })).toEqual({
+    expect(normalizeActionInput('android.network.setEgressGateway', { gateway: { $input: 'country' } })).toEqual({
       gateway: { $input: 'country' }
     })
   })

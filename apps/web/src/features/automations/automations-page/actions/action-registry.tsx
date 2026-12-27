@@ -54,7 +54,11 @@ import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
 import { visionObserveAction } from './vision/observe.action'
-import type { AutomationActionDefinition, AutomationActionTranslator } from './automation-action-definition'
+import type {
+  AutomationActionDefinition,
+  AutomationActionIconKey,
+  AutomationActionTranslator
+} from './automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const actionDefinitions = [
@@ -114,25 +118,25 @@ const actionDefinitions = [
 
 const actionDefinitionByUses = new Map(actionDefinitions.map(definition => [definition.uses, definition]))
 
-const fallbackAppearance = (uses: string): Pick<AutomationActionDefinition, 'category' | 'iconKey'> => {
-  if (uses.startsWith('ai.')) return { category: 'AI', iconKey: 'sparkles' }
-  if (uses.startsWith('vision.')) return { category: 'Vision', iconKey: 'search' }
-  if (uses.startsWith('android.network.')) return { category: 'Network', iconKey: 'network' }
-  if (uses.startsWith('screen.')) return { category: 'Touch', iconKey: 'click' }
-  if (uses.startsWith('mouse.')) return { category: 'Desktop', iconKey: 'mouse' }
-  if (uses.startsWith('keyboard.')) return { category: 'Desktop', iconKey: 'keyboard' }
-  if (uses.startsWith('clipboard.')) return { category: 'Text', iconKey: 'message' }
-  if (uses.startsWith('assert.')) return { category: 'Assertions', iconKey: 'check' }
-  if (uses.startsWith('flow.')) return { category: 'Flow', iconKey: 'route' }
-  if (uses.startsWith('debug.')) return { category: 'Debug', iconKey: 'debug' }
-  if (uses.includes('File')) return { category: 'Files', iconKey: 'file' }
-  return { category: 'Device', iconKey: 'device' }
+const fallbackIcon = (uses: string): AutomationActionIconKey => {
+  if (uses.startsWith('ai.')) return 'sparkles'
+  if (uses.startsWith('vision.')) return 'search'
+  if (uses.startsWith('android.network.')) return 'network'
+  if (uses.startsWith('screen.')) return 'click'
+  if (uses.startsWith('mouse.')) return 'mouse'
+  if (uses.startsWith('keyboard.')) return 'keyboard'
+  if (uses.startsWith('clipboard.')) return 'message'
+  if (uses.startsWith('assert.')) return 'check'
+  if (uses.startsWith('flow.')) return 'route'
+  if (uses.startsWith('debug.')) return 'debug'
+  if (uses.includes('File')) return 'file'
+  return 'device'
 }
 
 const createFallbackDefinition = (uses: string, command?: AutomationCommand): AutomationActionDefinition => {
   return {
     uses,
-    ...fallbackAppearance(uses),
+    iconKey: fallbackIcon(uses),
     label: command?.label ?? uses,
     description: command?.description,
     defaultInput: () => ({ ...command?.editor.inputDefaults }),
@@ -168,19 +172,6 @@ export const normalizeActionInput = (uses: string, input: Record<string, unknown
 export const getActionUiStateFromInput = (uses: string, input: Record<string, unknown>) => {
   const definition = getAutomationActionDefinition(uses)
   return definition.fromBackendInput ? definition.fromBackendInput(input) : {}
-}
-
-export const getBackendActionInput = (
-  uses: string,
-  input: Record<string, unknown>,
-  uiState: Record<string, unknown> = {}
-) => {
-  if (Object.values(input).some(hasRuntimeBinding)) return input
-  const definition = getAutomationActionDefinition(uses)
-  const normalizedInput = normalizeActionInput(uses, input)
-  return definition.toBackendInput
-    ? { ...normalizedInput, ...definition.toBackendInput(normalizedInput, uiState) }
-    : normalizedInput
 }
 
 export const summarizeActionInput = (

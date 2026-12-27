@@ -48,7 +48,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('persists an empty external TCP override and rejects concurrent stale edits', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const endpoint = '192.168.1.20:5555';
     await expect(settings.readExternalAdbTcpPolicy()).resolves.toBeUndefined();
     await expect(
@@ -69,7 +69,7 @@ describe('OrchestratorSettingsStore', () => {
 
   it("reads a single saved log level as every service's and saves levels per service", async () => {
     await writeFile(settingsPath, JSON.stringify({ logLevel: 'debug' }));
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const seen: unknown[] = [];
     const unsubscribe = await settings.subscribeLogLevels((levels) =>
       seen.push(levels),
@@ -333,7 +333,7 @@ describe('OrchestratorSettingsStore', () => {
 
   it('serializes concurrent read-modify-write updates without losing fields', async () => {
     store.attachFeatureFlags(featureFlagSettingsCodec());
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     await expect(settings.readAndroidRendering()).resolves.toEqual({
       mode: 'software',
       renderDevice: null,
@@ -364,7 +364,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('restores runtime defaults and connections while preserving unrelated settings', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const defaults = await store.getStoredSettings();
     const configured = await store.updateSettings((current) => ({
       ...current,
@@ -424,7 +424,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('preserves independent OCR and firewall updates', async () => {
-    const settings = new SettingsService(store, {} as never);
+    const settings = new SettingsService(store);
     const ocr = {
       ...store.defaults().services.ocr,
       endpoint: 'http://custom-ocr.test',

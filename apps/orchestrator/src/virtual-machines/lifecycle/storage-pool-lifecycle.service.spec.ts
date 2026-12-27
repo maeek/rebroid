@@ -67,19 +67,6 @@ describe('volume deletes', () => {
     await expect(remaining()).resolves.toEqual([]);
   });
 
-  it('counts a pool named in upper case as the same pool', async () => {
-    await Promise.all([
-      pools.deleteVolume(admin, poolA, names[0]),
-      pools.deleteVolume(
-        admin,
-        { ...poolA, uuid: poolA.uuid.toUpperCase() },
-        names[1],
-      ),
-    ]);
-
-    expect(reads).toHaveBeenCalledTimes(1);
-  });
-
   it('still reads the pool when the last delete fails', async () => {
     await remaining();
 

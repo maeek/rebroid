@@ -41,12 +41,16 @@ import {
 } from '@rebroid/core/contracts/orchestrator-settings';
 import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms';
 import { z } from 'zod';
+import { AiProviderSettingsService } from './ai-provider-settings.service';
 import { SettingsService } from './settings.service';
 
 @ApiTags('settings')
 @Controller('settings')
 export class SettingsController {
-  constructor(private readonly settings: SettingsService) {}
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly aiProviders: AiProviderSettingsService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ standardSchema: orchestratorSettingsSchema })
@@ -90,7 +94,7 @@ export class SettingsController {
   @Get('ai-providers')
   @ApiOkResponse({ standardSchema: z.array(aiProviderSchema) })
   listAiProviders() {
-    return this.settings.listAiProviders();
+    return this.aiProviders.listProviders();
   }
 
   @RequiresFeature('feature.ai')
@@ -99,7 +103,7 @@ export class SettingsController {
   createAiProvider(
     @Body({ schema: createAiProviderSchema }) dto: CreateAiProvider,
   ) {
-    return this.settings.createAiProvider(dto);
+    return this.aiProviders.createProvider(dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -108,7 +112,7 @@ export class SettingsController {
   checkAiProviderCandidateHealth(
     @Body({ schema: checkAiProviderCandidateSchema }) dto: CreateAiProvider,
   ) {
-    return this.settings.checkAiProviderCandidateHealth(dto);
+    return this.aiProviders.checkCandidateHealth(dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -119,14 +123,14 @@ export class SettingsController {
     @Query({ schema: aiProviderHealthQuerySchema })
     { modelId, role }: AiProviderHealthQuery,
   ) {
-    return this.settings.checkAiProviderHealth(providerId, modelId, role);
+    return this.aiProviders.checkProviderHealth(providerId, modelId, role);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-providers/:providerId/remote-models')
   @ApiOkResponse({ standardSchema: z.array(aiProviderRemoteModelSchema) })
   listAiProviderRemoteModels(@Param('providerId') providerId: string) {
-    return this.settings.listAiProviderRemoteModels(providerId);
+    return this.aiProviders.listRemoteModels(providerId);
   }
 
   @RequiresFeature('feature.ai')
@@ -136,7 +140,7 @@ export class SettingsController {
     @Param('providerId') providerId: string,
     @Body({ schema: updateAiProviderSchema }) dto: UpdateAiProvider,
   ) {
-    return this.settings.updateAiProvider(providerId, dto);
+    return this.aiProviders.updateProvider(providerId, dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -144,7 +148,7 @@ export class SettingsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   deleteAiProvider(@Param('providerId') providerId: string) {
-    return this.settings.deleteAiProvider(providerId);
+    return this.aiProviders.deleteProvider(providerId);
   }
 
   @RequiresFeature('feature.ai')
@@ -154,7 +158,7 @@ export class SettingsController {
     @Param('providerId') providerId: string,
     @Body({ schema: createAiProviderModelSchema }) dto: CreateAiProviderModel,
   ) {
-    return this.settings.createAiProviderModel(providerId, dto);
+    return this.aiProviders.createProviderModel(providerId, dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -165,7 +169,7 @@ export class SettingsController {
     @Body({ schema: downloadAiProviderModelSchema })
     dto: DownloadAiProviderModel,
   ) {
-    return this.settings.downloadAiProviderModel(
+    return this.aiProviders.downloadProviderModel(
       providerId,
       dto.modelId,
       dto.label,
@@ -176,7 +180,7 @@ export class SettingsController {
   @Get('ai-providers/:providerId/models/downloads')
   @ApiOkResponse({ standardSchema: z.array(aiProviderModelDownloadSchema) })
   listActiveAiProviderModelDownloads(@Param('providerId') providerId: string) {
-    return this.settings.listActiveAiProviderModelDownloads(providerId);
+    return this.aiProviders.listActiveProviderModelDownloads(providerId);
   }
 
   @RequiresFeature('feature.ai')
@@ -186,7 +190,7 @@ export class SettingsController {
     @Param('providerId') providerId: string,
     @Param('downloadId') downloadId: string,
   ) {
-    return this.settings.getAiProviderModelDownload(providerId, downloadId);
+    return this.aiProviders.getProviderModelDownload(providerId, downloadId);
   }
 
   @RequiresFeature('feature.ai')
@@ -197,7 +201,7 @@ export class SettingsController {
     @Param('modelId') modelId: string,
     @Body({ schema: updateAiProviderModelSchema }) dto: UpdateAiProviderModel,
   ) {
-    return this.settings.updateAiProviderModel(providerId, modelId, dto);
+    return this.aiProviders.updateProviderModel(providerId, modelId, dto);
   }
 
   @RequiresFeature('feature.ai')
@@ -208,13 +212,13 @@ export class SettingsController {
     @Param('providerId') providerId: string,
     @Param('modelId') modelId: string,
   ) {
-    return this.settings.deleteAiProviderModel(providerId, modelId);
+    return this.aiProviders.deleteProviderModel(providerId, modelId);
   }
 
   @RequiresFeature('feature.ai')
   @Get('ai-model-catalog')
   @ApiOkResponse({ standardSchema: z.array(aiModelCatalogProviderSchema) })
   listAiModelCatalog() {
-    return this.settings.listEnabledAiModelCatalog();
+    return this.aiProviders.listEnabledModelCatalog();
   }
 }

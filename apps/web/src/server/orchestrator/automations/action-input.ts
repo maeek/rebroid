@@ -25,9 +25,6 @@ import type {
   SaveAutomationTriggerInput
 } from '@/shared/contracts/automation'
 
-/** Plain workflow input values keyed by input name. */
-const workflowInputValues = workflowInputValuesField
-
 /** Secret input changes: a new value replaces the saved one and null clears it. */
 export const workflowSecretChanges = workflowSecretChangesField
 
@@ -70,7 +67,7 @@ export const runWorkflowInput = runAutomationSchema.omit({ ...withoutOwner, targ
 export const runOnMachineInput = z.strictObject({
   target: z.discriminatedUnion('kind', [virtualMachineTargetSchema, containerTargetSchema]),
   inputRevision: workflowRevision.optional(),
-  inputs: workflowInputValues.optional()
+  inputs: workflowInputValuesField.optional()
 }) satisfies z.ZodType<RunOnMachineInput>
 
 export const runAdHocAiInput = runAdHocAiSchema.omit(withoutOwner)

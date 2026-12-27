@@ -16,7 +16,7 @@ beforeAll(async () => {
 
 const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runAutomationAction: vi.fn() }))
 vi.mock('@/shared/ui/automation/use-workflow-run-updates', () => ({ useWorkflowRunUpdates: () => ({ active: false }) }))
@@ -113,11 +113,11 @@ it('says in the active language that the inputs changed', async () => {
   expect(await screen.findByText(/Dane wejściowe przepływu pracy uległy zmianie/)).toBeVisible()
 })
 
-it('shows why the server refused the run', async () => {
+it('shows why the server refused the run, with its kind in the active language', async () => {
   vi.mocked(runAutomationAction).mockResolvedValue(
     actionError({ message: 'The verified attachment changed. Open the device viewer again.', code: 'conflict' })
   )
-  render(
+  renderWithLocale(
     <ExternalWorkflowRun
       deviceId='phone'
       attachmentId='attachment'
@@ -131,8 +131,12 @@ it('shows why the server refused the run', async () => {
           inputs: []
         }
       ]}
-    />
+    />,
+    'pl',
+    { wrapper: QueryClientWrapper }
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
-  expect(await screen.findByText(/The verified attachment changed/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
+  expect(
+    await screen.findByText(/^Element zmienił się lub jest w użyciu\..*The verified attachment changed/)
+  ).toBeVisible()
 })

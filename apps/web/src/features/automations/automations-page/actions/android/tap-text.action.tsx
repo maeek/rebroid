@@ -4,7 +4,6 @@ import type { AutomationActionDefinition } from '../automation-action-definition
 
 export const tapTextAction: AutomationActionDefinition = {
   uses: 'android.tapText',
-  category: 'Text',
   iconKey: 'click',
   defaultInput: defaultUiTextInput,
   normalizeInput: normalizeUiTextInput,

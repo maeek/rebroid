@@ -15,18 +15,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
-import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -42,7 +41,6 @@ export const AppAutomationRunAction = ({
   onRunStarted?: (run: AutomationRun, workflowName: string | null) => void
 }) => {
   const t = useTranslations('viewer.actions.runWorkflow')
-  const tInputs = useTranslations('sharedUi.runInputs')
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
@@ -65,7 +63,7 @@ export const AppAutomationRunAction = ({
   const [profileMode, setProfileMode] = useState<ApplicationProfileMode>(() => app?.profileMode ?? 'persistent')
   const [profileName, setProfileName] = useState(() => app?.profileName ?? 'default')
   const [startIfNeeded, setStartIfNeeded] = useState(true)
-  const { run: launch, pending: running } = useAction()
+  const { start, pending: running } = useStartWorkflowRun()
 
   if (automationId === undefined && selectedWorkflow) setAutomationId(selectedWorkflow.id)
 
@@ -90,35 +88,35 @@ export const AppAutomationRunAction = ({
 
   const run = async () => {
     if (!selectedWorkflow) return
-    await launch(
-      async () => {
-        const result = unwrapActionResult(
-          await runAutomationAction(selectedWorkflow.id, {
-            targetDeviceId: app.id,
-            ...inputs.payload,
-            ...(canPinProfile
-              ? { profileMode, profileName: profileName.trim() || 'default' }
-              : { useCurrentProfile: true }),
-            startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
-          })
-        )
-        if ('staleInputs' in result) {
+    await start(
+      () =>
+        runAutomationAction(selectedWorkflow.id, {
+          targetDeviceId: app.id,
+          ...inputs.payload,
+          ...(canPinProfile
+            ? { profileMode, profileName: profileName.trim() || 'default' }
+            : { useCurrentProfile: true }),
+          startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+        }),
+      {
+        started: result => {
+          // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
+          if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
+          else
+            toast({
+              title: t('queued'),
+              description: t('queuedDescription', { run: result.id.slice(0, 8) }),
+              variant: 'success'
+            })
+          setOpen(false)
+        },
+        staleInputs: () => {
           inputs.setValues({})
           retry()
-          toast({ title: t('failed'), description: tInputs('stale'), variant: 'danger' })
-          return
-        }
-        // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
-        if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
-        else
-          toast({
-            title: t('queued'),
-            description: t('queuedDescription', { run: result.id.slice(0, 8) }),
-            variant: 'success'
-          })
-        setOpen(false)
-      },
-      { failed: t('failed'), fallback: t('failedFallback') }
+        },
+        failed: t('failed'),
+        fallback: t('failedFallback')
+      }
     )
   }
 

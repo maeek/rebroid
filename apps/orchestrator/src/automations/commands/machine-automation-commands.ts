@@ -44,7 +44,6 @@ export const createMachineAutomationCommands =
         'Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.',
       requiredPermissions: ['automations:run'],
       needs: ['start'],
-      editor: { category: 'Power' },
       schema: noInput,
       outputs: [
         {
@@ -71,7 +70,6 @@ export const createMachineAutomationCommands =
         'Asks the guest to shut down and does not wait until the machine is off.',
       requiredPermissions: ['automations:run'],
       needs: ['stop'],
-      editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
         await power.shutdown(abortSignal);
@@ -85,7 +83,6 @@ export const createMachineAutomationCommands =
         'Turns the machine off at once, without a shutdown of the guest.',
       requiredPermissions: ['automations:run'],
       needs: ['stop'],
-      editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
         await power.forceOff(abortSignal);
@@ -99,7 +96,6 @@ export const createMachineAutomationCommands =
         'Asks the guest to restart and does not wait until it is up again.',
       requiredPermissions: ['automations:run'],
       needs: ['restart'],
-      editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
         await power.restart(abortSignal);
@@ -113,7 +109,6 @@ export const createMachineAutomationCommands =
         'Waits until the machine is running, shut off, or its guest agent answers. Running does not mean that the desktop is ready. A crashed machine counts as shut off.',
       requiredPermissions: ['automations:run'],
       needs: ['state'],
-      editor: { category: 'Power' },
       schema: z.object({
         state: z.enum(awaitedMachineStates).default('running'),
         timeoutMs: z
@@ -141,7 +136,6 @@ export const createMachineAutomationCommands =
         'Takes a snapshot of the disks of the machine, and of its memory while it runs. Fails when the machine has a snapshot with this name.',
       requiredPermissions: ['automations:run'],
       needs: ['snapshots'],
-      editor: { category: 'Snapshots' },
       schema: z.object({
         name: snapshotName.describe('The name of the new snapshot.'),
         description: z
@@ -166,7 +160,6 @@ export const createMachineAutomationCommands =
         'Returns the machine to a snapshot and discards its current state: everything written to its disks since then is lost, and its memory too. The snapshot decides whether the machine runs afterwards.',
       requiredPermissions: ['automations:run'],
       needs: ['snapshots'],
-      editor: { category: 'Snapshots' },
       schema: z.object({
         name: snapshotName.describe('The name of the snapshot to return to.'),
       }),

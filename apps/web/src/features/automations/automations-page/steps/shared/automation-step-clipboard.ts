@@ -4,7 +4,8 @@ import {
   type AutomationValueRef
 } from '@rebroid/core/automation/definition'
 import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
-import { mapAutomationSteps, nestedListsForStep } from '../tree/automation-step-tree'
+import { mapAutomationSteps } from '../tree/automation-step-tree'
+import { nestedListsForStep } from '../tree/step-branches'
 import { rewriteAutomationStepReferences } from './automation-step-reference-rewrite'
 import type {
   AutomationActionStepForm,
@@ -66,17 +67,7 @@ const collectAutomationStepIds = (steps: AutomationStepForm[]) => {
   const ids = new Set<string>()
   const visit = (step: AutomationStepForm) => {
     if (step.id.trim()) ids.add(step.id.trim())
-    if (step.kind === 'condition') {
-      step.thenSteps.forEach(visit)
-      step.elseSteps.forEach(visit)
-    } else if (step.kind === 'switch') {
-      step.cases.forEach(item => item.steps.forEach(visit))
-      step.defaultSteps.forEach(visit)
-    } else if (step.kind === 'repeat') {
-      step.steps.forEach(visit)
-    } else if (step.kind === 'action') {
-      nestedListsForStep(step).forEach(branch => branch.steps.forEach(visit))
-    }
+    nestedListsForStep(step).forEach(branch => branch.steps.forEach(visit))
   }
   steps.forEach(visit)
   return ids

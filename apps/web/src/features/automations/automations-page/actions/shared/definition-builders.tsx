@@ -4,7 +4,6 @@ import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
 import { NoInputState, TextField } from './action-fields'
 import { normalizeStringInput, stringInputValue } from './input-values'
 import type {
-  AutomationActionCategory,
   AutomationActionDefinition,
   AutomationActionEditorProps,
   AutomationActionIconKey,
@@ -13,7 +12,6 @@ import type {
 
 interface BaseActionOptions {
   uses: string
-  category: AutomationActionCategory
   iconKey: AutomationActionIconKey
   noInputMessage?: AutomationActionMessageKey
 }

@@ -51,8 +51,6 @@ export const createAndroidInputAutomationCommands =
         },
       ],
       editor: {
-        category: 'Touch',
-        iconKey: 'tap',
         inputDefaults: { x: 0.5, y: 0.5 },
         yamlSnippetFields: ['x', 'y'],
       },
@@ -114,8 +112,6 @@ export const createAndroidInputAutomationCommands =
         },
       ],
       editor: {
-        category: 'Touch',
-        iconKey: 'swipe',
         inputDefaults: {
           start: { x: 0.5, y: 0.8 },
           end: { x: 0.5, y: 0.2 },

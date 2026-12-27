@@ -109,10 +109,9 @@ export class StoragePoolLifecycleService {
   /** Removes an inactive pool's definition. Its volumes' data stays on the host. */
   async remove(
     caller: Caller,
-    ref: StoragePoolRef,
+    pool: StoragePoolRef,
     signal?: AbortSignal,
   ): Promise<{ host: HostReadStatus }> {
-    const pool = this.canonical(ref);
     this.model.listStoragePools(caller, pool.hostId);
     await this.exclusive(pool, () => this.lifecycle.remove(pool, signal));
     const { host } = await this.model.readFreshStoragePools(
@@ -131,11 +130,10 @@ export class StoragePoolLifecycleService {
    */
   async deleteVolume(
     caller: Caller,
-    ref: StoragePoolRef,
+    pool: StoragePoolRef,
     name: string,
     signal?: AbortSignal,
   ): Promise<void> {
-    const pool = this.canonical(ref);
     this.model.listStoragePools(caller, pool.hostId);
     const key = `${pool.hostId}/${pool.uuid}`;
     this.deletes.set(key, (this.deletes.get(key) ?? 0) + 1);
@@ -184,12 +182,11 @@ export class StoragePoolLifecycleService {
 
   private async writeVolume(
     caller: Caller,
-    ref: StoragePoolRef,
+    pool: StoragePoolRef,
     spec: VolumeUploadSpec,
     body: Readable | undefined,
     signal?: AbortSignal,
   ): Promise<void> {
-    const pool = this.canonical(ref);
     this.model.listStoragePools(caller, pool.hostId);
     await this.exclusive(pool, async () => {
       const { pools } = await this.model.readFreshStoragePools(
@@ -219,11 +216,10 @@ export class StoragePoolLifecycleService {
 
   private async change(
     caller: Caller,
-    ref: StoragePoolRef,
+    pool: StoragePoolRef,
     signal: AbortSignal | undefined,
     work: (ref: StoragePoolRef) => Promise<void>,
   ): Promise<StoragePoolActionResult> {
-    const pool = this.canonical(ref);
     this.model.listStoragePools(caller, pool.hostId);
     await this.exclusive(pool, () => work(pool));
     const { host, pools } = await this.model.readFreshStoragePools(
@@ -234,10 +230,6 @@ export class StoragePoolLifecycleService {
     const read = pools.find((candidate) => candidate.uuid === pool.uuid);
     if (!read) throw new LibvirtAdapterError('NotFound');
     return { host, pool: read };
-  }
-
-  private canonical(ref: StoragePoolRef): StoragePoolRef {
-    return { hostId: ref.hostId as HostId, uuid: ref.uuid.toLowerCase() };
   }
 
   private exclusive(ref: StoragePoolRef, work: () => Promise<void>) {

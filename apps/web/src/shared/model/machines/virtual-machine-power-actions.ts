@@ -36,9 +36,6 @@ export const virtualMachinePowerActions = (
     action => abilities[requiredAbility[action]] && !(options.inFlightShutdown && action === 'shutdown')
   )
 
-/** Every power ability, for pages that gate on the administrator role instead of the machine abilities. */
-export const allPowerAbilities: PowerAbilities = { start: true, stop: true, restart: true }
-
 /** The one action a row or header offers inline: Start or Resume when off, Shut down when running. */
 export const virtualMachineQuickAction = (
   actions: readonly VirtualMachineLifecycleAction[]

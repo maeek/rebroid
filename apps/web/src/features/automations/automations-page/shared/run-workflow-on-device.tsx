@@ -16,11 +16,8 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger
 } from '@/components/ui/responsive-dialog'
-import { useAction } from '@/hooks/use-action'
-import { toast } from '@/hooks/use-toast'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -32,6 +29,7 @@ import {
 } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import {
   canRunOnMachine,
@@ -131,7 +129,7 @@ function WorkflowMachineChoices({
   const t = useTranslations('automationWorkflows')
   const router = useRouter()
   const [choice, setChoice] = useState('')
-  const { run: launch, pending: running } = useAction()
+  const { start, pending: running } = useStartWorkflowRun()
   const options = useWorkflowRunTargets({ workflow: workflowId })
   const workflow = options.data?.workflows.find(item => item.id === workflowId)
   const type = workflow && workflowMachineType(workflow)
@@ -145,24 +143,15 @@ function WorkflowMachineChoices({
     afterClosingBackEntry(() => (onNavigate ?? router.push)(href))
   }
   const run = (machine: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) =>
-    launch(
-      async () => {
-        const result = unwrapActionResult(
-          await runOnMachineAction(workflowId, {
-            target: machineTarget(machine),
-            ...inputs.payload
-          })
-        )
-        if ('staleInputs' in result) {
-          inputs.setValues({})
-          toast({ title: t('testRun.runFailed'), description: t('testRun.staleInputs'), variant: 'danger' })
-          await options.refetch()
-          return
-        }
-        navigate(workflowTraceHref(workflowId, result.id))
+    start(() => runOnMachineAction(workflowId, { target: machineTarget(machine), ...inputs.payload }), {
+      started: result => navigate(workflowTraceHref(workflowId, result.id)),
+      staleInputs: () => {
+        inputs.setValues({})
+        void options.refetch()
       },
-      { failed: t('testRun.runFailed'), fallback: t('testRun.runFailedFallback') }
-    )
+      failed: t('testRun.runFailed'),
+      fallback: t('testRun.runFailedFallback')
+    })
   // Before a choice the button says what every machine this workflow runs on has in common.
   const runsFromHere = target ? !isDevice(target) : type !== undefined && type !== 'android'
   const submit = () => {

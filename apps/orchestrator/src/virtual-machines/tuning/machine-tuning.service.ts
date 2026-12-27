@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
 import {
-  LibvirtAdapterError,
   type MachineRef,
   LIBVIRT_MACHINE_TUNING,
   MachineTuningInputError,
@@ -179,8 +178,8 @@ export class MachineTuningService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineTuning> {
-    this.assertAdmin(caller, ref);
-    return this.tuning.readTuning(lowerCased(ref), signal);
+    this.model.assertAdmin(caller);
+    return this.tuning.readTuning(ref, signal);
   }
 
   /** 422 `definition_invalid` names the refused part in `errors[0].field`; parts before it stay applied. */
@@ -189,7 +188,7 @@ export class MachineTuningService {
     ref: MachineRef,
     change: MachineTuningChange,
   ): Promise<MachineTuningResult> {
-    this.assertAdmin(context.caller, ref);
+    this.model.assertAdmin(context.caller);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -223,21 +222,7 @@ export class MachineTuningService {
       },
     );
   }
-
-  private assertAdmin(caller: Caller, ref: MachineRef) {
-    if (
-      caller.scope !== 'all' ||
-      !this.model.isVisible(caller, lowerCased(ref))
-    ) {
-      throw new LibvirtAdapterError('NotFound');
-    }
-  }
 }
-
-const lowerCased = (ref: MachineRef): MachineRef => ({
-  hostId: ref.hostId,
-  uuid: ref.uuid.toLowerCase(),
-});
 
 /**
  * An input the adapter refused becomes a 422 naming the part of the change;

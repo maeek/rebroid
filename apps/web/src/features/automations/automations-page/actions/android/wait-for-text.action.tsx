@@ -4,7 +4,6 @@ import type { AutomationActionDefinition } from '../automation-action-definition
 
 export const waitForTextAction: AutomationActionDefinition = {
   uses: 'android.waitForText',
-  category: 'Text',
   iconKey: 'text',
   defaultInput: defaultUiTextInput,
   normalizeInput: normalizeUiTextInput,

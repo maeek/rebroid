@@ -120,7 +120,7 @@ export class MachineConnectionsService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineConnections> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const foundAddresses = await this.foundAddressesOf(ref);
     signal?.throwIfAborted();
     const connections = this.metadata.connectionsOf(ref);
@@ -142,7 +142,7 @@ export class MachineConnectionsService {
     ref: MachineRef,
     { signInId, ...input }: SaveMachineConnection,
   ): Promise<MachineConnection> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     await this.signIns.assertOwned(caller.userId, signInId);
     await this.assertReachable(ref, input);
     const connection: StoredConnection = {
@@ -203,7 +203,7 @@ export class MachineConnectionsService {
 
   /** The connection as it is now. */
   get(caller: Caller, ref: MachineRef, id: string): StoredConnection {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     const connection = this.metadata
       .connectionsOf(ref)
       .find((each) => each.id === id);
@@ -441,12 +441,6 @@ export class MachineConnectionsService {
         addresses: 'available',
         isKnown: kind === 'InvalidState' || kind === 'NotFound',
       };
-    }
-  }
-
-  private assertVisible(caller: Caller, ref: MachineRef) {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
     }
   }
 }

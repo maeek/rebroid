@@ -7,17 +7,12 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { diskLimitText, isByteLimit, isDiskLimitField } from '@/shared/model/virtual-machines/disk-limits'
-import { ChangeList, ChangeTally, type ChangeListItem, type ChangeListLabels } from './change-list'
+import { ChangeDialog, ChangeDialogHead, type ChangeView } from './change-dialog'
+import { groupTitle, reviewFieldLabel, useChangeLabels, type DevicesT } from './change-labels'
+import { ChangeList, ChangeTally, type ChangeListItem } from './change-list'
 import {
   domainReview,
   draftReview,
@@ -27,62 +22,11 @@ import {
 } from './definition-review-model'
 import { DefinitionXmlDiff } from './definition-xml-diff'
 import { previewDefinition } from './preview-definition'
-import { deviceFieldOptions, deviceOptionLabel, xmlFieldLabel } from './xml-device-field-options'
+import { deviceFieldOptions, deviceOptionLabel } from './xml-device-field-options'
 import type { Draft, FieldValue } from './definition-draft'
 import type { VirtualMachineDefinition, VirtualMachineDefinitionChange } from '@/shared/contracts/virtual-machines'
 
-const typedXmlFields: Record<string, string> = {
-  'disk.device': 'disk.device',
-  'disk.target.dev': 'disk.target',
-  'disk.target.bus': 'disk.bus',
-  'disk.driver.type': 'disk.format',
-  'disk.type': 'disk.sourceType',
-  'disk.source.file': 'disk.file',
-  'disk.source.pool': 'disk.pool',
-  'disk.source.volume': 'disk.volume',
-  'disk.readonly': 'disk.readOnly',
-  'interface.mac.address': 'interface.mac',
-  'interface.type': 'interface.sourceType',
-  'interface.source.network': 'interface.network',
-  'interface.source.bridge': 'interface.bridge',
-  'interface.model.type': 'interface.model',
-  'graphics.type': 'graphics.type',
-  'graphics.listen.type': 'graphics.listen',
-  'graphics.listen.address': 'graphics.address',
-  'graphics.port': 'graphics.port'
-}
-
-const words = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
-
-const groupTitle = (group: ReviewGroup, t: ReturnType<typeof useTranslations<'virtualMachines.machine.devices'>>) => {
-  if (group.kind === 'domain') return group.name ? words(group.name) : t('editor.domainXml')
-  if (group.kind === 'cpu' || group.kind === 'ram' || group.kind === 'boot') return t(`editor.${group.kind}`)
-  return t(`kinds.${group.kind}`)
-}
-
-type DevicesT = ReturnType<typeof useTranslations<'virtualMachines.machine.devices'>>
 type ReviewT = ReturnType<typeof useTranslations<'virtualMachines.machine.devices.review'>>
-
-const fieldLabel = (field: ReviewField, group: ReviewGroup, t: DevicesT) => {
-  const path = field.path.replace(/\[\d+\]/g, '')
-  const xmlLabel = xmlFieldLabel(path)
-  let label = words(field.path.split('.').slice(1).join(' · ') || field.path)
-  if (field.source === 'resource') label = t(`resources.${path}` as never)
-  else if (field.source === 'tuning') label = t(`editor.${path === 'boot' ? 'bootOrder' : path}` as never)
-  else if (field.source === 'typed' && t.has(`fields.${group.kind}.${path}` as never))
-    label = t(`fields.${group.kind}.${path}` as never)
-  else if (xmlLabel) label = t(`xmlFields.${xmlLabel}`)
-  else if (typedXmlFields[path]) label = t(`fields.${typedXmlFields[path]}` as never)
-  else if (path === 'vcpu') label = t('resources.vcpus')
-  else if (path === 'memory') label = t('resources.memoryMiB')
-  else if (path === 'cpu.mode') label = t('editor.model')
-  else if (path === 'cpu.topology.sockets') label = t('editor.sockets')
-  else if (path === 'cpu.topology.threads') label = t('editor.threads')
-  else if (path === 'os.boot.dev') label = t('editor.bootOrder')
-  const repeated = field.path.match(/\[\d+\]/g)
-  if (repeated && !label.includes('[')) label += ` ${repeated.join(' ')}`
-  return label
-}
 
 const fieldValue = (raw: FieldValue | undefined, field: ReviewField, t: DevicesT, r: ReviewT): string | null => {
   const path = field.path.replace(/\[\d+\]/g, '')
@@ -109,21 +53,11 @@ const reviewItem = (group: ReviewGroup, t: DevicesT, r: ReviewT, tag?: string): 
   emptyNote: r('xmlOnly'),
   fields: group.fields.map(field => ({
     id: `${field.source}:${field.path}`,
-    label: fieldLabel(field, group, t),
+    label: reviewFieldLabel(field, group, t),
     before: fieldValue(field.before, field, t, r),
     after: fieldValue(field.after, field, t, r)
   }))
 })
-
-export const useChangeLabels = (): ChangeListLabels => {
-  const r = useTranslations('virtualMachines.machine.devices.review')
-  return {
-    status: { add: r('add'), remove: r('remove'), update: r('update') },
-    before: r('before'),
-    after: r('after'),
-    empty: r('emptyValue')
-  }
-}
 
 const VisualReview = ({
   definitionItems,
@@ -228,7 +162,7 @@ const ReviewBody = ({
 }: ReviewProps) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const r = useTranslations('virtualMachines.machine.devices.review')
-  const [view, setView] = useState<'settings' | 'xml'>('settings')
+  const [view, setView] = useState<ChangeView>('settings')
   const [filter, setFilter] = useState('')
   const definitionChanged =
     change.devices.length > 0 ||
@@ -326,24 +260,13 @@ const ReviewBody = ({
   }
   return (
     <>
-      <div className='grid shrink-0 gap-2 px-1 lg:pe-9'>
-        <div className='flex flex-wrap items-center justify-between gap-2'>
-          <ResponsiveDialogTitle>{t('editor.review')}</ResponsiveDialogTitle>
-          {allowXml && definitionChanged ? (
-            <SegmentedControl<'settings' | 'xml'>
-              size='sm'
-              aria-label={r('view')}
-              value={view}
-              onValueChange={setView}
-              options={[
-                { value: 'settings', label: r('settings') },
-                { value: 'xml', label: 'XML' }
-              ]}
-            />
-          ) : null}
-        </div>
-        <ResponsiveDialogDescription>{r('description')}</ResponsiveDialogDescription>
-      </div>
+      <ChangeDialogHead
+        title={t('editor.review')}
+        description={r('description')}
+        hasXml={allowXml && definitionChanged}
+        view={view}
+        onViewChange={setView}
+      />
       <div
         className={cn(
           'flex min-h-0 min-w-0 flex-col overflow-hidden',
@@ -379,22 +302,12 @@ const ReviewBody = ({
 }
 
 export const DefinitionReviewDialog = ({ open, ...props }: ReviewProps & { open: boolean }) => (
-  <ResponsiveDialog
+  <ChangeDialog
     open={open}
     onOpenChange={next => {
       if (!next) props.onClose()
     }}
   >
-    <ResponsiveDialogContent
-      dialogClassName='sm:max-w-5xl'
-      drawerClassName='max-h-[90dvh]'
-      className='flex max-h-[88dvh] flex-col gap-4 overflow-hidden max-lg:px-5 max-lg:pb-5'
-    >
-      {open ? (
-        <div className='flex min-h-0 flex-col gap-4'>
-          <ReviewBody {...props} />
-        </div>
-      ) : null}
-    </ResponsiveDialogContent>
-  </ResponsiveDialog>
+    {open ? <ReviewBody {...props} /> : null}
+  </ChangeDialog>
 )

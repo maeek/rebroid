@@ -131,7 +131,6 @@ function SwipeNormalizedEditor({
 
 export const swipeNormalizedAction: AutomationActionDefinition = {
   uses: 'screen.swipe',
-  category: 'Touch',
   iconKey: 'swipe',
   defaultInput: () => ({ start: directions[0].start, end: directions[0].end, durationMs: 300 }),
   normalizeInput: input => ({ ...readPoints(input), durationMs: numberInputValue(input, 'durationMs', 300) }),

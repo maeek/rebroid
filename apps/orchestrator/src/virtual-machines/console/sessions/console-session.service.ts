@@ -71,6 +71,7 @@ import { rdCleanPathErrors } from '../../../console-sessions/rdp/rdcleanpath';
 import { RdCleanPathExchange } from '../../../console-sessions/rdp/rdcleanpath-exchange';
 import { RdpAccessService } from '../rdp/rdp-access.service';
 import { serveRdp } from '../../../console-sessions/rdp/serve-rdp';
+import type { RefusedSession } from '../../../console-sessions/session-websocket';
 import { SignInExchange } from '../../../console-sessions/sign-in-exchange';
 import { remoteSessionNotOpen } from '../../../console-sessions/ssh/ssh-file-errors';
 import type { SshFiles } from '../../../console-sessions/ssh/ssh-files';
@@ -147,11 +148,6 @@ export interface AdmittedConsole {
   credentials: BrowserCredentials;
   /** Registered from the claim on, so every way a console ends reaches an admitted session that has not connected yet. */
   controller: AbortController;
-}
-
-/** Why a browser was not admitted, as its close reason. */
-export interface RefusedConsole {
-  refused: 'denied' | 'unverified';
 }
 
 /** The browser's side of what comes before a session opens. */
@@ -481,9 +477,7 @@ export class ConsoleSessionService
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
     // The scope check is the ownership lookup; only the state needs the host.
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     if (protocol === 'rdp') this.assertFullAccess(capabilities);
     await this.requireRun(ref, protocol, signal);
     const info = await this.consoles.getConsoleInfo(ref, signal);
@@ -709,14 +703,14 @@ export class ConsoleSessionService
     id: string,
     credentials: BrowserCredentials,
     signal?: AbortSignal,
-  ): Promise<AdmittedConsole | RefusedConsole> {
+  ): Promise<AdmittedConsole | RefusedSession> {
     const claimed = this.sessions.claim(id);
     if (!claimed) {
       this.metrics.admission('unknown', 'refused');
       return { refused: 'denied' };
     }
     const { session, controller } = claimed;
-    const refuse = (refused: RefusedConsole['refused']) => {
+    const refuse = (refused: RefusedSession['refused']) => {
       this.release(session);
       this.metrics.admission(
         session.protocol,

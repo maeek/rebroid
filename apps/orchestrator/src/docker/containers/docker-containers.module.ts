@@ -13,7 +13,6 @@ import { DockerPlatformContainersService } from './services/docker-platform-cont
 import { DockerRebroidIdentityService } from './services/docker-rebroid-identity.service';
 import { DockerWorkloadContainersService } from './services/docker-workload-containers.service';
 import { DEVICE_GUEST_FILES } from '../../device-runtime/contracts/device-guest-files.port';
-import { DOCKER_CONTAINER_EXEC } from '../contracts/docker-container-exec.port';
 import { DOCKER_CONTAINER_TERMINAL } from '../contracts/docker-container-terminal.port';
 import { DOCKER_CONTAINER_LIFECYCLE } from '../contracts/docker-container-lifecycle.port';
 import { DOCKER_CONTAINER_PROVISIONING } from '../contracts/docker-container-provisioning.port';
@@ -66,7 +65,6 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
       provide: DEVICE_GUEST_FILES,
       useExisting: DockerContainerArchiveService,
     },
-    { provide: DOCKER_CONTAINER_EXEC, useExisting: DockerContainerExecService },
     {
       provide: DOCKER_CONTAINER_TERMINAL,
       useExisting: DockerContainerTerminalService,
@@ -105,7 +103,6 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
     DockerContainerProvisioningService,
     DockerPlatformContainersService,
     DEVICE_GUEST_FILES,
-    DOCKER_CONTAINER_EXEC,
     DOCKER_CONTAINER_TERMINAL,
     DOCKER_CONTAINER_LIFECYCLE,
     DOCKER_CONTAINER_PROVISIONING,

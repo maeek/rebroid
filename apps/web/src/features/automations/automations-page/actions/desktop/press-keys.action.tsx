@@ -86,7 +86,6 @@ function PressKeysEditor({
 
 export const pressKeysAction: AutomationActionDefinition = {
   uses: 'keyboard.press',
-  category: 'Desktop',
   iconKey: 'keyboard',
   defaultInput: () => ({ keys: defaultKeys, times: 1 }),
   normalizeInput: input => ({

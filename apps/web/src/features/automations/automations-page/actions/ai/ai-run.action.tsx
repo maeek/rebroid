@@ -27,7 +27,6 @@ import type { AiModelRole } from '@/shared/model/ai-model-catalog'
 
 export const aiRunAction: AutomationActionDefinition = {
   uses: 'ai.run',
-  category: 'AI',
   iconKey: 'sparkles',
   defaultInput: defaultAiRunInput,
   summary: summarizeAiRunInput,

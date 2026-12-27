@@ -99,8 +99,6 @@ export class AiAutomationCommandsService {
           },
         ],
         editor: {
-          category: 'AI',
-          iconKey: 'sparkles',
           inputDefaults: {
             prompt: 'Inspect the screen and complete the requested task.',
             maxActions: 20,

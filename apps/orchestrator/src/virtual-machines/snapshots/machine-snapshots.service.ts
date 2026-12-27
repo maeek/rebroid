@@ -53,7 +53,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineSnapshot[]> {
-    this.assertVisible(caller, ref);
+    this.model.assertVisible(caller, ref);
     return this.snapshots.list(ref, signal);
   }
 
@@ -63,7 +63,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     request: SnapshotRequest,
   ): Promise<MachineSnapshot> {
-    this.assertVisible(context.caller, ref);
+    this.model.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -95,7 +95,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     name: string,
   ): Promise<MachineActionResult> {
-    this.assertVisible(context.caller, ref);
+    this.model.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -131,7 +131,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     name: string,
   ): Promise<void> {
-    this.assertVisible(context.caller, ref);
+    this.model.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -157,11 +157,5 @@ export class MachineSnapshotsService {
         'The snapshot has other hardware settings than the machine, and only an administrator can change those.',
       ),
     );
-  }
-
-  private assertVisible(caller: Caller, ref: MachineRef) {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
   }
 }

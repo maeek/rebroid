@@ -6,6 +6,7 @@ import { registerVolumeUploadRoutes } from './volume-upload-routes';
 
 const host = 'rebroid.example.com';
 const pool = '11111111-2222-4333-8444-555555555555';
+const letters = 'abcdefab-2222-4333-8444-555555555555';
 const headers = {
   cookie: 'next-auth.session-token=abc',
   host,
@@ -72,6 +73,12 @@ describe('volume upload route', () => {
     expect(recorded).toEqual([
       expect.objectContaining({ name: 'disk.qcow2', outcome: 'success' }),
     ]);
+  });
+
+  it('names the pool in lower case to the service', async () => {
+    await post(url().replace(pool, letters.toUpperCase()));
+
+    expect(upload.mock.calls[0][1]).toEqual({ hostId: 'lab-1', uuid: letters });
   });
 
   it('refuses a request web does not authorize, before the service', async () => {

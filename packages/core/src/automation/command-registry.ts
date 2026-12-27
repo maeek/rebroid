@@ -9,8 +9,6 @@ export interface AutomationCommandEditorMetadata {
   inputDefaults: Record<string, unknown>;
   inputFieldOrder: string[];
   yamlSnippetFields: string[];
-  category?: string;
-  iconKey?: string;
   examples?: {
     label: string;
     input: Record<string, unknown>;
@@ -150,8 +148,6 @@ export const buildCommandEditorMetadata = (
     inputDefaults,
     inputFieldOrder,
     yamlSnippetFields,
-    ...(override?.category ? { category: override.category } : {}),
-    ...(override?.iconKey ? { iconKey: override.iconKey } : {}),
     ...(override?.examples ? { examples: override.examples } : {}),
   };
 };

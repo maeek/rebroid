@@ -85,7 +85,6 @@ function LocateEditor({ input, patchInput }: Pick<AutomationActionEditorProps, '
 
 export const visionLocateAction: AutomationActionDefinition = {
   uses: 'vision.locate',
-  category: 'Vision',
   iconKey: 'search',
   defaultInput: () => ({ query: '', threshold: 0.5, maxResults: 5 }),
   normalizeInput: input => ({

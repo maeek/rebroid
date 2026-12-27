@@ -162,12 +162,7 @@ export class MachineProvisioningController {
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
   ): Promise<RemovalPlan> {
-    return {
-      disks: await this.provisioning.removalPlan(caller, {
-        hostId: ref.hostId,
-        uuid: ref.uuid.toLowerCase(),
-      }),
-    };
+    return { disks: await this.provisioning.removalPlan(caller, ref) };
   }
 
   @Post('hosts/:hostId/machines/:uuid/delete')

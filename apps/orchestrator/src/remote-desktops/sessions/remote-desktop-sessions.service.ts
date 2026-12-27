@@ -27,6 +27,7 @@ import {
   ConsoleSessions,
   waitForConsolesToEnd,
 } from '../../console-sessions/console-sessions';
+import type { RefusedSession } from '../../console-sessions/session-websocket';
 import { remoteSessionNotOpen } from '../../console-sessions/ssh/ssh-file-errors';
 import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -90,11 +91,6 @@ const failureOf = (error: unknown): unknown => {
 /** A session whose browser was authorized: the upgrade may proceed. */
 export interface AdmittedRemoteDesktop extends ClaimedConsole<RemoteDesktopSessionData> {
   credentials: BrowserCredentials;
-}
-
-/** Why a browser was not admitted, as its close reason. */
-export interface RefusedRemoteDesktop {
-  refused: 'denied' | 'unverified';
 }
 
 /**
@@ -215,7 +211,7 @@ export class RemoteDesktopSessionsService
   async admit(
     id: string,
     credentials: BrowserCredentials,
-  ): Promise<AdmittedRemoteDesktop | RefusedRemoteDesktop> {
+  ): Promise<AdmittedRemoteDesktop | RefusedSession> {
     const claimed = this.sessions.claim(id);
     if (!claimed) {
       this.metrics.admission('unknown', 'refused');

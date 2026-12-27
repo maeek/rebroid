@@ -48,7 +48,6 @@ function LaunchPackageEditor({ input, patchInput }: Pick<AutomationActionEditorP
 
 export const launchPackageAction: AutomationActionDefinition = {
   uses: 'android.launchPackage',
-  category: 'Device',
   iconKey: 'device',
   defaultInput: () => ({ packageName: '', timeoutMs: 10000, requireSuccess: false }),
   normalizeInput: input => ({

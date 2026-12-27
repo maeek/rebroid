@@ -1,10 +1,12 @@
 import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { browserCredentials } from '../browser-access/browser-credentials';
 import {
   BROWSER_FEEDS,
   type BrowserFeed,
 } from '../browser-events/contracts/browser-feed.port';
 import { BrowserEventsModule } from '../browser-events/browser-events.module';
+import { registerSessionWebSocket } from '../console-sessions/session-websocket';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
@@ -36,7 +38,7 @@ import {
 import { SetupStateModule } from '../setup-state/setup-state.module';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
-import { registerConsoleSessionWebSocket } from './console/sessions/console-session-websocket';
+import { consoleSessionsPath } from './console/sessions/console-session';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
 import { MachineConnectionFilesController } from './controllers/machine-connection-files.controller';
 import { MachineConnectionsController } from './controllers/machine-connections.controller';
@@ -206,7 +208,13 @@ export class VirtualMachinesModule {
     feeds.push(feed);
     setup.push(() => state.count());
     routes.push(
-      (fastify) => registerConsoleSessionWebSocket(fastify, consoles),
+      (fastify) =>
+        registerSessionWebSocket(
+          fastify,
+          consoleSessionsPath,
+          browserCredentials,
+          consoles,
+        ),
       (fastify) =>
         registerVolumeUploadRoutes(fastify, { features, authorization, pools }),
     );

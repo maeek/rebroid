@@ -31,13 +31,8 @@ import { useMediaQuery } from '../inspector/use-media-query'
 import { cloneAutomationStep, readAutomationStepFromClipboard } from '../shared/automation-step-clipboard'
 import { withUniqueStepId } from '../shared/automation-step-create'
 import { useStepText } from '../shared/automation-step-utils'
-import {
-  formJumpTargets,
-  outcomeListId,
-  ROOT_STEP_LIST_ID,
-  stepListById,
-  visitStepScopes
-} from '../tree/automation-step-tree'
+import { formJumpTargets, ROOT_STEP_LIST_ID, stepListById, visitStepScopes } from '../tree/automation-step-tree'
+import { outcomeListId } from '../tree/step-branches'
 import {
   CanvasActionsContext,
   CanvasCommandsContext,

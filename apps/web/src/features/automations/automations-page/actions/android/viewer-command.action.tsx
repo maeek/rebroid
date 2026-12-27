@@ -36,7 +36,6 @@ function ViewerCommandEditor({ input, patchInput }: Pick<AutomationActionEditorP
 
 export const viewerCommandAction: AutomationActionDefinition = {
   uses: 'android.viewerCommand',
-  category: 'Device',
   iconKey: 'device',
   defaultInput: () => ({ command: 'wake' }),
   normalizeInput: input => normalizeStringInput(input, 'command', 'wake'),

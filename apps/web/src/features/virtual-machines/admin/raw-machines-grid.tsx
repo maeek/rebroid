@@ -1,33 +1,23 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import {
-  IconAlertTriangle,
-  IconEdit,
-  IconTerminal2,
-  IconTrash,
-  IconUserCheck,
-  IconUserMinus,
-  IconUserPlus
-} from '@tabler/icons-react'
+import { Fragment, useMemo, useState } from 'react'
+import { IconAlertTriangle, IconTerminal2 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { useAction } from '@/hooks/use-action'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatMemorySize } from '@/lib/format-bytes'
+import { useVirtualMachineActions } from '@/shared/machine-actions/virtual-machine/use-virtual-machine-actions'
 import { isVirtualMachineHostCurrent, virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
-import {
-  isVirtualMachineOff,
-  isVirtualMachineRunning,
-  allPowerAbilities,
-  virtualMachinePowerActions,
-  virtualMachineQuickAction
-} from '@/shared/model/machines/virtual-machine-power-actions'
+import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState, type VirtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -39,15 +29,8 @@ import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import {
-  ConfirmVirtualMachineActionDialog,
-  needsVirtualMachineConfirmation,
-  type ConfirmedVirtualMachineAction
-} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
-import {
-  useVirtualMachineActionLabels,
-  virtualMachineActionIcons
-} from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
+import { ConfirmVirtualMachineActionDialog } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { virtualMachineActionIcons } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import {
   allFilter,
@@ -60,26 +43,14 @@ import {
   unownedFilter,
   type RawMachineFilters
 } from './raw-machine-model'
-import type { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import type {
-  HostReadStatus,
-  VirtualMachineLifecycleAction,
-  VirtualMachineSummary
-} from '@/shared/contracts/virtual-machines'
+import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const unknownStateActions: VirtualMachineLifecycleAction[] = ['start', 'shutdown', 'force-off']
+// Only administrators open this page, and they may do everything.
+const abilities = virtualMachineAbilities({}, true)
 
 const stateIds = ['running', 'paused', 'stopped', 'crashed', 'suspended', 'shuttingDown', 'unknown'] as const
-
-export type RawMachineMenuHandlers = {
-  onAdopt: (machine: VirtualMachineSummary) => void
-  onChangeOwner: (machine: VirtualMachineSummary) => void
-  onRelease: (machine: VirtualMachineSummary) => void
-  onEditDetails: (machine: VirtualMachineSummary) => void
-  onDelete: (machine: VirtualMachineSummary) => void
-}
 
 const MachineStateCell = ({ state }: { state: VirtualMachineState }) => {
   const text = useVirtualMachineStateText()
@@ -96,43 +67,33 @@ const YesNo = ({ value }: { value: boolean }) => {
   return <span className={value ? undefined : 'text-foreground-muted'}>{value ? t('yes') : t('no')}</span>
 }
 
-/** Every libvirt machine on every host: lifecycle, ownership and the row menu. */
+/** Every libvirt machine on every host, with what an administrator can do with each. */
 export const RawMachinesGrid = ({
   machines,
   hosts,
   accounts,
-  runner,
-  handlers,
   loading = false,
-  initialHost,
-  onOpen
+  initialHost
 }: {
   machines: VirtualMachineSummary[]
   /** The `?host=` filter the page was opened with. */
   initialHost?: string
   hosts: readonly HostReadStatus[]
   accounts: readonly VirtualMachineAccount[]
-  runner: ReturnType<typeof useVirtualMachineActionRunner>
-  handlers: RawMachineMenuHandlers
   loading?: boolean
-  onOpen: (machine: VirtualMachineSummary) => void
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const tGrid = useTranslations('virtualMachines.admin.machines.grid')
   const tState = useTranslations('machines.machineState.state')
-  const tOverview = useTranslations('virtualMachines.machine.overview')
-  const tDelete = useTranslations('virtualMachines.delete')
-  const actionLabel = useVirtualMachineActionLabels()
   const locale = useLocale()
+  const router = useRouter()
+  const runner = useVirtualMachineActionRunner()
+  const machineActions = useVirtualMachineActions({ runner, accounts, isAdmin: true })
   const [filters, setFilters] = useState<RawMachineFilters>(() =>
     initialHost && hosts.some(host => host.hostId === initialHost)
       ? { ...noRawMachineFilters, host: initialHost }
       : noRawMachineFilters
   )
-  const [confirming, setConfirming] = useState<{
-    machine: VirtualMachineSummary
-    action: ConfirmedVirtualMachineAction
-  } | null>(null)
   const setFilter = (key: keyof RawMachineFilters) => (value: string) =>
     setFilters(current => ({ ...current, [key]: value }))
 
@@ -160,10 +121,14 @@ export const RawMachinesGrid = ({
   // Rows with an equal value keep this order, so a live update of the list does not move them.
   const ordered = useMemo(() => rows.toSorted((left, right) => left.uuid.localeCompare(right.uuid)), [rows])
 
-  // Why a machine's actions cannot run now: its host is not answering, or its state is not known.
+  const targetOf = (machine: VirtualMachineSummary) => ({
+    machine,
+    host: hosts.find(host => host.hostId === machine.hostId)
+  })
+  const onCurrentHost = (machine: VirtualMachineSummary) => isVirtualMachineHostCurrent(targetOf(machine).host)
+  // Why the power actions of a machine cannot run now: its host is not answering, or its state is not known.
   const unavailableReason = (machine: VirtualMachineSummary) => {
-    if (!isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId)))
-      return t('menu.hostUnavailable')
+    if (!onCurrentHost(machine)) return t('menu.hostUnavailable')
     return machine.state === 'unknown' ? t('menu.stateUnknown') : null
   }
 
@@ -173,8 +138,6 @@ export const RawMachinesGrid = ({
     useMemo(() => ordered.map(machine => ({ id: rowId(machine) })), [ordered])
   )
   const selected = ordered.filter(machine => selectedIds.has(rowId(machine)))
-  const onCurrentHost = (machine: VirtualMachineSummary) =>
-    isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId))
   const startable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineOff(machine.state))
   const shutdownable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineRunning(machine.state))
   const { run, pending: bulkRunning } = useAction()
@@ -187,19 +150,6 @@ export const RawMachinesGrid = ({
     })
   }
   const bulkName = tGrid('bulkName', { count: confirmingBulk?.length ?? 0 })
-
-  const rawActions = (machine: VirtualMachineSummary) => {
-    const actions = virtualMachinePowerActions(machine.state, allPowerAbilities, {
-      inFlightShutdown: runner.shutdownInFlight(machine)
-    })
-    // The menu still lists what the machine would offer, disabled, so the reason has something to explain.
-    return actions.length || !unavailableReason(machine) ? actions : unknownStateActions
-  }
-
-  const runAction = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) => {
-    if (needsVirtualMachineConfirmation(action)) setConfirming({ machine, action })
-    else void runner.run(machine, action)
-  }
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineSummary>[]>(
     () => [
@@ -480,7 +430,10 @@ export const RawMachinesGrid = ({
           getRowId={machine => `${machine.hostId}/${machine.uuid}`}
           sorting={[{ id: 'name', desc: false }]}
           minWidth='64rem'
-          rowActivation={{ getLabel: machine => tGrid('rowOpen', { name: machine.name }), onActivate: onOpen }}
+          rowActivation={{
+            getLabel: machine => tGrid('rowOpen', { name: machine.name }),
+            onActivate: machine => router.push(virtualMachineHref(machine.hostId, machine.uuid))
+          }}
           unfilteredCount={machines.length}
           selection={{
             disabled: loading || bulkRunning,
@@ -496,22 +449,24 @@ export const RawMachinesGrid = ({
             />
           }
           rowQuickAction={({ original: machine }) => {
-            const action = virtualMachineQuickAction(rawActions(machine))
+            const action = machineActions.primaryFor(targetOf(machine), abilities, { showUnavailable: true })
             if (!action) return null
-            const Icon = virtualMachineActionIcons[action]
             return (
               <RowActionButton
-                label={t('menu.quickLabel', { action: actionLabel(action), name: machine.name })}
-                disabled={runner.blocks(machine, action) || unavailableReason(machine) !== null}
-                onClick={() => runAction(machine, action)}
+                label={t('menu.quickLabel', { action: action.label, name: machine.name })}
+                disabled={action.disabled}
+                onClick={action.onSelect}
               >
-                <Icon className='size-4' />
+                <action.icon className='size-4' />
               </RowActionButton>
             )
           }}
           rowContextMenu={({ original: machine }) => {
             const reason = unavailableReason(machine)
-            const actions = rawActions(machine)
+            // The two links above the others have names of their own here, and the console opens in any state.
+            const groups = machineActions
+              .groupsFor(targetOf(machine), abilities, { showUnavailable: true })
+              .filter(({ id }) => id !== 'open')
             return (
               <>
                 <VmOpenMenuItem
@@ -532,49 +487,22 @@ export const RawMachinesGrid = ({
                     {reason}
                   </ContextMenuItem>
                 ) : null}
-                {actions.map(action => {
-                  const Icon = virtualMachineActionIcons[action]
-                  return (
-                    <ContextMenuItem
-                      key={action}
-                      disabled={reason !== null || runner.blocks(machine, action)}
-                      onSelect={() => runAction(machine, action)}
-                    >
-                      <Icon className='size-4' />
-                      {actionLabel(action)}
-                    </ContextMenuItem>
-                  )
-                })}
-                <ContextMenuItem onSelect={() => handlers.onEditDetails(machine)}>
-                  <IconEdit className='size-4' />
-                  {tOverview('edit')}
-                </ContextMenuItem>
-                {machine.ownerUserId === null ? (
-                  <ContextMenuItem onSelect={() => handlers.onAdopt(machine)}>
-                    <IconUserPlus className='size-4' />
-                    {t('menu.adopt')}
-                  </ContextMenuItem>
-                ) : (
-                  <>
-                    <ContextMenuItem onSelect={() => handlers.onChangeOwner(machine)}>
-                      <IconUserCheck className='size-4' />
-                      {t('menu.changeOwner')}
-                    </ContextMenuItem>
-                    <ContextMenuItem onSelect={() => handlers.onRelease(machine)}>
-                      <IconUserMinus className='size-4' />
-                      {t('menu.release')}
-                    </ContextMenuItem>
-                  </>
-                )}
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  variant='danger'
-                  disabled={!onCurrentHost(machine)}
-                  onSelect={() => handlers.onDelete(machine)}
-                >
-                  <IconTrash className='size-4' />
-                  {tDelete('action')}
-                </ContextMenuItem>
+                {groups.map(({ id, actions }) => (
+                  <Fragment key={id}>
+                    {id === 'danger' ? <ContextMenuSeparator /> : null}
+                    {actions.map(action => (
+                      <ContextMenuItem
+                        key={action.id}
+                        variant={id === 'danger' ? 'danger' : 'default'}
+                        disabled={action.disabled}
+                        onSelect={action.onSelect}
+                      >
+                        <action.icon className='size-4' />
+                        {action.label}
+                      </ContextMenuItem>
+                    ))}
+                  </Fragment>
+                ))}
               </>
             )
           }}
@@ -590,16 +518,7 @@ export const RawMachinesGrid = ({
           if (confirmingBulk) void runBulk('shutdown', confirmingBulk)
         }}
       />
-      <ConfirmVirtualMachineActionDialog
-        action={confirming?.action ?? null}
-        machineName={confirming ? machineTitle(confirming.machine) : ''}
-        onOpenChange={open => {
-          if (!open) setConfirming(null)
-        }}
-        onConfirm={action => {
-          if (confirming) void runner.run(confirming.machine, action)
-        }}
-      />
+      {machineActions.dialogs}
     </Section>
   )
 }

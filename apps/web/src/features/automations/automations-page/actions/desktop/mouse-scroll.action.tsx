@@ -60,7 +60,6 @@ function MouseScrollEditor({ input, patchInput }: Pick<AutomationActionEditorPro
 
 export const mouseScrollAction: AutomationActionDefinition = {
   uses: 'mouse.scroll',
-  category: 'Desktop',
   iconKey: 'mouse',
   defaultInput: () => ({ direction: defaultDirection, notches: defaultNotches, x: 0.5, y: 0.5 }),
   normalizeInput: input => ({

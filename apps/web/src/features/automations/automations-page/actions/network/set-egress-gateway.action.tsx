@@ -138,7 +138,6 @@ function SetEgressGatewayEditor({ input, patchInput }: AutomationActionEditorPro
 
 export const setEgressGatewayAction: AutomationActionDefinition = {
   uses: 'android.network.setEgressGateway',
-  category: 'Network',
   iconKey: 'route',
   defaultInput: () => ({ gateway: null, waitForExitIpChange: false }),
   normalizeInput: input => {

@@ -1,5 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendBff } from '@/lib/http/bff'
+import { ActionResultError } from '@/shared/actions/action-result'
+import { withIntl } from '@/test/intl-provider'
 import { useAutomationRunEvents } from './use-automation-run-events'
 import { useWorkflowRunUpdates } from './use-workflow-run-updates'
 import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts/automation'
@@ -8,6 +11,8 @@ vi.mock('./use-automation-run-events', async importOriginal => ({
   ...(await importOriginal<typeof import('./use-automation-run-events')>()),
   useAutomationRunEvents: vi.fn()
 }))
+
+vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 
 const run = { id: 'run', status: 'running' as const }
 const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent => ({
@@ -103,6 +108,20 @@ describe('workflow run refresh', () => {
     expect(refresh).toHaveBeenCalledTimes(2)
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(refresh).toHaveBeenCalledTimes(2)
+    unmount()
+  })
+
+  it('says in the active language why a run did not stop, and lets the person try again', async () => {
+    vi.mocked(sendBff).mockRejectedValue(
+      new ActionResultError({ message: 'The run belongs to another account.', code: 'forbidden', requestId: 'r-1' })
+    )
+    feed(true)
+    const { result, unmount } = renderHook(() => useWorkflowRunUpdates(run, true, vi.fn()), {
+      wrapper: withIntl('pl')
+    })
+    await act(() => result.current.stop())
+    expect(result.current.stopError).toMatch(/^Nie masz .*The run belongs to another account\./)
+    expect(result.current.stopping).toBe(false)
     unmount()
   })
 })

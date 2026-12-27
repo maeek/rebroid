@@ -10,6 +10,7 @@ import {
   isWorkflowInputKey,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
+  workflowInputKeyPattern,
 } from "../automation/workflow-inputs";
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from "../automation/yaml-draft";
 import { isoDateTimeField, queryInt } from "./fields";
@@ -44,17 +45,33 @@ const withinInputLimit = (values: Record<string, unknown>) =>
 /** The key of a workflow input. */
 export const workflowInputKeyField = z.string().refine(isWorkflowInputKey);
 
-/** Plain workflow input values by input key. */
-export const workflowInputValuesField = z
-  .record(workflowInputKeyField, z.string().max(maxWorkflowInputValueLength))
-  .refine(withinInputLimit);
+/**
+ * The same key, checked by its pattern alone: for a JSON schema that shows the
+ * pattern, and for saved values. It also takes `Object.prototype` names.
+ */
+export const workflowInputKeyPatternField = z
+  .string()
+  .regex(workflowInputKeyPattern);
+
+export const workflowInputValueField = z
+  .string()
+  .max(maxWorkflowInputValueLength);
 
 /** A new value replaces a saved secret and null removes it. */
+export const workflowSecretChangeField = z
+  .string()
+  .min(1)
+  .max(maxWorkflowInputValueLength)
+  .nullable();
+
+/** Plain workflow input values by input key. */
+export const workflowInputValuesField = z
+  .record(workflowInputKeyField, workflowInputValueField)
+  .refine(withinInputLimit);
+
+/** Changes to saved secrets by input key. */
 export const workflowSecretChangesField = z
-  .record(
-    workflowInputKeyField,
-    z.string().min(1).max(maxWorkflowInputValueLength).nullable(),
-  )
+  .record(workflowInputKeyField, workflowSecretChangeField)
   .refine(withinInputLimit)
   .meta({ writeOnly: true });
 

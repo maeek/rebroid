@@ -14,7 +14,6 @@ const destinationPathExample = '/sdcard/Download/example.txt…'
 
 export const pushFileAction: AutomationActionDefinition = {
   uses: 'android.pushFile',
-  category: 'Files',
   iconKey: 'file-import',
   defaultInput: () => ({ path: '', contentBase64: '' }),
   normalizeInput: input => ({

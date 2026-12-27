@@ -928,14 +928,13 @@
         },
         "toasts": {
           "activate": "{count, plural, one {Uruchomiono magazyn} few {Uruchomiono # magazyny} many {Uruchomiono # magazynów} other {Uruchomiono # magazynu}}",
-          "activateFailed": "Nie udało się uruchomić magazynu",
+          "activateFailed": "{count, plural, one {Nie udało się uruchomić magazynu} other {Nie udało się uruchomić niektórych magazynów}}",
           "deactivate": "{count, plural, one {Zatrzymano magazyn} few {Zatrzymano # magazyny} many {Zatrzymano # magazynów} other {Zatrzymano # magazynu}}",
-          "deactivateFailed": "Nie udało się zatrzymać magazynu",
+          "deactivateFailed": "{count, plural, one {Nie udało się zatrzymać magazynu} other {Nie udało się zatrzymać niektórych magazynów}}",
           "autostartOn": "{count, plural, one {Włączono autostart} few {Włączono autostart # magazynów} many {Włączono autostart # magazynów} other {Włączono autostart # magazynu}}",
-          "autostartOnFailed": "Nie udało się włączyć autostartu",
+          "autostartOnFailed": "{count, plural, one {Nie udało się włączyć autostartu} other {Nie udało się włączyć autostartu niektórych magazynów}}",
           "autostartOff": "{count, plural, one {Wyłączono autostart} few {Wyłączono autostart # magazynów} many {Wyłączono autostart # magazynów} other {Wyłączono autostart # magazynu}}",
-          "autostartOffFailed": "Nie udało się wyłączyć autostartu",
-          "partial": "Zmieniono: {done}, niepowodzenia: {failed}"
+          "autostartOffFailed": "{count, plural, one {Nie udało się wyłączyć autostartu} other {Nie udało się wyłączyć autostartu niektórych magazynów}}"
         }
       },
       "deactivate": {
@@ -1039,8 +1038,7 @@
         "inUseTitle": "{count, plural, one {Maszyna używa tego woluminu} other {Maszyny używają woluminów: #}}",
         "inUseItem": "{volume} używa: {machines}. Te maszyny mogą się nie uruchomić.",
         "done": "{count, plural, one {Usunięto wolumin} few {Usunięto # woluminy} other {Usunięto # woluminów}}",
-        "failed": "Nie udało się usunąć woluminu",
-        "partial": "Usunięto: {done}, niepowodzenia: {failed}"
+        "failed": "{count, plural, one {Nie udało się usunąć woluminu} other {Nie udało się usunąć niektórych woluminów}}"
       },
       "upload": {
         "title": "Wyślij obraz",

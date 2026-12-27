@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
 import {
-  LibvirtAdapterError,
   type MachineRef,
   LIBVIRT_MACHINE_DEFINITION,
   supportsDeviceFields,
@@ -82,8 +81,7 @@ export class MachineDefinitionService {
   ) {}
 
   async hostDevices(caller: Caller, ref: MachineRef) {
-    if (caller.scope !== 'all' || !this.model.isVisible(caller, ref))
-      throw new LibvirtAdapterError('NotFound');
+    this.model.assertAdmin(caller);
     return this.definitions.hostDevices(ref);
   }
 
@@ -92,8 +90,7 @@ export class MachineDefinitionService {
     ref: MachineRef,
     change: MachineDefinitionChange,
   ) {
-    if (caller.scope !== 'all' || !this.model.isVisible(caller, ref))
-      throw new LibvirtAdapterError('NotFound');
+    this.model.assertAdmin(caller);
     const result = await this.definitions.preview(ref, change);
     if ('status' in result) {
       if (result.status === 'stale') throw definitionConflict();
@@ -114,9 +111,7 @@ export class MachineDefinitionService {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineDefinition> {
-    if (!this.model.isVisible(caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(caller, ref);
     return visibleDefinition(caller, await this.definitions.read(ref, signal));
   }
 
@@ -131,18 +126,14 @@ export class MachineDefinitionService {
     ref: MachineRef,
     change: MachineDefinitionChange,
   ): Promise<MachineDefinitionUpdate> {
-    if (!this.model.isVisible(context.caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
       { action: 'edit-definition' },
       async (machine, signal) => {
         // Ownership is checked again at apply time: it may have moved while queued.
-        if (!this.model.isVisible(context.caller, machine)) {
-          throw new LibvirtAdapterError('NotFound');
-        }
+        this.model.assertVisible(context.caller, machine);
         if (context.caller.scope !== 'all') {
           // Judged against the revision the change is applied to, never another.
           const current = await this.definitions.read(machine, signal);
@@ -183,17 +174,13 @@ export class MachineDefinitionService {
     ref: MachineRef,
     expectedRevision: string,
   ): Promise<MachineDefinitionUpdate> {
-    if (!this.model.isVisible(context.caller, ref)) {
-      throw new LibvirtAdapterError('NotFound');
-    }
+    this.model.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
       { action: 'edit-definition' },
       async (machine, signal) => {
-        if (!this.model.isVisible(context.caller, machine)) {
-          throw new LibvirtAdapterError('NotFound');
-        }
+        this.model.assertVisible(context.caller, machine);
         if (context.caller.scope !== 'all') {
           await this.assertOwnerMayDiscard(machine, expectedRevision, signal);
         }

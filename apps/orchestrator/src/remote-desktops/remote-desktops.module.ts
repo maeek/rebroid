@@ -1,5 +1,7 @@
 import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { browserCredentials } from '../browser-access/browser-credentials';
+import { registerSessionWebSocket } from '../console-sessions/session-websocket';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import {
@@ -24,7 +26,7 @@ import { RemoteDesktopsRepository } from './persistence/remote-desktops.reposito
 import { RemoteDesktopFeatureShutdownService } from './platform/remote-desktop-feature-shutdown.service';
 import { RemoteDesktopAccessClient } from './sessions/remote-desktop-access.client';
 import { RemoteDesktopMetrics } from './sessions/remote-desktop-metrics';
-import { registerRemoteDesktopWebSocket } from './sessions/remote-desktop-session-websocket';
+import { remoteDesktopSessionsPath } from './sessions/remote-desktop-session';
 import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions.service';
 
 /** Computers that Rebroid only connects to (ADR-0012), behind `feature.remote-desktops`. */
@@ -61,6 +63,13 @@ export class RemoteDesktopsModule {
     desktops: RemoteDesktopsRepository,
   ) {
     setup.push(async () => ({ 'remote desktop': await desktops.count() }));
-    routes.push((fastify) => registerRemoteDesktopWebSocket(fastify, sessions));
+    routes.push((fastify) =>
+      registerSessionWebSocket(
+        fastify,
+        remoteDesktopSessionsPath,
+        browserCredentials,
+        sessions,
+      ),
+    );
   }
 }
