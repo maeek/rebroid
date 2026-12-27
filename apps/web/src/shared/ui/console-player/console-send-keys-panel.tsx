@@ -1,23 +1,22 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Kbd, KbdGroup, keyCapClassName } from '@/components/ui/kbd'
 import { focusRingClassName } from '@/components/ui/surface'
-import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import {
   chordModifiers,
   chordOf,
   consoleSwitchKeys,
-  narrowKeyRows,
+  keyRows,
   shortcuts,
   typedKeyCap,
-  wideKeyRows,
   type ChordModifier,
   type ConsoleChord,
   type KeyCap
 } from './console-keys'
+import { PanelSection } from './console-panel'
 
 const pressableClassName =
   'cursor-pointer select-none hover:border-control-border-strong hover:bg-control-hover motion-safe:transition-[background-color,border-color,translate] motion-safe:duration-75 active:translate-y-px active:border-b'
@@ -56,13 +55,6 @@ const CapButton = ({
   </button>
 )
 
-const Group = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className='grid gap-2'>
-    <h3 className='text-sm font-medium'>{title}</h3>
-    {children}
-  </section>
-)
-
 /**
  * Keys for the guest that the browser or the person's own system would keep: ready shortcuts, and a keyboard to press
  * any other. A modifier on it stays down until the next key, and keys typed on the real keyboard count as well.
@@ -72,11 +64,10 @@ export const ConsoleSendKeysPanel = ({
   onShortcut
 }: {
   onSend: (chord: ConsoleChord) => void
-  /** A ready shortcut was sent, after which the person wants to see the screen. */
-  onShortcut: () => void
+  /** A ready shortcut was sent, after which a person on a phone wants to see the screen. */
+  onShortcut?: () => void
 }) => {
   const t = useTranslations('virtualMachines.console.keys')
-  const desktop = useDesktopViewport() === true
   const [held, setHeld] = useState<readonly ChordModifier[]>([])
   const modifierNames = (modifiers: readonly ChordModifier[]) =>
     chordModifiers.filter(modifier => modifiers.includes(modifier)).map(modifier => t(`modifier.${modifier}`))
@@ -87,7 +78,7 @@ export const ConsoleSendKeysPanel = ({
   }
   const shortcut = (modifiers: readonly ChordModifier[], target?: KeyCap) => {
     onSend(chordOf(modifiers, target))
-    onShortcut()
+    onShortcut?.()
   }
 
   return (
@@ -97,7 +88,7 @@ export const ConsoleSendKeysPanel = ({
       aria-label={t('panel')}
       // A click between the keys keeps the focus here, so that typing still counts.
       tabIndex={-1}
-      className='grid gap-4 outline-none'
+      className='grid gap-6 outline-none'
       onKeyDown={event => {
         const cap = typedKeyCap(event.code)
         if (!cap) return
@@ -109,7 +100,7 @@ export const ConsoleSendKeysPanel = ({
         )
       }}
     >
-      <Group title={t('shortcuts')}>
+      <PanelSection title={t('shortcuts')}>
         <div className='flex flex-wrap gap-1.5'>
           {shortcuts.map(({ modifiers, target }) => {
             const keys = [...modifierNames(modifiers), ...(target ? [target.label] : [])]
@@ -134,7 +125,7 @@ export const ConsoleSendKeysPanel = ({
             <KbdGroup keys={modifierNames(['ctrl', 'alt'])} />
             {'+'}
           </span>
-          <div className={cn('grid flex-1 gap-1', desktop ? 'grid-cols-12' : 'grid-cols-6')}>
+          <div className='grid flex-1 grid-cols-6 gap-1'>
             {consoleSwitchKeys.map(target => (
               <button
                 key={target.label}
@@ -148,8 +139,8 @@ export const ConsoleSendKeysPanel = ({
             ))}
           </div>
         </div>
-      </Group>
-      <Group title={t('keyboard')}>
+      </PanelSection>
+      <PanelSection title={t('keyboard')}>
         <p
           aria-live='polite'
           className='flex min-h-5.5 flex-wrap items-center gap-1.5 text-xs text-foreground-muted'
@@ -176,7 +167,7 @@ export const ConsoleSendKeysPanel = ({
           aria-label={t('keyboard')}
           className='grid gap-1'
         >
-          {(desktop ? wideKeyRows : narrowKeyRows).map((row, index) => (
+          {keyRows.map((row, index) => (
             <div
               key={index}
               className='flex gap-1'
@@ -197,7 +188,6 @@ export const ConsoleSendKeysPanel = ({
                   <CapButton
                     key={cap}
                     label={t(`modifier.${cap}`)}
-                    width={desktop ? 1.8 : 1}
                     pressed={pressed}
                     onClick={() =>
                       setHeld(current => (pressed ? current.filter(other => other !== cap) : [...current, cap]))
@@ -208,7 +198,7 @@ export const ConsoleSendKeysPanel = ({
             </div>
           ))}
         </div>
-      </Group>
+      </PanelSection>
     </div>
   )
 }

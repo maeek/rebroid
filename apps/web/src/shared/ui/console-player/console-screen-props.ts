@@ -12,18 +12,23 @@ export type ConsoleScreenHandle = {
   focus: () => void
   /** The size of the guest's picture, or null before the first frame. */
   guestSize: () => { width: number; height: number } | null
-} & Partial<VncScreenHandle> &
+} & Partial<KeyboardScreenHandle> &
+  Partial<VncScreenHandle> &
   Partial<RdpScreenHandle> &
   Partial<TerminalScreenHandle>
 
-/** What only a VNC screen can do. */
-type VncScreenHandle = {
+/** What a screen that takes keys can do. */
+type KeyboardScreenHandle = {
   /** Presses a chord: every key down in order, then up in reverse. */
   sendChord: (chord: ConsoleChord) => void
   /** Types text on a guest with this keyboard layout. Returns the characters the layout has no key for. */
   sendText: (text: string, layout: VirtualMachineKeyboardLayout) => string
   /** Presses and releases one key. */
   tapKey: (key: ConsoleKey) => void
+}
+
+/** What only a VNC screen can do. */
+type VncScreenHandle = {
   pasteClipboard: (text: string) => void
   /** What came over the connection so far, or null before it opened. */
   traffic: () => ConsoleTraffic | null
@@ -31,6 +36,8 @@ type VncScreenHandle = {
 
 /** What only a Remote Desktop screen can do. */
 type RdpScreenHandle = {
+  /** Brings up the keyboard of a phone. What is typed there comes to `touchKeyboard`. */
+  openKeyboard: () => void
   sendCtrlAltDel: () => void
   sendWindowsKey: () => void
   /** Sends what the browser's clipboard holds, where the browser does not let it follow by itself. */
@@ -88,9 +95,19 @@ export type ConsoleScreenProps = {
   signIn?: SessionSignIn
   /** For a terminal only. */
   terminal?: { fontSize: number; keys: boolean }
+  /** What a person types on the keyboard of a phone, for a screen that brings it up itself. Only Remote Desktop does. */
+  touchKeyboard: {
+    onText: (text: string) => void
+    onKey: (key: ConsoleKey) => void
+    onOpen: (open: boolean) => void
+  }
   /** Play the guest's sound. Only Remote Desktop has any. */
   sound: boolean
-  onConnected: () => void
+  /**
+   * Remote Desktop says whether the guest checked the sign-in before it opened. The orchestrator signs in for the others,
+   * so there it always was.
+   */
+  onConnected: (signInChecked?: boolean) => void
   /** The guest shows this picture, or the person already uses the screen without one. May come more than once. */
   onPainted: (picture: HeldPicture | null) => void
   /** `focused` says whether the screen had the keyboard focus, and `picture` is the last one it showed. */

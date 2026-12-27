@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { plainConnectionAccess } from '@/shared/testing/connection-access'
+import { stubViewport } from '@/shared/testing/viewport'
 import { consoleProtocolKey } from '@/shared/ui/console-player/console-preferences'
 import { VmConsole } from './vm-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -125,6 +126,7 @@ const choose = async (name: string) => fireEvent.click(await screen.findByRole('
 
 beforeEach(() => {
   vi.resetAllMocks()
+  stubViewport('desktop')
   shown.props = null
   links = [shell]
   rdpState = 'unsupported'
@@ -144,6 +146,8 @@ beforeEach(() => {
   })
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('the choice between the console and linked connections', () => {
   it('opens the console by default, and a connection when it is chosen', async () => {
     renderConsole()
@@ -152,6 +156,16 @@ describe('the choice between the console and linked connections', () => {
     expect(screen.getByTestId('link')).toBeInTheDocument()
     expect(remoteScreen()).toMatchObject({ protocol: 'ssh', name: 'Shell', connectAtOnce: true, machineRunning: true })
     expect(window.localStorage.getItem(key)).toBe('link:one')
+  })
+
+  it('is a menu under the name of the open screen on a phone', async () => {
+    stubViewport('phone')
+    renderConsole()
+    fireEvent.click(await screen.findByRole('button', { name: 'Screen: Console. Choose another' }))
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Shell' }))
+    expect(await screen.findByTestId('link')).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Screen: Shell. Choose another' })).toBeInTheDocument()
   })
 
   it('stays while the machine is off', async () => {
@@ -291,6 +305,33 @@ describe('opening a connection', () => {
       await remoteScreen().onTrust(identity.pinned)
     })
     expect(sendBff).toHaveBeenCalledWith(`${listUrl}/one/identity`, { fingerprint: identity.pinned })
+  })
+
+  it('uses a sign-in that was saved while connecting, and leaves everything else as it is now', async () => {
+    await open()
+    links = [{ ...shell, name: 'Renamed' }]
+    vi.mocked(sendBff).mockResolvedValue({ ...links[0], signInId: 'mine' })
+    await act(async () => void (await remoteScreen().chooseSignIn?.('mine')))
+    expect(sendBff).toHaveBeenCalledExactlyOnceWith(
+      `${listUrl}/one`,
+      { ...target, ...plainConnectionAccess, name: 'Renamed', signInId: 'mine' },
+      'PATCH'
+    )
+    await waitFor(() => expect(remoteScreen()).toMatchObject({ name: 'Renamed', signInId: 'mine' }))
+  })
+
+  it('uses no saved sign-in at another address', async () => {
+    await open()
+    const { chooseSignIn } = remoteScreen()
+    links = [{ ...shell, host: '192.0.2.7' }]
+    await act(async () => void (await expect(chooseSignIn?.('mine')).rejects.toThrow('another address')))
+    expect(sendBff).not.toHaveBeenCalled()
+  })
+
+  it('offers to save none to an account that may not change the connection', async () => {
+    renderConsole({ connections: { ...access, manage: false } })
+    await choose('Shell')
+    expect(remoteScreen().chooseSignIn).toBeUndefined()
   })
 
   it('connects to the address of the list once the server says that it changed', async () => {

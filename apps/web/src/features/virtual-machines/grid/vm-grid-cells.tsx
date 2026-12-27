@@ -26,7 +26,6 @@ export const VmStateStatus = ({ tone, label }: { tone: MachineStateTone; label: 
   <DataGridStatus
     tone={tone === 'muted' ? 'neutral' : tone}
     pulse={tone === 'info'}
-    title={label}
   >
     {label}
   </DataGridStatus>
@@ -63,7 +62,7 @@ export const vmResourceIcons = {
 } as const satisfies Record<string, Icon>
 
 /**
- * The icon tile of a network, storage pool or host, as machines show their OS icon: small in a grid row, large
+ * The icon tile of a network, storage or host, as machines show their OS icon: small in a grid row, large
  * beside a page title.
  */
 export const VmResourceTile = ({ icon: Glyph, size = 'row' }: { icon: Icon; size?: 'row' | 'page' }) => (

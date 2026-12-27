@@ -168,7 +168,7 @@ test('shared defaults show a save bar only when changed and confirm restore', as
   await expect(saveBar).toHaveCount(0)
   await page.getByRole('spinbutton', { name: 'List refresh interval' }).fill('12')
   await expect(saveBar.getByRole('button', { name: 'Save changes' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Restore defaults…' }).click()
+  await page.getByRole('button', { name: 'Restore defaults' }).click()
   const confirmation = page.getByRole('dialog', { name: 'Restore viewer defaults?' })
   await expect(confirmation).toContainText('for everyone')
   await confirmation.getByRole('button', { name: 'Cancel' }).click()

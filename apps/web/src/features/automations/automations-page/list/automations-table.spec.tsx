@@ -121,20 +121,21 @@ it('shows the type once there is more than one to tell apart', () => {
   expect(types(['virtual-machine'], [machineRow])).toBeNull()
 })
 
-it('names and links the devices and the virtual machines that a workflow is scheduled on', () => {
-  const scheduled = {
-    ...rows[0],
-    targetDeviceIds: ['phone', 'uuid'],
-    targetVirtualMachines: [
-      { hostId: 'lab', uuid: 'uuid' },
-      { hostId: 'attic', uuid: 'uuid' }
-    ]
-  }
-  renderTable(both, [scheduled])
-  const row = within(screen.getByRole('row', { name: /Backup/ }))
-  expect(row.getByRole('link', { name: 'Shop phone' })).toHaveAttribute('href', '/machines/android/phone')
-  expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
-  // A device that is gone, and a machine with the same UUID on another host, are only their ids.
-  expect(row.queryByRole('link', { name: 'uuid' })).toBeNull()
-  expect(row.getAllByText('uuid')).toHaveLength(2)
+it('names and links the machine that a workflow is scheduled on, and counts the others', () => {
+  const on = (id: string, targets: Partial<(typeof rows)[0]>) => ({ ...rows[0], id, name: id, ...targets })
+  const none = { targetDeviceIds: [], targetVirtualMachines: [] }
+  renderTable(both, [
+    on('Phone', { ...none, targetDeviceIds: ['phone'] }),
+    on('Server', { ...none, targetVirtualMachines: [{ hostId: 'lab', uuid: 'uuid' }] }),
+    on('Gone', { ...none, targetVirtualMachines: [{ hostId: 'attic', uuid: 'uuid' }] }),
+    on('Several', { targetDeviceIds: ['phone', 'uuid'], targetVirtualMachines: [{ hostId: 'lab', uuid: 'uuid' }] })
+  ])
+  const row = (name: string) => within(screen.getByRole('row', { name: new RegExp(name) }))
+  expect(row('Phone').getByRole('link', { name: 'Shop phone' })).toHaveAttribute('href', '/machines/android/phone')
+  expect(row('Server').getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
+  // A machine with the same UUID on another host is only its id.
+  expect(row('Gone').getByText('uuid')).toBeVisible()
+  expect(row('Gone').queryByRole('link', { name: 'uuid' })).toBeNull()
+  expect(row('Several').getByRole('link', { name: 'Shop phone' })).toBeVisible()
+  expect(row('Several').getByRole('button', { name: /uuid, Build server/ })).toHaveTextContent('+2')
 })

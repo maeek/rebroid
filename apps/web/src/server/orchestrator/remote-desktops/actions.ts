@@ -2,6 +2,7 @@
 
 import { createRemoteDesktopSchema, updateRemoteDesktopSchema } from '@rebroid/core/contracts/remote-desktops'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordRemoteDesktopEvent } from './audit'
@@ -59,3 +60,5 @@ export const deleteRemoteDesktopAction = async (id: string) =>
     },
     { fallbackMessage: 'Could not delete the remote desktop.' }
   )
+
+export const deleteRemoteDesktopsAction = async (ids: string[]) => runBulk(ids, deleteRemoteDesktopAction)

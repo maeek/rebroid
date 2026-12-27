@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActionResultError, actionOk } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
+import { ViewerWindow } from '@/shared/ui/device-page/viewer-window'
 import type { ConsoleSession } from '@/shared/ui/console-player/console-session'
 
 const previewUrl = 'wss://preview.invalid/console/vm/sessions/preview'
@@ -390,31 +391,37 @@ export const ConsolePlayerPreview = ({
           })
         : undefined
   }
-  let frameClassName = 'mx-auto max-w-5xl p-4'
-  if (fullPage) frameClassName = 'h-dvh'
-  else if (embedded) frameClassName = 'w-full'
+  const player = (
+    <ConsolePlayer
+      createSession={createSession}
+      icon={icon}
+      machineRunning={state !== 'stopped' && (state !== 'boot' || power === 'on')}
+      clipboard={{ state: 'agent-connected', reason: null }}
+      capabilities={{ control: state !== 'view-only', clipboard: state !== 'view-only' }}
+      keyboardLayout='pl'
+      fullPageHref={
+        fullPage
+          ? undefined
+          : pagePath('/viewer/vm/[hostId]/[uuid]', {
+              hostId: 'local',
+              uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+            })
+      }
+      {...props}
+    />
+  )
   return (
     <TooltipProvider>
-      <div className={frameClassName}>
-        <ConsolePlayer
-          createSession={createSession}
-          icon={icon}
-          machineRunning={state !== 'stopped' && (state !== 'boot' || power === 'on')}
-          clipboard={{ state: 'agent-connected', reason: null }}
-          capabilities={{ control: state !== 'view-only', clipboard: state !== 'view-only' }}
-          keyboardLayout='pl'
-          fullPageHref={
-            fullPage
-              ? undefined
-              : pagePath('/viewer/vm/[hostId]/[uuid]', {
-                  hostId: 'local',
-                  uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
-                })
-          }
-          fill={fullPage}
-          {...props}
-        />
-      </div>
+      {fullPage ? (
+        <ViewerWindow
+          name='Build server'
+          backHref={pagePath('/machines')}
+        >
+          {player}
+        </ViewerWindow>
+      ) : (
+        <div className={embedded ? 'size-full' : 'mx-auto max-w-5xl p-4'}>{player}</div>
+      )}
     </TooltipProvider>
   )
 }

@@ -1,14 +1,15 @@
 import { useTranslations } from 'next-intl'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
+import { cn } from '@/lib/utils'
 import { networkHref } from '@/shared/model/container-resource-href'
-import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformTranslator } from './platform-translator'
 import type { OnDockerHost, PlatformNetwork } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const NetworkNameCell = ({
   network,
@@ -18,27 +19,24 @@ const NetworkNameCell = ({
   showManaged: boolean
 }) => {
   const t = useTranslations('platform')
+  // The narrow list leaves the ID to the page of the resource.
+  const flagged = (showManaged && network.managed) || network.internal
   return (
     <div className='flex min-w-0 flex-col gap-1.5'>
-      <div className='flex min-w-0 items-center gap-2'>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ResourceLink
-              href={networkHref(network)}
-              className='block min-w-0 whitespace-normal break-words font-medium'
-            >
-              {network.name}
-            </ResourceLink>
-          </TooltipTrigger>
-          <TooltipContent className='max-w-sm break-all'>{network.name}</TooltipContent>
-        </Tooltip>
-      </div>
-      <div className='flex flex-wrap items-center gap-2'>
-        <DataGridId
-          value={network.id}
-          display={network.shortId}
-          label={t('networks.copyId')}
-        />
+      <ResourceLink
+        href={networkHref(network)}
+        className='self-start truncate font-medium'
+      >
+        {network.name}
+      </ResourceLink>
+      <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
+        <span className={styles.settingsWideOnly}>
+          <DataGridId
+            value={network.id}
+            display={network.shortId}
+            label={t('networks.copyId')}
+          />
+        </span>
         <Visible when={showManaged && network.managed}>
           <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
         </Visible>
@@ -49,6 +47,13 @@ const NetworkNameCell = ({
     </div>
   )
 }
+
+const AddressesCell = ({ addresses }: { addresses: string[] }) =>
+  addresses.length ? (
+    <div className='truncate text-sm text-foreground-muted'>{addresses.join(', ')}</div>
+  ) : (
+    <DataGridEmpty />
+  )
 
 /**
  * `showManaged` is off while the list is already scoped to Rebroid-managed networks, and `showHost` on while it covers
@@ -94,11 +99,7 @@ export const createNetworkColumns = (
     size: 320,
     enableSorting: false,
     meta: { label: t('networks.columns.subnet'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
-    cell: ({ row }) => (
-      <div className='truncate text-sm text-foreground-muted'>
-        {row.original.subnets.length > 0 ? row.original.subnets.join(', ') : t('inventory.none')}
-      </div>
-    )
+    cell: ({ row }) => <AddressesCell addresses={row.original.subnets} />
   },
   {
     id: 'gateways',
@@ -106,11 +107,7 @@ export const createNetworkColumns = (
     size: 192,
     enableSorting: false,
     meta: { label: t('networks.columns.gateway'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
-    cell: ({ row }) => (
-      <div className='truncate text-sm text-foreground-muted'>
-        {row.original.gateways.length > 0 ? row.original.gateways.join(', ') : t('inventory.none')}
-      </div>
-    )
+    cell: ({ row }) => <AddressesCell addresses={row.original.gateways} />
   },
   {
     id: 'containers',

@@ -9,7 +9,7 @@ import { getBff } from '@/lib/http/bff'
 import {
   deleteShortcutsAction,
   runShortcutAction,
-  saveDeviceShortcutAction,
+  saveMachineShortcutAction,
   saveShortcutAction
 } from '@/server/shortcuts/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -18,12 +18,17 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
-import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import type {
+  MachineShortcut,
+  ShortcutMachine,
+  ShortcutMachines,
+  WorkflowShortcut
+} from '@/shared/contracts/workflow-shortcut'
 
 // The editor loads lazily; preload it so the first open does not race a cold import.
 beforeAll(async () => {
   await import('./shortcut-editor')
-  await import('./device-shortcut-editor')
+  await import('./machine-shortcut-editor')
 })
 
 const navigation = vi.hoisted(() => ({ params: new URLSearchParams() }))
@@ -36,7 +41,7 @@ vi.mock('next/navigation', async importOriginal => ({
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/shortcuts/actions', () => ({
   saveShortcutAction: vi.fn(),
-  saveDeviceShortcutAction: vi.fn(),
+  saveMachineShortcutAction: vi.fn(),
   deleteShortcutAction: vi.fn(),
   deleteShortcutsAction: vi.fn(),
   runShortcutAction: vi.fn()
@@ -276,48 +281,160 @@ it.each(['managed', 'external'] as const)(
   }
 )
 
-it.each(['managed', 'external'] as const)('saves and opens a %s bookmark without workflows', async kind => {
-  const href = kind === 'managed' ? '/machines/android/phone' : '/machines/external/phone'
-  vi.mocked(usePathname).mockReturnValue(href)
-  const target = { kind, id: 'phone', name: 'Lab phone' }
-  vi.mocked(getBff).mockResolvedValue([target])
-  const bookmark = {
-    kind: 'device' as const,
-    id: 'bookmark',
-    target: { kind, targetDeviceId: 'phone' },
+describe('a shortcut that opens a machine', () => {
+  const id = 'a0000000-0000-4000-8000-000000000001'
+  const phone: ShortcutMachine = {
+    target: { kind: 'managed', targetDeviceId: 'phone' },
     name: 'Lab phone',
-    targetName: 'Lab phone',
+    description: 'Maps'
+  }
+  const server: ShortcutMachine = {
+    target: { kind: 'virtual-machine', hostId: 'lab', uuid: id },
+    name: 'Build server',
+    description: 'Lab server',
+    picture: { icon: 'debian' }
+  }
+  const workspace: ShortcutMachine = { target: { kind: 'container-workspace', id }, name: 'Research' }
+  const remote: ShortcutMachine = { target: { kind: 'remote-desktop', id }, name: 'Office' }
+  const external: ShortcutMachine = { target: { kind: 'external', targetDeviceId: 'pixel' }, name: 'Pixel' }
+  const all: ShortcutMachines = { machines: [phone, server, workspace, remote, external], unread: [] }
+  const savedFor = ({ target, name, picture }: ShortcutMachine): MachineShortcut => ({
+    kind: 'device',
+    id: 'saved',
+    target,
+    name,
+    targetName: name,
+    picture,
     revision: 1,
-    schemaVersion: 1 as const,
+    schemaVersion: 1,
     createdAt: '',
     updatedAt: ''
+  })
+
+  beforeEach(() => {
+    vi.mocked(usePathname).mockReturnValue('/machines')
+  })
+
+  const openEditor = async (initial: MachineShortcut[] = []) => {
+    render(
+      <ShortcutList
+        scope='all'
+        ownerId='me'
+        canStart={false}
+        canPinProfile={false}
+        canRunWorkflows={false}
+        initial={actionOk(initial)}
+      />
+    )
+    if (!initial.length) {
+      fireEvent.click(screen.getByRole('button', { name: 'New shortcut' }))
+      return screen.findByRole('dialog', { name: 'New machine shortcut' })
+    }
+    fireEvent.contextMenu(screen.getByRole('link', { name: /^Open / }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+    return screen.findByRole('dialog', { name: 'Edit machine shortcut' })
   }
-  vi.mocked(saveDeviceShortcutAction).mockResolvedValue(actionOk(bookmark))
-  render(
-    <ShortcutList
-      scope='all'
-      ownerId='me'
-      canStart={false}
-      canPinProfile={false}
-      canRunWorkflows={false}
-      initial={actionOk([])}
-    />
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'New shortcut' }))
-  const dialog = await screen.findByRole('dialog', { name: 'New device shortcut' })
-  const picker = within(dialog).getByRole('combobox')
-  await waitFor(() => expect(picker).toBeEnabled())
-  fireEvent.click(picker)
-  fireEvent.click(await screen.findByRole('option', { name: 'Lab phone' }))
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save shortcut' }))
-  const link = await screen.findByRole('link', { name: /Open Lab phone/ })
-  expect(link).toHaveAttribute('href', href)
-  expect(link).toHaveAttribute('aria-current', 'page')
-  expect(saveDeviceShortcutAction).toHaveBeenCalledWith(
-    { kind: 'device', name: 'Lab phone', target: { kind, targetDeviceId: 'phone' } },
-    undefined
-  )
-  expect(runShortcutAction).not.toHaveBeenCalled()
+  const openPicker = async (dialog: HTMLElement) => {
+    const picker = within(dialog).getByRole('combobox', { name: /^Machine/ })
+    await waitFor(() => expect(picker).toBeEnabled())
+    fireEvent.click(picker)
+    return picker
+  }
+
+  it.each([
+    [phone, '/machines/android/phone'],
+    [server, `/machines/vm/lab/${id}`],
+    [workspace, `/machines/containers/${id}`],
+    [remote, `/machines/remote/${id}`],
+    [external, '/machines/external/pixel']
+  ])('saves and opens $target.kind without workflows', async (machine, href) => {
+    vi.mocked(usePathname).mockReturnValue(href)
+    vi.mocked(getBff).mockResolvedValue(all)
+    vi.mocked(saveMachineShortcutAction).mockResolvedValue(actionOk(savedFor(machine)))
+    const dialog = await openEditor()
+    await openPicker(dialog)
+    fireEvent.click(await screen.findByRole('option', { name: new RegExp(machine.name) }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save shortcut' }))
+    const link = await screen.findByRole('link', { name: new RegExp(`^Open ${machine.name}`) })
+    expect(link).toHaveAttribute('href', href)
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(getBff).toHaveBeenCalledExactlyOnceWith(
+      '/api/bff/shortcuts/options?kind=machine&scope=all',
+      expect.any(AbortSignal)
+    )
+    expect(saveMachineShortcutAction).toHaveBeenCalledWith(
+      { kind: 'device', name: machine.name, target: machine.target },
+      undefined
+    )
+    expect(runShortcutAction).not.toHaveBeenCalled()
+  })
+
+  it('groups the machines by kind, each with its icon and what tells it apart', async () => {
+    vi.mocked(getBff).mockResolvedValue(all)
+    await openPicker(await openEditor())
+    const groups = await screen.findAllByRole('group')
+    expect(
+      groups.map(group =>
+        within(group)
+          .getAllByRole('option')
+          .map(option => option.textContent)
+      )
+    ).toEqual([['LABLab phoneMaps'], ['Build serverLab server'], ['Research'], ['Office'], ['Pixel']])
+    for (const [index, name] of [
+      'Virtual devices',
+      'Virtual machines',
+      'Containers',
+      'Remote desktops',
+      'External devices'
+    ].entries())
+      expect(groups[index]).toHaveAccessibleName(name)
+    // eslint-disable-next-line testing-library/no-node-access -- The icon is decorative, so it has no role to query.
+    expect(groups[1].querySelector('[data-machine-icon="debian"]')).toBeInTheDocument()
+  })
+
+  it('names the kinds that could not be read, offers the others and reads again', async () => {
+    vi.mocked(getBff)
+      .mockResolvedValueOnce({ machines: [phone], unread: ['virtual-machine', 'remote-desktop'] })
+      .mockResolvedValueOnce(all)
+    const dialog = await openEditor()
+    expect(await within(dialog).findByText('Some machines may be missing')).toBeVisible()
+    expect(within(dialog).getByText(/Virtual machines and Remote desktops/)).toBeVisible()
+    expect(within(dialog).getByRole('combobox')).toBeEnabled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(within(dialog).queryByText('Some machines may be missing')).toBeNull())
+    await openPicker(dialog)
+    expect(await screen.findByRole('option', { name: /Build server/ })).toBeVisible()
+  })
+
+  it('says that there are no machines only when every kind was read', async () => {
+    vi.mocked(getBff).mockResolvedValue({ machines: [], unread: [] })
+    const dialog = await openEditor()
+    expect(await within(dialog).findByText('No machines are available.')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Save shortcut' })).toBeDisabled()
+  })
+
+  it('edits a shortcut to a virtual machine of one host, not the one with its id on another', async () => {
+    const twin: ShortcutMachine = {
+      ...server,
+      target: { kind: 'virtual-machine', hostId: 'attic', uuid: id },
+      name: 'Restored server'
+    }
+    vi.mocked(getBff).mockResolvedValue({ machines: [server, twin], unread: [] })
+    vi.mocked(saveMachineShortcutAction).mockResolvedValue(actionOk({ ...savedFor(twin), name: 'Spare' }))
+    const dialog = await openEditor([savedFor(twin)])
+    const save = within(dialog).getByRole('button', { name: 'Save shortcut' })
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(within(dialog).getByRole('combobox', { name: /^Machine/ })).toHaveValue('Restored server')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Shortcut name/ }), { target: { value: 'Spare' } })
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(saveMachineShortcutAction).toHaveBeenCalledWith(
+        { kind: 'device', name: 'Spare', target: twin.target },
+        { id: 'saved', revision: 1 }
+      )
+    )
+    expect(await screen.findByText('Virtual machine · Restored server')).toBeVisible()
+  })
 })
 
 it('shows a failed server read and replaces it with a retried page', async () => {

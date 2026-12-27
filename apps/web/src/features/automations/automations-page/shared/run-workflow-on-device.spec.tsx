@@ -34,7 +34,7 @@ it.each([
     </QueryClientProvider>
   )
   expect(getBff).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Run…' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
   expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
   fireEvent.click(await dialog.findByRole('combobox', { name: /Machine/ }))
@@ -74,7 +74,7 @@ it.each([
       <RunWorkflowOnDevice workflow={workflow} />
     </QueryClientProvider>
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Run…' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
   fireEvent.click(await dialog.findByRole('combobox', { name: /Machine/ }))
   fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${machine.name}`) }))
@@ -100,7 +100,7 @@ it('says Run from the start for a workflow that does not run on devices', async 
       <RunWorkflowOnDevice workflow={workflow} />
     </QueryClientProvider>
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Run…' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
   await dialog.findByRole('combobox', { name: /Machine/ })
   expect(dialog.getByRole('button', { name: 'Run' })).toBeDisabled()
@@ -117,7 +117,7 @@ it('leads to the containers, not to Machines, when there are none', async () => 
       <RunWorkflowOnDevice workflow={workflow} />
     </QueryClientProvider>
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Run…' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }))
   expect(await screen.findByText('No containers available')).toBeVisible()
   expect(screen.getByText('Containers that belong to Rebroid are not listed.')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Open Containers' }))

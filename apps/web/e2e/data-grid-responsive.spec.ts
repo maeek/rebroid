@@ -77,7 +77,7 @@ test('compact record headings align with status chips and row actions', async ({
       ['workflows', 'Daily inventory check', 'Failed', true],
       ['active-workflow-runs', 'Inventory scan', 'Queued', false],
       ['ai-list', 'Local model server', 'Enabled', true],
-      ['policies', 'Inventory worker', 'On next start', false]
+      ['policies', 'Inventory worker', 'On next start', true]
     ] as const) {
       await page.goto(`/skeleton-contract-test?editor=${fixture}`)
       const heading = page.getByRole('link', { name })
@@ -171,14 +171,15 @@ test('settings grids reflow inside a narrow pane on a desktop viewport', async (
       await expect(service.locator('svg')).toHaveCount(0)
       const note = firewall.getByText('Firewall agent could not be reached.', { exact: true }).filter({ visible: true })
       await expect(note).toBeVisible()
+      // The narrow row says what is wrong, or else what the service does, and leaves the rest to its page.
       await expect(
         firewall
           .getByText('Network access policy enforcement. It covers virtual devices only, not virtual machines.', {
             exact: true
           })
           .filter({ visible: true })
-      ).toBeVisible()
-      await expect(firewall.getByText(/ms timeout/)).toBeVisible()
+      ).toHaveCount(0)
+      await expect(firewall.getByText(/ms timeout/)).toBeHidden()
       await expect(
         table.getByRole('row', { name: 'View details for Docker' }).getByText(/Managed by deployment/)
       ).toBeVisible()
@@ -223,13 +224,16 @@ test('Workflows shows compact rows on phones and full columns on desktop', async
   await expect(table.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: 'Run status' })).toBeVisible()
   const resize = table.getByRole('separator', { name: 'Resize Workflow column' })
+  // The column starts with its share of the width that the table has left over, and Enter gives it back.
+  const width = Number(await resize.getAttribute('aria-valuenow'))
   await resize.focus()
-  await resize.press('ArrowRight')
-  await expect(resize).toHaveAttribute('aria-valuenow', '312')
   await resize.press('Shift+ArrowLeft')
-  await expect(resize).toHaveAttribute('aria-valuenow', '280')
+  await expect(resize).toHaveAttribute('aria-valuenow', String(width - 32))
+  await resize.press('ArrowRight')
+  await expect(resize).toHaveAttribute('aria-valuenow', String(width - 24))
   await resize.press('Enter')
-  await expect(resize).toHaveAttribute('aria-valuenow', '304')
+  // Sharing the width rounds each column down, so a few pixels may be left for this one.
+  await expect.poll(async () => Math.abs(Number(await resize.getAttribute('aria-valuenow')) - width)).toBeLessThan(10)
   await expect(resize).toBeFocused()
 })
 

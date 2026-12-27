@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
+import type { ManagedRuntimeOwner } from '../../contracts/managed-runtimes.port';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
-import { openFakeEngine } from '../../testing/fake-container-engine';
 import type { RebroidIdentity } from '../../utils/protected-container';
 import { DockerPlatformPruneService } from './docker-platform-prune.service';
 
@@ -37,15 +37,20 @@ interface World {
     network?: string;
   })[];
   networks?: (Item & { ingress?: boolean; configOnly?: boolean })[];
+  images?: (Item & { digests?: string[] })[];
   volumes?: Item[];
   identity?: RebroidIdentity | null;
+  /** What each kind of machine says it starts from. */
+  imagesInUse?: ManagedRuntimeOwner['imagesInUse'][];
 }
 
 function setup({
   containers = [],
   networks = [],
+  images = [],
   volumes = [],
   identity = rebroid,
+  imagesInUse = [],
 }: World = {}) {
   const removed: string[] = [];
   const events: string[] = [];
@@ -93,9 +98,14 @@ function setup({
       Volumes: volumes.map(({ id, labels }) => ({ Name: id, Labels: labels })),
     })),
     getVolume: remover(volumes),
-    pruneImages: jest
-      .fn()
-      .mockResolvedValue({ ImagesDeleted: [{ Deleted: 'i' }] }),
+    listImages: jest.fn(async () =>
+      images.map(({ id, labels, digests }) => ({
+        Id: id,
+        Labels: labels,
+        RepoDigests: digests,
+      })),
+    ),
+    getImage: remover(images),
   };
   const engine = {
     docker,
@@ -108,9 +118,15 @@ function setup({
     },
     errorMessage: (error: Error) => error.message,
   } as unknown as DockerEngineService;
-  const prune = new DockerPlatformPruneService(engine, {
-    read: async () => identity,
-  } as unknown as DockerRebroidIdentityService);
+  const prune = new DockerPlatformPruneService(
+    engine,
+    { read: async () => identity } as unknown as DockerRebroidIdentityService,
+    imagesInUse.map((needs, index) => ({
+      kind: `kind-${index}`,
+      findExistingIds: async () => new Set<string>(),
+      imagesInUse: needs,
+    })),
+  );
   return { docker, events, removed, prune };
 }
 
@@ -232,23 +248,48 @@ it('removes unused unnamed volumes and keeps named ones and those of Rebroid', a
   );
 });
 
-it('asks the engine for dangling images that Rebroid did not build', async () => {
-  const world = await openFakeEngine();
-  try {
-    world.on(/prune$/, (_request, response) => response.end('{}'));
-    await new DockerPlatformPruneService(
-      world.engine,
-      {} as DockerRebroidIdentityService,
-    ).pruneImages();
-    const url = new URL(world.changes()[0].split(' ')[1], 'http://engine');
-    expect(url.pathname).toBe('/images/prune');
-    expect(JSON.parse(url.searchParams.get('filters') ?? '')).toEqual({
-      dangling: ['true'],
-      'label!': ['com.rebroid.managed=true'],
+describe('images', () => {
+  const digest = (character: string) => `sha256:${character.repeat(64)}`;
+
+  it('removes dangling ones and keeps those that Rebroid built', async () => {
+    const { docker, prune } = setup({
+      images: [
+        { id: 'layer', labels: null },
+        { id: 'replaced', digests: [`postgres@${digest('1')}`] },
+        { id: 'device', labels: managed },
+        { id: 'busy', refuses: refusal(409) },
+      ],
     });
-  } finally {
-    world.close();
-  }
+    await expect(prune.pruneImages()).resolves.toEqual({
+      ImagesDeleted: ['layer', 'replaced'],
+    });
+    expect(docker.listImages).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: { dangling: ['true'] } }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps those that a stopped machine starts from again', async () => {
+    const { prune, removed } = setup({
+      images: [
+        { id: 'needed', digests: [`linuxserver/firefox@${digest('1')}`] },
+        { id: 'old', digests: [`linuxserver/firefox@${digest('2')}`] },
+      ],
+      imagesInUse: [undefined, async () => new Set([digest('1')])],
+    });
+    await prune.pruneImages();
+    expect(removed).toEqual(['old']);
+  });
+
+  it('removes nothing when it is not known what is needed', async () => {
+    const error = new Error('database is locked');
+    const { prune, removed } = setup({
+      images: [{ id: 'layer' }],
+      imagesInUse: [async () => Promise.reject(error)],
+    });
+    await expect(prune.pruneImages()).rejects.toBe(error);
+    expect(removed).toEqual([]);
+  });
 });
 
 it('removes nothing while Rebroid cannot find its own container', async () => {
@@ -263,7 +304,7 @@ it('removes nothing while Rebroid cannot find its own container', async () => {
   await expect(prune.pruneVolumes()).rejects.toThrow('its own container');
   await expect(prune.pruneAll()).rejects.toThrow('its own container');
   expect(removed).toEqual([]);
-  expect(docker.pruneImages).not.toHaveBeenCalled();
+  expect(docker.listImages).not.toHaveBeenCalled();
 });
 
 it('still knows labelled resources when Rebroid runs outside a container', async () => {
@@ -281,13 +322,14 @@ describe('Docker full cleanup', () => {
     const { events, prune } = setup({
       containers: [{ id: 'c' }],
       networks: [{ id: 'n' }],
+      images: [{ id: 'i' }],
       volumes: [{ id: volumeName('1') }],
     });
 
     await expect(prune.pruneAll()).resolves.toEqual({
       containers: { ContainersDeleted: ['c'] },
       networks: { NetworksDeleted: ['n'] },
-      images: { ImagesDeleted: [{ Deleted: 'i' }] },
+      images: { ImagesDeleted: ['i'] },
       volumes: { VolumesDeleted: [volumeName('1')] },
     });
     expect(events).toEqual([
@@ -308,7 +350,7 @@ describe('Docker full cleanup', () => {
     docker.listNetworks.mockRejectedValue(error);
 
     await expect(prune.pruneAll()).rejects.toBe(error);
-    expect(docker.pruneImages).not.toHaveBeenCalled();
+    expect(docker.listImages).not.toHaveBeenCalled();
     expect(docker.listVolumes).not.toHaveBeenCalled();
   });
 });

@@ -107,22 +107,23 @@ export const OrchestratorAiProvidersPageClient = ({
     }
   }
 
-  const updateSelectedProviders = async (enabled: boolean) => {
-    const selected = providers.filter(provider => selectedProviderIds.has(provider.id))
-    if (selected.length === 0) return
+  const selectedProviders = providers.filter(provider => selectedProviderIds.has(provider.id))
+
+  const setProvidersEnabled = async (targets: AutomationAiProvider[], enabled: boolean) => {
+    if (targets.length === 0) return
 
     setBusyId('bulk')
     try {
       const { results, values, succeededIds } = await runBulkAction(
         failureText,
-        selected,
+        targets,
         items =>
           setAutomationAiProvidersEnabledAction(
             items.map(provider => provider.id),
             enabled
           ),
         {
-          successTitle: enabled ? t('bulk.enabled') : t('bulk.disabled'),
+          successTitle: t(enabled ? 'bulk.enabled' : 'bulk.disabled', { count: targets.length }),
           failureTitle: t('bulk.updateFailed')
         }
       )
@@ -200,12 +201,11 @@ export const OrchestratorAiProvidersPageClient = ({
             busyId={busyId}
             selectedIds={selectedProviderIds}
             onSelectedIdsChange={setSelectedProviderIds}
-            onEnableSelected={() => void updateSelectedProviders(true)}
-            onDisableSelected={() => void updateSelectedProviders(false)}
-            onDeleteSelected={() =>
-              setPendingDeleteProviders(providers.filter(provider => selectedProviderIds.has(provider.id)))
-            }
+            onEnableSelected={() => void setProvidersEnabled(selectedProviders, true)}
+            onDisableSelected={() => void setProvidersEnabled(selectedProviders, false)}
+            onDeleteSelected={() => setPendingDeleteProviders(selectedProviders)}
             onEdit={openEditDialog}
+            onSetEnabled={(provider, enabled) => void setProvidersEnabled([provider], enabled)}
             onDelete={provider => setPendingDeleteProviders([provider])}
           />
         }

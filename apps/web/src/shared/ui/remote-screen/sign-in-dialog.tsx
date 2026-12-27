@@ -7,6 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { PlainInput, SecretInput } from './credential-inputs'
 import { QuestionDialog, QuestionHeading, type QuestionProps } from './question-dialog'
+import { SaveSignInField, type SaveChoice } from './save-sign-in-field'
 import type { RdpCredentials } from '@/shared/ui/console-player/console-screen-props'
 
 export type SignInProps = QuestionProps & {
@@ -14,6 +15,8 @@ export type SignInProps = QuestionProps & {
   description: string
   /** Why the last sign-in was turned away. */
   refusal: string | null
+  /** Omit it where the sign-in cannot be saved. */
+  save?: SaveChoice
 }
 
 /** The user name that is filled in, unless the last attempt had another. */
@@ -27,6 +30,7 @@ export const SignInForm = ({
   title,
   description,
   refusal,
+  save,
   onSubmit,
   children
 }: Omit<SignInProps, keyof QuestionProps> & {
@@ -59,6 +63,7 @@ export const SignInForm = ({
         />
       ) : null}
       {children}
+      {save ? <SaveSignInField {...save} /> : null}
       <DialogActions submitLabel={t('connect')} />
     </form>
   )
@@ -130,7 +135,11 @@ const AccountForm = ({
         layout='vertical'
         label={t('password')}
       >
-        <SecretInput ref={password} />
+        <SecretInput
+          ref={password}
+          // An empty one cannot be saved.
+          required={form.save?.checked}
+        />
       </FormField>
       <FormField
         layout='vertical'

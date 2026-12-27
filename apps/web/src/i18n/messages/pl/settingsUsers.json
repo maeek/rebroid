@@ -72,7 +72,7 @@
       "title": "Wyloguj wszystkich",
       "dirty": "Najpierw zapisz lub odrzuć zmiany.",
       "description": "Natychmiast kończy wszystkie sesje i otwarte podglądy, także Twoje. Tokeny API nadal działają.",
-      "action": "Wyloguj wszystkich…",
+      "action": "Wyloguj wszystkich",
       "failed": "Nie udało się wylogować wszystkich",
       "confirmTitle": "Wylogować wszystkich?",
       "confirmDescription": "Każdy użytkownik, także Ty, musi zalogować się ponownie. Otwarte podglądy zostaną zamknięte. Tokeny API nadal działają.",
@@ -100,7 +100,7 @@
       "description": "Przywraca wszystkim wartościom na tej stronie ich wbudowane ustawienia domyślne.",
       "restoreTitle": "Przywróć domyślne zasady kont",
       "restoreDescription": "Odrzuca niezapisane zmiany i natychmiast przywraca te reguły dla wszystkich kont.",
-      "action": "Przywróć domyślne…",
+      "action": "Przywróć domyślne",
       "confirmTitle": "Przywrócić domyślne zasady kont?",
       "confirmDescription": "Przywraca domyślne reguły haseł, logowania, sesji i nowych kont dla wszystkich.",
       "confirmAction": "Przywróć domyślne",
@@ -427,7 +427,7 @@
     },
     "virtual-machines:edit-details": {
       "name": "Edycja szczegółów maszyn wirtualnych",
-      "description": "Zmiana wyświetlanej nazwy, ikony, tagów, notatki, procesorów, pamięci i niektórych ustawień urządzeń własnych maszyn wirtualnych oraz usuwanie ich dysków, interfejsów sieciowych i ekranów. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "description": "Zmiana wyświetlanej nazwy, ikony, koloru, tagów, notatki, procesorów, pamięci i niektórych ustawień urządzeń własnych maszyn wirtualnych oraz usuwanie ich dysków, interfejsów sieciowych i ekranów. Wymaga uprawnienia Podgląd maszyn wirtualnych."
     },
     "virtual-machines:configure-console": {
       "name": "Konfiguracja konsol maszyn wirtualnych",
@@ -471,7 +471,7 @@
     },
     "container-workspaces:operate": {
       "name": "Uruchamianie, zatrzymywanie i usuwanie kontenerów",
-      "description": "Uruchamianie, zatrzymywanie i usuwanie własnych kontenerów oraz ich folderów domowych. Usuniętych folderów domowych nie da się przywrócić. Wymaga uprawnienia Podgląd kontenerów."
+      "description": "Uruchamianie, zatrzymywanie i usuwanie własnych kontenerów oraz ich profili. Usuniętych profili nie da się przywrócić. Wymaga uprawnienia Podgląd kontenerów."
     },
     "container-workspaces:open": {
       "name": "Otwieranie ekranów kontenerów",
@@ -541,13 +541,14 @@
     "disableSelected": "Wyłącz zaznaczone",
     "deleteSelected": "Usuń zaznaczone",
     "gridLabel": "Użytkownicy",
+    "edit": "Edytuj użytkownika",
     "emptyTitle": "Nie ma jeszcze użytkowników",
     "emptyDescription": "Dodaj użytkownika, aby przyznać mu dostęp do platformy.",
     "enableSelectedCount": "Włącz zaznaczone ({count, number})",
     "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
     "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "enable": "Włącz użytkownika",
-    "disable": "Wyłącz użytkownika…",
+    "disable": "Wyłącz użytkownika",
     "delete": "Usuń"
   },
   "page": {
@@ -576,6 +577,7 @@
     "updateFailed": "Nie udało się zaktualizować niektórych użytkowników",
     "selectedDeleted": "Usunięto wybranych użytkowników",
     "selectedDeleteFailed": "Nie udało się usunąć niektórych użytkowników",
+    "signOutTitle": "Wylogować wszystkie sesje konta {name}?",
     "listLabel": "Lista użytkowników",
     "disableConfirm": {
       "titleOne": "Wyłączyć użytkownika {name}?",

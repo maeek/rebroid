@@ -19,8 +19,7 @@
     "all": "Wszystkie miejsca docelowe",
     "internetOnly": "Internet, bez sieci lokalnych",
     "defaultsOnly": "Tylko domyślne Rebroid",
-    "internetPlus": "Internet oraz",
-    "moreRanges": "{count, plural, one {# dozwolony zakres więcej} few {# dozwolone zakresy więcej} many {# dozwolonych zakresów więcej} other {# dozwolonego zakresu więcej}}"
+    "internetPlus": "Internet oraz"
   },
   "grid": {
     "sectionTitle": "Zasady sieciowe",
@@ -42,6 +41,8 @@
     "pending": "Synchronizowanie…",
     "selected": "Synchronizuj zaznaczone ({count, number})",
     "all": "Synchronizuj wszystkie reguły",
+    "one": "Synchronizuj reguły",
+    "edit": "Edytuj dostęp wychodzący",
     "allSynced": "Zsynchronizowano reguły zapory",
     "allSyncedDescription": "Zapora odświeżyła reguły na podstawie zapisanych zasad i usunęła nieaktualne reguły.",
     "partialTitle": "Nie udało się potwierdzić części reguł zapory",

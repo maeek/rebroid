@@ -13,7 +13,11 @@ import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-r
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
-import { ContainerDetailProvider } from './container-detail-context'
+import {
+  ContainerDetailProvider,
+  useContainerDetailContext,
+  useContainerDetailControllerContext
+} from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
 import { ContainerOverviewContent } from './container-overview-section'
@@ -75,6 +79,23 @@ const NotRunningNotice = ({ hostId, details }: { hostId: string; details: Platfo
           ) : null}
         </>
       }
+    />
+  )
+}
+
+const DetailActionDialog = () => {
+  const { container } = useContainerDetailContext()
+  const { pendingAction, isActing, forceRemove, setForceRemove, setPendingAction, runAction } =
+    useContainerDetailControllerContext()
+  return (
+    <ContainerActionDialog
+      action={pendingAction}
+      name={container.names[0] ?? container.shortId}
+      pending={isActing}
+      forceRemove={forceRemove}
+      onForceRemoveChange={setForceRemove}
+      onConfirm={() => void runAction()}
+      onClose={() => setPendingAction(null)}
     />
   )
 }
@@ -143,7 +164,7 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
         ) : null}
       </ContainerDetailLayout>
 
-      <ContainerActionDialog />
+      <DetailActionDialog />
     </ContainerDetailProvider>
   )
 }

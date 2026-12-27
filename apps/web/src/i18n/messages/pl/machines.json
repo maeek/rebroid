@@ -44,7 +44,33 @@
   "selection": {
     "done": "Gotowe",
     "select": "Zaznacz",
-    "selectMachines": "Zaznacz maszyny"
+    "selectMachines": "Zaznacz maszyny",
+    "actions": "Działania",
+    "menuLabel": "Działania na maszynach",
+    "start": "{count, plural, one {Uruchom # element} few {Uruchom # elementy} many {Uruchom # elementów} other {Uruchom # elementu}}",
+    "stop": "{count, plural, one {Zatrzymaj # element} few {Zatrzymaj # elementy} many {Zatrzymaj # elementów} other {Zatrzymaj # elementu}}",
+    "shutdown": "{count, plural, one {Wyłącz # maszynę} few {Wyłącz # maszyny} many {Wyłącz # maszyn} other {Wyłącz # maszyny}}",
+    "delete": "{count, plural, one {Usuń # element} few {Usuń # elementy} many {Usuń # elementów} other {Usuń # elementu}}",
+    "selectAll": "Zaznacz wszystko",
+    "clearSelection": "Wyczyść zaznaczenie",
+    "confirm": {
+      "machines": "Zaznaczone maszyny",
+      "stop": {
+        "title": "{count, plural, one {Zatrzymać # maszynę?} few {Zatrzymać # maszyny?} many {Zatrzymać # maszyn?} other {Zatrzymać # maszyny?}}",
+        "confirm": "Zatrzymaj",
+        "pending": "Zatrzymywanie…"
+      },
+      "shutdown": {
+        "title": "{count, plural, one {Wyłączyć # maszynę?} few {Wyłączyć # maszyny?} many {Wyłączyć # maszyn?} other {Wyłączyć # maszyny?}}",
+        "confirm": "Wyłącz",
+        "pending": "Wyłączanie…"
+      },
+      "delete": {
+        "title": "{count, plural, one {Usunąć # maszynę?} few {Usunąć # maszyny?} many {Usunąć # maszyn?} other {Usunąć # maszyny?}}",
+        "confirm": "Usuń",
+        "pending": "Usuwanie…"
+      }
+    }
   },
   "search": {
     "placeholder": "Szukaj maszyn",
@@ -140,13 +166,7 @@
   },
   "row": {
     "select": "Zaznacz {name} ({id})",
-    "actionsFor": "Działania dla {name}",
-    "configuration": "Konfiguracja",
-    "exportDefinition": "Eksportuj definicję",
-    "copyToMine": "Skopiuj do moich urządzeń",
-    "stop": "Zatrzymaj…",
-    "delete": "Usuń…",
-    "cancelAndDelete": "Anuluj i usuń…"
+    "actionsFor": "Działania dla {name}"
   },
   "tile": {
     "screenOf": "Ekran urządzenia {name}",
@@ -178,18 +198,14 @@
     }
   },
   "vm": {
-    "open": "Otwórz",
-    "select": "Zaznacz",
-    "selectNamed": "Zaznacz {name} ({id})",
-    "actionsFor": "Działania dla {name}",
     "action": {
       "start": "Uruchom",
       "resume": "Wznów",
       "shutdown": "Wyłącz",
       "reboot": "Zrestartuj",
       "pause": "Wstrzymaj",
-      "force-off": "Wymuś wyłączenie…",
-      "reset": "Zresetuj…"
+      "force-off": "Wymuś wyłączenie",
+      "reset": "Zresetuj"
     }
   },
   "machineState": {

@@ -6,7 +6,9 @@ import {
   workspaceImages,
 } from '../catalog/workspace-images';
 import {
+  isLockedDown,
   masterTokenOf,
+  servesHomeFolder,
   type WorkspaceContainerInput,
   workspaceContainerSpec,
   type WorkspaceStartup,
@@ -58,7 +60,7 @@ it('gives the container exactly these rights, limits and settings', () => {
       'SELKIES_ENCODER=h264enc,jpeg',
       'SELKIES_RATE_CONTROL_MODE=cbr',
       'SELKIES_FILE_TRANSFERS=upload,download',
-      'SELKIES_FILE_MANAGER_PATH=/config/Downloads',
+      'SELKIES_FILE_MANAGER_PATH=/config',
       'SELKIES_ENABLE_CLIPBOARD=true',
       'SELKIES_COMMAND_ENABLED=false|locked',
       'SELKIES_MICROPHONE_ENABLED=false|locked',
@@ -177,7 +179,7 @@ describe('what a template adds', () => {
     (uploads, downloads, transfers) => {
       const { env } = specOf('browser', {}, { uploads, downloads });
       expect(env).toContain(`SELKIES_FILE_TRANSFERS=${transfers}`);
-      expect(env).toContain('SELKIES_FILE_MANAGER_PATH=/config/Downloads');
+      expect(env).toContain('SELKIES_FILE_MANAGER_PATH=/config');
     },
   );
 
@@ -243,4 +245,26 @@ describe('the master token', () => {
     expect(masterTokenOf(['SELKIES_MASTER_TOKEN='])).toBeNull();
     expect(masterTokenOf(['MY_SELKIES_MASTER_TOKEN=x'])).toBeNull();
   });
+});
+
+it('knows which folder a container serves, also one of an earlier release', () => {
+  expect(servesHomeFolder(specOf('browser').env)).toBe(true);
+  expect(
+    servesHomeFolder(['SELKIES_FILE_MANAGER_PATH=/config/Downloads']),
+  ).toBe(false);
+  expect(servesHomeFolder([])).toBe(false);
+});
+
+it.each([
+  ['HARDEN_DESKTOP=true', true],
+  ['HARDEN_OPENBOX=1', true],
+  ['DISABLE_OPEN_TOOLS=true', true],
+  ['DISABLE_TERMINALS=true', true],
+  ['DISABLE_MOUSE_BUTTONS=true', true],
+  ['HARDEN_DESKTOP=false', false],
+  ['HARDEN_DESKTOP=', false],
+  ['DISABLE_SUDO=true', false],
+  ['MY_HARDEN_DESKTOP=true', false],
+])('reads from %s whether the desktop is locked down', (entry, expected) => {
+  expect(isLockedDown([...specOf('browser').env, entry])).toBe(expected);
 });

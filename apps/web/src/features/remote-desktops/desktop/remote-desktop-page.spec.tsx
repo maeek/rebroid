@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { deleteRemoteDesktopAction, updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
@@ -8,6 +8,7 @@ import { ActionResultError, actionError, actionOk } from '@/shared/actions/actio
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { stubScrolling, stubViewport } from '@/shared/testing/viewport'
 import { renderWithLocale } from '@/test/i18n'
 import { previewRemoteDesktop } from '../preview-data'
 import { RemoteDesktopPage } from './remote-desktop-page'
@@ -64,13 +65,21 @@ const page = (
 const show = (changes?: Partial<RemoteDesktop>, options?: Shown) =>
   render(page(changes, options), { wrapper: QueryClientWrapper })
 const lastScreen = () => mocks.screens.at(-1) as ScreenProps
+const openMenu = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menu')
+}
+const choose = async (name: string) => fireEvent.click(within(await openMenu()).getByRole('menuitem', { name }))
 
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.screens.length = 0
   mocks.mounted = 0
+  stubViewport('desktop')
+  stubScrolling()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
 })
+afterEach(() => vi.unstubAllGlobals())
 
 describe('the screen', () => {
   it('waits for a click and reaches the server only for this entry', async () => {
@@ -98,6 +107,37 @@ describe('the screen', () => {
     expect(sendBff).toHaveBeenLastCalledWith(`${url}/identity`, { fingerprint: 'SHA256:other' })
   })
 
+  it('uses a sign-in that was saved while connecting, and leaves everything else as it is now', async () => {
+    show()
+    const renamed = { ...previewRemoteDesktop, name: 'Renamed' }
+    vi.mocked(getBff).mockResolvedValue(renamed)
+    vi.mocked(updateRemoteDesktopAction).mockResolvedValue(actionOk({ ...renamed, signInId: 'one' }))
+    await act(async () => void (await lastScreen().chooseSignIn?.('one')))
+    expect(updateRemoteDesktopAction).toHaveBeenCalledExactlyOnceWith(
+      previewRemoteDesktop.id,
+      expect.objectContaining({
+        protocol: 'rdp',
+        host: 'office.example.com',
+        port: 3389,
+        ...plainConnectionAccess,
+        name: 'Renamed',
+        signInId: 'one'
+      })
+    )
+    expect(lastScreen()).toMatchObject({ name: 'Renamed', signInId: 'one' })
+    expect(screen.getByTestId('screen')).toHaveTextContent('screen 1')
+  })
+
+  it('uses no saved sign-in at another address, and offers none without the permission to change the entry', async () => {
+    const view = show()
+    vi.mocked(getBff).mockResolvedValue({ ...previewRemoteDesktop, host: 'other.example.com' })
+    await expect(lastScreen().chooseSignIn?.('one')).rejects.toThrow('another address')
+    expect(updateRemoteDesktopAction).not.toHaveBeenCalled()
+    view.unmount()
+    show({}, { abilities: { view: true, create: false, open: true } })
+    expect(lastScreen().chooseSignIn).toBeUndefined()
+  })
+
   it('is another screen once the address changed, so nothing typed stays with it', async () => {
     show()
     expect(screen.getByTestId('screen')).toHaveTextContent('screen 1')
@@ -105,7 +145,7 @@ describe('the screen', () => {
     vi.mocked(updateRemoteDesktopAction).mockResolvedValue(
       actionOk({ ...previewRemoteDesktop, host: 'other.example.com' })
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await choose('Edit')
     const dialog = await screen.findByRole('dialog', { name: 'Edit Office PC' })
     expect(within(dialog).queryByText(/closes open connections/)).toBeNull()
     fireEvent.change(within(dialog).getByRole('textbox', { name: /^Address/ }), {
@@ -121,6 +161,7 @@ describe('the screen', () => {
       host: 'other.example.com',
       port: 3389,
       name: 'Office PC',
+      color: null,
       ...plainConnectionAccess
     })
   })
@@ -166,12 +207,12 @@ describe('the screen', () => {
       {},
       'This version of Rebroid does not support its protocol.'
     ]
-  ])('gives way to the reason %s, and the rest stays usable', (_name, changes, options, text) => {
+  ])('gives way to the reason %s, and the rest stays usable', async (_name, changes, options, text) => {
     show(changes, options)
     expect(screen.queryByTestId('screen')).toBeNull()
     expect(within(screen.getByRole('region', { name: 'Screen of Office PC' })).getByText(text)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
+    const menu = await openMenu()
+    for (const name of ['Edit', 'Delete']) expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument()
   })
 })
 
@@ -203,8 +244,7 @@ describe('the details', () => {
 describe('the actions', () => {
   it('are not offered to an account that may only see and open', () => {
     show({}, { abilities: { view: true, create: false, open: true } })
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 
   it('delete the entry after a question and leave for the list', async () => {
@@ -212,7 +252,7 @@ describe('the actions', () => {
       .mockResolvedValueOnce(actionError({ code: 'upstream_unavailable', message: 'No answer.' }))
       .mockResolvedValue(actionOk(null))
     show()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await choose('Delete')
     const dialog = await screen.findByRole('dialog', { name: 'Delete Office PC?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await within(dialog).findByText('The remote desktop was not deleted')).toBeInTheDocument()
@@ -224,6 +264,30 @@ describe('the actions', () => {
 
 it('speaks Polish', () => {
   renderWithLocale(page(), 'pl', { wrapper: QueryClientWrapper })
-  expect(screen.getByRole('button', { name: 'Edytuj' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Więcej akcji' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Szczegóły' })).toBeInTheDocument()
+})
+
+describe('on a phone', () => {
+  beforeEach(() => stubViewport('phone'))
+
+  it('shows the page first, and mounts the screen only once it is asked for', () => {
+    show()
+    expect(screen.queryByTestId('screen')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }))
+    expect(screen.getByTestId('screen')).toBeInTheDocument()
+  })
+})
+
+describe('its files', () => {
+  it('have a page of their own over SSH only', () => {
+    const view = show()
+    expect(screen.queryByRole('link', { name: 'Files' })).toBeNull()
+    view.unmount()
+    show({ protocol: 'ssh' })
+    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute(
+      'href',
+      `/machines/remote/${previewRemoteDesktop.id}/files`
+    )
+  })
 })

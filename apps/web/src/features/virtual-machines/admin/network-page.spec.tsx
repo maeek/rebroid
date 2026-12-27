@@ -87,7 +87,7 @@ describe('NetworkPageClient', () => {
     render(<NetworkPageClient data={previewNetworkPage} />, wrap)
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading.textContent).toBe('default')
-    expect(screen.getAllByText('Active').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('Running').length).toBeGreaterThan(1)
     expect(screen.getAllByText('NAT').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Autostart').length).toBeGreaterThan(0)
   })

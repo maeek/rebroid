@@ -75,6 +75,8 @@
     "emptyDescription": "Otwórz aplikację w podglądzie, aby rozpocząć sesję.",
     "endSelectedMenu": "Zakończ wybrane ({count, number})",
     "endSession": "Zakończ sesję",
+    "openDevice": "Otwórz urządzenie",
+    "serviceUnavailable": "Usługa obrazu jest niedostępna.",
     "confirmTitle": "{count, plural, one {Zakończyć sesję wyświetlania?} few {Zakończyć # sesje wyświetlania?} many {Zakończyć # sesji wyświetlania?} other {Zakończyć # sesji wyświetlania?}}",
     "confirmDescription": "Wybrani widzowie zostaną rozłączeni. Ich urządzenia będą nadal działać.",
     "confirmLabel": "{count, plural, one {Zakończ sesję} other {Zakończ sesje}}",

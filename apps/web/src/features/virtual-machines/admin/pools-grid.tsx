@@ -1,11 +1,18 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconPlayerPlay, IconPlayerStop, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
+import {
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconToggleLeft,
+  IconToggleRight,
+  IconTrash,
+  IconUpload
+} from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
@@ -40,6 +47,7 @@ import {
   type PoolChange,
   type PoolTarget
 } from './pool-actions'
+import { UploadVolumeDialog } from './upload-volume-dialog'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
@@ -49,15 +57,15 @@ export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
 const poolKey = (pool: Pick<PoolRow, 'hostId' | 'uuid'>) => `${pool.hostId}/${pool.uuid}`
 
 const changeIcons = {
-  activate: IconPlayerPlay,
-  deactivate: IconPlayerStop,
+  activate: IconPlayerPlayFilled,
+  deactivate: IconPlayerStopFilled,
   autostartOn: IconToggleRight,
   autostartOff: IconToggleLeft
 } as const satisfies Record<PoolChange, unknown>
 
 const changes: readonly PoolChange[] = ['activate', 'deactivate', 'autostartOn', 'autostartOff']
 
-/** Every storage pool on every host that answered. A row opens the pool's page; selected pools can be changed together. */
+/** The storage of every host that answered. A row opens its page; selected ones can be changed together. */
 export const StoragePoolsGrid = ({
   reads,
   initialHost = allHosts,
@@ -69,6 +77,8 @@ export const StoragePoolsGrid = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
   const tActions = useTranslations('virtualMachines.admin.pools.actions')
+  const tRemove = useTranslations('virtualMachines.admin.pools.remove')
+  const tVolumes = useTranslations('virtualMachines.admin.volumes.actions')
   const router = useRouter()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -117,6 +127,8 @@ export const StoragePoolsGrid = ({
   const { change, pending } = usePoolActions()
   const [deactivating, setDeactivating] = useState<readonly PoolRow[] | null>(null)
   const [removing, setRemoving] = useState<PoolRow | null>(null)
+  // The storage stays while its dialog closes.
+  const [upload, setUpload] = useState<{ pool: PoolRow; open: boolean } | null>(null)
   const applicable = (list: readonly PoolRow[], kind: PoolChange) => list.filter(pool => poolChangeApplies(pool, kind))
   const deselectChanged = (changed: readonly PoolTarget[]) => deselect(new Set(changed.map(poolKey)))
   const run = (list: readonly PoolRow[], kind: PoolChange) => {
@@ -171,12 +183,7 @@ export const StoragePoolsGrid = ({
         meta: { mobile: 'hidden', label: t('columns.path'), skeleton: { kind: 'text', width: 'w-40' } },
         cell: ({ row }) =>
           row.original.path ? (
-            <span
-              className='truncate font-mono text-xs'
-              title={row.original.path}
-            >
-              {row.original.path}
-            </span>
+            <span className='truncate font-mono text-xs'>{row.original.path}</span>
           ) : (
             <DataGridEmpty />
           )
@@ -323,8 +330,9 @@ export const StoragePoolsGrid = ({
             const bulk = selectedIds.has(poolKey(pool)) && selected.length > 1
             return (
               <>
-                {bulk
-                  ? changes.map(kind => {
+                {bulk ? (
+                  <>
+                    {changes.map(kind => {
                       const Icon = changeIcons[kind]
                       const count = applicable(selected, kind).length
                       return (
@@ -337,14 +345,16 @@ export const StoragePoolsGrid = ({
                           {tActions(`bulk.${kind}`, { count: String(count) })}
                         </ContextMenuItem>
                       )
-                    })
-                  : null}
+                    })}
+                    <ContextMenuSeparator />
+                  </>
+                ) : null}
                 <VmOpenMenuItem
                   label={t('rowOpen', { name: pool.name })}
                   href={poolHref(pool)}
                 />
                 {changes
-                  .filter(kind => !kind.startsWith('autostart') && poolChangeApplies(pool, kind))
+                  .filter(kind => poolChangeApplies(pool, kind))
                   .map(kind => {
                     const Icon = changeIcons[kind]
                     return (
@@ -358,9 +368,17 @@ export const StoragePoolsGrid = ({
                       </ContextMenuItem>
                     )
                   })}
+                {pool.state === 'inactive' ? null : (
+                  <ContextMenuItem onSelect={() => setUpload({ pool, open: true })}>
+                    <IconUpload className='size-4' />
+                    {tVolumes('upload')}
+                  </ContextMenuItem>
+                )}
+                <ContextMenuSeparator />
                 <ContextMenuItem
-                  className='text-danger focus:text-danger'
-                  disabled={pending || pool.state !== 'inactive'}
+                  variant='danger'
+                  disabled={pending}
+                  disabledReason={pool.state === 'inactive' ? null : tRemove('activeDescription')}
                   onSelect={() => setRemoving(pool)}
                 >
                   <IconTrash className='size-4' />
@@ -390,6 +408,14 @@ export const StoragePoolsGrid = ({
         hostName={removing ? hostNameOf(reads, removing.hostId) : ''}
         onClose={() => setRemoving(null)}
       />
+      {upload ? (
+        <UploadVolumeDialog
+          key={poolKey(upload.pool)}
+          pool={upload.pool}
+          open={upload.open}
+          onOpenChange={open => setUpload({ ...upload, open })}
+        />
+      ) : null}
     </Section>
   )
 }

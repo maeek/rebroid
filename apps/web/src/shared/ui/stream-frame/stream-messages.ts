@@ -16,16 +16,10 @@ const messageFromStreamSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('stats'), fps: measured, latencyMs: measured, bandwidthMbps: measured }),
   z.object({ type: z.literal('clipboard'), text: z.string().max(maxClipboardLength) }),
   z.object({ type: z.literal('clipboard_rejected') }),
-  z.object({
-    type: z.literal('uploaded'),
-    name: z.string().max(1024),
-    error: z.enum(['too_large', 'failed']).nullable()
-  }),
   z.object({ type: z.literal('ended'), reason: z.string().regex(/^[a-z_]{1,40}$/) })
 ])
 export type MessageFromStream = z.output<typeof messageFromStreamSchema>
 export type StreamStatistics = Omit<Extract<MessageFromStream, { type: 'stats' }>, 'type'>
-export type StreamUploadError = Extract<MessageFromStream, { type: 'uploaded' }>['error']
 
 export const parseMessageFromStream = (data: unknown): MessageFromStream | null =>
   messageFromStreamSchema.safeParse(data).data ?? null
@@ -40,4 +34,3 @@ export type MessageToStream =
   /** Null for both follows the frame. */
   | { type: 'resolution'; width: number | null; height: number | null }
   | { type: 'clipboard'; text: string }
-  | { type: 'upload'; files: File[] }

@@ -29,7 +29,11 @@ export const TemplateSummary = ({
   return (
     <div className='grid gap-4'>
       <div className='flex min-w-0 items-center gap-3'>
-        <WorkspaceIconTile imageId={image.source === 'own' ? '' : image.id} />
+        <WorkspaceIconTile
+          imageId={image.source === 'own' ? '' : image.id}
+          name={draft.name.trim() || imageName}
+          color={draft.color}
+        />
         <div className='grid min-w-0'>
           <strong className='truncate text-base font-medium'>{draft.name.trim() || imageName}</strong>
           <span className='truncate text-xs text-foreground-muted touch:text-sm/5'>{imageName}</span>

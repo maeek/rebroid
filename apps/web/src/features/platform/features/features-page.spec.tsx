@@ -506,7 +506,7 @@ describe('FeaturesPage', () => {
       expect(await screen.findByText('Saved. Stopping and removing what it ran.')).toBeVisible()
     })
 
-    it('says before turning off containers that they stop and keep their home folders', async () => {
+    it('says before turning off containers that they stop and which files stay', async () => {
       const containers = createFeature({
         key: 'feature.container-workspaces',
         owner: 'container-workspaces',

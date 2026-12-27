@@ -234,17 +234,23 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     return this.ownership.ownerOf(ref);
   }
 
-  /** Owner, tags, note, display name and icon of a machine, for responses. */
+  /** Owner, tags, note, display name, icon and colour of a machine, for responses. */
   annotationOf(ref: MachineRef): MachineAnnotation {
-    const { tags, note, displayName, icon } = this.ownership.metadataOf?.(
-      ref,
-    ) ?? { tags: [], note: '', displayName: null, icon: null };
+    const { tags, note, displayName, icon, color } =
+      this.ownership.metadataOf?.(ref) ?? {
+        tags: [],
+        note: '',
+        displayName: null,
+        icon: null,
+        color: null,
+      };
     return {
       ownerUserId: this.ownership.ownerOf(ref),
       tags,
       note,
       displayName,
       icon,
+      color,
     };
   }
 

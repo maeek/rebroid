@@ -62,11 +62,11 @@ describe('page trails', () => {
           view='volumes'
         />
       ).text
-    ).toEqual(['Administration', 'Storage pools', 'pool-1', 'Volumes'])
+    ).toEqual(['Administration', 'Storage', 'pool-1', 'Volumes'])
   })
 
   it('ends at the pool on its overview', () => {
-    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual(['Administration', 'Storage pools', 'pool-1'])
+    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual(['Administration', 'Storage', 'pool-1'])
   })
 
   it('keeps new templates under Templates', () => {

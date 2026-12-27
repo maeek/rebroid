@@ -2,6 +2,9 @@ import { useImperativeHandle, type ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast, toastFailure } from '@/hooks/use-toast'
+import { getBff, sendBff } from '@/lib/http/bff'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { defaultConnectionOptions } from '@/shared/ui/connection-access/use-connection-access'
 import { RemoteScreen, type RemoteScreenProps } from './remote-screen'
 import { asWebSocket, FakeSignInSocket } from './sign-in.test-support'
@@ -23,6 +26,9 @@ vi.mock('@/shared/ui/screen-stage/screen-stage', () => ({
   ScreenStage: ({ children }: { children?: ReactNode }) => <div>{children}</div>
 }))
 
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), toastFailure: vi.fn() }))
+
 const secret = 'test-password'
 const pinned = `SHA256:${'a'.repeat(43)}`
 const offered = `SHA256:${'b'.repeat(43)}`
@@ -33,6 +39,7 @@ const createSession = vi.fn<RemoteScreenProps['createSession']>(async () => {
 })
 const readIdentity = vi.fn<RemoteScreenProps['readIdentity']>()
 const onTrust = vi.fn<RemoteScreenProps['onTrust']>()
+const chooseSignIn = vi.fn<NonNullable<RemoteScreenProps['chooseSignIn']>>()
 
 const show = (props: Partial<RemoteScreenProps> & Pick<RemoteScreenProps, 'protocol'>) =>
   render(
@@ -45,7 +52,8 @@ const show = (props: Partial<RemoteScreenProps> & Pick<RemoteScreenProps, 'proto
         onTrust={onTrust}
         {...props}
       />
-    </TooltipProvider>
+    </TooltipProvider>,
+    { wrapper: QueryClientWrapper }
   )
 
 /** Opens the socket of the screen that shows, as the real screens do. */
@@ -105,6 +113,8 @@ beforeEach(() => {
   createSession.mockClear()
   readIdentity.mockReset().mockResolvedValue({ pinned, offered })
   onTrust.mockReset().mockResolvedValue(undefined)
+  chooseSignIn.mockReset().mockResolvedValue(undefined)
+  for (const mock of [getBff, sendBff, toast, toastFailure]) vi.mocked(mock).mockReset()
   window.localStorage.clear()
   window.sessionStorage.clear()
   vi.stubGlobal('WebSocket', { OPEN: 1 })
@@ -363,6 +373,255 @@ describe('RemoteScreen with a saved sign-in', () => {
     const socket = await open('vnc')
     says(socket, { type: 'ready', encrypted: true })
     expect(player().viewOnly).toBe(true)
+  })
+})
+
+describe('RemoteScreen saving a sign-in', () => {
+  const route = '/api/bff/saved-sign-ins'
+  const save = (dialog: HTMLElement) =>
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Save this sign-in' }))
+  const saved = (id: string) => ({ id, name: 'Work account', username: 'anna', domain: 'CORP', secret: 'password' })
+  /** Cancel of the player. The form has one too, which is still closing. */
+  const giveUp = () => {
+    const region = screen.getByRole('region', { name: 'Remote desktop office', hidden: true })
+    fireEvent.click(within(region).getByRole('button', { name: 'Cancel', hidden: true }))
+  }
+  /** Lets the requests of a save run. */
+  const settle = () => act(async () => void (await new Promise(resolve => setTimeout(resolve, 0))))
+  const rdp = async (props: Partial<RemoteScreenProps> = {}) => {
+    show({ protocol: 'rdp', chooseSignIn, ...props })
+    const dialog = await form()
+    type(dialog, 'User name', 'anna')
+    type(dialog, 'Password', secret)
+    type(dialog, 'Domain', 'CORP')
+    return dialog
+  }
+  const asked = async (props: Partial<RemoteScreenProps> & Pick<RemoteScreenProps, 'protocol'>) => {
+    show({ chooseSignIn, ...props })
+    const socket = await open(props.protocol)
+    says(socket, {
+      type: 'sign-in-needed',
+      fields: props.protocol === 'vnc' ? 'password' : 'username-password'
+    })
+    const dialog = await form()
+    if (props.protocol === 'ssh') type(dialog, 'User name', 'anna')
+    return { socket, dialog }
+  }
+
+  beforeEach(() => {
+    vi.mocked(sendBff).mockResolvedValue(saved('new'))
+    vi.mocked(getBff).mockResolvedValue({ signIns: [] })
+  })
+
+  it('is offered only to an account that may change the connection, and is off at first', async () => {
+    const { unmount } = show({ protocol: 'rdp' })
+    const plain = await form()
+    expect(within(plain).queryByRole('switch')).not.toBeInTheDocument()
+    expect(within(plain).getByText(/Rebroid does not save what you enter here/)).toBeInTheDocument()
+    unmount()
+
+    const dialog = await rdp()
+    expect(within(dialog).getByRole('switch', { name: 'Save this sign-in' })).not.toBeChecked()
+    expect(within(dialog).queryByText(/does not save/)).not.toBeInTheDocument()
+    send(dialog)
+    await screen.findByTestId('rdp')
+    act(() => player().onConnected(true))
+    await settle()
+    expect(sendBff).not.toHaveBeenCalled()
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('saves it once Remote Desktop accepted it, and connects with the saved one from then on', async () => {
+    const dialog = await rdp()
+    save(dialog)
+    send(dialog)
+    await screen.findByTestId('rdp')
+    await settle()
+    expect(sendBff).not.toHaveBeenCalled()
+
+    act(() => player().onConnected(true))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Sign-in saved', variant: 'success' }))
+    expect(sendBff).toHaveBeenCalledExactlyOnceWith(route, {
+      name: 'anna (office)',
+      username: 'anna',
+      domain: 'CORP',
+      secret: { type: 'password', password: secret }
+    })
+    expect(chooseSignIn).toHaveBeenCalledExactlyOnceWith('new')
+    // What was typed is gone, and the caller need not have heard of the new one.
+    expect(player().remoteDesktop?.credentials()).toBeNull()
+    createSession.mockResolvedValueOnce({
+      url: 'wss://rebroid.test/console/remote/sessions/saved',
+      signIn: { username: 'anna', domain: 'CORP', password: secret }
+    })
+    closes(null, '')
+    await waitFor(() => expect(player().url).toMatch(/saved$/), { timeout: 2_000 })
+    expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: false })
+    expect(player().remoteDesktop?.credentials()).toEqual({ username: 'anna', domain: 'CORP', password: secret })
+  })
+
+  it.each([
+    ['did not check', false],
+    ['did not say that it checked', undefined]
+  ])('does not save what the computer %s', async (_name, checked) => {
+    const dialog = await rdp()
+    save(dialog)
+    send(dialog)
+    await screen.findByTestId('rdp')
+    act(() => player().onConnected(checked))
+    await settle()
+    expect(sendBff).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'The sign-in was not saved', variant: 'warning' })
+    )
+  })
+
+  it('saves the password of a VNC server under the name of the connection', async () => {
+    const { socket, dialog } = await asked({ protocol: 'vnc' })
+    save(dialog)
+    type(dialog, 'Password', secret)
+    send(dialog)
+    says(socket, { type: 'ready', encrypted: false })
+    await waitFor(() => expect(chooseSignIn).toHaveBeenCalledWith('new'))
+    expect(vi.mocked(sendBff).mock.calls).toEqual([
+      [route, { name: 'office', username: '', domain: '', secret: { type: 'password', password: secret } }]
+    ])
+  })
+
+  it('saves a private key with its passphrase, and keeps neither', async () => {
+    const { socket, dialog } = await asked({ protocol: 'ssh' })
+    const privateKey = await chooseKey(dialog)
+    expect(within(dialog).getByText('Used for this connection only.')).toBeInTheDocument()
+    save(dialog)
+    expect(within(dialog).queryByText('Used for this connection only.')).not.toBeInTheDocument()
+    type(dialog, 'Passphrase', secret)
+    send(dialog)
+    says(socket, { type: 'ready', encrypted: true })
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(sendBff).toHaveBeenCalledExactlyOnceWith(route, {
+      name: 'anna (office)',
+      username: 'anna',
+      domain: '',
+      secret: { type: 'key', privateKey, passphrase: secret }
+    })
+    // A lost connection opens again with the saved key.
+    closes(socket, '')
+    await waitFor(() => expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: false }), {
+      timeout: 2_000
+    })
+  })
+
+  it('saves nothing that was rejected, and keeps the choice for the next try', async () => {
+    const { socket, dialog } = await asked({ protocol: 'vnc' })
+    save(dialog)
+    type(dialog, 'Password', 'wrong')
+    send(dialog)
+    closes(socket, 'sign_in_refused')
+    const again = await form()
+    expect(within(again).getByRole('switch', { name: 'Save this sign-in' })).toBeChecked()
+    type(again, 'Password', secret)
+    send(again)
+    await waitFor(() => expect(player().url).toMatch(/2$/))
+    expect(sendBff).not.toHaveBeenCalled()
+    const next = await open('vnc')
+    says(next, { type: 'sign-in-needed', fields: 'password' })
+    says(next, { type: 'ready', encrypted: true })
+    await waitFor(() => expect(chooseSignIn).toHaveBeenCalledOnce())
+    expect(JSON.stringify(vi.mocked(sendBff).mock.calls)).not.toContain('wrong')
+  })
+
+  it('saves neither the answers to questions nor what was typed before them', async () => {
+    const { socket, dialog } = await asked({ protocol: 'ssh' })
+    save(dialog)
+    type(dialog, 'Password', secret)
+    send(dialog)
+    says(socket, { type: 'prompts', name: '', instructions: '', prompts: [{ text: 'Password', echo: false }] })
+    const questions = await screen.findByRole('dialog', { name: 'Continue signing in' })
+    expect(within(questions).queryByRole('switch')).not.toBeInTheDocument()
+    type(questions, 'Password', 'another')
+    send(questions)
+    says(socket, { type: 'ready', encrypted: true })
+    await settle()
+    expect(sendBff).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The sign-in was not saved' }))
+  })
+
+  it('changes the saved one that was rejected, with what this protocol does not ask for', async () => {
+    vi.mocked(getBff).mockResolvedValue({ signIns: [saved('one')] })
+    show({ protocol: 'ssh', signInId: 'one', chooseSignIn })
+    closes(await open('ssh'), 'sign_in_refused')
+    const dialog = await form()
+    type(dialog, 'User name', 'anna')
+    type(dialog, 'Password', secret)
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Update the saved sign-in' }))
+    send(dialog)
+    await waitFor(() => expect(player().url).toMatch(/2$/))
+    const socket = await open('ssh')
+    says(socket, { type: 'sign-in-needed', fields: 'username-password' })
+    says(socket, { type: 'ready', encrypted: true })
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(sendBff).toHaveBeenCalledExactlyOnceWith(
+      `${route}/one`,
+      { name: 'Work account', username: 'anna', domain: 'CORP', secret: { type: 'password', password: secret } },
+      'PATCH'
+    )
+    expect(chooseSignIn).not.toHaveBeenCalled()
+    // It counts as working again.
+    closes(socket, '')
+    await waitFor(() => expect(createSession).toHaveBeenLastCalledWith(expect.any(AbortSignal), { askSignIn: false }), {
+      timeout: 2_000
+    })
+  })
+
+  it('goes on without it when it cannot be saved, and says so', async () => {
+    const problem = new Error('unavailable')
+    vi.mocked(sendBff).mockRejectedValue(problem)
+    const { socket, dialog } = await asked({ protocol: 'vnc' })
+    save(dialog)
+    type(dialog, 'Password', secret)
+    send(dialog)
+    says(socket, { type: 'ready', encrypted: true })
+    await waitFor(() =>
+      expect(toastFailure).toHaveBeenCalledWith(expect.anything(), 'The sign-in was not saved', problem, undefined)
+    )
+    expect(screen.getByTestId('vnc')).toBeInTheDocument()
+    expect(chooseSignIn).not.toHaveBeenCalled()
+  })
+
+  it('deletes the new one again when the connection cannot use it', async () => {
+    chooseSignIn.mockRejectedValue(new Error('changed'))
+    const { socket, dialog } = await asked({ protocol: 'vnc' })
+    save(dialog)
+    type(dialog, 'Password', secret)
+    send(dialog)
+    says(socket, { type: 'ready', encrypted: true })
+    await waitFor(() => expect(toastFailure).toHaveBeenCalled())
+    expect(sendBff).toHaveBeenLastCalledWith(`${route}/new`, {}, 'DELETE')
+  })
+
+  it.each<[string, () => void]>([
+    ['the person gives up', giveUp],
+    ['the page is left', () => act(() => void window.dispatchEvent(new Event('pagehide')))]
+  ])('keeps nothing to save once %s', async (_name, leave) => {
+    const { socket, dialog } = await asked({ protocol: 'vnc' })
+    save(dialog)
+    type(dialog, 'Password', secret)
+    send(dialog)
+    const { onConnected } = player()
+    leave()
+    act(() => {
+      socket.serverSends({ type: 'ready', encrypted: true })
+      onConnected()
+    })
+    await settle()
+    expect(sendBff).not.toHaveBeenCalled()
+  })
+
+  it('needs a password to save', async () => {
+    const { dialog } = await asked({ protocol: 'ssh' })
+    expect(within(dialog).getByLabelText('Password')).not.toBeRequired()
+    save(dialog)
+    expect(within(dialog).getByLabelText('Password')).toBeRequired()
   })
 })
 

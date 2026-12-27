@@ -129,11 +129,11 @@ describe('containers of another host', () => {
   it('removes the container on the host of its row', async () => {
     vi.mocked(removePlatformContainerAction).mockResolvedValue(actionOk({ id: 'same', removed: true }))
     const { result } = renderHook(() =>
-      useRuntimeContainerActions({ selectedContainers: [], deselectItems: vi.fn(), refresh: vi.fn() })
+      useRuntimeContainerActions<ContainerRow>({ selectedContainers: [], deselectItems: vi.fn(), refresh: vi.fn() })
     )
-    act(() => result.current.setPendingAction({ type: 'remove', container: remote }))
+    act(() => result.current.askContainerAction('remove', remote))
     await act(() => result.current.runContainerAction())
-    expect(removePlatformContainerAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'host-2', id: 'same' })
+    expect(removePlatformContainerAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'host-2', id: 'same' }, false)
   })
 
   it('removes only the selected one of two containers with the same id', async () => {

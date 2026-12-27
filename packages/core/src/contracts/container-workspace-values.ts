@@ -165,6 +165,12 @@ export const isWorkspaceImageReference = (value: string): boolean =>
     value,
   );
 
+/**
+ * The folder below the home folder where the apps of a container save
+ * downloads, and where files go that are sent over its screen.
+ */
+export const workspaceDownloadsFolder = "Downloads";
+
 /** Why a stream ended. The last line of its `session` answer is one of these. */
 export const workspaceStreamEndReasons = [
   /** The workspace stopped, was deleted or started again. */

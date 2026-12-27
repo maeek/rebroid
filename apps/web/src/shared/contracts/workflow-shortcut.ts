@@ -56,18 +56,55 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   workflowName: string
 }
 
-export interface DeviceShortcutInput {
+/** The machine that a shortcut opens. A container is one with a screen here, never one of a workflow. */
+export type MachineShortcutTarget =
+  | { kind: 'managed' | 'external'; targetDeviceId: string }
+  | VirtualMachineTargetRef
+  | { kind: 'container-workspace' | 'remote-desktop'; id: string }
+
+export type MachineShortcutKind = MachineShortcutTarget['kind']
+
+/** What draws the icon of a machine beside its name: what its kind keeps of these. */
+export interface MachinePicture {
+  icon?: string | null
+  imageId?: string
+  color?: string | null
+}
+
+export interface MachineShortcutInput {
+  /** The stored word for a shortcut that opens a machine of any kind. Only devices had them at first. */
   kind: 'device'
   name: string
-  target: { kind: 'managed' | 'external'; targetDeviceId: string }
+  target: MachineShortcutTarget
 }
-export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
+export interface MachineShortcut extends MachineShortcutInput, ShortcutIdentity {
   schemaVersion: 1
   createdAt: string
   updatedAt: string
   targetName: string
+  /** Missing until the machine is read. */
+  picture?: MachinePicture
+  /** The machine could not be read now, so its name is the last one known. */
+  unavailable?: true
 }
-export type SavedShortcut = WorkflowShortcut | DeviceShortcut
+export type SavedShortcut = WorkflowShortcut | MachineShortcut
+
+/** A machine to choose for a shortcut. */
+export interface ShortcutMachine {
+  target: MachineShortcutTarget
+  name: string
+  /** Tells it apart from the others of its kind. */
+  description?: string
+  picture?: MachinePicture
+}
+export interface ShortcutMachines {
+  /** Grouped by kind. */
+  machines: ShortcutMachine[]
+  /** The kinds whose machines could not all be read, so some may be missing. */
+  unread: MachineShortcutKind[]
+}
+
+/** A device to choose for a workflow shortcut. */
 export type ShortcutDeviceOption = {
   kind: 'managed' | 'external'
   id: string

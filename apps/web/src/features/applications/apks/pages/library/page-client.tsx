@@ -33,6 +33,7 @@ import { ApkLibraryBulkActions } from './ui/library-bulk-actions'
 import { useApkLibraryColumns } from './ui/library-columns'
 import { ApkLibraryFilter } from './ui/library-filter'
 import { ApkLibraryInspector } from './ui/library-inspector'
+import { ApkLibraryRowMenu } from './ui/library-row-menu'
 import type {
   ApkBlockScope,
   ApkLibraryAction,
@@ -331,6 +332,17 @@ export const ApkLibraryPageClient = ({
             getLabel: entry => t('review', { name: entryLabel(entry) }),
             onActivate: inspectEntry
           }}
+          rowContextMenu={({ original: entry }) => (
+            <ApkLibraryRowMenu
+              entry={entry}
+              selected={selectedIds.has(entry.id) ? selected : []}
+              canBlock={data.canBlock && !readError}
+              canDelete={data.canDelete && !readError}
+              disabled={busy}
+              onInspect={inspectEntry}
+              onAction={openAction}
+            />
+          )}
           emptyState={
             <ApkListEmptyState
               readError={readError}

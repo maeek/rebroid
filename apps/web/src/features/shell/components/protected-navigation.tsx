@@ -27,7 +27,7 @@ import {
   type NavigationVariant
 } from './protected-navigation-config'
 import { NavLink, NestedNavigationMenu, SectionHeader } from './protected-navigation-parts'
-import { RecentAppLink } from './recent-app-link'
+import { RecentMachineLinks } from './recent-machine-links'
 import type { ShellNavigationHandler } from './shell-navigation-handler'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -117,17 +117,14 @@ export function ProtectedNavigation({
       />
       <ul className={styles.list}>
         {machines.map(link)}
-        {recentMachines?.map(({ app, isActive }) => (
-          <RecentAppLink
-            key={app.href ?? app.id}
-            app={app}
+        {recentMachines?.length ? (
+          <RecentMachineLinks
+            machines={recentMachines}
             variant={variant}
-            isActive={isActive}
             onNavigate={onNavigate}
             onClose={onClose}
-            onStarted={() => void recentAppsQuery?.mutate()}
           />
-        ))}
+        ) : null}
       </ul>
       {registry.length > 0 && (
         <>

@@ -36,7 +36,7 @@ export const containerWorkspacesSource: WorkspaceSearchSource = {
       return {
         area: 'Container workspaces',
         id,
-        artwork: containerWorkspaceSearchArtwork(image.id),
+        artwork: containerWorkspaceSearchArtwork(image.id, workspace.color),
         title: name,
         href: containerWorkspaceHref(id),
         detail: `${state} · ${template?.name ?? image.name}`,

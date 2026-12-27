@@ -76,6 +76,14 @@ describe('scheduled task actions', () => {
     expect(orchestratorScheduledTasksClient.create).not.toHaveBeenCalled()
   })
 
+  it.each(['clean_orphaned_vm_metadata', 'an_action_only_the_orchestrator_knows'])(
+    'leaves it to the orchestrator whether there is an action %s',
+    async actionType => {
+      expect((await createScheduledTaskAction({ ...request, actionType, enabled: true, payload: null })).ok).toBe(true)
+      expect(orchestratorScheduledTasksClient.create).toHaveBeenCalledWith(expect.objectContaining({ actionType }))
+    }
+  )
+
   it('keeps accepting cleanup payloads', async () => {
     const result = await createScheduledTaskAction({
       ...request,

@@ -39,8 +39,18 @@ const list = {
 
 const actions: ScheduledTaskAction[] = [
   ...schedulerPreviewActions,
-  { type: 'start_virtual_machine', label: 'Start virtual machine', description: 'Start a chosen machine.' },
-  { type: 'shut_down_virtual_machine', label: 'Shut down virtual machine', description: 'Shut a machine down.' }
+  {
+    type: 'start_virtual_machine',
+    label: 'Start virtual machine',
+    description: 'Start a chosen machine.',
+    capability: 'feature.virtual-machines'
+  },
+  {
+    type: 'shut_down_virtual_machine',
+    label: 'Shut down virtual machine',
+    description: 'Shut a machine down.',
+    capability: 'feature.virtual-machines'
+  }
 ]
 const machineTask = (patch: Partial<ScheduledTask> = {}): ScheduledTask => ({
   ...schedulerPreviewTasks[0],

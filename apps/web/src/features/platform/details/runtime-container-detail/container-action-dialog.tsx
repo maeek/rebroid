@@ -4,37 +4,45 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
-import {
-  useContainerDetailContext,
-  useContainerDetailControllerContext
-} from '@/features/platform/details/runtime-container-detail/container-detail-context'
-import { getActionButtonLabel } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
+import { getActionButtonLabel, type ContainerPendingAction } from './container-detail-utils'
 
-export const ContainerActionDialog = () => {
-  const { container } = useContainerDetailContext()
-  const { closeActionDialog, forceRemove, isActing, pendingAction, runAction, setForceRemove } =
-    useContainerDetailControllerContext()
+/** Confirms an action on one container, on its page and in the list. */
+export const ContainerActionDialog = ({
+  action,
+  name,
+  pending,
+  forceRemove,
+  onForceRemoveChange,
+  onConfirm,
+  onClose
+}: {
+  action: ContainerPendingAction | null
+  name: string
+  pending: boolean
+  forceRemove: boolean
+  onForceRemoveChange: (force: boolean) => void
+  onConfirm: () => void
+  onClose: () => void
+}) => {
   const t = useTranslations('platformDetails.container.actions')
-  const action = pendingAction ?? 'remove'
+  // The text stays while the dialog closes.
+  const shown = action ?? 'remove'
 
   return (
     <ConfirmMutationDialog
-      open={Boolean(pendingAction)}
-      title={t(`${action}.title`, { name: container.names[0] ?? container.shortId })}
-      description={t(`${action}.description`)}
-      tone={action === 'remove' ? 'danger' : 'warning'}
-      confirmLabel={t(getActionButtonLabel(action, forceRemove))}
-      pending={isActing}
-      pendingLabel={t(`${action}.pending`)}
-      onConfirm={() => void runAction()}
+      open={action !== null}
+      title={t(`${shown}.title`, { name })}
+      description={t(`${shown}.description`)}
+      tone={shown === 'remove' ? 'danger' : 'warning'}
+      confirmLabel={t(getActionButtonLabel(shown, forceRemove))}
+      pending={pending}
+      pendingLabel={t(`${shown}.pending`)}
+      onConfirm={onConfirm}
       onOpenChange={open => {
-        closeActionDialog(open)
-        if (!open) {
-          setForceRemove(container.state === 'removing')
-        }
+        if (!open) onClose()
       }}
     >
-      {pendingAction === 'remove' ? (
+      {action === 'remove' ? (
         <FormField
           layout='horizontal'
           label={t('forceRemove.label')}
@@ -42,8 +50,8 @@ export const ContainerActionDialog = () => {
         >
           <Checkbox
             checked={forceRemove}
-            onCheckedChange={checked => setForceRemove(checked === true)}
-            disabled={isActing}
+            onCheckedChange={checked => onForceRemoveChange(checked === true)}
+            disabled={pending}
           />
         </FormField>
       ) : null}

@@ -39,10 +39,13 @@ export const ActiveWorkflowRunsGrid = ({
         meta: { label: t('columns.workflow'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: run } }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
-            <ResourceLink href={workflowTraceHref(run.automationId, run.id)}>
+            <ResourceLink
+              href={workflowTraceHref(run.automationId, run.id)}
+              className='truncate'
+            >
               {run.workflowName ?? t('viewRun')}
             </ResourceLink>
-            <span className='text-xs text-foreground-muted'>{t('runId', { id: run.id.slice(0, 8) })}</span>
+            <span className='truncate text-xs text-foreground-muted'>{t('runId', { id: run.id.slice(0, 8) })}</span>
           </div>
         )
       },

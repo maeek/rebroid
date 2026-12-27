@@ -6,7 +6,7 @@ import { externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search
 import { pagePath } from '@/shared/navigation/path'
 import { WorkspaceSearchContext } from '@/shared/ui/workspace-search/search-context'
 import { MachineList } from './machine-list'
-import type { InventoryDevice, InventoryKind } from '@/shared/model/machines/machine-inventory'
+import type { InventoryDevice, InventoryKind, InventorySelection } from '@/shared/model/machines/machine-inventory'
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), params: new URLSearchParams() }))
 vi.mock('next/navigation', async original => ({
@@ -37,12 +37,13 @@ const kindOf = (machines: InventoryDevice[], failed = false): InventoryKind<Inve
   all: machines,
   rows: machines,
   failed,
-  selectable: true,
+  selection: { working: false, actions: { start: { targets: [], run: async () => new Set<string>() } } },
   detail: () => '',
   ratio: () => undefined,
   row: machine => <li key={machine.id}>{machine.name}</li>,
   tile: machine => <li key={machine.id}>{machine.name}</li>
 })
+const idle: InventorySelection = { active: false, ids: new Set(), toggle: vi.fn(), start: vi.fn(), end: vi.fn() }
 const show = (overrides: Partial<ComponentProps<typeof MachineList>> = {}) =>
   render(
     <TooltipProvider>
@@ -55,8 +56,7 @@ const show = (overrides: Partial<ComponentProps<typeof MachineList>> = {}) =>
           userId='me'
           canFilterByOwner={false}
           addable={[]}
-          selection={{ active: false, count: 0, start: vi.fn(), end: vi.fn(), disabled: false }}
-          selectionActions={null}
+          selection={idle}
           headerActions={null}
           onRetry={async () => {}}
           refreshResult={{ version: 1, succeeded: true }}
@@ -75,16 +75,18 @@ it('places the given page and selection actions around the machines of each kind
   const end = vi.fn()
   show({
     headerActions: <button type='button'>Import</button>,
-    selection: { active: true, count: 2, start: vi.fn(), end, disabled: false },
-    selectionActions: <button type='button'>Start both</button>
+    selection: { ...idle, active: true, ids: new Set(['machine-1', 'machine-2', 'gone']), end }
   })
   const results = screen.getByRole('region', { name: 'Device results' })
   expect(within(results).getByText('Machine 2')).toBeVisible()
-  expect(within(results).getByText('2 selected')).toBeVisible()
-  expect(within(results).getByRole('button', { name: 'Start both' })).toBeVisible()
+  const bar = screen.getByRole('group', { name: 'Selection actions' })
+  expect(within(bar).getByText('2 selected')).toBeVisible()
+  expect(within(bar).getByRole('button', { name: 'Actions' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Import' })).toBeVisible()
-  fireEvent.click(within(results).getByRole('button', { name: 'Done' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(end).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }))
+  expect(end).toHaveBeenCalledTimes(2)
 })
 
 it('refreshes the page and the kinds on Retry', async () => {

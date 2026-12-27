@@ -211,15 +211,8 @@
     "stopSelectedCount": "Zatrzymaj zaznaczone ({count, number})",
     "startContainer": "Uruchom kontener",
     "stopContainer": "Zatrzymaj kontener",
-    "logs": "Logi",
     "startFromDevice": "Uruchom ze strony maszyny",
     "confirm": {
-      "stopTitle": "Zatrzymać „{name}”?",
-      "removeTitle": "Usunąć „{name}”?",
-      "stopDescription": "Kontener Dockera zostanie zatrzymany i będzie można go ponownie uruchomić.",
-      "removeDescription": "Trwale usuwa kontener Dockera i jego zapisywalne dane. Trwałe woluminy zostają zachowane.",
-      "stopConfirm": "Zatrzymaj kontener",
-      "removeConfirm": "Usuń kontener",
       "stopping": "Zatrzymywanie…",
       "bulkStopTitle": "Zatrzymać {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
       "bulkRemoveTitle": "Usunąć {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
@@ -229,12 +222,6 @@
       "bulkRemoveConfirm": "Usuń kontenery"
     },
     "toast": {
-      "started": "Kontener został uruchomiony",
-      "stopped": "Kontener został zatrzymany",
-      "removed": "Kontener został usunięty",
-      "startFailed": "Nie udało się uruchomić kontenera",
-      "stopFailed": "Nie udało się zatrzymać kontenera",
-      "removeFailed": "Nie udało się usunąć kontenera",
       "bulkStarted": "Zaznaczone kontenery zostały uruchomione",
       "bulkStartFailed": "Nie udało się uruchomić niektórych kontenerów",
       "bulkStopped": "Zaznaczone kontenery zostały zatrzymane",

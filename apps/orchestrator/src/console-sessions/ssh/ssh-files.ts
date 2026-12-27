@@ -6,6 +6,7 @@ import type {
   MachineUpload,
 } from '@rebroid/core/contracts/machine-files';
 import type { Client, FileEntryWithStats, SFTPWrapper, Stats } from 'ssh2';
+import { byKindAndName, numberedName } from '../../common/machine-file-names';
 import {
   fileFailure,
   fileNotFound,
@@ -70,14 +71,6 @@ const isName = (name: unknown): name is string =>
 const pathTo = (home: string, ...names: string[]) =>
   `${home}/${names.filter(Boolean).join('/')}`;
 
-/** `report.pdf` as `report (1).pdf`. */
-const numbered = (name: string, number: number) => {
-  if (number === 0) return name;
-  const dot = name.lastIndexOf('.');
-  const end = dot > 0 ? dot : name.length;
-  return `${name.slice(0, end)} (${number})${name.slice(end)}`;
-};
-
 const entryOf = (name: string, stats: Stats): MachineFile | null => {
   const isFolder = stats.isDirectory();
   // Reading a device or a pipe can wait for ever.
@@ -91,14 +84,6 @@ const entryOf = (name: string, stats: Stats): MachineFile | null => {
       : null,
   };
 };
-
-const isHidden = ({ name }: MachineFile) => name.startsWith('.');
-
-/** Folders first, and hidden ones after the others of their kind. */
-const inOrder = (one: MachineFile, other: MachineFile) =>
-  Number(one.kind !== 'folder') - Number(other.kind !== 'folder') ||
-  Number(isHidden(one)) - Number(isHidden(other)) ||
-  one.name.localeCompare(other.name, 'en', { numeric: true });
 
 /**
  * The home folder of the account that signed in, over SFTP on the same
@@ -129,7 +114,9 @@ export class SshFiles {
           ),
         );
         return {
-          entries: entries.filter((entry) => entry !== null).sort(inOrder),
+          entries: entries
+            .filter((entry) => entry !== null)
+            .sort(byKindAndName),
           truncated,
         };
       } finally {
@@ -291,7 +278,7 @@ export class SshFiles {
     wanted: string,
   ) {
     for (let number = 0; ; number += 1) {
-      const name = numbered(wanted, number);
+      const name = numberedName(wanted, number);
       const path = pathOf(name);
       try {
         const handle = await answerOf<Buffer>((done) =>

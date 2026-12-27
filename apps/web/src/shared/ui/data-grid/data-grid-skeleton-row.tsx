@@ -51,6 +51,7 @@ export const DataGridSkeletonRow = <TData extends RowData>({
     <TableRow
       role={settingsLayout ? 'row' : undefined}
       aria-hidden='true'
+      data-skeleton-row=''
       data-testid={testId}
       // Ready rows have no divider, so placeholders drop it too and keep the same height.
       className='border-b-0 hover:bg-transparent'
@@ -66,6 +67,7 @@ export const DataGridSkeletonRow = <TData extends RowData>({
             role={settingsLayout ? 'cell' : undefined}
             data-compact-slot={getCompactSlot(column.columnDef.meta)}
             data-kind={column.columnDef.meta?.kind}
+            data-mobile={column.columnDef.meta?.mobile}
             data-column-id={settingsLayout ? column.id : undefined}
             data-select-cell={isSelectColumn || undefined}
             className={cn('overflow-hidden py-2 align-middle', columnPaddingClass(column.id, 'px-2 text-center'))}

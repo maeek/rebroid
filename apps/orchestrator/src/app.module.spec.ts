@@ -827,6 +827,7 @@ describe('AppModule', () => {
       'prune-unused-networks': 'prune_networks',
       'prune-unused-volumes': 'prune_volumes',
       'full-docker-cleanup': 'prune_all',
+      'measure-docker-volume-sizes': 'measure_volume_sizes',
     });
     const actions = await app.inject({
       method: 'GET',

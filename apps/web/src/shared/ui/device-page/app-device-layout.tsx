@@ -21,8 +21,10 @@ import { AppIconSkeleton } from './app-icon-skeleton'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { DisplayViewerVisibility } from './display-viewer-visibility'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
-import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
+import { ShowMachineScreen } from './show-machine-screen'
 import { useSideViewerFits } from './use-side-viewer-fits'
+import { useViewerBarPlaces, ViewerBar } from './viewer-bar'
+import { ViewerTopBar } from './viewer-top-bar'
 import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
 import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
 import type { AppPath } from '@/shared/navigation/pages'
@@ -106,7 +108,7 @@ export const AppDeviceLayout = ({
   const deviceButton = useRef<HTMLButtonElement>(null)
   const exitButton = useRef<HTMLButtonElement>(null)
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null)
-  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
+  const { places: topBar, ...viewerBar } = useViewerBarPlaces()
   const layoutRef = useRef<HTMLDivElement>(null)
   const sideFits = useSideViewerFits(layoutRef)
   // The saved placement is a preference; without room beside the content the viewer stacks on top regardless.
@@ -119,6 +121,11 @@ export const AppDeviceLayout = ({
     else sectionScroll.current[view] = window.scrollY
     restoreScroll.current = next === 'device' ? deviceScroll.current : (sectionScroll.current[view] ?? 0)
     setActivePane({ view, initialPane, pane: next })
+  }
+
+  const showScreen = () => {
+    if (isDesktop) window.scrollTo({ top: 0 })
+    else selectPane('device')
   }
 
   useBackLayer(pane === 'device', () => selectPane('section'), 'screen')
@@ -141,8 +148,8 @@ export const AppDeviceLayout = ({
       ref={deviceButton}
       type='button'
       size='sm'
-      variant='ghost'
-      className='min-h-11 gap-1.5 text-foreground lg:hidden [nav_&]:ps-0'
+      variant='secondary'
+      className='my-1 min-h-9 gap-1.5 rounded-full lg:hidden touch:min-h-10'
       aria-controls={`${panelId}-device`}
       title={viewerTitle}
       disabled={loading}
@@ -244,7 +251,7 @@ export const AppDeviceLayout = ({
           {view === 'profiles' && viewerButton}
           <div
             ref={setActionSlot}
-            className='flex min-w-0 max-w-full flex-wrap items-center gap-1.5 empty:hidden [&_button]:min-h-11 [&_[data-icon-only]]:min-w-11'
+            className='flex min-w-0 max-w-full flex-wrap items-center gap-1.5 empty:hidden [&_button]:min-h-11 [&_button]:min-w-11'
           />
         </div>
         <div className='hidden min-w-0 flex-1 lg:flex'>
@@ -254,7 +261,9 @@ export const AppDeviceLayout = ({
           />
         </div>
         {machine?.refresh ? (
-          <div className='flex min-h-(--page-header-control-size) shrink-0 items-center'>{machine.refresh}</div>
+          <div className='flex min-h-(--page-header-control-size) shrink-0 items-center max-lg:ms-1.5'>
+            {machine.refresh}
+          </div>
         ) : null}
         {sideFits && !forcedPlacement ? (
           <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
@@ -269,29 +278,26 @@ export const AppDeviceLayout = ({
       {pane === 'device' ? (
         <div className='col-start-1 row-start-1 h-(--mobile-device-header-height) min-w-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) lg:hidden'>
           <PageBreadcrumbRow className='items-center'>
-            <div className='flex min-w-0 flex-1 items-center gap-0.5'>
-              <Button
-                ref={exitButton}
-                type='button'
-                variant='ghost'
-                size='icon-md'
-                className={pageBackButtonClassName}
-                aria-label={
-                  machine
-                    ? machine.labels.back
-                    : t('layout.backTo', { view: t(`views.${view as AppResourceView | 'connection'}`) })
-                }
-                onClick={() => selectPane('section')}
-              >
-                <IconChevronLeft aria-hidden />
-              </Button>
-              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>
-                {name ?? machine?.labels.screenTitle ?? t('layout.device')}
-              </h1>
-            </div>
-            <div
-              ref={setHeaderSlot}
-              className='min-w-0 max-w-[60%]'
+            <ViewerBar
+              {...viewerBar}
+              name={name ?? machine?.labels.screenTitle ?? t('layout.device')}
+              back={
+                <Button
+                  ref={exitButton}
+                  type='button'
+                  variant='ghost'
+                  size='icon-md'
+                  className={pageBackButtonClassName}
+                  aria-label={
+                    machine
+                      ? machine.labels.back
+                      : t('layout.backTo', { view: t(`views.${view as AppResourceView | 'connection'}`) })
+                  }
+                  onClick={() => selectPane('section')}
+                >
+                  <IconChevronLeft aria-hidden />
+                </Button>
+              }
             />
           </PageBreadcrumbRow>
         </div>
@@ -306,7 +312,9 @@ export const AppDeviceLayout = ({
         )}
       >
         <MobileDeviceActionSlot.Provider value={isDesktop === false ? actionSlot : null}>
-          <MobileDeviceViewerButton.Provider value={viewerButton}>{children}</MobileDeviceViewerButton.Provider>
+          <MobileDeviceViewerButton.Provider value={viewerButton}>
+            <ShowMachineScreen value={showScreen}>{children}</ShowMachineScreen>
+          </MobileDeviceViewerButton.Provider>
         </MobileDeviceActionSlot.Provider>
       </div>
       <aside
@@ -319,10 +327,11 @@ export const AppDeviceLayout = ({
           stacked ? 'lg:row-start-2' : 'lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-4 lg:pr-6'
         )}
         data-viewer-placement={stacked ? 'top' : undefined}
+        data-fills={machine ? '' : undefined}
       >
-        <MobileViewerHeaderSlot.Provider value={headerSlot}>
+        <ViewerTopBar value={isDesktop === false ? topBar : null}>
           <DisplayViewerVisibility.Provider value={viewerVisible}>{viewer}</DisplayViewerVisibility.Provider>
-        </MobileViewerHeaderSlot.Provider>
+        </ViewerTopBar>
       </aside>
     </div>
   )

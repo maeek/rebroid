@@ -7,6 +7,8 @@ export const machineFileLimits = {
   entries: 2_000,
   /** The bytes of a file that is sent to a machine over SSH. */
   upload: 256 * 1024 * 1024,
+  /** The bytes of a file that is sent to a container. */
+  workspaceUpload: 64 * 1024 * 1024,
   /** The characters of a file's name. */
   name: 255,
 };

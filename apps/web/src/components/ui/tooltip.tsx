@@ -52,11 +52,14 @@ const TooltipContent = React.forwardRef<
     align?: 'start' | 'center' | 'end'
     side?: 'top' | 'right' | 'bottom' | 'left'
     sideOffset?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Positioner>['sideOffset']
+    /** The element to stand at, for a tooltip that is opened without a trigger. */
+    anchor?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Positioner>['anchor']
   }
->(({ className, align = 'center', side = 'top', sideOffset = 4, ...props }, ref) => (
+>(({ className, align = 'center', side = 'top', sideOffset = 4, anchor, ...props }, ref) => (
   <TooltipPrimitive.Portal container={usePortalContainer()}>
     <TooltipPrimitive.Positioner
       align={align}
+      anchor={anchor}
       className={floatingLayerClassName}
       side={side}
       sideOffset={sideOffset}

@@ -59,8 +59,12 @@ export class WorkspaceTemplatesRepository implements OnModuleInit {
     this.names.set(template.id, template.name);
   }
 
-  /** False when it was deleted meanwhile. */
-  async replace({ id, ...template }: Omit<WorkspaceTemplate, 'createdAt'>) {
+  /** False when it was deleted meanwhile. A colour left out stays. */
+  async replace({
+    id,
+    ...template
+  }: Omit<WorkspaceTemplate, 'color' | 'createdAt'> &
+    Partial<Pick<WorkspaceTemplate, 'color'>>) {
     const { affected } = await this.rows.update({ id }, template);
     if (affected) this.names.set(id, template.name);
     return Boolean(affected);

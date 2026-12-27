@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
@@ -60,17 +60,12 @@ const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: b
 }
 
 /** What is happening and what to do next, cut to one line; the details dialog has all of it. */
-const StateReason = ({ gateway }: { gateway: EgressGateway }) => {
-  if (!gateway.stateReason) return <span className='text-foreground-subtle'>{'—'}</span>
-  return (
-    <span
-      className='block truncate text-foreground-muted'
-      title={gateway.stateReason}
-    >
-      {gateway.stateReason}
-    </span>
+const StateReason = ({ gateway }: { gateway: EgressGateway }) =>
+  gateway.stateReason ? (
+    <span className='block truncate text-foreground-muted'>{gateway.stateReason}</span>
+  ) : (
+    <DataGridEmpty />
   )
-}
 
 const ExitLocation = ({ gateway }: { gateway: EgressGateway }) => {
   const t = useTranslations('platformEgressGateways')
@@ -345,18 +340,31 @@ export const EgressGatewaysGrid = ({
                     <IconTrash className='size-4' />
                     {t('grid.deleteSelected', { count: bulk.deletable.length })}
                   </ContextMenuItem>
+                  <ContextMenuSeparator />
                 </>
               ) : null}
+              <ContextMenuItem onSelect={() => onOpen(gateway)}>
+                <IconInfoCircle className='size-4' />
+                {t('actions.viewDetails')}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => onEdit(gateway)}>
+                <IconPencil className='size-4' />
+                {t('actions.editGateway')}
+              </ContextMenuItem>
+              {available ? null : (
+                <ContextMenuItem
+                  disabled
+                  className='max-w-72'
+                >
+                  {t('details.attachUnavailable')}
+                </ContextMenuItem>
+              )}
               <ContextMenuItem
                 disabled={!canTestRow(gateway)}
                 onSelect={() => void bulk.testGateway(gateway)}
               >
                 <IconPlugConnected className='size-4' />
                 {t('actions.testConnection')}
-              </ContextMenuItem>
-              <ContextMenuItem onSelect={() => onOpen(gateway)}>
-                <IconInfoCircle className='size-4' />
-                {t('actions.viewDetails')}
               </ContextMenuItem>
               {gateway.problem === 'route-conflict' ? (
                 <ContextMenuItem
@@ -374,10 +382,7 @@ export const EgressGatewaysGrid = ({
                 <IconRefresh className='size-4' />
                 {t('actions.rebuildGateway')}
               </ContextMenuItem>
-              <ContextMenuItem onSelect={() => onEdit(gateway)}>
-                <IconPencil className='size-4' />
-                {t('actions.editGateway')}
-              </ContextMenuItem>
+              <ContextMenuSeparator />
               <ContextMenuItem
                 variant='danger'
                 disabled={bulk.isTouched(gateway.id)}

@@ -234,6 +234,11 @@ export class ContainerWorkspacesRepository implements ManagedRuntimeOwner {
     await this.rows.update({ id }, { ownIdleMinutes });
   }
 
+  /** Only how it is drawn, so it needs no claim either. */
+  async setColor(id: string, color: string | null) {
+    await this.rows.update({ id }, { color });
+  }
+
   async delete({ id, reservation }: ContainerWorkspace) {
     const { affected } = await this.rows.delete({
       id,

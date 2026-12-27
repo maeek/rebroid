@@ -52,7 +52,7 @@ test('users separate account status from explicit access actions', async ({ page
     await expect(row.getByRole('button', { name: 'Active', exact: true })).toHaveCount(0)
     const actions = row.getByRole('button', { name: 'Open row actions' })
     await actions.click()
-    const disable = rowAction(page, 'Disable user…')
+    const disable = rowAction(page, 'Disable user')
     await expect(disable).toBeVisible()
     await disable.click()
     const dialog = page.getByRole('dialog', { name: 'Disable Ada Lovelace?' })

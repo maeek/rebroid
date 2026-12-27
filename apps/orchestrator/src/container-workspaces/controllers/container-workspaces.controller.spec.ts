@@ -104,6 +104,17 @@ const putIdleLimit = (
     headers,
     payload: { minutes },
   });
+const putColor = (
+  id: string,
+  payload: object,
+  headers: Record<string, string> = callerOf('alice'),
+) =>
+  server.inject({
+    method: 'PUT',
+    url: `/container-workspaces/${id}/color`,
+    headers,
+    payload,
+  });
 const create = async (changed: object = {}, headers = callerOf('alice')) => {
   const response = await post(
     '',
@@ -154,6 +165,7 @@ it('shows an account only its own, and an administrator all', async () => {
     await post(`/${id}/stop`, {}, callerOf('bob')),
     await post(`/${id}/reset-home`, {}, callerOf('bob')),
     await putIdleLimit(id, 0, callerOf('bob')),
+    await putColor(id, { color: 'blue' }, callerOf('bob')),
     await post(`/${id}/delete`, { deleteHome: true }, callerOf('bob')),
   ])
     expect(response.statusCode).toBe(404);
@@ -175,6 +187,21 @@ it('resets the saved files of a stopped workspace and sets when it stops', async
   });
   for (const refused of [-1, 1.5, 10_081, '60'])
     expect((await putIdleLimit(id, refused)).statusCode).toBe(400);
+});
+
+it('sets the color of a workspace and makes it automatic again', async () => {
+  const id = await world.addStopped();
+  const colorOf = async () =>
+    containerWorkspaceSchema.parse((await get(`/${id}`)).json()).color;
+  expect(await colorOf()).toBeNull();
+  for (const color of ['blue', null]) {
+    const saved = await putColor(id, { color });
+    expect(saved.statusCode).toBe(200);
+    expect(containerWorkspaceSchema.parse(saved.json()).color).toBe(color);
+    expect(await colorOf()).toBe(color);
+  }
+  for (const refused of [{ color: 'navy' }, { color: 3 }, {}])
+    expect((await putColor(id, refused)).statusCode).toBe(400);
 });
 
 it('answers nothing without a caller, or with a scope it does not know', async () => {

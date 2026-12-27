@@ -89,6 +89,8 @@ import type {
 
 export type VirtualMachineSummary = MachineSummary
 export type VirtualMachineList = MachineList
+/** What the actions on a machine need to know of it, wherever its menu opens. */
+export type VirtualMachineActionTarget = { machine: VirtualMachineSummary; host: HostReadStatus | undefined }
 
 /** The hardware a machine lists: only for accounts that may view backend details. */
 type VirtualMachineHardware = Pick<MachineDetail, 'disks' | 'interfaces' | 'graphics'>

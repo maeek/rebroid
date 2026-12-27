@@ -11,7 +11,7 @@ export type {
 } from '@rebroid/core/contracts/remote-desktops'
 
 /** What the form of a remote desktop holds beside the sign-in and the settings. */
-export type RemoteDesktopEndpointInput = Pick<CreateRemoteDesktop, 'protocol' | 'host' | 'port' | 'name'>
+export type RemoteDesktopEndpointInput = Pick<CreateRemoteDesktop, 'protocol' | 'host' | 'port' | 'name' | 'color'>
 
 /** The computer that a remote desktop or a connection leads to. `host` is null for an address that is found. */
 export type RemoteDesktopTarget = { protocol: RemoteDesktopProtocol; host: string | null; port: number }

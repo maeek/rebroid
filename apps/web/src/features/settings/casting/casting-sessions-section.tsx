@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { createCastingSessionColumns } from './casting-sessions-grid'
+import { castingDeviceHref, createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { CastingSidecarController } from './use-casting-sidecar-controller'
@@ -143,7 +144,7 @@ export const CastingSessionsSection = ({
           actions: (
             <Button
               type='button'
-              variant='secondary'
+              variant='danger-ghost'
               disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
               onClick={() => setPendingEndSessions(selectedSessions)}
             >
@@ -175,29 +176,50 @@ export const CastingSessionsSection = ({
             />
           }
           rowContextMenu={row => {
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
+            const session = row.original
+            const hasBulkSelection = selectedIds.has(session.id) && selectedSessions.length > 1
+            const canEnd = activeStatuses.has(session.status)
+            if (!hasBulkSelection && !session.applicationId && !canEnd) return null
             return (
               <>
                 {hasBulkSelection ? (
-                  <ContextMenuItem
-                    disabled={busy !== null || !canEndSelected}
-                    onSelect={() => setPendingEndSessions(selectedSessions)}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('endSelectedMenu', { count: selectedSessions.length })}
+                  <>
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={busy !== null}
+                      disabledReason={canEndSelected ? null : t('serviceUnavailable')}
+                      onSelect={() => setPendingEndSessions(selectedSessions)}
+                    >
+                      <IconPlugConnectedX className='size-4' />
+                      {t('endSelectedMenu', { count: selectedSessions.length })}
+                    </ContextMenuItem>
+                    {session.applicationId || canEnd ? <ContextMenuSeparator /> : null}
+                  </>
+                ) : null}
+                {session.applicationId ? (
+                  <ContextMenuItem asChild>
+                    <Link href={castingDeviceHref(session.provider, session.applicationId)}>
+                      <IconDeviceMobile className='size-4' />
+                      {t('openDevice')}
+                    </Link>
                   </ContextMenuItem>
                 ) : null}
-                <ContextMenuItem
-                  disabled={
-                    busy !== null ||
-                    (!controller.health.ok && row.original.provider !== 'external') ||
-                    !activeStatuses.has(row.original.status)
-                  }
-                  onSelect={() => setPendingEndSessions([row.original])}
-                >
-                  <IconTrash className='size-4' />
-                  {t('endSession')}
-                </ContextMenuItem>
+                {canEnd ? (
+                  <>
+                    {session.applicationId ? <ContextMenuSeparator /> : null}
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={busy !== null}
+                      disabledReason={
+                        controller.health.ok || session.provider === 'external' ? null : t('serviceUnavailable')
+                      }
+                      onSelect={() => setPendingEndSessions([session])}
+                    >
+                      <IconPlugConnectedX className='size-4' />
+                      {t('endSession')}
+                    </ContextMenuItem>
+                  </>
+                ) : null}
               </>
             )
           }}

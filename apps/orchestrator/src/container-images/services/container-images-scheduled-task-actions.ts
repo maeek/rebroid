@@ -28,6 +28,7 @@ export class ContainerImagesScheduledTaskActions {
       label: 'Clean interrupted image builds',
       description:
         'Remove GApps build staging files older than 24 hours when the build is no longer active.',
+      capability: 'feature.image-builder',
       run: () => builds.cleanInterruptedBuilds(),
       predefined: [
         {
@@ -44,6 +45,7 @@ export class ContainerImagesScheduledTaskActions {
       label: 'Image build history retention',
       description:
         'Remove old completed image builds and their logs while keeping the latest completed build for each target image.',
+      capability: 'feature.image-builder',
       ...withRetention(30, (days) =>
         builds.pruneBuildHistory(cutoffDaysAgo(days)),
       ),

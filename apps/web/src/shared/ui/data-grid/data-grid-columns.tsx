@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, use, useMemo, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { IconDotsVertical } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -16,6 +16,9 @@ declare module '@tanstack/react-table' {
     }
   }
 }
+
+/** Whether the row around a cell has a menu. A grid may offer nothing for some rows, such as built-in ones. */
+export const DataGridRowMenuContext = createContext(true)
 
 const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
   event.preventDefault()
@@ -81,7 +84,7 @@ const SelectionCell = <TData extends RowData>({ row, table }: DataGridCellContex
   const maxSelected = selection.maxSelected ?? Infinity
   const checked = selection.selectedIds.has(id)
   return (
-    <div className='flex min-h-10 items-center justify-center'>
+    <div className='flex items-center justify-center'>
       <Checkbox
         className='relative touch:after:absolute touch:after:-inset-3.5'
         checked={checked}
@@ -161,10 +164,11 @@ const RowMenuHeader = () => {
 
 const RowMenuCell = <TData extends RowData>({ row, column }: DataGridCellContext<TData, unknown>) => {
   const t = useTranslations('sharedUi.dataGrid')
+  const hasMenu = use(DataGridRowMenuContext)
   const quickAction = column.columnDef.meta?.rowQuickAction
   const contextual = Boolean(quickAction)
   return (
-    <div className='flex min-h-10 items-center justify-end'>
+    <div className='flex items-center justify-end'>
       <RowActions visible={!contextual}>
         {contextual ? (
           <span
@@ -174,12 +178,14 @@ const RowMenuCell = <TData extends RowData>({ row, column }: DataGridCellContext
             {quickAction?.(row)}
           </span>
         ) : null}
-        <RowActionButton
-          label={t('openRowActions')}
-          onClick={openContextMenuFromButton}
-        >
-          <IconDotsVertical className='size-4' />
-        </RowActionButton>
+        {hasMenu ? (
+          <RowActionButton
+            label={t('openRowActions')}
+            onClick={openContextMenuFromButton}
+          >
+            <IconDotsVertical className='size-4' />
+          </RowActionButton>
+        ) : null}
       </RowActions>
     </div>
   )

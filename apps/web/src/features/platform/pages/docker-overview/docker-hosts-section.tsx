@@ -37,12 +37,12 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
           hasHostPages && !host.isLocal ? (
             <ResourceLink
               href={pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id })}
-              className='min-w-0 whitespace-normal break-words font-medium'
+              className='truncate font-medium'
             >
               {host.name}
             </ResourceLink>
           ) : (
-            <span className='min-w-0 whitespace-normal break-words font-medium'>{host.name}</span>
+            <span className='truncate font-medium'>{host.name}</span>
           )
       },
       {
@@ -71,7 +71,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         meta: { label: t('columns.version'), mobile: 'subtitle', showCompactLabel: true },
         cell: ({ row: { original: host } }) =>
           host.engine?.serverVersion ? (
-            <span className='text-sm text-foreground-muted'>{host.engine.serverVersion}</span>
+            <span className='truncate text-sm text-foreground-muted'>{host.engine.serverVersion}</span>
           ) : (
             <DataGridEmpty />
           )
@@ -85,7 +85,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         meta: { label: t('columns.operatingSystem'), mobile: 'subtitle', showCompactLabel: true },
         cell: ({ row: { original: host } }) =>
           host.engine?.operatingSystem ? (
-            <span className='text-sm text-foreground-muted'>{host.engine.operatingSystem}</span>
+            <span className='truncate text-sm text-foreground-muted'>{host.engine.operatingSystem}</span>
           ) : (
             <DataGridEmpty />
           )

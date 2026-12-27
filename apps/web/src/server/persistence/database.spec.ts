@@ -182,7 +182,8 @@ describe('fresh web database', () => {
     const save = db.prepare(`INSERT INTO workflow_shortcuts
       (id, user_id, settings, target_name, workflow_name, created_at, updated_at)
       SELECT ?, user_id, ?, 'Machine', 'Workflow', '', '' FROM workflow_shortcuts LIMIT 1`)
-    for (const kind of ['virtual-machine', 'container']) save.run(kind, JSON.stringify({ target: { kind } }))
+    for (const kind of ['virtual-machine', 'container', 'container-workspace', 'remote-desktop'])
+      save.run(kind, JSON.stringify({ target: { kind } }))
     expect(() => save.run('other', JSON.stringify({ target: { kind: 'other' } }))).toThrow('CHECK constraint failed')
 
     const fresh = new Database(':memory:')
@@ -191,6 +192,49 @@ describe('fresh web database', () => {
       (source.prepare(table).pluck().get() as string).replace(/\s+/g, ' ').replace(/ \)$/, ')')
     expect(sqlOf(db)).toBe(sqlOf(fresh))
     fresh.close()
+  })
+
+  it('keeps the shortcuts to machines of version 12 when a shortcut can open the other kinds', () => {
+    const db = new Database(':memory:')
+    migrateWebDatabase(db)
+    db.exec(`
+      DROP TABLE workflow_shortcuts;
+      CREATE TABLE workflow_shortcuts (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+        settings TEXT NOT NULL CHECK (json_valid(settings)),
+        target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+          CHECK (target_kind IN ('managed', 'external', 'virtual-machine', 'container')),
+        target_name TEXT NOT NULL,
+        workflow_name TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+      CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
+      INSERT INTO users (id, username, name, disabled, password_change_required, session_version, accent_color,
+        password_hash, mfa_recovery_codes_json, created_at, updated_at)
+        VALUES ('owner', 'owner', 'Test', 0, 0, 1, 'blue', '', '[]', '', '');
+      PRAGMA user_version = 12;
+    `)
+    const insert = db.prepare(`INSERT INTO workflow_shortcuts
+      (id, user_id, revision, settings, target_name, workflow_name, created_at, updated_at)
+      VALUES (?, 'owner', 3, ?, 'Machine', 'Nightly', '2026-01-01', '2026-01-02')`)
+    for (const kind of ['managed', 'external', 'virtual-machine', 'container'])
+      insert.run(kind, JSON.stringify({ target: { kind } }))
+    const shortcuts = 'SELECT * FROM workflow_shortcuts ORDER BY id'
+    const before = db.prepare(shortcuts).all()
+
+    expect(migrateWebDatabase(db)).toEqual({ schemaVersionBefore: 12, schemaVersionAfter: webSchemaVersion })
+    expect(db.prepare(shortcuts).all()).toEqual(before)
+    const indexes =
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'workflow_shortcuts%' ORDER BY name"
+    expect(db.prepare(indexes).pluck().all()).toEqual(['workflow_shortcuts_owner', 'workflow_shortcuts_owner_kind'])
+    db.prepare("DELETE FROM users WHERE id = 'owner'").run()
+    expect(db.prepare('SELECT COUNT(*) FROM workflow_shortcuts').pluck().get()).toBe(0)
+    db.close()
   })
 
   it('rolls back an interrupted schema creation and can retry', () => {

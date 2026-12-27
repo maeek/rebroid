@@ -5,7 +5,7 @@ import { IconCopy, IconTrash, IconUpload } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
@@ -210,7 +210,7 @@ export const VolumesGrid = ({
                 actions: (
                   <Button
                     type='button'
-                    variant='ghost'
+                    variant='danger-ghost'
                     onClick={() => setDeleting(selected.map(volume => volume.name))}
                   >
                     <IconTrash className='size-4' />
@@ -265,13 +265,16 @@ export const VolumesGrid = ({
                   return (
                     <>
                       {canCopy ? (
-                        <ContextMenuItem onSelect={() => void copyPath(volume.name)}>
-                          <IconCopy className='size-4' />
-                          {tActions('copyPath')}
-                        </ContextMenuItem>
+                        <>
+                          <ContextMenuItem onSelect={() => void copyPath(volume.name)}>
+                            <IconCopy className='size-4' />
+                            {tActions('copyPath')}
+                          </ContextMenuItem>
+                          <ContextMenuSeparator />
+                        </>
                       ) : null}
                       <ContextMenuItem
-                        className='text-danger focus:text-danger'
+                        variant='danger'
                         onSelect={() => setDeleting(bulk ? selected.map(row => row.name) : [volume.name])}
                       >
                         <IconTrash className='size-4' />

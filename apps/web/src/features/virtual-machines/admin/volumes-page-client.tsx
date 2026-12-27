@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
+import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -121,7 +121,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
         disabled={pending}
         onClick={() => void change([pool], 'activate')}
       >
-        <IconPlayerPlay className='size-4' />
+        <IconPlayerPlayFilled className='size-4' />
         {t('activate')}
       </Button>
     )
@@ -135,7 +135,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
         disabled={pending}
         onClick={() => setConfirming(true)}
       >
-        <IconPlayerStop className='size-4' />
+        <IconPlayerStopFilled className='size-4' />
         {t('deactivate')}
       </Button>
       <DeactivatePoolsDialog

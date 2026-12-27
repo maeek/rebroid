@@ -20,7 +20,7 @@ import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { RunMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -137,24 +137,37 @@ export function AutomationTracesSection({
         id: 'startedAt',
         accessorFn: run => run.startedAt ?? run.createdAt,
         header: t('columns.run'),
-        size: 176,
+        size: 220,
         enableHiding: false,
         meta: { compactSlot: 'title', label: t('columns.run'), skeleton: { kind: 'stacked' } },
-        cell: ({ row }) => (
-          <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
-            {workflowNames && (
-              <ResourceLink href={pagePath('/automations/workflows/[id]', { id: row.original.automationId })}>
-                {workflowNames[row.original.automationId] ?? row.original.automationId}
-              </ResourceLink>
-            )}
-            <div className='grid justify-items-start gap-1'>
-              <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
-                {t('runShort', { id: row.original.id.slice(0, 8) })}
-              </ResourceLink>
-              <DataGridTime value={row.original.startedAt ?? row.original.createdAt} />
+        cell: ({ row: { original: run } }) => {
+          const runLink = (
+            <ResourceLink
+              href={workflowTraceHref(workflowId ?? run.automationId, run.id)}
+              className='truncate'
+            >
+              {t('runShort', { id: run.id.slice(0, 8) })}
+            </ResourceLink>
+          )
+          return (
+            <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
+              {workflowNames ? (
+                <ResourceLink
+                  href={pagePath('/automations/workflows/[id]', { id: run.automationId })}
+                  className='truncate'
+                >
+                  {workflowNames[run.automationId] ?? run.automationId}
+                </ResourceLink>
+              ) : (
+                runLink
+              )}
+              <div className='flex items-center gap-2'>
+                {workflowNames ? runLink : null}
+                <DataGridTime value={run.startedAt ?? run.createdAt} />
+              </div>
             </div>
-          </div>
-        )
+          )
+        }
       },
       {
         id: 'trigger',
@@ -205,7 +218,11 @@ export function AutomationTracesSection({
         },
         cell: ({ row }) => {
           const value = durationMs(row.original)
-          return <span className='text-sm text-foreground-muted'>{value === null ? '-' : format.duration(value)}</span>
+          return value === null ? (
+            <DataGridEmpty />
+          ) : (
+            <span className='text-sm text-foreground-muted'>{format.duration(value)}</span>
+          )
         }
       },
       {

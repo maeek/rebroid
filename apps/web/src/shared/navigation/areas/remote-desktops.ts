@@ -8,6 +8,7 @@ export const remoteDesktopsArea = defineArea({
       access: user => Boolean(user.permittedKinds?.includes('remote-desktop'))
     },
     '/machines/remote/[id]': { title: 'remoteDesktop' },
+    '/machines/remote/[id]/files': { title: 'files' },
     '/viewer/remote/[id]': { title: 'remoteDesktop' }
   }
 })

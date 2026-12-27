@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import {
   LibvirtAdapterError,
   type LibvirtMachineProvisioningPort,
@@ -134,6 +135,26 @@ describe('MachineProvisioningService create with a fixed address', () => {
     expect(machine.name).toBe('lab');
     expect(network.reserved()).toEqual([mac]);
     expect(world.store.ownerOf(machine)).toBe('alice');
+  });
+
+  it('records the chosen color, and refuses one that is not offered', async () => {
+    const colorOf = async (color: unknown) => {
+      const { machine } = await service.createFromTemplate(alice, {
+        templateId: 'template',
+        displayName: null,
+        color,
+        start: false,
+      });
+      return world.store.get(machine)?.color;
+    };
+    await expect(colorOf('navy')).rejects.toBeInstanceOf(BadRequestException);
+    expect(await colorOf('teal')).toBe('teal');
+
+    const { machine } = await service.createFromRecipe(context, {
+      ...input(),
+      color: 'pink',
+    });
+    expect(world.store.get(machine)?.color).toBe('pink');
   });
 
   it('cuts a long template name to a display name without splitting an emoji', async () => {

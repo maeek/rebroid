@@ -23,6 +23,7 @@ export class AndroidAppsScheduledTaskActions {
       type: cleanRuntimeLogsAction,
       label: 'Clean runtime logs',
       description: 'Remove old orchestrator runtime log files.',
+      capability: 'feature.android',
       ...withRetention(30, (days) => logs.cleanup(days)),
       predefined: [
         {

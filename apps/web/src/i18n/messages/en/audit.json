@@ -135,7 +135,9 @@
       "open": "Open container screen",
       "reset_home": "Delete saved files of container",
       "set_idle_limit": "Change idle limit of container",
-      "download": "Download file from container"
+      "set_color": "Change color of container",
+      "download": "Download file from container",
+      "upload": "Send file to container"
     },
     "container_workspace_template": {
       "create": "Create workspace",
@@ -152,7 +154,9 @@
       "update": "Change remote desktop",
       "delete": "Delete remote desktop",
       "open": "Open remote desktop",
-      "trust": "Trust another certificate or host key"
+      "trust": "Trust another certificate or host key",
+      "download": "Download file from remote desktop",
+      "upload": "Send file to remote desktop"
     },
     "saved_sign_in": {
       "create": "Save a sign-in",
@@ -309,7 +313,9 @@
         "create": "Add connection to virtual machine",
         "update": "Change connection of virtual machine",
         "delete": "Delete connection of virtual machine",
-        "trust": "Trust certificate or host key of virtual machine connection"
+        "trust": "Trust certificate or host key of virtual machine connection",
+        "download": "Download file over virtual machine connection",
+        "upload": "Send file over virtual machine connection"
       },
       "workflow_stop": "Stop workflow on virtual machine",
       "create": "Create virtual machine",
@@ -324,11 +330,11 @@
         "delete": "Delete virtual machine network"
       },
       "pool": {
-        "create": "Create storage pool",
-        "activate": "Activate storage pool",
-        "deactivate": "Deactivate storage pool",
-        "autostart": "Change storage pool autostart",
-        "delete": "Remove storage pool"
+        "create": "Add storage",
+        "activate": "Start storage",
+        "deactivate": "Stop storage",
+        "autostart": "Change storage autostart",
+        "delete": "Remove storage"
       },
       "volume": {
         "create": "Create storage volume",
@@ -385,7 +391,7 @@
     "virtual_machine": "Virtual machine",
     "virtual_machine_host": "Virtual machine host",
     "virtual_machine_network": "Virtual machine network",
-    "storage_pool": "Storage pool",
+    "storage_pool": "Storage",
     "storage_volume": "Storage volume",
     "casting_session": "Display session",
     "account_policy": "Account policy",

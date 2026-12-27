@@ -467,8 +467,7 @@
     "searchPlaceholder": "Search related containers",
     "label": "Related containers",
     "emptyTitle": "No related containers",
-    "emptyDescription": "No containers currently use this resource.",
-    "details": "Details"
+    "emptyDescription": "No containers currently use this resource."
   },
   "terminal": {
     "messages": {

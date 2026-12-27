@@ -32,6 +32,7 @@ import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
+import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -40,6 +41,7 @@ import { useMemoryText } from './recipe-form'
 import { useMachineCreatedToast } from './use-machine-created-toast'
 import { machineTemplatesQueryKey, useMachineTemplates } from './use-machine-templates'
 import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
+import type { MachineColorKey } from '@rebroid/core/machines/colors'
 
 const cardClassName = cn(
   panelSurfaceClassName,
@@ -85,6 +87,7 @@ export const CreateFromTemplateDialog = ({
   const failureText = useFailureText()
   const spec = useTemplateSpec()
   const [name, setName] = useState('')
+  const [color, setColor] = useState<MachineColorKey | null>(null)
   const [start, setStart] = useState(true)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
@@ -99,6 +102,7 @@ export const CreateFromTemplateDialog = ({
     try {
       const result = await createVirtualMachineFromTemplateAction(shown.id, {
         displayName: name.trim() || null,
+        color,
         start
       })
       if (!result.ok) {
@@ -127,6 +131,7 @@ export const CreateFromTemplateDialog = ({
       onOpenChangeComplete={next => {
         if (next) return
         setName('')
+        setColor(null)
         setStart(true)
         setFailure(null)
       }}
@@ -144,7 +149,11 @@ export const CreateFromTemplateDialog = ({
           </DialogHeader>
           {shown ? (
             <div className='flex items-center gap-3 rounded-control bg-surface-band p-3'>
-              <MachineIconTile icon={machineIconFor(shown.summary.osPreset)} />
+              <MachineIconTile
+                icon={machineIconFor(shown.summary.osPreset)}
+                name={name.trim() || shown.name}
+                color={color}
+              />
               <div className='grid min-w-0'>
                 <span className='truncate text-sm font-medium'>
                   {t(`provisioning.presets.${shown.summary.osPreset}`)}
@@ -172,6 +181,12 @@ export const CreateFromTemplateDialog = ({
                 onChange={event => setName(event.target.value)}
               />
             </FormField>
+            <MachineColorField
+              name={name.trim() || (shown?.name ?? '')}
+              value={color}
+              disabled={pending}
+              onChange={setColor}
+            />
             <label className='flex items-center justify-between gap-3 text-sm'>
               {t('newMachine.dialog.start')}
               <Switch
@@ -219,6 +234,7 @@ const TemplateCard = ({
       <span className='flex min-w-0 items-center gap-3'>
         <MachineIconTile
           icon={machineIconFor(template.summary.osPreset)}
+          name={template.name}
           className='size-10'
           glyphClassName='size-5'
         />

@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react'
 import { getBff, sendBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { remoteDesktopAddress, remoteDesktopBffPath } from '@/shared/model/machines/remote-desktop'
+import { sameTarget } from '@/shared/ui/connection-access/same-target'
 import type {
   RemoteDesktop,
   RemoteDesktopIdentity,
@@ -25,14 +27,27 @@ const isOutdated = (error: unknown) =>
 
 /**
  * How the screen of a saved remote desktop reaches the server. `onOpening` runs for every session it takes, and
- * `onOutdated` when the entry may no longer be what the page shows.
+ * `onOutdated` when the entry may no longer be what the page shows. `onChanged` gets the entry once a sign-in that was
+ * typed is saved for it: omit it for an account that may not change the entry, and nobody is offered to save one.
  */
 export const useScreenCalls = (
   { id, protocol, host, port, username, signInId, options }: RemoteDesktop,
-  { onOpening, onOutdated }: { onOpening?: () => void; onOutdated: () => void }
+  {
+    onOpening,
+    onOutdated,
+    onChanged
+  }: { onOpening?: () => void; onOutdated: () => void; onChanged?: (desktop: RemoteDesktop) => unknown }
 ): Pick<
   RemoteScreenProps,
-  'username' | 'signInId' | 'options' | 'createSession' | 'sessionsUrl' | 'readIdentity' | 'onTrust' | 'onWithdrawn'
+  | 'username'
+  | 'signInId'
+  | 'options'
+  | 'createSession'
+  | 'sessionsUrl'
+  | 'readIdentity'
+  | 'onTrust'
+  | 'onWithdrawn'
+  | 'chooseSignIn'
 > => {
   const calls = useMemo(() => {
     const url = remoteDesktopBffPath(id)
@@ -52,8 +67,17 @@ export const useScreenCalls = (
       },
       readIdentity: async () => (await getBff<RemoteDesktop>(url)).identity,
       onTrust: (fingerprint: string) => sendBff<RemoteDesktopIdentity>(`${url}/identity`, { fingerprint }),
-      onWithdrawn: onOutdated
+      onWithdrawn: onOutdated,
+      chooseSignIn:
+        onChanged &&
+        (async (chosen: string) => {
+          // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
+          const current = sameTarget(target, await getBff<RemoteDesktop>(url))
+          const { name, color, username: filledIn, options: settings } = current
+          const input = { protocol, host, port, name, color, username: filledIn, options: settings, signInId: chosen }
+          await onChanged(unwrapActionResult(await updateRemoteDesktopAction(id, input)))
+        })
     }
-  }, [id, protocol, host, port, onOpening, onOutdated])
+  }, [id, protocol, host, port, onOpening, onOutdated, onChanged])
   return { ...calls, username, signInId, options }
 }

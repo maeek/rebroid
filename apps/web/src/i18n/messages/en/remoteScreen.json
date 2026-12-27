@@ -64,6 +64,17 @@
     "passphraseWrong": "Enter the correct passphrase for this key.",
     "connect": "Connect"
   },
+  "saveSignIn": {
+    "account": "Use an account on the computer.",
+    "vnc": "The connection between Rebroid and the computer is not encrypted.",
+    "save": "Save this sign-in",
+    "saveHint": "Stored encrypted for your account only, and used for this connection from now on.",
+    "update": "Update the saved sign-in",
+    "updateHint": "Replaces it in every connection of yours that uses it.",
+    "saved": "Sign-in saved",
+    "failed": "The sign-in was not saved",
+    "unchecked": "The computer did not confirm what you entered. You can save it when you edit the connection."
+  },
   "prompts": {
     "waiting": "{name} needs more information to sign you in.",
     "open": "Answer",
@@ -130,6 +141,7 @@
     "notPasted": "{count, plural, one {# file was} other {# files were}} not sent",
     "notPastedReason": "The files were not pasted on the computer within a minute, or the paste was interrupted.",
     "notDownloaded": "{name} was not downloaded",
-    "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB."
+    "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB.",
+    "description": "Copy files there to download them here. Files you send wait on its clipboard until you paste them."
   }
 }

@@ -2,6 +2,7 @@
 
 import { saveWorkspaceRegistrySchema } from '@rebroid/core/contracts/workspace-registries'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -49,3 +50,9 @@ export const deleteWorkspaceRegistryAction = async (id: string) =>
     },
     { fallbackMessage: 'Could not remove the registry.' }
   )
+
+/** Reads each registry again from its link. */
+export const refreshWorkspaceRegistriesAction = async (registries: Pick<WorkspaceRegistry, 'id' | 'url'>[]) =>
+  runBulk(registries, ({ id, url }) => saveWorkspaceRegistryAction(id, url))
+
+export const deleteWorkspaceRegistriesAction = async (ids: string[]) => runBulk(ids, deleteWorkspaceRegistryAction)

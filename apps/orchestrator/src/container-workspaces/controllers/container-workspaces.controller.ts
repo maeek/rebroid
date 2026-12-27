@@ -26,6 +26,8 @@ import {
   createContainerWorkspaceSchema,
   type DeleteContainerWorkspace,
   deleteContainerWorkspaceSchema,
+  type SetWorkspaceColor,
+  setWorkspaceColorSchema,
   type SetWorkspaceIdleLimit,
   setWorkspaceIdleLimitSchema,
   type StartContainerWorkspace,
@@ -168,6 +170,20 @@ export class ContainerWorkspacesController {
     dto: SetWorkspaceIdleLimit,
   ): Promise<ContainerWorkspace> {
     return this.workspaces.setIdleLimit(caller, id, dto);
+  }
+
+  @Put(':id/color')
+  @ApiOperation({
+    summary:
+      'Sets the color of the workspace’s icon. A new workspace takes that of its template.',
+  })
+  @ApiOkResponse({ standardSchema: containerWorkspaceSchema })
+  setColor(
+    @CallerParam() caller: Caller,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: setWorkspaceColorSchema }) dto: SetWorkspaceColor,
+  ): Promise<ContainerWorkspace> {
+    return this.workspaces.setColor(caller, id, dto);
   }
 
   @Post(':id/delete')

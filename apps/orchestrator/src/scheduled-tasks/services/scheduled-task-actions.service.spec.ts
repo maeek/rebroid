@@ -25,20 +25,21 @@ const action = (
   type: 'demo',
   label: 'Demo',
   description: 'A demo action.',
+  capability: gate,
   run: jest.fn(async () => ({ done: true })),
   ...patch,
 });
 
 describe('scheduled task action registry', () => {
-  it('lists registered actions with their label and description only', () => {
+  it('lists registered actions with what the console shows of them only', () => {
     const { registry } = createRegistry();
     registry.register(action({ type: 'a', label: 'A', description: 'First.' }));
     registry.register(
       action({ type: 'b', label: 'B', description: 'Second.' }),
     );
     expect(registry.listActions()).toEqual([
-      { type: 'a', label: 'A', description: 'First.' },
-      { type: 'b', label: 'B', description: 'Second.' },
+      { type: 'a', label: 'A', description: 'First.', capability: gate },
+      { type: 'b', label: 'B', description: 'Second.', capability: gate },
     ]);
   });
 

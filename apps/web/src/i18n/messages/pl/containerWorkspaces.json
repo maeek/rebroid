@@ -59,7 +59,7 @@
     "starting": "Uruchamianie…",
     "stop": "Zatrzymaj",
     "stopping": "Zatrzymywanie…",
-    "delete": "Usuń…",
+    "delete": "Usuń",
     "startFailed": "Nie udało się uruchomić: {name}",
     "stopFailed": "Nie udało się zatrzymać: {name}"
   },
@@ -83,14 +83,15 @@
     "confirm": "Zatrzymaj i usuń pliki"
   },
   "reset": {
-    "action": "Resetuj pliki…",
-    "title": "Zresetować pliki kontenera {name}?",
-    "description": "Cała zawartość folderu domowego zostanie usunięta, także ustawienia aplikacji. Kontener uruchomi się z pustym folderem domowym. Tego nie można cofnąć.",
-    "confirm": "Usuń pliki",
-    "pending": "Usuwanie…",
-    "done": "Usunięto pliki kontenera {name}"
+    "action": "Resetuj profil",
+    "title": "Zresetować profil kontenera {name}?",
+    "description": "Wszystkie jego pliki i ustawienia zostaną usunięte. Kontener uruchomi się z pustym profilem. Tego nie można cofnąć.",
+    "confirm": "Resetuj profil",
+    "pending": "Resetowanie…",
+    "done": "Zresetowano profil kontenera {name}"
   },
   "idleLimit": {
+    "action": "Zmień, kiedy się zatrzymuje",
     "title": "Zatrzymywanie nieużywanego",
     "description": "Jak długo ten kontener działa po zamknięciu jego ekranu.",
     "label": "Kiedy się zatrzymuje",
@@ -105,6 +106,13 @@
     "minutes": "Zatrzymaj po",
     "unit": "min",
     "range": "Wpisz od {min, number} do {max, number} minut.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…"
+  },
+  "color": {
+    "action": "Zmień kolor ikony",
+    "title": "Kolor ikony",
+    "description": "Kolor tego kontenera na listach i na karcie przeglądarki. Automatyczny zależy od pierwszej litery nazwy.",
     "save": "Zapisz",
     "saving": "Zapisywanie…"
   },
@@ -165,6 +173,26 @@
       "description": "Orkiestrator nie zwrócił listy."
     }
   },
+  "files": {
+    "notRunning": {
+      "title": "Kontener nie działa",
+      "description": "Uruchom go, aby otworzyć jego pliki."
+    },
+    "starting": {
+      "title": "Kontener się uruchamia",
+      "description": "Pliki otworzą się, gdy tylko kontener będzie gotowy."
+    },
+    "noAccess": {
+      "title": "Nie możesz otworzyć tych plików",
+      "description": "Twoje konto widzi ten kontener, ale nie może nim sterować."
+    },
+    "off": {
+      "title": "Pliki są wyłączone",
+      "description": "Środowisko tego kontenera nie pozwala na przesyłanie ani pobieranie plików."
+    },
+    "noUploads": "Możesz pobierać pliki z tego kontenera, ale nie możesz ich do niego wysyłać.",
+    "noDownloads": "Możesz wysyłać pliki do tego kontenera, ale nie zobaczysz, co w nim jest. Trafiają do folderu Downloads i zastępują pliki o tej samej nazwie."
+  },
   "page": {
     "refresh": "Odśwież kontener",
     "screen": "Ekran kontenera {name}",
@@ -187,7 +215,7 @@
       "stopped": {
         "title": "Zatrzymany",
         "filesKept": "Pliki są zapisane i będą dostępne po ponownym uruchomieniu.",
-        "filesDeleted": "Ten kontener nie zachowuje plików. Uruchomi się z pustym folderem domowym."
+        "filesDeleted": "Ten kontener nie zachowuje plików. Uruchomi się z pustym profilem."
       },
       "starting": {
         "title": "Uruchamianie…",
@@ -195,7 +223,7 @@
       },
       "stopping": {
         "title": "Zatrzymywanie…",
-        "filesKept": "Pliki pozostaną w folderze domowym.",
+        "filesKept": "Pliki pozostaną w profilu.",
         "filesDeleted": "Ten kontener nie zachowuje plików po zatrzymaniu."
       },
       "removing": {
@@ -252,21 +280,48 @@
       "owner": "Właściciel",
       "ownerNone": "Brak konta",
       "created": "Utworzono",
-      "home": "Folder domowy",
-      "homeKept": "Pliki i ustawienia w folderze domowym pozostają po zatrzymaniu kontenera i po aktualizacji jego obrazu. Zmiany w innych miejscach przepadają. Kopie zapasowe Rebroid nie obejmują folderów domowych.",
+      "home": "Profil",
+      "homeKept": "Trwały. Pliki, ustawienia i dane przeglądarki pozostają po zatrzymaniu kontenera i po aktualizacji jego obrazu. Zmiany w innych miejscach przepadają. Kopie zapasowe Rebroid nie obejmują profili.",
       "homeClean": "Tym razem kontener działa bez zapisanych plików. To, co teraz zapiszesz, zostanie usunięte po zatrzymaniu, a zapisane pliki wrócą przy następnym uruchomieniu.",
-      "homeDeleted": "Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
+      "homeDeleted": "Tymczasowy. Pliki i ustawienia są usuwane po zatrzymaniu kontenera."
+    },
+    "views": {
+      "overview": "Przegląd",
+      "files": "Pliki"
+    },
+    "layout": {
+      "sections": "Sekcje kontenera",
+      "screen": "Ekran",
+      "openScreen": "Otwórz ekran",
+      "backTo": "Wróć do: {view}",
+      "container": "Kontener"
     }
   },
   "delete": {
     "title": "Usunąć {name}?",
     "description": "Kontener zostanie zatrzymany i usunięty.",
     "descriptionWithFiles": "Kontener zostanie zatrzymany i usunięty razem z plikami.",
-    "home": "Usuń też folder domowy",
+    "home": "Usuń też profil",
     "homeKept": "Gdy wyłączone, wolumin z plikami pozostaje na serwerze.",
-    "homeDeleted": "Plików nie da się odzyskać. Kopie zapasowe Rebroid nie obejmują folderów domowych.",
+    "homeDeleted": "Plików nie da się odzyskać. Kopie zapasowe Rebroid nie obejmują profili.",
     "confirm": "Usuń",
     "pending": "Usuwanie…",
     "started": "Usuwanie: {name}"
+  },
+  "bulk": {
+    "stopLoses": "{count, plural, one {Pliki z # kontenera, który ich nie zachowuje, zostaną usunięte i nie da się ich odzyskać.} other {Pliki z # kontenerów, które ich nie zachowują, zostaną usunięte i nie da się ich odzyskać.}}",
+    "stopKeeps": "Kontenery zachowują zapisane pliki.",
+    "delete": "Kontenery zostaną zatrzymane i usunięte. Woluminy z zapisanymi plikami pozostaną na serwerze.",
+    "deleteLoses": "{count, plural, one {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowuje plików, więc jego zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.} few {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowują plików, więc ich zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.} other {Kontenery zostaną zatrzymane i usunięte. # z nich nie zachowuje plików, więc ich zawartość przepadnie. Woluminy z zapisanymi plikami pozostaną na serwerze.}}",
+    "done": {
+      "start": "Uruchamianie kontenerów",
+      "stop": "Zatrzymywanie kontenerów",
+      "delete": "Usuwanie kontenerów"
+    },
+    "failed": {
+      "start": "Nie udało się uruchomić niektórych kontenerów",
+      "stop": "Nie udało się zatrzymać niektórych kontenerów",
+      "delete": "Nie udało się usunąć niektórych kontenerów"
+    }
   }
 }

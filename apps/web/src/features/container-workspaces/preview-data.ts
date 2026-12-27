@@ -17,6 +17,7 @@ export const previewWorkspace: ContainerWorkspace = {
   cleanRun: false,
   idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: browserDigest, selkiesVersion: '1.6.2', updateAvailable: false },
+  files: { uploads: true, downloads: true },
   memoryMb: 2048,
   cpus: 1,
   pull: null,

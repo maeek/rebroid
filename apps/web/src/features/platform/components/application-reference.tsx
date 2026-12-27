@@ -25,17 +25,12 @@ export const ApplicationReference = ({
       <ResourceLink
         href={href}
         aria-label={ownerUsername ? `${label} · ${ownerUsername}` : undefined}
-        className='whitespace-normal break-words font-medium'
+        className='justify-self-start truncate font-medium'
       >
         {label}
         {ownerUsername ? <span className='text-xs text-foreground-muted'>{` · ${ownerUsername}`}</span> : null}
       </ResourceLink>
-      <span
-        className='truncate font-mono text-xs text-foreground-muted'
-        title={id}
-      >
-        {id}
-      </span>
+      <span className='truncate font-mono text-xs text-foreground-muted'>{id}</span>
     </div>
   )
 }

@@ -1,14 +1,18 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { IconPencil, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { Button } from '@/components/ui/button'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { WorkspaceRegistries, WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -20,24 +24,29 @@ const builtInId = 'built-in'
 export const RegistriesGrid = ({
   registries: { builtInImages, registries },
   loading = false,
-  busyId,
+  busyIds,
   onRefresh,
+  onRefreshAll,
   onEdit,
   onDelete
 }: {
   registries: WorkspaceRegistries
   loading?: boolean
-  /** The registry whose file is being read. */
-  busyId: string | null
+  /** The registries whose files are being read. */
+  busyIds: ReadonlySet<string>
   onRefresh: (registry: WorkspaceRegistry) => void
+  /** Resolves with the ids that were read. */
+  onRefreshAll: (registries: readonly WorkspaceRegistry[]) => Promise<ReadonlySet<string>>
   onEdit: (registry: WorkspaceRegistry) => void
-  onDelete: (registry: WorkspaceRegistry) => void
+  onDelete: (registries: readonly WorkspaceRegistry[]) => void
 }) => {
   const t = useTranslations('workspaceTemplates.registries')
   const tNavigation = useTranslations('shell.navigation.pages')
   const formatters = useFormatters()
+  const [searchDraft, setSearchDraft] = useState('')
+  const [search, setSearch] = useState('')
 
-  const rows = useMemo<Row[]>(
+  const all = useMemo<Row[]>(
     () => [
       { id: builtInId, name: t('builtIn'), source: 'linuxserver.io', images: builtInImages, registry: null },
       ...registries.map(registry => ({
@@ -50,6 +59,19 @@ export const RegistriesGrid = ({
     ],
     [builtInImages, registries, t]
   )
+  const { rows, searchItems, focusRow } = useLocalGridSearch(
+    all,
+    search,
+    ({ id, name, source }) => ({ key: id, title: name, detail: source, keywords: `${name} ${source}` }),
+    () => {
+      setSearchDraft('')
+      setSearch('')
+    }
+  )
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const selected = rows.flatMap(({ id, registry }) => (registry && selectedIds.has(id) ? [registry] : []))
+  const busy = busyIds.size > 0
+  const refreshSelected = () => void onRefreshAll(selected).then(read => deselect(read))
 
   const columns = useMemo<DataGridColumnDef<Row>[]>(
     () => [
@@ -75,14 +97,7 @@ export const RegistriesGrid = ({
         size: 380,
         enableSorting: false,
         meta: { mobile: 'subtitle', label: t('columns.source'), skeleton: { kind: 'text', width: 'w-48' } },
-        cell: ({ row: { original } }) => (
-          <span
-            className='block truncate'
-            title={original.source}
-          >
-            {original.source}
-          </span>
-        )
+        cell: ({ row: { original } }) => <span className='block truncate'>{original.source}</span>
       },
       {
         id: 'images',
@@ -116,52 +131,122 @@ export const RegistriesGrid = ({
       surface='plain'
       aria-label={tNavigation('imageRegistries')}
     >
-      <DataGrid
-        loading={loading}
-        columns={columns}
-        data={rows}
-        fillPage
-        getRowId={({ id }) => id}
-        minWidth='52rem'
-        rowQuickAction={({ original: { registry } }) =>
-          registry ? (
-            <RowActionButton
-              label={t('refresh', { name: registry.name })}
-              disabled={busyId !== null}
-              onClick={() => onRefresh(registry)}
-            >
-              <IconRefresh
-                aria-hidden
-                className={cn(busyId === registry.id && 'motion-safe:animate-spin')}
-              />
-            </RowActionButton>
-          ) : null
-        }
-        rowContextMenu={({ original: { registry } }) =>
-          registry ? (
+      <DataGridWorkspace
+        search={{
+          value: searchDraft,
+          applied: search,
+          scope: 'resources',
+          placeholder: t('search'),
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
+        disabled={loading}
+        selection={{
+          count: selected.length,
+          actions: (
             <>
-              <ContextMenuItem
-                disabled={busyId !== null}
-                onSelect={() => onRefresh(registry)}
+              <Button
+                type='button'
+                size='sm'
+                variant='secondary'
+                disabled={busy}
+                onClick={refreshSelected}
               >
                 <IconRefresh className='size-4' />
-                {t('refreshAction')}
-              </ContextMenuItem>
-              <ContextMenuItem onSelect={() => onEdit(registry)}>
-                <IconPencil className='size-4' />
-                {t('editAction')}
-              </ContextMenuItem>
-              <ContextMenuItem
-                className='text-danger focus:text-danger'
-                onSelect={() => onDelete(registry)}
+                {t('bulk.refresh', { count: selected.length })}
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant='danger-ghost'
+                disabled={busy}
+                onClick={() => onDelete(selected)}
               >
                 <IconTrash className='size-4' />
-                {t('deleteAction')}
-              </ContextMenuItem>
+                {t('bulk.delete', { count: selected.length })}
+              </Button>
             </>
-          ) : null
-        }
-      />
+          )
+        }}
+      >
+        <DataGrid
+          loading={loading}
+          columns={columns}
+          data={rows}
+          fillPage
+          focusRow={focusRow}
+          getRowId={({ id }) => id}
+          selection={{
+            disabled: loading || busy,
+            canSelectId: id => id !== builtInId,
+            selectedIds,
+            onSelectedIdsChange: setSelectedIds
+          }}
+          minWidth='52rem'
+          unfilteredCount={all.length}
+          rowQuickAction={({ original: { registry } }) =>
+            registry ? (
+              <RowActionButton
+                label={t('refresh', { name: registry.name })}
+                disabled={busy}
+                onClick={() => onRefresh(registry)}
+              >
+                <IconRefresh
+                  aria-hidden
+                  className={cn(busyIds.has(registry.id) && 'motion-safe:animate-spin')}
+                />
+              </RowActionButton>
+            ) : null
+          }
+          rowContextMenu={({ original: { registry } }) =>
+            registry ? (
+              <>
+                {selected.length > 1 && selectedIds.has(registry.id) ? (
+                  <>
+                    <ContextMenuItem
+                      disabled={busy}
+                      onSelect={refreshSelected}
+                    >
+                      <IconRefresh className='size-4' />
+                      {t('bulk.refresh', { count: selected.length })}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={busy}
+                      onSelect={() => onDelete(selected)}
+                    >
+                      <IconTrash className='size-4' />
+                      {t('bulk.delete', { count: selected.length })}
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                  </>
+                ) : null}
+                <ContextMenuItem
+                  disabled={busy}
+                  onSelect={() => onRefresh(registry)}
+                >
+                  <IconRefresh className='size-4' />
+                  {t('refreshAction')}
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => onEdit(registry)}>
+                  <IconPencil className='size-4' />
+                  {t('editAction')}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant='danger'
+                  disabled={busy}
+                  onSelect={() => onDelete([registry])}
+                >
+                  <IconTrash className='size-4' />
+                  {t('deleteAction')}
+                </ContextMenuItem>
+              </>
+            ) : null
+          }
+        />
+      </DataGridWorkspace>
     </Section>
   )
 }

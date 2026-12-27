@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Section } from '@/components/ui/section'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { RuntimeFileList } from '@/features/applications/viewer/tools/runtime-tools-panel/files/runtime-file-list'
 import { DetailFields } from '@/shared/ui/detail-fields'
+import { FileBrowserList } from '@/shared/ui/file-browser/file-browser-list'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
+import type { FileEntry } from '@/shared/ui/file-browser/file-source'
 
-const files: ApplicationRuntimeFile[] = [
+const files: FileEntry[] = [
   { name: 'Screenshot.png', path: '/Screenshot.png', type: 'file', sizeBytes: 1024, modifiedAt: null, itemCount: null },
   { name: 'Documents', path: '/Documents', type: 'directory', sizeBytes: null, modifiedAt: null, itemCount: 2 }
 ]
@@ -55,8 +55,7 @@ export const InteractionPolishPreview = () => {
             title='Files'
             surface='panel'
           >
-            <RuntimeFileList
-              canManageFiles
+            <FileBrowserList
               listing={{ files, loading: false, error: null, onRefresh: noop }}
               view={{ searchQuery: '', sort: 'name', sortDirection: 'asc', onSearchChange: noop, onSort: noop }}
               actions={{

@@ -88,6 +88,7 @@ describe('MachineMetadataService', () => {
         note: '',
         displayName: null,
         icon: null,
+        color: null,
       });
       expect(open.model.listMachines(alice).machines).toEqual([]);
       expect(open.model.listMachines(admin).machines).toHaveLength(5);
@@ -107,6 +108,7 @@ describe('MachineMetadataService', () => {
         note: 'the front end',
         displayName: null,
         icon: null,
+        color: null,
       });
       expect(
         open.model.listMachines(alice).machines.map(({ uuid }) => uuid),
@@ -150,6 +152,7 @@ describe('MachineMetadataService', () => {
         note: 'n',
         displayName: null,
         icon: null,
+        color: null,
       });
     });
 
@@ -176,6 +179,7 @@ describe('MachineMetadataService', () => {
         note: 'keep me',
         displayName: null,
         icon: null,
+        color: null,
       });
       expect(open.model.listMachines(alice).machines).toEqual([
         expect.objectContaining({ uuid: web.uuid, name: 'redefined' }),
@@ -286,18 +290,21 @@ describe('MachineMetadataService', () => {
       await open.service.updateMetadata(admin, web, {
         displayName: '  Web  ',
         icon: 'fedora',
+        color: 'cyan',
       });
       expect(open.model.annotationOf(web)).toMatchObject({
         tags: ['t'],
         note: 'n',
         displayName: 'Web',
         icon: 'fedora',
+        color: 'cyan',
       });
 
       await open.service.updateMetadata(admin, web, { icon: null });
       expect(open.model.annotationOf(web)).toMatchObject({
         displayName: 'Web',
         icon: null,
+        color: 'cyan',
       });
     });
 
@@ -310,6 +317,7 @@ describe('MachineMetadataService', () => {
         { displayName: 'x'.repeat(65) },
         { displayName: 'a\u0000b' },
         { icon: 'beos' },
+        { color: 'navy' },
       ]) {
         await expect(
           open.service.updateMetadata(admin, web, input),
@@ -325,8 +333,13 @@ describe('MachineMetadataService', () => {
         expect.objectContaining({ kind: 'machine' }),
       ]);
 
-      await open.service.updateMetadata(admin, web, { displayName: null });
+      await open.service.updateMetadata(admin, web, {
+        displayName: null,
+        color: 'red',
+      });
+      expect(open.store.get(web)).toMatchObject({ color: 'red' });
 
+      await open.service.updateMetadata(admin, web, { color: null });
       expect(open.store.get(web)).toBeUndefined();
     });
 
@@ -439,11 +452,11 @@ describe('MachineMetadataService', () => {
       await open.service.changeConnections(admin, web, add(ssh));
       open.fake.undefineMachine('a', web.uuid);
       await later(29 * day);
-      await open.service.sweep();
+      expect((await open.service.sweep()).connectionIds).toEqual([]);
       expect(open.service.connectionsOf(web)).toEqual([ssh]);
 
       await later(2 * day);
-      await open.service.sweep();
+      expect((await open.service.sweep()).connectionIds).toEqual([ssh.id]);
       expect(open.service.connectionsOf(web)).toEqual([]);
     });
 
@@ -608,6 +621,7 @@ describe('MachineMetadataService', () => {
         note: 'n',
         displayName: null,
         icon: null,
+        color: null,
       });
       expect(open.model.annotationOf(db).ownerUserId).toBeNull();
       expect(open.model.annotationOf(ci).ownerUserId).toBe('bob');
@@ -647,11 +661,11 @@ describe('MachineMetadataService', () => {
       await later(1_000);
 
       await later(29 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(web)?.unseenMs).toBeGreaterThan(28 * day);
 
       await later(2 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
       expect(open.store.get(web)).toBeUndefined();
       expect(await open.database.repository.list()).toEqual([]);
     });
@@ -681,15 +695,15 @@ describe('MachineMetadataService', () => {
       open.fake.drop('a');
       await later(1_000);
       await later(60 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(web)?.unseenMs).toBeLessThan(before + 5_000);
 
       open.fake.restore('a');
       await later(1_000);
       await later(19 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       await later(2 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
     });
 
     it('keeps a removed host’s records for the grace period and then deletes them', async () => {
@@ -699,11 +713,11 @@ describe('MachineMetadataService', () => {
       await later(1_000);
 
       await later(29 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
 
       await later(2 * day);
-      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
       expect(open.store.get(ci)).toBeUndefined();
     });
 
@@ -719,7 +733,7 @@ describe('MachineMetadataService', () => {
       await later(1_000);
       await later(20 * day);
 
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
@@ -772,7 +786,7 @@ describe('MachineMetadataService', () => {
 
       await later(90 * day);
 
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
@@ -797,7 +811,7 @@ describe('MachineMetadataService', () => {
 
       await later(10 * day);
 
-      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
       expect(open.store.get(web)?.unseenMs).toBe(0);
     });
   });

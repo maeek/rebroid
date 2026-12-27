@@ -121,13 +121,13 @@ describe('StoragePoolsPageClient', () => {
   it('has a checkbox per row and shows the bulk actions for the selected pools', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
     fireEvent.click(within(row('offline')).getByRole('checkbox'))
-    const bar = screen.getByRole('button', { name: 'Activate' })
+    const bar = screen.getByRole('button', { name: 'Start' })
     expect(bar).toBeTruthy()
     fireEvent.click(bar)
     expect(poolActions.activateStoragePoolsAction).toHaveBeenCalledWith([
       { hostId: 'lab-1', poolUuid: '3b4c5d6e-7f80-4192-a3b4-c5d6e7f80910' }
     ])
-    expect(screen.getByRole('button', { name: 'Deactivate' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Stop' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('keeps the pool that a bulk change failed for selected, and all of them after Cancel', async () => {
@@ -137,24 +137,24 @@ describe('StoragePoolsPageClient', () => {
     const checkbox = (name: string) => within(row(name)).getByRole('checkbox')
     fireEvent.click(checkbox('fast'))
     fireEvent.click(checkbox('empty'))
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(checkbox('fast')).toBeChecked()
     expect(checkbox('empty')).toBeChecked()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     // The pools are sent in the order of the rows.
     expect(checkbox('empty')).not.toBeChecked()
     expect(checkbox('fast')).toBeChecked()
   })
 
-  it('deselects a pool once it was activated', async () => {
+  it('deselects a pool once it was started', async () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
     fireEvent.click(within(row('offline')).getByRole('checkbox'))
-    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(within(row('offline')).getByRole('checkbox')).not.toBeChecked())
   })
 
@@ -198,7 +198,7 @@ describe('VolumesPageClient', () => {
 
   it('shows the capacity on the overview and links the volumes tab', () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
-    const tabs = screen.getByRole('navigation', { name: 'Storage pool sections' })
+    const tabs = screen.getByRole('navigation', { name: 'Storage sections' })
     expect(
       within(tabs)
         .getAllByRole('link')
@@ -211,38 +211,38 @@ describe('VolumesPageClient', () => {
     expect(screen.getByText('Free')).toBeTruthy()
   })
 
-  it('turns autostart off and deactivates an active pool after a confirmation', async () => {
+  it('turns autostart off and stops a running pool after a confirmation', async () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
     const pool = previewVolumes.pool
     const target = { hostId: pool?.hostId, poolUuid: pool?.uuid }
     fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
     expect(poolActions.setStoragePoolsAutostartAction).toHaveBeenCalledWith([target], !pool?.autostart)
-    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(poolActions.deactivateStoragePoolsAction).not.toHaveBeenCalled()
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
     await waitFor(() => expect(poolActions.deactivateStoragePoolsAction).toHaveBeenCalledWith([target]))
   })
 
-  it('activates an inactive pool and keeps Remove for it only', () => {
+  it('starts a stopped pool and keeps Remove for it only', () => {
     const inactive = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
     render(<VolumesPageClient data={{ ...previewVolumes, pool: inactive ?? null }} />, wrap)
-    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(poolActions.activateStoragePoolsAction).toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Remove pool' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Remove storage' }).hasAttribute('disabled')).toBe(false)
   })
 
-  it('cannot remove an active pool', () => {
+  it('cannot remove a running pool', () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
-    expect(screen.getByRole('button', { name: 'Remove pool' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText('Deactivate the pool before removing it.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove storage' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('Stop it before removing it.')).toBeTruthy()
   })
 
   it('removes a pool only after its name is typed', async () => {
     const inactive = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
     render(<VolumesPageClient data={{ ...previewVolumes, pool: inactive ?? null }} />, wrap)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove pool' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove storage' }))
     const dialog = screen.getByRole('dialog')
-    const confirm = within(dialog).getByRole('button', { name: 'Remove pool' })
+    const confirm = within(dialog).getByRole('button', { name: 'Remove storage' })
     expect(confirm.hasAttribute('disabled')).toBe(true)
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: inactive?.name } })
     fireEvent.click(confirm)
@@ -357,7 +357,7 @@ describe('VolumesPageClient', () => {
     const { unmount } = render(<VolumesPageClient data={unknown} />, wrap)
     expect(screen.getByText('Not available')).toBeTruthy()
     expect(screen.queryByText('0 volumes')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Activate' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
     unmount()
 
     render(

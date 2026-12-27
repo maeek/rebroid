@@ -75,7 +75,9 @@ const recordedStepColumns = (
     enableHiding: false,
     meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
-      <span className='font-medium'>{row.original.longPress ? t('longPress') : stepLabel(row.original.uses)}</span>
+      <span className='truncate font-medium'>
+        {row.original.longPress ? t('longPress') : stepLabel(row.original.uses)}
+      </span>
     )
   },
   {
@@ -83,7 +85,7 @@ const recordedStepColumns = (
     header: t('columns.detail'),
     size: 320,
     meta: { label: t('columns.detail'), compactSlot: 'details' },
-    cell: ({ row }) => <span className='line-clamp-2 break-words'>{summaryText(row.original.summary)}</span>
+    cell: ({ row }) => summaryText(row.original.summary)
   }
 ]
 

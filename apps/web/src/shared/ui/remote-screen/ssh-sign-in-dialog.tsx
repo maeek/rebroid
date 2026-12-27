@@ -26,7 +26,7 @@ type SshSignInProps = KnownUsername & {
   onSignIn: (credentials: SocketCredentials) => void
 }
 
-/** Asks for a user of an SSH server, with a password or with a private key for this one connection. */
+/** Asks for a user of an SSH server, with a password or a private key. The key is for this one connection, or saved. */
 export const SshSignInDialog = ({ open, onOpenChange, ...form }: SignInProps & SshSignInProps) => (
   <QuestionDialog
     open={open}
@@ -121,6 +121,8 @@ const SshForm = ({
         >
           <SecretInput
             ref={password}
+            // An empty one cannot be saved.
+            required={form.save?.checked}
             maxLength={remoteDesktopLimits.password}
           />
         </FormField>
@@ -129,7 +131,7 @@ const SshForm = ({
           <FormField
             layout='vertical'
             label={t('key')}
-            description={t('keyHint')}
+            description={form.save?.checked ? undefined : t('keyHint')}
             error={keyErrorText()}
           >
             <FileUploadField

@@ -1,16 +1,10 @@
 {
   "page": {
-    "description": "Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.",
-    "descriptionWithSummary": "Docker cleanup, data retention and integrity checks. {total, plural, one {# task} other {# tasks}} · {enabled, number} scheduled · {paused, number} paused.",
+    "description": "Cleanup and upkeep of everything Rebroid runs, grouped by what it is for. Run any task now or on its schedule.",
+    "descriptionWithSummary": "Cleanup and upkeep of everything Rebroid runs, grouped by what it is for. {total, plural, one {# task} other {# tasks}} · {enabled, number} scheduled · {paused, number} paused.",
     "newTask": "New task",
     "failedTitle": "{count, plural, one {# task failed on its last run} other {# tasks failed on their last run}}",
     "failedDescription": "Open the failed result in the Last run column to see what went wrong."
-  },
-  "groups": {
-    "docker": "Docker cleanup",
-    "retention": "Data retention",
-    "integrity": "Integrity",
-    "custom": "Custom tasks"
   },
   "columns": {
     "task": "Task",
@@ -47,6 +41,9 @@
   "table": {
     "searchPlaceholder": "Search scheduled tasks",
     "filterTitle": "Filter scheduled tasks",
+    "feature": "Feature",
+    "anyFeature": "Any feature",
+    "otherFeature": "Other",
     "kind": "Kind",
     "anyKind": "Any kind",
     "state": "State",
@@ -102,6 +99,7 @@
     "name": "Name",
     "namePlaceholder": "Nightly cleanup",
     "action": "Action",
+    "actionPlaceholder": "Search action",
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
     "danglingOnly": "Dangling images only",
@@ -133,6 +131,9 @@
     "updateFailed": "Could not update scheduled task",
     "alreadyRunningError": "{name} is already running.",
     "alreadyRunning": "Already running",
+    "stillRunning": "Still running",
+    "stillRunningDescription": "{name} takes longer than this page waits. Its result appears here when it is done.",
+    "stillRunningError": "{name} is still running.",
     "runReportedFailure": "The task reported a failed run. Check its last result.",
     "completed": "Scheduled task completed",
     "runFailed": "Could not run scheduled task",

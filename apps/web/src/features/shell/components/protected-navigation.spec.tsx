@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { pagePath } from '@/shared/navigation/path'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ProtectedNavigation } from './protected-navigation'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
@@ -14,15 +15,17 @@ vi.mock('next/navigation', () => ({
 }))
 
 const navigation = (recent: RecentApp[] = []) => (
-  <TooltipProvider>
-    <FeatureFlagsProvider manifest={null}>
-      <ProtectedNavigation
-        variant='sidebar'
-        initialUser={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}
-        recentAppsQuery={{ data: recent, mutate: vi.fn() }}
-      />
-    </FeatureFlagsProvider>
-  </TooltipProvider>
+  <QueryClientWrapper>
+    <TooltipProvider>
+      <FeatureFlagsProvider manifest={null}>
+        <ProtectedNavigation
+          variant='sidebar'
+          initialUser={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}
+          recentAppsQuery={{ data: recent, mutate: vi.fn() }}
+        />
+      </FeatureFlagsProvider>
+    </TooltipProvider>
+  </QueryClientWrapper>
 )
 
 const groupButton = (label: string) =>

@@ -59,6 +59,32 @@ const useTouch = (coarse: boolean) => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('a row that offers nothing', () => {
+  const show = () =>
+    render(
+      <DataGrid
+        columns={columns}
+        data={rows}
+        getRowId={row => row.id}
+        rowContextMenu={({ original }) =>
+          original.state === 'running' ? <ContextMenuItem>Restart</ContextMenuItem> : null
+        }
+      />
+    )
+
+  it.each([false, true])('has no menu and no button for one (touch %s)', coarse => {
+    useTouch(coarse)
+    show()
+    const [first, second] = dataRows()
+    expect(within(first).queryByRole('button', { name: 'Open row actions' })).toBeNull()
+    fireEvent.contextMenu(first)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(within(second).getByRole('button', { name: 'Open row actions' }))
+    expect(screen.getByText('Restart')).toBeInTheDocument()
+  })
+})
+
 describe('DataGrid keyboard', () => {
   it('moves between rows with arrows and j/k, selects with x and clears with Escape', () => {
     render(<Grid />)
@@ -132,14 +158,14 @@ describe('DataGrid on touch', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('b')
   })
 
-  it('keeps checkboxes out until Select, then offers Select all and Done', () => {
+  it('starts selecting with Select, takes every row from the header checkbox and ends with Done', () => {
     useTouch(true)
     render(<Grid />)
     expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Select' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     expect(
       screen.getAllByRole('checkbox', { name: 'Select row' }).every(box => box.getAttribute('aria-checked') === 'true')
     ).toBe(true)
@@ -149,6 +175,19 @@ describe('DataGrid on touch', () => {
       screen.getAllByRole('checkbox', { name: 'Select row' }).some(box => box.getAttribute('aria-checked') === 'true')
     ).toBe(false)
     expect(screen.getByRole('button', { name: 'Select' })).toBeVisible()
+  })
+
+  it('selects a row with a tap anywhere on it while selecting, also on its link', () => {
+    useTouch(true)
+    render(<Grid />)
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+
+    const link = screen.getByRole('link', { name: 'Bravo' })
+    // `fireEvent` answers false when something kept the browser from following the link.
+    expect(fireEvent.click(link)).toBe(false)
+    expect(within(dataRows()[1]).getByRole('checkbox')).toBeChecked()
+    fireEvent.click(link)
+    expect(within(dataRows()[1]).getByRole('checkbox')).not.toBeChecked()
   })
 
   it('leaves the mouse layout without the touch bar', () => {

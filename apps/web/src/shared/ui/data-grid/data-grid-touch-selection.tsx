@@ -2,68 +2,38 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import type { DataGridSelectionState } from './data-grid'
+import styles from './data-grid-table.module.css'
 
 /**
- * On touch, checkboxes stay out of the way until selecting starts, from here or with a long press on a row.
- * While selecting, the bar offers Select all and Done; the floating selection pill carries the bulk actions.
+ * Starts and ends selecting in a narrow list on touch, where checkboxes stay out of the way until then. A long press on
+ * a row starts it too. The checkbox in the header selects every row, and the floating bar carries the bulk actions.
  */
 export function DataGridTouchSelection({
-  selection,
   selecting,
-  selectableIds,
-  onSelectingChange
+  disabled,
+  onSelect,
+  onDone
 }: {
-  selection: DataGridSelectionState
   selecting: boolean
-  selectableIds: string[]
-  onSelectingChange: (selecting: boolean) => void
+  disabled: boolean
+  onSelect: () => void
+  onDone: () => void
 }) {
   const t = useTranslations('sharedUi.dataGrid')
-  const limit = selection.selectAllLimit ?? selection.maxSelected ?? Infinity
-  const allSelected = selectableIds.length > 0 && selectableIds.every(id => selection.selectedIds.has(id))
-  const canSelectAll = selectableIds.length > 0 && selectableIds.length <= limit && !allSelected
   return (
     <div
       data-slot='data-grid-touch-selection'
-      className='flex min-h-11 items-center justify-end gap-1 px-1'
+      className={styles.touchSelection}
     >
-      {selecting ? (
-        <>
-          {canSelectAll ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              disabled={selection.disabled}
-              onClick={() => selection.onSelectedIdsChange(new Set([...selection.selectedIds, ...selectableIds]))}
-            >
-              {t('selectAll')}
-            </Button>
-          ) : null}
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            onClick={() => {
-              selection.onSelectedIdsChange(new Set())
-              onSelectingChange(false)
-            }}
-          >
-            {t('done')}
-          </Button>
-        </>
-      ) : (
-        <Button
-          type='button'
-          variant='ghost'
-          size='sm'
-          disabled={selection.disabled || selectableIds.length === 0}
-          onClick={() => onSelectingChange(true)}
-        >
-          {t('select')}
-        </Button>
-      )}
+      <Button
+        type='button'
+        variant='ghost'
+        className='h-11 px-3 text-xs font-medium text-primary'
+        disabled={disabled}
+        onClick={selecting ? onDone : onSelect}
+      >
+        {selecting ? t('done') : t('select')}
+      </Button>
     </div>
   )
 }

@@ -5,12 +5,16 @@ import { getCurrentUser } from '@/server/auth/authorization'
 import { GET as screenshot } from '../screenshot/route'
 import { GET as download } from './content/route'
 import { GET as list } from './route'
+import { POST as upload } from './upload/route'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
-vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
+vi.mock('@/server/observability/request-id', () => ({
+  getRequestId: () => Promise.resolve('request-id'),
+  normalizeRequestId: () => 'request-id'
+}))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 
 const id = '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01'
@@ -69,6 +73,57 @@ it('has the browser save a file, whatever the container says it is, and audits i
 it.each(['', '?path=', '?path=..%2Fa', '?path=%2Fetc%2Fpasswd'])('downloads nothing for %j', async query => {
   expect((await ask(download, query)).status).toBe(400)
   expect(orchestrator).not.toHaveBeenCalled()
+})
+
+const send = (query: string, headers: Record<string, string> = {}) =>
+  upload(
+    new NextRequest(`https://rebroid.example/api/bff/container-workspaces/${id}/files/upload?${query}`, {
+      method: 'POST',
+      headers: {
+        cookie: 'session=value',
+        origin: 'https://rebroid.example',
+        'content-type': 'multipart/form-data; boundary=b',
+        ...headers
+      },
+      body: 'the file'
+    }),
+    { params: Promise.resolve({ id }) }
+  )
+
+it('passes a file on, and audits the name it got', async () => {
+  let sent = ''
+  orchestrator.mockImplementation(async (input, init) => {
+    sent = await new Response(init?.body).text()
+    return Response.json({ name: 'may (1).pdf' }, { status: 201 })
+  })
+  const response = await send('path=Downloads&name=may.pdf')
+  expect(await response.json()).toMatchObject({ ok: true, data: { name: 'may (1).pdf' } })
+  const [url, init] = orchestrator.mock.calls[0]!
+  expect(String(url)).toContain(`/container-workspaces/${id}/files?path=Downloads&name=may.pdf`)
+  expect(init?.method).toBe('POST')
+  expect(new Headers(init?.headers).get('x-rebroid-workspace-caller')).toBe('user-1')
+  expect(sent).toBe('the file')
+  expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      action: 'container_workspace.upload',
+      resourceId: id,
+      details: { path: 'Downloads/may (1).pdf' }
+    })
+  )
+})
+
+it.each(['path=..&name=a', 'path=&name=a%2Fb', 'path=&name=..', 'path='])('takes no file for %s', async query => {
+  expect((await send(query)).status).toBe(400)
+  expect(orchestrator).not.toHaveBeenCalled()
+})
+
+it('takes no file over 64 MiB, from another origin or without the permission to control the screen', async () => {
+  expect((await send('name=a', { 'content-length': String(66 * 1024 ** 2) })).status).toBe(413)
+  expect((await send('name=a', { origin: 'https://other.example' })).status).toBe(403)
+  signIn('view', 'open')
+  expect((await send('name=a')).status).toBe(403)
+  expect(orchestrator).not.toHaveBeenCalled()
+  expect(recordAuditEvent).not.toHaveBeenCalled()
 })
 
 it('needs the permission to control the screen for files, and to open it for a picture', async () => {

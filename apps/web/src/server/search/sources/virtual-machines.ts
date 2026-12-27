@@ -51,7 +51,7 @@ export const virtualMachinesSource: WorkspaceSearchSource = {
       return {
         area: 'Virtual machines',
         id: uuid,
-        artwork: virtualMachineSearchArtwork(icon ?? osIcon),
+        artwork: virtualMachineSearchArtwork(icon ?? osIcon, machine.color),
         title: virtualMachineName(machine),
         href: virtualMachineHref(hostId, uuid),
         detail: `${state} · ${hostName}`,

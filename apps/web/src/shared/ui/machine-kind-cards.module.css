@@ -249,31 +249,32 @@
   content: '';
 }
 
-/* Freight containers in two rows, the upper one shorter, with corrugated sides. */
-.yard {
-  display: grid;
-  width: 70cqi;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1.2cqi;
+.whale {
+  width: 62cqi;
+  height: auto;
+  overflow: visible;
 }
 
-.freight,
-.freightActive {
-  grid-column: span 2;
-  height: 18cqi;
-  border: max(1px, 0.4cqi) solid #171a1f;
-  border-radius: 0.8cqi;
-  background:
-    linear-gradient(#0000 82%, #0004 82%), repeating-linear-gradient(90deg, #0000 0 1cqi, #0004 1cqi 1.5cqi), #5b6168;
+.whaleBody {
+  fill: #3f464d;
+  stroke: #64696f;
+  stroke-linejoin: round;
+  stroke-width: 0.3;
 }
 
-.freightActive {
-  background:
-    linear-gradient(#0000 82%, #0004 82%), repeating-linear-gradient(90deg, #0000 0 1cqi, #0004 1cqi 1.5cqi),
-    var(--color-primary);
+.whaleEye {
+  fill: #e7eaed;
 }
 
-/* The upper row holds two, centered over the three below. */
-.yard > :first-child {
-  grid-column: 2 / span 2;
+.cargo,
+.cargoActive {
+  fill: #2b3137;
+  stroke: #64696f;
+  stroke-linecap: round;
+  stroke-width: 0.24;
+}
+
+.cargoActive {
+  fill: var(--color-primary);
+  stroke: #10151a66;
 }

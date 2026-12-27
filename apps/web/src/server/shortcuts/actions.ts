@@ -10,15 +10,16 @@ import { assertMayUseKind } from '@/server/orchestrator/automations/target-permi
 import {
   deleteShortcuts,
   getShortcut,
-  saveShortcut,
-  saveDeviceShortcut
+  saveMachineShortcut,
+  saveShortcut
 } from '@/server/persistence/workflow-shortcuts-repository'
 import { shortcutTargetKind } from '@/shared/model/shortcut-target'
 import { personalShortcutUser, shortcutUser } from './access'
-import { listShortcutDeviceOptions } from './queries'
-import { deviceShortcutInput, reviewedShortcutInputs, shortcutIdentity, workflowShortcutInput } from './schemas'
+import { readShortcutMachines } from './machines'
+import { machineShortcutInput, reviewedShortcutInputs, shortcutIdentity, workflowShortcutInput } from './schemas'
 import type {
-  DeviceShortcutInput,
+  MachineShortcut,
+  MachineShortcutInput,
   ReviewedShortcutInputs,
   ShortcutIdentity,
   WorkflowShortcutInput
@@ -58,21 +59,28 @@ export async function saveShortcutAction(input: WorkflowShortcutInput, existing?
   )
 }
 
-export async function saveDeviceShortcutAction(input: DeviceShortcutInput, existing?: ShortcutIdentity) {
+export async function saveMachineShortcutAction(input: MachineShortcutInput, existing?: ShortcutIdentity) {
   return runSafeAction(
-    async () => {
-      const user = await personalShortcutUser(input?.target?.kind === 'external')
-      const value = parseRouteInput(deviceShortcutInput, input, 'Check the shortcut name and device.')
+    async (): Promise<MachineShortcut> => {
+      const user = await personalShortcutUser()
+      const value = parseRouteInput(machineShortcutInput, input, 'Check the shortcut name and machine.')
       const identity = parseRouteInput(shortcutIdentity.optional(), existing)
       if (identity && getShortcut(user.ownerUserId, identity).kind !== 'device') throw wrongShortcut()
-      const options = await listShortcutDeviceOptions(user, value.target.kind)
-      const target = options.find(item => item.id === value.target.targetDeviceId && item.kind === value.target.kind)
-      if (!target) throw new PublicActionError('This device is unavailable.', { code: 'not_found', status: 404 })
-      const saved = saveDeviceShortcut(user.ownerUserId, value, target.name, identity)
+      const machines = await readShortcutMachines(user, new Set([value.target.kind]))
+      const machine = machines.find(value.target)
+      if (!machine) {
+        if (machines.mayExist(value.target))
+          throw new PublicActionError('Could not check this machine. Try again.', {
+            code: 'upstream_unavailable',
+            status: 503
+          })
+        throw new PublicActionError('This machine is unavailable.', { code: 'not_found', status: 404 })
+      }
+      const saved = saveMachineShortcut(user.ownerUserId, value, machine.name, identity)
       refreshShortcutPages()
-      return saved
+      return { ...saved, picture: machine.picture }
     },
-    { fallbackMessage: 'Could not save this device shortcut.' }
+    { fallbackMessage: 'Could not save this shortcut.' }
   )
 }
 
@@ -100,7 +108,7 @@ export async function deleteShortcutAction(id: string, revision: number) {
 export async function deleteShortcutsAction(shortcuts: ShortcutIdentity[]) {
   return runSafeAction(
     async () => {
-      const user = await personalShortcutUser(false)
+      const user = await personalShortcutUser()
       const identities = parseRouteInput(z.array(shortcutIdentity).min(1), shortcuts)
       for (const identity of identities) {
         const saved = getShortcut(user.ownerUserId, identity)

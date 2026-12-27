@@ -6,6 +6,11 @@ import {
   type KeyboardLayoutId,
 } from '@rebroid/rfb/keyboard';
 import {
+  isMachineColorKey,
+  type MachineColorKey,
+  machineColorOf,
+} from '@rebroid/core/machines/colors';
+import {
   isMachineIconKey,
   type MachineIconKey,
 } from '@rebroid/core/machines/icons';
@@ -25,6 +30,8 @@ export interface MachineAnnotation {
   displayName: string | null;
   /** A key of the icon set; null means the generic desktop icon. */
   icon: MachineIconKey | null;
+  /** A key of the machine colours; null means the colour of the first letter of its name. */
+  color: MachineColorKey | null;
 }
 
 const controlCharacters = /\p{Cc}/u;
@@ -98,6 +105,17 @@ export const parseIcon = (icon: unknown): MachineIconKey | null => {
   return icon;
 };
 
+/** A key of the machine colours, or null for automatic. A 400 for any other value. */
+export const parseColor = (color: unknown): MachineColorKey | null => {
+  if (color === null) return null;
+  if (!isMachineColorKey(color)) {
+    throw new BadRequestException(
+      'The color must be a key of the machine colors, or null.',
+    );
+  }
+  return color;
+};
+
 /** Throws a 400 for a layout the keyboard tables do not have. */
 export const parseKeyboardLayout = (layout: unknown): KeyboardLayoutId => {
   if (!isKeyboardLayoutId(layout)) {
@@ -166,6 +184,7 @@ export const isBlank = (
     | 'keyboardLayout'
     | 'displayName'
     | 'icon'
+    | 'color'
     | 'templateId'
     | 'rdpCertificate'
     | 'rdpAddress'
@@ -176,6 +195,7 @@ export const isBlank = (
   record.templateId === null &&
   record.displayName === null &&
   record.icon === null &&
+  record.color === null &&
   record.rdpCertificate === null &&
   record.rdpAddress === null &&
   !record.connections?.length &&
@@ -187,7 +207,7 @@ export const annotationOf = (
   record:
     | Pick<
         MachineMetadata,
-        'ownerUserId' | 'tags' | 'note' | 'displayName' | 'icon'
+        'ownerUserId' | 'tags' | 'note' | 'displayName' | 'icon' | 'color'
       >
     | undefined,
 ): MachineAnnotation => ({
@@ -197,6 +217,7 @@ export const annotationOf = (
   displayName: record?.displayName ?? null,
   // A key dropped in a later release shows the generic icon.
   icon: isMachineIconKey(record?.icon) ? record.icon : null,
+  color: machineColorOf(record?.color),
 });
 
 /** A live snapshot showed the machine: the orphan clock starts over. */
@@ -238,6 +259,7 @@ export const newRecord = (
   keyboardLayout: null,
   displayName: null,
   icon: null,
+  color: null,
   rdpCertificate: null,
   rdpAddress: null,
   connections: null,

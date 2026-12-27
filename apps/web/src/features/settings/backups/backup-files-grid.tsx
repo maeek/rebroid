@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -16,7 +16,7 @@ import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/co
 import { backupJobProgress } from '@/shared/model/backups/backup-presentation'
 import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import type { Formatters } from '@/lib/formatters'
@@ -36,7 +36,7 @@ const isFileRowId = (id: string) => !id.startsWith(jobRowIdPrefix)
 const fileCreatedAt = (file: BackupFile) => file.manifest?.createdAt ?? file.modifiedAt
 const rowCreatedAt = (row: BackupRow) => (row.kind === 'file' ? fileCreatedAt(row.file) : row.job.createdAt)
 
-const emptyCell = <span className='text-foreground-subtle'>{'—'}</span>
+const emptyCell = <DataGridEmpty />
 
 type GridTranslator = ReturnType<typeof useTranslations<'settingsBackups.grid'>>
 
@@ -140,12 +140,7 @@ const FailedJobCell = ({ job }: { job: BackupJob }) => {
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
       <span className='truncate font-medium text-danger'>{t('failed')}</span>
-      <span
-        title={reason}
-        className='truncate text-xs text-foreground-muted'
-      >
-        {t('noPartialFile', { reason })}
-      </span>
+      <span className='truncate text-xs text-foreground-muted'>{t('noPartialFile', { reason })}</span>
     </div>
   )
 }
@@ -222,8 +217,7 @@ const createBackupColumns = ({
     size: 104,
     meta: {
       label: t('columns.version'),
-      compactSlot: 'details',
-      showCompactLabel: true,
+      mobile: 'hidden',
       skeleton: { kind: 'text', width: 'w-16' }
     },
     cell: ({ row: { original: row } }) =>
@@ -245,7 +239,7 @@ const createBackupColumns = ({
       const { text, title } = skippedSummary(t, row.file)
       return (
         <span
-          title={title}
+          data-grid-hint={title}
           className={title ? 'text-warning' : 'text-foreground-muted'}
         >
           {text}
@@ -416,28 +410,32 @@ export const BackupFilesGrid = ({
           const { file } = row
           return (
             <>
+              {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
+                <>
+                  <ContextMenuItem
+                    variant='danger'
+                    onSelect={() => setPendingDelete(selectedFiles)}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('deleteSelectedCount', { count: selectedFiles.length })}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                </>
+              ) : null}
               <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
                 <IconDownload className='size-4' />
                 {t('downloadAction')}
               </ContextMenuItem>
               {file.manifest ? (
                 <ContextMenuItem
-                  disabled={restoreDisabled}
+                  disabledReason={restoreDisabled ? t('restoreBlocked') : null}
                   onSelect={() => onRestore(file)}
                 >
                   <IconRestore className='size-4' />
                   {t('restore')}
                 </ContextMenuItem>
               ) : null}
-              {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
-                <ContextMenuItem
-                  variant='danger'
-                  onSelect={() => setPendingDelete(selectedFiles)}
-                >
-                  <IconTrash className='size-4' />
-                  {t('deleteSelectedCount', { count: selectedFiles.length })}
-                </ContextMenuItem>
-              ) : null}
+              <ContextMenuSeparator />
               <ContextMenuItem
                 variant='danger'
                 onSelect={() => setPendingDelete([file])}

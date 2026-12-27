@@ -1,3 +1,4 @@
+import { remoteDesktopProtocols, type RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values'
 import { pagePath } from '@/shared/navigation/path'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
@@ -10,7 +11,16 @@ export const remoteDesktopQueryKey = (id: string) => [...remoteDesktopsQueryKey,
 const remoteDesktopsBffPath = '/api/bff/remote-desktops'
 export const remoteDesktopBffPath = (id: string) => `${remoteDesktopsBffPath}/${encodeURIComponent(id)}`
 
-export const remoteDesktopHref = (id: string) => pagePath('/machines/remote/[id]', { id })
+/** The sections of a remote desktop's page, in tab order. */
+export const remoteDesktopViews = ['overview', 'files'] as const
+export type RemoteDesktopView = (typeof remoteDesktopViews)[number]
+
+/** The page of each section of a remote desktop. */
+export const remoteDesktopPage = (view: RemoteDesktopView) =>
+  view === 'overview' ? '/machines/remote/[id]' : (`/machines/remote/[id]/${view}` as const)
+
+export const remoteDesktopHref = (id: string, view: RemoteDesktopView = 'overview') =>
+  pagePath(remoteDesktopPage(view), { id })
 
 /** The page that shows only its screen, and connects as it opens. */
 export const remoteDesktopViewerHref = (id: string) => pagePath('/viewer/remote/[id]', { id })
@@ -23,6 +33,10 @@ export const remoteDesktopRecentId = (id: string) => `${recentIdPrefix}${id}`
 /** Reads such an id back, or null when it is not a remote desktop's. */
 export const parseRemoteDesktopRecentId = (id: string) =>
   id.startsWith(recentIdPrefix) && id.length > recentIdPrefix.length ? id.slice(recentIdPrefix.length) : null
+
+/** Whether this console knows the protocol. An orchestrator of a later release may name another one. */
+export const isRemoteDesktopProtocol = (protocol: string): protocol is RemoteDesktopProtocol =>
+  (remoteDesktopProtocols as readonly string[]).includes(protocol)
 
 /** Host and port as one text. An IPv6 address needs brackets, or its end reads as the port. */
 export const remoteDesktopAddress = ({ host, port }: Pick<RemoteDesktop, 'host' | 'port'>) =>

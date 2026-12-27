@@ -217,6 +217,23 @@ describe('what a start takes from the template', () => {
     expect(specOf(id).image).toContain('linuxserver/firefox@sha256:');
   });
 
+  it('gives its color to a new container, which keeps its own from then on', async () => {
+    const { id, templateId } = await running({ color: 'blue' });
+    expect(await viewOf(id)).toMatchObject({ color: 'blue' });
+
+    await edit(templateId, { color: 'pink' });
+    await world.workspaces.setColor(alice, id, { color: 'teal' });
+    await stop(id);
+    await world.workspaces.start(alice, undefined, id);
+    expect(await world.settled(id)).toBe(true);
+    expect(await viewOf(id)).toMatchObject({ color: 'teal' });
+
+    await edit(templateId, {});
+    await expect(world.templates.get(admin, templateId)).resolves.toMatchObject(
+      { color: 'pink' },
+    );
+  });
+
   it('is refused when the deployment no longer has room for one such container', async () => {
     const templateId = await world.addTemplate({
       settings: { memoryMb: 8_192 },

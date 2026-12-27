@@ -109,7 +109,7 @@ describe('a new virtual machine', () => {
   it('names the next step while something keeps it from being created', () => {
     offer({ ...options, pools: [] })
     open()
-    expect(summary().getByRole('status')).toHaveTextContent('no running storage pool')
+    expect(summary().getByRole('status')).toHaveTextContent('no running storage')
     expect(summary().getByRole('button', { name: 'Create machine' })).toBeDisabled()
   })
 

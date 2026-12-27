@@ -92,7 +92,6 @@ const Screen = ({ state, detail }: { state?: string; detail: VirtualMachineDetai
         abilities={virtualMachineAbilities({}, true)}
         connections={machineConnectionAbilities({}, true)}
         fullPageHref={pagePath('/viewer/vm/[hostId]/[uuid]', machine)}
-        className='w-full'
       />
     )
   return (

@@ -3,14 +3,12 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
   useVirtualMachineActionRunner,
   type VirtualMachineActionRunner
 } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
 import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
@@ -66,11 +64,9 @@ type VmConsoleProps = {
   canSetGuestAddress?: boolean
   /** What the viewer may do with the linked connections. Omit it while they are off, or for someone who may not use them. */
   connections?: MachineConnectionAbilities
-  fill?: boolean
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void
   onClosure?: ConsolePlayerProps['onClosure']
-  className?: string
   /** The page's runner while the console sits inline, so both share busy and shutdown state. Omit it elsewhere. */
   runner?: VirtualMachineActionRunner
 }
@@ -91,11 +87,9 @@ export const VmConsole = ({
   canStopWorkflow = false,
   canSetGuestAddress = false,
   connections,
-  fill,
   variant,
   onPin,
-  onClosure,
-  className
+  onClosure
 }: VmConsoleProps) => {
   // Both exist all the time: the console keeps its session when it moves to the mini-player, where it has its own.
   const ownRunner = useVirtualMachineActionRunner()
@@ -236,11 +230,9 @@ export const VmConsole = ({
     icon: machine.icon ?? machine.osIcon ?? 'desktop',
     keyboardLayout: consoleInfo.keyboardLayout,
     fullPageHref,
-    fill,
     variant,
     onPin,
     onClosure,
-    className,
     switcher:
       offersRemoteDesktop || linked.connections.length > 0 ? (
         <ConsoleSwitcher
@@ -263,18 +255,7 @@ export const VmConsole = ({
   } satisfies Partial<ConsolePlayerProps>
 
   // The console would open, and close again as soon as the list names the connection.
-  if (remembersConnection && linked.isPending) {
-    if (!fill) return <ConsolePlayerSkeleton />
-    return (
-      <div
-        aria-hidden
-        className={cn('flex flex-col', className)}
-      >
-        <Skeleton className='h-10 rounded-none' />
-        <Skeleton className='min-h-0 flex-1 rounded-none' />
-      </div>
-    )
-  }
+  if (remembersConnection && linked.isPending) return <ConsolePlayerSkeleton />
   if (connection) {
     return (
       <LinkedConsole
@@ -283,6 +264,7 @@ export const VmConsole = ({
         hostId={hostId}
         uuid={uuid}
         connection={connection}
+        mayChange={connections?.manage === true}
         connectAtOnce={justChosen}
         openConsole={openConsole}
         machineRunning={running}
@@ -292,11 +274,9 @@ export const VmConsole = ({
         onStopAutomation={player.onStopAutomation}
         icon={player.icon}
         viewerHref={fullPageHref}
-        fill={fill}
         variant={variant}
         onPin={onPin}
         onClosure={onClosure}
-        className={className}
         switcher={player.switcher}
       >
         {player.children}

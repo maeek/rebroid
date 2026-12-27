@@ -105,7 +105,7 @@ test('virtualizes a folder and reaches unmounted files with the keyboard', async
   await page.goto('/skeleton-contract-test?editor=app-resource&view=files')
   const folder = page.getByRole('region', { name: 'Folder entries', exact: true })
   const table = folder.getByRole('table')
-  const mountedRows = folder.locator('[data-runtime-file-entry]')
+  const mountedRows = folder.locator('[data-file-entry]')
   const first = folder.getByRole('button', { name: 'report-0001.csv', exact: true })
   const last = folder.getByRole('button', { name: 'report-1000.csv', exact: true })
 

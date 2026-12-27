@@ -17,7 +17,11 @@ import { Table, TableBody, TableHead, TableRow } from '@/components/ui/table'
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer'
 import { cn } from '@/lib/utils'
 import { useListVirtualizer } from '@/shared/ui/use-list-virtualizer'
+import { DataGridCellContext } from './data-grid-cell-hint'
+import { focusHiddenCellText } from './data-grid-cell-text'
+import { DataGridCellTooltip } from './data-grid-cell-tooltip'
 import { useRegisterClearSelection } from './data-grid-clear-selection'
+import { DataGridRowMenuContext } from './data-grid-columns'
 import { DataGridEmptyState, DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilteredFooter } from './data-grid-filtered-footer'
 import { DataGridLoadMoreFooter, type DataGridLoadMore } from './data-grid-load-more'
@@ -70,13 +74,6 @@ type DataGridTableProps<TData extends RowData> = {
 }
 
 const estimateRowHeight = () => 64
-
-/** Stands in for the touch selection bar while a selectable grid loads, so the rows below it keep their place. */
-const placeholderSelection: DataGridSelectionState = {
-  disabled: true,
-  selectedIds: new Set(),
-  onSelectedIdsChange: () => undefined
-}
 
 export const DataGridTable = <TData extends RowData>({
   table,
@@ -200,12 +197,8 @@ export const DataGridTable = <TData extends RowData>({
   // The row menu opens from its ⋯ button as a bottom sheet there, so the long press is not shared with it.
   const coarsePointer = useCoarsePointer()
   const touchSelection = coarsePointer && selection && !selection.disabled ? selection : undefined
-  // A loading grid that will offer selection takes the touch layout now, so columns and rows do not move on load.
+  // A loading grid that will offer selection takes the touch layout now, so its header does not change on load.
   const touchSelectionPlaceholder = Boolean(coarsePointer && loading && (selection || loading.selectable))
-  // The server cannot tell a finger from a mouse, so its page keeps the strip's place on touch by CSS alone.
-  const reservesTouchSelection =
-    !coarsePointer &&
-    (loading ? Boolean(selection || loading.selectable) : Boolean(selection && !selection.disabled && !isEmpty))
   const selecting = Boolean(selection?.selectedIds.size) || Boolean(touchSelection && selectMode)
   useRegisterClearSelection(
     selection
@@ -242,7 +235,7 @@ export const DataGridTable = <TData extends RowData>({
   const sheetRow = sheet ? table.getRowModel().rowsById[sheet.id] : undefined
   const rowTitle = (row: DataGridRow<TData>) => {
     const value = titleColumnId ? row.getValue(titleColumnId) : undefined
-    return rowActivation?.getLabel(row.original) ?? (typeof value === 'string' && value ? value : t('rowActions'))
+    return typeof value === 'string' && value ? value : (rowActivation?.getLabel(row.original) ?? t('rowActions'))
   }
   const cancelLongPress = () => window.clearTimeout(longPress.current.timer)
   const rowGroups = groupRowsByLabel(entries.list, rows, Boolean(getRowGroupLabel))
@@ -264,6 +257,8 @@ export const DataGridTable = <TData extends RowData>({
   const renderRow = (row: DataGridRow<TData>, item: GridVirtualItem | undefined, rowIndex: number) => {
     // Every row takes focus for keyboard movement; only activatable rows are tab stops.
     const tabIndex = rowActivation ? 0 : -1
+    // Nothing for a row without actions, which then has no menu button either.
+    const menu = rowContextMenu?.(row)
     const rowContent = (
       <TableRow
         key={row.id}
@@ -329,15 +324,26 @@ export const DataGridTable = <TData extends RowData>({
         }
         onPointerUp={touchSelection ? cancelLongPress : undefined}
         onPointerCancel={touchSelection ? cancelLongPress : undefined}
+        onClickCapture={
+          touchSelection && selecting
+            ? event => {
+                // While selecting, the whole row is the target, so a tap on its link does not leave the list.
+                const { target } = event
+                // A dialog of a cell is outside the row, but its events pass through it.
+                if (!(target instanceof Element) || !event.currentTarget.contains(target)) return
+                if (target.closest('[data-select-cell], [data-row-menu-cell]')) return
+                event.preventDefault()
+                event.stopPropagation()
+                if (longPress.current.fired) longPress.current.fired = false
+                else toggleSelected(row.id)
+              }
+            : undefined
+        }
         onClick={event => {
           if (isNestedInteractiveTarget(event.target, event.currentTarget)) return
           if (longPress.current.fired) {
             longPress.current.fired = false
             event.preventDefault()
-            return
-          }
-          if (touchSelection && selecting) {
-            toggleSelected(row.id)
             return
           }
           if (rowActivation) {
@@ -349,7 +355,7 @@ export const DataGridTable = <TData extends RowData>({
         onContextMenu={event => {
           // A right-click selects the row so its menu can act on it; on touch the sheet opens without selecting.
           if (!coarsePointer) onContextMenuRow(row)
-          if (!coarsePointer || !rowContextMenu) return
+          if (!coarsePointer || !menu) return
           // Touch: ⋯ opens the sheet; a long press selects where it can and opens the sheet where it can't.
           event.preventDefault()
           const fromMenu = event.target instanceof Element && event.target.closest('[data-row-menu-cell]')
@@ -368,6 +374,9 @@ export const DataGridTable = <TData extends RowData>({
           } else if (event.key === 'ArrowUp' || event.key === 'k') {
             event.preventDefault()
             focusEntry(index, -1)
+          } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            // Sideways goes through what the row cuts off, and scrolls the table where nothing is.
+            if (focusHiddenCellText(event.currentTarget, event.key === 'ArrowRight' ? 1 : -1)) event.preventDefault()
           } else if (event.key === 'x' && selection) {
             event.preventDefault()
             toggleSelected(row.id)
@@ -391,14 +400,16 @@ export const DataGridTable = <TData extends RowData>({
           }
         }}
       >
-        <DataGridRowCells
-          cells={row.getVisibleCells()}
-          titleColumnId={titleColumnId}
-          settingsLayout={settingsLayout}
-          getColumnPixelWidth={getColumnPixelWidth}
-          widthsKey={widthsKey}
-          selectionKey={rowSelectionKey(row.id)}
-        />
+        <DataGridRowMenuContext value={Boolean(menu)}>
+          <DataGridRowCells
+            cells={row.getVisibleCells()}
+            titleColumnId={titleColumnId}
+            settingsLayout={settingsLayout}
+            getColumnPixelWidth={getColumnPixelWidth}
+            widthsKey={widthsKey}
+            selectionKey={rowSelectionKey(row.id)}
+          />
+        </DataGridRowMenuContext>
       </TableRow>
     )
 
@@ -406,6 +417,7 @@ export const DataGridTable = <TData extends RowData>({
       rowContextMenu && !coarsePointer ? (
         <ContextMenu
           key={row.id}
+          disabled={!menu}
           onOpenChange={
             virtualized
               ? open => {
@@ -415,7 +427,7 @@ export const DataGridTable = <TData extends RowData>({
           }
         >
           <ContextMenuTrigger asChild>{rowContent}</ContextMenuTrigger>
-          <ContextMenuContent>{rowContextMenu(row)}</ContextMenuContent>
+          <ContextMenuContent>{menu}</ContextMenuContent>
         </ContextMenu>
       ) : (
         rowContent
@@ -478,7 +490,7 @@ export const DataGridTable = <TData extends RowData>({
         }
       : undefined
 
-  return (
+  const panel = (
     <div
       data-slot='data-grid-panel'
       data-selecting={selecting || undefined}
@@ -486,33 +498,25 @@ export const DataGridTable = <TData extends RowData>({
       data-density={density}
       className={cn(panelSurfaceClassName, styles.panel, 'grid min-w-0 p-1')}
     >
-      {reservesTouchSelection ? (
-        <div
-          aria-hidden='true'
-          className='hidden min-h-11 touch:block'
-        />
-      ) : null}
-      {touchSelection && !loading && !isEmpty ? (
-        <DataGridTouchSelection
-          selection={touchSelection}
-          selecting={selecting}
-          selectableIds={rows.map(row => row.id).filter(id => touchSelection.canSelectId?.(id) !== false)}
-          onSelectingChange={setSelectMode}
-        />
-      ) : null}
-      {touchSelectionPlaceholder ? (
-        <DataGridTouchSelection
-          selection={placeholderSelection}
-          selecting={false}
-          selectableIds={[]}
-          onSelectingChange={setSelectMode}
-        />
-      ) : null}
       <div
         className={cn(styles.scrollFrame, settingsLayout && styles.settingsFrame)}
         data-scroll-start={scrollStart || undefined}
         data-scroll-end={scrollEnd || undefined}
       >
+        {settingsLayout && !isEmpty && (touchSelection || touchSelectionPlaceholder) ? (
+          <DataGridTouchSelection
+            selecting={selecting}
+            disabled={
+              !touchSelection || Boolean(loading) || !rows.some(row => touchSelection.canSelectId?.(row.id) !== false)
+            }
+            onSelect={() => setSelectMode(true)}
+            onDone={() => {
+              selection?.onSelectedIdsChange(new Set())
+              setSelectMode(false)
+            }}
+          />
+        ) : null}
+        <DataGridCellTooltip containerRef={tableContainerRef} />
         <Table
           role={settingsLayout ? 'table' : undefined}
           aria-rowcount={windowed ? entries.list.length + headerGroups.length : undefined}
@@ -610,4 +614,5 @@ export const DataGridTable = <TData extends RowData>({
       ) : null}
     </div>
   )
+  return <DataGridCellContext value>{panel}</DataGridCellContext>
 }

@@ -43,7 +43,6 @@ export const VmMiniPlayerPreview = ({ abilities }: { abilities?: string }) => {
                 initial={previewDetail}
                 abilities={granted}
                 fullPageHref={pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'local', uuid: 'preview' })}
-                className='w-full'
               />
             ) : (
               <h1 className='text-lg font-medium'>Another page</h1>

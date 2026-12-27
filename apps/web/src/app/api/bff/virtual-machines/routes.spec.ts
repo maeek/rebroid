@@ -5,6 +5,8 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorVirtualMachinesClient as client } from '@/server/orchestrator/virtual-machines/client'
 import { machineTuningStorageClient as tuningStorage } from '@/server/orchestrator/virtual-machines/machine-tuning-storage-client'
+import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
+import { GET as getAccounts } from './accounts/route'
 import { GET as getNetworks } from './hosts/[hostId]/networks/route'
 import { GET as getPublicKey } from './hosts/[hostId]/public-key/route'
 import { GET as getResources } from './hosts/[hostId]/resources/route'
@@ -55,6 +57,7 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
 vi.mock('@/server/orchestrator/virtual-machines/machine-tuning-storage-client', () => ({
   machineTuningStorageClient: { getTuning: vi.fn(), getStorage: vi.fn() }
 }))
+vi.mock('@/server/users/virtual-machine-owners', () => ({ listVirtualMachineAccounts: vi.fn() }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
@@ -116,6 +119,7 @@ const routes: Route[] = [
   },
   { name: 'machine tuning', call: () => get(getMachineTuning as never, machineParams), permission: 'admin' },
   { name: 'machine storage', call: () => get(getMachineStorage as never, machineParams), permission: 'admin' },
+  { name: 'accounts', call: () => get(getAccounts as never), permission: 'admin' },
   { name: 'hosts', call: () => get(getHosts as never), permission: 'admin' },
   { name: 'host', call: () => get(getHost as never, hostParams), permission: 'admin' },
   { name: 'host public key', call: () => get(getPublicKey as never, hostParams), permission: 'admin' },
@@ -148,6 +152,7 @@ beforeEach(() => {
   vi.mocked(client.listNetworks).mockResolvedValue({ host: hostStatus, networks: [] } as never)
   vi.mocked(client.listStoragePools).mockResolvedValue({ host: hostStatus, pools: [] } as never)
   vi.mocked(client.listVolumes).mockResolvedValue({ host: hostStatus, poolUuid: uuid, volumes: [] } as never)
+  vi.mocked(listVirtualMachineAccounts).mockResolvedValue([])
   vi.mocked(tuningStorage.getTuning).mockResolvedValue({ running: false } as never)
   vi.mocked(tuningStorage.getStorage).mockResolvedValue({ disks: [] } as never)
 })
@@ -165,6 +170,7 @@ describe.each(routes)('GET $name', ({ call, permission }) => {
   it('answers 403 without the permission', async () => {
     signInAs('user-1', permissionMap('virtual-machines:open-console'))
     expect((await call()).status).toBe(403)
+    expect(listVirtualMachineAccounts).not.toHaveBeenCalled()
     for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
   })
 

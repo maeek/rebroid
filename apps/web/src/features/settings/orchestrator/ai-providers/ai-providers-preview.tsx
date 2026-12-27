@@ -68,6 +68,7 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'provider' }) => {
               onDisableSelected={noop}
               onDeleteSelected={noop}
               onEdit={noop}
+              onSetEnabled={noop}
               onDelete={noop}
             />
           }

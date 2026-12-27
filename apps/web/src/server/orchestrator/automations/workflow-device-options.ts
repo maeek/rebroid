@@ -111,7 +111,8 @@ const toWorkflowMachines = ({ hosts, machines }: VirtualMachineList) => {
         hostName,
         id: uuid,
         name: uses.get(name) === 1 ? name : `${name} (${hostName ?? hostId})`,
-        icon: machine.icon ?? machine.osIcon
+        icon: machine.icon ?? machine.osIcon,
+        color: machine.color
       }
     }
   })

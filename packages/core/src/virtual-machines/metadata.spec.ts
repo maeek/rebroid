@@ -12,6 +12,7 @@ const details = {
   note: "front end",
   displayName: "Web",
   icon: "ubuntu",
+  color: "teal",
 };
 
 test("details are trimmed before their length is checked", () => {
@@ -38,13 +39,14 @@ test("details are trimmed before their length is checked", () => {
       ["displayName", "d".repeat(65)],
       ["displayName", " "],
       ["icon", "beos"],
+      ["color", "#00ff00"],
       ["more", 1],
     ]),
     [],
   );
 });
 
-test("a detail may be left out; null clears only the name and the icon", () => {
+test("a detail may be left out; null clears only the name, the icon and the color", () => {
   assert.deepEqual(updateMachineMetadataSchema.parse({}), {});
   assert.deepEqual(
     accepted(updateMachineMetadataSchema, details, [
@@ -52,8 +54,9 @@ test("a detail may be left out; null clears only the name and the icon", () => {
       ["note", null],
       ["displayName", null],
       ["icon", null],
+      ["color", null],
     ]),
-    ["displayName", "icon"],
+    ["displayName", "icon", "color"],
   );
 });
 

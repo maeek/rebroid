@@ -17,22 +17,27 @@ export type MachineScreenSource = {
   queryKey: readonly string[]
 }
 
+/** The picture of a machine's screen, read again every minute while `enabled`. */
+export const useMachineScreen = ({ path, queryKey }: Omit<MachineScreenSource, 'name'>, enabled: boolean) => {
+  const { data, isError, isPending } = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => getBff<Pick<VirtualMachineScreenshot, 'pngBase64'>>(path, signal),
+    enabled,
+    gcTime: 0,
+    staleTime: refreshIntervalMs,
+    refetchInterval: refreshIntervalMs,
+    retry: false
+  })
+  return { src: data && !isError ? `data:image/png;base64,${data.pngBase64}` : undefined, pending: isPending }
+}
+
 /** A running machine's screen, read while it is near the viewport and again every minute. Nothing until there is one. */
 export function MachineScreen({ name, path, queryKey }: MachineScreenSource) {
   const t = useTranslations('sharedUi.appCard')
   const node = useRef<HTMLSpanElement>(null)
   const visible = useInView(node)
   const [failed, setFailed] = useState<string>()
-  const { data, isError } = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => getBff<Pick<VirtualMachineScreenshot, 'pngBase64'>>(path, signal),
-    enabled: visible,
-    gcTime: 0,
-    staleTime: refreshIntervalMs,
-    refetchInterval: refreshIntervalMs,
-    retry: false
-  })
-  const src = data && !isError ? `data:image/png;base64,${data.pngBase64}` : undefined
+  const { src } = useMachineScreen({ path, queryKey }, visible)
   return (
     <span
       ref={node}

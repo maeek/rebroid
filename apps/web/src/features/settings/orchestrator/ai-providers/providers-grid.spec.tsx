@@ -22,6 +22,7 @@ const renderGrid = (selectedIds: Set<string>, busyId: string | null = null) => {
     onEnableSelected: vi.fn(),
     onDisableSelected: vi.fn(),
     onDeleteSelected: vi.fn(),
+    onSetEnabled: vi.fn(),
     onDelete: vi.fn()
   }
   render(
@@ -73,6 +74,15 @@ describe('ProvidersGrid row context menu', () => {
 
     menu = await openRowMenu('Alpha')
     expect(within(menu).getByRole('menuitem', { name: 'Delete selected (2)' })).toBeVisible()
+  })
+
+  it('turns one provider on or off', async () => {
+    const handlers = renderGrid(new Set())
+    const [alpha] = providers
+    fireEvent.click(
+      within(await openRowMenu('Alpha')).getByRole('menuitem', { name: alpha.enabled ? 'Disable' : 'Enable' })
+    )
+    expect(handlers.onSetEnabled).toHaveBeenCalledExactlyOnceWith(alpha, !alpha.enabled)
   })
 
   it('hides bulk actions for a single selected row', async () => {

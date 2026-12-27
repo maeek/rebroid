@@ -48,6 +48,11 @@ export const workspaceDownloadsOff = () =>
     errorBody('forbidden', 'The container gives no files.'),
   );
 
+export const workspaceFolderClosed = () =>
+  new ForbiddenException(
+    errorBody('forbidden', 'Only the Downloads folder can be opened.'),
+  );
+
 /** What a failure of the relay is for the browser. `message` is for one that lies with the container. */
 export const relayFailure = (error: unknown, message: string) => {
   if (!(error instanceof StreamRelayError)) return error;

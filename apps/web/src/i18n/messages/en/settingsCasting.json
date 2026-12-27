@@ -75,6 +75,8 @@
     "emptyDescription": "Open an app in the viewer to start a session.",
     "endSelectedMenu": "End selected ({count, number})",
     "endSession": "End session",
+    "openDevice": "Open device",
+    "serviceUnavailable": "The display service is not available.",
     "confirmTitle": "{count, plural, one {End display session?} other {End # display sessions?}}",
     "confirmDescription": "This disconnects the selected viewers. Their devices remain running.",
     "confirmLabel": "{count, plural, one {End session} other {End sessions}}",

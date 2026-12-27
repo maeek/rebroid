@@ -111,7 +111,7 @@ export interface StreamRelayPort {
     target: WorkspaceStreamTarget,
     signal?: AbortSignal,
   ): Promise<Buffer>;
-  /** Folders first, then by name. An empty path is the folder that the workspace shares. */
+  /** Folders first, then by name. An empty path is the folder that the workspace serves files from. */
   listWorkspaceFolder(
     target: WorkspaceStreamTarget,
     path: string,

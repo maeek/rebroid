@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountIdSchema, accountIdsSchema } from "../contracts/accounts";
+import { machineColorField, machineColorInputField } from "../contracts/fields";
 import { named, request } from "../contracts/schema";
 import { machineIconKeys } from "../machines/icons";
 import { machineMetadataLimits } from "./limits";
@@ -37,6 +38,7 @@ export const updateMachineMetadataSchema = request("UpdateMachineMetadataDto", {
     description:
       "Sets the machine icon; left out, it stays; null shows the generic desktop icon.",
   }),
+  color: machineColorInputField,
 });
 export type UpdateMachineMetadata = z.output<
   typeof updateMachineMetadataSchema
@@ -63,6 +65,7 @@ export const machineAnnotationSchema = named("MachineAnnotationDto", {
   note: z.string(),
   displayName: z.string().nullable(),
   icon: z.enum(machineIconKeys).nullable(),
+  color: machineColorField,
 });
 export type MachineAnnotation = z.output<typeof machineAnnotationSchema>;
 

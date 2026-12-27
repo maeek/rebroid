@@ -19,6 +19,6 @@ export const virtualMachineModel: InventoryModel<VirtualMachineListItem> = {
     virtualMachineSearchText(item).includes(search) || !!item.ownerDisplayName?.toLocaleLowerCase().includes(search),
   hostId: item => item.machine.hostId,
   tags: item => item.machine.tags,
-  artwork: item => virtualMachineSearchArtwork(item.machine.icon ?? item.machine.osIcon),
+  artwork: ({ machine }) => virtualMachineSearchArtwork(machine.icon ?? machine.osIcon, machine.color),
   keywords: ({ machine, ownerDisplayName }) => [machine.name, machine.note, ...machine.tags, ownerDisplayName]
 }

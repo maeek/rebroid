@@ -85,6 +85,8 @@ export function SearchResultArtwork({
     return (
       <MachineIconTile
         icon={artwork.icon}
+        name={item.title}
+        color={artwork.color}
         className='size-8 shrink-0 rounded-control'
       />
     )
@@ -93,6 +95,8 @@ export function SearchResultArtwork({
     return (
       <WorkspaceIconTile
         imageId={artwork.imageId}
+        name={item.title}
+        color={artwork.color}
         className='size-8'
         glyphClassName='size-4.5'
       />

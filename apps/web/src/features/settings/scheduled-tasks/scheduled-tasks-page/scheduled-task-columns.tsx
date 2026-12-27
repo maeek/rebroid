@@ -77,7 +77,7 @@ const ScheduledTaskDetail = ({ task, action }: { task: ScheduledTask; action: st
     parts.push(t('retentionDays', { days: task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType) }))
   if (task.kind === 'predefined' && task.actionType === 'prune_all') parts.push(t('runsEveryCleanup'))
   return (
-    <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
+    <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>
       {parts.join(' · ')}
       {actionNeedsMachine(task.actionType) ? (
         <>
@@ -124,7 +124,7 @@ export const scheduledTaskColumns = ({
         <Button
           type='button'
           variant='link'
-          className='h-auto justify-start p-0 text-left font-medium whitespace-normal text-foreground wrap-anywhere'
+          className='block h-auto w-fit max-w-full truncate p-0 text-left font-medium text-foreground'
           onClick={() => openEditForm(task)}
         >
           {task.name}

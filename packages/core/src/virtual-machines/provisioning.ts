@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountIdSchema } from "../contracts/accounts";
+import { machineColorField } from "../contracts/fields";
 import { named, openEnum, request } from "../contracts/schema";
 import { hostIdSchema, hostReadStatusSchema } from "./common";
 import {
@@ -67,6 +68,7 @@ export const createMachineSchema = request("CreateMachineDto", {
   displayName: displayNameSchema.nullish().meta({
     description: "What Rebroid calls the machine.",
   }),
+  color: machineColorField,
   ownerUserId: accountIdSchema.nullish().meta({
     description:
       "The user who owns the machine; none leaves it to administrators.",
@@ -86,6 +88,7 @@ export const createMachineFromTemplateSchema = request(
       description:
         "What to call the machine; the template’s name when left out.",
     }),
+    color: machineColorField,
     start,
   },
 );

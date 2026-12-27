@@ -2,12 +2,14 @@
 
 import type { ReactNode } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { CopyButton } from '@/components/ui/copy-button'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMinuteClock } from '@/hooks/use-minute-clock'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import { useCellHint } from './data-grid-cell-hint'
 import type { BadgeTone } from '@/components/ui/badge'
 
 /**
@@ -27,23 +29,16 @@ export function DataGridTime({
   const intl = useFormatter()
   const format = useFormatters()
   const now = useMinuteClock()
+  const hint = useCellHint()
   const date = value === null || value === undefined || value === '' ? undefined : new Date(value)
-  if (!date || Number.isNaN(date.getTime()))
-    return (
-      <span
-        aria-label={emptyLabel ?? t('noTime')}
-        className='text-foreground-subtle'
-      >
-        {'—'}
-      </span>
-    )
+  if (!date || Number.isNaN(date.getTime())) return <DataGridEmpty label={emptyLabel ?? t('noTime')} />
   // The clock moves once a minute, so what has just happened can be later than it.
   const isJustNow = now !== null && date.getTime() > now && date.getTime() - now < 60_000
   const relative = now === null ? undefined : format.relativeTime(date, isJustNow ? date.getTime() : now)
   return (
     <time
       dateTime={typeof value === 'string' ? value : date.toISOString()}
-      title={now === null ? undefined : intl.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' })}
+      {...hint(now === null ? undefined : intl.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' }))}
       className={cn('whitespace-nowrap text-sm tabular-nums text-foreground-muted', className)}
     >
       {relative ?? format.dateTime(date)}
@@ -51,12 +46,16 @@ export function DataGridTime({
   )
 }
 
-/** The cell of a value that does not exist: a muted `--`, read as "No value" by screen readers. */
-export function DataGridEmpty({ className }: { className?: string }) {
+/**
+ * The cell of a value that does not exist: a muted `--`, read as `label` or "No value" by screen readers. The narrow
+ * list, which has no columns to keep in line, leaves the cell out.
+ */
+export function DataGridEmpty({ label, className }: { label?: string; className?: string }) {
   const t = useTranslations('sharedUi.dataGrid')
   return (
     <span
-      aria-label={t('noValue')}
+      data-compact-empty=''
+      aria-label={label ?? t('noValue')}
       className={cn('text-foreground-subtle', className)}
     >
       {'--'}
@@ -80,12 +79,13 @@ export function DataGridStatus({
   className?: string
   children: ReactNode
 }) {
+  const hint = useCellHint()
   return (
     <span
       data-tone={tone}
-      title={title}
+      {...hint(title)}
       className={cn(
-        'inline-flex min-w-0 items-center gap-2 text-sm',
+        'inline-flex max-w-full min-w-0 items-center gap-2 text-sm',
         tone === 'neutral' ? 'text-foreground-muted' : 'text-foreground',
         className
       )}
@@ -99,28 +99,31 @@ export function DataGridStatus({
   )
 }
 
-/** At most `max` chips, then "+n" with the rest on hover, so a long list never stretches the row. */
+/**
+ * Several values on one line: at most `max` of them, then "+n" with the rest in a tooltip, so a long list never
+ * stretches the row. Without a `node` of its own a value is a neutral chip.
+ */
 export function DataGridTags({
   items,
   max = 2,
   className
 }: {
-  items: readonly { key: string; label: string; node: ReactNode }[]
+  items: readonly { key: string; label: string; node?: ReactNode }[]
   max?: number
   className?: string
 }) {
   const t = useTranslations('sharedUi.dataGrid')
-  if (items.length === 0) return <span className='text-foreground-subtle'>{'—'}</span>
-  const shown = items.length > max + 1 ? items.slice(0, max) : items
-  const rest = items.slice(shown.length)
+  if (items.length === 0) return <DataGridEmpty />
+  const shown = items.slice(0, max)
+  const rest = items.slice(max).map(item => item.label)
   return (
-    <span className={cn('flex min-w-0 flex-wrap items-center gap-1.5', className)}>
+    <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
       {shown.map(item => (
         <span
           key={item.key}
-          className='min-w-0 max-w-full'
+          className='flex min-w-0 max-w-full'
         >
-          {item.node}
+          {item.node ?? <DataGridTag>{item.label}</DataGridTag>}
         </span>
       ))}
       {rest.length > 0 ? (
@@ -128,16 +131,30 @@ export function DataGridTags({
           <TooltipTrigger asChild>
             <button
               type='button'
-              aria-label={t('moreTags', { count: rest.length, tags: rest.map(item => item.label).join(', ') })}
-              className='rounded-control border border-surface-border/60 bg-surface-band/65 px-2 py-0.5 text-xs tabular-nums text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+              aria-label={t('moreTags', { count: rest.length, tags: rest.join(', ') })}
+              className='relative shrink-0 rounded-control border border-surface-border/60 bg-surface-band/65 px-2 py-0.5 text-xs tabular-nums text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch:after:absolute touch:after:-inset-x-1 touch:after:-inset-y-3'
             >
               {t('moreCount', { count: rest.length })}
             </button>
           </TooltipTrigger>
-          <TooltipContent className='max-w-xs'>{rest.map(item => item.label).join(', ')}</TooltipContent>
+          <TooltipContent className='max-h-[min(50dvh,var(--available-height))] max-w-[min(32rem,var(--available-width))] overflow-auto whitespace-pre-line [overflow-wrap:anywhere]'>
+            {rest.join('\n')}
+          </TooltipContent>
         </Tooltip>
       ) : null}
     </span>
+  )
+}
+
+/** One chip of a list, which ends in an ellipsis where it does not fit. */
+export function DataGridTag({ variant = 'neutral', children }: { variant?: BadgeTone; children: string }) {
+  return (
+    <Badge
+      variant={variant}
+      className='min-w-0 max-w-full'
+    >
+      <span className='truncate'>{children}</span>
+    </Badge>
   )
 }
 
@@ -154,15 +171,19 @@ export function DataGridId({
   className?: string
 }) {
   const t = useTranslations('sharedUi.dataGrid')
+  const hint = useCellHint()
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-0.5', className)}>
+    <span className={cn('inline-flex max-w-full min-w-0 items-center gap-0.5', className)}>
       <span
-        title={value}
+        {...hint(value === display ? undefined : value)}
         className='truncate font-mono text-xs text-foreground-muted'
       >
         {display}
       </span>
-      <span data-grid-copy=''>
+      <span
+        data-grid-copy=''
+        className='shrink-0'
+      >
         <CopyButton
           value={value}
           label={label ?? t('copyId')}

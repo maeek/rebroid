@@ -1,14 +1,18 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
+import {
+  deleteContainerWorkspacesAction,
+  startContainerWorkspacesAction,
+  stopContainerWorkspacesAction
+} from '@/server/orchestrator/container-workspaces/actions'
+import { useContainerActions } from '@/shared/machine-actions/container/use-container-actions'
+import { useWorkspaceAnswer } from '@/shared/machine-actions/container/use-workspace-switch'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import {
   containerWorkspaceCondition,
@@ -17,12 +21,20 @@ import {
   containerWorkspaceKeepsFiles,
   containerWorkspaceSwitch
 } from '@/shared/model/machines/container-workspace'
-import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
+import {
+  machineSelectionPart,
+  machineSelectionState,
+  matchesInventory,
+  type BulkMachineAction,
+  type InventoryFilters,
+  type InventoryKind,
+  type InventorySelection
+} from '@/shared/model/machines/machine-inventory'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { InventoryRow } from '@/shared/ui/inventory-row'
+import { machineTileRatio } from '@/shared/ui/machine-tile/machine-tile'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { EphemeralBadge } from '../ephemeral-badge'
-import { StopWorkspaceDialog } from '../stop-workspace-dialog'
-import { useWorkspaceSwitch } from '../use-workspace-switch'
 import {
   containerWorkspaceOrigin,
   toContainerWorkspaceListItems,
@@ -30,11 +42,19 @@ import {
   type ContainerWorkspaceListItem
 } from './container-workspace-inventory'
 import { containerWorkspaceModel } from './container-workspace-model'
-import { ContainerWorkspaceTile, containerWorkspaceTileRatio } from './container-workspace-tile'
+import { ContainerWorkspaceTile } from './container-workspace-tile'
 import type { ContainerWorkspaces } from '@/shared/contracts/container-workspaces'
 
 const noItems: ContainerWorkspaceListItem[] = []
-const switchIcons = { start: IconPlayerPlay, stop: IconPlayerStop } as const
+const bulkRequests = {
+  start: (items: ContainerWorkspaceListItem[]) => startContainerWorkspacesAction(items.map(({ id }) => id)),
+  stop: (items: ContainerWorkspaceListItem[]) => stopContainerWorkspacesAction(items.map(({ id }) => id)),
+  // Saved files outlive a delete of several. Each container's own page can delete them too.
+  delete: (items: ContainerWorkspaceListItem[]) =>
+    deleteContainerWorkspacesAction(
+      items.map(({ id, workspace }) => ({ id, removal: { deleteHome: !workspace.keepsHome } }))
+    )
+} as const
 
 /** Container workspaces, as the machine list shows them. */
 export function useContainerWorkspaceInventory({
@@ -42,25 +62,23 @@ export function useContainerWorkspaceInventory({
   filters,
   userId,
   showOwner,
-  selecting
+  selection
 }: {
   inventory: ContainerWorkspaceInventory
   filters: InventoryFilters
   userId: string
   showOwner: boolean
-  /** Whether machines are being selected, which containers cannot join. */
-  selecting: boolean
+  selection: InventorySelection
 }): InventoryKind<ContainerWorkspaceListItem> {
   const t = useTranslations('containerWorkspaces')
   const tMachines = useTranslations('machines')
   const failureText = useFailureText()
-  const { run, pendingOf } = useWorkspaceSwitch((workspace, action, error) =>
-    failureText.toast(
-      t(action === 'stop' ? 'actions.stopFailed' : 'actions.startFailed', { name: workspace.name }),
-      new ActionResultError(error)
-    )
-  )
+  const queryClient = useQueryClient()
+  const updatePages = useWorkspaceAnswer()
+  const actions = useContainerActions()
+  const [working, setWorking] = useState(false)
   const shown = inventory.status !== 'hidden'
+  const abilities = shown ? inventory.abilities : null
   const ready = inventory.status === 'ready' ? inventory : null
   const { data } = useQuery({
     queryKey: containerWorkspaceListQueryKey,
@@ -80,9 +98,57 @@ export function useContainerWorkspaceInventory({
     [all, filters, userId]
   )
 
-  /** The container whose stop has to be confirmed. */
-  const [stoppingId, setStoppingId] = useState<string | null>(null)
-  const stopping = all.find(({ id, workspace }) => id === stoppingId && containerWorkspaceSwitch(workspace) === 'stop')
+  const selected = rows.filter(({ id }) => selection.ids.has(id))
+  const bulkAction = (
+    action: keyof typeof bulkRequests,
+    targets: ContainerWorkspaceListItem[],
+    consequence?: string
+  ): BulkMachineAction => ({
+    targets,
+    consequence,
+    run: async () => {
+      setWorking(true)
+      try {
+        const { values, succeededIds } = await runBulkAction(failureText, targets, bulkRequests[action], {
+          successTitle: t(`bulk.done.${action}`),
+          failureTitle: t(`bulk.failed.${action}`)
+        })
+        for (const workspace of values.values()) updatePages(workspace)
+        void queryClient.invalidateQueries({ queryKey: containerWorkspaceListQueryKey })
+        return new Set(succeededIds)
+      } finally {
+        setWorking(false)
+      }
+    }
+  })
+  const bulkActions = () => {
+    const switchable = (change: 'start' | 'stop') =>
+      selected.filter(({ workspace }) => containerWorkspaceSwitch(workspace) === change)
+    const losing = (items: ContainerWorkspaceListItem[]) =>
+      items.filter(({ workspace }) => !containerWorkspaceKeepsFiles(workspace)).length
+    const stopping = switchable('stop')
+    const deleting = selected.filter(({ workspace }) => workspace.state !== 'removing')
+    const lostByStop = losing(stopping)
+    const lostByDelete = losing(deleting)
+    return {
+      // Without its template it cannot start. Its page says so.
+      start: bulkAction(
+        'start',
+        switchable('start').filter(({ workspace }) => workspace.template)
+      ),
+      stop: bulkAction(
+        'stop',
+        stopping,
+        lostByStop > 0 ? t('bulk.stopLoses', { count: lostByStop }) : t('bulk.stopKeeps')
+      ),
+      delete: bulkAction(
+        'delete',
+        deleting,
+        lostByDelete > 0 ? t('bulk.deleteLoses', { count: lostByDelete }) : t('bulk.delete')
+      )
+    }
+  }
+  const part = machineSelectionPart({ working, actions: abilities?.operate ? bulkActions() : {} })
 
   /** Most containers have the name of what they were made from, which is not worth saying twice. */
   const captionOf = ({ name, workspace, ownerDisplayName }: ContainerWorkspaceListItem) => {
@@ -92,22 +158,11 @@ export function useContainerWorkspaceInventory({
       .join(' · ')
   }
   const stateOf = ({ workspace }: ContainerWorkspaceListItem) => t(`state.${containerWorkspaceCondition(workspace)}`)
-  const switchOf = ({ workspace }: ContainerWorkspaceListItem) => {
-    const action = shown && inventory.abilities.operate ? containerWorkspaceSwitch(workspace) : null
-    // Without its template it cannot start. Its page says so.
-    if (!action || (action === 'start' && !workspace.template)) return undefined
-    const Icon = switchIcons[action]
-    return {
-      action,
-      label: t(`actions.${action}`),
-      icon: <Icon aria-hidden />,
-      disabled: pendingOf(workspace.id) !== undefined,
-      onClick: () => {
-        if (action === 'stop' && !containerWorkspaceKeepsFiles(workspace)) setStoppingId(workspace.id)
-        else void run(workspace, action)
-      }
-    }
-  }
+  const cardProps = (item: ContainerWorkspaceListItem) => ({
+    groups: abilities ? actions.groupsFor(item.workspace, abilities) : [],
+    quickAction: abilities && actions.primaryFor(item.workspace, abilities),
+    selection: machineSelectionState(selection, part, item.id)
+  })
 
   return {
     id: 'container',
@@ -117,54 +172,42 @@ export function useContainerWorkspaceInventory({
     all,
     rows,
     failed: inventory.status === 'unavailable' && !list,
-    selectable: false,
+    selection: part,
     detail: stateOf,
-    ratio: () => containerWorkspaceTileRatio,
-    row: item => {
-      const change = switchOf(item)
-      return (
-        <InventoryRow
-          key={item.id}
-          leading={
-            <WorkspaceIconTile
-              imageId={item.workspace.image.id}
-              compact
-            />
-          }
-          device={item}
-          href={containerWorkspaceModel.href(item)}
-          badge={
-            containerWorkspaceKeepsFiles(item.workspace) ? null : (
-              <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />
-            )
-          }
-          facts={captionOf(item)}
-          status={stateOf(item)}
-        >
-          {change ? (
-            <MutationButton
-              size='sm'
-              variant='secondary'
-              pending={change.disabled}
-              aria-label={tMachines('tile.quickAction', { action: change.label, name: item.name })}
-              onClick={change.onClick}
-            >
-              {change.icon}
-              {change.label}
-            </MutationButton>
-          ) : null}
-        </InventoryRow>
-      )
-    },
+    ratio: () => machineTileRatio,
+    row: item => (
+      <InventoryRow
+        key={item.id}
+        leading={
+          <WorkspaceIconTile
+            imageId={item.workspace.image.id}
+            name={item.name}
+            color={item.workspace.color}
+            compact
+          />
+        }
+        device={item}
+        href={containerWorkspaceModel.href(item)}
+        badge={
+          containerWorkspaceKeepsFiles(item.workspace) ? null : (
+            <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />
+          )
+        }
+        facts={captionOf(item)}
+        status={stateOf(item)}
+        selectionDisabled={working}
+        {...cardProps(item)}
+      />
+    ),
     tile: (item, identifier) => (
       <ContainerWorkspaceTile
         key={item.id}
         item={item}
         caption={captionOf(item)}
         identifier={identifier}
-        quickAction={selecting ? undefined : switchOf(item)}
-        showScreen={shown && inventory.abilities.open}
-        inactive={selecting}
+        showScreen={!!abilities?.open}
+        onSelect={part && (() => selection.start([item.id]))}
+        {...cardProps(item)}
       />
     ),
     notices: list?.unavailable && (
@@ -174,13 +217,6 @@ export function useContainerWorkspaceInventory({
         description={t('engineSilent.description')}
       />
     ),
-    dialogs: (
-      <StopWorkspaceDialog
-        workspace={stopping?.workspace ?? null}
-        pending={stopping !== undefined && pendingOf(stopping.id) !== undefined}
-        onClose={() => setStoppingId(null)}
-        onConfirm={workspace => void run(workspace, 'stop').then(() => setStoppingId(null))}
-      />
-    )
+    dialogs: actions.dialogs
   }
 }

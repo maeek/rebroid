@@ -76,7 +76,7 @@ const PermissionEffectiveAccess = ({ decision }: { decision?: EffectivePermissio
         )}
         {enabled ? t('granted') : t('notGranted')}
       </span>
-      <span className='break-words text-xs text-foreground-muted'>
+      <span className='truncate text-xs text-foreground-muted'>
         {decision ? t('fromGroup', { group: decision.groupName }) : t('noGroup')}
       </span>
     </div>
@@ -99,10 +99,12 @@ export const PermissionIdentityCell = ({ row }: DataGridCellContext<PermissionDe
   const t = useTranslations('settingsUsers.permission')
   return (
     <div className='grid gap-1'>
-      <span className='font-normal'>
-        <DraftFieldLabel field={['permissions', row.original.id]}>{t(`${row.original.id}.name`)}</DraftFieldLabel>
+      <span className='flex min-w-0 font-normal'>
+        <DraftFieldLabel field={['permissions', row.original.id]}>
+          <span className='block truncate'>{t(`${row.original.id}.name`)}</span>
+        </DraftFieldLabel>
       </span>
-      <span className='break-words text-xs leading-5 text-foreground-muted'>{t(`${row.original.id}.description`)}</span>
+      <span className='truncate text-xs text-foreground-muted'>{t(`${row.original.id}.description`)}</span>
     </div>
   )
 }

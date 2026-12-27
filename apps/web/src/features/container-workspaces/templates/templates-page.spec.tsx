@@ -4,7 +4,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff } from '@/lib/http/bff'
 import {
   deleteWorkspaceTemplateAction,
-  offerWorkspaceTemplateAction
+  deleteWorkspaceTemplatesAction,
+  offerWorkspaceTemplateAction,
+  offerWorkspaceTemplatesAction
 } from '@/server/orchestrator/container-workspaces/template-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -21,7 +23,9 @@ vi.mock('next/navigation', async original => ({
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/container-workspaces/template-actions', () => ({
   deleteWorkspaceTemplateAction: vi.fn(),
-  offerWorkspaceTemplateAction: vi.fn()
+  deleteWorkspaceTemplatesAction: vi.fn(),
+  offerWorkspaceTemplateAction: vi.fn(),
+  offerWorkspaceTemplatesAction: vi.fn()
 }))
 
 const show = (templates: WorkspaceTemplate[] = previewTemplates) => {
@@ -85,7 +89,7 @@ describe('the switch in a row', () => {
 describe('deleting', () => {
   const openMenu = async (name: string) => {
     fireEvent.contextMenu(row(name))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
     return screen.findByRole('dialog', { name: `Delete ${name}?` })
   }
 
@@ -106,6 +110,43 @@ describe('deleting', () => {
     expect(dialog).not.toHaveTextContent('created from it')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await within(dialog).findByText(/Refused\./)).toBeInTheDocument()
+  })
+})
+
+describe('with several selected', () => {
+  const [chromium, privateBrowser, unreadable] = previewTemplates
+  const select = (...names: string[]) => {
+    for (const name of names) fireEvent.click(within(row(name)).getByRole('checkbox'))
+  }
+
+  it('changes what is offered, but not where the settings cannot be read', async () => {
+    vi.mocked(offerWorkspaceTemplatesAction).mockResolvedValue(actionOk([actionOk(chromium), actionOk(privateBrowser)]))
+    show()
+    select(chromium.name, privateBrowser.name, unreadable.name)
+    fireEvent.click(screen.getByRole('button', { name: 'Make unavailable (2)' }))
+    await waitFor(() =>
+      expect(offerWorkspaceTemplatesAction).toHaveBeenCalledExactlyOnceWith([chromium.id, privateBrowser.id], false)
+    )
+    // The one that was left out stays selected.
+    await waitFor(() => expect(within(row(chromium.name)).getByRole('checkbox')).not.toBeChecked())
+    expect(within(row(unreadable.name)).getByRole('checkbox')).toBeChecked()
+  })
+
+  it('deletes them after one question, from the menu of any of them', async () => {
+    vi.mocked(deleteWorkspaceTemplatesAction).mockResolvedValue(actionOk([actionOk(undefined), actionOk(undefined)]))
+    show()
+    select(chromium.name, privateBrowser.name)
+    fireEvent.contextMenu(row(privateBrowser.name))
+    const remove = await screen.findByRole('menuitem', { name: 'Delete selected (2)' })
+    expect(remove).toHaveAttribute('data-variant', 'danger')
+    fireEvent.click(remove)
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 2 selected workspaces?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(deleteWorkspaceTemplatesAction).toHaveBeenCalledExactlyOnceWith([chromium.id, privateBrowser.id])
+    )
+    expect(deleteWorkspaceTemplateAction).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
 

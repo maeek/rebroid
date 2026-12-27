@@ -467,8 +467,7 @@
     "searchPlaceholder": "Szukaj powiązanych kontenerów",
     "label": "Powiązane kontenery",
     "emptyTitle": "Brak powiązanych kontenerów",
-    "emptyDescription": "Żaden kontener nie używa obecnie tego zasobu.",
-    "details": "Szczegóły"
+    "emptyDescription": "Żaden kontener nie używa obecnie tego zasobu."
   },
   "terminal": {
     "messages": {

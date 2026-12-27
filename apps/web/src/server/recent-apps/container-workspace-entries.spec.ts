@@ -48,10 +48,23 @@ it('lists the visited ones that are still there, with what they run and do', asy
       statusKey: null,
       displaySize: expect.anything(),
       ownerDisplayName: null,
-      workspace: { imageId: 'vscode', condition: 'running' }
+      workspace: { imageId: 'vscode', condition: 'running', canViewScreen: false },
+      machine: {
+        kind: 'container',
+        target: expect.objectContaining({ id: 'code', state: 'running' }),
+        abilities: expect.objectContaining({ view: true, operate: false, open: false })
+      }
     }
   ])
   expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'owner' })
+})
+
+it('lets the account see the screens of its own containers only, and with the permission', async () => {
+  const screens = async (user: User) => (await listRecentContainerWorkspaces(user, visits))[0].workspace?.canViewScreen
+  expect(await screens(account({ isPlatformAdmin: true }))).toBe(true)
+  expect(await screens(account())).toBe(false)
+  answer({ state: 'running', ownerUserId: 'bob' })
+  expect(await screens(account({ isPlatformAdmin: true }))).toBe(false)
 })
 
 it('counts neither a stopped nor an unknown one as running, and names a foreign owner to administrators', async () => {

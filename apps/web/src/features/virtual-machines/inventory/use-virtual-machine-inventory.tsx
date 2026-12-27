@@ -2,8 +2,13 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { useVirtualMachineActions } from '@/shared/machine-actions/virtual-machine/use-virtual-machine-actions'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
-import { matchesInventory } from '@/shared/model/machines/machine-inventory'
+import {
+  machineSelectionPart,
+  machineSelectionState,
+  matchesInventory
+} from '@/shared/model/machines/machine-inventory'
 import {
   isVirtualMachineHostCurrent,
   toVirtualMachineListItems,
@@ -15,23 +20,19 @@ import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/quer
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
-import {
-  ConfirmVirtualMachineActionDialog,
-  needsVirtualMachineConfirmation,
-  type ConfirmedVirtualMachineAction
-} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { machineTileRatio } from '@/shared/ui/machine-tile/machine-tile'
 import { virtualMachineModel } from './virtual-machine-model'
 import { VirtualMachineInventoryRow } from './virtual-machine-row'
-import { VirtualMachineInventoryTile, virtualMachineTileRatio } from './virtual-machine-tile'
-import type { VirtualMachineLifecycleAction, VirtualMachineList } from '@/shared/contracts/virtual-machines'
+import { VirtualMachineInventoryTile } from './virtual-machine-tile'
+import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type {
   InventoryFilterDefinition,
   InventoryFilters,
   InventoryKind,
-  InventorySelection,
-  MachineSelectionActions
+  InventorySelection
 } from '@/shared/model/machines/machine-inventory'
 import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
+import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 const noItems: VirtualMachineListItem[] = []
 const targetOf = ({ machine }: VirtualMachineListItem) => ({ hostId: machine.hostId, uuid: machine.uuid })
@@ -42,22 +43,22 @@ export function useVirtualMachineInventory({
   filters,
   userId,
   showOwner,
+  isAdmin = false,
   selection
 }: {
   inventory: VirtualMachineInventory
   filters: InventoryFilters
   userId: string
   showOwner: boolean
+  /** Administrators change who owns a machine. */
+  isAdmin?: boolean
   selection: InventorySelection
-}) {
+}): InventoryKind<VirtualMachineListItem> {
   const t = useTranslations('machines')
+  const tMachine = useTranslations('virtualMachines')
   const stateText = useVirtualMachineStateText()
   const queryClient = useQueryClient()
   const runner = useVirtualMachineActionRunner()
-  const [confirming, setConfirming] = useState<{
-    item: VirtualMachineListItem
-    action: ConfirmedVirtualMachineAction
-  } | null>(null)
   const [working, setWorking] = useState(false)
   const ready = inventory.status === 'ready' ? inventory : null
   const { data } = useQuery<VirtualMachineList>({
@@ -91,55 +92,51 @@ export function useVirtualMachineInventory({
     [all, filters, userId]
   )
 
-  const selected = rows.filter(item => selection.machineIds.has(item.id))
-  const reachable = selected.filter(item => isVirtualMachineHostCurrent(item.host))
-  const startable = abilities?.start ? reachable.filter(item => isVirtualMachineOff(item.machine.state)) : []
-  const shutdownable = abilities?.stop ? reachable.filter(item => isVirtualMachineRunning(item.machine.state)) : []
-  const runBulk = async (action: 'start' | 'shutdown', items: VirtualMachineListItem[]) => {
-    if (items.length === 0 || working) return
-    setWorking(true)
-    try {
-      const done = await runner.runMany(
-        items.map(item => ({ id: item.id, ...targetOf(item) })),
-        action
-      )
-      const doneIds = new Set(done.map(({ id }) => id))
-      const failed = items.filter(item => !doneIds.has(item.id))
-      selection.setMachineIds(new Set(failed.map(item => item.id)))
-      if (failed.length === 0 && selection.deviceCount === 0) selection.end()
-    } finally {
-      setWorking(false)
+  const actions = useVirtualMachineActions({ runner, isAdmin, busy: working })
+  const reachable = rows.filter(item => selection.ids.has(item.id) && isVirtualMachineHostCurrent(item.host))
+  const bulkAction = (action: 'start' | 'shutdown', targets: VirtualMachineListItem[]) => ({
+    targets,
+    run: async () => {
+      setWorking(true)
+      try {
+        const done = await runner.runMany(
+          targets.map(item => ({ id: item.id, ...targetOf(item) })),
+          action
+        )
+        return new Set(done.map(({ id }) => id))
+      } finally {
+        setWorking(false)
+      }
     }
-  }
-  const selectionActions: MachineSelectionActions | undefined =
-    abilities && rows.length > 0
-      ? {
-          canStart: abilities.start,
-          canShutdown: abilities.stop,
-          startableCount: startable.length,
-          shutdownableCount: shutdownable.length,
-          selectionCount: selected.length,
-          allSelected: selected.length === rows.length,
-          working,
-          onStart: () => void runBulk('start', startable),
-          onShutdown: () => void runBulk('shutdown', shutdownable),
-          onSelectAll: () => selection.setMachineIds(new Set(rows.map(item => item.id))),
-          onClear: () => selection.setMachineIds(new Set())
-        }
-      : undefined
+  })
+  // Each machine's own page asks what becomes of its disks, so several are not deleted at once.
+  const part = machineSelectionPart({
+    working,
+    actions: {
+      start: abilities?.start
+        ? bulkAction(
+            'start',
+            reachable.filter(({ machine }) => isVirtualMachineOff(machine.state))
+          )
+        : undefined,
+      shutdown: abilities?.stop
+        ? {
+            ...bulkAction(
+              'shutdown',
+              reachable.filter(({ machine }) => isVirtualMachineRunning(machine.state))
+            ),
+            consequence: tMachine('confirm.shutdown.description')
+          }
+        : undefined
+    }
+  })
 
-  const cardProps = (item: VirtualMachineListItem) => ({
+  const cardProps = (item: VirtualMachineListItem, allowed: VirtualMachineAbilities) => ({
     item,
-    isBlocked: (action: VirtualMachineLifecycleAction) =>
-      runner.blocks(targetOf(item), action) || (working && action !== 'force-off'),
     shuttingDown: runner.shutdownInFlight(targetOf(item)),
-    selection: selection.active
-      ? { selected: selection.machineIds.has(item.id), onToggle: () => selection.toggleMachine(item.id) }
-      : undefined,
-    onAction: (action: VirtualMachineLifecycleAction) => {
-      if (needsVirtualMachineConfirmation(action)) setConfirming({ item, action })
-      else void runner.run(targetOf(item), action)
-    }
+    groups: actions.groupsFor(item, allowed),
+    quickAction: actions.primaryFor(item, allowed),
+    selection: machineSelectionState(selection, part, item.id)
   })
   const hosts = Object.fromEntries((list?.hosts ?? []).map(host => [host.hostId, host.name]))
   const tags = Object.fromEntries([...new Set(all.flatMap(item => item.machine.tags))].sort().map(tag => [tag, tag]))
@@ -153,7 +150,7 @@ export function useVirtualMachineInventory({
     ...(all.length > 0 ? [filterDefinition('host', hosts)] : []),
     ...(Object.keys(tags).length > 0 ? [filterDefinition('tag', tags)] : [])
   ]
-  const kind: InventoryKind<VirtualMachineListItem> = {
+  return {
     id: 'vm',
     model: virtualMachineModel,
     pageParam: 'vmPage',
@@ -161,7 +158,7 @@ export function useVirtualMachineInventory({
     all,
     rows,
     failed: inventory.status === 'unavailable' && !list,
-    selectable: rows.length > 0 && !!abilities && (abilities.start || abilities.stop),
+    selection: part,
     filterDefinitions,
     statusChoices: ['paused'],
     detail: item =>
@@ -169,21 +166,19 @@ export function useVirtualMachineInventory({
         stateText(virtualMachineState(item.machine, { stale: item.host?.stale })).text,
         item.host?.name ?? item.machine.hostId
       ].join(' · '),
-    ratio: () => virtualMachineTileRatio,
+    ratio: () => machineTileRatio,
     row: item =>
       abilities && (
         <VirtualMachineInventoryRow
           key={item.id}
-          abilities={abilities}
           showOwner={showOwner}
-          {...cardProps(item)}
+          {...cardProps(item, abilities)}
         />
       ),
     tile: (item, identifier) =>
       abilities && (
         <VirtualMachineInventoryTile
           key={item.id}
-          abilities={abilities}
           // As with devices, a list shows nobody the screens of other accounts.
           showScreen={
             abilities.openConsole &&
@@ -192,23 +187,11 @@ export function useVirtualMachineInventory({
           }
           showHost={(list?.hosts.length ?? 0) > 1}
           identifier={identifier}
-          onSelect={abilities.start || abilities.stop ? () => selection.start(item.id) : undefined}
-          {...cardProps(item)}
+          onSelect={part && (() => selection.start([item.id]))}
+          {...cardProps(item, abilities)}
         />
       ),
     notices: shown && <HostReadStatusNotices hosts={list?.hosts ?? []} />,
-    dialogs: (
-      <ConfirmVirtualMachineActionDialog
-        action={confirming?.action ?? null}
-        machineName={confirming?.item.name ?? ''}
-        onOpenChange={open => {
-          if (!open) setConfirming(null)
-        }}
-        onConfirm={action => {
-          if (confirming) void runner.run(targetOf(confirming.item), action)
-        }}
-      />
-    )
+    dialogs: actions.dialogs
   }
-  return { kind, selectionActions, selectedCount: selected.length, working }
 }

@@ -1,9 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { resourceLabels } from '@rebroid/engine-adapter/contracts';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { dockerStatusOf } from '../../containers/utils/workload-container-failure';
 import { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
 import type { DockerPlatformPrunePort } from '../../contracts/docker-platform-prune.port';
+import {
+  MANAGED_RUNTIMES,
+  type ManagedRuntimeOwner,
+} from '../../contracts/managed-runtimes.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
   isRebroidContainer,
@@ -20,8 +24,8 @@ const expectedRefusals = new Set([403, 404, 409]);
 /**
  * Removes what nothing uses and Rebroid does not own. No filter of an engine's
  * own prune says that: several `label!` values may spare only what carries all
- * of them. So all but images are listed and removed one by one, without force,
- * and the engine refuses what is in use.
+ * of them. So everything is listed and removed one by one, without force, and
+ * the engine refuses what is in use.
  */
 @Injectable()
 export class DockerPlatformPruneService implements DockerPlatformPrunePort {
@@ -30,6 +34,8 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
   constructor(
     private readonly engine: DockerEngineService,
     private readonly rebroid: DockerRebroidIdentityService,
+    @Inject(MANAGED_RUNTIMES)
+    private readonly runtimes: readonly ManagedRuntimeOwner[],
   ) {}
 
   async pruneAll() {
@@ -44,19 +50,34 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
   /**
    * Dangling images only, also when a task asks for all unused ones: that wish
    * never reached the engine. Honouring it would also take the images that
-   * stopped container workspaces and new devices need, which carry no label.
+   * stopped machines need. Those that were pulled by their digest have no tag
+   * and count as dangling, so their owners name them.
    */
   async pruneImages() {
-    return this.engine.mutate(
-      () =>
-        this.engine.docker.pruneImages({
-          filters: {
-            dangling: ['true'],
-            'label!': [`${resourceLabels.managed}=true`],
-          },
-        }),
-      'Prune Docker images',
-    );
+    return this.engine.mutate(async () => {
+      const images = await this.engine.read(
+        (abortSignal) =>
+          this.engine.docker.listImages({
+            filters: { dangling: ['true'] },
+            abortSignal,
+          }),
+        'List images for clean-up',
+      );
+      const needed = await this.imagesInUse();
+      const removed: string[] = [];
+      for (const { Id, Labels, RepoDigests } of images) {
+        if (
+          Labels?.[resourceLabels.managed] === 'true' ||
+          RepoDigests?.some((name) => needed.has(name.replace(/^.*@/, '')))
+        )
+          continue;
+        await this.attempt(`image ${Id}`, async () => {
+          await this.engine.docker.getImage(Id).remove();
+          removed.push(Id);
+        });
+      }
+      return { ImagesDeleted: removed };
+    }, 'Prune Docker images');
   }
 
   async pruneContainers() {
@@ -145,6 +166,16 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
         "Rebroid could not find its own container, so it can't tell which resources are its own. Nothing was removed.",
       );
     return rebroid;
+  }
+
+  /** Fails when one owner cannot tell, so that nothing is removed by mistake. */
+  private async imagesInUse(): Promise<ReadonlySet<string>> {
+    const digests = await Promise.all(
+      this.runtimes.map(async (owner) => [
+        ...((await owner.imagesInUse?.()) ?? []),
+      ]),
+    );
+    return new Set(digests.flat());
   }
 
   /** What the engine refuses to remove stays, and the rest goes on, as in its own prune. */

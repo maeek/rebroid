@@ -1,16 +1,10 @@
 {
   "page": {
-    "description": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. Uruchom dowolne zadanie teraz lub zgodnie z harmonogramem.",
-    "descriptionWithSummary": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. {total, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} · zaplanowane: {enabled, number} · wstrzymane: {paused, number}.",
+    "description": "Czyszczenie i utrzymanie wszystkiego, co uruchamia Rebroid, pogrupowane według przeznaczenia. Uruchom dowolne zadanie teraz lub zgodnie z harmonogramem.",
+    "descriptionWithSummary": "Czyszczenie i utrzymanie wszystkiego, co uruchamia Rebroid, pogrupowane według przeznaczenia. {total, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} · zaplanowane: {enabled, number} · wstrzymane: {paused, number}.",
     "newTask": "Nowe zadanie",
     "failedTitle": "{count, plural, one {# zadanie nie powiodło się przy ostatnim uruchomieniu} few {# zadania nie powiodły się przy ostatnim uruchomieniu} many {# zadań nie powiodło się przy ostatnim uruchomieniu} other {# zadania nie powiodło się przy ostatnim uruchomieniu}}",
     "failedDescription": "Otwórz nieudany wynik w kolumnie Ostatnie uruchomienie, aby sprawdzić, co poszło nie tak."
-  },
-  "groups": {
-    "docker": "Czyszczenie Dockera",
-    "retention": "Przechowywanie danych",
-    "integrity": "Integralność",
-    "custom": "Zadania niestandardowe"
   },
   "columns": {
     "task": "Zadanie",
@@ -47,6 +41,9 @@
   "table": {
     "searchPlaceholder": "Szukaj zaplanowanych zadań",
     "filterTitle": "Filtruj zaplanowane zadania",
+    "feature": "Funkcja",
+    "anyFeature": "Dowolna funkcja",
+    "otherFeature": "Inne",
     "kind": "Rodzaj",
     "anyKind": "Dowolny rodzaj",
     "state": "Stan",
@@ -102,6 +99,7 @@
     "name": "Nazwa",
     "namePlaceholder": "Nocne czyszczenie",
     "action": "Działanie",
+    "actionPlaceholder": "Szukaj akcji",
     "enabled": "Włączone",
     "enabledDescription": "Uruchamiaj automatycznie według tego harmonogramu.",
     "danglingOnly": "Tylko obrazy bez tagów",
@@ -133,6 +131,9 @@
     "updateFailed": "Nie udało się zaktualizować zaplanowanego zadania",
     "alreadyRunningError": "Zadanie {name} jest już uruchomione.",
     "alreadyRunning": "Już uruchomione",
+    "stillRunning": "Nadal działa",
+    "stillRunningDescription": "{name} trwa dłużej, niż czeka ta strona. Wynik pojawi się tutaj po zakończeniu.",
+    "stillRunningError": "{name} nadal działa.",
     "runReportedFailure": "Zadanie zgłosiło nieudane uruchomienie. Sprawdź jego ostatni wynik.",
     "completed": "Ukończono zaplanowane zadanie",
     "runFailed": "Nie udało się uruchomić zaplanowanego zadania",

@@ -9,26 +9,25 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { Visible } from '@/components/ui/visible'
 import {
   actionNeedsDanglingOnly,
   actionNeedsMachine,
   defaultRetentionDaysFor,
+  groupByCapability,
   machineRefOf,
   retentionActionFor
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
 import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
-import {
-  useScheduledTasksContext,
-  useScheduledTasksControllerContext
-} from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
+import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
+import { featurePresentations } from '@/shared/capabilities'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 
 export const ScheduledTaskFormDialog = () => {
   const t = useTranslations('settingsScheduledTasks.form')
-  const { initialActions } = useScheduledTasksContext()
+  const tFeatures = useTranslations('platformFeatures.names')
   const { actionByType, closeForm, form, baselineForm, isFormOpen, isSaving, setForm, submitForm, updateSchedule } =
     useScheduledTasksControllerContext()
   const isEditing = Boolean(form.id)
@@ -89,25 +88,17 @@ export const ScheduledTaskFormDialog = () => {
                   controlId='scheduled-task-action'
                   description={actionByType.get(form.actionType)?.description}
                 >
-                  <Select
+                  <SingleSelectCombobox
                     value={form.actionType}
                     disabled={isEditingPredefined}
-                    onValueChange={value => setForm(current => ({ ...current, actionType: value, payload: {} }))}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {initialActions.map(action => (
-                        <SelectItem
-                          key={action.type}
-                          value={action.type}
-                        >
-                          {action.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder={t('actionPlaceholder')}
+                    options={groupByCapability([...actionByType.values()], action => action.capability).map(action => ({
+                      value: action.type,
+                      label: action.label,
+                      group: tFeatures(featurePresentations[action.capability].name)
+                    }))}
+                    onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}
+                  />
                 </FormField>
                 {needsMachine ? (
                   <ScheduledTaskMachineField

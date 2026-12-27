@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
   setVirtualMachineAutostartAction,
@@ -15,6 +15,7 @@ import {
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { stubViewport } from '@/shared/testing/viewport'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
 import { MachineFrame, MachinePageClient, type MachinePageProps } from './machine-page-client'
 import { machineViewsFor } from './machine-views'
@@ -102,6 +103,10 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
   ...previewDetail,
   machine: { ...previewDetail.machine, state, stateReason: state === 'shutoff' ? 'shutdown' : 'booted' }
 })
+
+// On a phone the console waits until its pane is opened.
+beforeEach(() => stubViewport('desktop'))
+afterEach(() => vi.unstubAllGlobals())
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
@@ -272,7 +277,7 @@ describe('machine page frame', () => {
   })
 })
 
-describe('power menu', () => {
+describe('actions of the machine', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('shuts down a running machine and shows Shutting down until it stops', async () => {
@@ -280,8 +285,7 @@ describe('power menu', () => {
       actionOk({ host: previewDetail.host, machine: previewDetail.machine })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
     const dialog = await screen.findByRole('dialog')
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
@@ -292,7 +296,19 @@ describe('power menu', () => {
   it('offers Start directly for a stopped machine', () => {
     renderPage({ detail: withState('shutoff') })
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
+  })
+
+  it('keeps deleting apart from the other actions, last and in red', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map(item => item.textContent)).not.toContain('Shut down')
+    expect(items.at(-1)).toHaveTextContent(/^Delete$/)
+    expect(items.at(-1)).toHaveAttribute('data-variant', 'danger')
+    const lastLine = screen.getAllByRole('separator').at(-1)!
+    expect(lastLine.compareDocumentPosition(items.at(-1)!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(lastLine.compareDocumentPosition(items.at(-2)!)).toBe(Node.DOCUMENT_POSITION_PRECEDING)
   })
 
   it('asks before forcing off, and runs it after confirming', async () => {
@@ -300,8 +316,8 @@ describe('power menu', () => {
       actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off' }))
     expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Unsaved work will be lost.')
@@ -315,14 +331,13 @@ describe('power menu', () => {
       actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalled())
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Force off' }))
     await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith(hostId, uuid))
   })
@@ -330,7 +345,7 @@ describe('power menu', () => {
   it('shows no power controls without any power permission', () => {
     renderPage({ abilities: viewerOnly })
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 })
 
@@ -488,7 +503,8 @@ describe('Console tab', () => {
       }
     })
     expect(screen.queryByRole('button', { name: 'Reboot' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    // The heading has one of its own.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Shut down' }).at(-1)!)
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
   })

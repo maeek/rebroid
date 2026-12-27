@@ -88,7 +88,7 @@
       "removeDataDescription": "Trwała pamięć i zapisane pliki APK zostaną trwale usunięte. Wyłącz, aby je zachować.",
       "restoreTitle": "Przywróć domyślne ustawienia środowiska",
       "restoreDescription": "Odrzuca niezapisane zmiany i od razu przywraca wartości z tej strony oraz opcjonalne połączenia z usługami. Powyższe ustawienie danych aplikacji zostanie zachowane.",
-      "restore": "Przywróć domyślne…"
+      "restore": "Przywróć domyślne"
     },
     "saveFailed": "Nie udało się zapisać ustawień",
     "restored": "Przywrócono domyślne ustawienia środowiska",
@@ -139,8 +139,8 @@
       "created": "Utworzono dostawcę AI"
     },
     "bulk": {
-      "enabled": "Włączono dostawców",
-      "disabled": "Wyłączono dostawców",
+      "enabled": "{count, plural, one {Włączono dostawcę} other {Włączono dostawców}}",
+      "disabled": "{count, plural, one {Wyłączono dostawcę} other {Wyłączono dostawców}}",
       "updateFailed": "Nie udało się zaktualizować wszystkich dostawców",
       "deletedOne": "Usunięto dostawcę AI",
       "deletedMany": "Usunięto dostawców AI",
@@ -181,6 +181,8 @@
       "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
       "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
       "edit": "Edytuj",
+      "enable": "Włącz",
+      "disable": "Wyłącz",
       "delete": "Usuń"
     },
     "status": {
@@ -300,6 +302,8 @@
       "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
       "removeSelectedCount": "Usuń zaznaczone ({count, number})",
       "edit": "Edytuj model",
+      "enableAction": "Włącz",
+      "disableAction": "Wyłącz",
       "retryDownload": "Ponów pobieranie",
       "download": "Pobierz lub zaktualizuj model",
       "remove": "Usuń z dostawcy"

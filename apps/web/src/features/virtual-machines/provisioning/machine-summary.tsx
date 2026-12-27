@@ -40,11 +40,13 @@ export const useMachineSummaryText = (draft: RecipeDraft) => {
 /** The new machine in a few lines, as the form currently describes it. */
 export const MachineSummary = ({
   name,
+  color,
   draft,
   options,
   children
 }: {
   name: string
+  color: string | null
   draft: RecipeDraft
   options: VirtualMachineCreationOptions
   /** Actions and notices under the summary. */
@@ -70,6 +72,8 @@ export const MachineSummary = ({
       <div className='flex min-w-0 items-center gap-3'>
         <MachineIconTile
           icon={preset?.icon}
+          name={name}
+          color={color}
           className='size-10'
           glyphClassName='size-5'
         />

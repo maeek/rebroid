@@ -30,7 +30,7 @@ const created = {
 
 const open = () => {
   render(<StoragePoolsPageClient reads={previewPoolReads} />, { wrapper: QueryClientWrapper })
-  fireEvent.click(screen.getByRole('button', { name: 'Add storage pool' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
   return screen.findByRole('dialog')
 }
 
@@ -47,7 +47,7 @@ beforeEach(() => {
 describe('AddPoolDialog', () => {
   it('keeps submit disabled until the name and path are valid, and says what is wrong', async () => {
     await open()
-    const submit = screen.getByRole('button', { name: 'Add pool' })
+    const submit = screen.getByRole('button', { name: 'Add storage' })
     expect(submit.hasAttribute('disabled')).toBe(true)
 
     fill('bad/name', 'relative')
@@ -67,7 +67,7 @@ describe('AddPoolDialog', () => {
   it('creates the pool on the first connected host with autostart and start on, then refreshes', async () => {
     await open()
     fill(' images ', ' /var/lib/images ')
-    fireEvent.click(screen.getByRole('button', { name: 'Add pool' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
     await waitFor(() => expect(actions.createStoragePoolAction).toHaveBeenCalledTimes(1))
     const [hostId, input] = actions.createStoragePoolAction.mock.calls[0] as [string, unknown]
@@ -81,7 +81,7 @@ describe('AddPoolDialog', () => {
     fill('images', '/var/lib/images')
     fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Start now' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add pool' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
     await waitFor(() => expect(actions.createStoragePoolAction).toHaveBeenCalled())
     expect(actions.createStoragePoolAction.mock.calls[0][1]).toMatchObject({ autostart: false, start: false })
@@ -94,9 +94,9 @@ describe('AddPoolDialog', () => {
     })
     await open()
     fill('images', '/var/lib/images')
-    fireEvent.click(screen.getByRole('button', { name: 'Add pool' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
-    expect(await screen.findByText('This host already has a pool with this name.')).toBeTruthy()
+    expect(await screen.findByText('This host already has storage with this name.')).toBeTruthy()
     expect(refresh).not.toHaveBeenCalled()
   })
 
@@ -112,7 +112,7 @@ describe('AddPoolDialog', () => {
     })
     await open()
     fill('images', '/var/lib/images')
-    fireEvent.click(screen.getByRole('button', { name: 'Add pool' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
     expect(await screen.findByText('The host could not complete the operation.')).toBeTruthy()
     expect(screen.getByRole('dialog')).toBeTruthy()

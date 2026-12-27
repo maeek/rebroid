@@ -69,6 +69,11 @@ export const machineFilesSchema = named("MachineFilesDto", {
   truncated: z.boolean().meta({
     description: "Whether the folder holds more than the answer.",
   }),
+  root: z.string().optional().meta({
+    description:
+      "The topmost folder that can be opened, as a path like those of the requests. Left out where that is the whole shared folder.",
+    example: "Downloads",
+  }),
 });
 export type MachineFiles = z.output<typeof machineFilesSchema>;
 export type MachineFile = MachineFiles["entries"][number];

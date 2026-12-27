@@ -4027,6 +4027,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/container-workspaces/{id}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the color of the workspace’s icon. A new workspace takes that of its template. */
+        put: operations["ContainerWorkspacesController_setColor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/container-workspaces/{id}/delete": {
         parameters: {
             query?: never;
@@ -4068,10 +4085,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A folder of the Downloads folder of a running workspace, or that folder itself for an empty path. Folders come first. 403 when the workspace gives no files. */
+        /** A folder of a running workspace, below its home folder, or that folder itself for an empty path. Folders come first. The owner may open the whole home folder. Everybody else, and a workspace whose desktop is locked down, has `Downloads` alone, and `root` says so. 403 when the workspace gives no files or the folder is outside. */
         get: operations["WorkspaceFilesController_list"];
         put?: never;
-        post?: never;
+        /** Writes a file into a folder of a running workspace, without a stream. A name that is taken gets a number, except in a workspace that gives no files: it does not say what it has, and replaces the file. 403 when the workspace takes no files or the folder is outside, 413 `payload_too_large` over 64 MiB, and 429 `rate_limited` while four files are on their way. */
+        post: operations["WorkspaceFilesController_upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4085,7 +4103,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Downloads a file from the Downloads folder of a running workspace. */
+        /** Downloads a file of a running workspace, from the folders that the listing gives. */
         get: operations["WorkspaceFilesController_download"];
         put?: never;
         post?: never;
@@ -8031,6 +8049,11 @@ export interface components {
              */
             icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
+            /**
              * @description The icon for the operating system the XML records; null when it records none Rebroid knows.
              * @enum {string|null}
              */
@@ -8101,6 +8124,11 @@ export interface components {
              * @enum {string|null}
              */
             icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             /**
              * @description The icon for the operating system the XML records; null when it records none Rebroid knows.
              * @enum {string|null}
@@ -8266,6 +8294,11 @@ export interface components {
              * @enum {string|null}
              */
             icon?: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            /**
+             * @description Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
         };
         MachineAnnotationDto: {
             hostId: string;
@@ -8276,6 +8309,11 @@ export interface components {
             displayName: string | null;
             /** @enum {string|null} */
             icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
         };
         AssignMachineOwnerDto: {
             /** @description The user who owns the machine from now on, or null for no owner. */
@@ -8680,6 +8718,11 @@ export interface components {
             entries: components["schemas"]["MachineFileDto"][];
             /** @description Whether the folder holds more than the answer. */
             truncated: boolean;
+            /**
+             * @description The topmost folder that can be opened, as a path like those of the requests. Left out where that is the whole shared folder.
+             * @example Downloads
+             */
+            root?: string;
         };
         MachineFileDto: {
             name: string;
@@ -9805,6 +9848,11 @@ export interface components {
             recipe: components["schemas"]["MachineRecipeDto"];
             /** @description What Rebroid calls the machine. */
             displayName?: string | null;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             /** @description The user who owns the machine; none leaves it to administrators. */
             ownerUserId?: string | null;
             /** @description The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced. */
@@ -9822,6 +9870,11 @@ export interface components {
         CreateMachineFromTemplateDto: {
             /** @description What to call the machine; the template’s name when left out. */
             displayName?: string | null;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             /** @description Whether to start the machine once it is created. */
             start: boolean;
         };
@@ -10046,6 +10099,11 @@ export interface components {
         WorkspaceTemplateDto: {
             id: string;
             name: string;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             description: string;
             enabled: boolean;
             image: components["schemas"]["WorkspaceTemplateImageDto"];
@@ -10122,6 +10180,11 @@ export interface components {
         SaveWorkspaceTemplateDto: {
             /** @example Research browser */
             name: string;
+            /**
+             * @description Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             description: string;
             /** @description Whether accounts see it and can start containers from it. Administrators always can. */
             enabled: boolean;
@@ -10161,6 +10224,11 @@ export interface components {
         ContainerWorkspaceDto: {
             id: string;
             name: string;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             ownerUserId: string | null;
             /** @enum {string} */
             state: "stopped" | "starting" | "running" | "stopping" | "removing" | "unknown";
@@ -10172,6 +10240,8 @@ export interface components {
             cleanRun: boolean;
             idleLimit: components["schemas"]["ContainerWorkspaceIdleLimitDto"];
             image: components["schemas"]["ContainerWorkspaceImageDto"];
+            /** @description Whether it takes files and gives them. What its template says at a start counts until the next one. */
+            files: components["schemas"]["ContainerWorkspaceFilesDto"];
             memoryMb: number;
             cpus: number;
             /** @description The image download of a start, or null while there is none. */
@@ -10210,6 +10280,10 @@ export interface components {
             selkiesVersion: string;
             /** @description Whether Rebroid names a newer image, which the next start uses. */
             updateAvailable: boolean;
+        };
+        ContainerWorkspaceFilesDto: {
+            uploads: boolean;
+            downloads: boolean;
         };
         ContainerWorkspacePullDto: {
             /** @enum {string} */
@@ -10302,6 +10376,13 @@ export interface components {
             /** @description It stops after this long without a viewer. 0 is never, and null follows the template. */
             minutes: number | null;
         };
+        SetWorkspaceColorDto: {
+            /**
+             * @description The color of its icon. Null is automatic: the color of the first letter of its name.
+             * @enum {string|null}
+             */
+            color: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
+        };
         DeleteContainerWorkspaceDto: {
             /** @description Whether to delete the home folder too. Otherwise its volume stays on the container engine. */
             deleteHome: boolean;
@@ -10372,6 +10453,11 @@ export interface components {
         RemoteDesktopDto: {
             id: string;
             name: string;
+            /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             /** @enum {string} */
             protocol: "rdp" | "vnc" | "ssh";
             host: string;
@@ -10409,6 +10495,11 @@ export interface components {
              */
             signInId: string | null;
             /**
+             * @description The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
+            /**
              * @description A host name or an IP address.
              * @example 192.168.1.20
              */
@@ -10433,6 +10524,11 @@ export interface components {
              * @default null
              */
             signInId: string | null;
+            /**
+             * @description Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.
+             * @enum {string|null}
+             */
+            color?: "red" | "orange" | "amber" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "violet" | "pink" | "slate" | null;
             /**
              * @description A host name or an IP address.
              * @example 192.168.1.20
@@ -11165,6 +11261,12 @@ export interface components {
             type: string;
             label: string;
             description: string;
+            /**
+             * @description The feature that the action belongs to. It can be off while its tasks still clean up.
+             * @example feature.docker
+             * @enum {string}
+             */
+            capability: "feature.docker" | "feature.android" | "feature.external-devices" | "feature.display-virtual" | "feature.display-webrtc" | "feature.firewall" | "feature.egress-gateways" | "feature.ocr" | "feature.ai" | "feature.workflows" | "feature.image-builder" | "feature.resource-quota" | "feature.virtual-machines" | "feature.container-workspaces" | "feature.remote-desktops";
         };
         ScheduledTaskDto: {
             id: string;
@@ -19887,6 +19989,38 @@ export interface operations {
             };
         };
     };
+    ContainerWorkspacesController_setColor: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWorkspaceColorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerWorkspaceDto"];
+                };
+            };
+        };
+    };
     ContainerWorkspacesController_remove: {
         parameters: {
             query?: never;
@@ -19971,6 +20105,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineFilesDto"];
+                };
+            };
+        };
+    };
+    WorkspaceFilesController_upload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-workspace-caller": string;
+                /** @description all (administrators) or owner. Without it the caller sees only workspaces it owns. */
+                "x-rebroid-workspace-scope"?: "all" | "owner";
+                /** @description The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone. */
+                "x-rebroid-workspace-groups"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineUploadDto"];
                 };
             };
         };

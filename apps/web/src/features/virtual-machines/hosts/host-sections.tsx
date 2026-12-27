@@ -480,18 +480,24 @@ const HostRemoveImpact = ({ machines }: { machines?: readonly VirtualMachineSumm
   )
 }
 
-/** `machines` is the live list of the host's machines; `undefined` while its inventory is unavailable. */
-export const HostRemoveSection = ({
+/**
+ * Removes a host after its name is typed. `machines` is the live list of the host's machines; `undefined` while its
+ * inventory is unavailable.
+ */
+export const RemoveHostDialog = ({
   host,
-  machines
+  machines,
+  open,
+  onOpenChange
 }: {
   host: VirtualMachineHost
   machines?: readonly VirtualMachineSummary[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
 
@@ -507,7 +513,7 @@ export const HostRemoveSection = ({
       queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
         current?.filter(candidate => candidate.id !== host.id)
       )
-      setConfirming(false)
+      onOpenChange(false)
       toast({ title: t('toasts.removed'), variant: 'success' })
       router.replace(pagePath('/admin/virtual-machines/hosts'))
     } finally {
@@ -516,13 +522,44 @@ export const HostRemoveSection = ({
   }
 
   return (
+    <ConfirmMutationDialog
+      open={open}
+      title={t('remove.confirmTitle', { name: host.name })}
+      description={t('remove.dialogDescription', { name: host.name })}
+      confirmationText={host.name}
+      confirmLabel={t('remove.confirm')}
+      pending={pending}
+      pendingLabel={t('remove.pending')}
+      error={error?.message}
+      onConfirm={() => void remove()}
+      onOpenChange={next => {
+        onOpenChange(next)
+        if (!next) setError(null)
+      }}
+    >
+      <HostRemoveImpact machines={machines} />
+    </ConfirmMutationDialog>
+  )
+}
+
+export const HostRemoveSection = ({
+  host,
+  machines
+}: {
+  host: VirtualMachineHost
+  machines?: readonly VirtualMachineSummary[]
+}) => {
+  const t = useTranslations('virtualMachines.hosts.remove')
+  const [confirming, setConfirming] = useState(false)
+
+  return (
     <SettingsSection
-      title={t('remove.section')}
+      title={t('section')}
       tone='danger'
     >
       <SettingsItem
-        title={t('remove.title')}
-        description={t('remove.description', { name: host.name })}
+        title={t('title')}
+        description={t('description', { name: host.name })}
       >
         <Button
           type='button'
@@ -530,26 +567,15 @@ export const HostRemoveSection = ({
           size='sm'
           onClick={() => setConfirming(true)}
         >
-          {t('remove.action')}
+          {t('action')}
         </Button>
       </SettingsItem>
-      <ConfirmMutationDialog
+      <RemoveHostDialog
+        host={host}
+        machines={machines}
         open={confirming}
-        title={t('remove.confirmTitle', { name: host.name })}
-        description={t('remove.dialogDescription', { name: host.name })}
-        confirmationText={host.name}
-        confirmLabel={t('remove.confirm')}
-        pending={pending}
-        pendingLabel={t('remove.pending')}
-        error={error?.message}
-        onConfirm={() => void remove()}
-        onOpenChange={next => {
-          setConfirming(next)
-          if (!next) setError(null)
-        }}
-      >
-        <HostRemoveImpact machines={machines} />
-      </ConfirmMutationDialog>
+        onOpenChange={setConfirming}
+      />
     </SettingsSection>
   )
 }

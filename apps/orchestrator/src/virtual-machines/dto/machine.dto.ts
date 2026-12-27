@@ -14,7 +14,7 @@ import { machineIconForOs } from './machine-os-icon';
 
 export const machineSummaryDto = (
   machine: MachineSummary,
-  { ownerUserId, tags, note, displayName, icon }: MachineAnnotation,
+  { ownerUserId, tags, note, displayName, icon, color }: MachineAnnotation,
 ): MachineSummaryAnswer => ({
   hostId: machine.hostId,
   uuid: machine.uuid,
@@ -32,6 +32,7 @@ export const machineSummaryDto = (
   note,
   displayName,
   icon,
+  color,
   ...(machine.warning ? { warning: { ...machine.warning } } : {}),
 });
 

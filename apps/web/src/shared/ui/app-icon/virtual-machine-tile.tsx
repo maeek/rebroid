@@ -17,6 +17,8 @@ export function VirtualMachineTile({ name, vm }: { name: string; vm: NonNullable
       <VirtualMachineMonitor
         state={vm.state}
         icon={vm.icon}
+        name={name}
+        color={vm.color}
         statusText={text}
         tone={state.tone}
         screen={vm.canViewScreen && !vm.stale ? { hostId: vm.hostId, uuid: vm.uuid, name } : null}

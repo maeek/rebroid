@@ -1,22 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { PortalContainerContext } from '@/components/ui/portal-container'
+import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { scheduleReconnect } from '@/lib/reconnect'
-import { cn } from '@/lib/utils'
-import { clampConsoleHeight, consoleHeightStyle, maxConsoleHeight } from '@/shared/ui/console-player/console-height'
 import { consoleMood } from '@/shared/ui/console-player/console-mood'
-import { heightForAspect, useConsoleHeight } from '@/shared/ui/console-player/console-preferences'
 import {
   closureOffersReconnect,
   type ConsoleClosure,
   type ConsoleSession
 } from '@/shared/ui/console-player/console-session'
-import { ConsoleSplitter } from '@/shared/ui/console-player/console-splitter'
 import { clipboardFollows } from '@/shared/ui/console-player/rdp-browser'
 import { useConsoleConnection } from '@/shared/ui/console-player/use-console-connection'
+import { useKeyboardInset } from '@/shared/ui/console-player/use-keyboard-inset'
+import { usePlayerLayout } from '@/shared/ui/console-player/use-player-layout'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { StreamFrame, type StreamFrameHandle } from './stream-frame'
@@ -24,22 +23,20 @@ import {
   useStreamClipboard,
   useStreamClipboardSend,
   useStreamQuality,
+  useStreamSize,
   useStreamSound,
   useStreamVolume
 } from './stream-preferences'
 import { streamEncoder, streamQualitySettings, type StreamQuality, type StreamSettings } from './stream-quality'
+import { fixedStreamSize, phoneStreamSize } from './stream-size'
 import { StreamToolbar } from './stream-toolbar'
-import { useStreamUploads } from './use-stream-uploads'
 import {
   closeReasonOf,
   openWorkspaceStream,
   streamEndingOf,
-  streamGivesFiles,
   streamNumber,
   streamRefusalOf,
-  streamTakesFiles,
-  takeTicket,
-  workspaceFileSource
+  takeTicket
 } from './workspace-stream'
 import type { MessageFromStream, StreamStatistics } from './stream-messages'
 import type { WorkspaceScreenProps } from './types'
@@ -54,17 +51,8 @@ const firstPictureMs = 20_000
 /** The size a workspace has in the mini-player when it had none on its page. */
 const usualSize = { width: 1280, height: 720 }
 
-const subscribeToViewport = (onChange: () => void) => {
-  window.addEventListener('resize', onChange)
-  return () => window.removeEventListener('resize', onChange)
-}
-
-const useMaxHeight = () =>
-  useSyncExternalStore(
-    subscribeToViewport,
-    () => maxConsoleHeight(window.innerHeight),
-    () => maxConsoleHeight(800)
-  )
+/** How long the room on the page must keep its size before the container's screen takes it. */
+const settledMs = 300
 
 /**
  * Shows the screen of a workspace: a stream for each connection, the frame it plays in and the controls around it. It
@@ -76,6 +64,7 @@ export const StreamPlayer = ({
   canControl,
   running,
   onEnded,
+  fullPageHref,
   variant = 'inline',
   onPin,
   onClosure
@@ -110,8 +99,6 @@ export const StreamPlayer = ({
   // Until a stream says otherwise, the workspace has all of them, as most do.
   const latest = session ?? lastSession
   const offersClipboard = control && (latest?.capabilities.clipboard ?? true)
-  const offersFiles = control && (latest ? streamTakesFiles(latest) : true)
-  const givesFiles = control && (latest ? streamGivesFiles(latest) : true)
 
   const root = useRef<HTMLDivElement>(null)
   const frame = useRef<StreamFrameHandle>(null)
@@ -125,9 +112,12 @@ export const StreamPlayer = ({
   const [rejected, setRejected] = useState(false)
   const [fullscreenElement, setFullscreenElement] = useState<HTMLElement | null>(null)
   const fullscreen = fullscreenElement !== null
-  const [height, setHeight] = useConsoleHeight()
-  const maxHeight = useMaxHeight()
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null)
+  const desktop = useDesktopViewport() === true
+  const { rootClassName, screenClassName } = usePlayerLayout({ mini, fullscreen })
+  const keyboardInset = useKeyboardInset(root)
   const [quality, setQuality] = useStreamQuality()
+  const [size, setSize] = useStreamSize()
   const [sound, setSound] = useStreamSound()
   const [volume, setVolume] = useStreamVolume()
   const [copies, setCopies] = useStreamClipboard()
@@ -135,7 +125,6 @@ export const StreamPlayer = ({
   const [clipboardReadable, setClipboardReadable] = useState(false)
   /** The text that last went from one clipboard to the other by itself, so that it does not go again. */
   const followed = useRef<string | null>(null)
-  const uploads = useStreamUploads(session)
 
   useEffect(() => {
     const onChange = () => setFullscreenElement(document.fullscreenElement === root.current ? root.current : null)
@@ -165,11 +154,37 @@ export const StreamPlayer = ({
     ...streamQualitySettings[chosen],
     encoder: encoder.current
   })
-  // The frame of the mini-player is far smaller than a desktop, which would otherwise take its size.
-  const postSize = () =>
-    frame.current?.post({ type: 'resolution', ...(mini ? pageSize.current : { width: null, height: null }) })
+  /** The size the container's screen has now, or null while it follows the frame by itself. */
+  const heldSize = () => {
+    const fixed = fixedStreamSize(size)
+    if (fixed) return fixed
+    // The frame of the mini-player is far smaller than a desktop, which would otherwise take its size.
+    if (mini) return pageSize.current
+    const room = desktop ? null : frame.current?.size()
+    return room ? phoneStreamSize(room) : null
+  }
+  const postSize = () => {
+    // An account that only watches changes nothing for the others at the screen.
+    if (control || mini) frame.current?.post({ type: 'resolution', ...(heldSize() ?? { width: null, height: null }) })
+  }
   const sizeChanged = useEffectEvent(postSize)
-  useEffect(() => sizeChanged(), [mini])
+  useEffect(() => sizeChanged(), [mini, size, desktop])
+
+  // A phone turns, and its frame with it. The keyboard over it is no new shape.
+  const covered = keyboardInset > 0
+  useEffect(() => {
+    if (!panelHost || mini || desktop || covered || typeof ResizeObserver === 'undefined') return
+    let timer: number | undefined
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => sizeChanged(), settledMs)
+    })
+    observer.observe(panelHost)
+    return () => {
+      window.clearTimeout(timer)
+      observer.disconnect()
+    }
+  }, [panelHost, mini, desktop, covered])
 
   const start = () => {
     const ticket = session && takeTicket(session)
@@ -187,7 +202,7 @@ export const StreamPlayer = ({
       ticket,
       options: { ...settingsFor(quality), volume: volume / 100, muted: !sound }
     })
-    if (mini) postSize()
+    if (heldSize()) postSize()
   }
   const takeClipboard = (text: string) => {
     if (!offersClipboard) return
@@ -224,7 +239,6 @@ export const StreamPlayer = ({
     else if (message.type === 'stats') statistics.current = message
     else if (message.type === 'clipboard') takeClipboard(message.text)
     else if (message.type === 'clipboard_rejected') setRejected(true)
-    else if (message.type === 'uploaded') uploads.finished(message.name, message.error)
     else {
       closed(closeReasonOf(message.reason))
       onEnded?.(message.reason)
@@ -333,7 +347,6 @@ export const StreamPlayer = ({
   const reportClosure = useEffectEvent((value: ConsoleClosure | null) => onClosure?.(value))
   useEffect(() => reportClosure(closure), [closure])
 
-  const fills = fullscreen || mini
   return (
     <PortalContainerContext value={fullscreenElement ?? undefined}>
       <div
@@ -342,21 +355,21 @@ export const StreamPlayer = ({
         aria-label={t('label', { name })}
         data-slot='stream-player'
         data-state={shown?.name ?? 'live'}
-        className={cn(
-          'relative flex min-w-0 flex-col overflow-hidden bg-surface',
-          !fullscreen && 'rounded-panel border border-border/60',
-          fills ? 'h-full min-h-0' : 'w-full'
-        )}
+        className={rootClassName}
+        // Above the keyboard of a phone, which would cover the lower half of the screen.
+        style={covered ? { paddingBottom: keyboardInset } : undefined}
       >
         {mini ? null : (
           <StreamToolbar
             connected={session !== null && phase.kind === 'connected'}
             fullscreen={fullscreen}
+            panelHost={panelHost}
+            fullPageHref={fullPageHref}
             onPin={
               onPin &&
               (() => {
-                const size = frame.current?.size()
-                if (size && size.width >= 320 && size.height >= 200) pageSize.current = size
+                const room = frame.current?.size()
+                if (room && room.width >= 320 && room.height >= 200) pageSize.current = room
                 onPin()
               })
             }
@@ -386,37 +399,29 @@ export const StreamPlayer = ({
                 setQuality(next)
                 frame.current?.post({ type: 'settings', ...settingsFor(next) })
               },
+              size: control ? size : null,
+              onSize: setSize,
+              sound,
+              onSound: on => {
+                setSound(on)
+                frame.current?.post({ type: 'mute', value: !on })
+              },
+              volume,
+              onVolume: next => {
+                setVolume(next)
+                frame.current?.post({ type: 'volume', value: next / 100 })
+              },
               read: () => (phase.kind === 'connected' ? statistics.current : null)
-            }}
-            sound={sound}
-            volume={volume}
-            files={givesFiles ? { source: workspaceFileSource(workspaceId), revision: uploads.answered } : null}
-            uploading={uploads.pending}
-            onSound={on => {
-              setSound(on)
-              frame.current?.post({ type: 'mute', value: !on })
-            }}
-            onVolume={next => {
-              setVolume(next)
-              frame.current?.post({ type: 'volume', value: next / 100 })
             }}
             onKeyboard={() => {
               frame.current?.focus()
               frame.current?.post({ type: 'keyboard' })
             }}
-            onUpload={
-              offersFiles
-                ? files => {
-                    uploads.started(files.length)
-                    frame.current?.post({ type: 'upload', files })
-                  }
-                : null
-            }
           />
         )}
         <div
-          className={cn('relative min-h-0 bg-black', fills && 'flex-1')}
-          style={fills ? undefined : consoleHeightStyle(height)}
+          ref={setPanelHost}
+          className={screenClassName}
         >
           {session ? (
             <StreamFrame
@@ -447,17 +452,6 @@ export const StreamPlayer = ({
             ) : null}
           </ScreenStage>
         </div>
-        {fills ? null : (
-          <ConsoleSplitter
-            height={clampConsoleHeight(height, maxHeight)}
-            max={maxHeight}
-            onChange={next => setHeight(clampConsoleHeight(next, maxHeight))}
-            onFit={() => {
-              const fitting = heightForAspect(root.current?.clientWidth ?? 0, usualSize, maxHeight)
-              if (fitting !== null) setHeight(fitting)
-            }}
-          />
-        )}
       </div>
     </PortalContainerContext>
   )

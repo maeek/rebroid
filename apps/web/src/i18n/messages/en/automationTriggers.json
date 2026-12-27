@@ -110,6 +110,9 @@
     "deleteSelected": "Delete selected ({count, number})",
     "edit": "Edit",
     "runNow": "Run now",
+    "enable": "Enable",
+    "disable": "Disable",
+    "openWorkflow": "Open workflow",
     "delete": "Delete"
   },
   "toolbar": {

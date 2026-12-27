@@ -27,6 +27,7 @@ import {
   type RawRoutes,
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
+import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { OfferedImages } from './catalog/offered-images.service';
@@ -48,6 +49,9 @@ import { WorkspaceQuotaService } from './lifecycle/workspace-quota.service';
 import { WorkspaceStatus } from './lifecycle/workspace-status';
 import { WorkspaceViews } from './lifecycle/workspace-views';
 import { WorkspaceWatchService } from './lifecycle/workspace-watch.service';
+import { ContainerWorkspacesScheduledTaskActions } from './maintenance/container-workspaces-scheduled-task-actions';
+import { WorkspaceImageMaintenance } from './maintenance/workspace-image-maintenance.service';
+import { WorkspaceImagesInUse } from './maintenance/workspace-images-in-use';
 import { ContainerWorkspace } from './persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from './persistence/container-workspaces.repository';
 import { WorkspaceRegistriesRepository } from './persistence/workspace-registries.repository';
@@ -86,6 +90,7 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     NetworkPolicyTargetsModule,
     OpenMachineLedgerModule,
     RawRoutesModule,
+    ScheduledTaskActionsModule,
     SecurityAuditContributionsModule,
     StreamRelayModule,
     TypeOrmModule.forFeature([
@@ -124,6 +129,9 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     WorkspaceEgressRoutesService,
     WorkspaceWatchService,
     WorkspaceFeatureShutdownService,
+    WorkspaceImagesInUse,
+    WorkspaceImageMaintenance,
+    ContainerWorkspacesScheduledTaskActions,
     ContainerWorkspaceFeed,
     ContainerWorkspacesHealthContribution,
     ContainerWorkspacesSecurityAuditContribution,
@@ -150,11 +158,16 @@ export class ContainerWorkspacesModule {
     @Inject(RAW_ROUTES) routes: RawRoutes[],
     feed: ContainerWorkspaceFeed,
     workspaces: ContainerWorkspacesRepository,
+    images: WorkspaceImagesInUse,
     targets: WorkspacePolicyTargets,
     streams: WorkspaceStreamsService,
   ) {
     feeds.push(feed);
-    runtimes.push(workspaces);
+    runtimes.push({
+      kind: workspaces.kind,
+      findExistingIds: (ids) => workspaces.findExistingIds(ids),
+      imagesInUse: () => images.digests(),
+    });
     policies.push(targets);
     routes.push((fastify) => registerWorkspaceStreamRoutes(fastify, streams));
   }

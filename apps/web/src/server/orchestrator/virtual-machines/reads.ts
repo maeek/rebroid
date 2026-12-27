@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
+import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { vmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
@@ -21,6 +22,12 @@ const uuid = (value: string, message: string) => parseRouteInput(uuidSchema, val
 export const readMachines = async () => {
   const { caller } = await authorizeVirtualMachines('view')
   return client.listMachines(caller)
+}
+
+/** Every account and whether it can own machines, for administrators who give a machine another owner. */
+export const readMachineAccounts = async () => {
+  await authorizeVirtualMachines('admin')
+  return listVirtualMachineAccounts()
 }
 
 /** The machine and its console setup. Hardware is part of the answer only for accounts that may view backend details. */

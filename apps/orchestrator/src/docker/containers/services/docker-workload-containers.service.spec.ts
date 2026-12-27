@@ -142,7 +142,9 @@ describe('workload containers', () => {
 
     it('gives up on the list before the web app stops waiting for it', async () => {
       world.on(/./, () => undefined);
-      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      // The metrics compare two hrtimes on a real timer. One faked and one real
+      // are the uptime of the machine apart, and hold up a later test for minutes.
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'hrtime'] });
       const pending = failure(world.port.list());
       await jest.advanceTimersByTimeAsync(9_000);
       jest.useRealTimers();
@@ -353,7 +355,14 @@ describe('workload containers', () => {
       };
 
       it('lets devices start, also with a prune waiting behind it', async () => {
-        world.on(/prune$/, (_request, response) => response.end('{}'));
+        const deleted = jest.fn();
+        world.on(/^GET \/images\/json$/, (_request, response) =>
+          response.end(JSON.stringify([{ Id: 'layer' }])),
+        );
+        world.on(/^DELETE \/images\/layer$/, (_request, response) => {
+          deleted();
+          response.end('[]');
+        });
         const lifecycle = new DockerContainerLifecycleService(world.engine);
         const phone = world.put({ name: 'phone', state: { Running: false } });
         const stops = await Promise.all(
@@ -364,15 +373,17 @@ describe('workload containers', () => {
         const pruned = new DockerPlatformPruneService(
           world.engine,
           {} as never,
+          [],
         ).pruneImages();
         await lifecycle.startContainer(phone.Id);
         expect(world.changes().at(-1)).toBe(
           `POST /containers/${phone.Id}/start`,
         );
+        expect(deleted).not.toHaveBeenCalled();
 
         for (const { answer } of stops) answer();
         await Promise.all([pruned, ...stops.map(({ changed }) => changed)]);
-        expect(world.changes().at(-1)).toMatch(/prune/);
+        expect(deleted).toHaveBeenCalledTimes(1);
       });
 
       it('forces a container off that does not stop', async () => {

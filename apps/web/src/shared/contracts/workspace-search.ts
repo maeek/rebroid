@@ -12,15 +12,23 @@ export type WorkspaceCatalogArea = (typeof workspaceCatalogAreas)[number]
 
 export type SearchArtwork =
   | { kind: 'device' }
-  | { kind: 'container'; imageId: string }
-  | { kind: 'machine'; icon: string | null }
+  | { kind: 'container'; imageId: string; color?: string | null }
+  | { kind: 'machine'; icon: string | null; color?: string | null }
   | { kind: 'app' | 'apk'; src?: string | null }
 
 export const managedDeviceSearchArtwork = (src?: string | null): SearchArtwork => ({ kind: 'app', src })
-/** A virtual machine: its icon, or the one its operating system suggests. */
-export const virtualMachineSearchArtwork = (icon: string | null): SearchArtwork => ({ kind: 'machine', icon })
+/** A virtual machine: its icon, or the one its operating system suggests. Without a color it takes that of its title. */
+export const virtualMachineSearchArtwork = (icon: string | null, color?: string | null): SearchArtwork => ({
+  kind: 'machine',
+  icon,
+  color
+})
 /** A container workspace: the app or desktop it runs. */
-export const containerWorkspaceSearchArtwork = (imageId: string): SearchArtwork => ({ kind: 'container', imageId })
+export const containerWorkspaceSearchArtwork = (imageId: string, color?: string | null): SearchArtwork => ({
+  kind: 'container',
+  imageId,
+  color
+})
 export const externalDeviceSearchArtwork = { kind: 'device' } as const
 export const apkSearchArtwork = (id: string): SearchArtwork => ({
   kind: 'apk',

@@ -2,16 +2,19 @@
 
 import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { isRemoteDesktopProtocol } from '@/shared/model/machines/remote-desktop'
 import { RemoteScreen } from '@/shared/ui/remote-screen/remote-screen'
-import { isRemoteDesktopProtocol } from '../protocol'
 import { remoteScreenId, useScreenCalls } from '../use-screen-calls'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
+/** The screen remembers by itself which sign-in was saved, and reading the page again could take it away. */
+const staysAsItIs = () => undefined
+
 /** The screen alone. Whoever opens this page chose to connect. */
-export const RemoteDesktopViewer = ({ desktop }: { desktop: RemoteDesktop }) => {
+export const RemoteDesktopViewer = ({ desktop, mayChange }: { desktop: RemoteDesktop; mayChange: boolean }) => {
   const router = useRouter()
   const onOutdated = useCallback(() => router.refresh(), [router])
-  const calls = useScreenCalls(desktop, { onOutdated })
+  const calls = useScreenCalls(desktop, { onOutdated, onChanged: mayChange ? staysAsItIs : undefined })
   const { protocol, name } = desktop
   if (!isRemoteDesktopProtocol(protocol)) return null
   return (
@@ -22,8 +25,6 @@ export const RemoteDesktopViewer = ({ desktop }: { desktop: RemoteDesktop }) => 
       {...calls}
       connectAtOnce
       icon='desktop'
-      fill
-      className='min-h-0 flex-1 rounded-none border-0'
     />
   )
 }

@@ -7,7 +7,7 @@ import { workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/wo
 import { pagePath } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridId, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { useSkipReasonText } from '../../automations-page/shared/workflow-run-result'
@@ -42,68 +42,35 @@ export function useOutcomeReason() {
 const ListenerActions = createContext<(listener: WebhookListener) => ReactNode>(() => null)
 
 function ListenerActionsCell({ row: { original } }: { row: { original: WebhookListener } }) {
-  return <div className='inline-flex flex-wrap items-center gap-1'>{use(ListenerActions)(original)}</div>
+  return <div className='inline-flex items-center gap-1'>{use(ListenerActions)(original)}</div>
 }
 
-type OutcomeDetails = {
-  machines: MachineByTarget
-  workflowNames: ReadonlyMap<string, string>
-  reviewBindings: (outcome: DeliveryOutcome) => ReactNode
-}
+/** A delivery takes one row for each listener, or one row when there was none. */
+type DeliveryRow = { id: string; delivery: WebhookDelivery; outcome: DeliveryOutcome | null }
 
-const Outcomes = createContext<OutcomeDetails>({
-  machines: new Map(),
-  workflowNames: new Map(),
-  reviewBindings: () => null
-})
+const deliveryRows = (deliveries: readonly WebhookDelivery[]): DeliveryRow[] =>
+  deliveries.flatMap((delivery): DeliveryRow[] =>
+    delivery.outcomes.length === 0
+      ? [{ id: delivery.id, delivery, outcome: null }]
+      : delivery.outcomes.map(outcome => ({ id: `${delivery.id}:${outcome.listenerId}`, delivery, outcome }))
+  )
 
-function OutcomesCell({ row: { original } }: { row: { original: WebhookDelivery } }) {
+const DeliveryActions = createContext<(outcome: DeliveryOutcome) => ReactNode>(() => null)
+
+function DeliveryActionsCell({ row: { original } }: { row: { original: DeliveryRow } }) {
   const t = useTranslations('automationPages.webhooks')
-  const statusLabel = useDeliveryStatusLabel()
-  const outcomeReason = useOutcomeReason()
-  const { machines, workflowNames, reviewBindings } = use(Outcomes)
-  if (!original.outcomes.length) return <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>
-  return (
-    <ul className='grid gap-1'>
-      {original.outcomes.map(outcome => {
-        const target = outcomeTarget(outcome)
-        const reason = outcomeReason(outcome)
-        return (
-          <li
-            key={outcome.listenerId}
-            className='flex min-w-0 items-center justify-between gap-2'
-          >
-            <div className='grid min-w-0'>
-              <span className='font-medium [overflow-wrap:anywhere]'>
-                {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
-              </span>
-              <span className='text-xs text-foreground-muted'>
-                {statusLabel(outcome.status)}
-                {target && (
-                  <>
-                    {' · '}
-                    <TargetMachineLink
-                      target={target}
-                      machines={machines}
-                    />
-                  </>
-                )}
-              </span>
-              {reason && <span className='text-xs text-foreground-muted wrap-anywhere'>{reason}</span>}
-            </div>
-            {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
-            {outcome.runId && (
-              <ResourceLink
-                href={workflowTraceHref(outcome.workflowId, outcome.runId)}
-                className='inline-flex min-h-11 shrink-0 items-center'
-              >
-                {t('deliveries.openRun')}
-              </ResourceLink>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+  const review = use(DeliveryActions)
+  const { outcome } = original
+  if (outcome?.status === 'workflow_changed') return review(outcome)
+  return outcome?.runId ? (
+    <ResourceLink
+      href={workflowTraceHref(outcome.workflowId, outcome.runId)}
+      className='truncate'
+    >
+      {t('deliveries.openRun')}
+    </ResourceLink>
+  ) : (
+    <DataGridEmpty />
   )
 }
 
@@ -130,7 +97,10 @@ export function WebhookListenersGrid({
       enableHiding: false,
       meta: { label: t('listeners.workflow'), compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ getValue, row }) => (
-        <ResourceLink href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}>
+        <ResourceLink
+          href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}
+          className='truncate'
+        >
           {getValue<string>()}
         </ResourceLink>
       )
@@ -150,7 +120,7 @@ export function WebhookListenersGrid({
         <TargetMachineLink
           target={original.target}
           machines={machines}
-          className='wrap-anywhere'
+          className='truncate'
         />
       )
     },
@@ -168,13 +138,13 @@ export function WebhookListenersGrid({
         const mappings = Object.entries(original.mappings)
         if (!mappings.length) return <span className='text-foreground-muted'>{t('listeners.noMappings')}</span>
         return (
-          <ul className='grid gap-1'>
-            {mappings.map(([key, path]) => (
-              <li key={key}>
-                <code className='break-all text-xs'>{`${key} ← ${path}`}</code>
-              </li>
-            ))}
-          </ul>
+          <DataGridTags
+            max={1}
+            items={mappings.map(([key, path]) => {
+              const label = `${key} ← ${path}`
+              return { key, label, node: <code className='truncate text-xs'>{label}</code> }
+            })}
+          />
         )
       }
     },
@@ -225,46 +195,95 @@ export function WebhookDeliveriesGrid({
   loading: boolean
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const columns: DataGridColumnDef<WebhookDelivery>[] = [
+  const statusLabel = useDeliveryStatusLabel()
+  const outcomeReason = useOutcomeReason()
+  const columns: DataGridColumnDef<DeliveryRow>[] = [
     {
-      accessorKey: 'createdAt',
+      id: 'createdAt',
+      accessorFn: ({ delivery }) => delivery.createdAt,
       header: t('deliveries.received'),
-      size: 185,
+      size: 150,
       enableHiding: false,
       meta: { label: t('deliveries.received'), compactSlot: 'title', skeleton: { kind: 'text' } },
-      cell: ({ row: { original } }) => <DataGridTime value={original.createdAt} />
+      cell: ({ row: { original } }) => <DataGridTime value={original.delivery.createdAt} />
     },
     {
-      accessorKey: 'id',
-      header: t('deliveries.id'),
-      size: 200,
-      meta: { label: t('deliveries.id'), compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
-      cell: ({ row: { original } }) => (
-        <code className='select-all break-all text-xs text-foreground-muted'>{original.id}</code>
-      )
+      id: 'workflow',
+      accessorFn: ({ outcome }) => (outcome ? (workflowNames.get(outcome.workflowId) ?? outcome.workflowId) : ''),
+      header: t('deliveries.workflow'),
+      size: 220,
+      meta: { label: t('deliveries.workflow'), mobile: 'subtitle', skeleton: { kind: 'text' } },
+      cell: ({ getValue, row: { original } }) =>
+        original.outcome ? (
+          <span className='truncate font-medium'>{getValue<string>()}</span>
+        ) : (
+          <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>
+        )
+    },
+    {
+      id: 'target',
+      accessorFn: ({ outcome }) => {
+        const target = outcome && outcomeTarget(outcome)
+        return target ? (machines.get(workflowTargetKey(target))?.name ?? workflowTargetId(target)) : ''
+      },
+      header: t('deliveries.target'),
+      size: 180,
+      meta: { label: t('deliveries.target'), mobile: 'subtitle', skeleton: { kind: 'text' } },
+      cell: ({ row: { original } }) => {
+        const target = original.outcome && outcomeTarget(original.outcome)
+        return target ? (
+          <TargetMachineLink
+            target={target}
+            machines={machines}
+            className='truncate'
+          />
+        ) : (
+          <DataGridEmpty />
+        )
+      }
     },
     {
       id: 'outcomes',
       header: t('deliveries.outcomes'),
-      size: 392,
-      meta: {
-        label: t('deliveries.outcomes'),
-        compactSlot: 'details',
-        showCompactLabel: true,
-        skeleton: { kind: 'stacked' }
-      },
-      cell: OutcomesCell
+      size: 220,
+      meta: { label: t('deliveries.outcomes'), compactSlot: 'details', skeleton: { kind: 'text' } },
+      cell: ({ row: { original } }) => {
+        if (!original.outcome) return <DataGridEmpty />
+        const reason = outcomeReason(original.outcome)
+        return (
+          <div className='grid'>
+            <span className='truncate'>{statusLabel(original.outcome.status)}</span>
+            {reason ? <span className='truncate text-xs text-foreground-muted'>{reason}</span> : null}
+          </div>
+        )
+      }
+    },
+    {
+      id: 'deliveryId',
+      accessorFn: ({ delivery }) => delivery.id,
+      header: t('deliveries.id'),
+      size: 150,
+      meta: { label: t('deliveries.id'), skeleton: { kind: 'text' } },
+      cell: ({ row: { original } }) => <DataGridId value={original.delivery.id} />
+    },
+    {
+      id: 'actions',
+      header: t('deliveries.actions'),
+      size: 170,
+      enableHiding: false,
+      meta: { label: t('deliveries.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
+      cell: DeliveryActionsCell
     }
   ]
   return (
-    <Outcomes value={{ machines, workflowNames, reviewBindings }}>
+    <DeliveryActions value={reviewBindings}>
       <DataGrid
         columns={columns}
-        data={deliveries}
-        getRowId={delivery => delivery.id}
+        data={deliveryRows(deliveries)}
+        getRowId={({ id }) => id}
         virtualized={{ label: t('deliveries.gridLabel') }}
         loading={loading ? { rowCount: 2 } : false}
-        minWidth='44rem'
+        minWidth='56rem'
         emptyState={
           <StateView
             scope='section'
@@ -275,6 +294,6 @@ export function WebhookDeliveriesGrid({
           />
         }
       />
-    </Outcomes>
+    </DeliveryActions>
   )
 }

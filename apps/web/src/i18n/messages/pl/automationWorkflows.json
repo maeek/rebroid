@@ -67,7 +67,7 @@
     "wrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} other {maszynę wirtualną}}."
   },
   "runOnDevice": {
-    "button": "Uruchom…",
+    "button": "Uruchom",
     "title": "Uruchom przepływ",
     "description": "Wybierz maszynę, na której uruchomisz „{name}”. Przed startem możesz sprawdzić dane wejściowe.",
     "unavailable": "Tego przepływu nie można już uruchomić.",
@@ -113,9 +113,11 @@
     "emptyTitle": "Nie ma jeszcze przepływów",
     "emptyDescription": "Utwórz przepływ, aby wielokrotnie używać sekwencji działań.",
     "deleteSelected": "Usuń wybrane ({count, number})",
-    "runOnDevice": "Uruchom…",
+    "open": "Otwórz",
+    "schedule": "Zaplanuj",
+    "runOnDevice": "Uruchom",
     "runHistory": "Historia uruchomień",
-    "runOnDeviceFor": "Uruchom {name}…",
+    "runOnDeviceFor": "Uruchom {name}",
     "runHistoryFor": "Historia uruchomień: {name}",
     "deleteTitle": "Usunąć {name}?",
     "deleteTitleFallback": "Usunąć przepływ?",

@@ -114,6 +114,7 @@ export class MachineProvisioningController {
           hostId,
           name: dto.name,
           displayName: dto.displayName ?? null,
+          color: dto.color ?? null,
           ownerUserId: dto.ownerUserId ?? null,
           recipe: dto.recipe,
           xml: dto.xml ?? null,
@@ -141,7 +142,12 @@ export class MachineProvisioningController {
     return this.respond(
       await this.provisioning.createFromTemplate(
         userContext(caller, maxOpenMachines),
-        { templateId, displayName: dto.displayName ?? null, start: dto.start },
+        {
+          templateId,
+          displayName: dto.displayName ?? null,
+          color: dto.color ?? null,
+          start: dto.start,
+        },
       ),
     );
   }

@@ -96,7 +96,11 @@ export const TemplateCard = ({
       )}
     >
       <div className='flex min-w-0 items-start gap-3'>
-        <WorkspaceIconTile imageId={template.image.id ?? ''} />
+        <WorkspaceIconTile
+          imageId={template.image.id ?? ''}
+          name={name}
+          color={template.color}
+        />
         <div className='grid min-w-0 flex-1'>
           <div className='flex min-w-0 items-center gap-2'>
             <h2 className='line-clamp-2 min-w-0 font-medium [overflow-wrap:anywhere]'>{name}</h2>

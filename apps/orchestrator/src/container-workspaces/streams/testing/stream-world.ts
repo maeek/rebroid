@@ -107,6 +107,14 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     return id;
   };
 
+  /** Makes the container of a running workspace one of a release before the home folder was served. */
+  const serveDownloadsOnly = (id: string) => {
+    const { container } = workspaces.containers.of(id);
+    container!.spec.env = container!.spec.env.map((entry) =>
+      entry.replace(/^(SELKIES_FILE_MANAGER_PATH)=.*/, '$1=/config/Downloads'),
+    );
+  };
+
   const mint = (
     id: string,
     {
@@ -179,6 +187,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     web,
     flush,
     start,
+    serveDownloadsOnly,
     mint,
     connect,
     open,

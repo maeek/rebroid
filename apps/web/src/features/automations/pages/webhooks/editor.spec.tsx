@@ -121,16 +121,19 @@ it('keeps listener actions, mappings and multiple delivery outcomes in their own
   expect(listener.getByRole('button', { name: 'Edit listener' })).toBeVisible()
   expect(listener.getByRole('button', { name: 'Remove listener' })).toBeVisible()
   const deliveries = within(screen.getByRole('region', { name: 'Recent deliveries' }))
-  expect(deliveries.getByRole('columnheader', { name: /Listener outcomes/ })).toBeVisible()
-  expect(deliveries.getAllByRole('row')).toHaveLength(3)
-  const first = within(deliveries.getByRole('row', { name: /delivery-a/ }))
-  expect(first.getByText('Machine busy')).toBeVisible()
-  expect(first.getByText('Run queued')).toBeVisible()
-  expect(first.getByRole('link', { name: 'Open run' })).toHaveAttribute(
+  expect(deliveries.getByRole('columnheader', { name: /Result/ })).toBeVisible()
+  // The header, one row for each listener that the first delivery reached, and one for the delivery that reached none.
+  expect(deliveries.getAllByRole('row')).toHaveLength(4)
+  const queued = within(deliveries.getByRole('row', { name: /workflow-a/ }))
+  expect(queued.getByText('Run queued')).toBeVisible()
+  expect(queued.getByRole('link', { name: 'Open run' })).toHaveAttribute(
     'href',
     '/automations/workflows/workflow-a/runs/run-a'
   )
-  expect(deliveries.getByRole('row', { name: /delivery-b/ })).toHaveTextContent('No active listeners')
+  const busy = within(deliveries.getByRole('row', { name: /workflow-b/ }))
+  expect(busy.getByText('Machine busy')).toBeVisible()
+  expect(busy.queryByRole('link', { name: 'Open run' })).toBeNull()
+  expect(deliveries.getByRole('row', { name: /No active listeners/ })).toBeVisible()
 })
 
 it('uses the same two table headers during loading and renders compact empty states when ready', () => {

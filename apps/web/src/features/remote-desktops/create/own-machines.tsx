@@ -38,9 +38,7 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
         enableSorting: false,
         enableHiding: false,
         meta: { label: t('name'), mobile: 'title' },
-        cell: ({ row: { original } }) => (
-          <span className='min-w-0 whitespace-normal font-medium [overflow-wrap:anywhere]'>{original.name}</span>
-        )
+        cell: ({ row: { original } }) => <span className='truncate font-medium'>{original.name}</span>
       },
       ...(severalHosts ? [host] : []),
       {

@@ -24,7 +24,7 @@ import { readApplicationNames } from '@/server/orchestrator/platform/container-a
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
-import { readDeviceShortcutOptions, readShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { readMachineShortcutOptions, readShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
@@ -148,7 +148,7 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   ['device list', () => listVisibleApplications(), []],
   ['Docker device names', readApplicationNames, new Map()],
   ['sidebar shortcuts', () => readShortcuts('all'), []],
-  ['device shortcut options', () => readDeviceShortcutOptions('all'), []],
+  ['machine shortcut options', () => readMachineShortcutOptions('all'), { machines: [], unread: [] }],
   [
     'device page shortcut options',
     () => readShortcutOptions('managed'),

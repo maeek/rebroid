@@ -21,14 +21,17 @@ const MembershipContext = createContext<MembershipActions | null>(null)
 const MembershipIdentityCell = ({ row }: DataGridCellContext<Membership, unknown>) => (
   <div className='grid gap-1'>
     {row.original.group ? (
-      <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
+      <ResourceLink
+        href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}
+        className='justify-self-start truncate'
+      >
         {row.original.group.name}
       </ResourceLink>
     ) : (
-      <span>{row.original.id}</span>
+      <span className='truncate'>{row.original.id}</span>
     )}
     {row.original.group?.description ? (
-      <span className='break-words text-xs leading-5 text-foreground-muted'>{row.original.group.description}</span>
+      <span className='truncate text-xs text-foreground-muted'>{row.original.group.description}</span>
     ) : null}
   </div>
 )

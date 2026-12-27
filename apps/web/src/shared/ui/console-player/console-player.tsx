@@ -1,14 +1,14 @@
 'use client'
 
 import {
-  type ComponentProps,
-  type ReactNode,
+  useContext,
   useEffect,
   useEffectEvent,
   useRef,
   useState,
   useTransition,
-  useSyncExternalStore
+  type ComponentProps,
+  type ReactNode
 } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -18,17 +18,16 @@ import { Notice } from '@/components/ui/notice'
 import { PortalContainerContext } from '@/components/ui/portal-container'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useLingering } from '@/hooks/use-lingering'
-import { cn } from '@/lib/utils'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { miniTerminalFontSize, useTerminalFontSize } from '@/shared/ui/terminal/terminal-font-size'
 import { TerminalToolbar } from '@/shared/ui/terminal/terminal-toolbar'
-import { clampConsoleHeight, consoleHeightStyle, maxConsoleHeight } from './console-height'
+import { ConsoleKeyBar } from './console-key-bar'
+import { characterCap, chordOf, type ChordModifier } from './console-keys'
 import { consoleMood } from './console-mood'
 import {
-  heightForAspect,
   useConsoleClipboardSync,
-  useConsoleHeight,
   useConsoleQuality,
   useConsoleScaling,
   useRemoteDesktopSound
@@ -43,16 +42,17 @@ import {
   type ConsoleSession,
   type ConsoleSessionFactory
 } from './console-session'
-import { ConsoleSplitter } from './console-splitter'
 import { useConsoleTexts } from './console-texts'
 import { ConsoleToolbar } from './console-toolbar'
 import { RdpToolbar } from './rdp-toolbar'
+import { touchKeysyms } from './rdp-touch-keyboard'
 import { useConsoleConnection } from './use-console-connection'
+import { useKeyboardInset } from './use-keyboard-inset'
+import { usePlayerLayout } from './use-player-layout'
 import type { ConsoleClipboardInfo } from './console-clipboard-panel'
 import type { ConsoleScreenHandle, CopiedFile, RemoteDesktopOptions, SessionSignIn } from './console-screen-props'
 import type { ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
-import type { SessionFiles } from '@/shared/ui/machine-files/session-files'
 import type { HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import type { Route } from 'next'
 
@@ -115,18 +115,6 @@ const unavailableClosures: readonly ConsoleClosure[] = [
   'remote_target_not_allowed'
 ]
 
-const subscribeToViewport = (onChange: () => void) => {
-  window.addEventListener('resize', onChange)
-  return () => window.removeEventListener('resize', onChange)
-}
-
-const useMaxConsoleHeight = () =>
-  useSyncExternalStore(
-    subscribeToViewport,
-    () => maxConsoleHeight(window.innerHeight),
-    () => maxConsoleHeight(800)
-  )
-
 /** What a person has to answer before the player connects. The caller's dialogs ask it. */
 export type ConsolePrompt = {
   /** Tells one question from another. */
@@ -143,16 +131,18 @@ export type ConsolePlayerProps = {
   remoteDesktop?: RemoteDesktopOptions
   /** Shows a terminal instead of a screen. Mount another player to change it. */
   terminal?: boolean
-  /** The files of the computer behind a session of the terminal. */
-  filesOf?: (session: ConsoleSession) => SessionFiles
+  /** Tells the caller which session is open, or null, for what it offers beside the screen. */
+  onSession?: (session: ConsoleSession | null) => void
+  /** Counts how often something beside the player asked for a connection. Another number opens one that is closed. */
+  connectRequest?: number
   /** Signs in over the session's socket before a VNC screen or a terminal starts. */
   signIn?: SessionSignIn
   /** A sign-in over the socket is under way, so an attempt that takes long does not start over. */
   signingIn?: boolean
   /** Whether the player may open another session by itself after a connection that was lost. It does when left out. */
   mayReconnect?: () => boolean
-  /** The screen or the terminal opened, also after a reconnect. */
-  onOpened?: () => void
+  /** The screen or the terminal opened, also after a reconnect. `signInChecked` is what the screen said about it. */
+  onOpened?: (signInChecked?: boolean) => void
   /** What the toolbar says about the connection. */
   badge?: ReactNode
   /** Takes the screen's place until it is null again. The player mints nothing meanwhile and then starts over. */
@@ -189,15 +179,12 @@ export type ConsolePlayerProps = {
   keyboardLayout?: VirtualMachineKeyboardLayout
   /** The full-page route; omit it on the full page itself. */
   fullPageHref?: Route
-  /** Fill the parent's height, as the full-page route does, with no splitter. */
-  fill?: boolean
   /** `mini` shows only the screen, scaled to fit and filling its parent, for the mini-player. */
   variant?: 'inline' | 'mini'
   /** Moves the console to the mini-player. Omit it where there is none. */
   onPin?: () => void
   /** Tells the caller why the console is closed, or null while it is not. */
   onClosure?: (closure: ConsoleClosure | null) => void
-  className?: string
   /** The caller's dialogs. Inside the player they show in fullscreen too. */
   children?: ReactNode
 }
@@ -211,7 +198,8 @@ export const ConsolePlayer = ({
   createSession,
   remoteDesktop,
   terminal = false,
-  filesOf,
+  onSession,
+  connectRequest = 0,
   signIn,
   signingIn = false,
   mayReconnect,
@@ -234,11 +222,9 @@ export const ConsolePlayer = ({
   icon,
   keyboardLayout = 'us',
   fullPageHref,
-  fill = false,
   variant = 'inline',
   onPin,
   onClosure,
-  className,
   children
 }: ConsolePlayerProps) => {
   const mini = variant === 'mini'
@@ -271,7 +257,6 @@ export const ConsolePlayer = ({
     endConnection()
     onDisconnect?.()
   }
-  const [height, setHeight] = useConsoleHeight()
   const [scaling, setScaling] = useConsoleScaling(remoteDesktop ? 'rdp' : 'vnc')
   const [sound, setSound] = useRemoteDesktopSound()
   const [quality, setQuality] = useConsoleQuality()
@@ -285,7 +270,10 @@ export const ConsolePlayer = ({
   const [received, setReceived] = useState<string | null>(null)
   /** What the on-screen keyboard could not type, and the session it was meant for. */
   const [untyped, setUntyped] = useState<{ characters: string; session: ConsoleSession | null } | null>(null)
-  const max = useMaxConsoleHeight()
+  /** The person types on the keyboard of a phone, with these modifiers down until the next key. */
+  const [typing, setTyping] = useState(false)
+  const [heldKeys, setHeldKeys] = useState<readonly ChordModifier[]>([])
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const screen = useRef<ConsoleScreenHandle>(null)
   const keyboard = useRef<HTMLInputElement>(null)
@@ -310,17 +298,23 @@ export const ConsolePlayer = ({
   const viewOnly = !control
   const resizeDisabled = !(session?.capabilities.control ?? capabilities.control) || automation?.active === true
   const effectiveScaling = mini || (scaling === 'resize' && resizeDisabled) ? 'fit' : scaling
-  const shownHeight = clampConsoleHeight(height, max)
+  const { rootClassName, screenClassName } = usePlayerLayout({ mini, fullscreen })
+  const keyboardInset = useKeyboardInset(root)
 
-  const changeHeight = (next: number) => {
-    setHeight(clampConsoleHeight(next, max))
+  const typeText = (text: string) => {
+    const cap = heldKeys.length > 0 ? characterCap(text) : null
+    if (cap) {
+      screen.current?.sendChord?.(chordOf(heldKeys, cap))
+      setHeldKeys([])
+      return
+    }
+    setUntyped({ characters: screen.current?.sendText?.(text, keyboardLayout) ?? '', session })
   }
-  const fitHeight = () => {
-    const guest = screen.current?.guestSize()
-    const width = root.current?.clientWidth
-    if (!guest || !width) return
-    const next = heightForAspect(width, guest, max)
-    if (next !== null) changeHeight(next)
+  const changeTyping = (next: boolean) => {
+    setTyping(next)
+    if (next) return
+    setUntyped(null)
+    setHeldKeys([])
   }
   const toggleFullscreen = async () => {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -528,7 +522,6 @@ export const ConsolePlayer = ({
   if (untyped?.characters && untyped.session === session)
     notices.push({ key: 'untyped', text: t('untyped', { characters: untyped.characters }) })
 
-  const fills = fill || fullscreen || mini
   const phaseName = () => {
     if (shownBlock) return 'blocked'
     return shownPrompt ? 'prompt' : phase.kind
@@ -539,12 +532,29 @@ export const ConsolePlayer = ({
     (closure !== null && !closureOffersReconnect(closure)) || (phase.kind === 'failed' && isAccessRefusal(phase.error))
   const reportClosure = useEffectEvent((value: ConsoleClosure | null) => onClosure?.(value))
   useEffect(() => reportClosure(closure), [closure])
+  const reportSession = useEffectEvent((value: ConsoleSession | null) => onSession?.(value))
+  const openSession = shownBlock || shownPrompt ? null : connectedSession
+  useEffect(() => reportSession(openSession), [openSession])
+  useEffect(() => () => reportSession(null), [])
+
+  const answeredRequest = useRef(connectRequest)
+  const openClosed = useEffectEvent(() => {
+    if (phase.kind === 'closed' || phase.kind === 'disconnected' || phase.kind === 'failed') connect()
+  })
+  useEffect(() => {
+    if (answeredRequest.current === connectRequest) return
+    answeredRequest.current = connectRequest
+    openClosed()
+  }, [connectRequest])
 
   const Screen = consoleScreens[session?.protocol ?? 'vnc']
   const toolbar = useRef<HTMLDivElement>(null)
+  const topBar = useContext(ViewerTopBar)
   /** The screen takes every key while it has the focus, so the way out leads to its controls. */
   const focusToolbar = () => {
-    const button = toolbar.current?.querySelector<HTMLElement>('button:not(:disabled)')
+    const controls = 'button:not(:disabled)'
+    const button =
+      toolbar.current?.querySelector<HTMLElement>(controls) ?? topBar?.tools?.querySelector<HTMLElement>(controls)
     if (button) button.focus()
     // The mini-player has no toolbar.
     else if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -557,9 +567,11 @@ export const ConsolePlayer = ({
     }
     screen.current?.focus()
   }
+  const inUse = phase.kind === 'connected' && !shownBlock && !shownPrompt
   const toolbarFrame: ConsoleToolbarFrameProps = {
-    connected: phase.kind === 'connected' && !shownBlock && !shownPrompt,
+    connected: inUse,
     fullscreen,
+    panelHost,
     fullPageHref,
     onPin,
     onToggleFullscreen: () => void toggleFullscreen(),
@@ -579,14 +591,15 @@ export const ConsolePlayer = ({
             screen.current?.pasteClipboard?.(text)
             screen.current?.focus()
           }}
-          files={filesOf && session && { session: session.url, source: filesOf(session) }}
           badge={badge}
         />
       )
     if (remoteDesktop)
       return (
         <RdpToolbar
+          key={session?.url}
           {...toolbarFrame}
+          onKeyboard={() => screen.current?.openKeyboard?.()}
           sound={sound}
           onSound={setSound}
           scaling={effectiveScaling}
@@ -602,7 +615,6 @@ export const ConsolePlayer = ({
           }}
           onSendClipboard={() => void sendGuestClipboard()}
           files={{
-            session: session?.url ?? '',
             copied: copied?.session === session ? copied.files : [],
             onOffer: async files => screen.current?.offerFiles?.(files)
           }}
@@ -642,12 +654,9 @@ export const ConsolePlayer = ({
         data-slot='console-player'
         data-state={phaseName()}
         data-fullscreen={fullscreen || undefined}
-        className={cn(
-          'relative flex min-w-0 flex-col overflow-hidden bg-surface',
-          !fullscreen && 'rounded-panel border border-border/60',
-          fills && 'h-full min-h-0',
-          className
-        )}
+        className={rootClassName}
+        // Above the keyboard of a phone, which would cover the lower half of the screen.
+        style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}
       >
         {mini ? null : (
           <div
@@ -678,9 +687,9 @@ export const ConsolePlayer = ({
           </DiffuseTransition>
         )}
         <div
+          ref={setPanelHost}
           data-slot='console-frame'
-          className={cn('relative min-h-0 bg-black', fills && 'flex-1')}
-          style={fills ? undefined : consoleHeightStyle(height)}
+          className={screenClassName}
         >
           {shownScreen ? (
             <Screen
@@ -703,10 +712,15 @@ export const ConsolePlayer = ({
               }
               signIn={signIn}
               terminal={terminal ? { fontSize: mini ? miniTerminalFontSize : fontSize, keys: !mini } : undefined}
+              touchKeyboard={{
+                onText: typeText,
+                onKey: pressed => screen.current?.tapKey?.(pressed),
+                onOpen: changeTyping
+              }}
               sound={sound}
-              onConnected={() => {
+              onConnected={signInChecked => {
                 connected()
-                onOpened?.()
+                onOpened?.(signInChecked)
                 if (refocus.current && document.activeElement === document.body) screen.current?.focus()
                 refocus.current = false
               }}
@@ -747,28 +761,27 @@ export const ConsolePlayer = ({
               tabIndex={-1}
               onInput={event => {
                 const input = event.currentTarget
-                if (input.value)
-                  setUntyped({ characters: screen.current?.sendText?.(input.value, keyboardLayout) ?? '', session })
+                if (input.value) typeText(input.value)
                 input.value = ''
               }}
-              onBlur={() => setUntyped(null)}
+              onFocus={() => changeTyping(true)}
+              onBlur={() => changeTyping(false)}
               onKeyDown={event => {
-                const code = { Backspace: 0xff08, Enter: 0xff0d, Tab: 0xff09, Escape: 0xff1b }[event.key]
-                if (code === undefined) return
+                const keysym = touchKeysyms[event.key]
+                if (keysym === undefined) return
                 event.preventDefault()
-                screen.current?.tapKey?.({ keysym: code, code: event.key })
+                screen.current?.tapKey?.({ keysym, code: event.key })
               }}
             />
           )}
         </div>
-        {fills ? null : (
-          <ConsoleSplitter
-            height={shownHeight}
-            max={max}
-            onChange={changeHeight}
-            onFit={fitHeight}
+        {typing && !mini && inUse ? (
+          <ConsoleKeyBar
+            held={heldKeys}
+            onHeld={setHeldKeys}
+            onSend={chord => screen.current?.sendChord?.(chord)}
           />
-        )}
+        ) : null}
         {children}
       </div>
     </PortalContainerContext>

@@ -56,11 +56,14 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
 
   metadataOf(
     ref: MachineRef,
-  ): Pick<MachineAnnotation, 'tags' | 'note' | 'displayName' | 'icon'> {
-    const { tags, note, displayName, icon } = annotationOf(
+  ): Pick<
+    MachineAnnotation,
+    'tags' | 'note' | 'displayName' | 'icon' | 'color'
+  > {
+    const { tags, note, displayName, icon, color } = annotationOf(
       this.records.get(keyOf(ref)),
     );
-    return { tags, note, displayName, icon };
+    return { tags, note, displayName, icon, color };
   }
 
   /** The layout of the machine's guest keyboard, `us` when none is set. */

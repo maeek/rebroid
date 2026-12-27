@@ -18,6 +18,7 @@ import type {
   DeleteContainerWorkspaceInput,
   SaveWorkspaceRegistryInput,
   SaveWorkspaceTemplateInput,
+  SetWorkspaceColorInput,
   SetWorkspaceIdleLimitInput,
   StartContainerWorkspaceInput
 } from '@/shared/contracts/container-workspaces'
@@ -137,6 +138,12 @@ export const containerWorkspacesClient = {
 
   setIdleLimit(caller: ContainerWorkspaceCaller, id: string, input: SetWorkspaceIdleLimitInput) {
     return jsonRequest(`${workspacePath(id)}/idle-limit`, 'PUT', input, containerWorkspaceSchema, {
+      headers: containerWorkspaceCallerHeaders(caller)
+    })
+  },
+
+  setColor(caller: ContainerWorkspaceCaller, id: string, input: SetWorkspaceColorInput) {
+    return jsonRequest(`${workspacePath(id)}/color`, 'PUT', input, containerWorkspaceSchema, {
       headers: containerWorkspaceCallerHeaders(caller)
     })
   },

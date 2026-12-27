@@ -2,27 +2,32 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
-import { IconHistory, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
+import { IconCalendarPlus, IconHistory, IconPencil, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { machinesByTarget, workflowMachineType, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
-import { pagePath } from '@/shared/navigation/path'
+import {
+  machinesByTarget,
+  workflowMachineType,
+  workflowTargetId,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { AutomationTagBadge } from '../shared/automation-tag-badge'
+import { AutomationTags } from '../shared/automation-tag-badge'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { WorkflowDevicePicker } from '../shared/run-workflow-on-device'
 import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
@@ -36,24 +41,9 @@ import type {
 } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import type { AutomationTag } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
-
-const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
-  if (tags.length === 0) return null
-  return (
-    <div className={`flex flex-wrap gap-1 ${styles.settingsWideOnly}`}>
-      {tags.map(tag => (
-        <AutomationTagBadge
-          key={tag.name}
-          tag={tag}
-        />
-      ))}
-    </div>
-  )
-}
 
 const scheduledTargets = ({
   targetDeviceIds,
@@ -165,18 +155,17 @@ export function AutomationsTable({
           const href = pagePath('/automations/workflows/[id]', { id: row.original.id })
           return (
             <div className='grid gap-1'>
-              <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
+              <div className='flex items-center gap-2'>
                 <ResourceLink
                   href={href}
-                  className={`max-w-full truncate font-medium ${styles.settingsTouchTarget}`}
-                  title={row.original.name}
+                  className={`truncate font-medium ${styles.settingsTouchTarget}`}
                 >
                   {row.original.name}
                 </ResourceLink>
-                <WorkflowTags tags={row.original.tags} />
+                <AutomationTags tags={row.original.tags} />
               </div>
               {row.original.description ? (
-                <span className={`line-clamp-1 text-xs text-foreground-muted ${styles.settingsWideOnly}`}>
+                <span className={`truncate text-xs text-foreground-muted ${styles.settingsWideOnly}`}>
                   {row.original.description}
                 </span>
               ) : null}
@@ -193,21 +182,22 @@ export function AutomationsTable({
         meta: { label: t('columns.scheduledTargets'), skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
           const targets = scheduledTargets(row.original)
+          if (targets.length === 0) return <span className='text-foreground-muted'>{t('noneScheduled')}</span>
           return (
-            <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
-              {targets.length === 0 ? (
-                <span className='text-foreground-muted'>{t('noneScheduled')}</span>
-              ) : (
-                targets.map(target => (
+            <DataGridTags
+              max={1}
+              items={targets.map(target => ({
+                key: workflowTargetKey(target),
+                label: machineByTarget.get(workflowTargetKey(target))?.name ?? workflowTargetId(target),
+                node: (
                   <TargetMachineLink
-                    key={workflowTargetKey(target)}
                     target={target}
                     machines={machineByTarget}
-                    className='max-w-full truncate'
+                    className='truncate text-sm'
                   />
-                ))
-              )}
-            </div>
+                )
+              }))}
+            />
           )
         }
       },
@@ -226,11 +216,8 @@ export function AutomationsTable({
         size: 272,
         meta: { label: t('columns.lastRun'), compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => (
-          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-            <DataGridTime
-              value={row.original.lastRunAt}
-              className='whitespace-nowrap'
-            />
+          <div className='flex items-center gap-3'>
+            <DataGridTime value={row.original.lastRunAt} />
             <WorkflowRunDetailsLink
               status={row.original.lastStatus}
               error={row.original.lastError}
@@ -247,7 +234,7 @@ export function AutomationsTable({
         enableSorting: false,
         meta: { label: t('columns.steps'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
-          <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <div className='flex items-center gap-3'>
             <span className='text-sm tabular-nums text-foreground-muted'>
               {t('stepCount', { count: row.original.stepCount })}
             </span>
@@ -320,15 +307,24 @@ export function AutomationsTable({
                 return (
                   <>
                     {hasBulkSelection ? (
-                      <ContextMenuItem
-                        className='text-danger focus:text-danger'
-                        disabled={busy}
-                        onSelect={() => setBulkDeleteOpen(true)}
-                      >
-                        <IconTrash className='size-4' />
-                        {t('deleteSelected', { count: selectedAutomations.length })}
-                      </ContextMenuItem>
+                      <>
+                        <ContextMenuItem
+                          variant='danger'
+                          disabled={busy}
+                          onSelect={() => setBulkDeleteOpen(true)}
+                        >
+                          <IconTrash className='size-4' />
+                          {t('deleteSelected', { count: selectedAutomations.length })}
+                        </ContextMenuItem>
+                        <ContextMenuSeparator />
+                      </>
                     ) : null}
+                    <ContextMenuItem asChild>
+                      <Link href={pagePath('/automations/workflows/[id]', { id: row.original.id })}>
+                        <IconPencil className='size-4' />
+                        {t('open')}
+                      </Link>
+                    </ContextMenuItem>
                     {canRun && (
                       <ContextMenuItem
                         disabled={busy}
@@ -347,8 +343,17 @@ export function AutomationsTable({
                       <IconHistory className='size-4' />
                       {t('runHistory')}
                     </ContextMenuItem>
+                    <ContextMenuItem asChild>
+                      <Link
+                        href={withQuery(pagePath('/automations/schedules'), { create: '1', workflow: row.original.id })}
+                      >
+                        <IconCalendarPlus className='size-4' />
+                        {t('schedule')}
+                      </Link>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
                     <ContextMenuItem
-                      className='text-danger focus:text-danger'
+                      variant='danger'
                       disabled={busy}
                       onSelect={() => setPendingDelete(row.original)}
                     >

@@ -515,7 +515,7 @@ test("streams an upload with its token and path and no other header", async (t) 
 
 for (const [kind, path] of [
   ["no path", ""],
-  ["a path that is too long", "a".repeat(1_025)],
+  ["a path that is too long", "a".repeat(12_289)],
   ["a tab in its path", "a\tb"],
   ["an encoded line break in its path", "a%0Ab"],
 ]) {

@@ -27,7 +27,7 @@ export const remoteDesktopsSource: WorkspaceSearchSource = {
       return {
         area: 'Remote desktops',
         id,
-        artwork: virtualMachineSearchArtwork(null),
+        artwork: virtualMachineSearchArtwork(null, desktop.color),
         title: name,
         href: remoteDesktopHref(id),
         detail: `${protocol.toUpperCase()} · ${address}`,

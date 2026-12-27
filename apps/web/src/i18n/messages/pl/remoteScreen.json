@@ -64,6 +64,17 @@
     "passphraseWrong": "Wpisz poprawne hasło tego klucza.",
     "connect": "Połącz"
   },
+  "saveSignIn": {
+    "account": "Użyj konta na tym komputerze.",
+    "vnc": "Połączenie między Rebroid a komputerem nie jest szyfrowane.",
+    "save": "Zapisz to logowanie",
+    "saveHint": "Przechowywane w postaci zaszyfrowanej tylko dla Twojego konta i odtąd używane w tym połączeniu.",
+    "update": "Zaktualizuj zapisane logowanie",
+    "updateHint": "Zastępuje je w każdym Twoim połączeniu, które go używa.",
+    "saved": "Zapisano logowanie",
+    "failed": "Nie zapisano logowania",
+    "unchecked": "Komputer nie potwierdził wpisanych danych. Możesz zapisać je podczas edycji połączenia."
+  },
   "prompts": {
     "waiting": "{name} potrzebuje więcej informacji, aby Cię zalogować.",
     "open": "Odpowiedz",
@@ -130,6 +141,7 @@
     "notPasted": "Nie wysłano {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
     "notPastedReason": "Plików nie wklejono na komputerze w ciągu minuty lub wklejanie zostało przerwane.",
     "notDownloaded": "Nie pobrano {name}",
-    "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB."
+    "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB.",
+    "description": "Skopiuj tam pliki, aby pobrać je tutaj. Wysłane pliki czekają w schowku komputera, aż je wkleisz."
   }
 }

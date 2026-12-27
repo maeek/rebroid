@@ -1,14 +1,20 @@
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { AppsListBulkDialog } from '@/features/applications/list/components/apps-list-bulk-dialog'
-import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
+import { AppsListActionDialog } from '@/features/applications/list/components/apps-list-action-dialog'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
-import { matchesInventory, type InventoryFilters, type InventoryKind } from '@/shared/model/machines/machine-inventory'
+import {
+  machineSelectionState,
+  matchesInventory,
+  type InventoryFilters,
+  type InventoryKind,
+  type InventorySelection
+} from '@/shared/model/machines/machine-inventory'
 import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
-import { managedDeviceAction, managedDeviceModel, packageMatch } from './managed-device-model'
+import { managedDeviceModel, packageMatch } from './managed-device-model'
 import { ManagedDeviceRow } from './managed-device-row'
+import { ManagedDeviceTile } from './managed-device-tile'
 import type { getAppsListPageData } from '../pages/apps-list/page-data.server'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
@@ -22,7 +28,17 @@ export type ManagedInventory = Omit<
 }
 
 /** Android devices Rebroid runs, as the machine list shows them. */
-export function useManagedInventory(inventory: ManagedInventory, filters: InventoryFilters, mayAdd: boolean) {
+export function useManagedInventory({
+  inventory,
+  filters,
+  mayAdd,
+  selection
+}: {
+  inventory: ManagedInventory
+  filters: InventoryFilters
+  mayAdd: boolean
+  selection: InventorySelection
+}) {
   const t = useTranslations('machines')
   const statusLabel = useAppStatusLabel()
   const userId = inventory.currentOwnerUserId
@@ -30,12 +46,15 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
     (app: AppGalleryItem) => matchesInventory(app, managedDeviceModel, filters, userId),
     [filters, userId]
   )
-  const { allApps, visibleApps, contextValue, refreshManaged, managedUnavailable } = useAppsListController({
-    ...inventory,
-    yourApps: inventory.apps,
-    inventoryFilter
-  })
-  const access = { userId, canStart: inventory.canStart }
+  const { allApps, visibleApps, selectionPart, contextValue, refreshManaged, managedUnavailable } =
+    useAppsListController({
+      ...inventory,
+      yourApps: inventory.apps,
+      inventoryFilter,
+      selection
+    })
+  const { canStart, canStop, canDelete } = inventory
+  const access = { userId, canStart, canStop, canDelete, canClone: mayAdd }
   const matchText = (device: AppGalleryItem, query: string) => {
     const match = packageMatch(device, query)
     return match && t(`packageMatch.${match.field}`, match)
@@ -48,7 +67,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
     all: allApps,
     rows: visibleApps,
     failed: managedUnavailable,
-    selectable: visibleApps.length > 0 && (inventory.canStart || inventory.canStop || inventory.canDelete),
+    selection: selectionPart,
     detail: (device, query) => matchText(device, query) ?? statusLabel(device.status, device.lifecycleStage),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.displaySize),
     row: device => (
@@ -57,27 +76,22 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
         device={device}
         match={matchText(device, filters.query)}
         access={access}
-        canDelete={inventory.canDelete}
-        canStop={inventory.canStop}
-        canClone={mayAdd}
+        selection={machineSelectionState(selection, selectionPart, device.id)}
+        selectionDisabled={contextValue.isBulkWorking}
       />
     ),
     tile: (device, identifier) => {
-      const owned = device.ownerUserId === userId
-      const primary = managedDeviceAction(device, access)
       const match = matchText(device, filters.query)
       return (
         <DeviceGalleryTile key={device.id}>
-          <AppsListItem
-            liveScreenHref={primary.action === 'openLiveScreen' ? primary.href : null}
-            app={device}
+          <ManagedDeviceTile
+            device={device}
             identifier={identifier}
-            showOwner={!owned}
-            canClone={mayAdd && !owned}
-            canStart={owned && inventory.canStart}
-            canStop={owned && inventory.canStop}
-            canDelete={inventory.canDelete}
-            canViewSnapshot={owned && inventory.canViewSnapshots}
+            access={access}
+            canViewSnapshot={device.ownerUserId === userId && inventory.canViewSnapshots}
+            selection={machineSelectionState(selection, selectionPart, device.id)}
+            selectionDisabled={contextValue.isBulkWorking}
+            onSelect={selectionPart && (() => selection.start([device.id]))}
           />
           {match && (
             <p
@@ -90,7 +104,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
         </DeviceGalleryTile>
       )
     },
-    dialogs: <AppsListBulkDialog />
+    dialogs: <AppsListActionDialog />
   }
   return { kind, context: contextValue, refetch: refreshManaged }
 }

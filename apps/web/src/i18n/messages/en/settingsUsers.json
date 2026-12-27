@@ -72,7 +72,7 @@
       "title": "Sign out everyone",
       "dirty": "Save or discard your changes first.",
       "description": "Immediately ends every session and open viewer, including yours. API tokens keep working.",
-      "action": "Sign out everyone…",
+      "action": "Sign out everyone",
       "failed": "Could not sign everyone out",
       "confirmTitle": "Sign out everyone?",
       "confirmDescription": "Every user, including you, must sign in again. Open viewers close. API tokens keep working.",
@@ -100,7 +100,7 @@
       "description": "Return every value on this page to its built-in default.",
       "restoreTitle": "Restore account policy defaults",
       "restoreDescription": "Discards unsaved edits and immediately restores these rules for every account.",
-      "action": "Restore defaults…",
+      "action": "Restore defaults",
       "confirmTitle": "Restore account policy defaults?",
       "confirmDescription": "This restores the default password, sign-in, session and new account rules for everyone.",
       "confirmAction": "Restore defaults",
@@ -427,7 +427,7 @@
     },
     "virtual-machines:edit-details": {
       "name": "Edit virtual machine details",
-      "description": "Change the display name, icon, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines."
+      "description": "Change the display name, icon, color, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines."
     },
     "virtual-machines:configure-console": {
       "name": "Configure virtual machine consoles",
@@ -471,7 +471,7 @@
     },
     "container-workspaces:operate": {
       "name": "Start, stop and delete containers",
-      "description": "Start, stop and delete owned containers, and their home folders. Deleted home folders cannot be brought back. Requires View containers."
+      "description": "Start, stop and delete owned containers, and their profiles. Deleted profiles cannot be brought back. Requires View containers."
     },
     "container-workspaces:open": {
       "name": "Open container screens",
@@ -541,13 +541,14 @@
     "disableSelected": "Disable selected",
     "deleteSelected": "Delete selected",
     "gridLabel": "Users",
+    "edit": "Edit user",
     "emptyTitle": "No users yet",
     "emptyDescription": "Add a user to grant access to the platform.",
     "enableSelectedCount": "Enable selected ({count, number})",
     "disableSelectedCount": "Disable selected ({count, number})",
     "deleteSelectedCount": "Delete selected ({count, number})",
     "enable": "Enable user",
-    "disable": "Disable user…",
+    "disable": "Disable user",
     "delete": "Delete"
   },
   "page": {
@@ -576,6 +577,7 @@
     "updateFailed": "Some users could not be updated",
     "selectedDeleted": "Selected users deleted",
     "selectedDeleteFailed": "Some users could not be deleted",
+    "signOutTitle": "Sign out all sessions of {name}?",
     "listLabel": "User list",
     "disableConfirm": {
       "titleOne": "Disable {name}?",

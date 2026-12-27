@@ -87,7 +87,7 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
     await expect.poll(async () => (await inventory.boundingBox())!.width).toBeGreaterThan(before.width)
     await page.goto('/skeleton-contract-test?editor=apps-shortcuts-empty')
     await panel.getByRole('button', { name: 'Show shortcuts' }).click()
-    await expect(panel.getByText('Pin an app or device for quick access.')).toBeVisible()
+    await expect(panel.getByText('Pin a machine for quick access.')).toBeVisible()
     await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
     await expect(run).toBeVisible()
     await page.reload()
@@ -149,15 +149,27 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   await page.keyboard.press('Escape')
   await expect(editor).toBeHidden()
   await expect(add).toBeFocused()
-  await expect(drawer.getByText('Pin an app or device for quick access.')).toBeVisible()
-  await page.route('**/api/bff/shortcuts/options?kind=device&scope=all', route =>
-    route.fulfill({ json: actionOk([{ kind: 'external', id: 'lab', name: 'Lab phone' }]) })
+  await expect(drawer.getByText('Pin a machine for quick access.')).toBeVisible()
+  await page.route('**/api/bff/shortcuts/options?kind=machine&scope=all', route =>
+    route.fulfill({
+      json: actionOk({
+        machines: [
+          { target: { kind: 'external', targetDeviceId: 'lab' }, name: 'Lab phone', description: 'TCP' },
+          {
+            target: { kind: 'remote-desktop', id: 'a0000000-0000-4000-8000-000000000001' },
+            name: 'Office',
+            description: 'RDP · office.test:3389'
+          }
+        ],
+        unread: []
+      })
+    })
   )
   await add.click()
-  await page.getByRole('menuitem', { name: 'Open an app or device' }).click()
-  const bookmark = page.getByRole('dialog', { name: 'New device shortcut' })
+  await page.getByRole('menuitem', { name: 'Open a machine' }).click()
+  const bookmark = page.getByRole('dialog', { name: 'New machine shortcut' })
   await bookmark.getByRole('combobox').click()
-  await page.getByRole('option', { name: 'Lab phone' }).click()
+  await page.getByRole('option', { name: /^Office/ }).click()
   await expect(bookmark.getByRole('button', { name: 'Save shortcut' })).toBeEnabled()
   await bookmark.getByRole('button', { name: 'Cancel' }).click()
   await expect(add).toBeFocused()
@@ -293,7 +305,7 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await touch('touchEnd', [])
   await expect(menu).toBeVisible()
   await expect(page).toHaveURL(/editor=device-inventory$/)
-  await menu.getByRole('menuitem', { name: 'Select device', exact: true }).tap()
+  await menu.getByRole('menuitem', { name: 'Select', exact: true }).tap()
 
   await expect(page.getByRole('button', { name: /^Select Checkout terminal/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()

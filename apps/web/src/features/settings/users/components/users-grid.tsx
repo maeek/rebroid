@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from 'react'
 import { cutText } from '@rebroid/core/text/cut-text'
-import { IconTrash } from '@tabler/icons-react'
+import { IconLogout, IconPencil, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -20,7 +21,6 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
-import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 type GroupNames = ReadonlyMap<string, string>
 
@@ -95,7 +95,7 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
   return (
     <div
       aria-busy={busy}
-      className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
+      className='flex min-w-0 items-center gap-2'
     >
       {busy ? (
         <DataGridStatus pulse>{t('updating')}</DataGridStatus>
@@ -104,7 +104,14 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
           {user.disabled ? t('status.disabled') : t('status.active')}
         </DataGridStatus>
       )}
-      {user.passwordChangeRequired ? <Badge variant='warning'>{t('passwordChange')}</Badge> : null}
+      {user.passwordChangeRequired ? (
+        <Badge
+          variant='warning'
+          className='truncate'
+        >
+          {t('passwordChange')}
+        </Badge>
+      ) : null}
     </div>
   )
 }
@@ -118,6 +125,7 @@ export const UsersGrid = ({
   setSelectedIds,
   onDisable,
   onEnable,
+  onSignOut,
   onDelete,
   onDeleteSelected
 }: {
@@ -129,10 +137,12 @@ export const UsersGrid = ({
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>
   onDisable: (users: UserListEntry[]) => void
   onEnable: (users: UserListEntry[]) => void
+  onSignOut: (user: UserListEntry) => void
   onDelete: (user: UserListEntry) => void
   onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
   const t = useTranslations('settingsUsers.userList')
+  const sessionsText = useTranslations('settingsSecurity.sessions')
   const [sorting, setSorting] = useState<SortingState>(defaultSorting)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -323,15 +333,22 @@ export const UsersGrid = ({
                       {t('disableSelectedCount', { count: selectedUsers.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
-                      className='text-danger focus:text-danger'
+                      variant='danger'
                       disabled={busyUserId !== null}
                       onSelect={() => onDeleteSelected(selectedUsers)}
                     >
                       <IconTrash className='size-4' />
                       {t('deleteSelectedCount', { count: selectedUsers.length })}
                     </ContextMenuItem>
+                    <ContextMenuSeparator />
                   </>
                 ) : null}
+                <ContextMenuItem asChild>
+                  <Link href={pagePath('/admin/security/users/[id]', { id: row.original.id })}>
+                    <IconPencil className='size-4' />
+                    {t('edit')}
+                  </Link>
+                </ContextMenuItem>
                 <ContextMenuItem
                   disabled={busyUserId !== null}
                   onSelect={() => {
@@ -339,10 +356,19 @@ export const UsersGrid = ({
                     else onDisable([row.original])
                   }}
                 >
+                  {row.original.disabled ? <IconUserCheck className='size-4' /> : <IconUserOff className='size-4' />}
                   {row.original.disabled ? t('enable') : t('disable')}
                 </ContextMenuItem>
                 <ContextMenuItem
-                  className='text-danger focus:text-danger'
+                  disabled={busyUserId !== null}
+                  onSelect={() => onSignOut(row.original)}
+                >
+                  <IconLogout className='size-4' />
+                  {sessionsText('signOutAll')}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant='danger'
                   disabled={busyUserId !== null}
                   onSelect={() => onDelete(row.original)}
                 >

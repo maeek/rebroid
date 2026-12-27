@@ -12,6 +12,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
+import { useCatalogLabel } from '@/i18n/catalog'
 import {
   createScheduledTaskAction,
   deleteScheduledTaskAction,
@@ -32,10 +33,11 @@ type BulkTitles = { successTitle: string; failureTitle: string }
 
 export const useScheduledTasksController = ({ initialActions, initialTasks }: ScheduledTasksPageProps) => {
   const t = useTranslations('settingsScheduledTasks.controller')
+  const label = useCatalogLabel()
   const failureText = useFailureText()
   const router = useRouter()
   const firstActionType = initialActions[0]?.type ?? 'clean_orphaned_apk_files'
-  const [tasks, setTasks] = useState(initialTasks)
+  const [storedTasks, setTasks] = useState(initialTasks)
   const [form, setForm] = useState<FormState>(() => defaultForm(firstActionType))
   const [baselineForm, setBaselineForm] = useState<FormState>(() => defaultForm(firstActionType))
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -45,7 +47,28 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   useValueChange([initialTasks], () => setTasks(initialTasks))
-  const actionByType = useMemo(() => new Map(initialActions.map(action => [action.type, action])), [initialActions])
+  // The orchestrator names its actions and built-in tasks in English.
+  const tasks = useMemo(
+    () =>
+      storedTasks.map(task =>
+        task.predefinedKey ? { ...task, name: label('maintenanceTask', task.predefinedKey, task.name) } : task
+      ),
+    [label, storedTasks]
+  )
+  const actionByType = useMemo(
+    () =>
+      new Map(
+        initialActions.map(action => [
+          action.type,
+          {
+            ...action,
+            label: label('maintenanceAction', action.type, action.label),
+            description: label('maintenanceActionDescription', action.type, action.description)
+          }
+        ])
+      ),
+    [initialActions, label]
+  )
   const enabledCount = tasks.filter(task => task.enabled).length
   const failedCount = tasks.filter(task => task.lastStatus === 'failed').length
 
@@ -150,6 +173,12 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (!response.ok && response.error.code === 'conflict') {
         if (quiet) throw new Error(t('alreadyRunningError', { name: task.name }))
         toast({ title: t('alreadyRunning'), description: task.name })
+        return
+      }
+      // The orchestrator goes on with a run that takes longer than a request may.
+      if (!response.ok && response.error.status === 504) {
+        if (quiet) throw new Error(t('stillRunningError', { name: task.name }))
+        toast({ title: t('stillRunning'), description: t('stillRunningDescription', { name: task.name }) })
         return
       }
       const result = unwrapActionResult(response)

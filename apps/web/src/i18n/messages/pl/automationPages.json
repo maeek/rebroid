@@ -173,7 +173,10 @@
     "deliveries": {
       "received": "Odebrano",
       "id": "ID dostarczenia",
-      "outcomes": "Wyniki odbiorników",
+      "workflow": "Scenariusz",
+      "target": "Maszyna",
+      "outcomes": "Wynik",
+      "actions": "Akcje",
       "openRun": "Otwórz uruchomienie",
       "noListeners": "Brak aktywnych odbiorników",
       "gridLabel": "Dostarczenia webhooka",

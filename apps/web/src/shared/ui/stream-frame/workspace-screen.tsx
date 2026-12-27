@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { usePinnedConsole, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { StateView } from '@/shared/ui/state-view'
 import { StreamPlayer } from './stream-player'
 import { streamEndingOf } from './workspace-stream'
@@ -34,6 +35,7 @@ const Dock = ({
   name,
   canControl,
   running,
+  fullPageHref,
   onEnded
 }: WorkspaceScreenProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
   const t = useTranslations('containerScreen')
@@ -41,6 +43,7 @@ const Dock = ({
   const id = `container-workspace:${workspaceId}`
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [registration] = useState(() => Symbol('workspace dock'))
+  const topBar = useContext(ViewerTopBar)
   /** Read when the stream ends, so a caller's new function does not register the screen again. */
   const ended = useRef(onEnded)
   useLayoutEffect(() => {
@@ -54,13 +57,14 @@ const Dock = ({
         name={name}
         canControl={canControl}
         running={running}
+        fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onEnded={reason => ended.current?.(reason)}
         onPin={onPin}
         onClosure={onClosure}
       />
     ),
-    [workspaceId, name, canControl, running]
+    [workspaceId, name, canControl, running, fullPageHref]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`ended.${streamEndingOf(closure)}`), [t])
 
@@ -72,14 +76,18 @@ const Dock = ({
       viewerHref: containerWorkspaceHref(workspaceId),
       canExpand: canControl,
       element,
+      topBar,
       closedLabel,
       render
     })
-  }, [element, registerConsole, registration, id, name, workspaceId, canControl, closedLabel, render])
+  }, [element, topBar, registerConsole, registration, id, name, workspaceId, canControl, closedLabel, render])
   useLayoutEffect(() => () => unregisterConsole(registration), [unregisterConsole, registration])
 
   return (
-    <div ref={setElement}>
+    <div
+      ref={setElement}
+      className={topBar ? 'h-full' : undefined}
+    >
       {/* The provider can only fill this place in the browser, so the server's page keeps it open. */}
       {element ? null : <ConsolePlayerSkeleton />}
       {element && pinnedId === id ? (

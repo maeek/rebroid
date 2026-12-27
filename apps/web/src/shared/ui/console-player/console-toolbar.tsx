@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { IconAdjustments, IconClipboard, IconCommand, IconKeyboard } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -8,11 +8,11 @@ import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { ConsoleClipboardPanel, type ConsoleClipboardInfo } from './console-clipboard-panel'
 import { ConsoleSendKeysPanel } from './console-send-keys-panel'
 import { ConsoleStreamingPanel, type ConsoleReading } from './console-streaming-panel'
-import { ConsoleToolbarFrame, IconAction, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
-import { ConsoleToolbarPanel } from './console-toolbar-panel'
+import { ConsoleToolbarFrame, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import type { ConsoleChord } from './console-keys'
 import type { ConsoleQuality } from './console-quality'
 import type { ConsoleScalingMode } from './console-session'
+import type { ConsoleTool } from './console-tool'
 
 type ConsoleToolbarProps = ConsoleToolbarFrameProps & {
   /** The viewer may send no keyboard or pointer input, by permission or because an automation blocks it. */
@@ -61,78 +61,56 @@ export const ConsoleToolbar = ({
   badge,
   ...frame
 }: ConsoleToolbarProps) => {
-  const { connected, fullscreen } = frame
+  const { connected } = frame
   const t = useTranslations('virtualMachines.console.toolbar')
   const desktop = useDesktopViewport() === true
-  const [open, setOpen] = useState<'keys' | 'clipboard' | 'streaming' | null>(null)
-  const panel = (name: NonNullable<typeof open>) => ({
-    open: open === name,
-    onOpenChange: (next: boolean) =>
-      setOpen(current => {
-        if (next) return name
-        // Another panel may have opened since.
-        return current === name ? null : current
-      })
-  })
-  const named = desktop && !fullscreen
-  const align = fullscreen ? 'center' : 'start'
 
-  const viewOnlyBadge = viewOnly ? <Badge variant='neutral'>{t('viewOnly')}</Badge> : null
-  const input = (
-    <>
-      {control ? (
-        <ConsoleToolbarPanel
-          {...panel('keys')}
-          label={t('sendKeys')}
-          icon={<IconCommand />}
-          named={named}
-          align={align}
-          className='w-140'
-          disabled={!connected || viewOnly}
-        >
-          <ConsoleSendKeysPanel
-            onSend={onSendChord}
-            onShortcut={() => setOpen(null)}
-          />
-        </ConsoleToolbarPanel>
-      ) : null}
-      <ConsoleToolbarPanel
-        {...panel('clipboard')}
-        label={t('clipboard')}
-        icon={<IconClipboard />}
-        named={named}
-        align={align}
-        disabled={!connected}
-      >
-        <ConsoleClipboardPanel
-          info={clipboardInfo}
-          capability={clipboardCapability}
-          canSend={!viewOnly}
-          received={clipboardReceived}
-          sync={clipboardSync}
-          onSync={onClipboardSync}
-          onSend={onSendClipboard}
-          onRefresh={onRefreshClipboard}
-        />
-      </ConsoleToolbarPanel>
-      {!desktop && control ? (
-        <IconAction
-          label={t('keyboard')}
-          disabled={!connected || viewOnly}
-          onClick={onKeyboard}
-        >
-          <IconKeyboard />
-        </IconAction>
-      ) : null}
-    </>
-  )
-  const streaming = (
-    <ConsoleToolbarPanel
-      {...panel('streaming')}
-      label={t('streaming')}
-      icon={<IconAdjustments />}
-      align={fullscreen ? 'center' : 'end'}
-    >
+  const keyboard: ConsoleTool = {
+    id: 'keyboard',
+    label: t('keyboard'),
+    icon: <IconKeyboard />,
+    quick: true,
+    disabled: !connected || viewOnly,
+    onSelect: onKeyboard
+  }
+  const keys: ConsoleTool = {
+    id: 'keys',
+    label: t('sendKeys'),
+    icon: <IconCommand />,
+    named: true,
+    disabled: !connected || viewOnly,
+    panel: close => (
+      <ConsoleSendKeysPanel
+        onSend={onSendChord}
+        onShortcut={desktop ? undefined : close}
+      />
+    )
+  }
+  const clipboardTool: ConsoleTool = {
+    id: 'clipboard',
+    label: t('clipboard'),
+    icon: <IconClipboard />,
+    named: true,
+    quick: true,
+    disabled: !connected,
+    panel: () => (
+      <ConsoleClipboardPanel
+        info={clipboardInfo}
+        capability={clipboardCapability}
+        canSend={!viewOnly}
+        received={clipboardReceived}
+        sync={clipboardSync}
+        onSync={onClipboardSync}
+        onSend={onSendClipboard}
+        onRefresh={onRefreshClipboard}
+      />
+    )
+  }
+  const picture: ConsoleTool = {
+    id: 'picture',
+    label: t('streaming'),
+    icon: <IconAdjustments />,
+    panel: () => (
       <ConsoleStreamingPanel
         quality={quality}
         onQuality={onQuality}
@@ -141,20 +119,19 @@ export const ConsoleToolbar = ({
         resizeDisabled={resizeDisabled}
         read={onReading}
       />
-    </ConsoleToolbarPanel>
-  )
+    )
+  }
 
   return (
     <ConsoleToolbarFrame
       {...frame}
-      input={input}
+      tools={[...(control && !desktop ? [keyboard] : []), ...(control ? [keys] : []), clipboardTool, picture]}
       badge={
         <>
-          {viewOnlyBadge}
+          {viewOnly ? <Badge variant='neutral'>{t('viewOnly')}</Badge> : null}
           {badge}
         </>
       }
-      view={streaming}
     />
   )
 }

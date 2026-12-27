@@ -2,8 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { useTranslations } from 'next-intl'
-import { consoleHeightStyle } from '@/shared/ui/console-player/console-height'
-import { useConsoleHeight } from '@/shared/ui/console-player/console-preferences'
+import { usePlayerLayout } from '@/shared/ui/console-player/use-player-layout'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView } from '@/shared/ui/state-view'
 import { PullProgress } from './pull-progress'
@@ -38,7 +37,7 @@ export const WorkspaceStage = ({
   starting: StartAction | null
 }) => {
   const t = useTranslations('containerWorkspaces')
-  const [height] = useConsoleHeight()
+  const { rootClassName, screenClassName } = usePlayerLayout({ mini: false, fullscreen: false })
 
   const files = keepsFiles ? 'filesKept' : 'filesDeleted'
   const words = (): Words => {
@@ -90,36 +89,37 @@ export const WorkspaceStage = ({
       aria-label={t('page.screen', { name })}
       data-slot='workspace-stage'
       data-state={view}
-      className='relative w-full min-w-0 overflow-hidden rounded-panel border border-border/60'
-      style={consoleHeightStyle(height)}
+      className={rootClassName}
     >
-      <ScreenStage
-        mood={stageMoods[view]}
-        state={view}
-        emblem='docker'
-      >
-        <StateView
-          {...words()}
-          scope='grid'
-          icon={null}
-          detail={view === 'downloading' && pull ? <PullProgress pull={pull} /> : undefined}
-          actions={
-            onStart
-              ? starts
-                  .filter(action => action === 'start' || keepsFiles)
-                  .map(action => ({
-                    label: t(`actions.${action}`),
-                    variant: action === 'start' ? 'secondary' : 'ghost',
-                    onClick: () => {
-                      if (starting === null) onStart(action)
-                    },
-                    pending: starting === action,
-                    pendingLabel: t('actions.starting')
-                  }))
-              : undefined
-          }
-        />
-      </ScreenStage>
+      <div className={screenClassName}>
+        <ScreenStage
+          mood={stageMoods[view]}
+          state={view}
+          emblem='docker'
+        >
+          <StateView
+            {...words()}
+            scope='grid'
+            icon={null}
+            detail={view === 'downloading' && pull ? <PullProgress pull={pull} /> : undefined}
+            actions={
+              onStart
+                ? starts
+                    .filter(action => action === 'start' || keepsFiles)
+                    .map(action => ({
+                      label: t(`actions.${action}`),
+                      variant: action === 'start' ? 'secondary' : 'ghost',
+                      onClick: () => {
+                        if (starting === null) onStart(action)
+                      },
+                      pending: starting === action,
+                      pendingLabel: t('actions.starting')
+                    }))
+                : undefined
+            }
+          />
+        </ScreenStage>
+      </div>
     </div>
   )
 }

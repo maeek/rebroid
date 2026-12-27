@@ -33,7 +33,7 @@ import {
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
@@ -116,7 +116,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
       <div className='grid min-w-0 gap-0.5'>
-        <span className='font-medium'>{row.original.label}</span>
+        <span className='truncate font-medium'>{row.original.label}</span>
         <span className='truncate text-xs text-foreground-muted'>{row.original.summary}</span>
       </div>
     )
@@ -143,7 +143,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     header: t('columns.result'),
     size: 220,
     meta: { label: t('columns.result'), compactSlot: 'details' },
-    cell: ({ row }) => <span className='line-clamp-2 break-words'>{triedStepDetail(row.original) || '—'}</span>
+    cell: ({ row }) => triedStepDetail(row.original) || <DataGridEmpty />
   },
   {
     id: 'duration',
@@ -152,7 +152,11 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     meta: { label: t('columns.time') },
     cell: ({ row }) => {
       const ms = stepRunDurationMs(row.original.run)
-      return <span className='tabular-nums'>{ms === null ? '—' : formatters.duration(ms, stepDurationOptions)}</span>
+      return ms === null ? (
+        <DataGridEmpty />
+      ) : (
+        <span className='tabular-nums'>{formatters.duration(ms, stepDurationOptions)}</span>
+      )
     }
   }
 ]

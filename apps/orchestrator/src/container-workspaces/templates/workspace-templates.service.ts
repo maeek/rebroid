@@ -5,6 +5,7 @@ import type {
   WorkspaceTemplate as WorkspaceTemplateView,
   WorkspaceTemplates,
 } from '@rebroid/core/contracts/container-workspaces';
+import { machineColorOf } from '@rebroid/core/machines/colors';
 import { randomUUID } from 'node:crypto';
 import { QueryFailedError } from 'typeorm';
 import { errorBody } from '../../common/errors/error-body';
@@ -89,6 +90,7 @@ export class WorkspaceTemplatesService {
       const row = {
         id,
         ...this.columnsOf(id, request),
+        color: request.color ?? null,
         createdAt: now,
         updatedAt: now,
       };
@@ -186,6 +188,7 @@ export class WorkspaceTemplatesService {
     return {
       id,
       name,
+      color: machineColorOf(template.color),
       description: template.description,
       enabled: template.enabled,
       image: {

@@ -23,10 +23,13 @@ import {
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
+import { machineColors } from '@/shared/ui/machine-icon/machine-color'
 import { MachineIconGlyph, MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { WorkspaceGlyph, WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { DeviceScreenImage } from './device-screen-image'
+import { MachineScreen } from './machine-screen'
+import { recentMachineScreen } from './machine-screen-sources'
 import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -63,6 +66,8 @@ function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
     return (
       <WorkspaceIconTile
         imageId={app.workspace.imageId}
+        name={app.name}
+        color={app.workspace.color}
         glyphClassName='size-6'
       />
     )
@@ -70,6 +75,8 @@ function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
     return (
       <MachineIconTile
         icon={app.vm?.icon}
+        name={app.name}
+        color={(app.vm ?? app.remote)?.color}
         compact
         className='size-10'
         glyphClassName='size-6'
@@ -208,13 +215,16 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
       />
     )
   if (app.workspace) {
-    const { condition, imageId } = app.workspace
+    const { condition, imageId, color } = app.workspace
+    const screen = recentMachineScreen(app)
     return (
       <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
         <DeviceStage>
           <DesktopFrame
             state={containerWorkspaceFrameState(condition)}
             status={{ label: statusText(app) ?? '', tone: containerWorkspaceTone(condition) }}
+            tint={machineColors({ name: app.name, color })?.background}
+            media={screen ? <MachineScreen {...screen} /> : undefined}
           >
             <WorkspaceGlyph
               imageId={imageId}
@@ -235,7 +245,10 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
     return (
       <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
         <DeviceStage>
-          <DesktopFrame state='idle'>
+          <DesktopFrame
+            state='idle'
+            tint={machineColors({ name: app.name, color: app.remote.color })?.background}
+          >
             <MachineIconGlyph
               icon={null}
               className='size-7'

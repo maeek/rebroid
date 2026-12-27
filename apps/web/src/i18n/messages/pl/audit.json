@@ -135,7 +135,9 @@
       "open": "Otwarcie ekranu kontenera",
       "reset_home": "Usunięcie zapisanych plików kontenera",
       "set_idle_limit": "Zmiana limitu bezczynności kontenera",
-      "download": "Pobranie pliku z kontenera"
+      "set_color": "Zmiana koloru kontenera",
+      "download": "Pobranie pliku z kontenera",
+      "upload": "Wysłanie pliku do kontenera"
     },
     "container_workspace_template": {
       "create": "Utworzenie środowiska",
@@ -152,7 +154,9 @@
       "update": "Zmiana pulpitu zdalnego",
       "delete": "Usunięcie pulpitu zdalnego",
       "open": "Otwarcie pulpitu zdalnego",
-      "trust": "Zaufanie innemu certyfikatowi lub kluczowi hosta"
+      "trust": "Zaufanie innemu certyfikatowi lub kluczowi hosta",
+      "download": "Pobranie pliku z pulpitu zdalnego",
+      "upload": "Wysłanie pliku na pulpit zdalny"
     },
     "saved_sign_in": {
       "create": "Zapisanie logowania",
@@ -309,7 +313,9 @@
         "create": "Dodanie połączenia do maszyny wirtualnej",
         "update": "Zmiana połączenia maszyny wirtualnej",
         "delete": "Usunięcie połączenia maszyny wirtualnej",
-        "trust": "Zaufanie certyfikatowi lub kluczowi hosta połączenia maszyny wirtualnej"
+        "trust": "Zaufanie certyfikatowi lub kluczowi hosta połączenia maszyny wirtualnej",
+        "download": "Pobranie pliku przez połączenie maszyny wirtualnej",
+        "upload": "Wysłanie pliku przez połączenie maszyny wirtualnej"
       },
       "workflow_stop": "Zatrzymanie przepływu pracy na maszynie wirtualnej",
       "create": "Utworzenie maszyny wirtualnej",
@@ -324,11 +330,11 @@
         "delete": "Usunięcie sieci maszyn wirtualnych"
       },
       "pool": {
-        "create": "Utworzenie puli pamięci",
-        "activate": "Aktywacja puli pamięci",
-        "deactivate": "Dezaktywacja puli pamięci",
-        "autostart": "Zmiana autostartu puli pamięci",
-        "delete": "Usunięcie puli pamięci"
+        "create": "Dodanie magazynu",
+        "activate": "Uruchomienie magazynu",
+        "deactivate": "Zatrzymanie magazynu",
+        "autostart": "Zmiana autostartu magazynu",
+        "delete": "Usunięcie magazynu"
       },
       "volume": {
         "create": "Utworzenie woluminu pamięci",
@@ -385,7 +391,7 @@
     "virtual_machine": "Maszyna wirtualna",
     "virtual_machine_host": "Host maszyn wirtualnych",
     "virtual_machine_network": "Sieć maszyn wirtualnych",
-    "storage_pool": "Pula pamięci",
+    "storage_pool": "Magazyn",
     "storage_volume": "Wolumin pamięci",
     "casting_session": "Sesja wyświetlania",
     "account_policy": "Zasady kont",

@@ -116,7 +116,7 @@ it('leaves the device unremembered when the person chooses not now, and offers i
 
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remember device…' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Remember device' }))
   const reopened = await screen.findByRole('dialog', { name: 'Remember Checkout VM?' })
   expect(reopened).toBeVisible()
   fireEvent.click(within(reopened).getByRole('button', { name: 'Not now' }))
@@ -139,7 +139,7 @@ it.each([
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   await screen.findByRole('menuitem', { name: /Forget device/ })
-  expect(screen.queryByRole('menuitem', { name: 'Remember device…' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Remember device' })).not.toBeInTheDocument()
 })
 
 it('offers workflow access in the dialog only to the owner', async () => {

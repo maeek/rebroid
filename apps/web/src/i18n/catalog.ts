@@ -4,8 +4,9 @@ import { useTranslations } from 'next-intl'
 import { automationActionGroupKeys, workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 
 /**
- * Labels the orchestrator defines (workflow actions, action groups, condition operators). The UI looks up
- * `catalog.<kind>.<id>` and shows the backend's own label when there is no message, so new items are never blank.
+ * Labels the orchestrator defines (workflow actions, action groups, condition operators, maintenance actions and the
+ * built-in maintenance tasks by their key). The UI looks up `catalog.<kind>.<id>` and shows the backend's own label when
+ * there is no message, so new items are never blank.
  */
 export type CatalogKind =
   | 'action'
@@ -14,6 +15,9 @@ export type CatalogKind =
   | 'virtualMachineActionDescription'
   | 'actionGroup'
   | 'operator'
+  | 'maintenanceAction'
+  | 'maintenanceActionDescription'
+  | 'maintenanceTask'
 
 type CatalogTranslator = ReturnType<typeof useTranslations<'catalog'>>
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { workspaceHomeModes, workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
+import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useFormatters } from '@/lib/use-formatters'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
+import { MachineColorPicker } from '@/shared/ui/machine-icon/machine-color-picker'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { sizeLimits, sizeStep } from '../create/workspace-draft'
 import { ImageField } from './image-field'
@@ -20,6 +21,7 @@ const bytesPerMb = 1024 ** 2
 
 const DetailsSection = ({ form }: { form: EditorForm }) => {
   const t = useTranslations('workspaceTemplates.editor')
+  const tColor = useTranslations('sharedUi.machineColor')
   const { draft, catalog, errors, update } = form
   return (
     <SettingsSection title={t('details')}>
@@ -54,6 +56,19 @@ const DetailsSection = ({ form }: { form: EditorForm }) => {
           maxLength={workspaceTemplateLimits.description}
           placeholder={t('descriptionPlaceholder')}
           onChange={event => update({ description: event.target.value })}
+        />
+      </SettingsField>
+      <SettingsField
+        wide
+        field='color'
+        label={tColor('label')}
+        description={t('colorDescription')}
+        error={errors.color}
+      >
+        <MachineColorPicker
+          name={draft.name}
+          value={draft.color}
+          onChange={color => update({ color })}
         />
       </SettingsField>
     </SettingsSection>
@@ -110,25 +125,23 @@ const SizeSection = ({ form: { draft, catalog, errors, update } }: { form: Edito
   )
 }
 
-const HomeSection = ({ form: { draft, update } }: { form: EditorForm }) => {
+const ProfileSection = ({ form: { draft, update } }: { form: EditorForm }) => {
   const t = useTranslations('workspaceTemplates.editor')
   return (
     <SettingsSection
       title={t('home')}
       description={t('homeDescription')}
     >
-      <SettingsBlock>
-        <ChoiceTiles
-          label={t('home')}
-          value={draft.home}
-          onValueChange={home => update({ home })}
-          options={workspaceHomeModes.map(value => ({
-            value,
-            title: t(`homeOptions.${value}.title`),
-            detail: t(`homeOptions.${value}.detail`)
-          }))}
+      <SettingsField
+        field='home'
+        label={t('persistent')}
+        description={t(`persistentDescription.${draft.home}`)}
+      >
+        <Switch
+          checked={draft.home === 'kept'}
+          onCheckedChange={kept => update({ home: kept ? 'kept' : 'temporary' })}
         />
-      </SettingsBlock>
+      </SettingsField>
     </SettingsSection>
   )
 }
@@ -184,7 +197,7 @@ export const BasicSections = ({ form }: { form: EditorForm }) => (
   <>
     <DetailsSection form={form} />
     <SizeSection form={form} />
-    <HomeSection form={form} />
+    <ProfileSection form={form} />
     <AccessSection form={form} />
   </>
 )

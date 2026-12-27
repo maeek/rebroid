@@ -3,8 +3,9 @@
 import { useMemo, useState } from 'react'
 import {
   IconAlertTriangle,
-  IconDeviceDesktop,
+  IconEdit,
   IconTerminal2,
+  IconTrash,
   IconUserCheck,
   IconUserMinus,
   IconUserPlus
@@ -12,12 +13,13 @@ import {
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatMemorySize } from '@/lib/format-bytes'
-import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import { isVirtualMachineHostCurrent, virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
+import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import {
   isVirtualMachineOff,
   isVirtualMachineRunning,
@@ -46,7 +48,7 @@ import {
   useVirtualMachineActionLabels,
   virtualMachineActionIcons
 } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
-import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import {
   allFilter,
   filterRawMachines,
@@ -54,7 +56,6 @@ import {
   hostName,
   machineTitle,
   noRawMachineFilters,
-  ownerName,
   rawMachineStateId,
   unownedFilter,
   type RawMachineFilters
@@ -79,6 +80,8 @@ export type RawMachineMenuHandlers = {
   onAdopt: (machine: VirtualMachineSummary) => void
   onChangeOwner: (machine: VirtualMachineSummary) => void
   onRelease: (machine: VirtualMachineSummary) => void
+  onEditDetails: (machine: VirtualMachineSummary) => void
+  onDelete: (machine: VirtualMachineSummary) => void
 }
 
 const sortMachines = (
@@ -153,6 +156,8 @@ export const RawMachinesGrid = ({
   const t = useTranslations('virtualMachines.admin')
   const tGrid = useTranslations('virtualMachines.admin.machines.grid')
   const tState = useTranslations('machines.machineState.state')
+  const tOverview = useTranslations('virtualMachines.machine.overview')
+  const tDelete = useTranslations('virtualMachines.delete')
   const actionLabel = useVirtualMachineActionLabels()
   const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -264,6 +269,8 @@ export const RawMachinesGrid = ({
           <span className='flex min-w-0 items-center gap-2'>
             <MachineIconTile
               icon={row.original.icon ?? row.original.osIcon}
+              name={virtualMachineName(row.original)}
+              color={row.original.color}
               className='size-6 rounded-[0.4rem]'
             />
             <ResourceLink
@@ -276,7 +283,7 @@ export const RawMachinesGrid = ({
               <span
                 role='img'
                 aria-label={tGrid('warningLabel')}
-                title={tGrid('warningMessage', { message: row.original.warning.message })}
+                data-grid-hint={tGrid('warningMessage', { message: row.original.warning.message })}
                 className='shrink-0 text-warning'
               >
                 <IconAlertTriangle
@@ -586,12 +593,23 @@ export const RawMachinesGrid = ({
                       <ShutdownIcon className='size-4' />
                       {tGrid('shutdownSelected', { count: shutdownable.length })}
                     </ContextMenuItem>
+                    <ContextMenuSeparator />
                   </>
                 ) : null}
+                <VmOpenMenuItem
+                  label={t('menu.openMachine')}
+                  href={virtualMachineHref(machine.hostId, machine.uuid)}
+                />
+                <ContextMenuItem asChild>
+                  <Link href={virtualMachineFullPageHref(machine.hostId, machine.uuid)}>
+                    <IconTerminal2 className='size-4' />
+                    {t('menu.openConsole')}
+                  </Link>
+                </ContextMenuItem>
                 {reason ? (
                   <ContextMenuItem
                     disabled
-                    className='whitespace-normal'
+                    className='max-w-72 whitespace-normal'
                   >
                     {reason}
                   </ContextMenuItem>
@@ -609,6 +627,10 @@ export const RawMachinesGrid = ({
                     </ContextMenuItem>
                   )
                 })}
+                <ContextMenuItem onSelect={() => handlers.onEditDetails(machine)}>
+                  <IconEdit className='size-4' />
+                  {tOverview('edit')}
+                </ContextMenuItem>
                 {machine.ownerUserId === null ? (
                   <ContextMenuItem onSelect={() => handlers.onAdopt(machine)}>
                     <IconUserPlus className='size-4' />
@@ -626,17 +648,14 @@ export const RawMachinesGrid = ({
                     </ContextMenuItem>
                   </>
                 )}
-                <ContextMenuItem asChild>
-                  <Link href={virtualMachineHref(machine.hostId, machine.uuid)}>
-                    <IconDeviceDesktop className='size-4' />
-                    {t('menu.openMachine')}
-                  </Link>
-                </ContextMenuItem>
-                <ContextMenuItem asChild>
-                  <Link href={virtualMachineFullPageHref(machine.hostId, machine.uuid)}>
-                    <IconTerminal2 className='size-4' />
-                    {t('menu.openConsole')}
-                  </Link>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant='danger'
+                  disabled={!onCurrentHost(machine)}
+                  onSelect={() => handlers.onDelete(machine)}
+                >
+                  <IconTrash className='size-4' />
+                  {tDelete('action')}
                 </ContextMenuItem>
               </>
             )

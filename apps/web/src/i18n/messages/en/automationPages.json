@@ -173,7 +173,10 @@
     "deliveries": {
       "received": "Received",
       "id": "Delivery ID",
-      "outcomes": "Listener outcomes",
+      "workflow": "Workflow",
+      "target": "Machine",
+      "outcomes": "Result",
+      "actions": "Actions",
       "openRun": "Open run",
       "noListeners": "No active listeners",
       "gridLabel": "Webhook deliveries",

@@ -104,7 +104,7 @@ Administrators back up and restore Rebroid under **Administration → System →
 Not included:
 
 - Virtual machines and their disks, which stay on their hosts. See [Virtual machines](user-guide.md#virtual-machines) for backing them up.
-- The home folders of [containers](user-guide.md#containers). Copy their volumes yourself. `docker volume ls --filter label=com.rebroid.kind=container-workspace` lists them.
+- The profiles of [containers](user-guide.md#containers). Copy their volumes yourself. `docker volume ls --filter label=com.rebroid.kind=container-workspace` lists them.
 
 Backups are kept in the `backups` volume. To keep them on another disk, mount a folder of the host instead, for example in `compose.override.yaml`:
 
@@ -173,7 +173,7 @@ The command exits with `0` when the restore succeeded, `1` when it failed and wa
 
 - Every device is stopped. Devices whose Android image is not on this host, such as a Google Play image built on the old host, need the image built again before they start. Phones and VMs must be connected and verified again.
 - Devices keep their egress gateway, which Rebroid finds by the name of its VPN container. Until a container with that name runs on this host, those devices have no internet. Start it, or set the devices to **Direct**.
-- Containers come back, but the files in their home folders do not, unless their volumes are still on this host.
+- Containers come back, but the files in their profiles do not, unless their volumes are still on this host.
 - API tokens revoked after the backup was made work again. Revoke them again.
 - Virtual machine hosts are the ones of the time of the backup. Add hosts that were added since, and remove hosts that were removed since. Agents reconnect by themselves if the address they use leads to this instance. A host whose agent was replaced since needs a [new command](#replace-an-agent).
 - If the backup included the external ADB key and you did not use the command line, run `docker compose restart external-adb` so that the broker uses it.
@@ -196,9 +196,24 @@ Copy `web-data`, `orchestrator-data` and `orchestrator-keys` together, because t
 
 Android data is in one volume per device and profile. `docker volume ls --filter label=com.rebroid.application-id=<device ID>` lists the volumes of a device.
 
+## Maintenance tasks
+
+**Administration → System → Maintenance tasks** lists the scheduled work of each feature. Each built-in task has a schedule that you can change, a switch and **Run now**. Add your own with **New task**.
+
+| Feature          | On from the start                                                                                       | Off until you turn it on                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker           | Remove unnamed images that nothing uses.                                                                | Remove stopped containers, unused networks or unused unnamed volumes that are not Rebroid's, or all of it at once. Measure volume sizes. |
+| Android          | Remove leftover APK files and old logs.                                                                 |                                                                                                                                          |
+| Workflows        | Remove the history of old runs.                                                                         |                                                                                                                                          |
+| Virtual machines | Remove the owner, tags, note and linked remote desktops of machines that no host has shown for a while. |                                                                                                                                          |
+| Containers       | Remove images of the built-in apps and desktops that an earlier release downloaded and nothing uses.    | Download the images of your workspaces ahead of the first start. Each can take a few GB.                                                 |
+| Image builder    | Remove leftovers of interrupted builds and old build history.                                           |                                                                                                                                          |
+
+To start or shut down a virtual machine on a schedule, add a task with that action and choose the machine. No built-in task removes the saved files of a container, takes a snapshot or changes a virtual machine host. Remote desktops leave nothing behind and have no task.
+
 ## Docker volume sizes
 
-**Administration → Docker → Volumes** shows the size of each volume on Rebroid's own host. Measuring reads every file, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes in the list, select some and choose **Measure selected**, or open one and choose **Measure**. To measure on a schedule, add a task with the job **Measure Docker volume sizes** under **Administration → System → Maintenance tasks**. The estimated size of a backup uses the same numbers.
+**Administration → Docker → Volumes** shows the size of each volume on Rebroid's own host. Measuring reads every file, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes in the list, select some and choose **Measure selected**, or open one and choose **Measure**. To measure on a schedule, turn on the task **Measure Docker volume sizes** under [**Maintenance tasks**](#maintenance-tasks). The estimated size of a backup uses the same numbers.
 
 If a volume shows **Couldn't measure**, open it to see the reason, for example a host folder that no longer exists.
 
@@ -216,7 +231,7 @@ If you use [egress gateways](egress-gateways.md), first set their devices to **D
 
 ### Orchestrator reset
 
-Removes devices with their data, containers with their home folders, workflows with their schedules and webhooks, run history, egress gateways, uploaded APKs, the images Rebroid built, and the list of virtual machine hosts with the owners, tags and notes of their machines. The virtual machines themselves stay on their hosts. Keeps accounts, secrets, settings and the broker's ADB keys. External devices and virtual machine hosts must be added again.
+Removes devices with their data, containers with their profiles, workflows with their schedules and webhooks, run history, egress gateways, uploaded APKs, the images Rebroid built, and the list of virtual machine hosts with the owners, tags and notes of their machines. The virtual machines themselves stay on their hosts. Keeps accounts, secrets, settings and the broker's ADB keys. External devices and virtual machine hosts must be added again.
 
 ```bash
 docker compose down
@@ -244,8 +259,10 @@ docker compose up -d
 Turning off **Android**, **Containers** or **Docker** under **Administration → System → Features** first shows what it stops. Turning off Docker turns off Android and Containers too.
 
 - **Android**: Rebroid lets the running work of each device finish, then stops the device and removes its container and network. Connected phones and VMs are detached. Profiles, records and enrollments stay, so the devices come back stopped when you turn Android on again. While Android is off, workflows on devices do not run, and their schedules are skipped.
-- **Containers**: Rebroid stops every container people made under **Machines** and removes it with its network. The home folders stay, so the containers come back stopped. Turning off **Firewall enforcement** also stops running containers, unless they may reach your LAN.
-- **Docker**: the Docker pages, image pulls and image builds are unavailable, also for other hosts. Maintenance tasks that clean up Docker or measure volumes do not run.
+- **Containers**: Rebroid stops every container people made under **Machines** and removes it with its network. The profiles stay, so the containers come back stopped. Turning off **Firewall enforcement** also stops running containers, unless they may reach your LAN.
+- **Docker**: the Docker pages, image pulls and image builds are unavailable, also for other hosts.
+
+The [maintenance tasks](#maintenance-tasks) of a feature that is off are hidden and do not run.
 
 The row reads **Turning off…** meanwhile. If a step fails, it reads **Sync failed**: fix the cause, for example a stopped container engine, and choose **Retry**. Turning the feature on again cancels what is left.
 

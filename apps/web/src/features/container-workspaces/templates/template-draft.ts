@@ -9,6 +9,7 @@ import {
   type WorkspaceHomeMode
 } from '@rebroid/core/contracts/container-workspace-values'
 import { isPrivateNetworkCidr, normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
+import { machineColorOf, type MachineColorKey } from '@rebroid/core/machines/colors'
 import { formatCommandLine, parseCommandLine } from '@/shared/model/command-line'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { memoryMbOf, sizeLimits, sizeText, sizeValue } from '../create/workspace-draft'
@@ -32,6 +33,8 @@ type IdleStop = (typeof idleStops)[number]
 export type TemplateDraft = {
   name: string
   description: string
+  /** Null for the colour of the name's first letter. */
+  color: MachineColorKey | null
   image: SaveWorkspaceTemplateInput['image']
   enabled: boolean
   memoryGib: string
@@ -67,6 +70,7 @@ export const sectionFields = {
 const serverFields: readonly [path: string, field: keyof TemplateDraft][] = [
   ['name', 'name'],
   ['description', 'description'],
+  ['color', 'color'],
   ['image', 'image'],
   ['groupIds', 'groupIds'],
   ['containersPerUser', 'containersPerUser'],
@@ -105,6 +109,7 @@ const defaultSize = (catalog: ContainerWorkspaceCatalog, image: TemplateDraft['i
 export const newDraft = (catalog: ContainerWorkspaceCatalog, image: TemplateDraft['image']): TemplateDraft => ({
   name: catalogueImage(catalog, image)?.name ?? '',
   description: '',
+  color: null,
   image,
   enabled: true,
   ...defaultSize(catalog, image),
@@ -178,6 +183,7 @@ export const draftOf = (
     ...newDraft(catalog, imageOf(template)),
     name: template.name,
     description: template.description,
+    color: machineColorOf(template.color),
     enabled: template.enabled,
     home: homeOf(template),
     audience: known(workspaceAudiences, management?.audience, 'groups'),
@@ -296,6 +302,7 @@ export const takesArguments = (draft: TemplateDraft, catalog: ContainerWorkspace
 export const requestOf = (draft: TemplateDraft, catalog: ContainerWorkspaceCatalog): SaveWorkspaceTemplateInput => ({
   name: draft.name.trim(),
   description: draft.description.trim(),
+  color: draft.color,
   enabled: draft.enabled,
   image: draft.image.source === 'own' ? { source: 'own', reference: draft.image.reference.trim() } : draft.image,
   home: draft.home,

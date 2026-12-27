@@ -155,13 +155,27 @@ describe('lifecycle results', () => {
 
   it('merges saved details into the cached machine', async () => {
     mocks.details.mockResolvedValue(
-      actionOk({ ...target, ownerUserId: 'user-1', tags: ['ci'], note: 'n', displayName: 'Build', icon: 'linux' })
+      actionOk({
+        ...target,
+        ownerUserId: 'user-1',
+        tags: ['ci'],
+        note: 'n',
+        displayName: 'Build',
+        icon: 'linux',
+        color: 'teal'
+      })
     )
     const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
     await act(async () => {
       await result.current.updateDetails(target, { displayName: 'Build' })
     })
-    expect(machines()?.[0]).toMatchObject({ displayName: 'Build', icon: 'linux', tags: ['ci'], note: 'n' })
+    expect(machines()?.[0]).toMatchObject({
+      displayName: 'Build',
+      icon: 'linux',
+      color: 'teal',
+      tags: ['ci'],
+      note: 'n'
+    })
     expect(machines()?.[1]).toMatchObject({ displayName: null })
   })
 

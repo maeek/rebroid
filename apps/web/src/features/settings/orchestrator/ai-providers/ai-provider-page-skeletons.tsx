@@ -36,6 +36,7 @@ export const AiProvidersPageSkeleton = () => (
         onDisableSelected={noop}
         onDeleteSelected={noop}
         onEdit={noop}
+        onSetEnabled={noop}
         onDelete={noop}
       />
     }

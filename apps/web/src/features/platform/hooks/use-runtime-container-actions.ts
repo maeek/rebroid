@@ -5,11 +5,9 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
-  removePlatformContainerAction,
   removePlatformContainersAction,
   startPlatformContainerAction,
   startPlatformContainersAction,
-  stopPlatformContainerAction,
   stopPlatformContainersAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -20,11 +18,13 @@ import {
   shouldStopContainerInBulkAction,
   type ContainerBulkActionType
 } from '../components/runtime-containers-section-model'
+import { performContainerAction } from '../details/runtime-container-detail/perform-container-action'
+import type { ContainerPendingAction } from '../details/runtime-container-detail/container-detail-utils'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type { DockerResourceRef, OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
+import type { DockerResourceRef, PlatformContainer } from '@/shared/contracts/platform'
 
-type ContainerRow = OnDockerHost<PlatformContainer>
-type PendingContainerAction = { type: 'stop' | 'remove'; container: ContainerRow } | null
+type ContainerRow = PlatformContainer & { hostId: string }
+type PendingContainerAction<Row> = { type: ContainerPendingAction; container: Row } | null
 
 interface BulkContainerAction {
   perform: (containers: DockerResourceRef[]) => Promise<ActionResult<ActionResult<unknown>[]>>
@@ -53,40 +53,45 @@ const selectBulkContainerTargets = (containers: readonly ContainerRow[]) => ({
   remove: containers.filter(bulkContainerActions.remove.eligible)
 })
 
-export const useRuntimeContainerActions = ({
+export const useRuntimeContainerActions = <Row extends ContainerRow>({
   selectedContainers,
   deselectItems,
   refresh
 }: {
-  selectedContainers: ContainerRow[]
+  selectedContainers: Row[]
   /** Takes the row ids that `dockerRowId` makes. */
   deselectItems: (rowIds: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
   const t = useTranslations('platform.containers.toast')
+  const tActions = useTranslations('platformDetails.container.actions')
   const failureText = useFailureText()
-  const [pendingAction, setPendingAction] = useState<PendingContainerAction>(null)
+  const [pendingAction, setPendingAction] = useState<PendingContainerAction<Row>>(null)
+  const [forceRemove, setForceRemove] = useState(false)
   const [pendingBulkAction, setPendingBulkAction] = useState<ContainerBulkActionType | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+
+  const askContainerAction = (type: ContainerPendingAction, container: Row) => {
+    setPendingAction({ type, container })
+    setForceRemove(container.state === 'removing')
+  }
 
   const runContainerAction = async () => {
     if (!pendingAction) return
 
-    const target = containerRef(pendingAction.container)
-    setBusyId(dockerRowId(target))
+    const { type, container } = pendingAction
+    setBusyId(dockerRowId(container))
     try {
-      if (pendingAction.type === 'stop') {
-        unwrapActionResult(await stopPlatformContainerAction(target))
-        toast({ title: t('stopped'), variant: 'success' })
-      } else {
-        unwrapActionResult(await removePlatformContainerAction(target))
-        toast({ title: t('removed'), variant: 'success' })
-      }
+      await performContainerAction(type, container, { force: forceRemove })
+      toast({
+        title: tActions(type === 'remove' && forceRemove ? 'forceRemove.done' : `${type}.done`),
+        variant: 'success'
+      })
       setPendingAction(null)
       refresh()
     } catch (caughtError) {
       toast({
-        title: pendingAction.type === 'stop' ? t('stopFailed') : t('removeFailed'),
+        title: tActions(`${type}.errorTitle`),
         ...failureText.toastFields(caughtError),
         variant: 'danger'
       })
@@ -103,10 +108,10 @@ export const useRuntimeContainerActions = ({
     setBusyId(dockerRowId(target))
     try {
       unwrapActionResult(await startPlatformContainerAction(target))
-      toast({ title: t('started'), variant: 'success' })
+      toast({ title: tActions('start.done'), variant: 'success' })
       refresh()
     } catch (caughtError) {
-      toast({ title: t('startFailed'), ...failureText.toastFields(caughtError), variant: 'danger' })
+      toast({ title: tActions('start.errorTitle'), ...failureText.toastFields(caughtError), variant: 'danger' })
     } finally {
       setBusyId(null)
     }
@@ -140,7 +145,10 @@ export const useRuntimeContainerActions = ({
 
   return {
     pendingAction,
-    setPendingAction,
+    askContainerAction,
+    dismissContainerAction: () => setPendingAction(null),
+    forceRemove,
+    setForceRemove,
     pendingBulkAction,
     setPendingBulkAction,
     busyId,

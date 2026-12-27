@@ -22,7 +22,15 @@ export type WorkflowMachineRef =
 
 export type WorkflowMachine =
   | { kind: 'managed' | 'external'; id: string; name: string }
-  | { kind: 'virtual-machine'; hostId: string; hostName?: string; id: string; name: string; icon: string | null }
+  | {
+      kind: 'virtual-machine'
+      hostId: string
+      hostName?: string
+      id: string
+      name: string
+      icon: string | null
+      color?: string | null
+    }
   | { kind: 'container'; id: string; containerId?: string; name: string }
 
 export interface Automation {

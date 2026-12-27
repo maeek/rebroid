@@ -1,49 +1,35 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { useRef } from 'react'
+import { useTranslations } from 'next-intl'
+import { ChoiceList } from './choice-list'
+import { ConnectionReadings } from './connection-readings'
+import { PanelSection } from './console-panel'
 import { consoleQualities, type ConsoleQuality } from './console-quality'
 import { ConsoleScalingField } from './console-scaling-field'
 import type { ConsoleScalingMode } from './console-session'
 import type { ConsoleTraffic } from './console-traffic'
 
-/** What the connection carries at one moment, to see what a preset does. */
+/** What the connection carried until now, and the size of the picture. */
 export type ConsoleReading = ConsoleTraffic & { width: number; height: number }
 
-const readEveryMs = 1_000
+type Rate = { updates: number; megabits: number }
 
-type Rate = { width: number; height: number; updates: number; megabits: number }
-
+/** What came in between two readings. Null at the first one, and after a connection that counts from zero again. */
 const useConsoleRate = (read: () => ConsoleReading | null) => {
   const last = useRef<{ reading: ConsoleReading; at: number } | null>(null)
-  const [rate, setRate] = useState<Rate | null>(null)
-  useVisibilityAwareInterval({
-    immediate: true,
-    intervalMs: readEveryMs,
-    runOnFocus: false,
-    task: () => {
-      const reading = read()
-      const at = performance.now()
-      const before = last.current
-      last.current = reading && { reading, at }
-      // A connection that started over counts from zero again.
-      if (!reading || !before || reading.bytes < before.reading.bytes) {
-        setRate(null)
-        return
-      }
-      const seconds = (at - before.at) / 1000
-      setRate({
-        width: reading.width,
-        height: reading.height,
-        updates: (reading.updates - before.reading.updates) / seconds,
-        megabits: ((reading.bytes - before.reading.bytes) * 8) / 1e6 / seconds
-      })
+  return (): Rate | null => {
+    const reading = read()
+    const at = performance.now()
+    const before = last.current
+    last.current = reading && { reading, at }
+    if (!reading || !before || reading.bytes < before.reading.bytes || at <= before.at) return null
+    const seconds = (at - before.at) / 1000
+    return {
+      updates: (reading.updates - before.reading.updates) / seconds,
+      megabits: ((reading.bytes - before.reading.bytes) * 8) / 1e6 / seconds
     }
-  })
-  return rate
+  }
 }
 
 /** How the picture is sent and shown, and what that costs right now. */
@@ -64,40 +50,44 @@ export const ConsoleStreamingPanel = ({
   read: () => ConsoleReading | null
 }) => {
   const t = useTranslations('virtualMachines.console.streaming')
-  const format = useFormatter()
-  const rate = useConsoleRate(read)
+  const readRate = useConsoleRate(read)
 
   return (
-    <div className='grid gap-4'>
-      <FormField
-        layout='vertical'
-        label={t('preset')}
-        description={t(`description.${quality}`)}
-      >
-        <SegmentedControl
-          aria-label={t('preset')}
+    <div className='grid gap-6'>
+      <PanelSection title={t('connection')}>
+        <ConnectionReadings
+          read={() => {
+            const rate = readRate()
+            return [
+              { id: 'updates', label: t('updates'), unit: t('updatesUnit'), value: rate?.updates ?? null },
+              {
+                id: 'megabits',
+                label: t('received'),
+                unit: t('receivedUnit'),
+                value: rate?.megabits ?? null,
+                digits: rate && rate.megabits >= 10 ? 0 : 1
+              }
+            ]
+          }}
+        />
+      </PanelSection>
+      <PanelSection title={t('preset')}>
+        <ChoiceList
+          label={t('preset')}
           value={quality}
-          options={consoleQualities.map(value => ({ value, label: t(`presets.${value}`) }))}
+          options={consoleQualities.map(value => ({
+            value,
+            label: t(`presets.${value}`),
+            description: t(`description.${value}`)
+          }))}
           onValueChange={onQuality}
         />
-      </FormField>
+      </PanelSection>
       <ConsoleScalingField
         scaling={scaling}
         onScaling={onScaling}
         resizeDisabled={resizeDisabled}
       />
-      <p
-        data-slot='console-rate'
-        className='border-t border-surface-border/60 pt-3 text-xs text-foreground-muted tabular-nums'
-      >
-        {rate
-          ? t('rate', {
-              size: `${rate.width} × ${rate.height}`,
-              updates: format.number(rate.updates, { maximumFractionDigits: 0 }),
-              megabits: format.number(rate.megabits, { maximumFractionDigits: rate.megabits < 10 ? 1 : 0 })
-            })
-          : t('noRate')}
-      </p>
     </div>
   )
 }

@@ -14,27 +14,27 @@ import { useValueChange } from '@/hooks/use-value-change'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { DeviceShortcutRow } from './device-shortcut-row'
+import { MachineShortcutRow } from './machine-shortcut-row'
 import { ShortcutRow } from './shortcut-row'
 import { ShortcutHeaderAction } from './shortcut-sidebar'
 import { useShortcutListItems } from './use-shortcut-list-items'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type {
-  DeviceShortcut,
+  MachineShortcut,
   SavedShortcut,
   ShortcutScope,
   WorkflowShortcut
 } from '@/shared/contracts/workflow-shortcut'
 
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
-const DeviceShortcutEditor = dynamic(() =>
-  import('./device-shortcut-editor').then(module => module.DeviceShortcutEditor)
+const MachineShortcutEditor = dynamic(() =>
+  import('./machine-shortcut-editor').then(module => module.MachineShortcutEditor)
 )
 export function ShortcutList({
   scope,
   ownerId,
   initial,
-  hasDevices = true,
+  hasMachines = true,
   canRunWorkflows = true,
   canStart,
   canPinProfile,
@@ -43,8 +43,8 @@ export function ShortcutList({
   scope: ShortcutScope
   ownerId: string
   initial: ActionResult<SavedShortcut[]>
-  /** False when the account has no device that a shortcut could open. */
-  hasDevices?: boolean
+  /** False when the account has no machine that a shortcut could open. */
+  hasMachines?: boolean
   canRunWorkflows?: boolean
   canStart: boolean
   canPinProfile: boolean
@@ -57,7 +57,7 @@ export function ShortcutList({
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(items)
   useValueChange([version], clearSelection)
   const [editing, setEditing] = useState<
-    | (({ kind: 'device'; shortcut?: DeviceShortcut } | { kind: 'workflow'; shortcut?: WorkflowShortcut }) & {
+    | (({ kind: 'machine'; shortcut?: MachineShortcut } | { kind: 'workflow'; shortcut?: WorkflowShortcut }) & {
         trigger: HTMLElement
       })
     | null
@@ -69,7 +69,7 @@ export function ShortcutList({
   const removeTrigger = useRef<HTMLElement | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   if (denied) return null
-  const hint = !items.length && !error ? t(`empty.${hasDevices ? scope : 'workflows'}`) : undefined
+  const hint = !items.length && !error ? t(`empty.${hasMachines ? scope : 'workflows'}`) : undefined
   const visible = expanded ? items : items.slice(0, limit)
   const selected = visible.filter(item => selectedIds.has(item.id))
   const selecting = selected.length > 0
@@ -88,7 +88,7 @@ export function ShortcutList({
   }
   function edit(shortcut: SavedShortcut, trigger: HTMLElement) {
     setEditing(
-      shortcut.kind === 'device' ? { kind: 'device', shortcut, trigger } : { kind: 'workflow', shortcut, trigger }
+      shortcut.kind === 'device' ? { kind: 'machine', shortcut, trigger } : { kind: 'workflow', shortcut, trigger }
     )
   }
   function save(saved: SavedShortcut) {
@@ -129,7 +129,7 @@ export function ShortcutList({
       label={t('new')}
       className='text-foreground-muted'
       disabled={!!error}
-      onClick={canRunWorkflows ? undefined : event => setEditing({ kind: 'device', trigger: event.currentTarget })}
+      onClick={canRunWorkflows ? undefined : event => setEditing({ kind: 'machine', trigger: event.currentTarget })}
     >
       <IconCirclePlus aria-hidden />
     </RowActionButton>
@@ -142,9 +142,9 @@ export function ShortcutList({
             <DropdownMenuTrigger asChild>{addControl}</DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem
-                onSelect={() => addButton.current && setEditing({ kind: 'device', trigger: addButton.current })}
+                onSelect={() => addButton.current && setEditing({ kind: 'machine', trigger: addButton.current })}
               >
-                {t('newDevice')}
+                {t('newMachine')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => addButton.current && setEditing({ kind: 'workflow', trigger: addButton.current })}
@@ -229,7 +229,7 @@ export function ShortcutList({
               onEdit: (trigger: HTMLElement) => edit(shortcut, trigger)
             }
             return shortcut.kind === 'device' ? (
-              <DeviceShortcutRow
+              <MachineShortcutRow
                 key={shortcut.id}
                 shortcut={shortcut}
                 {...rowActions}
@@ -288,8 +288,8 @@ export function ShortcutList({
           </span>
         }
       >
-        {editing?.kind === 'device' && (
-          <DeviceShortcutEditor
+        {editing?.kind === 'machine' && (
+          <MachineShortcutEditor
             shortcut={editing.shortcut}
             scope={scope}
             onSave={save}

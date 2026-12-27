@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { focusRingClassName } from '@/components/ui/surface'
 import { useInView } from '@/hooks/use-in-view'
 import { sendBff } from '@/lib/http/bff'
@@ -25,7 +26,8 @@ import {
   deviceScreenProps
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
-import type { Route } from 'next'
+import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 
 const refreshIntervalMs = 60_000
 
@@ -59,19 +61,21 @@ function useExternalScreenPreview(device: ExternalDevice, attachmentId: string |
   return preview
 }
 
-/** An external device in the inventory: the same frame, name and detail line as a virtual device. */
+/** An external device in the inventory: the same frame, name, detail line and menu as a virtual device. */
 export function ExternalDeviceInventoryTile({
   device,
   canUse,
   canPreview,
   primaryAction,
+  groups,
   inactive = false,
   identifier
 }: {
   device: ExternalDevice
   canUse: boolean
   canPreview: boolean
-  primaryAction?: { label: string; href: Route }
+  primaryAction?: MachineAction
+  groups: readonly MachineActionGroup[]
   identifier?: string
   /** Steps aside while virtual devices are being selected, since external ones cannot join a bulk action. */
   inactive?: boolean
@@ -89,7 +93,8 @@ export function ExternalDeviceInventoryTile({
   const screen = deviceScreenProps(useDeviceScreenRatio(device.id, device.connection.displaySize ?? undefined))
   const detail = [typeName('external'), identifier].filter(Boolean).join(' · ')
   const deviceHref = externalDeviceHref(device.id)
-  const quickAction = primaryAction && primaryAction.href !== deviceHref ? primaryAction : undefined
+  // The tile itself already leads to the device's page.
+  const quickHref = primaryAction?.href === deviceHref ? undefined : primaryAction?.href
   return (
     <li
       data-external-device={device.id}
@@ -111,54 +116,62 @@ export function ExternalDeviceInventoryTile({
         }
       }}
     >
-      <Link
-        href={deviceHref}
-        prefetch={false}
-        tabIndex={inactive ? -1 : undefined}
-        aria-label={
-          identifier ? t('openWithId', { name: device.name, id: identifier }) : t('open', { name: device.name })
-        }
-        aria-describedby={statusId}
-        className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
-      >
-        <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
-          <DeviceStage>
-            <ExternalDeviceFrame
-              state={state}
-              media={preview ? <DeviceScreenImage preview={preview} /> : undefined}
-            />
-          </DeviceStage>
-          <span
-            className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
-            title={device.name}
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <Link
+            href={deviceHref}
+            prefetch={false}
+            tabIndex={inactive ? -1 : undefined}
+            aria-label={
+              identifier ? t('openWithId', { name: device.name, id: identifier }) : t('open', { name: device.name })
+            }
+            aria-describedby={statusId}
+            className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
           >
-            {device.name}
-          </span>
-          <span
-            className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
-            title={detail}
-          >
-            {detail}
-          </span>
-          <span
-            id={statusId}
-            className='sr-only'
-          >
-            {stateLabel(state)}
-          </span>
-        </div>
-      </Link>
-      {quickAction ? (
+            <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
+              <DeviceStage>
+                <ExternalDeviceFrame
+                  state={state}
+                  media={preview ? <DeviceScreenImage preview={preview} /> : undefined}
+                />
+              </DeviceStage>
+              <span
+                className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'
+                title={device.name}
+              >
+                {device.name}
+              </span>
+              <span
+                className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
+                title={detail}
+              >
+                {detail}
+              </span>
+              <span
+                id={statusId}
+                className='sr-only'
+              >
+                {stateLabel(state)}
+              </span>
+            </div>
+          </Link>
+        </ContextMenuTrigger>
+        <MachineContextMenu
+          name={device.name}
+          groups={groups}
+        />
+      </ContextMenu>
+      {primaryAction && quickHref ? (
         <div className='pointer-events-none absolute inset-x-1.5 top-3 opacity-0 transition-opacity group-hover/launcher:opacity-100 focus-within:opacity-100 motion-reduce:transition-none touch:hidden'>
           <DeviceStage>
             <DeviceFrameSlot>
               <Link
-                href={quickAction.href}
+                href={quickHref}
                 prefetch={false}
-                aria-label={t('quickAction', { action: quickAction.label, name: device.name })}
+                aria-label={t('quickAction', { action: primaryAction.label, name: device.name })}
                 className={cn(focusRingClassName, deviceQuickActionClassName, 'pointer-events-auto translate-y-[150%]')}
               >
-                {quickAction.label.replace(/…$/, '')}
+                {primaryAction.label}
               </Link>
             </DeviceFrameSlot>
           </DeviceStage>

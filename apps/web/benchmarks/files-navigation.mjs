@@ -98,7 +98,7 @@ await withDeviceBenchmark(
               for (;;) {
                 await new Promise(resolve => requestAnimationFrame(resolve))
                 if (performance.now() - start > 15000) throw new Error('Timed out waiting for the folder ' + folder)
-                const rows = [...document.querySelectorAll('button[data-runtime-file-entry]')]
+                const rows = [...document.querySelectorAll('button[data-file-entry]')]
                 const status = [...document.querySelectorAll('[role=status]')].some(
                   el => el.textContent === entries + ' entries in ' + folder + '.'
                 )
@@ -107,7 +107,7 @@ await withDeviceBenchmark(
                   rows.length === 20 &&
                   rows.every(
                     (row, i) =>
-                      row.dataset.runtimeFileEntry === folder + '/capture-' + (i + 1) + '.png' &&
+                      row.dataset.fileEntry === folder + '/capture-' + (i + 1) + '.png' &&
                       !row.disabled &&
                       row.getBoundingClientRect().height > 0
                   )

@@ -33,7 +33,7 @@ To start from an APK you already uploaded, open **Registry → APKs**, select it
 - If the APK is not in your library, upload it or create the device without it.
 - If the server has no egress gateway with the name in `spec.network.egressGateway`, or you cannot use gateways, the device starts Direct.
 
-**Recovery.** If Start or Restart cannot recover a device, stop it and choose **Recreate runtime…** in the menu of its page. This replaces the container and network and keeps profiles and settings.
+**Recovery.** If Start or Restart cannot recover a device, stop it and choose **Recreate runtime** in the menu of its page. This replaces the container and network and keeps profiles and settings.
 
 **Clean up on stop.** Under **Administration → Android → Defaults → Lifecycle**, turn on **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
 
@@ -62,7 +62,7 @@ An administrator must first turn on and configure [external devices](deployment.
 3. Verify the device. Rebroid sends a notification with a six-digit code to the phone; enter it within two minutes. For a VM, choose **Other verification methods** and follow the instructions. Rebroid then offers to [remember the device](#remembered-devices).
 4. Choose **Open live screen**.
 
-Opening the viewer does not wake the screen or sync the clipboard. If the device's address or port changes, disconnect and choose **Use a new address or port** on its **Connection** tab. **Device actions (…) → Forget device…** removes the registration; revoke debugging authorization on the phone to remove its trust in Rebroid.
+Opening the viewer does not wake the screen or sync the clipboard. If the device's address or port changes, disconnect and choose **Use a new address or port** on its **Connection** tab. **Device actions (…) → Forget device** removes the registration; revoke debugging authorization on the phone to remove its trust in Rebroid.
 
 **Samsung DeX.** On a Samsung phone with One UI 8 or later, the live screen first asks for **DeX desktop** or **Phone screen**. DeX runs on a separate desktop without a monitor attached, and only the display you choose is streamed. On DeX your mouse works as a mouse: hover, right-click and middle-click reach the phone. Rebroid remembers the choice in this browser; switch it with the display buttons above the live screen or under **Streaming settings → Display**. Unlock the phone first: while it is locked, the DeX desktop does not update.
 
@@ -72,7 +72,7 @@ Apps open on DeX or the second display move to the phone screen when you switch 
 
 ### Remembered devices
 
-A remembered device verifies by itself on later connections. Choose **Remember device** after the first code, or later **Device actions (…) → Remember device…**.
+A remembered device verifies by itself on later connections. Choose **Remember device** after the first code, or later **Device actions (…) → Remember device**.
 
 - Connecting without a code still needs the **Enroll external devices** permission.
 - Rebroid keeps a secret on the device, in `/data/local/tmp`. Anyone with shell access to the device can read it, so only remember devices you control.
@@ -92,7 +92,7 @@ An administrator first turns on **Virtual machines** under **Administration → 
 - With the **Create virtual machines from templates** permission, pick a template and give the machine a name. **Registry → Machine templates** lists the same templates. Each one can limit how many machines you have from it.
 - Administrators can also choose **From scratch** and set the system, size, disk, installation image and network themselves. **Save as template** keeps the choices for others; templates are managed under **Administration → Virtual machines → Templates**.
 
-**Delete…** in the machine's menu removes the machine with its snapshots, and the disks you select. This cannot be undone. Owners need the **Delete virtual machines** permission.
+**Delete** in the machine's menu removes the machine with its snapshots, and the disks you select. This cannot be undone. Owners need the **Delete virtual machines** permission.
 
 With the console permission, **Machines** and **Overview** show a small picture of the screen of your running machines, refreshed about once a minute.
 
@@ -100,7 +100,7 @@ With the console permission, **Machines** and **Overview** show a small picture 
 
 The **Console** tab shows the machine's screen, also while it installs or starts. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. On a machine that is not yours, an administrator chooses **Open console** to connect.
 
-- **Toolbar.** Send keys such as Ctrl+Alt+Del, change the streaming settings or go fullscreen, where the toolbar folds into a small bar you can move. On desktop, pin the console to the mini-player to keep it in view while you browse other pages.
+- **Toolbar.** Send keys such as Ctrl+Alt+Del, change the quality under **Picture and connection** or go fullscreen, where the toolbar folds into a small bar you can move. On desktop, pin the console to the mini-player to keep it in view while you browse other pages.
 - **Slow connection.** The picture is always lossless. Choose **Balanced** or **Bandwidth saver** for fewer updates and stronger compression.
 - **Clipboard.** **⌘V**/**Ctrl+V** pastes your text into the machine, and text copied in the machine goes to your browser. Chrome and Edge may ask for permission first. The guest needs a clipboard agent. Turn **Sync clipboards** off under **Clipboard** to move text only by hand.
 
@@ -127,11 +127,11 @@ An SSH connection and RDP also move [files](#remote-desktops) to and from the ma
 
 Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port. Leave the address empty to use the one the machine's host finds, or enter one. Typing an address also needs the **Add remote desktops** permission. On a host over SSH an address is always needed.
 
-A connection belongs to the machine. Whoever may control its console and use its clipboard can use it. Each of them chooses a [sign-in](#remote-desktops) of their own, and nobody sees whose is saved. Connections close when the machine stops, and when a workflow starts to use its screen.
+A connection belongs to the machine. Whoever may control its console and use its clipboard can use it. Whoever may also change the connections chooses a [sign-in](#remote-desktops) of their own, which nobody else sees; the others are asked each time. Connections close when the machine stops, and when a workflow starts to use its screen.
 
 ### Hardware
 
-On the **Hardware** tab, select a device to change it. Administrators can also choose **Add device**. For USB, PCI and mediated devices, pick one found on the host or enter its identifiers; check that the host can spare it. For storage, choose an existing pool volume or enter a file path on the host. **Review changes** lists all your edits, and **Save changes** saves them together.
+On the **Hardware** tab, select a device to change it. Administrators can also choose **Add device**. For USB, PCI and mediated devices, pick one found on the host or enter its identifiers; check that the host can spare it. For a disk, choose a volume of the host's storage or enter a file path on the host. **Review changes** lists all your edits, and **Save changes** saves them together.
 
 - **When it applies.** On a running machine, hardware changes wait for a full shutdown and start; a restart from inside the machine is not enough. **Discard changes** drops what waits. Tuning applies at once and is kept.
 - **Owners** with the **Edit virtual machine details** permission can change processors, memory, a disk's bus, a network interface's model and a display's type, and remove those devices. Everything else is for administrators, and so is discarding changes that only they can make or that would bring back a removed device.
@@ -163,6 +163,10 @@ Under **Administration → Virtual machines → Networks**, open a network and c
 
 On a running network, DHCP pools, fixed leases, DNS host records and port groups apply at once. Other changes wait until you restart the network, which briefly disconnects its machines. **Leases** lists the addresses the network handed out; **Make fixed** keeps a machine on its current address.
 
+### Storage
+
+**Administration → Virtual machines → Storage** lists where each host keeps disks and installation images; libvirt calls it a storage pool. **Add storage** adds a directory of the host. Open a row to see its volumes, upload an image or delete a volume. While storage is stopped, its volumes are unavailable, and machines that use them may not start. Stop it before you remove it: **Remove storage** takes it out of libvirt and keeps its files on the host. libvirt cannot rename it.
+
 ## Containers
 
 A container runs one app, such as Firefox, LibreOffice or VS Code, or a whole Linux desktop on the server, shown in the console. An administrator first [turns containers on](deployment.md#containers) and grants the permissions, which no group has at first. Containers are new.
@@ -171,7 +175,7 @@ Choose **New machine → App or desktop** and click what you want to use. The co
 
 The page shows the workspaces an administrator [set up](#workspaces) for you. If it is empty, none has been.
 
-**What is kept.** Only the home folder: files, settings and the browser's profile. Every start makes the container new, so programs you add elsewhere are gone after a stop. A container marked **Ephemeral** also deletes the home folder when it stops, and **Stop** asks first. Some workspaces are always ephemeral. In the others you choose: **Start without saving files**, in the menu of the workspace, makes an ephemeral container, and **Start without saved files**, on the page of a stopped container, leaves your files out once and keeps them for the next start. **Reset files** deletes them for good. Home folders are not part of [backups](operations.md#backups). When you delete a container, a kept home folder stays on the server unless you select **Also delete the home folder**.
+**What is kept.** Only the profile: files, settings and browser data in the home folder. Every start makes the container new, so programs you add elsewhere are gone after a stop. A container marked **Ephemeral** also deletes the profile when it stops, and **Stop** asks first. Some workspaces are always ephemeral. In the others you choose: **Start without saving files**, in the menu of the workspace, makes an ephemeral container, and **Start without saved files**, on the page of a stopped container, leaves your files out once and keeps them for the next start. **Reset profile** deletes them for good. Profiles are not part of [backups](operations.md#backups). When you delete a container, a persistent profile stays on the server unless you select **Also delete the profile**.
 
 **Stopping by itself.** A container that nobody watches stops after an hour, unless your administrator chose another time. Its page says so up to five minutes before. Opening the screen keeps it running. With the permission **Change when unused containers stop** you can set another time for a container under **Details**, or let it run without a limit.
 
@@ -179,11 +183,12 @@ The page shows the workspaces an administrator [set up](#workspaces) for you. If
 
 **Network.** Unless the workspace says otherwise, a container reaches the internet, but not Rebroid, the server it runs on or your LAN. The one exception is DNS: port 53 stays reachable on the server and on your LAN, so that names resolve.
 
-**Screen.** The toolbar has the clipboard, files, an on-screen keyboard, sound and picture quality. On desktop, pin the screen to the mini-player to keep it in view.
+**Screen.** The toolbar has the clipboard, sound, and the quality and size of the picture. On a phone, open the page's **Screen** button first; the controls are then in the bar at the top. On desktop, pin the screen to the mini-player to keep it in view.
 
 - **Clipboard.** **Ctrl+V**, or **⌘V** on a Mac, pastes your text into the container. Text copied in the container goes to your clipboard where the browser allows it; turn **Copy from the container** off to see it only in the **Clipboard** panel. **Send this device's clipboard**, in Chrome and Edge, sends your clipboard each time the screen gets the focus. It is off at first. The panel also sends text by hand, up to 380 KiB.
-- **Files** shows the Downloads folder of the container. Choose a file to save it in your browser, or **Upload** to send files there, up to 64 MiB each.
-- With **Open container screens** you can watch. Typing, clicking, files and the clipboard also need **Control container screens**. A workspace can turn off the clipboard, uploads and downloads for everyone. A container that ran before downloads were turned on gives files after its next start.
+- **Screen size.** Under **Picture and sound**, **Fit to page** gives the container the room on the page. Choose a size, such as 1920 × 1080 or an upright one, to keep it on every device. Everybody at the screen sees the same size.
+- **Files.** The **Files** tab opens the Downloads folder of a running container, and its screen need not be open. Save files in your browser, or upload up to 64 MiB each to the open folder. A name that is taken gets a number. In your own containers you can also go up to the home folder, unless the desktop is locked down.
+- With **Open container screens** you can watch. Typing, clicking, files and the clipboard also need **Control container screens**. A workspace can turn off the clipboard, uploads and downloads for everyone. With only uploads on, files go to Downloads and replace files with the same name. A changed setting, and the home folder in a container from before an update of Rebroid, need its next start.
 
 If a container does not start or its screen stays empty, see [Operations](operations.md#a-container-does-not-start).
 
@@ -194,7 +199,7 @@ Administrators decide under **Administration → Apps and desktops → Workspace
 | Setting            | What it does                                                                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Resources**      | Memory and CPUs of each container, up to the [limits](configuration.md#containers) of an account                                                                                                                                             |
-| **Home folder**    | **User profile** keeps the files of each container between starts. **Ephemeral** deletes them at every stop                                                                                                                                  |
+| **Profile**        | **Persistent profile** keeps the files, settings and browser data of each container between starts. Turned off, they are deleted at every stop                                                                                               |
 | **Access**         | Everyone who may start containers, or only the groups you select. A workspace that is not offered stays visible to administrators                                                                                                            |
 | **Network access** | Approved destinations only, the internet, or unrestricted, with addresses on your LAN that its containers may reach. Rebroid and its server stay blocked. Without internet, names don't resolve                                              |
 | **Internet route** | A direct connection or an [egress gateway](egress-gateways.md)                                                                                                                                                                               |
@@ -202,7 +207,7 @@ Administrators decide under **Administration → Apps and desktops → Workspace
 | **Screen**         | Clipboard, file uploads and file downloads                                                                                                                                                                                                   |
 | **Start-up**       | Arguments for the app where the image takes them, such as `--kiosk https://example.com` for Chromium, environment variables, and a command for the container. The command runs beside the app, and the container stops when the command ends |
 
-- A change applies when a container starts the next time. **Home folder** applies to new containers only.
+- A change applies when a container starts the next time. **Persistent profile** applies to new containers only.
 - **Your own image** takes the full name of an image that is built on a linuxserver.io image with Selkies 2.3.1, such as `ghcr.io/example/desktop:1.0`. It must be public or already on the server. Rebroid downloads it once, so use a new tag for a new version.
 - Environment variables are stored encrypted with the [keyring](configuration.md#keyring), but are readable inside the container and by whoever can use Docker on the server. Variables that Rebroid or the image depend on can't be set.
 - When you delete a workspace, its containers stay and keep running, but can't start again.
@@ -248,12 +253,12 @@ A remote desktop is a computer that Rebroid does not manage, such as your PC or 
 Choose **New machine → Remote desktop**, then the protocol, the address and a name. It appears on **Machines** for you and for administrators. **Connect** on its page opens it.
 
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network. Some are always refused, such as the server itself and its containers.
-- **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one. SSH takes a password or a private key, also one with a passphrase. You can use a saved sign-in for several computers, and change or delete it under **Account → Security**. It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it. After the protocol, the address or the port changes, choose it again.
+- **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one. You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it. Answers to further questions, such as a one-time code, are never saved. SSH takes a password or a private key, also one with a passphrase. You can use a saved sign-in for several computers, and change or delete it under **Account → Security**. It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it. After the protocol, the address or the port changes, choose it again.
 - **More settings.** SSH can run a command instead of a shell. VNC can be view only, or disconnect everybody else who shares the screen. RDP has the keyboard layout and the visual effects.
-- **Files.** **Files** in the toolbar moves files while you are connected:
-  - Over SSH it shows the home folder of the account you signed in with. Choose a file to download it, or **Upload** to send files to the open folder, up to 256 MiB each. A name that is taken gets a number. The server needs SFTP, which OpenSSH has turned on.
-  - Over RDP it goes through the clipboard. Copy files on the computer and they appear in the list. Choose **Send files**, then paste on the computer within a minute.
-  - Over VNC there is none.
+- **Files.** You can move files while you are connected:
+  - Over SSH the **Files** tab shows the home folder of the account you signed in with. Choose a file to download it, or **Upload** to send files to the open folder, up to 256 MiB each. A name that is taken gets a number. The server needs SFTP, which OpenSSH has turned on.
+  - Over RDP files go through the clipboard. Copy files on the computer and they appear under **Clipboard** in the toolbar. Choose **Send files**, then paste on the computer within a minute.
+  - Over VNC you can't.
 - **Certificate or host key.** Rebroid remembers the first one it sees. If the computer shows another one later, nothing opens until you compare the two and choose **Trust and connect**.
 - **VNC.** Works with servers that ask for a VNC password or for nothing. Servers that require encryption or a user account, such as RealVNC as installed, do not work yet. Everything between the Rebroid server and the VNC server is unencrypted. The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.
 - **Keys.** In a terminal, **Ctrl+Shift+Esc** moves the keyboard back to the toolbar.
@@ -278,7 +283,7 @@ A workflow is a list of steps for one type of machine: Android, Docker container
 
 1. Open **Workflows → New workflow** and choose what it runs on. With only one type available to your account, the editor opens at once.
 2. In **Visual editor**, pick steps from the step library, or search it. It shows the steps that work on the workflow's type. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
-3. Choose **Test draft** (or **Run…** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them. On a desktop, a virtual device opens in the mini-player.
+3. Choose **Test draft** (or **Run** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them. On a desktop, a virtual device opens in the mini-player.
 
 The canvas follows the run as it goes. **Run history** in the editor's menu lists earlier runs with their step results, OCR previews and errors. **Runs** in the sidebar lists the runs of all your workflows.
 
@@ -333,7 +338,7 @@ The **Workflows** tab of a device or a virtual machine runs a workflow on that m
 
 ### Schedules
 
-Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow…** from a workflow, and pick the workflow, the machine and the time. A workflow can have many schedules on different machines.
+Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow** from a workflow, and pick the workflow, the machine and the time. A workflow can have many schedules on different machines.
 
 On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#remembered-devices). For a virtual machine or a container, add a **Start machine** step to the workflow.
 
@@ -341,9 +346,11 @@ When a schedule cannot run at its time, for example because the machine is busy,
 
 ### Shortcuts
 
-**My shortcuts** opens a device or runs a workflow with one click. Choose **New shortcut → Run a workflow**, then the workflow and one of your machines. If the workflow has inputs, save their text in the shortcut or turn on **Review inputs before each run**.
+**My shortcuts** opens a machine or runs a workflow with one click. To pin a device, virtual machine, container or remote desktop, choose **New shortcut → Open a machine**.
 
-After a successful run, a shortcut can open the live screen of a device or the console of a virtual machine. You only see shortcuts for machines that your account may use.
+To pin a workflow, choose **New shortcut → Run a workflow**, then the workflow and one of your machines. If the workflow has inputs, save their text in the shortcut or turn on **Review inputs before each run**.
+
+After a successful run, a shortcut can open the live screen of a device or the console of a virtual machine. You only see shortcuts for machines that your account may use. A shortcut marked **Unavailable** stays in the list: Rebroid cannot read its machine at the moment, for example because the host is not connected.
 
 ### Incoming webhooks
 

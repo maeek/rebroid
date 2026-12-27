@@ -8,16 +8,25 @@ import type { Route } from 'next'
 export const EgressRouteValue = ({ route, href }: { route: AndroidEgressRoute | null; href?: Route }) => {
   const text = useEgressGatewayText()
   const name = route?.gatewayName ?? text.direct
-  const label = href ? <ResourceLink href={href}>{name}</ResourceLink> : name
+  const label = href ? (
+    <ResourceLink
+      href={href}
+      className='truncate'
+    >
+      {name}
+    </ResourceLink>
+  ) : (
+    <span className='truncate'>{name}</span>
+  )
   if (!route) return label
   const state = text.state(route.state)
   return (
-    <span className='inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5'>
+    <span className='inline-flex min-w-0 max-w-full items-center gap-2'>
       {label}
       <DataGridStatus
         tone={state.tone}
         title={state.description}
-        className='text-xs'
+        className='shrink-0 text-xs'
       >
         {state.label}
       </DataGridStatus>

@@ -36,7 +36,6 @@ const startPage = (t, { framed = true, fetch } = {}) => {
   const localReads = [];
   const readLocal = async () => void localReads.push('read');
   const page = {
-    File,
     MessageEvent: class {
       constructor(type, init) {
         Object.assign(this, init, { type });
@@ -318,11 +317,13 @@ test('restricts the client in a browser without permissions to ask for', (t) => 
 
 test('asks without the fetch that the client put in place', async (t) => {
   const shell = startPage(t);
-  shell.open();
   shell.page.fetch = async () => assert.fail('the client saw the ticket');
-  shell.fromConsole({ type: 'upload', files: [new File(['a'], 'a.txt')] });
+  shell.open();
   await settle();
-  assert.deepEqual(shell.reports().at(-1), { type: 'uploaded', name: 'a.txt', error: null });
+  assert.deepEqual(
+    shell.requests.map(({ path }) => path),
+    ['api/session'],
+  );
 });
 
 test('passes on valid values only', (t) => {
@@ -489,36 +490,6 @@ test('ends when the session cannot be watched or the client does not load', asyn
   shell.scripts[0].dispatchEvent(new Event('error'));
   assert.deepEqual(shell.reports().at(-1), { type: 'ended', reason: 'client_failed' });
   assert.equal(shell.requests[0].options.signal.aborted, true);
-});
-
-test('uploads files with the ticket and reports each', async (t) => {
-  const shell = startPage(t, {
-    fetch: async (path, { body }) => {
-      if (path === 'api/session') return new Response(new ReadableStream());
-      return new Response(null, { status: body.name === 'refused.txt' ? 403 : 200 });
-    },
-  });
-  t.after(() => shell.scripts[0].dispatchEvent(new Event('error')));
-  shell.open();
-  const large = new File([], 'large.iso');
-  Object.defineProperty(large, 'size', { value: 64 * 1024 * 1024 + 1 });
-  shell.fromConsole({ type: 'upload', files: 'all' });
-  shell.fromConsole({
-    type: 'upload',
-    files: [new File(['a'], 'ż/1.txt'), { name: 'fake' }, large, new File(['b'], 'refused.txt')],
-  });
-  await settle();
-  const uploads = shell.requests.filter(({ path }) => path === 'api/upload');
-  assert.deepEqual(
-    uploads.map(({ options }) => options.headers['x-upload-path']),
-    ['%C5%BC%2F1.txt', 'refused.txt'],
-  );
-  assert(uploads.every(({ options }) => options.headers.authorization === `Bearer ${ticket}`));
-  assert.deepEqual(shell.reports().slice(1), [
-    { type: 'uploaded', name: 'ż/1.txt', error: null },
-    { type: 'uploaded', name: 'large.iso', error: 'too_large' },
-    { type: 'uploaded', name: 'refused.txt', error: 'failed' },
-  ]);
 });
 
 test('opened in a tab, it hears nobody', (t) => {

@@ -3,10 +3,12 @@
 import {
   createContainerWorkspaceSchema,
   deleteContainerWorkspaceSchema,
+  setWorkspaceColorSchema,
   setWorkspaceIdleLimitSchema,
   startContainerWorkspaceSchema
 } from '@rebroid/core/contracts/container-workspaces'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordWorkspaceEvent } from './audit'
@@ -18,6 +20,7 @@ import type {
   ContainerWorkspace,
   CreateContainerWorkspaceInput,
   DeleteContainerWorkspaceInput,
+  SetWorkspaceColorInput,
   SetWorkspaceIdleLimitInput,
   StartContainerWorkspaceInput
 } from '@/shared/contracts/container-workspaces'
@@ -31,6 +34,7 @@ const started = (user: Pick<PublicUser, 'isPlatformAdmin'>, start: Promise<Conta
 
 const startInput = z.strictObject({ id: target, start: startContainerWorkspaceSchema })
 const idleLimitInput = z.strictObject({ id: target, limit: setWorkspaceIdleLimitSchema })
+const colorInput = z.strictObject({ id: target, change: setWorkspaceColorSchema })
 const deleteInput = z.strictObject({ id: target, removal: deleteContainerWorkspaceSchema })
 
 /** Makes a workspace of the account's own from a template, and starts it. */
@@ -76,6 +80,11 @@ export const stopContainerWorkspaceAction = async (id: string) =>
     { fallbackMessage: 'Could not stop the container.' }
   )
 
+export const startContainerWorkspacesAction = async (ids: string[]) =>
+  runBulk(ids, id => startContainerWorkspaceAction(id))
+
+export const stopContainerWorkspacesAction = async (ids: string[]) => runBulk(ids, stopContainerWorkspaceAction)
+
 /** Deletes the saved files of a stopped workspace. */
 export const resetContainerWorkspaceHomeAction = async (id: string) =>
   runSafeAction<ContainerWorkspace>(
@@ -101,6 +110,19 @@ export const setContainerWorkspaceIdleLimitAction = async (id: string, limit: Se
     { fallbackMessage: 'Could not save when the container stops.' }
   )
 
+/** Sets the colour of the container's icon, or gives it back to the first letter of the name. */
+export const setContainerWorkspaceColorAction = async (id: string, change: SetWorkspaceColorInput) =>
+  runSafeAction<ContainerWorkspace>(
+    async () => {
+      const { user, caller } = await authorizeContainerWorkspaces('operate')
+      const input = parseActionInput(colorInput, { id, change })
+      const workspace = await client.setColor(caller, input.id, input.change)
+      recordWorkspaceEvent(user, 'set_color', workspace, input.change)
+      return workspace
+    },
+    { fallbackMessage: 'Could not save the color.' }
+  )
+
 /** Deletes a workspace, and its home folder only when asked. */
 export const deleteContainerWorkspaceAction = async (id: string, removal: DeleteContainerWorkspaceInput) =>
   runSafeAction<ContainerWorkspace>(
@@ -113,3 +135,8 @@ export const deleteContainerWorkspaceAction = async (id: string, removal: Delete
     },
     { fallbackMessage: 'Could not delete the container.' }
   )
+
+/** Deletes several workspaces, each with its own choice about its home folder. */
+export const deleteContainerWorkspacesAction = async (
+  targets: { id: string; removal: DeleteContainerWorkspaceInput }[]
+) => runBulk(targets, ({ id, removal }) => deleteContainerWorkspaceAction(id, removal))

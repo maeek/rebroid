@@ -108,7 +108,10 @@ describe('raw machines list', () => {
     const marker = within(row('broken-xml')).getByRole('img', {
       name: "This machine's definition could not be read completely."
     })
-    expect(marker).toHaveAttribute('title', 'Definition not fully read: The machine definition could not be parsed.')
+    expect(marker).toHaveAttribute(
+      'data-grid-hint',
+      'Definition not fully read: The machine definition could not be parsed.'
+    )
     expect(within(row('scratch')).queryByRole('img', { name: /definition could not be read/ })).toBeNull()
   })
 
@@ -156,6 +159,9 @@ describe('raw machines list', () => {
     expect(await screen.findByRole('menuitem', { name: 'Change owner' })).toBeVisible()
     expect(screen.getByRole('menuitem', { name: 'Release' })).toBeVisible()
     expect(screen.queryByRole('menuitem', { name: 'Adopt' })).toBeNull()
+    const items = screen.getAllByRole('menuitem')
+    expect(items.at(-1)).toHaveAccessibleName(/^Delete/)
+    expect(items.at(-1)).toHaveAttribute('data-variant', 'danger')
     expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toHaveAttribute(
       'href',
       `/machines/vm/local/${build.uuid}`
@@ -166,7 +172,7 @@ describe('raw machines list', () => {
 describe('adopting a machine', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('sets the owner, name and icon, and the row shows the new owner', async () => {
+  it('sets the owner, name, icon and color, and the row shows the new owner', async () => {
     vi.mocked(adoptVirtualMachineAction).mockResolvedValue(
       actionOk<AdoptVirtualMachineResult>({
         details: 'saved',
@@ -184,13 +190,15 @@ describe('adopting a machine', () => {
     choose(dialog, /Owner/, 'Grace Hopper (grace)')
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Display name/ }), { target: { value: ' Old BSD ' } })
     fireEvent.click(within(dialog).getByRole('radio', { name: 'FreeBSD' }))
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Orange' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
 
     await waitFor(() =>
       expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
         ownerUserId: 'grace',
         displayName: 'Old BSD',
-        icon: 'freebsd'
+        icon: 'freebsd',
+        color: 'orange'
       })
     )
     expect(toast).toHaveBeenCalledWith(
@@ -217,7 +225,8 @@ describe('adopting a machine', () => {
       expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
         ownerUserId: 'ada',
         displayName: null,
-        icon: null
+        icon: null,
+        color: null
       })
     )
   })
@@ -392,7 +401,7 @@ describe('lifecycle from the list', () => {
       actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'shutoff' as const } })
     )
     renderPage()
-    await openMenu('build-ubuntu', 'Force off…')
+    await openMenu('build-ubuntu', 'Force off')
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
     expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
@@ -412,7 +421,7 @@ describe('lifecycle from the list', () => {
 
     fireEvent.contextMenu(row('build-ubuntu'))
     expect(await screen.findByRole('menuitem', { name: 'Reboot' })).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Force off' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Force off' }))
     await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith('local', build.uuid))
   })

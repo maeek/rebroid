@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { sameTarget } from '@/shared/ui/connection-access/same-target'
 import { orchestratorRefusal } from '@/shared/ui/console-player/console-session'
 import { RemoteScreen, type RemoteScreenProps } from '@/shared/ui/remote-screen/remote-screen'
 import { WorkflowDialog } from './remote-desktop-dialogs'
@@ -14,7 +15,7 @@ import type { ConsolePlayerProps, ConsolePrompt } from '@/shared/ui/console-play
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
 import type { RemoteDesktopIdentity } from '@rebroid/core/contracts/remote-desktops'
-import type { MachineConnection } from '@rebroid/core/virtual-machines/connections'
+import type { MachineConnection, SaveMachineConnection } from '@rebroid/core/virtual-machines/connections'
 
 type LinkedConsoleProps = Omit<
   RemoteScreenProps,
@@ -27,6 +28,7 @@ type LinkedConsoleProps = Omit<
   | 'sessionsUrl'
   | 'readIdentity'
   | 'onTrust'
+  | 'chooseSignIn'
   | 'fallbackAction'
   | 'prompt'
 > &
@@ -34,6 +36,8 @@ type LinkedConsoleProps = Omit<
     hostId: string
     uuid: string
     connection: MachineConnection
+    /** Whether the account may change the connection, and so save a sign-in for it while it connects. */
+    mayChange: boolean
     openConsole: StateViewAction
   }
 
@@ -45,6 +49,7 @@ export const LinkedConsole = ({
   hostId,
   uuid,
   connection,
+  mayChange,
   openConsole,
   variant,
   automation,
@@ -93,16 +98,28 @@ export const LinkedConsole = ({
     }
   }
 
-  const trust = async (fingerprint: string) => {
-    const identity = await sendBff<RemoteDesktopIdentity>(`${route}/identity`, { fingerprint })
+  const changeKnown = (part: Partial<MachineConnection>) =>
     queryClient.setQueryData(
       query.queryKey,
       known =>
         known && {
           ...known,
-          connections: known.connections.map(item => (item.id === connection.id ? { ...item, identity } : item))
+          connections: known.connections.map(item => (item.id === connection.id ? { ...item, ...part } : item))
         }
     )
+  const trust = async (fingerprint: string) => {
+    const identity = await sendBff<RemoteDesktopIdentity>(`${route}/identity`, { fingerprint })
+    changeKnown({ identity })
+  }
+  const chooseSignIn = async (chosen: string) => {
+    // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
+    const { connections } = await readList()
+    const target = { protocol, host, port }
+    const current = connections.find(({ id }) => id === connection.id)
+    const { name, username, options } = sameTarget(target, current)
+    const draft: SaveMachineConnection = { ...target, name, username, options, signInId: chosen }
+    const { signInId } = await sendBff<MachineConnection>(route, draft, 'PATCH')
+    changeKnown({ signInId })
   }
 
   const handleClosure = (closure: ConsoleClosure | null) => {
@@ -136,6 +153,7 @@ export const LinkedConsole = ({
         return connections.find(({ id }) => id === connection.id)?.identity ?? { pinned: null, offered: null }
       }}
       onTrust={trust}
+      chooseSignIn={mayChange ? chooseSignIn : undefined}
       fallbackAction={openConsole}
       prompt={prompt}
       onClosure={handleClosure}

@@ -9,11 +9,17 @@ import type { WorkspaceNetwork } from './workspace-policy';
 
 const masterTokenVariable = 'SELKIES_MASTER_TOKEN';
 
+const homeFolder = '/config';
+
+/** Names the folder that Selkies reads files from and writes them to. Its paths are relative to it. */
+const sharedFolderVariable = 'SELKIES_FILE_MANAGER_PATH';
+
 /**
- * The only folder that files are read from and written to: where browsers save
- * their downloads. Selkies makes it when it is missing.
+ * What an image of linuxserver.io reads to take the terminal, the file manager
+ * or the menus from its desktop.
  */
-const sharedFolder = '/config/Downloads';
+const lockdownVariable =
+  /^(?:HARDEN_\w+|DISABLE_(?:MOUSE_BUTTONS|OPEN_TOOLS|TERMINALS))=(?!false$)./i;
 
 const fileTransfersOf = ({
   uploads,
@@ -128,7 +134,8 @@ export const workspaceContainerSpec = ({
     'SELKIES_RATE_CONTROL_MODE=cbr',
     // Rebroid refuses files by itself too. Only the container can refuse the clipboard.
     `SELKIES_FILE_TRANSFERS=${fileTransfersOf(workspace)}`,
-    `SELKIES_FILE_MANAGER_PATH=${sharedFolder}`,
+    // Who may open more of it than Downloads is up to the orchestrator.
+    `${sharedFolderVariable}=${homeFolder}`,
     `SELKIES_ENABLE_CLIPBOARD=${workspace.clipboard}`,
     'SELKIES_COMMAND_ENABLED=false|locked',
     'SELKIES_MICROPHONE_ENABLED=false|locked',
@@ -144,7 +151,7 @@ export const workspaceContainerSpec = ({
   exposedTcpPorts: [streamPort],
   network: { name: workspace.networkName, ipv4: workspace.address },
   ...(asksPublicDns(workspace) && { dnsServers: publicDnsServers }),
-  volumes: [{ name: workspace.homeVolume, target: '/config' }],
+  volumes: [{ name: workspace.homeVolume, target: homeFolder }],
   memoryBytes: workspace.memoryMb * 1024 ** 2,
   cpus: workspace.cpus,
   disableIpv6: true,
@@ -178,3 +185,11 @@ export const masterTokenOf = (env: readonly string[]) =>
 
 export const timeZoneOf = (env: readonly string[]) =>
   variableOf(env, 'TZ') ?? 'Etc/UTC';
+
+/** Whether a running container serves files from the home folder. One of an earlier release serves Downloads alone. */
+export const servesHomeFolder = (env: readonly string[]) =>
+  variableOf(env, sharedFolderVariable) === homeFolder;
+
+/** Whether the template or the image keeps the user of the desktop away from its files. */
+export const isLockedDown = (env: readonly string[]) =>
+  env.some((entry) => lockdownVariable.test(entry));

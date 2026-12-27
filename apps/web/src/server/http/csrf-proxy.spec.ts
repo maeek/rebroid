@@ -2,6 +2,7 @@ import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST as uploadApk } from '@/app/api/apks/upload/route'
+import { POST as uploadContainerFile } from '@/app/api/bff/container-workspaces/[id]/files/upload/route'
 import { POST as uploadRuntimeFile } from '@/app/api/bff/devices/[id]/runtime/files/upload/route'
 import { POST as uploadDesktopFile } from '@/app/api/bff/remote-desktops/[id]/sessions/[sessionId]/files/upload/route'
 import { POST as uploadConnectionFile } from '@/app/api/bff/virtual-machines/machines/[hostId]/[uuid]/connections/[id]/sessions/[sessionId]/files/upload/route'
@@ -61,6 +62,7 @@ describe('API CSRF boundary', () => {
     ['/api/apks/upload', uploadApk],
     ['/api/runtime-images/build-context/upload', uploadBuildContext],
     ['/api/bff/devices/id/runtime/files/upload', uploadRuntimeFile],
+    ['/api/bff/container-workspaces/id/files/upload', uploadContainerFile],
     ['/api/bff/remote-desktops/id/sessions/session/files/upload', uploadDesktopFile],
     ['/api/bff/virtual-machines/machines/lab/uuid/connections/id/sessions/session/files/upload', uploadConnectionFile]
   ] as const)('streams %s outside Proxy while retaining the CSRF check', async (url, upload) => {

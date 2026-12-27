@@ -1,27 +1,30 @@
 'use client'
 
+import { useContext } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { consoleHeightStyle } from './console-height'
-import { useConsoleHeight } from './console-preferences'
+import { cn } from '@/lib/utils'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
+import { playerScreenClassName } from './use-player-layout'
 
-/** The player's frame at the height it was last given, so nothing moves when the console takes its place. */
+/** The player's frame, so nothing moves when the console takes its place. */
 export const ConsolePlayerSkeleton = () => {
-  const [height] = useConsoleHeight()
+  const inPage = useContext(ViewerTopBar) !== null
   return (
     <div
       aria-hidden
       data-slot='console-player-skeleton'
-      className='flex w-full min-w-0 flex-col overflow-hidden rounded-panel border border-border/60 bg-surface'
+      className={cn(
+        'flex w-full min-w-0 flex-col overflow-hidden bg-surface',
+        inPage ? 'h-full min-h-0' : 'rounded-panel border border-border/60'
+      )}
     >
-      <div className='flex min-h-10 items-center touch:min-h-11.25 justify-between border-b border-border/60 px-3'>
-        <Skeleton className='h-4 w-24' />
-        <Skeleton className='h-4 w-32' />
-      </div>
-      <Skeleton
-        className='rounded-none'
-        style={consoleHeightStyle(height)}
-      />
-      <div className='h-4' />
+      {inPage ? null : (
+        <div className='flex min-h-10 items-center justify-between border-b border-border/60 px-3 touch:min-h-11'>
+          <Skeleton className='h-4 w-24' />
+          <Skeleton className='h-4 w-32' />
+        </div>
+      )}
+      <Skeleton className={cn('rounded-none', inPage ? 'min-h-0 flex-1' : playerScreenClassName)} />
     </div>
   )
 }

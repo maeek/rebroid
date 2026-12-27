@@ -60,6 +60,8 @@ test('a click connects, and what is typed goes over the socket only', async ({ p
   const dialog = page.getByRole('dialog', { name: 'Sign in to Office PC' })
   await dialog.getByLabel('User name').fill('test-user')
   await dialog.locator('input[type="password"]').fill('test-password')
+  // Only somebody who turns this on has it saved, which goes through a request.
+  await expect(dialog.getByRole('switch', { name: 'Save this sign-in' })).not.toBeChecked()
   await page.screenshot({ path: testInfo.outputPath('sign-in.png') })
   await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
 

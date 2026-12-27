@@ -831,6 +831,11 @@
     align-items: center;
     padding-inline: 0;
   }
+
+  /* The screen of a desktop fills the pane, where a phone's stands in its middle. */
+  .app-device-layout[data-mobile-pane='device'] .app-device-pane[data-fills] {
+    align-items: stretch;
+  }
 }
 
 @media (min-width: 64rem) {

@@ -1,7 +1,23 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RelatedContainersGrid } from './related-containers-grid'
 import type { PlatformContainer } from '@/shared/contracts/platform'
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/docker/images',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  removePlatformContainerAction: vi.fn(),
+  removePlatformContainersAction: vi.fn(),
+  restartPlatformContainerAction: vi.fn(),
+  startPlatformContainerAction: vi.fn(),
+  startPlatformContainersAction: vi.fn(),
+  stopPlatformContainerAction: vi.fn(),
+  stopPlatformContainersAction: vi.fn()
+}))
 
 const container: PlatformContainer = {
   id: 'container-id',
@@ -83,5 +99,25 @@ describe('related container references', () => {
     )
     expect(screen.getByRole('link', { name: 'Worker' })).toBeVisible()
     expect(screen.queryByText('Inventory worker')).toBeNull()
+  })
+
+  it('offers every action of the container and what the list adds, with Remove last', async () => {
+    render(
+      <RelatedContainersGrid
+        hostId='local'
+        containers={[container]}
+        relation='image'
+        rowMenuItems={() => <ContextMenuItem>Detach</ContextMenuItem>}
+      />
+    )
+    fireEvent.contextMenu(screen.getAllByRole('row')[1])
+    const items = within(await screen.findByRole('menu')).getAllByRole('menuitem')
+    const names = items.map(item => item.textContent)
+    expect(names).toEqual(expect.arrayContaining(['Details', 'Logs', 'Terminal', 'Stop', 'Detach']))
+    expect(names).not.toContain('Start')
+    expect(names.at(-1)).toBe('Remove')
+    expect(items.at(-1)).toHaveAttribute('data-variant', 'danger')
+    fireEvent.click(items.at(-1)!)
+    expect(await screen.findByRole('dialog', { name: /Worker/ })).toBeVisible()
   })
 })

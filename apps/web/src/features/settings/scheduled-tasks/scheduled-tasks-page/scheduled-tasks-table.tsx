@@ -5,11 +5,12 @@ import { IconEdit, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { sortTasks } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table-utils'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { featurePresentations } from '@/shared/capabilities'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
@@ -17,14 +18,14 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { destructiveRunActionFor, groupScheduledTasks, scheduledTaskGroup } from './schedule-utils'
+import { destructiveRunActionFor, groupByCapability } from './schedule-utils'
 import { scheduledTaskColumns } from './scheduled-task-columns'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
 
 export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) => {
   const t = useTranslations('settingsScheduledTasks.table')
-  const tGroups = useTranslations('settingsScheduledTasks.groups')
+  const tFeatures = useTranslations('platformFeatures.names')
   const tColumns = useTranslations('settingsScheduledTasks.columns')
   const tLastRun = useTranslations('settingsScheduledTasks.lastRun')
   const tRow = useTranslations('settingsScheduledTasks.row')
@@ -34,6 +35,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
+  const [featureFilter, setFeatureFilter] = useState('all')
   const [kindFilter, setKindFilter] = useState('all')
   const [enabledFilter, setEnabledFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -47,15 +49,30 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     (task: ScheduledTask) => actionByType.get(task.actionType)?.label ?? task.actionType,
     [actionByType]
   )
+  const capabilityOf = useCallback(
+    (task: ScheduledTask) => actionByType.get(task.actionType)?.capability,
+    [actionByType]
+  )
+  const featureLabel = useCallback(
+    (task: ScheduledTask) => {
+      const capability = capabilityOf(task)
+      return capability ? tFeatures(featurePresentations[capability].name) : t('otherFeature')
+    },
+    [capabilityOf, t, tFeatures]
+  )
+  const featureOptions = [
+    ...new Map(groupByCapability(tasks, capabilityOf).map(task => [capabilityOf(task) ?? 'other', featureLabel(task)]))
+  ].map(([value, label]) => ({ value, label }))
   const candidates = useMemo(() => {
     return tasks.filter(task => {
+      if (featureFilter !== 'all' && (capabilityOf(task) ?? 'other') !== featureFilter) return false
       if (kindFilter !== 'all' && task.kind !== kindFilter) return false
       if (enabledFilter === 'enabled' && !task.enabled) return false
       if (enabledFilter === 'paused' && task.enabled) return false
       if (statusFilter !== 'all' && task.lastStatus !== statusFilter) return false
       return true
     })
-  }, [enabledFilter, kindFilter, statusFilter, tasks])
+  }, [capabilityOf, enabledFilter, featureFilter, kindFilter, statusFilter, tasks])
   const {
     rows: filteredTasks,
     searchItems,
@@ -66,8 +83,8 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     task => ({
       key: task.id,
       title: task.name,
-      detail: actionLabel(task),
-      keywords: `${task.name} ${actionLabel(task)} ${task.lastError ?? ''}`
+      detail: `${featureLabel(task)} · ${actionLabel(task)}`,
+      keywords: `${task.name} ${actionLabel(task)} ${featureLabel(task)} ${task.lastError ?? ''}`
     }),
     () => {
       setSearch('')
@@ -75,8 +92,8 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     }
   )
   const sortedTasks = useMemo(
-    () => groupScheduledTasks(sortTasks(filteredTasks, sorting, actionLabel)),
-    [actionLabel, filteredTasks, sorting]
+    () => groupByCapability(sortTasks(filteredTasks, sorting, actionLabel), capabilityOf),
+    [actionLabel, capabilityOf, filteredTasks, sorting]
   )
   const selectedTasks = sortedTasks.filter(task => selectedIds.has(task.id))
   const selectedTasksAreCustom = selectedTasks.every(task => task.kind === 'custom')
@@ -175,6 +192,13 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             content: (
               <>
                 <DataGridFilterSelect
+                  label={t('feature')}
+                  value={featureFilter}
+                  onChange={setFeatureFilter}
+                  allLabel={t('anyFeature')}
+                  options={featureOptions}
+                />
+                <DataGridFilterSelect
                   label={t('kind')}
                   value={kindFilter}
                   onChange={setKindFilter}
@@ -205,6 +229,13 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             ),
             active: dataGridFilterChips([
               {
+                id: 'feature',
+                label: t('feature'),
+                value: featureFilter,
+                valueLabel: featureOptions.find(option => option.value === featureFilter)?.label ?? featureFilter,
+                onClear: () => setFeatureFilter('all')
+              },
+              {
                 id: 'kind',
                 label: t('kind'),
                 value: kindFilter,
@@ -227,6 +258,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
               }
             ]),
             onReset: () => {
+              setFeatureFilter('all')
               setKindFilter('all')
               setEnabledFilter('all')
               setStatusFilter('all')
@@ -290,11 +322,11 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             virtualized={{
               fillPage: true,
               label: t('gridLabel'),
-              resetKey: JSON.stringify([search, kindFilter, enabledFilter, statusFilter])
+              resetKey: JSON.stringify([search, featureFilter, kindFilter, enabledFilter, statusFilter])
             }}
             focusRow={focusRow}
             getRowId={task => task.id}
-            getRowGroupLabel={task => tGroups(scheduledTaskGroup(task))}
+            getRowGroupLabel={featureLabel}
             sorting={sorting}
             onSortingChange={updater =>
               setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
@@ -339,13 +371,14 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                         {t('disableSelected', { count: selectedTasks.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
-                        className='text-danger focus:text-danger'
+                        variant='danger'
                         disabled={bulkPending || busyTaskId !== null || !selectedTasksAreCustom}
                         onSelect={() => setPendingDelete(selectedTasks)}
                       >
                         <IconTrash className='size-4' />
                         {t('deleteSelected', { count: selectedTasks.length })}
                       </ContextMenuItem>
+                      <ContextMenuSeparator />
                     </>
                   ) : null}
                   <ContextMenuItem onSelect={() => openEditForm(row.original)}>
@@ -360,14 +393,17 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                     {t('runNow')}
                   </ContextMenuItem>
                   {row.original.kind === 'custom' ? (
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={bulkPending || busyTaskId !== null}
-                      onSelect={() => setPendingDelete([row.original])}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('delete')}
-                    </ContextMenuItem>
+                    <>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={bulkPending || busyTaskId !== null}
+                        onSelect={() => setPendingDelete([row.original])}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('delete')}
+                      </ContextMenuItem>
+                    </>
                   ) : null}
                 </>
               )

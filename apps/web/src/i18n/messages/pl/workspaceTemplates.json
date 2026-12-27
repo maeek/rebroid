@@ -6,13 +6,13 @@
   "columns": {
     "name": "Nazwa",
     "image": "Obraz",
-    "home": "Folder domowy",
+    "home": "Profil",
     "access": "Dostęp",
     "containers": "Kontenery",
     "enabled": "Dostępne"
   },
   "home": {
-    "kept": "Profil użytkownika",
+    "kept": "Trwały",
     "temporary": "Tymczasowy"
   },
   "access": {
@@ -21,11 +21,21 @@
   },
   "offer": "Udostępnij {name}",
   "withdraw": "Wycofaj {name}",
+  "offerAction": "Udostępnij",
+  "withdrawAction": "Wycofaj",
   "offerFailed": "Nie udało się zmienić środowiska {name}",
   "unreadable": "Nie można odczytać zapisanych ustawień",
   "edit": "Edytuj {name}",
   "editAction": "Edytuj",
-  "deleteAction": "Usuń…",
+  "deleteAction": "Usuń",
+  "bulk": {
+    "offer": "Udostępnij ({count, number})",
+    "withdraw": "Wycofaj ({count, number})",
+    "delete": "Usuń zaznaczone ({count, number})",
+    "offered": "{count, plural, one {Udostępniono środowisko} other {Udostępniono zaznaczone środowiska}}",
+    "withdrawn": "{count, plural, one {Wycofano środowisko} other {Wycofano zaznaczone środowiska}}",
+    "offerFailed": "{count, plural, one {Nie udało się zmienić środowiska} other {Nie udało się zmienić wszystkich środowisk}}"
+  },
   "empty": {
     "title": "Nie ma jeszcze środowisk",
     "description": "Dodaj środowisko, aby umożliwić uruchamianie aplikacji lub pulpitu Linuksa."
@@ -36,12 +46,18 @@
     "containers": "{count, plural, one {# utworzony z niego kontener nie zostanie usunięty, ale po zatrzymaniu nie da się go ponownie uruchomić.} few {# utworzone z niego kontenery nie zostaną usunięte, ale po zatrzymaniu nie da się ich ponownie uruchomić.} many {# utworzonych z niego kontenerów nie zostanie usuniętych, ale po zatrzymaniu nie da się ich ponownie uruchomić.} other {# utworzonego z niego kontenera nie da się po zatrzymaniu ponownie uruchomić.}}",
     "confirm": "Usuń",
     "pending": "Usuwanie…",
-    "done": "Usunięto {name}"
+    "done": "Usunięto {name}",
+    "bulkTitle": "{count, plural, one {Usunąć # zaznaczone środowisko?} few {Usunąć # zaznaczone środowiska?} many {Usunąć # zaznaczonych środowisk?} other {Usunąć # zaznaczonego środowiska?}}",
+    "bulkDescription": "Z tych środowisk nie będzie można uruchamiać nowych kontenerów.",
+    "bulkContainers": "{count, plural, one {# utworzony z nich kontener nie zostanie usunięty, ale po zatrzymaniu nie da się go ponownie uruchomić.} few {# utworzone z nich kontenery nie zostaną usunięte, ale po zatrzymaniu nie da się ich ponownie uruchomić.} many {# utworzonych z nich kontenerów nie zostanie usuniętych, ale po zatrzymaniu nie da się ich ponownie uruchomić.} other {# utworzonego z nich kontenera nie da się po zatrzymaniu ponownie uruchomić.}}",
+    "bulkDone": "Usunięto zaznaczone środowiska",
+    "bulkFailed": "Nie udało się usunąć wszystkich środowisk"
   },
   "chooseDescription": "Wybierz aplikację lub pulpit.",
   "registries": {
     "description": "Źródła obrazów dla środowisk.",
     "add": "Dodaj rejestr",
+    "search": "Szukaj rejestrów",
     "builtIn": "Wbudowane obrazy",
     "withRebroid": "Razem z Rebroidem",
     "columns": {
@@ -54,7 +70,13 @@
     "refreshAction": "Zaktualizuj",
     "refreshFailed": "Nie udało się zaktualizować rejestru {name}",
     "editAction": "Zmień link",
-    "deleteAction": "Usuń…",
+    "deleteAction": "Usuń",
+    "bulk": {
+      "refresh": "Zaktualizuj zaznaczone ({count, number})",
+      "delete": "Usuń zaznaczone ({count, number})",
+      "refreshed": "Zaktualizowano zaznaczone rejestry",
+      "refreshFailed": "Nie udało się zaktualizować wszystkich rejestrów"
+    },
     "saved": "{name}: {count, plural, one {# obraz} few {# obrazy} many {# obrazów} other {# obrazu}}",
     "dialog": {
       "addTitle": "Dodaj rejestr",
@@ -72,7 +94,11 @@
       "description": "{count, plural, =0 {Obrazów z tego rejestru nie będzie można wybierać dla środowisk.} one {# środowisko używa obrazu z tego rejestru i nie uruchomi nowych kontenerów.} few {# środowiska używają obrazów z tego rejestru i nie uruchomią nowych kontenerów.} many {# środowisk używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.} other {# środowiska używa obrazów z tego rejestru i nie uruchomi nowych kontenerów.}}",
       "confirm": "Usuń",
       "pending": "Usuwanie…",
-      "done": "Usunięto {name}"
+      "done": "Usunięto {name}",
+      "bulkTitle": "{count, plural, one {Usunąć # zaznaczony rejestr?} few {Usunąć # zaznaczone rejestry?} many {Usunąć # zaznaczonych rejestrów?} other {Usunąć # zaznaczonego rejestru?}}",
+      "bulkDescription": "{count, plural, =0 {Obrazów z tych rejestrów nie będzie można wybierać dla środowisk.} one {# środowisko używa obrazu z tych rejestrów i nie uruchomi nowych kontenerów.} few {# środowiska używają obrazów z tych rejestrów i nie uruchomią nowych kontenerów.} many {# środowisk używa obrazów z tych rejestrów i nie uruchomi nowych kontenerów.} other {# środowiska używa obrazów z tych rejestrów i nie uruchomi nowych kontenerów.}}",
+      "bulkDone": "Usunięto zaznaczone rejestry",
+      "bulkFailed": "Nie udało się usunąć wszystkich rejestrów"
     }
   },
   "editor": {
@@ -93,22 +119,18 @@
     "name": "Nazwa",
     "descriptionLabel": "Opis",
     "descriptionPlaceholder": "Przeglądarka dla działu wsparcia",
+    "colorDescription": "Nowe kontenery dostają ten kolor, a ich właściciele mogą go zmienić. Automatyczny zależy od pierwszej litery nazwy.",
     "size": "Zasoby",
     "sizeDescription": "Najwięcej, ile może zużyć kontener. Wszystkie działające kontenery jednej osoby mogą łącznie używać do {memory} pamięci i {cpus, plural, one {# procesora} few {# procesorów} many {# procesorów} other {# procesora}}.",
     "memory": "Pamięć",
     "cpus": "Procesory",
     "cpusValue": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}",
-    "home": "Folder domowy",
-    "homeDescription": "Miejsce, w którym aplikacje zapisują pliki i ustawienia. Zmiana dotyczy tylko nowych kontenerów.",
-    "homeOptions": {
-      "kept": {
-        "title": "Profil użytkownika",
-        "detail": "Każdy kontener zachowuje pliki i ustawienia między uruchomieniami. Użytkownik może uruchomić go bez nich albo je zresetować."
-      },
-      "temporary": {
-        "title": "Tymczasowy",
-        "detail": "Każde uruchomienie zaczyna się z pustym folderem domowym. Pliki są usuwane po zatrzymaniu kontenera."
-      }
+    "home": "Profil",
+    "homeDescription": "Pliki, ustawienia i dane przeglądarki każdego kontenera. Zmiana dotyczy tylko nowych kontenerów.",
+    "persistent": "Trwały profil",
+    "persistentDescription": {
+      "kept": "Zachowywany między uruchomieniami. Użytkownik może raz uruchomić kontener bez niego albo go zresetować.",
+      "temporary": "Każde uruchomienie zaczyna się od zera, a po zatrzymaniu kontenera wszystko jest usuwane."
     },
     "access": "Dostęp",
     "accessLabel": "Kto może uruchamiać to środowisko",
@@ -153,9 +175,9 @@
     "clipboard": "Schowek",
     "clipboardDescription": "Kopiowanie i wklejanie tekstu między przeglądarką a kontenerem.",
     "uploads": "Przesyłanie plików",
-    "uploadsDescription": "Wysyłanie plików z przeglądarki do folderu Downloads w kontenerze.",
+    "uploadsDescription": "Wysyłanie plików z przeglądarki do kontenera.",
     "downloads": "Pobieranie plików",
-    "downloadsDescription": "Pobieranie w przeglądarce plików z folderu Downloads w kontenerze.",
+    "downloadsDescription": "Przeglądanie plików kontenera i pobieranie ich w przeglądarce.",
     "startUp": "Uruchamianie",
     "arguments": "Argumenty aplikacji",
     "argumentsDescription": "Dodawane do polecenia, które uruchamia aplikację {app}.",

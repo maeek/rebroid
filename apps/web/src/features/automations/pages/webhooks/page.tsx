@@ -1,11 +1,11 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -44,8 +44,7 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
       <ResourceLink
         href={pagePath('/automations/webhooks/[id]', { id: original.id })}
         prefetch={false}
-        title={original.name}
-        className={`max-w-full truncate font-medium ${styles.settingsTouchTarget}`}
+        className={`truncate font-medium ${styles.settingsTouchTarget}`}
       >
         {original.name}
       </ResourceLink>
@@ -267,6 +266,7 @@ export function WebhooksPage({
                       <IconTrash className='size-4' />
                       {tw('bulk.deleteSelected', { count: bulk.selected.length })}
                     </ContextMenuItem>
+                    <ContextMenuSeparator />
                   </>
                 ) : null}
                 <ContextMenuItem
@@ -274,15 +274,19 @@ export function WebhooksPage({
                 >
                   {tw('list.openEditor')}
                 </ContextMenuItem>
+                {enabled ? null : <ContextMenuItem disabled>{tw('list.workflowsDisabled')}</ContextMenuItem>}
                 {actionsFor(original).map(action => (
-                  <ContextMenuItem
-                    key={action.id}
-                    disabled={action.disabled || bulkDisabled}
-                    variant={action.danger ? 'danger' : 'default'}
-                    onSelect={action.select}
-                  >
-                    {action.label}
-                  </ContextMenuItem>
+                  <Fragment key={action.id}>
+                    {action.danger ? <ContextMenuSeparator /> : null}
+                    <ContextMenuItem
+                      disabled={action.disabled || bulkDisabled}
+                      variant={action.danger ? 'danger' : 'default'}
+                      onSelect={action.select}
+                    >
+                      {action.danger ? <IconTrash className='size-4' /> : null}
+                      {action.label}
+                    </ContextMenuItem>
+                  </Fragment>
                 ))}
               </>
             )}

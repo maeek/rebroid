@@ -60,6 +60,7 @@ describe('ScheduledTasksController', () => {
       type: 'clean_runtime_logs',
       label: 'Clean runtime logs',
       description: 'Remove old logs.',
+      capability: 'feature.android',
       ...withRetention(30, jest.fn()),
     });
     server = module.createNestApplication<NestFastifyApplication>(

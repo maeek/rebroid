@@ -22,6 +22,7 @@ export class ApkScheduledTaskActions {
       label: 'Clean orphaned APK files',
       description:
         'Remove incomplete transfers and APK files without upload records.',
+      capability: 'feature.android',
       run: () => apks.cleanupOrphanedFiles(),
       predefined: [
         {

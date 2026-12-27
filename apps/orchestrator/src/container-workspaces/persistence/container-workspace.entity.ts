@@ -12,6 +12,10 @@ export class ContainerWorkspace {
   @Column({ type: 'varchar' })
   name!: string;
 
+  /** A key of the machine colours, first that of its template. Null means the colour of the first letter of its name. No start changes it. */
+  @Column({ type: 'varchar', nullable: true })
+  color!: string | null;
+
   /** The template it starts from. That may be deleted since. */
   @Column({ type: 'varchar', nullable: true })
   templateId!: string | null;

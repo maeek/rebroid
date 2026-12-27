@@ -1,15 +1,17 @@
 import { useTranslations } from 'next-intl'
-import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { pagePath } from '@/shared/navigation/path'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridId, DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { sessionOwnerId } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
+
+export const castingDeviceHref = (provider: DisplaySidecarSession['provider'], deviceId: string) =>
+  provider === 'external' ? externalDeviceHref(deviceId, 'connection') : appResourceHref(deviceId, 'configuration')
 
 export const createCastingSessionColumns = ({
   appsById,
@@ -41,7 +43,7 @@ export const createCastingSessionColumns = ({
     header: t('columns.sessionId'),
     size: 224,
     meta: { label: t('columns.sessionId') },
-    cell: ({ row }) => <span className='truncate text-sm text-foreground-muted'>{row.original.id}</span>
+    cell: ({ row }) => <DataGridId value={row.original.id} />
   },
   {
     id: 'status',
@@ -57,7 +59,7 @@ export const createCastingSessionColumns = ({
     header: t('columns.lastActivity'),
     size: 192,
     meta: { compactSlot: 'details', label: t('columns.lastActivity'), showCompactLabel: true },
-    cell: ({ row }) => <CastingSessionTime value={row.original.lastActivityAt} />
+    cell: ({ row }) => <DataGridTime value={row.original.lastActivityAt} />
   },
   {
     id: 'expiresAt',
@@ -65,7 +67,7 @@ export const createCastingSessionColumns = ({
     header: t('columns.expires'),
     size: 192,
     meta: { compactSlot: 'details', label: t('columns.expires'), showCompactLabel: true },
-    cell: ({ row }) => <CastingSessionTime value={row.original.expiresAt} />
+    cell: ({ row }) => <DataGridTime value={row.original.expiresAt} />
   }
 ]
 
@@ -89,16 +91,12 @@ const CastingSessionIdentity = ({
       {session.applicationId ? (
         <ResourceLink
           className='block truncate font-medium'
-          href={
-            session.provider === 'external'
-              ? externalDeviceHref(session.applicationId, 'connection')
-              : appResourceHref(session.applicationId, 'configuration')
-          }
+          href={castingDeviceHref(session.provider, session.applicationId)}
         >
           {session.deviceName ?? app?.name ?? session.applicationId}
         </ResourceLink>
       ) : (
-        <span>{t('unassignedDevice')}</span>
+        <span className='truncate'>{t('unassignedDevice')}</span>
       )}
       {ownerId ? (
         <ResourceLink
@@ -108,15 +106,10 @@ const CastingSessionIdentity = ({
           {ownerNames.get(ownerId) ?? ownerId}
         </ResourceLink>
       ) : (
-        <span className='text-xs text-foreground-muted'>{t('unknownUser')}</span>
+        <span className='truncate text-xs text-foreground-muted'>{t('unknownUser')}</span>
       )}
     </div>
   )
-}
-
-const CastingSessionTime = ({ value }: { value: string }) => {
-  const format = useFormatters()
-  return <span className='text-sm text-foreground-muted'>{format.dateTime(value)}</span>
 }
 
 const CastingSessionStatusBadge = ({ status }: { status: DisplaySidecarSession['status'] }) => {

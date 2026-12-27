@@ -11,6 +11,7 @@ import {
   deleteContainerWorkspaceSchema,
   type SaveWorkspaceTemplate,
   saveWorkspaceTemplateSchema,
+  setWorkspaceColorSchema,
   workspaceCatalogSchema,
 } from "./container-workspaces";
 
@@ -30,6 +31,7 @@ const workspace: ContainerWorkspace = {
     selkiesVersion: "2.3.1",
     updateAvailable: false,
   },
+  files: { uploads: true, downloads: true },
   memoryMb: 2048,
   cpus: 1.5,
   pull: null,
@@ -113,6 +115,20 @@ test("a template takes an image of the catalogue or an own one", () => {
   ])
     assert.equal(saves({ image: { source: "own", reference } }), false);
   assert.equal(saves({ image: { source: "own", id: "firefox" } }), false);
+});
+
+test("a color is one of the fixed ones, or null for automatic", () => {
+  const sets = (color: unknown) =>
+    setWorkspaceColorSchema.safeParse({ color }).success;
+  for (const color of ["blue", null]) {
+    assert.equal(saves({ color }), true);
+    assert.equal(sets(color), true);
+  }
+  for (const color of ["navy", "#0000ff", ""]) {
+    assert.equal(saves({ color }), false);
+    assert.equal(sets(color), false);
+  }
+  assert.equal(setWorkspaceColorSchema.safeParse({}).success, false);
 });
 
 test("a template sets no variable that Rebroid depends on, and none twice", () => {

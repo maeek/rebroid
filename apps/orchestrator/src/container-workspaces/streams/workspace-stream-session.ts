@@ -24,6 +24,8 @@ export interface WorkspaceRun {
   startedAt: string | null;
   /** What this run allows, whatever the rights of the account. */
   offers: WorkspaceStream['offers'];
+  /** Whether its Selkies server has files below the home folder, and not below Downloads. */
+  servesHome: boolean;
 }
 
 /** What a ticket was given for. Its id is the ticket's digest. */

@@ -1,17 +1,21 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
-import { deviceShortcutInput, workflowShortcutInput } from '@/server/shortcuts/schemas'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { machineShortcutInput, workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { getDatabase, resetDatabaseForTests } from './database'
 import {
   deleteShortcuts,
   getShortcut,
   listShortcuts,
-  saveDeviceShortcut,
+  saveMachineShortcut,
   saveShortcut
 } from './workflow-shortcuts-repository'
-import type { DeviceShortcutInput, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import type {
+  MachineShortcutInput,
+  MachineShortcutTarget,
+  WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 
 const settings: WorkflowShortcutInput = {
   name: 'Show shop card',
@@ -78,14 +82,14 @@ it('rejects forged ownership, unknown settings and managed controls on external 
   expect(workflowShortcutInput.parse({ ...settings, name: '  Checkout  ' }).name).toBe('Checkout')
 })
 
-it('interleaves device and workflow shortcuts, locks their kinds and deletes mixed selections atomically', () => {
-  const values: DeviceShortcutInput = {
+it('interleaves machine and workflow shortcuts, locks their kinds and deletes mixed selections atomically', () => {
+  const values: MachineShortcutInput = {
     kind: 'device',
     name: 'Stockroom phone',
     target: { kind: 'managed', targetDeviceId: 'phone' }
   }
   const workflow = saveShortcut('first', settings, labels)
-  const device = saveDeviceShortcut('first', values, 'Phone')
+  const device = saveMachineShortcut('first', values, 'Phone')
   getDatabase().prepare("UPDATE workflow_shortcuts SET created_at='2025-01-01' WHERE id=?").run(workflow.id)
   resetDatabaseForTests()
   expect(listShortcuts('first', 'all').map(item => item.id)).toEqual([workflow.id, device.id])
@@ -94,17 +98,17 @@ it('interleaves device and workflow shortcuts, locks their kinds and deletes mix
   expect(device).not.toHaveProperty('workflowName')
   expect(listShortcuts('second', 'all')).toEqual([])
   expect(() => saveShortcut('first', settings, labels, device)).toThrow('changed')
-  expect(() => saveDeviceShortcut('first', values, 'Phone', workflow)).toThrow('changed')
-  expect(() => saveDeviceShortcut('second', values, 'Phone', device)).toThrow('changed')
-  const renamed = saveDeviceShortcut('first', { ...values, name: 'My phone' }, 'Latest phone', device)
+  expect(() => saveMachineShortcut('first', values, 'Phone', workflow)).toThrow('changed')
+  expect(() => saveMachineShortcut('second', values, 'Phone', device)).toThrow('changed')
+  const renamed = saveMachineShortcut('first', { ...values, name: 'My phone' }, 'Latest phone', device)
   expect(renamed).toMatchObject({ id: device.id, revision: 2, createdAt: device.createdAt, targetName: 'Latest phone' })
   expect(() => deleteShortcuts('first', [workflow, device])).toThrow('changed')
   expect(getShortcut('first', workflow).id).toBe(workflow.id)
   deleteShortcuts('first', [workflow, renamed])
   expect(listShortcuts('first', 'all')).toEqual([])
-  expect(deviceShortcutInput.safeParse({ ...values, automationId: 'workflow' }).success).toBe(false)
+  expect(machineShortcutInput.safeParse({ ...values, automationId: 'workflow' }).success).toBe(false)
   expect(
-    deviceShortcutInput.safeParse({ ...values, target: { ...values.target, startPolicy: 'start-if-needed' } }).success
+    machineShortcutInput.safeParse({ ...values, target: { ...values.target, startPolicy: 'start-if-needed' } }).success
   ).toBe(false)
 })
 
@@ -132,4 +136,36 @@ it('keeps virtual machines and containers out of the lists of devices', () => {
   const moved = saveShortcut('first', settings, labels, machine)
   expect(listShortcuts('first', 'managed')).toEqual([moved])
   expect(() => saveShortcut('first', settings, labels, machine)).toThrow('changed or was removed')
+})
+
+describe('a shortcut that opens a machine', () => {
+  const id = 'a0000000-0000-4000-8000-000000000001'
+  const targets: MachineShortcutTarget[] = [
+    { kind: 'managed', targetDeviceId: 'phone' },
+    { kind: 'external', targetDeviceId: 'phone' },
+    { kind: 'virtual-machine', hostId: 'lab', uuid: id },
+    { kind: 'virtual-machine', hostId: 'attic', uuid: id },
+    { kind: 'container-workspace', id },
+    { kind: 'remote-desktop', id }
+  ]
+
+  it('keeps every kind, and a virtual machine with its host', () => {
+    const saved = targets.map(target => saveMachineShortcut('first', { kind: 'device', name: 'Desk', target }, 'Desk'))
+    resetDatabaseForTests()
+    expect(saved.map(item => getShortcut('first', item).target)).toEqual(targets)
+    expect(listShortcuts('first', 'all')).toHaveLength(targets.length)
+    expect(listShortcuts('first', 'managed')).toEqual([saved[0]])
+    expect(listShortcuts('first', 'external')).toEqual([saved[1]])
+  })
+
+  it.each([
+    { kind: 'virtual-machine', uuid: id },
+    { kind: 'virtual-machine', hostId: 'lab', uuid: 'build-server' },
+    { kind: 'container-workspace', id: '../settings' },
+    { kind: 'container-workspace', id, hostId: 'lab' },
+    { kind: 'remote-desktop', targetDeviceId: id },
+    { kind: 'container', name: 'web' }
+  ])('refuses the target $kind when it does not say one machine', target => {
+    expect(machineShortcutInput.safeParse({ kind: 'device', name: 'Desk', target }).success).toBe(false)
+  })
 })

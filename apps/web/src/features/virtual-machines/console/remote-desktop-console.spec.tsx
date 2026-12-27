@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { stubViewport } from '@/shared/testing/viewport'
 import { consoleProtocolKey } from '@/shared/ui/console-player/console-preferences'
 import { VmConsole } from './vm-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -144,6 +145,7 @@ const close = (reason: string) => act(() => rdpScreen().onClosed({ reason, focus
 const credentials = () => rdpScreen().remoteDesktop?.credentials()
 
 beforeEach(() => {
+  stubViewport('desktop')
   guest.props = null
   info = rdpInfo()
   refusals = []

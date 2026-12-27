@@ -37,7 +37,8 @@ const REMOTE_PATH = "/v1/remote/tcp";
 const MAX_STREAMS = { machines: 128, remote: 64 };
 const MAX_HEADER_BYTES = 64 * 1024;
 const MAX_TOKENS_BODY_BYTES = 64 * 1024;
-const MAX_UPLOAD_PATH_LENGTH = 1_024;
+/** The longest path of a file, when each of its bytes is percent-encoded. */
+const MAX_UPLOAD_PATH_LENGTH = 3 * 4_096;
 const MAX_FILE_PATH_LENGTH = 4_096;
 /** A full upload over a slow connection fits. */
 const REQUEST_TIMEOUT_MS = 15 * 60_000;

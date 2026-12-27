@@ -356,6 +356,7 @@ describe('a task of a feature-gated action', () => {
       type: 'gated',
       label: 'Gated',
       description: 'A gated action.',
+      capability: 'feature.ocr',
       featureFlag: 'feature.ocr',
       run: gatedRun,
     });

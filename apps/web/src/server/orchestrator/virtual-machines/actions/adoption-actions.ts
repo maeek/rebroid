@@ -15,11 +15,12 @@ import type { VirtualMachineAnnotation } from '@/shared/contracts/virtual-machin
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
 const ownerInput = target.extend({ ownerUserId: accountIdSchema })
-const adoptInput = ownerInput.extend(
-  updateMachineMetadataSchema.pick({ displayName: true, icon: true }).required().shape
-)
+const adoptInput = ownerInput.extend({
+  ...updateMachineMetadataSchema.pick({ displayName: true, icon: true }).required().shape,
+  ...updateMachineMetadataSchema.pick({ color: true }).shape
+})
 
-/** What adopting did. The owner is set whenever the action succeeds; the name and icon are a second request. */
+/** What adopting did. The owner is set whenever the action succeeds; the name, icon and color are a second request. */
 export type AdoptVirtualMachineResult = {
   annotation: VirtualMachineAnnotation
   /** `failed` means the machine is owned under its libvirt name and `detailsError` says why. */
@@ -39,13 +40,13 @@ const assertEligibleOwner = async (ownerUserId: string) => {
 }
 
 /**
- * Gives an unowned machine an owner, then its display name and icon. The two orchestrator calls are not one
+ * Gives an unowned machine an owner, then its display name, icon and color. The two orchestrator calls are not one
  * transaction: if the second fails, the machine stays owned under its libvirt name and the result says so.
  */
 export const adoptVirtualMachineAction = async (
   hostId: string,
   uuid: string,
-  details: { ownerUserId: string; displayName: string | null; icon: VirtualMachineAnnotation['icon'] }
+  details: { ownerUserId: string } & Pick<VirtualMachineAnnotation, 'displayName' | 'icon' | 'color'>
 ) =>
   runSafeAction<AdoptVirtualMachineResult>(
     async requestId => {
@@ -56,7 +57,8 @@ export const adoptVirtualMachineAction = async (
       try {
         const annotation = await client.updateMetadata(caller, input.hostId, input.uuid, {
           displayName: input.displayName,
-          icon: input.icon
+          icon: input.icon,
+          color: input.color
         })
         return { annotation, details: 'saved' as const }
       } catch (error) {

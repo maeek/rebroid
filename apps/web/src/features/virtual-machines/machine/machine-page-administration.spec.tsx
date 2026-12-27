@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
@@ -15,6 +15,7 @@ import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { stubViewport } from '@/shared/testing/viewport'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
 import { previewDefinition } from './devices/preview-definition'
 import { MachinePageClient, MachinePageFailure, type MachinePageProps } from './machine-page-client'
@@ -175,7 +176,11 @@ const unowned = (overrides: Partial<VirtualMachineDetailRead['machine']> = {}): 
 })
 
 describe('machine page for an administrator', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    stubViewport('desktop')
+  })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('shows compact identity, collapsed technical details and a console tab', () => {
     renderPage()
@@ -556,16 +561,15 @@ describe('machine page for an administrator', () => {
       actionOk({ host: previewList.hosts[0], machine: { ...previewDetail.machine, state: 'shutoff' as const } })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
     const shutdownDialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(shutdownDialog).getByRole('button', { name: 'Shut down' }))
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off' }))
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
     expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
@@ -576,7 +580,6 @@ describe('machine page for an administrator', () => {
     renderPage(unowned({ state: 'shutoff', stateReason: 'shutdown' }))
     // In the header and in place of the console.
     expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Performance' })).toBeNull()
   })

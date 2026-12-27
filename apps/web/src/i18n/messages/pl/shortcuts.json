@@ -22,13 +22,13 @@
     "empty": {
       "managed": "Przypnij urządzenie wirtualne, aby mieć do niego szybki dostęp.",
       "external": "Przypnij urządzenie zewnętrzne, aby mieć do niego szybki dostęp.",
-      "all": "Przypnij aplikację lub urządzenie, aby mieć do nich szybki dostęp.",
+      "all": "Przypnij maszynę, aby mieć do niej szybki dostęp.",
       "workflows": "Przypnij uruchomienie przepływu pracy, aby mieć do niego szybki dostęp."
     },
     "removeFailed": "Nie udało się usunąć skrótów. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać skrótów. Spróbuj ponownie.",
     "new": "Nowy skrót",
-    "newDevice": "Otwórz aplikację lub urządzenie",
+    "newMachine": "Otwórz maszynę",
     "newWorkflow": "Uruchom przepływ pracy",
     "selection": "Zaznaczenie skrótów",
     "selected": "Zaznaczono: {count, number}",
@@ -47,10 +47,22 @@
     "removing": "Usuwanie…",
     "openingEditor": "Otwieranie edytora skrótu…"
   },
-  "deviceRow": {
-    "virtualDevice": "Urządzenie wirtualne",
-    "externalDevice": "Urządzenie zewnętrzne",
-    "summary": "{kind} · {target}"
+  "kind": {
+    "managed": "Urządzenie wirtualne",
+    "external": "Urządzenie zewnętrzne",
+    "virtual-machine": "Maszyna wirtualna",
+    "container-workspace": "Kontener",
+    "remote-desktop": "Pulpit zdalny"
+  },
+  "kinds": {
+    "managed": "Urządzenia wirtualne",
+    "external": "Urządzenia zewnętrzne",
+    "virtual-machine": "Maszyny wirtualne",
+    "container-workspace": "Kontenery",
+    "remote-desktop": "Pulpity zdalne"
+  },
+  "machineRow": {
+    "unavailable": "Niedostępne"
   },
   "row": {
     "completed": "Ukończono",
@@ -138,18 +150,18 @@
     "name": "Nazwa profilu",
     "start": "Uruchom aplikację, jeśli jest zatrzymana"
   },
-  "deviceEditor": {
-    "editTitle": "Edytuj skrót urządzenia",
-    "newTitle": "Nowy skrót urządzenia",
-    "description": "Otwieraj aplikację lub urządzenie bezpośrednio z listy Moje skróty.",
-    "target": "Aplikacja lub urządzenie",
-    "noTargets": "Brak dostępnych aplikacji i urządzeń.",
-    "choose": "Wybierz aplikację lub urządzenie",
-    "loading": "Wczytywanie urządzeń…",
-    "loadFailed": "Nie udało się wczytać urządzeń.",
+  "machineEditor": {
+    "editTitle": "Edytuj skrót do maszyny",
+    "newTitle": "Nowy skrót do maszyny",
+    "description": "Otwieraj maszynę bezpośrednio z listy Moje skróty.",
+    "target": "Maszyna",
+    "noTargets": "Brak dostępnych maszyn.",
+    "choose": "Wybierz maszynę",
+    "loading": "Wczytywanie maszyn…",
+    "loadFailed": "Nie udało się wczytać maszyn.",
+    "incomplete": "Na liście może brakować maszyn",
+    "unread": "Nie udało się wczytać wszystkich pozycji: {kinds}.",
     "saveFailed": "Nie udało się zapisać tego skrótu.",
-    "virtualDevices": "Urządzenia wirtualne",
-    "externalDevices": "Urządzenia zewnętrzne",
     "name": "Nazwa skrótu",
     "retry": "Ponów",
     "saving": "Zapisywanie…",

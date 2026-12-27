@@ -12,6 +12,6 @@ export const remoteDesktopModel: InventoryModel<RemoteDesktopListItem> = {
     [name, desktop.protocol, remoteDesktopAddress(desktop), ownerDisplayName].some(text =>
       text?.toLocaleLowerCase().includes(search)
     ),
-  artwork: () => virtualMachineSearchArtwork(null),
+  artwork: ({ desktop }) => virtualMachineSearchArtwork(null, desktop.color),
   keywords: ({ desktop, ownerDisplayName }) => [desktop.protocol, remoteDesktopAddress(desktop), ownerDisplayName]
 }

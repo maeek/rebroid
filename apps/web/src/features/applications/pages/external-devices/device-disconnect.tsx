@@ -12,14 +12,15 @@ import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 
 const DisconnectContext = createContext<{ pending: boolean; disconnect: () => void } | null>(null)
 
-export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: string; children: ReactNode }) {
+/** Disconnects one external device at a time and reads the page again. */
+export const useDeviceDisconnect = () => {
   const t = useTranslations('applications.externalDevices.disconnect')
   const failureText = useFailureText()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const running = useRef(false)
-  const disconnect = () => {
-    if (!deviceId || pending || running.current) return
+  const disconnect = (deviceId: string) => {
+    if (pending || running.current) return
     running.current = true
     startTransition(async () => {
       try {
@@ -36,7 +37,23 @@ export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: st
       }
     })
   }
-  return <DisconnectContext.Provider value={{ pending, disconnect }}>{children}</DisconnectContext.Provider>
+  return { pending, disconnect }
+}
+
+export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: string; children: ReactNode }) {
+  const { pending, disconnect } = useDeviceDisconnect()
+  return (
+    <DisconnectContext.Provider
+      value={{
+        pending,
+        disconnect: () => {
+          if (deviceId) disconnect(deviceId)
+        }
+      }}
+    >
+      {children}
+    </DisconnectContext.Provider>
+  )
 }
 
 export function DeviceDisconnectButton({ disabled, fallback }: { disabled?: boolean; fallback?: ReactNode }) {

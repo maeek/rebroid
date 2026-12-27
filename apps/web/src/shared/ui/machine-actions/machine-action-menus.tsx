@@ -1,0 +1,215 @@
+'use client'
+
+import { Fragment, type ReactElement, type ReactNode } from 'react'
+import { IconDots } from '@tabler/icons-react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
+import type { MachineAction, MachineActionGroup, MachinePrimaryAction } from './machine-action'
+
+type Navigate = (action: MachineAction, event: { preventDefault: () => void }) => void
+
+type MenuProps = {
+  /** The machine the menu is about. */
+  name: string
+  groups: readonly MachineActionGroup[]
+  /** Hears of a link that is followed, such as to close the menu of a phone. */
+  onNavigate?: Navigate
+}
+
+const Label = ({ action: { icon: Icon, label } }: { action: MachineAction }) => (
+  <>
+    <Icon
+      aria-hidden
+      className='size-4'
+    />
+    {label}
+  </>
+)
+
+const ActionLink = ({
+  action,
+  href,
+  onNavigate,
+  ...props
+}: { action: MachineAction; href: NonNullable<MachineAction['href']>; onNavigate?: Navigate } & Omit<
+  React.ComponentProps<typeof Link>,
+  'href' | 'onNavigate'
+>) => (
+  <Link
+    {...props}
+    href={href}
+    prefetch={false}
+    onNavigate={onNavigate && (event => onNavigate(action, event))}
+  >
+    <Label action={action} />
+  </Link>
+)
+
+/** The groups with a line above the ones that destroy something. */
+const Groups = ({
+  groups,
+  separator,
+  children
+}: {
+  groups: readonly MachineActionGroup[]
+  separator: ReactNode
+  children: (action: MachineAction, danger: boolean) => ReactNode
+}) =>
+  groups.map(({ id, actions }, index) => (
+    <Fragment key={id}>
+      {id === 'danger' && index > 0 ? separator : null}
+      {actions.map(action => (
+        <Fragment key={action.id}>{children(action, id === 'danger')}</Fragment>
+      ))}
+    </Fragment>
+  ))
+
+/** What a right click or a long press on a machine opens. Goes into a `ContextMenu` beside its trigger. */
+export const MachineContextMenu = ({ name, groups, onNavigate }: MenuProps) => {
+  const t = useTranslations('sharedUi.machineActions')
+  return (
+    <ContextMenuContent aria-label={t('actionsFor', { name })}>
+      <Groups
+        groups={groups}
+        separator={<ContextMenuSeparator />}
+      >
+        {(action, danger) =>
+          action.href ? (
+            <ContextMenuItem
+              asChild
+              disabled={action.disabled}
+            >
+              <ActionLink
+                action={action}
+                href={action.href}
+                onNavigate={onNavigate}
+              />
+            </ContextMenuItem>
+          ) : (
+            <ContextMenuItem
+              variant={danger ? 'danger' : 'default'}
+              disabled={action.disabled}
+              onSelect={action.onSelect}
+            >
+              <Label action={action} />
+            </ContextMenuItem>
+          )
+        }
+      </Groups>
+    </ContextMenuContent>
+  )
+}
+
+/** The same actions behind a "…" button, in the heading of a machine's page and in a row. Nothing without actions. */
+export const MachineActionsMenu = ({
+  name,
+  groups,
+  onNavigate,
+  trigger
+}: MenuProps & {
+  /** Replaces the button of a page's heading, such as with a smaller one in a row. */
+  trigger?: ReactElement
+}) => {
+  const t = useTranslations('sharedUi.machineActions')
+  if (groups.length === 0) return null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {trigger ?? (
+          <Button
+            size='icon-md'
+            variant='secondary'
+            aria-label={t('more')}
+            title={t('more')}
+          >
+            <IconDots
+              aria-hidden
+              className='size-4'
+            />
+          </Button>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align='end'
+        aria-label={t('actionsFor', { name })}
+      >
+        <Groups
+          groups={groups}
+          separator={<DropdownMenuSeparator />}
+        >
+          {(action, danger) =>
+            action.href ? (
+              <DropdownMenuItem
+                asChild
+                disabled={action.disabled}
+              >
+                <ActionLink
+                  action={action}
+                  href={action.href}
+                  onNavigate={onNavigate}
+                />
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                variant={danger ? 'danger' : 'default'}
+                disabled={action.disabled}
+                onSelect={action.onSelect}
+              >
+                <Label action={action} />
+              </DropdownMenuItem>
+            )
+          }
+        </Groups>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The heading of a machine's page: the action that fits its state as a button, then the menu of the rest. */
+export const MachineHeaderActions = ({
+  name,
+  primary,
+  groups
+}: {
+  name: string
+  primary: MachinePrimaryAction | null
+  groups: readonly MachineActionGroup[]
+}) => {
+  const PrimaryIcon = primary?.icon
+  const inPhoneBar = useInPhoneBar()
+  return (
+    <>
+      {primary && PrimaryIcon ? (
+        <MutationButton
+          variant={primary.variant}
+          size={inPhoneBar ? 'icon-md' : 'md'}
+          pending={primary.pending}
+          pendingLabel={<HeaderActionLabel>{primary.pendingLabel ?? primary.label}</HeaderActionLabel>}
+          disabled={primary.disabled}
+          onClick={primary.onSelect}
+        >
+          <PrimaryIcon
+            aria-hidden
+            className='size-4'
+          />
+          <HeaderActionLabel>{primary.label}</HeaderActionLabel>
+        </MutationButton>
+      ) : null}
+      <MachineActionsMenu
+        name={name}
+        groups={groups}
+      />
+    </>
+  )
+}

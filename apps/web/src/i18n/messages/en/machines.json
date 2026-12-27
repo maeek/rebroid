@@ -44,7 +44,33 @@
   "selection": {
     "done": "Done",
     "select": "Select",
-    "selectMachines": "Select machines"
+    "selectMachines": "Select machines",
+    "actions": "Actions",
+    "menuLabel": "Machine actions",
+    "start": "{count, plural, one {Start # item} other {Start # items}}",
+    "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
+    "shutdown": "{count, plural, one {Shut down # machine} other {Shut down # machines}}",
+    "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "confirm": {
+      "machines": "Selected machines",
+      "stop": {
+        "title": "{count, plural, one {Stop # machine?} other {Stop # machines?}}",
+        "confirm": "Stop",
+        "pending": "Stopping…"
+      },
+      "shutdown": {
+        "title": "{count, plural, one {Shut down # machine?} other {Shut down # machines?}}",
+        "confirm": "Shut down",
+        "pending": "Shutting down…"
+      },
+      "delete": {
+        "title": "{count, plural, one {Delete # machine?} other {Delete # machines?}}",
+        "confirm": "Delete",
+        "pending": "Deleting…"
+      }
+    }
   },
   "search": {
     "placeholder": "Search machines",
@@ -140,13 +166,7 @@
   },
   "row": {
     "select": "Select {name} ({id})",
-    "actionsFor": "Actions for {name}",
-    "configuration": "Configuration",
-    "exportDefinition": "Export definition",
-    "copyToMine": "Copy to my devices",
-    "stop": "Stop…",
-    "delete": "Delete…",
-    "cancelAndDelete": "Cancel and delete…"
+    "actionsFor": "Actions for {name}"
   },
   "tile": {
     "screenOf": "Screen of {name}",
@@ -178,18 +198,14 @@
     }
   },
   "vm": {
-    "open": "Open",
-    "select": "Select",
-    "selectNamed": "Select {name} ({id})",
-    "actionsFor": "Actions for {name}",
     "action": {
       "start": "Start",
       "resume": "Resume",
       "shutdown": "Shut down",
       "reboot": "Reboot",
       "pause": "Pause",
-      "force-off": "Force off…",
-      "reset": "Reset…"
+      "force-off": "Force off",
+      "reset": "Reset"
     }
   },
   "machineState": {

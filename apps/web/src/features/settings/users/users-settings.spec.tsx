@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
+import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { previewUsers } from './users-preview-data'
 import { UsersSettings } from './users-settings'
@@ -13,6 +14,7 @@ vi.mock('@/server/users/actions/bulk-account-actions', () => ({
   setUsersDisabledAction: vi.fn(),
   deleteUsersAction: vi.fn()
 }))
+vi.mock('@/server/users/actions/revoke-account-sessions-action', () => ({ revokeAccountSessionsAction: vi.fn() }))
 vi.mock('@/server/users/actions/delete-user-action', () => ({ deleteUserAction: vi.fn() }))
 vi.mock('./components/create-user-dialog', () => ({ CreateUserDialog: () => null }))
 
@@ -91,7 +93,7 @@ describe('Users account access actions', () => {
     expect(screen.queryByRole('button', { name: 'Active' })).toBeNull()
     expect(setUsersDisabledAction).not.toHaveBeenCalled()
     openActions('Ada Lovelace')
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable Ada Lovelace?' })
     expect(within(dialog).getByText(/signs users out and prevents new sign-ins/)).toBeVisible()
     expect(setUsersDisabledAction).not.toHaveBeenCalled()
@@ -109,7 +111,7 @@ describe('Users account access actions', () => {
     )
     renderUsers()
     openActions('Ada Lovelace')
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable Ada Lovelace?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable user' }))
     expect(setUsersDisabledAction).toHaveBeenCalledExactlyOnceWith(['operator'], true)
@@ -131,7 +133,7 @@ describe('Users account access actions', () => {
     )
     renderUsers()
     openActions('Ada Lovelace')
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable Ada Lovelace?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable user' }))
     await waitFor(() =>
@@ -145,6 +147,25 @@ describe('Users account access actions', () => {
     expect(dialog).toBeVisible()
     expect(within(dialog).getByRole('button', { name: 'Disable user' })).toBeEnabled()
     expect(screen.getByText('Active', { exact: true })).toBeVisible()
+  })
+
+  it('signs an account out everywhere from its menu, after a question', async () => {
+    vi.mocked(revokeAccountSessionsAction).mockResolvedValue(actionOk(3))
+    renderUsers()
+    openActions('Ada Lovelace')
+    expect(await screen.findByRole('menuitem', { name: 'Edit user' })).toHaveAttribute(
+      'href',
+      '/admin/security/users/operator'
+    )
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out all sessions' }))
+    const dialog = within(await screen.findByRole('dialog', { name: /Sign out/ }))
+    expect(revokeAccountSessionsAction).not.toHaveBeenCalled()
+    fireEvent.click(dialog.getByRole('button', { name: 'Sign out all sessions' }))
+    await waitFor(() =>
+      expect(revokeAccountSessionsAction).toHaveBeenCalledExactlyOnceWith({ userId: 'operator', sessionId: null })
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '3 sessions signed out' }))
   })
 
   it('enables an account through the explicitly named action', async () => {
@@ -209,7 +230,7 @@ describe('Users account access actions', () => {
     vi.mocked(setUsersDisabledAction).mockRejectedValue(new Error('Connection unavailable'))
     renderUsers()
     openActions('Ada Lovelace')
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Disable user' }))
     const dialog = await screen.findByRole('dialog', { name: 'Disable Ada Lovelace?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable user' }))
     await waitFor(() =>

@@ -6,6 +6,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { getWebSettings } from '@/server/web-settings/store'
 import { listRecentlyOpenedApps, listVisibleRecentApps } from './service'
 import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
 import type { AndroidApplicationSummary } from '@/shared/contracts/application'
@@ -25,6 +26,7 @@ vi.mock('@/server/users/owner-display-names', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/users/owner-display-names')>()),
   getVisibleOwnerDisplayNames: vi.fn()
 }))
+vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
 vi.mock('./store', () => ({ listStoredRecentApps: vi.fn(), listDismissedRecentAppIds: vi.fn() }))
 
 const summary = (id: string, currentStatus: AndroidApplicationSummary['currentStatus'] = 'stopped') =>
@@ -175,6 +177,19 @@ describe('authorized recent application reads', () => {
     )
   })
 
+  it('says who may delete a device, and whether its saved data goes with it', async () => {
+    const user = await getCurrentUserContext()
+    expect(await listRecentlyOpenedApps()).toMatchObject([
+      { id: 'newest', canDelete: false, deleteRemovesData: false },
+      { id: 'older', canDelete: false }
+    ])
+    expect(getWebSettings).not.toHaveBeenCalled()
+
+    vi.mocked(getWebSettings).mockResolvedValue({ removeDataOnDelete: true } as never)
+    vi.mocked(getCurrentUserContext).mockResolvedValue({ ...user, permissions: { 'applications:delete': true } })
+    expect((await listRecentlyOpenedApps())[0]).toMatchObject({ canDelete: true, deleteRemovesData: true })
+  })
+
   it('omits dismissed running apps and restricts power actions to owned apps', async () => {
     const user = await getCurrentUserContext()
     vi.mocked(getCurrentUserContext).mockResolvedValue({
@@ -243,7 +258,8 @@ describe('recent virtual machines', () => {
       name: 'Build server',
       href: `/machines/vm/lab-2/${uuid}`,
       status: 'running',
-      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false, canViewScreen: true }
+      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false, canViewScreen: true },
+      machine: { kind: 'vm', target: { host }, abilities: { view: true, openConsole: true, delete: false } }
     })
     expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenCalledWith({
       userId: 'signed-in-user',

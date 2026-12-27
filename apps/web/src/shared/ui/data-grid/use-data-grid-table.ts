@@ -9,9 +9,12 @@ import {
   type RowData,
   type SortingState
 } from '@tanstack/react-table'
+import { defaultColumnSize, growColumns, maxColumnSize } from './data-grid-column-widths'
 import { loadingSelectionColumn, rowMenuColumn, selectionColumn, spacerColumn } from './data-grid-columns'
 import { dataGridFeatures, type DataGridColumnDef, type DataGridRow } from './data-grid-features'
 import type { DataGridLoadingState, DataGridSelectionState } from './data-grid'
+
+const allColumns: ColumnVisibilityState = {}
 
 type UseDataGridTableInput<TData extends RowData> = {
   columns: DataGridColumnDef<TData>[]
@@ -54,12 +57,14 @@ export const useDataGridTable = <TData extends RowData>({
   const [internalColumnVisibility, setInternalColumnVisibility] = useState<ColumnVisibilityState>(
     columnVisibility ?? {}
   )
-  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
+  const [chosenSizing, setChosenSizing] = useState<ColumnSizingState>({})
   const [containerWidth, setContainerWidth] = useState(0)
   const [scrollStart, setScrollStart] = useState(false)
   const [scrollEnd, setScrollEnd] = useState(false)
   const resolvedSorting = onSortingChange ? sorting : internalSorting
-  const resolvedColumnVisibility = onColumnVisibilityChange ? (columnVisibility ?? {}) : internalColumnVisibility
+  const resolvedColumnVisibility = onColumnVisibilityChange
+    ? (columnVisibility ?? allColumns)
+    : internalColumnVisibility
   const hasSelection = Boolean(selection)
   const resolvedColumns = useMemo(
     () => [
@@ -71,6 +76,17 @@ export const useDataGridTable = <TData extends RowData>({
       ...(rowContextMenu || loadingState?.rowMenu ? [rowMenuColumn<TData>(rowQuickAction)] : [])
     ],
     [columns, hasSelection, loadingState?.rowMenu, loadingState?.selectable, rowContextMenu, rowQuickAction]
+  )
+
+  const showColumnVisibilityControl = columns.length > 1 && columns.some(column => column.enableHiding !== false)
+  // Without a row menu, the spacer ends the table and holds the menu that chooses the columns.
+  const spacerMinWidth = showColumnVisibilityControl && !(rowContextMenu || loadingState?.rowMenu) ? 48 : 0
+  const columnSizing = useMemo(
+    () =>
+      containerWidth > 0
+        ? growColumns(resolvedColumns, resolvedColumnVisibility, chosenSizing, containerWidth - spacerMinWidth)
+        : chosenSizing,
+    [resolvedColumns, resolvedColumnVisibility, chosenSizing, containerWidth, spacerMinWidth]
   )
 
   useEffect(() => {
@@ -114,8 +130,8 @@ export const useDataGridTable = <TData extends RowData>({
     meta: { gridSelection: selection ? { selection, lastSelectedIdRef, selectAllLabel } : undefined },
     defaultColumn: {
       minSize: 72,
-      size: 160,
-      maxSize: 720
+      size: defaultColumnSize,
+      maxSize: maxColumnSize
     },
     getRowId,
     manualPagination: true,
@@ -132,17 +148,15 @@ export const useDataGridTable = <TData extends RowData>({
     },
     onSortingChange: handleSortingChange,
     onColumnVisibilityChange: handleColumnVisibilityChange,
-    onColumnSizingChange: setColumnSizing
+    // The first resize also keeps the width that the other columns have, so they stay put under the pointer.
+    onColumnSizingChange: updater => setChosenSizing(functionalUpdate(updater, columnSizing))
   })
 
   const visibleColumns = table.getVisibleLeafColumns()
   const fixedTableWidth = visibleColumns
     .filter(column => column.id !== '__spacer')
     .reduce((total, column) => total + column.getSize(), 0)
-  const showColumnVisibilityControl =
-    columns.length > 1 && table.getAllLeafColumns().some(column => column.getCanHide())
-  const spacerHostsMenu = showColumnVisibilityControl && visibleColumns.at(-1)?.id === '__spacer'
-  const spacerWidth = Math.max(containerWidth - fixedTableWidth, spacerHostsMenu ? 48 : 0)
+  const spacerWidth = Math.max(containerWidth - fixedTableWidth, spacerMinWidth)
   const renderedTableWidth = fixedTableWidth + spacerWidth
   const getColumnPixelWidth = (column: (typeof visibleColumns)[number]) =>
     column.id === '__spacer' ? spacerWidth : column.getSize()

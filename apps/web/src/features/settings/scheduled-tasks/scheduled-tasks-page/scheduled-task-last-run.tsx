@@ -49,7 +49,7 @@ export const ScheduledTaskLastRun = ({ task }: { task: ScheduledTask }) => {
             <Button
               type='button'
               variant='link'
-              className='h-auto gap-1 p-0 text-danger'
+              className='h-auto gap-1 p-0 text-danger has-[>svg]:px-0'
               aria-label={t('viewFailed', { name: task.name })}
             >
               <IconAlertCircle

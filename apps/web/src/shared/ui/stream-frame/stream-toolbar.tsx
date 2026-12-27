@@ -1,46 +1,21 @@
 'use client'
 
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
-import {
-  IconAdjustments,
-  IconClipboard,
-  IconFolder,
-  IconKeyboard,
-  IconLoader2,
-  IconUpload,
-  IconVolume,
-  IconVolumeOff
-} from '@tabler/icons-react'
+import type { ComponentProps } from 'react'
+import { IconAdjustments, IconClipboard, IconKeyboard, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
-import { FormField } from '@/components/ui/form-field'
-import { Slider } from '@/components/ui/slider'
-import { Switch } from '@/components/ui/switch'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
-import {
-  ConsoleToolbarFrame,
-  IconAction,
-  type ConsoleToolbarFrameProps
-} from '@/shared/ui/console-player/console-toolbar-frame'
-import { ConsoleToolbarPanel } from '@/shared/ui/console-player/console-toolbar-panel'
-import { chooseFiles, FileInput } from '@/shared/ui/machine-files/file-input'
-import { MachineFilesPanel } from '@/shared/ui/machine-files/machine-files-panel'
+import { ConsoleToolbarFrame, type ConsoleToolbarFrameProps } from '@/shared/ui/console-player/console-toolbar-frame'
 import { StreamClipboardPanel } from './stream-clipboard-panel'
 import { StreamPicturePanel } from './stream-picture-panel'
+import type { ConsoleTool } from '@/shared/ui/console-player/console-tool'
 
-/** The controls over the screen of a workspace. */
+/** The controls of the screen of a workspace. */
 export const StreamToolbar = ({
   control,
   clipboard,
   picture,
-  sound,
-  volume,
-  files,
-  uploading,
-  onSound,
-  onVolume,
   onKeyboard,
-  onUpload,
   ...frame
 }: ConsoleToolbarFrameProps & {
   /** The stream takes input. */
@@ -48,163 +23,54 @@ export const StreamToolbar = ({
   /** Null while the workspace shares no clipboard. */
   clipboard: ComponentProps<typeof StreamClipboardPanel> | null
   picture: ComponentProps<typeof StreamPicturePanel>
-  sound: boolean
-  /** In percent. */
-  volume: number
-  /** The files the workspace gives, or null while it gives none. */
-  files: Pick<ComponentProps<typeof MachineFilesPanel>, 'source' | 'revision'> | null
-  /** How many files are on their way. */
-  uploading: number
-  onSound: (on: boolean) => void
-  onVolume: (volume: number) => void
+  /** Brings up the keyboard of a phone. */
   onKeyboard: () => void
-  /** Null while the workspace takes no files. */
-  onUpload: ((files: File[]) => void) | null
 }) => {
-  const { connected, fullscreen } = frame
+  const { connected } = frame
   const t = useTranslations('containerScreen.toolbar')
   const desktop = useDesktopViewport() === true
-  const picker = useRef<HTMLInputElement>(null)
-  const openPicker = () => chooseFiles(picker.current)
-  const [open, setOpen] = useState<'clipboard' | 'files' | 'sound' | 'picture' | null>(null)
-  const panel = (name: NonNullable<typeof open>) => ({
-    open: open === name,
-    onOpenChange: (next: boolean) =>
-      setOpen(current => {
-        if (next) return name
-        // Another panel may have opened since.
-        return current === name ? null : current
-      })
-  })
-  const named = desktop && !fullscreen
+  const { sound, onSound } = picture
 
-  // A click on the screen lands in the frame, and the page only learns that it lost the focus to it.
-  useEffect(() => {
-    if (!open) return
-    let timer: number | undefined
-    const onBlur = () => {
-      timer = window.setTimeout(() => {
-        if (document.activeElement instanceof HTMLIFrameElement) setOpen(null)
-      }, 0)
+  const tools: ConsoleTool[] = []
+  if (control && !desktop)
+    tools.push({
+      id: 'keyboard',
+      label: t('keyboard'),
+      icon: <IconKeyboard />,
+      quick: true,
+      disabled: !connected,
+      onSelect: onKeyboard
+    })
+  if (clipboard)
+    tools.push({
+      id: 'clipboard',
+      label: t('clipboard'),
+      icon: <IconClipboard />,
+      named: true,
+      quick: true,
+      disabled: !connected,
+      panel: () => <StreamClipboardPanel {...clipboard} />
+    })
+  tools.push(
+    {
+      id: 'sound',
+      label: t(sound ? 'mute' : 'unmute'),
+      icon: sound ? <IconVolume /> : <IconVolumeOff />,
+      onSelect: () => onSound(!sound)
+    },
+    {
+      id: 'picture',
+      label: t('picture'),
+      icon: <IconAdjustments />,
+      panel: () => <StreamPicturePanel {...picture} />
     }
-    window.addEventListener('blur', onBlur)
-    return () => {
-      window.clearTimeout(timer)
-      window.removeEventListener('blur', onBlur)
-    }
-  }, [open])
+  )
 
   return (
     <ConsoleToolbarFrame
       {...frame}
-      input={
-        control ? (
-          <>
-            {clipboard ? (
-              <ConsoleToolbarPanel
-                {...panel('clipboard')}
-                label={t('clipboard')}
-                icon={<IconClipboard />}
-                named={named}
-                align={fullscreen ? 'center' : 'start'}
-                disabled={!connected}
-              >
-                <StreamClipboardPanel {...clipboard} />
-              </ConsoleToolbarPanel>
-            ) : null}
-            {files ? (
-              <ConsoleToolbarPanel
-                {...panel('files')}
-                label={t('files')}
-                icon={uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconFolder />}
-                named={named}
-                align={fullscreen ? 'center' : 'start'}
-                disabled={!connected}
-              >
-                <MachineFilesPanel
-                  {...files}
-                  uploading={uploading}
-                  onUpload={onUpload && openPicker}
-                />
-              </ConsoleToolbarPanel>
-            ) : null}
-            {onUpload ? (
-              <>
-                {files ? null : (
-                  <IconAction
-                    label={uploading > 0 ? t('uploading', { count: uploading }) : t('upload')}
-                    disabled={!connected}
-                    onClick={openPicker}
-                  >
-                    {uploading > 0 ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconUpload />}
-                  </IconAction>
-                )}
-                <FileInput
-                  ref={picker}
-                  label={t('upload')}
-                  onChoose={onUpload}
-                />
-              </>
-            ) : null}
-            {desktop ? null : (
-              <IconAction
-                label={t('keyboard')}
-                disabled={!connected}
-                onClick={onKeyboard}
-              >
-                <IconKeyboard />
-              </IconAction>
-            )}
-          </>
-        ) : null
-      }
+      tools={tools}
       badge={control ? null : <Badge variant='neutral'>{t('viewOnly')}</Badge>}
-      view={
-        <>
-          <ConsoleToolbarPanel
-            {...panel('sound')}
-            label={t('sound')}
-            icon={sound ? <IconVolume /> : <IconVolumeOff />}
-            align={fullscreen ? 'center' : 'end'}
-            className='w-72'
-          >
-            <div className='grid gap-4'>
-              <FormField
-                layout='horizontal'
-                label={t('sound')}
-              >
-                <Switch
-                  checked={sound}
-                  onCheckedChange={on => onSound(on)}
-                  aria-label={t('sound')}
-                />
-              </FormField>
-              <FormField
-                layout='vertical'
-                label={t('volume')}
-              >
-                <Slider
-                  aria-label={t('volume')}
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={[volume]}
-                  disabled={!sound}
-                  onValueChange={([next]) => onVolume(next)}
-                />
-              </FormField>
-            </div>
-          </ConsoleToolbarPanel>
-          <ConsoleToolbarPanel
-            {...panel('picture')}
-            label={t('picture')}
-            icon={<IconAdjustments />}
-            align={fullscreen ? 'center' : 'end'}
-          >
-            <StreamPicturePanel {...picture} />
-          </ConsoleToolbarPanel>
-        </>
-      }
     />
   )
 }

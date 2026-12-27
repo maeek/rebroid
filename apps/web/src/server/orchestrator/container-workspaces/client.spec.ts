@@ -18,6 +18,7 @@ const workspace = {
   cleanRun: false,
   idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: 'sha256:1', selkiesVersion: '1', updateAvailable: false },
+  files: { uploads: true, downloads: true },
   memoryMb: 2048,
   cpus: 2,
   pull: null,
@@ -131,6 +132,17 @@ it('resets the home folder and sets the idle limit of one workspace', async () =
     method: 'PUT',
     body: { minutes: 0 }
   })
+})
+
+it('sets the color of one workspace, or gives it back to the name', async () => {
+  for (const color of ['teal', null] as const) {
+    await client.setColor(owner, id, { color })
+    expect(lastCall()).toMatchObject({
+      path: `/api/v1/container-workspaces/${id}/color`,
+      method: 'PUT',
+      body: { color }
+    })
+  }
 })
 
 it('deletes with a command that says what happens to the home folder', async () => {

@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconPencil, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
@@ -66,10 +66,17 @@ export const GroupsSection = ({
       enableHiding: false,
       meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked' } },
       cell: ({ row }) => (
-        <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
-          <div className='font-medium'>{row.original.name}</div>
-          <div className='text-xs text-foreground-muted'>{row.original.description}</div>
-        </ResourceLink>
+        <div className='grid min-w-0 gap-0.5'>
+          <ResourceLink
+            href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}
+            className='justify-self-start truncate font-medium'
+          >
+            {row.original.name}
+          </ResourceLink>
+          {row.original.description ? (
+            <span className='truncate text-xs text-foreground-muted'>{row.original.description}</span>
+          ) : null}
+        </div>
       )
     }
   ]
@@ -157,27 +164,36 @@ export const GroupsSection = ({
               return (
                 <>
                   {hasBulkSelection ? (
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={isSaving}
-                      onSelect={() => setPendingDeleteGroups(selectedGroups)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('deleteSelectedCount', { count: selectedGroups.length })}
-                    </ContextMenuItem>
+                    <>
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={isSaving}
+                        onSelect={() => setPendingDeleteGroups(selectedGroups)}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('deleteSelectedCount', { count: selectedGroups.length })}
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                    </>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>{t('open')}</Link>
+                    <Link href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
+                      <IconPencil className='size-4' />
+                      {t('open')}
+                    </Link>
                   </ContextMenuItem>
                   {!isBuiltInGroup(row.original.id) ? (
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={isSaving}
-                      onSelect={() => setPendingDeleteGroups([row.original])}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('delete')}
-                    </ContextMenuItem>
+                    <>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={isSaving}
+                        onSelect={() => setPendingDeleteGroups([row.original])}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('delete')}
+                      </ContextMenuItem>
+                    </>
                   ) : null}
                 </>
               )

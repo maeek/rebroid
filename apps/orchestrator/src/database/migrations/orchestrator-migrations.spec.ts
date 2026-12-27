@@ -18,6 +18,7 @@ import { AddContainerWorkspaceOverrides1800000031000 } from './1800000031000-add
 import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add-container-workspace-downloads';
 import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
 import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
+import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1160,6 +1161,54 @@ describe('orchestrator migrations', () => {
         );
       await add('a');
       await expect(add('b')).rejects.toThrow('UNIQUE');
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('chooses no color for what is there, and forgets the colors on the way back', async () => {
+    const migration = AddMachineColors1800000035000;
+    const file = join(directory, 'machine-colors.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO virtual_machine_metadata (hostId, uuid, tags, note, lastSeenAt, checkedAt)
+       VALUES ('local', 'vm', '[]', '', 0, 0)`,
+    );
+    await db.query(
+      `INSERT INTO container_workspace_templates
+         (id, name, imageId, home, containersPerUser, audience, settings)
+       VALUES ('t', 'Browser', 'browser', 'kept', 1, 'everyone', '{}')`,
+    );
+    await db.query(
+      `INSERT INTO container_workspaces
+        (id, name, imageId, imageDigest, selkiesVersion, desiredState, networkName, subnet, address, homeVolume, memoryMb, cpus)
+       VALUES ('one', 'One', 'browser', '', '', 'stopped', 'n', '10.213.0.0/28', '10.213.0.2', 'v', 512, 1)`,
+    );
+    await db.query(
+      `INSERT INTO remote_desktops (id, ownerUserId, name, protocol, host, port)
+       VALUES ('pc', 'alice', 'PC', 'rdp', 'pc.test', 3389)`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      for (const table of [
+        'virtual_machine_metadata',
+        'container_workspaces',
+        'container_workspace_templates',
+        'remote_desktops',
+      ]) {
+        expect(await migrated.query(`SELECT color FROM ${table}`)).toEqual([
+          { color: null },
+        ]);
+        await migrated.query(`UPDATE ${table} SET color = 'blue'`);
+      }
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

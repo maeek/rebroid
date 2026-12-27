@@ -5,18 +5,23 @@ import { PreviewCard } from '@base-ui/react/preview-card'
 import { useTranslations } from 'next-intl'
 import { floatingLayerClassName } from '@/components/ui/surface'
 import { useApplicationSnapshot } from '@/shared/model/applications/use-application-snapshot'
+import { useMachineScreen, type MachineScreenSource } from './machine-screen'
 
 type PreviewPosition = Pick<ComponentProps<typeof PreviewCard.Positioner>, 'anchor' | 'side' | 'sideOffset'>
 
+/** What a running machine shows, in a card beside the entry that is hovered or focused. */
 export const AppSnapshotPreview = ({
   appId,
   appName,
+  screen,
   suppressed,
   children,
   ...position
 }: {
   appId: string
   appName: string
+  /** The screen of a virtual machine or container. An Android device has its own snapshot. */
+  screen?: MachineScreenSource | null
   suppressed: boolean
   children: ReactElement
 } & PreviewPosition) => {
@@ -37,7 +42,13 @@ export const AppSnapshotPreview = ({
         delay={350}
         render={children}
       />
-      {visible ? (
+      {visible && screen ? (
+        <MachineScreenPopup
+          screen={screen}
+          {...position}
+        />
+      ) : null}
+      {visible && !screen ? (
         <AppSnapshotPopup
           appId={appId}
           appName={appName}
@@ -56,8 +67,40 @@ const AppSnapshotPopup = ({
   appId: string
   appName: string
 } & PreviewPosition) => {
-  const t = useTranslations('sharedUi.appCard')
   const { snapshot, pending } = useApplicationSnapshot(appId)
+  return (
+    <ScreenPopup
+      src={snapshot?.dataUrl}
+      name={appName}
+      pending={pending}
+      {...position}
+    />
+  )
+}
+
+const MachineScreenPopup = ({ screen, ...position }: { screen: MachineScreenSource } & PreviewPosition) => {
+  const { src, pending } = useMachineScreen(screen, true)
+  return (
+    <ScreenPopup
+      src={src}
+      name={screen.name}
+      pending={pending}
+      {...position}
+    />
+  )
+}
+
+const ScreenPopup = ({
+  src,
+  name,
+  pending,
+  ...position
+}: {
+  src: string | undefined
+  name: string
+  pending: boolean
+} & PreviewPosition) => {
+  const t = useTranslations('sharedUi.appCard')
 
   return (
     <PreviewCard.Portal>
@@ -72,10 +115,10 @@ const AppSnapshotPopup = ({
           aria-busy={pending || undefined}
           className='overflow-hidden rounded-overlay shadow-floating'
         >
-          {snapshot ? (
+          {src ? (
             <img
-              src={snapshot.dataUrl}
-              alt={t('latestScreenshot', { name: appName })}
+              src={src}
+              alt={t('latestScreenshot', { name })}
               className='block h-auto max-h-[min(24rem,var(--available-height,100dvh))] w-auto max-w-[min(18rem,var(--available-width,100dvw))]'
             />
           ) : (

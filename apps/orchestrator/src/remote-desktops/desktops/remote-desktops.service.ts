@@ -8,6 +8,7 @@ import {
   type RemoteDesktops,
   type UpdateRemoteDesktop,
 } from '@rebroid/core/contracts/remote-desktops';
+import { machineColorOf } from '@rebroid/core/machines/colors';
 import { randomUUID } from 'node:crypto';
 import {
   SAVED_SIGN_INS,
@@ -58,13 +59,14 @@ export class RemoteDesktopsService {
 
   async create(
     caller: Caller,
-    { signInId, ...request }: CreateRemoteDesktop,
+    { signInId, color = null, ...request }: CreateRemoteDesktop,
   ): Promise<RemoteDesktopView> {
     const { userId } = caller;
     await this.signIns.assertOwned(userId, signInId);
     const now = new Date();
     const row: RemoteDesktop = {
       ...request,
+      color,
       id: randomUUID(),
       ownerUserId: userId,
       identity: null,
@@ -147,6 +149,7 @@ export class RemoteDesktopsService {
     return {
       id: row.id,
       name: row.name,
+      color: machineColorOf(row.color),
       protocol: row.protocol,
       host: row.host,
       port: row.port,

@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { defaultStreamQuality, streamQualities, type StreamQuality } from './stream-quality'
+import { isStreamSize, type StreamSize } from './stream-size'
 
 export const streamQualityKey = 'rebroid.stream-frame.quality'
+const streamSizeKey = 'rebroid.stream-frame.size'
 const streamSoundKey = 'rebroid.stream-frame.sound'
 const streamVolumeKey = 'rebroid.stream-frame.volume'
 export const streamClipboardKey = 'rebroid.stream-frame.clipboard'
@@ -50,6 +52,13 @@ export const useStreamQuality = () => {
   const stored = useStored(streamQualityKey)
   const quality = streamQualities.find(value => value === stored) ?? defaultStreamQuality
   return [quality, (next: StreamQuality) => store(streamQualityKey, next)] as const
+}
+
+/** The size of the container's screen. It follows the room on the page until the person picks one. */
+export const useStreamSize = () => {
+  const stored = useStored(streamSizeKey)
+  const size: StreamSize = isStreamSize(stored) ? stored : 'auto'
+  return [size, (next: StreamSize) => store(streamSizeKey, next)] as const
 }
 
 export const useStreamSound = () =>

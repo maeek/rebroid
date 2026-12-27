@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeIpv4Cidr } from "../firewall/policy";
+import { machineColorKeys } from "../machines/colors";
 import { cronExpressionLength, displayNameLength } from "../text/input-limits";
 
 /** The name of a device, workflow, schedule, maintenance task or image recipe, as typed. */
@@ -52,6 +53,18 @@ export const networkPolicyFields = {
       example: ["10.20.0.0/16", "203.0.113.10/32"],
     }),
 };
+
+/** The colour of the icon of a machine or template, in an answer and in the request that makes one. */
+export const machineColorField = z.enum(machineColorKeys).nullish().meta({
+  description:
+    "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+});
+
+/** The colour of an icon, in a request that changes what is there. */
+export const machineColorInputField = z.enum(machineColorKeys).nullish().meta({
+  description:
+    "Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.",
+});
 
 /** When something happened, in an answer. Its form is documented and not checked. */
 export const isoDateTimeField = z.string().meta({ format: "date-time" });

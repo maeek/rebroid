@@ -1,12 +1,12 @@
 'use client'
 
 import { useMemo } from 'react'
-import { IconEye, IconTrash } from '@tabler/icons-react'
+import { IconDownload, IconEye, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
@@ -19,10 +19,12 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
+import { RuntimeImagePullNotice, RuntimeImagePullStatus } from './runtime-image-pull-notice'
 import { buildImagesGridHref, canRemoveSelectedImages, imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { useRemoveResourceCopy } from './runtime-remove-copy'
 import { UnavailableHostsNotice } from './unavailable-hosts-notice'
+import { useRuntimeImagePull } from './use-runtime-image-pull'
 import type {
   OnDockerHost,
   PlatformImagesGridQuery,
@@ -39,6 +41,7 @@ export const RuntimeImagesSection = ({
 }) => {
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
+  const tDetails = useTranslations('platformDetails')
   const removeResourceCopy = useRemoveResourceCopy()
   const rows = useMemo(() => imagesGrid.items.map(image => ({ id: dockerRowId(image) })), [imagesGrid.items])
   const {
@@ -69,6 +72,8 @@ export const RuntimeImagesSection = ({
     deselectItems,
     refresh
   })
+
+  const pull = useRuntimeImagePull(refresh)
 
   const tUsage = useTranslations('platform.images')
   const showHost = imagesGrid.hosts.length > 1
@@ -117,6 +122,12 @@ export const RuntimeImagesSection = ({
           resource='images'
           hosts={imagesGrid.unavailableHosts}
         />
+        <RuntimeImagePullStatus
+          pending={pull.pending}
+          status={pull.status}
+          stale={pull.stale}
+        />
+        {pull.failure ? <RuntimeImagePullNotice failure={pull.failure} /> : null}
         <DataGridWorkspace
           search={{
             value: search,
@@ -196,17 +207,21 @@ export const RuntimeImagesSection = ({
             }
             rowContextMenu={row => {
               const hasBulkSelection = selectedIds.has(dockerRowId(row.original)) && selectedImages.length > 1
+              const pullReference = row.original.repoTags[0] ?? row.original.repoDigests[0]
               return (
                 <>
                   {hasBulkSelection ? (
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={busyId === 'bulk'}
-                      onSelect={() => setPendingRemove(selectedImages)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('inventory.removeSelectedCount', { count: selectedImages.length })}
-                    </ContextMenuItem>
+                    <>
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={busyId === 'bulk'}
+                        onSelect={() => setPendingRemove(selectedImages)}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('inventory.removeSelectedCount', { count: selectedImages.length })}
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                    </>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={imageHref(row.original)}>
@@ -215,7 +230,18 @@ export const RuntimeImagesSection = ({
                     </Link>
                   </ContextMenuItem>
                   <ContextMenuItem
-                    className='text-danger focus:text-danger'
+                    disabled={pull.pending}
+                    disabledReason={pullReference ? null : tDetails('image.noReferenceDescription')}
+                    onSelect={() => {
+                      if (pullReference) void pull.start('from-reference', pullReference, row.original.hostId)
+                    }}
+                  >
+                    <IconDownload className='size-4' />
+                    {tDetails('image.pullAgain')}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant='danger'
                     onSelect={() => setPendingRemove([row.original])}
                   >
                     <IconTrash className='size-4' />

@@ -1,7 +1,8 @@
 @reference '../../../app/globals.css';
 
 /* A desktop display whose screen follows the machine: lit while running, dimmed when idle, dark when off.
-   Like the phone frame it draws physical hardware, so the bezel and screen keep one dark palette in every theme.
+   Like the phone frame it draws physical hardware, so the bezel and screen are dark in every theme. The machine's own
+   colour, --frame-tint, only colours what the screen shows.
    Only plain boxes, borders, gradients-free fills and container query units are used, so Firefox draws it as Chromium does. */
 .frame {
   display: flex;
@@ -56,7 +57,7 @@
   block-size: 100%;
   overflow: hidden;
   border-radius: 0.5rem;
-  background: #0c0d10;
+  background: color-mix(in srgb, var(--frame-tint, #0c0d10) 5%, #0c0d10);
   isolation: isolate;
 }
 
@@ -66,7 +67,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: color-mix(in srgb, #3ecf8e 9%, #0c0d10);
+  background: color-mix(in srgb, var(--frame-tint, #3ecf8e) 14%, #0c0d10);
   opacity: 0;
   transition: opacity 420ms ease-out;
 }
@@ -80,7 +81,7 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  color: #6b7079;
+  color: color-mix(in srgb, var(--frame-tint, #a9b0bd) 60%, #0c0d10);
   transition:
     opacity 200ms ease-out,
     color 200ms ease-out;
@@ -91,7 +92,7 @@
 }
 
 .frame[data-state='live'] .content {
-  color: #7ee8b4;
+  color: var(--frame-tint, #7ee8b4);
 }
 
 .media {

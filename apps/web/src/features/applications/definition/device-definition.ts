@@ -121,7 +121,7 @@ export type DeviceDefinitionError =
   | { key: 'invalid'; values: { path: string; detail: string } }
   | { key: 'invalidFile'; values: { detail: string } }
 
-export type DeviceDefinitionTranslator = ReturnType<typeof useTranslations<'applications.definition'>>
+type DeviceDefinitionTranslator = ReturnType<typeof useTranslations<'applications.definition'>>
 
 /** The error as a sentence in the active language. */
 export const describeDefinitionError = (t: DeviceDefinitionTranslator, error: DeviceDefinitionError) =>

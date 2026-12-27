@@ -29,10 +29,8 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
 
 const nothingSelected: InventorySelection = {
   active: false,
-  deviceCount: 0,
-  machineIds: new Set(),
-  setMachineIds: vi.fn(),
-  toggleMachine: vi.fn(),
+  ids: new Set(),
+  toggle: vi.fn(),
   start: vi.fn(),
   end: vi.fn()
 }
@@ -41,7 +39,7 @@ type Inventory = Parameters<typeof useVirtualMachineInventory>[0]['inventory']
 
 /** The virtual machines the way the Machines page's gallery draws them. */
 function Gallery({ query, inventory }: { query: string; inventory: Inventory }) {
-  const { kind } = useVirtualMachineInventory({
+  const kind = useVirtualMachineInventory({
     inventory,
     filters: readFilters(new URLSearchParams(query)),
     userId: 'preview-owner',
@@ -124,7 +122,7 @@ it('asks before forcing a machine off and runs it once confirmed', async () => {
   gallery()
   fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Build server' }))
   const menu = await screen.findByRole('menu', { name: 'Actions for Build server' })
-  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Force off…' }))
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Force off' }))
   expect(machineActions.forceOff).not.toHaveBeenCalled()
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByText('Force off Build server?')).toBeVisible()
@@ -144,7 +142,7 @@ it('lists the menu actions the account is allowed', async () => {
   fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Build server' }))
   const menu = await screen.findByRole('menu', { name: 'Actions for Build server' })
   expect(within(menu).queryByRole('menuitem', { name: 'Shut down' })).toBeNull()
-  expect(within(menu).queryByRole('menuitem', { name: 'Force off…' })).toBeNull()
+  expect(within(menu).queryByRole('menuitem', { name: 'Force off' })).toBeNull()
   expect(within(menu).getByRole('menuitem', { name: 'Open' })).toBeVisible()
 })
 

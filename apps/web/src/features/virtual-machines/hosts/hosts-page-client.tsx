@@ -60,6 +60,8 @@ export const HostsPageClient = ({
       <HostsGrid
         hosts={hosts}
         machineCounts={machineCounts}
+        machines={list?.machines}
+        dockerEnabled={dockerAgentCommand !== null}
         onAdd={() => setAdding(true)}
       />
       <AddHostDialog

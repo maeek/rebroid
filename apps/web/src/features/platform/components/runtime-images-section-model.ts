@@ -16,9 +16,6 @@ export const buildImagesGridHref = ({ gridQuery, patch }: ImagesGridHrefInput) =
 
 export const canRemoveSelectedImages = (images: PlatformImage[]) => images.length > 0
 
-export const getImageSecondaryLabel = (image: PlatformImage) =>
-  image.repoTags.length > 1 ? image.repoTags.slice(1).join(', ') : (image.repoDigests[0] ?? image.shortId)
-
 /** The image's own page on its host. The id is the image's ID or a tag. */
 export const imageHref = ({ hostId, id }: DockerResourceRef) =>
   pagePath('/admin/docker/images/[hostId]/[id]', { hostId, id })

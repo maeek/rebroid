@@ -125,12 +125,20 @@ const SystemPicker = ({
       options={familyOrder.flatMap(family =>
         presets
           .filter(preset => preset.family === family)
-          .map(preset => ({
-            value: preset.id,
-            title: t(`presets.${preset.id}`),
-            detail: t(`system.families.${preset.family}`),
-            leading: <MachineIconTile icon={preset.icon} />
-          }))
+          .map(preset => {
+            const title = t(`presets.${preset.id}`)
+            return {
+              value: preset.id,
+              title,
+              detail: t(`system.families.${preset.family}`),
+              leading: (
+                <MachineIconTile
+                  icon={preset.icon}
+                  name={title}
+                />
+              )
+            }
+          })
       )}
     />
   )

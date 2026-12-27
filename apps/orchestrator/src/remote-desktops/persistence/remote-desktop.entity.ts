@@ -14,6 +14,10 @@ export class RemoteDesktop {
   @Column({ type: 'varchar' })
   name!: string;
 
+  /** A key of the machine colours. Null means the colour of the first letter of its name. */
+  @Column({ type: 'varchar', nullable: true })
+  color!: string | null;
+
   @Column({ type: 'varchar' })
   protocol!: RemoteDesktopProtocol;
 

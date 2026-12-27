@@ -7,7 +7,7 @@ import {
 import 'server-only'
 import { z } from 'zod'
 import type {
-  DeviceShortcutInput,
+  MachineShortcutInput,
   ReviewedShortcutInputs,
   ShortcutIdentity,
   ShortcutScope,
@@ -72,8 +72,12 @@ export const shortcutIdentity = z.strictObject({
   revision: z.int().positive()
 }) satisfies z.ZodType<ShortcutIdentity>
 
-export const deviceShortcutInput = z.strictObject({
+export const machineShortcutInput = z.strictObject({
   kind: z.literal('device'),
   name: label(60),
-  target: z.strictObject({ kind: z.enum(['managed', 'external']), targetDeviceId: resourceId })
-}) satisfies z.ZodType<DeviceShortcutInput>
+  target: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.enum(['managed', 'external']), targetDeviceId: resourceId }),
+    virtualMachineTargetSchema,
+    z.strictObject({ kind: z.enum(['container-workspace', 'remote-desktop']), id: z.uuid() })
+  ])
+}) satisfies z.ZodType<MachineShortcutInput>

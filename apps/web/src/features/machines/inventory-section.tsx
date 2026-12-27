@@ -10,27 +10,23 @@ export function InventorySection<Device>({
   rows,
   requestedPage,
   onPageChange,
-  withSelection,
   renderRow
 }: {
   label: string
   rows: readonly Device[]
   requestedPage: string | null
   onPageChange: (page: number) => void
-  /** Puts the selection bar around the heading. */
-  withSelection?: (heading: ReactNode) => ReactNode
   renderRow: (device: Device) => ReactNode
 }) {
   const t = useTranslations('machines')
   const total = Math.max(1, Math.ceil(rows.length / pageSize))
   const page = Math.min(total, Math.max(1, Number.parseInt(requestedPage ?? '1', 10) || 1))
-  const heading = <h2 className='font-medium'>{label}</h2>
   return (
     <section
       aria-label={label}
       className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3'
     >
-      {withSelection ? withSelection(heading) : heading}
+      <h2 className='font-medium'>{label}</h2>
       <ul
         aria-label={label}
         className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'

@@ -13,7 +13,7 @@ import {
   mergeAppsListRefresh,
   type AppsListRefreshOverride
 } from '@/features/applications/list/model/apps-list-refresh'
-import { deriveAppsListSelection } from '@/features/applications/list/model/apps-list-selection'
+import { bulkDeviceTargets } from '@/features/applications/list/model/apps-list-selection'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -31,15 +31,19 @@ import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
-import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import type { AppsListContextValue, BulkAction, BulkRun, BulkRunAction, PendingAppAction } from './apps-list-context'
+import type { AppsListContextValue, PendingAppAction } from './apps-list-context'
 import type { ApplicationPowerAcknowledgement } from '@/shared/contracts/application'
 import type { AppGalleryItem, ApplicationGalleryRow } from '@/shared/contracts/application-gallery'
+import type {
+  BulkMachineActionId,
+  InventorySelection,
+  MachineSelectionPart
+} from '@/shared/model/machines/machine-inventory'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 type DeletionOutcome = { deleted: boolean }
+type BulkDeviceAction = Exclude<BulkMachineActionId, 'shutdown'>
 
 export const useAppsListController = ({
   androidEnabled,
@@ -50,6 +54,7 @@ export const useAppsListController = ({
   yourApps,
   appsLoadedAt,
   inventoryFilter,
+  selection,
   orchestratorError,
   initialSettings
 }: {
@@ -61,6 +66,7 @@ export const useAppsListController = ({
   currentOwnerUserId: string
   orchestratorError?: string | null
   inventoryFilter: (app: AppGalleryItem) => boolean
+  selection: InventorySelection
   yourApps: AppGalleryItem[]
   appsLoadedAt?: number
   initialSettings: OrchestratorUiSettings
@@ -69,21 +75,14 @@ export const useAppsListController = ({
   const failureText = useFailureText()
   const refreshOverrideTimeoutMs = 60_000
   const [apps, setApps] = useState(yourApps)
-  const [isManaging, setIsManaging] = useState(false)
-  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(apps)
-  const [bulkAction, setBulkAction] = useState<BulkAction | null>(null)
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction | null>(null)
-  const [bulkRun, setBulkRun] = useState<BulkRun | null>(null)
+  const [isBulkWorking, setIsBulkWorking] = useState(false)
   const router = useRouter()
   const queryClient = useQueryClient()
-  const bulkInFlight = useRef(false)
-  const isBulkWorking = bulkRun !== null
   const pendingRefreshOverridesRef = useRef<Map<string, AppsListRefreshOverride>>(new Map())
   const hiddenRemovingIdsRef = useRef<Set<string>>(new Set())
   const settings = useOrchestratorUiSettings(initialSettings)
   const refreshIntervalMs = getAppsRefreshIntervalMs(apps, settings.appListRefreshIntervalSeconds * 1000)
-
-  if (isManaging && apps.length === 0) setIsManaging(false)
 
   const listQueryKey = ['applications', 'list', currentOwnerUserId]
   const {
@@ -221,55 +220,17 @@ export const useAppsListController = ({
     }
   }
 
-  const toggleSelected = (id: string) => {
-    setSelectedIds(current => {
-      const next = new Set(current)
-
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-
-      return next
-    })
-  }
-
-  const exitManageMode = () => {
-    setIsManaging(false)
-    clearSelection()
-  }
-
   const accessDenied =
     queryError instanceof ActionResultError && ['unauthenticated', 'forbidden'].includes(queryError.failure.code)
   const sortedApps = useMemo(() => (accessDenied ? [] : apps.toSorted(compareAppNames)), [accessDenied, apps])
   const visibleApps = useMemo(() => sortedApps.filter(inventoryFilter), [sortedApps, inventoryFilter])
-  const visibleSelectedIds = retainVisibleSelectedIds(visibleApps, selectedIds)
-  const { activeBulkApps, deletableSelectedApps, startableSelectedApps, stoppableSelectedApps } =
-    deriveAppsListSelection({
-      apps: visibleApps,
-      selectedIds: visibleSelectedIds,
-      currentOwnerUserId,
-      canStart,
-      canStop,
-      canDelete,
-      bulkAction
-    })
-  const allSelected = visibleApps.length > 0 && visibleSelectedIds.size === visibleApps.length
 
-  const confirmBulkAction = async () => {
-    if (!bulkAction) return
-    await performBulkAction(bulkAction, activeBulkApps)
-  }
-
-  const performBulkAction = async (action: BulkRunAction, requestedApps: AppGalleryItem[]) => {
-    if (requestedApps.length === 0 || bulkInFlight.current) return
-    bulkInFlight.current = true
-    setBulkRun({ apps: requestedApps, removeDataOnDelete: settings.removeDataOnDelete })
+  /** Asks nothing: the page has confirmed it. Returns the ids of the devices it worked for. */
+  const runBulk = async (action: BulkDeviceAction, requestedApps: AppGalleryItem[]) => {
+    setIsBulkWorking(true)
     const request = { start: startApplicationsAction, stop: stopApplicationsAction, delete: deleteApplicationsAction }[
       action
     ]
-
     try {
       const optimisticApp = optimisticApps[action]
       requestedApps.forEach(app => updateApp(optimisticApp(app), true))
@@ -290,45 +251,44 @@ export const useAppsListController = ({
       )
       rereadList()
       notifyRecentAppsUpdated()
-      setBulkAction(null)
-      const failedApps = requestedApps.filter(app => !succeededIds.has(app.id))
-      if (failedApps.length > 0) setSelectedIds(new Set(failedApps.map(app => app.id)))
-      else exitManageMode()
+      return succeededIds
     } finally {
-      bulkInFlight.current = false
-      setBulkRun(null)
+      setIsBulkWorking(false)
     }
   }
-
-  const contextValue: AppsListContextValue = {
-    activeBulkApps,
-    allSelected,
-    bulkAction,
-    bulkRun,
+  const targets = bulkDeviceTargets({
+    apps: visibleApps,
+    selectedIds: selection.ids,
+    currentOwnerUserId,
     canStart,
     canStop,
-    canDelete,
-    closeBulkAction: () => {
-      if (!bulkInFlight.current) {
-        setBulkAction(null)
-      }
-    },
-    confirmBulkAction,
-    deleteApp,
-    deletableSelectedCount: deletableSelectedApps.length,
-    exitManageMode,
+    canDelete
+  })
+  const bulkAction = (action: BulkDeviceAction) => ({
+    targets: targets[action],
+    run: () => runBulk(action, targets[action])
+  })
+  const selectionPart: MachineSelectionPart | undefined =
+    canStart || canStop || canDelete
+      ? {
+          working: isBulkWorking,
+          actions: {
+            start: canStart ? bulkAction('start') : undefined,
+            stop: canStop ? { ...bulkAction('stop'), asksStopImpact: true } : undefined,
+            delete: canDelete
+              ? {
+                  ...bulkAction('delete'),
+                  consequence: settings.removeDataOnDelete
+                    ? t('dialog.deleteBulkWithData')
+                    : t('dialog.deleteBulkKeepData')
+                }
+              : undefined
+          }
+        }
+      : undefined
+
+  const contextValue: AppsListContextValue = {
     isBulkWorking,
-    isManaging,
-    openBulkAction: action => {
-      if (bulkInFlight.current) return
-      if (action === 'start') {
-        void performBulkAction('start', startableSelectedApps)
-        return
-      }
-      if (action === 'stop' ? stoppableSelectedApps.length > 0 : deletableSelectedApps.length > 0) {
-        setBulkAction(action)
-      }
-    },
     openPendingAppAction: setPendingAppAction,
     pendingAppAction,
     closePendingAppAction: () => {
@@ -343,27 +303,15 @@ export const useAppsListController = ({
 
       setPendingAppAction(null)
       if (pendingAppAction.action === 'stop') {
-        if (!canStop || pendingAppAction.app.ownerUserId !== currentOwnerUserId) return
-        await stopApp(pendingAppAction.app)
+        if (!canStop || pendingAppAction.device.ownerUserId !== currentOwnerUserId) return
+        await stopApp(pendingAppAction.device)
         return
       }
 
-      if (canDelete) await deleteApp(pendingAppAction.app)
+      if (canDelete) await deleteApp(pendingAppAction.device)
     },
     removeDataOnDelete: settings.removeDataOnDelete,
-    selectedIds: visibleSelectedIds,
-    selectionCount: visibleSelectedIds.size,
-    startApp,
-    startManaging: initialId => {
-      setSelectedIds(initialId ? new Set([initialId]) : new Set())
-      setIsManaging(true)
-    },
-    startableSelectedCount: startableSelectedApps.length,
-    stopApp,
-    stoppableSelectedCount: stoppableSelectedApps.length,
-    toggleSelected,
-    clearSelection,
-    selectAll: () => setSelectedIds(new Set(visibleApps.map(device => device.id)))
+    startApp
   }
 
   return {
@@ -373,6 +321,7 @@ export const useAppsListController = ({
     managedUnavailable: androidEnabled
       ? refreshError || (Boolean(orchestratorError) && refreshedApps === undefined)
       : Boolean(orchestratorError),
+    selectionPart,
     contextValue
   }
 }
@@ -381,4 +330,4 @@ const optimisticApps = {
   start: optimisticStartingApp,
   stop: optimisticStoppingApp,
   delete: optimisticRemovingApp
-} satisfies Record<BulkRunAction, (app: AppGalleryItem) => AppGalleryItem>
+} satisfies Record<BulkDeviceAction, (app: AppGalleryItem) => AppGalleryItem>

@@ -22,7 +22,8 @@ export function DataGridRowSheet({
       onOpenChange={next => onOpenChange(next)}
     >
       <DrawerContent>
-        <DrawerTitle className='truncate px-5 pb-2 text-base'>{title}</DrawerTitle>
+        {/* The row cuts a long name off; this is where a phone shows it in full. */}
+        <DrawerTitle className='line-clamp-4 px-5 pb-2 text-base [overflow-wrap:anywhere]'>{title}</DrawerTitle>
         <ContextMenuSheetProvider value={{ close: () => onOpenChange(false) }}>
           <div
             data-slot='data-grid-row-sheet'

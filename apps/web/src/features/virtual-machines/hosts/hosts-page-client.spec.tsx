@@ -5,6 +5,7 @@ import {
   createHostAction,
   enrolHostAction,
   reconnectHostsAction,
+  removeHostAction,
   setHostsEnabledAction
 } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -33,6 +34,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   createHostAction: vi.fn(),
   enrolHostAction: vi.fn(),
   reconnectHostsAction: vi.fn(),
+  removeHostAction: vi.fn(),
   setHostsEnabledAction: vi.fn()
 }))
 
@@ -79,6 +81,8 @@ describe('HostsPageClient', () => {
     renderPage()
     const local = row('This server')
     expect(local).toHaveTextContent('Local')
+    // The others show their address here.
+    expect(local).toHaveTextContent('Local socket')
     expect(local).toHaveTextContent('Connected')
     expect(local).toHaveTextContent('10.2.0')
     expect(local).toHaveTextContent('8.2.0')
@@ -138,6 +142,29 @@ describe('hosts grid filters and actions', () => {
     expect(within(row('This server')).queryByRole('button', { name: /^(Enable|Disable)/ })).toBeNull()
     fireEvent.click(within(row('Lab 2')).getByRole('button', { name: 'Enable Lab 2' }))
     await waitFor(() => expect(setHostsEnabledAction).toHaveBeenCalledWith(['lab-2'], true))
+  })
+
+  it('removes a host from its row menu after its name is typed, and never the local one', async () => {
+    vi.mocked(removeHostAction).mockResolvedValue(actionOk(undefined))
+    renderPage()
+    fireEvent.contextMenu(row('This server'))
+    const local = await screen.findByRole('menu')
+    expect(within(local).queryByRole('menuitem', { name: 'Remove host' })).toBeNull()
+    fireEvent.keyDown(local, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+    fireEvent.contextMenu(row('Lab 1'))
+    const remove = await screen.findByRole('menuitem', { name: 'Remove host' })
+    expect(remove).toHaveAttribute('data-variant', 'danger')
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/admin/virtual-machines/hosts/lab-1/settings'
+    )
+    fireEvent.click(remove)
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove Lab 1?' }))
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Lab 1' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(removeHostAction).toHaveBeenCalledWith('lab-1'))
   })
 
   describe('with an SSH host', () => {

@@ -4,13 +4,12 @@
   "toolbar": {
     "viewOnly": "Tylko podgląd",
     "clipboard": "Schowek",
-    "files": "Pliki",
-    "upload": "Prześlij pliki",
-    "uploading": "Przesyłanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}}",
     "keyboard": "Klawiatura",
     "sound": "Dźwięk",
     "volume": "Głośność",
-    "picture": "Obraz i połączenie"
+    "picture": "Obraz i dźwięk",
+    "mute": "Wycisz",
+    "unmute": "Włącz dźwięk"
   },
   "clipboard": {
     "copies": "Kopiuj z kontenera",
@@ -33,20 +32,27 @@
       "balanced": "Zrównoważona",
       "save-data": "Oszczędzanie danych"
     },
-    "description": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s.",
-    "fps": "{value} kl./s",
-    "latency": "{value} ms",
-    "bandwidth": "{value} Mbit/s",
-    "noReading": "Mierzenie połączenia…"
-  },
-  "upload": {
-    "done": "Przesłano plik {name}",
-    "failed": "Nie przesłano pliku {name}",
-    "error": {
-      "too_large": "Plik jest większy niż 64 MiB.",
-      "failed": "Kontener nie przyjął pliku."
+    "description": {
+      "low-latency": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, do gier i rysowania.",
+      "sharp": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, do małego tekstu i zdjęć.",
+      "balanced": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s.",
+      "save-data": "Do {framerate} klatek na sekundę przy {bitrate} Mbit/s, dla wolnych łączy i limitów danych."
     },
-    "interrupted": "{count, plural, one {Przerwano przesyłanie # pliku} few {Przerwano przesyłanie # plików} many {Przerwano przesyłanie # plików} other {Przerwano przesyłanie # pliku}} z powodu utraty połączenia"
+    "fps": "Klatki",
+    "latency": "Opóźnienie",
+    "bandwidth": "Odbieranie",
+    "connection": "Połączenie",
+    "fpsUnit": "/s",
+    "latencyUnit": "ms",
+    "bandwidthUnit": "Mbit/s",
+    "playSound": "Odtwarzaj dźwięk"
+  },
+  "size": {
+    "label": "Rozmiar ekranu",
+    "auto": "Dopasuj",
+    "autoDescription": "Kontener używa miejsca dostępnego na tej stronie.",
+    "fixedDescription": "Kontener zachowuje ten rozmiar, a strona pokazuje go w całości.",
+    "pixels": "{width} × {height}"
   },
   "state": {
     "connecting": "Łączenie z kontenerem",

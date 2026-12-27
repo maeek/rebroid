@@ -81,7 +81,7 @@ export const ActivityEventsActions = () => {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className='text-danger focus:text-danger'
+              variant='danger'
               onClick={() => controller.setPurgeOpen(true)}
             >
               <IconTrash className='size-4' />

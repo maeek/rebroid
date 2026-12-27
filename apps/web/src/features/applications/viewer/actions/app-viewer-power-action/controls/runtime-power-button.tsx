@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { primaryLabelKeys } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { cn } from '@/lib/utils'
+import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
 import motion from '@/components/ui/action-motion.module.css'
 
 /**
@@ -22,6 +23,7 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
     useRuntimePowerActionContext()
   const startBlocked = Boolean(startBlockedReason) && !app?.running
   const [tooltipOpen, setTooltipOpen] = useState(false)
+  const inPhoneBar = useInPhoneBar()
 
   return (
     <Tooltip
@@ -33,6 +35,7 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
           aria-busy={isBusy || isRunningAction || undefined}
           aria-disabled={startBlocked || undefined}
           variant={primaryVariant}
+          size={inPhoneBar ? 'icon-md' : 'md'}
           disabled={!app || !canRunPrimary || isBusy || isRunningAction}
           className={cn(motion.control, startBlocked && 'cursor-not-allowed opacity-50')}
           onClick={startBlocked ? undefined : onPrimaryAction}
@@ -65,7 +68,7 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
                 content: (
                   <>
                     {icon}
-                    {t(key)}
+                    <HeaderActionLabel>{t(key)}</HeaderActionLabel>
                   </>
                 )
               }

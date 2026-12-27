@@ -25,8 +25,8 @@ const newVolumeInput = target.extend(createDiskVolumeSchema.shape)
 const autostartInput = target.extend(setStoragePoolAutostartSchema.shape)
 
 const failure = {
-  activate: 'Could not activate the storage pool.',
-  deactivate: 'Could not deactivate the storage pool.'
+  activate: 'Could not start the storage.',
+  deactivate: 'Could not stop the storage.'
 } as const satisfies Record<VirtualMachineStoragePoolAction, string>
 
 const createFieldMessages = {
@@ -91,7 +91,7 @@ export const removeStoragePoolAction = async (hostId: string, poolUuid: string) 
       await client.removePool(account.caller, input.hostId, input.poolUuid)
       recordInventoryChange(account, 'pool.delete', ref(input))
     },
-    { fallbackMessage: 'Could not remove the storage pool.' }
+    { fallbackMessage: 'Could not remove the storage.' }
   )
 
 /** Defines a directory pool on a host, then builds and starts it as asked. A name the host already uses is a conflict. */
@@ -108,7 +108,7 @@ export const createStoragePoolAction = async (hostId: string, pool: CreateStorag
       })
       return created
     },
-    { fallbackMessage: 'Could not create the storage pool.' }
+    { fallbackMessage: 'Could not add the storage.' }
   )
 
 const removeVolume = (hostId: string, poolUuid: string, volumeName: string) =>

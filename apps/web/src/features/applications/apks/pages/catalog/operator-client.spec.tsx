@@ -242,3 +242,18 @@ it('keeps the list and says so when the address names an APK the account cannot 
   expect(screen.getByText('This APK is unavailable in your library.')).toBeVisible()
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it.each([true, false])('offers in the menu of a row what the details offer (create %s)', async canCreate => {
+  render(
+    <OperatorApksClient
+      entries={[published]}
+      canCreate={canCreate}
+    />
+  )
+  fireEvent.contextMenu(screen.getAllByRole('row')[1])
+  const menu = within(await screen.findByRole('menu'))
+  const links = menu.queryAllByRole('menuitem').filter(item => item.hasAttribute('href'))
+  expect(links.map(link => link.getAttribute('href'))).toEqual(canCreate ? ['/machines/new/android?apk=apk-1'] : [])
+  fireEvent.click(menu.getByRole('menuitem', { name: 'View details' }))
+  expect(window.location.pathname).toBe('/registry/apks/apk-1')
+})

@@ -1,1 +1,1 @@
-export { RemoteDesktopViewerLoading as default } from '@/features/remote-desktops/viewer/remote-desktop-viewer-loading'
+export { ViewerWindowLoading as default } from '@/shared/ui/device-page/viewer-window-loading'

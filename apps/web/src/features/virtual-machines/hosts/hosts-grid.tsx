@@ -1,12 +1,21 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { IconPlayerPause, IconPlayerPlay, IconPlugConnected, IconRefresh } from '@tabler/icons-react'
+import {
+  IconPlugConnected,
+  IconRefresh,
+  IconSettings,
+  IconToggleLeft,
+  IconToggleRight,
+  IconTransfer,
+  IconTrash
+} from '@tabler/icons-react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { pagePath } from '@/shared/navigation/path'
@@ -35,13 +44,15 @@ import {
   type HostAction,
   type HostFilters
 } from './host-model'
+import { RemoveHostDialog } from './host-sections'
+import { SwitchToAgentDialog } from './switch-to-agent-dialog'
 import { useHostActions } from './use-host-actions'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineHost, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const hostHref = (host: VirtualMachineHost) => pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id })
 
-/** Where a host is: the address its agent connects from, or the one Rebroid connects to over SSH. */
+/** Where another host is: the address its agent connects from, or the one Rebroid connects to over SSH. */
 const hostEndpoint = ({ agent, ssh }: VirtualMachineHost) =>
   ssh ? `${ssh.username}@${ssh.address}:${ssh.port}` : agent?.address
 
@@ -60,12 +71,18 @@ const quickAction = (host: VirtualMachineHost): HostAction | null => {
 export const HostsGrid = ({
   hosts,
   machineCounts,
+  machines = [],
+  dockerEnabled = false,
   loading = false,
   onAdd
 }: {
   hosts: VirtualMachineHost[]
   /** Machines per host id, known once the live stream has read the host. */
   machineCounts: ReadonlyMap<string, number>
+  /** The machines of every host that answers, which removing a host names. */
+  machines?: readonly VirtualMachineSummary[]
+  /** Whether Docker is on, so that a new agent can be given the engine of its host. */
+  dockerEnabled?: boolean
   loading?: boolean
   onAdd: () => void
 }) => {
@@ -83,7 +100,16 @@ export const HostsGrid = ({
     const query = hostFiltersSearch(window.location.search, next)
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
   }, [])
+  // The host stays while its dialog closes.
+  const [dialog, setDialog] = useState<{ kind: 'switch' | 'remove'; host: VirtualMachineHost; open: boolean } | null>(
+    null
+  )
   const setFilter = (key: keyof HostFilters) => (value: string) => setFilters({ ...filters, [key]: value })
+
+  const endpoint = useCallback(
+    (host: VirtualMachineHost) => (isLocalHost(host) ? t('localSocket') : hostEndpoint(host)),
+    [t]
+  )
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineHost>[]>(
     () => [
@@ -108,8 +134,8 @@ export const HostsGrid = ({
             >
               {row.original.name}
             </ResourceLink>
-            {hostEndpoint(row.original) ? (
-              <span className='truncate text-xs text-foreground-muted'>{hostEndpoint(row.original)}</span>
+            {endpoint(row.original) ? (
+              <span className='truncate text-xs text-foreground-muted'>{endpoint(row.original)}</span>
             ) : null}
           </div>
         )
@@ -154,12 +180,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.libvirtVersion ?? '',
         header: t('columns.libvirt'),
         size: 100,
-        meta: {
-          compactSlot: 'details',
-          showCompactLabel: true,
-          label: t('columns.libvirt'),
-          skeleton: { kind: 'text', width: 'w-14' }
-        },
+        meta: { mobile: 'hidden', label: t('columns.libvirt'), skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row }) => row.original.state.info?.libvirtVersion ?? <DataGridEmpty />
       },
       {
@@ -167,12 +188,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.qemuVersion ?? '',
         header: t('columns.qemu'),
         size: 100,
-        meta: {
-          compactSlot: 'details',
-          showCompactLabel: true,
-          label: t('columns.qemu'),
-          skeleton: { kind: 'text', width: 'w-14' }
-        },
+        meta: { mobile: 'hidden', label: t('columns.qemu'), skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row }) => row.original.state.info?.qemuVersion ?? <DataGridEmpty />
       },
       {
@@ -180,12 +196,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.kvm,
         header: t('columns.kvm'),
         size: 90,
-        meta: {
-          compactSlot: 'details',
-          showCompactLabel: true,
-          label: t('columns.kvm'),
-          skeleton: { kind: 'text', width: 'w-8' }
-        },
+        meta: { mobile: 'hidden', label: t('columns.kvm'), skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => {
           const { info } = row.original.state
           return info ? t(info.kvm ? 'kvm.yes' : 'kvm.no') : <DataGridEmpty />
@@ -226,7 +237,7 @@ export const HostsGrid = ({
         size: 110,
         meta: {
           kind: 'number',
-          compactSlot: 'details',
+          mobile: 'subtitle',
           showCompactLabel: true,
           label: t('columns.machines'),
           skeleton: { kind: 'text', width: 'w-8' }
@@ -237,15 +248,15 @@ export const HostsGrid = ({
         }
       }
     ],
-    [machineCounts, states, t]
+    [endpoint, machineCounts, states, t]
   )
 
   const filtered = useMemo(() => filterHosts(hosts, filters), [filters, hosts])
   const { rows, searchItems } = useLocalGridSearch(filtered, search, host => ({
     key: host.id,
     title: host.name,
-    detail: hostEndpoint(host) ?? t(`kind.${host.kind}`),
-    keywords: `${host.name} ${host.id} ${hostEndpoint(host) ?? ''}`,
+    detail: endpoint(host) ?? t(`kind.${host.kind}`),
+    keywords: `${host.name} ${host.id} ${endpoint(host) ?? ''}`,
     href: hostHref(host)
   }))
 
@@ -261,7 +272,7 @@ export const HostsGrid = ({
     const block = actions.block(host, action)
     return block ? tActions(`blocked.${block}`) : null
   }
-  const actionIcons = { enable: IconPlayerPlay, disable: IconPlayerPause, reconnect: IconRefresh } as const
+  const actionIcons = { enable: IconToggleRight, disable: IconToggleLeft, reconnect: IconRefresh } as const
   const runOrAsk = (action: HostAction, targets: readonly VirtualMachineHost[]) =>
     action === 'disable' ? actions.askDisable(targets) : void actions.run(action, targets)
   const selectedTargets = {
@@ -278,25 +289,21 @@ export const HostsGrid = ({
 
   const menuItem = (host: VirtualMachineHost, action: HostAction, targets: readonly VirtualMachineHost[]) => {
     const Icon = actionIcons[action]
-    const reason = targets.length === 1 ? blockedReason(host, action) : null
     return (
       <ContextMenuItem
         key={action}
-        variant={action === 'disable' ? 'danger' : undefined}
-        disabled={actions.busy || reason !== null || targets.length === 0}
-        title={reason ?? undefined}
+        disabled={actions.busy || targets.length === 0}
+        disabledReason={targets.length === 1 ? blockedReason(host, action) : null}
         onSelect={() => runOrAsk(action, targets)}
       >
         <Icon className='size-4' />
-        <span className='grid min-w-0'>
-          <span>
-            {targets.length > 1 ? tActions(`${action}Selected`, { count: targets.length }) : actionLabel(host, action)}
-          </span>
-          {reason ? <span className='text-xs text-foreground-muted'>{reason}</span> : null}
-        </span>
+        {targets.length > 1 ? tActions(`${action}Selected`, { count: targets.length }) : actionLabel(host, action)}
       </ContextMenuItem>
     )
   }
+  // The one of Enable and Disable that changes the host.
+  const rowActions = (host: VirtualMachineHost) =>
+    hostActions(host).filter(action => action !== (host.enabled ? 'enable' : 'disable'))
 
   return (
     <Section
@@ -363,7 +370,7 @@ export const HostsGrid = ({
                     key={action}
                     type='button'
                     size='sm'
-                    variant={action === 'disable' ? 'danger-ghost' : 'ghost'}
+                    variant='ghost'
                     disabled={actions.busy || selectedTargets[action].length === 0}
                     title={
                       selectedTargets[action].length < selected.length
@@ -430,18 +437,68 @@ export const HostsGrid = ({
             const bulk = selection.selectedIds.has(host.id) && selected.length > 1
             return (
               <>
+                {bulk ? (
+                  <>
+                    {selectedActions.map(action => menuItem(host, action, selectedTargets[action]))}
+                    <ContextMenuSeparator />
+                  </>
+                ) : null}
                 <VmOpenMenuItem
                   label={t('open', { name: host.name })}
                   href={hostHref(host)}
                 />
-                {(bulk ? selectedActions : hostActions(host)).map(action =>
-                  menuItem(host, action, bulk ? selectedTargets[action] : [host])
+                {rowActions(host).map(action => menuItem(host, action, [host]))}
+                {isLocalHost(host) ? null : (
+                  <>
+                    <ContextMenuItem asChild>
+                      <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
+                        <IconSettings className='size-4' />
+                        {t('views.settings')}
+                      </Link>
+                    </ContextMenuItem>
+                    {host.kind === 'ssh' ? (
+                      <ContextMenuItem onSelect={() => setDialog({ kind: 'switch', host, open: true })}>
+                        <IconTransfer className='size-4' />
+                        {t('ssh.switch')}
+                      </ContextMenuItem>
+                    ) : null}
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      variant='danger'
+                      onSelect={() => setDialog({ kind: 'remove', host, open: true })}
+                    >
+                      <IconTrash className='size-4' />
+                      {t('remove.action')}
+                    </ContextMenuItem>
+                  </>
                 )}
               </>
             )
           }}
         />
       </DataGridWorkspace>
+      {dialog?.kind === 'switch' ? (
+        <SwitchToAgentDialog
+          key={dialog.host.id}
+          host={hosts.find(host => host.id === dialog.host.id) ?? dialog.host}
+          dockerEnabled={dockerEnabled}
+          open={dialog.open}
+          onOpenChange={open => setDialog({ ...dialog, open })}
+        />
+      ) : null}
+      {dialog?.kind === 'remove' ? (
+        <RemoveHostDialog
+          key={dialog.host.id}
+          host={dialog.host}
+          machines={
+            machineCounts.has(dialog.host.id)
+              ? machines.filter(machine => machine.hostId === dialog.host.id)
+              : undefined
+          }
+          open={dialog.open}
+          onOpenChange={open => setDialog({ ...dialog, open })}
+        />
+      ) : null}
       <ConfirmMutationDialog
         open={actions.confirming !== null}
         tone='warning'

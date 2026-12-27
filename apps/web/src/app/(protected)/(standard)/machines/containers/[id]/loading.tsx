@@ -1,1 +1,1 @@
-export { WorkspaceLoading as default } from '@/features/container-workspaces/workspace/workspace-loading'
+export { WorkspaceSectionLoading as default } from '@/features/container-workspaces/workspace/workspace-section'

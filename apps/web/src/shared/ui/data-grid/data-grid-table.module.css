@@ -52,7 +52,7 @@
 }
 
 /* The title sits close to the checkbox gutter instead of after a full cell of padding. */
-.panel tr:has(> :first-child [role='checkbox']) > :nth-child(2) {
+.panel tr:has(> [data-select-cell]) > :nth-child(2) {
   padding-inline-start: 0.625rem;
 }
 
@@ -62,6 +62,29 @@
 
 .panel [role='checkbox']:not([data-checked], [data-indeterminate]):hover {
   border-color: hsl(var(--foreground-muted) / 0.85);
+}
+
+/*
+ * One line per value. What does not fit ends in an ellipsis, and the grid's tooltip shows it in full. A text in a
+ * wrapper of its own needs `truncate`, and the wrappers may shrink.
+ */
+.panel tbody td > div {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@layer components {
+  .panel tbody td > div :is(div, span, p, a, button) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}
+
+/* A value that the arrow keys went to. */
+.panel tbody td > div [tabindex='-1']:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
 }
 
 /* The row sets its height, so one without a checkbox or a menu is not drawn as if it were compact. */
@@ -89,38 +112,16 @@
   font-size: 0.75rem;
 }
 
-/* On touch, checkboxes take no room until selecting starts (Select in the panel or a long press). */
-.panel[data-touch-select]:not([data-selecting]) :is(th, td)[data-select-cell] {
-  display: none;
-}
-
-.panel[data-touch-select]:not([data-selecting]) tr:has(> :first-child [role='checkbox']) > :nth-child(2) {
-  padding-inline-start: 1rem;
-}
-
-/* While selecting on touch, rows take round marks sized for a thumb, like a native list in edit mode. */
-.panel[data-touch-select][data-selecting] :is(td, th)[data-select-cell] [role='checkbox'] {
+/* On touch, rows take round marks sized for a thumb, like a native list in edit mode. */
+.panel[data-touch-select] :is(td, th)[data-select-cell] [role='checkbox'] {
   width: 1.375rem;
   height: 1.375rem;
   border-radius: 9999px;
 }
 
-.panel[data-touch-select][data-selecting] :is(td, th)[data-select-cell] [role='checkbox'] svg {
+.panel[data-touch-select] :is(td, th)[data-select-cell] [role='checkbox'] svg {
   width: 0.875rem;
   height: 0.875rem;
-}
-
-@container settings-grid (width < 44rem) {
-  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
-    grid-template-columns: [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
-  }
-
-  /* Matches the wide-layout checkbox offset above so cards keep one left edge. */
-  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> :first-child [role='checkbox']) > :nth-child(2),
-  .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td):nth-child(2),
-  .panel[data-touch-select]:not([data-selecting]) .settings tr > :is(th, td)[data-compact-slot='details'] {
-    padding-inline-start: 0.75rem;
-  }
 }
 
 /* A held row selects instead of starting a text selection or the link callout. */
@@ -176,6 +177,17 @@
   border: 0;
 }
 
+/* The control that starts selecting on touch. It stands at the end of the header row of the narrow list; a wide table
+   has room for its checkboxes and needs none. */
+.touchSelection {
+  display: none;
+}
+
+/*
+ * The narrow list. A row starts with its heading, state and menu on one line, and what else identifies it follows on
+ * the line below: subtitle columns side by side, then columns with richer details each on a line of its own. No line
+ * wraps. A value that does not exist takes no room.
+ */
 @container settings-grid (width < 44rem) {
   .settings,
   .settings thead,
@@ -184,25 +196,36 @@
   }
 
   .settings {
+    --row-inset: 0.75rem;
+    --row-heading-size: 1.75rem;
+    /* Lets a control keep its full touch target on the shorter heading line. */
+    --row-control-overhang: calc((var(--row-heading-size) - var(--touch-target-size)) / 2);
     width: 100% !important;
     min-width: 100% !important;
   }
 
   .settings tr {
-    display: grid;
-    grid-template-columns: [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
   .settings tr:has(> [data-column-id='__select']) {
-    grid-template-columns: [select] 2.25rem [main] minmax(0, 1fr) [end] fit-content(40cqi) [actions] auto;
+    padding-inline-start: 2.25rem;
   }
 
   .settings tbody tr:not(:has(> th[scope='rowgroup'])) {
-    position: relative;
-    grid-template-rows: minmax(var(--touch-target-size), auto);
-    align-items: center;
-    row-gap: 0.25rem;
-    padding-block: 0.5rem;
+    align-items: flex-start;
+    padding-block: 0.75rem;
+  }
+
+  /* Ends the heading line. */
+  .settings tbody tr:not(.virtualSpacer)::after {
+    order: 3;
+    flex: 0 0 100%;
+    block-size: 0;
+    content: '';
   }
 
   .settings tbody tr.virtualSpacer {
@@ -217,9 +240,9 @@
 
   .settings :is(th, td) {
     width: auto !important;
-    max-width: none !important;
+    max-width: 100% !important;
     min-width: 0;
-    padding-inline: 0.75rem;
+    padding-inline: var(--row-inset);
   }
 
   .settings td {
@@ -231,7 +254,7 @@
   .settings th:is([data-compact-slot='details'], [data-compact-slot='status']),
   .settings th[data-column-id='__row_menu'],
   .settings td[data-compact-slot='sort'],
-  .settings td:has([data-compact-empty]),
+  .settings td:has(> div > [data-compact-empty]),
   .settings .desktopControl,
   .settings [data-slot='data-grid-quick-action'],
   .settingsWideOnly {
@@ -244,59 +267,79 @@
 
   .settings th[scope='rowgroup'] {
     display: block;
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
+  }
+
+  .settings thead th {
+    align-content: center;
+    box-shadow: none;
+  }
+
+  /* The row draws the line under the header, which its cells do not fill. */
+  .settings thead tr {
+    box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--color-surface-border) 50%, transparent);
+  }
+
+  /* What follows a heading with an icon stands under its name, not under the icon. */
+  .settings tbody tr:has(> [data-compact-slot='title'] [data-slot='machine-icon']) > td[data-compact-slot='details'] {
+    padding-inline-start: calc(var(--row-start) + 2rem);
+  }
+
+  .settings
+    tbody
+    tr:has(> [data-compact-slot='title'] [data-slot='machine-icon'])
+    > td[data-mobile='subtitle']:not(:has(> div > [data-compact-empty]))
+    ~ td[data-mobile='subtitle'] {
+    padding-inline-start: var(--row-inset);
+  }
+
+  .settings th[data-compact-slot] > div {
+    padding-inline-end: 0;
   }
 
   .settings [data-compact-slot='title'] {
-    grid-column: main;
-    grid-row: 1;
+    order: 1;
+    flex: 1 1 0;
   }
 
-  /* Share the heading track with the trailing controls even when a cell has a second line. */
-  .settings td:is([data-compact-slot='title'], [data-compact-slot='status']):has(> div > .settingsStack),
-  .settings td > div:has(> .settingsStack),
+  .settings th[data-compact-slot='sort'],
+  .settings :is(th, td):is([data-compact-slot='status'], [data-compact-slot='control']) {
+    order: 2;
+    flex: none;
+    max-width: 45cqi !important;
+  }
+
+  .settings td:is([data-compact-slot='status'], [data-compact-slot='control']) {
+    padding-inline-start: 0;
+  }
+
+  .settings
+    tr:has(> td[data-column-id='__row_menu'])
+    > td:is([data-compact-slot='status'], [data-compact-slot='control']) {
+    padding-inline-end: 0.25rem;
+  }
+
+  /* Everything on the heading line is centered on the heading, also when a cell goes on below it. */
+  .settings td:is([data-compact-slot='title'], [data-compact-slot='status'], [data-compact-slot='control']) {
+    min-block-size: var(--row-heading-size);
+    align-content: center;
+  }
+
   .settings .settingsStack {
     display: grid;
-    grid-template-rows: subgrid;
-    grid-row: 1 / span 2;
-    align-self: stretch;
-    row-gap: normal;
+    grid-template-rows: minmax(var(--row-heading-size), auto);
+    row-gap: 0.125rem;
   }
 
   .settings .settingsStack > :first-child {
     align-self: center;
   }
 
-  .settings .settingsStack > :is(a, button):first-child {
+  .settings .settingsStack > :is(a, button):first-child,
+  .settingsTouchTarget {
     min-block-size: var(--touch-target-size);
+    margin-block: var(--row-control-overhang);
     align-content: center;
-  }
-
-  .settings td[data-compact-slot='title'] {
-    overflow-wrap: anywhere;
-  }
-
-  .settings th[data-compact-slot='sort'] {
-    grid-area: 1 / end;
-  }
-
-  .settings [data-compact-slot='control'] {
-    grid-column: end;
-    grid-row: 1;
-  }
-
-  .settings td[data-compact-slot='status'] {
-    grid-column: end;
-    grid-row-start: 1;
-    justify-self: end;
-    padding-inline-start: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .settings
-    tr:has(> td[data-column-id='__row_menu'])
-    > td:is([data-compact-slot='status'], [data-compact-slot='control']) {
-    padding-inline: 0 0.25rem;
   }
 
   .settings td[data-compact-slot='status'] .settingsStack {
@@ -315,39 +358,67 @@
     align-items: center;
   }
 
-  .settings th[data-compact-slot] > div {
+  .settings td[data-compact-slot='details'] {
+    order: 5;
+    flex: 0 0 100%;
+    margin-block-start: 0.25rem;
+  }
+
+  /* Short facts take the room of their text, and longer ones share what is left of the line. */
+  .settings td[data-mobile='subtitle'] {
+    order: 4;
+    flex: 1 1 0;
+    max-width: max-content !important;
+    margin-block-start: 0;
     padding-inline-end: 0;
+    color: hsl(var(--foreground-muted));
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
   }
 
-  .settings thead th {
-    align-content: center;
-  }
-
-  .settings [data-compact-slot='details'] {
-    grid-column: main / -1;
-  }
-
-  .settings [data-column-id='__select'] {
-    grid-area: 1 / select;
-    padding-inline: 0;
-  }
-
-  .settings td[data-column-id='__select'] > div {
-    min-block-size: 1.5rem;
+  .settings tr[data-skeleton-row] > td[data-mobile='subtitle'] {
+    flex: 0 1 6rem;
+    max-width: none !important;
   }
 
   /* A slim gutter: the checkbox keeps its 44px hit area through ::after, not through column width. */
+  .settings [data-column-id='__select'] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    padding-inline: 0;
+  }
+
+  .settings td[data-column-id='__select'] {
+    inset-block-start: 0.75rem;
+  }
+
+  .settings th[data-column-id='__select'] {
+    inset-block-end: 0;
+  }
+
   .settings [data-column-id='__select'] > div {
     inline-size: auto;
     justify-content: flex-start;
     padding-inline-start: 0.625rem;
   }
 
-  .settings tr:has(> [data-column-id='__select']) > :is(th, td)[data-compact-slot='title'],
-  .settings tr:has(> [data-column-id='__select']) > td[data-compact-slot='details'],
+  .settings td[data-column-id='__select'] > div {
+    min-block-size: var(--row-heading-size);
+  }
+
+  .settings tr {
+    --row-start: var(--row-inset);
+  }
+
+  .settings tr:has(> [data-column-id='__select']) {
+    --row-start: 0.5rem;
+  }
+
+  .settings tr:has(> [data-column-id='__select']) > :is(th, td):is([data-compact-slot='title'], [data-compact-slot='details']),
   /* Outranks the wide checkbox-gutter offset, so the title and details lines share one left edge. */
-  .panel .settings tr:has(> :first-child [role='checkbox']) > :is(th, td)[data-compact-slot='title'] {
-    padding-inline-start: 0.5rem;
+  .panel .settings tr:has(> [data-column-id='__select']) > :is(th, td)[data-compact-slot='title'] {
+    padding-inline-start: var(--row-start);
   }
 
   .settings td[data-column-id='__select'] [role='checkbox']::after {
@@ -357,8 +428,9 @@
   }
 
   .settings td[data-column-id='__row_menu'] {
-    grid-area: 1 / actions;
-    justify-self: end;
+    order: 2;
+    flex: none;
+    margin-block: var(--row-control-overhang);
     padding-inline: 0 0.375rem;
   }
 
@@ -392,32 +464,38 @@
     inset: -0.75rem -0.25rem;
   }
 
-  .settingsTouchTarget {
-    min-block-size: var(--touch-target-size);
-    align-content: center;
-  }
-
   .settingsInline {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
     column-gap: 0.5rem;
   }
 
-  .settings td:is([data-compact-slot='details'], [data-compact-slot='title']) :global(.truncate) {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-@container settings-grid (width < 44rem) {
   .settings :is(th, td):is([data-kind='number'], [data-kind='bytes']) {
     text-align: start;
   }
 
-  .settings td[data-mobile='subtitle'] {
-    color: hsl(var(--foreground-muted));
-    font-size: 0.8125rem;
+  /* On touch, checkboxes take no room until selecting starts, from the header or with a long press. */
+  .panel[data-touch-select]:not([data-selecting]) .settings [data-select-cell] {
+    display: none;
+  }
+
+  .panel[data-touch-select]:not([data-selecting]) .settings tr:has(> [data-column-id='__select']) {
+    --row-start: var(--row-inset);
+    padding-inline-start: 0;
+  }
+
+  .panel[data-touch-select] .settings thead tr {
+    padding-inline-end: 5.5rem;
+  }
+
+  .touchSelection {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    block-size: 2.75rem;
+    align-items: center;
   }
 }
 

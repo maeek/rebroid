@@ -72,7 +72,7 @@ describe('audit event presentation', () => {
     expect(auditActionLabel('webhook.disable')).toBe('Disable webhook')
     expect(auditActionLabel('webhook.disable', polish)).toBe('Wyłączenie webhooka')
     expect(auditActionLabel('virtual_machine.network.stop')).toBe('Stop virtual machine network')
-    expect(auditActionLabel('virtual_machine.pool.activate', polish)).toBe('Aktywacja puli pamięci')
+    expect(auditActionLabel('virtual_machine.pool.activate', polish)).toBe('Uruchomienie magazynu')
     expect(auditActionLabel('virtual_machine.volume.uploaded')).toBe('Upload storage volume')
     expect(auditActionLabel('application.viewer.end_session')).toBe('End display session')
     expect(auditValueLabel('storage_volume', polish)).toBe('Wolumin pamięci')

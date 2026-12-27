@@ -38,18 +38,18 @@ _Avoid_: Domain (libvirt's own term, fine inside libvirt code), instance, guest
 The operating system inside a **Virtual machine** or a **Runtime**.
 
 **Machine record**:
-Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only. A host added again is a new host.
+Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, color, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only. A host added again is a new host.
 
 **Workload container**:
 A Docker container that does not belong to Rebroid. Its own services, sidecars and workers, the containers of managed devices and the rest of its Compose project are not workload containers.
 _Avoid_: Platform container, user container
 
 **Container workspace**:
-A Docker container with one app or a whole Linux desktop that Rebroid creates from a **Workspace template** and streams to the browser (ADR-0009). Every start makes a new container; only the home folder can stay. The console calls it a container.
+A Docker container with one app or a whole Linux desktop that Rebroid creates from a **Workspace template** and streams to the browser (ADR-0009). Every start makes a new container; only its home folder can stay, as its persistent profile. The console calls it a container.
 _Avoid_: Workspace (alone), Kasm workspace, container device, **Workload container** (that one is not Rebroid's)
 
 **Workspace template**:
-What an administrator configures and users start **Container workspaces** from: the image, size, network, home folder, start-up and who may use it. The console calls it a workspace.
+What an administrator configures and users start **Container workspaces** from: the image, size, network, start-up, whether the profile is persistent and who may use it. The console calls it a workspace.
 _Avoid_: Template (alone, that is one of virtual machines), image
 
 **Image registry**:
@@ -73,6 +73,10 @@ _Avoid_: Provider, driver, hypervisor, engine (when the kind does not matter)
 **Host**:
 A computer whose **Backend** Rebroid drives. The local host is the one Rebroid runs on. An agent host runs an **Agent**, for libvirt, Docker or both. An SSH host is reached over SSH, for libvirt only, which is not recommended. Managed devices and container workspaces run on the local host only.
 _Avoid_: Node, server, hypervisor
+
+**Storage**:
+A libvirt storage pool: a directory or another place on a **Host** that holds the volumes of its **Virtual machines**, such as disks and installation images. The console says storage and starts or stops it, like a network. Code, routes and the API keep libvirt's word, storage pool.
+_Avoid_: Pool (alone, in the console), activate, deactivate
 
 **Agent**:
 The Rebroid program that runs on another **Host**, connects to Rebroid and drives that host's libvirt and, where its socket is mounted, that host's Docker engine. In code and docs that also mention AI, say host agent.

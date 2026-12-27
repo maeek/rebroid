@@ -135,6 +135,7 @@ const Editor = ({
   const machineSummary = (
     <MachineSummary
       name={details.name.trim()}
+      color={null}
       draft={draft}
       options={options}
     />

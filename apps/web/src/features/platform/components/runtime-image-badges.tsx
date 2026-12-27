@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
-import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridTag, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import type { PlatformTranslator } from './platform-translator'
 import type { PlatformImage } from '@/shared/contracts/platform'
 
@@ -37,13 +37,16 @@ const imageTags = (t: PlatformTranslator, image: PlatformImage): ImageTag[] => {
 export const RuntimeImageBadges = ({ image, max }: { image: PlatformImage; max?: number }) => {
   const t = useTranslations('platform')
   const tags = imageTags(t, image)
-  const chip = (tag: ImageTag) => <Badge variant={tag.variant}>{tag.label}</Badge>
 
   if (max !== undefined)
     return (
       <DataGridTags
         max={max}
-        items={tags.map(tag => ({ key: tag.label, label: tag.label, node: chip(tag) }))}
+        items={tags.map(tag => ({
+          key: tag.label,
+          label: tag.label,
+          node: <DataGridTag variant={tag.variant}>{tag.label}</DataGridTag>
+        }))}
       />
     )
 

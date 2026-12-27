@@ -300,8 +300,15 @@ export const useVirtualMachineActionRunner = () => {
           target,
           'details',
           () => updateVirtualMachineDetailsAction(target.hostId, target.uuid, details),
-          ({ displayName, icon, tags, note }: VirtualMachineAnnotation, since) =>
-            patchMachineSince(queryClient, since, target, machine => ({ ...machine, displayName, icon, tags, note }))
+          ({ displayName, icon, color, tags, note }: VirtualMachineAnnotation, since) =>
+            patchMachineSince(queryClient, since, target, machine => ({
+              ...machine,
+              displayName,
+              icon,
+              color,
+              tags,
+              note
+            }))
         ),
       setUpConsole: (target: VirtualMachineTarget) =>
         track(

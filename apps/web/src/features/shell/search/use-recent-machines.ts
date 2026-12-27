@@ -37,7 +37,7 @@ export function useRecentMachines(enabled: boolean) {
     if (vm)
       return {
         ...item,
-        artwork: virtualMachineSearchArtwork(vm.icon),
+        artwork: virtualMachineSearchArtwork(vm.icon, vm.color),
         detail: [
           areaName('Virtual machines'),
           machineStatus(virtualMachineState(vm, { stale: vm.stale })).text,
@@ -47,13 +47,13 @@ export function useRecentMachines(enabled: boolean) {
     if (workspace)
       return {
         ...item,
-        artwork: containerWorkspaceSearchArtwork(workspace.imageId),
+        artwork: containerWorkspaceSearchArtwork(workspace.imageId, workspace.color),
         detail: [areaName('Container workspaces'), deviceStatus(machine)].filter(Boolean).join(' · ')
       }
     if (remote)
       return {
         ...item,
-        artwork: virtualMachineSearchArtwork(null),
+        artwork: virtualMachineSearchArtwork(null, remote.color),
         detail: [areaName('Remote desktops'), remote.protocol.toUpperCase(), remote.address].join(' · ')
       }
     return {

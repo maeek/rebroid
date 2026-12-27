@@ -13,7 +13,10 @@ import {
 export type DesktopChanges = Pick<
   RemoteDesktop,
   'host' | 'name' | 'options' | 'port' | 'protocol' | 'username'
->;
+> & {
+  /** Left out, it stays. */
+  color?: RemoteDesktop['color'];
+};
 
 /** A row as it was before a change and as it is now. */
 export interface ChangedDesktop {
@@ -80,8 +83,10 @@ export class RemoteDesktopsRepository implements RemoteDesktopSetupStatePort {
       const rows = manager.getRepository(RemoteDesktop);
       const before = await rows.findOneBy({ id });
       if (!before || !canSeeDesktop(caller, before.ownerUserId)) return null;
+      const { color = before.color, ...rest } = changes;
       const changed = {
-        ...changes,
+        ...rest,
+        color,
         updatedAt: new Date(),
         ...(!isSameEndpoint(before, changes) && { identity: null }),
       };

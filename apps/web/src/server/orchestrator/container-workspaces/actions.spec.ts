@@ -6,6 +6,7 @@ import { requireFeature } from '../features'
 import {
   createContainerWorkspaceAction,
   deleteContainerWorkspaceAction,
+  setContainerWorkspaceColorAction,
   startContainerWorkspaceAction,
   stopContainerWorkspaceAction
 } from './actions'
@@ -29,6 +30,7 @@ const workspace = {
   cleanRun: false,
   idleLimit: { minutes: 60, inheritedMinutes: 60, own: false },
   image: { id: 'browser', name: 'Chromium', digest: 'sha256:1', selkiesVersion: '1', updateAvailable: false },
+  files: { uploads: true, downloads: true },
   memoryMb: 2048,
   cpus: 2,
   pull: null,
@@ -152,6 +154,26 @@ describe('container workspace actions', () => {
     expect(recordAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ details: { templateId } }))
   })
 
+  it('saves and records a color, and gives it back to the name', async () => {
+    for (const color of ['teal', null] as const) {
+      expect(await setContainerWorkspaceColorAction(id, { color })).toMatchObject({ ok: true, data: { id } })
+      expect(sent().path).toBe(`/api/v1/container-workspaces/${id}/color`)
+      expect(JSON.parse(sent().body as string)).toEqual({ color })
+      expect(recordAuditEvent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ action: 'container_workspace.set_color', resourceId: id, details: { color } })
+      )
+    }
+  })
+
+  it('needs permission to operate the container for its color', async () => {
+    signIn(['view'])
+    expect(await setContainerWorkspaceColorAction(id, { color: 'teal' })).toMatchObject({
+      ok: false,
+      error: { code: 'forbidden' }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('lets an administrator act on every workspace without stored permissions', async () => {
     signIn([], true)
     expect(await startContainerWorkspaceAction(id)).toMatchObject({ ok: true })
@@ -164,6 +186,7 @@ describe('container workspace actions', () => {
     ['an image', () => createContainerWorkspaceAction({ templateId, imageId: 'browser' } as never)],
     ['a template that is not a UUID', () => createContainerWorkspaceAction({ templateId: '../platform' })],
     ['an id that is not a UUID', () => startContainerWorkspaceAction('../platform')],
+    ['a color that is not offered', () => setContainerWorkspaceColorAction(id, { color: 'navy' as never })],
     ['no answer about the home folder', () => deleteContainerWorkspaceAction(id, {} as never)]
   ])('refuses %s before it calls the orchestrator', async (_name, run) => {
     expect(await run()).toMatchObject({ ok: false, error: { code: 'validation' } })

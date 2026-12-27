@@ -1,4 +1,5 @@
 import type { WorkspaceStream, WorkspaceStreamRights } from '@rebroid/core/contracts/container-workspace-streams'
+import type { ContainerWorkspace } from '@rebroid/core/contracts/container-workspaces'
 
 export type {
   ContainerWorkspace,
@@ -7,6 +8,7 @@ export type {
   CreateContainerWorkspace as CreateContainerWorkspaceInput,
   DeleteContainerWorkspace as DeleteContainerWorkspaceInput,
   SaveWorkspaceTemplate as SaveWorkspaceTemplateInput,
+  SetWorkspaceColor as SetWorkspaceColorInput,
   SetWorkspaceIdleLimit as SetWorkspaceIdleLimitInput,
   StartContainerWorkspace as StartContainerWorkspaceInput,
   WorkspaceCatalog as ContainerWorkspaceCatalog,
@@ -22,6 +24,12 @@ export type {
   WorkspaceRegistries,
   WorkspaceRegistry
 } from '@rebroid/core/contracts/workspace-registries'
+
+/** What the actions on a container need to know of it, wherever its menu opens. */
+export type ContainerActionTarget = Pick<
+  ContainerWorkspace,
+  'id' | 'name' | 'color' | 'image' | 'state' | 'template' | 'keepsHome' | 'cleanRun' | 'idleLimit'
+>
 
 /** What a browser needs to show the screen of a workspace once: the page to frame, and the ticket to post to it. */
 export type ContainerWorkspaceStream = {

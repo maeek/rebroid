@@ -83,19 +83,8 @@ const afterM = characters(',./', ['Comma', 'Period', 'Slash'])
 /** A row of the on-screen keyboard. A modifier in it stays down until the next key. */
 export type KeyRow = readonly (KeyCap | ChordModifier)[]
 
-/** The keyboard as it lies on a desk. */
-export const wideKeyRows: readonly KeyRow[] = [
-  [escape, ...functionKeys(1, 12)],
-  [beforeDigits, ...digits, ...afterDigits, backspace],
-  [tab, ...letters('qwertyuiop'), ...afterP],
-  [...letters('asdfghjkl'), ...afterL, enter],
-  ['shift', ...letters('zxcvbnm'), ...afterM],
-  ['ctrl', 'super', 'alt', space, ...arrows],
-  [printScreen, ...navigation]
-]
-
-/** The same keys in rows a thumb can hit on a phone. */
-export const narrowKeyRows: readonly KeyRow[] = [
+/** The keyboard in rows that a narrow panel has room for and a thumb can hit. */
+export const keyRows: readonly KeyRow[] = [
   chordModifiers,
   [escape, ...functionKeys(1, 6)],
   [...functionKeys(7, 12), remove],
@@ -110,8 +99,17 @@ export const narrowKeyRows: readonly KeyRow[] = [
 ]
 
 const capsByCode = new Map(
-  wideKeyRows.flatMap(row => row.flatMap(cap => (typeof cap === 'string' ? [] : [[cap.key.code, cap] as const])))
+  keyRows.flatMap(row => row.flatMap(cap => (typeof cap === 'string' ? [] : [[cap.key.code, cap] as const])))
 )
+
+/** The key that types a character without a modifier, for a chord with a character of the phone's keyboard. */
+export const characterCap = (text: string): KeyCap | null => {
+  const wanted = text.toLowerCase().charCodeAt(0)
+  return [...capsByCode.values()].find(cap => cap.key.keysym === wanted) ?? null
+}
+
+/** The keys of a phone's console that its own keyboard lacks. */
+export const extraKeys = { escape, tab, arrows } as const
 
 /** The key a person typed on their own keyboard, unless it is one that moves around the page. */
 export const typedKeyCap = (code: string) =>

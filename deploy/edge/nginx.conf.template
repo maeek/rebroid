@@ -305,6 +305,13 @@ http {
       include /opt/rebroid-edge/web-proxy.conf;
     }
 
+    # Files sent to a container workspace without its stream.
+    location ~ ^/api/bff/container-workspaces/[^/]+/files/upload$ {
+      client_max_body_size 65m;
+      proxy_read_timeout 5m;
+      include /opt/rebroid-edge/web-proxy.conf;
+    }
+
     # Files sent to a computer over its open SSH session.
     location ~ ^/api/bff/(?:remote-desktops|virtual-machines/machines)/.+/sessions/[^/]+/files/upload$ {
       client_max_body_size 257m;

@@ -22,6 +22,7 @@ import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-
 import { machineNameFrom } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
+import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { formGridClassName } from './form-grid'
@@ -33,6 +34,7 @@ import { SaveTemplateDialog } from './save-template-dialog'
 import { useCreationOptions } from './use-creation-options'
 import { useMachineCreatedToast } from './use-machine-created-toast'
 import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-machines'
+import type { MachineColorKey } from '@rebroid/core/machines/colors'
 
 export type NewMachineHost = { id: string; name: string; connected: boolean }
 
@@ -78,10 +80,15 @@ const HostSelect = ({
   )
 }
 
-/** The name people see, the name libvirt keeps (filled from the first until edited) and, with several hosts, where. */
+/**
+ * The name people see, the name libvirt keeps (filled from the first until edited), the icon's color and, with several
+ * hosts, where.
+ */
 const NameSection = ({
   displayName,
   hostName,
+  color,
+  onColorChange,
   onDisplayNameChange,
   onHostNameChange,
   hostNameInvalid,
@@ -89,6 +96,8 @@ const NameSection = ({
 }: {
   displayName: string
   hostName: string
+  color: MachineColorKey | null
+  onColorChange: (color: MachineColorKey | null) => void
   onDisplayNameChange: (value: string) => void
   onHostNameChange: (value: string) => void
   hostNameInvalid: boolean
@@ -126,6 +135,13 @@ const NameSection = ({
           />
         </FormField>
         {hostSelect}
+        <div className='col-span-full'>
+          <MachineColorField
+            name={displayName.trim() || hostName}
+            value={color}
+            onChange={onColorChange}
+          />
+        </div>
       </div>
     </Section>
   )
@@ -167,6 +183,7 @@ const CreateForm = ({
   const [draft, setDraft] = useState<RecipeDraft>(blank)
   const [displayName, setDisplayName] = useState('')
   const [hostNameOverride, setHostNameOverride] = useState<string | null>(null)
+  const [color, setColor] = useState<MachineColorKey | null>(null)
   const [start, setStart] = useState(true)
   const [xmlOpen, setXmlOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
@@ -182,7 +199,7 @@ const CreateForm = ({
   const blocked = hostNameInvalid || Object.keys(problems).length > 0 || options.pools.length === 0
   const blockedText = options.pools.length === 0 ? t('noPools') : t('summary.fixFields')
   const recipe = useMemo(() => recipeOf(draft), [draft])
-  const edited = displayName !== '' || hostNameOverride !== null || !fieldValuesEqual(draft, blank)
+  const edited = displayName !== '' || hostNameOverride !== null || color !== null || !fieldValuesEqual(draft, blank)
 
   // The bar may be far from the notice. The XML dialog shows its own.
   useEffect(() => {
@@ -193,6 +210,7 @@ const CreateForm = ({
     setDraft(blank)
     setDisplayName('')
     setHostNameOverride(null)
+    setColor(null)
     setFailure(null)
   }
 
@@ -210,6 +228,7 @@ const CreateForm = ({
       const result = await createVirtualMachineAction(hostId, {
         name: hostName,
         displayName: displayName.trim() || null,
+        color,
         recipe,
         xml,
         start
@@ -260,6 +279,8 @@ const CreateForm = ({
                 displayName={displayName}
                 hostName={hostName}
                 hostNameInvalid={hostNameInvalid}
+                color={color}
+                onColorChange={setColor}
                 onDisplayNameChange={setDisplayName}
                 onHostNameChange={setHostNameOverride}
                 hostSelect={
@@ -292,6 +313,7 @@ const CreateForm = ({
           details={close => (
             <MachineSummary
               name={displayName.trim() || hostName}
+              color={color}
               draft={draft}
               options={options}
             >

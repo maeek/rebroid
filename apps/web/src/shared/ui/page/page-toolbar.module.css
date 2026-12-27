@@ -545,33 +545,3 @@
     }
   }
 }
-
-.compactSelectionBar,
-.compactSelectionBar[data-active] {
-  max-inline-size: 100%;
-  gap: 0.5rem;
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
-  color: hsl(var(--foreground));
-}
-
-.compactSelectionBar .selectionActions {
-  flex: none;
-  padding: 0;
-  overflow: visible;
-}
-
-.compactSelectionBar > span {
-  color: hsl(var(--foreground-muted));
-}
-
-.compactSelectionBar {
-  inline-size: fit-content;
-}
-
-@container gallery (max-width: 22rem) {
-  .compactSelectionBar[data-active] > h2 {
-    @apply sr-only;
-  }
-}

@@ -55,8 +55,8 @@ export type InventoryKind<Device> = {
   /** What the filters leave of `all`. */
   rows: readonly Device[]
   failed: boolean
-  /** Whether a bulk action can include any of `rows`. */
-  selectable: boolean
+  /** Its part in the selection. A kind without one steps aside while machines are selected. */
+  selection?: MachineSelectionPart
   /** Filters only this kind has. */
   filterDefinitions?: readonly InventoryFilterDefinition[]
   /** Choices of the status filter that need this kind to be shown. */
@@ -72,30 +72,53 @@ export type InventoryKind<Device> = {
   dialogs?: ReactNode
 }
 
-/** One selection across kinds: how many devices are chosen, and which virtual machines. */
+/** One selection across the kinds, by machine id. */
 export type InventorySelection = {
   active: boolean
-  deviceCount: number
-  machineIds: ReadonlySet<string>
-  setMachineIds: (ids: ReadonlySet<string>) => void
-  toggleMachine: (id: string) => void
-  start: (machineId?: string) => void
+  ids: ReadonlySet<string>
+  toggle: (id: string) => void
+  /** Starts selecting, or goes on, with only these machines chosen. */
+  start: (ids?: Iterable<string>) => void
   end: () => void
 }
 
-/** Virtual machines selected next to the managed devices; they join Start and add their own Shut down. */
-export type MachineSelectionActions = {
-  canStart: boolean
-  canShutdown: boolean
-  startableCount: number
-  shutdownableCount: number
-  selectionCount: number
-  allSelected: boolean
+/** What can be done with several machines at once, in the order the menu shows it. */
+export type BulkMachineActionId = 'start' | 'stop' | 'shutdown' | 'delete'
+
+export type BulkMachineAction = {
+  /** The chosen machines it applies to. */
+  targets: readonly { id: string; name: string }[]
+  /** What it does to them, which the question before it says. A start asks nothing. */
+  consequence?: string
+  /** They are Android devices, and the question looks up what a stop does to the files of each. */
+  asksStopImpact?: boolean
+  /** Runs it at once and says what failed. Returns the ids of the machines it worked for. */
+  run: () => Promise<ReadonlySet<string>>
+}
+
+/** What the page can do with the chosen machines of one kind. */
+export type MachineSelectionPart = {
+  /** A change of several of its machines runs. */
   working: boolean
-  onStart: () => void
-  onShutdown: () => void
-  onSelectAll: () => void
-  onClear: () => void
+  /** Only what the account may do with machines of the kind. */
+  actions: Partial<Record<BulkMachineActionId, BulkMachineAction>>
+}
+
+/** The part of a kind, or nothing where the account can do nothing with several of its machines. */
+export const machineSelectionPart = (part: MachineSelectionPart): MachineSelectionPart | undefined =>
+  Object.values(part.actions).some(action => action !== undefined) ? part : undefined
+
+/** How a machine takes part while machines are selected. One that cannot be chosen is `excluded`. */
+export type MachineSelectionState = { selected: boolean; onToggle: () => void } | 'excluded'
+
+/** What a tile or row of a kind shows of the selection, or nothing while no machines are selected. */
+export const machineSelectionState = (
+  selection: InventorySelection,
+  part: MachineSelectionPart | undefined,
+  id: string
+): MachineSelectionState | undefined => {
+  if (!selection.active) return undefined
+  return part ? { selected: selection.ids.has(id), onToggle: () => selection.toggle(id) } : 'excluded'
 }
 
 /**

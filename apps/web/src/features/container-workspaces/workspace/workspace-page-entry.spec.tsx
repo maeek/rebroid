@@ -9,8 +9,10 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
-import { WorkspacePage, WorkspacePageFailure } from './workspace-page'
-import { WorkspacePageEntry } from './workspace-page-entry'
+import { WorkspaceFrame } from './workspace-frame'
+import { WorkspacePageFailure } from './workspace-page'
+import { WorkspaceFrameContent, workspaceSectionPage } from './workspace-page-entry'
+import { WorkspaceSection } from './workspace-section'
 
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -35,15 +37,22 @@ vi.mock('@/server/users/owner-display-names', () => ({
   getVisibleOwnerDisplayNames: vi.fn(),
   getOwnerDisplayName: (names: Map<string, string>, id: string) => names.get(id)
 }))
-vi.mock('./workspace-page', () => ({ WorkspacePage: () => null, WorkspacePageFailure: () => null }))
+vi.mock('./workspace-frame', () => ({ WorkspaceFrame: () => null }))
+vi.mock('./workspace-loading', () => ({ WorkspaceLoading: () => null }))
+vi.mock('./workspace-page', () => ({ WorkspacePageFailure: () => null }))
+vi.mock('./workspace-section', () => ({ WorkspaceSection: () => null }))
 
-const account = (isPlatformAdmin: boolean, view = true) =>
+const account = (isPlatformAdmin: boolean, view = true, control = false) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'anna',
     isPlatformAdmin,
-    permissions: { 'container-workspaces:view': view }
+    permissions: {
+      'container-workspaces:view': view,
+      'container-workspaces:open': control,
+      'container-workspaces:control': control
+    }
   } as never)
-const open = () => WorkspacePageEntry({ params: Promise.resolve({ id: previewWorkspace.id }) })
+const open = () => WorkspaceFrameContent({ params: Promise.resolve({ id: previewWorkspace.id }), children: null })
 
 beforeEach(() => {
   account(true)
@@ -56,7 +65,7 @@ beforeEach(() => {
 
 it('names the owner to administrators only', async () => {
   expect(await open()).toMatchObject({
-    type: WorkspacePage,
+    type: WorkspaceFrame,
     props: { owner: { name: 'Jan' }, catalog: previewCatalog, templates: [previewTemplate] }
   })
   account(false)
@@ -80,7 +89,18 @@ it('shows the page without the images and templates, and a failure without the c
     new OrchestratorRequestError('Unavailable.', 503, 'request')
   )
   vi.mocked(readWorkspaceTemplates).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
-  expect(await open()).toMatchObject({ type: WorkspacePage, props: { catalog: null, templates: null } })
+  expect(await open()).toMatchObject({ type: WorkspaceFrame, props: { catalog: null, templates: null } })
   vi.mocked(readContainerWorkspace).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
   expect(await open()).toMatchObject({ type: WorkspacePageFailure })
+})
+
+it('has a page for each section that the account may use', async () => {
+  expect(await workspaceSectionPage('files')()).toMatchObject({ type: WorkspaceSection, props: { view: 'files' } })
+  account(false)
+  expect(await workspaceSectionPage('overview')()).toMatchObject({ props: { view: 'overview' } })
+  await expect(workspaceSectionPage('files')()).rejects.toThrow('not found')
+  account(false, true, true)
+  expect(await workspaceSectionPage('files')()).toMatchObject({ props: { view: 'files' } })
+  account(false, false)
+  await expect(workspaceSectionPage('overview')()).rejects.toThrow('not found')
 })

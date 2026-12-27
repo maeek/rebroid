@@ -4,6 +4,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -64,6 +65,12 @@ beforeEach(async () => {
     new FastifyAdapter(),
   );
   server.useGlobalPipes(new HttpValidationPipe());
+  server
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser(/^multipart\/form-data/, (_request, payload, done) =>
+      done(null, payload),
+    );
   await server.init();
 });
 
@@ -72,14 +79,30 @@ afterEach(async () => {
   await w.close();
 });
 
-describe('the shared folder', () => {
-  it('lists what it has, with times of the clock in the container', async () => {
+const folder = (name: string) => ({
+  name,
+  isFolder: true,
+  bytes: null,
+  modified: '',
+});
+const file = (name: string) => ({
+  name,
+  isFolder: false,
+  bytes: 1,
+  modified: '',
+});
+const closed = [403, 'forbidden'];
+
+describe('the files', () => {
+  it('are those of the home folder, with times of the clock in the container', async () => {
     const id = await w.start(admin, {
       settings: { environment: [{ name: 'TZ', value: 'Asia/Tokyo' }] },
     });
     const modified = '2026-12-26T10:00:00';
     w.relay.folders.set(`${await addressOf(id)}/`, [
-      { name: 'reports', isFolder: true, bytes: null, modified },
+      { name: '.cache', isFolder: true, bytes: null, modified },
+      { name: 'Downloads', isFolder: true, bytes: null, modified },
+      { name: '.bashrc', isFolder: false, bytes: 3, modified },
       { name: 'may.pdf', isFolder: false, bytes: 12, modified },
     ]);
     const response = await get(`${id}/files`, admin);
@@ -87,8 +110,10 @@ describe('the shared folder', () => {
     const modifiedAt = '2026-12-26T01:00:00.000Z';
     expect(response.json()).toEqual({
       entries: [
-        { name: 'reports', kind: 'folder', bytes: null, modifiedAt },
+        { name: 'Downloads', kind: 'folder', bytes: null, modifiedAt },
+        { name: '.cache', kind: 'folder', bytes: null, modifiedAt },
         { name: 'may.pdf', kind: 'file', bytes: 12, modifiedAt },
+        { name: '.bashrc', kind: 'file', bytes: 3, modifiedAt },
       ],
       truncated: false,
     });
@@ -96,23 +121,18 @@ describe('the shared folder', () => {
     expect(w.relay.readWith).toEqual([masterTokenOf(container!.spec.env)]);
   });
 
-  it('says when it holds more than fits', async () => {
+  it('say when a folder holds more than fits', async () => {
     const id = await w.start();
     w.relay.folders.set(
       `${await addressOf(id)}/logs`,
-      Array.from({ length: 2_001 }, (_, index) => ({
-        name: `${index}`,
-        isFolder: false,
-        bytes: 1,
-        modified: '',
-      })),
+      Array.from({ length: 2_001 }, (_, index) => file(`${index}`)),
     );
     const { entries, truncated } = await files.list(alice, id, 'logs');
     expect([entries.length, truncated]).toEqual([2_000, true]);
     expect(entries[0].modifiedAt).toBeNull();
   });
 
-  it('gives a file as it is, whatever it is', async () => {
+  it('are given as they are, whatever they are', async () => {
     const id = await w.start();
     w.relay.files.set(
       `${await addressOf(id)}/a b/page.html`,
@@ -130,7 +150,7 @@ describe('the shared folder', () => {
   });
 
   it.each(['', '..', 'a/../b', '/etc/passwd', 'a%0Ab'])(
-    'opens no file at %j',
+    'are none at %j',
     async (path) => {
       const id = await w.start();
       expect((await get(`${id}/files/content?path=${path}`)).statusCode).toBe(
@@ -140,7 +160,7 @@ describe('the shared folder', () => {
     },
   );
 
-  it('is there only for who may see the workspace, while it runs and gives files', async () => {
+  it('are there only for who may see the workspace, while it runs and gives files', async () => {
     const id = await w.start();
     expect((await get(`${id}/files`, bob)).statusCode).toBe(404);
     expect(await failure(files.list(alice, id, 'gone'))).toEqual([
@@ -154,12 +174,259 @@ describe('the shared folder', () => {
       'workspace_not_running',
     ]);
 
-    const closed = await w.start(admin, { settings: { downloads: false } });
+    const taking = await w.start(admin, { settings: { downloads: false } });
     for (const refused of [
-      files.list(admin, closed, ''),
-      files.open(admin, closed, 'a'),
+      files.list(admin, taking, ''),
+      files.list(admin, taking, 'Downloads'),
+      files.open(admin, taking, 'Downloads/a'),
     ])
-      expect(await failure(refused)).toEqual([403, 'forbidden']);
+      expect(await failure(refused)).toEqual(closed);
+  });
+});
+
+describe('Downloads alone', () => {
+  /** Expects `caller` to have the folder at `served` in place of the home folder. */
+  const expectOnlyDownloads = async (
+    id: string,
+    caller: Caller,
+    served: string,
+  ) => {
+    const address = await addressOf(id);
+    const inside = served && `${served}/`;
+    w.relay.folders.set(`${address}/${served}`, [folder('a')]);
+    w.relay.folders.set(`${address}/${inside}a`, [file('b')]);
+    w.relay.files.set(`${address}/${inside}a/b`, Buffer.from('x'));
+    expect(await files.list(caller, id, 'Downloads')).toMatchObject({
+      entries: [{ name: 'a' }],
+      root: 'Downloads',
+    });
+    expect(await files.list(caller, id, 'Downloads/a')).toMatchObject({
+      entries: [{ name: 'b' }],
+      root: 'Downloads',
+    });
+    await expect(
+      files.open(caller, id, 'Downloads/a/b'),
+    ).resolves.toMatchObject({ bytes: 1 });
+    const asked = w.relay.readWith.length;
+    for (const path of ['', '.config', 'Downloads2', 'Downloads/..\\'])
+      expect(await failure(files.list(caller, id, path))).toEqual(closed);
+    expect(await failure(files.open(caller, id, '.bash_history'))).toEqual(
+      closed,
+    );
+    expect(await failure(send(id, { path: '.config' }, caller))).toEqual(
+      closed,
+    );
+    expect(w.relay.readWith).toHaveLength(asked);
+  };
+
+  it('is what an administrator has of the workspace of somebody else', async () => {
+    const id = await w.start();
+    await expectOnlyDownloads(id, admin, 'Downloads');
+  });
+
+  it('is what everybody has where the desktop is locked down', async () => {
+    const id = await w.start(admin, {
+      settings: { environment: [{ name: 'HARDEN_DESKTOP', value: 'true' }] },
+    });
+    await expectOnlyDownloads(id, admin, 'Downloads');
+  });
+
+  it('is what a container of an earlier release serves', async () => {
+    const id = await w.start();
+    w.serveDownloadsOnly(id);
+    await expectOnlyDownloads(id, alice, '');
+  });
+
+  it('is empty until something makes the folder', async () => {
+    const id = await w.start();
+    expect(await files.list(alice, id, 'Downloads')).toEqual({
+      entries: [],
+      truncated: false,
+    });
+  });
+});
+
+/** Sends a file as a browser does, without a stream. */
+const send = async (
+  id: string,
+  { path = 'Downloads', name = 'report.pdf' }: { path?: string; name?: string },
+  caller: Caller = alice,
+  content: Buffer = Buffer.from('hello'),
+) => {
+  const form = new Request('http://browser.test', {
+    method: 'POST',
+    body: (() => {
+      const body = new FormData();
+      body.set('file', new Blob([new Uint8Array(content)]), 'ignored.txt');
+      return body;
+    })(),
+  });
+  const request = Object.assign(
+    Readable.from([Buffer.from(await form.arrayBuffer())]),
+    { headers: Object.fromEntries(form.headers) },
+  );
+  return files.upload(caller, id, { path, name }, request);
+};
+
+describe('an upload without a stream', () => {
+  it('goes into the folder, and leaves the workspace unwatched', async () => {
+    const id = await w.start();
+    const address = await addressOf(id);
+    w.relay.folders.set(`${address}/my notes`, []);
+    const viewed = (await w.workspaces.rows.find(id))!.lastViewedAt;
+    const form = new FormData();
+    form.set('file', new Blob(['hello']), 'x');
+    const sent = new Request('http://browser.test', {
+      method: 'POST',
+      body: form,
+    });
+    const response = await server.inject({
+      method: 'POST',
+      url: `/container-workspaces/${id}/files?path=my%20notes&name=50%25%20%C3%A9.txt`,
+      headers: {
+        'content-type': sent.headers.get('content-type')!,
+        'x-rebroid-workspace-caller': alice.userId,
+        'x-rebroid-workspace-scope': alice.scope,
+      },
+      payload: Buffer.from(await sent.arrayBuffer()),
+    });
+    expect([response.statusCode, response.json()]).toEqual([
+      201,
+      { name: '50% é.txt' },
+    ]);
+    const { container } = w.workspaces.containers.of(id);
+    expect(w.relay.uploads).toEqual([
+      {
+        address,
+        token: masterTokenOf(container!.spec.env),
+        path: 'my%20notes/50%25%20%C3%A9.txt',
+        body: Buffer.from('hello'),
+      },
+    ]);
+    expect((await w.workspaces.rows.find(id))!.lastViewedAt).toEqual(viewed);
+  });
+
+  it('gets a number where the name is taken, also by one on its way', async () => {
+    const id = await w.start();
+    w.relay.folders.set(`${await addressOf(id)}/Downloads`, [
+      file('report.pdf'),
+      folder('report (1).pdf'),
+    ]);
+    let go = () => undefined as void;
+    const waiting = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    w.relay.beforeUpload = () => waiting;
+    const first = send(id, {});
+    await w.flush();
+    const second = send(id, {});
+    await w.flush();
+    go();
+    expect(await Promise.all([first, second])).toEqual([
+      { name: 'report (2).pdf' },
+      { name: 'report (3).pdf' },
+    ]);
+    expect(w.relay.uploads.map(({ path }) => path)).toEqual([
+      'Downloads/report%20(2).pdf',
+      'Downloads/report%20(3).pdf',
+    ]);
+  });
+
+  it('keeps its name to itself while another one fails', async () => {
+    const id = await w.start();
+    const downloads = `${await addressOf(id)}/Downloads`;
+    let go = () => undefined as void;
+    const waiting = new Promise<void>((resolve) => {
+      go = resolve;
+    });
+    w.relay.beforeUpload = () => waiting;
+    const first = send(id, {});
+    await w.flush();
+    const list = w.relay.listWorkspaceFolder.bind(w.relay);
+    w.relay.listWorkspaceFolder = async () => {
+      throw new StreamRelayError('upstream_refused');
+    };
+    await failure(send(id, {}));
+    w.relay.listWorkspaceFolder = list;
+    w.relay.folders.set(downloads, []);
+    const third = send(id, {});
+    await w.flush();
+    go();
+    expect(await Promise.all([first, third])).toEqual([
+      { name: 'report.pdf' },
+      { name: 'report (1).pdf' },
+    ]);
+  });
+
+  it('keeps its name where the workspace takes files and gives none', async () => {
+    const id = await w.start(admin, { settings: { downloads: false } });
+    expect(await send(id, {}, admin)).toEqual({ name: 'report.pdf' });
+    expect(w.relay.readWith).toEqual([]);
+    expect(await failure(send(id, { path: '' }, admin))).toEqual(closed);
+  });
+
+  it('is refused where the workspace takes no files, is not there or does not run', async () => {
+    const giving = await w.start(admin, { settings: { uploads: false } });
+    expect(await failure(send(giving, {}, admin))).toEqual(closed);
+    const id = await w.start();
+    expect(await failure(send(id, {}, bob))).toEqual([404, 'not_found']);
+    expect(await failure(send(id, { path: 'gone' }))).toEqual([
+      404,
+      'not_found',
+    ]);
+    await w.workspaces.workspaces.stop(alice, id);
+    await w.workspaces.settled(id);
+    expect(await failure(send(id, {}))).toEqual([409, 'workspace_not_running']);
+    expect(w.relay.uploads).toEqual([]);
+  });
+
+  it.each(['path=..&name=a', 'path=/etc&name=a', 'name=a/b', 'name=..', ''])(
+    'is refused for %j',
+    async (query) => {
+      const id = await w.start();
+      const response = await server.inject({
+        method: 'POST',
+        url: `/container-workspaces/${id}/files?${query}`,
+        headers: {
+          'content-type': 'multipart/form-data; boundary=x',
+          'x-rebroid-workspace-caller': alice.userId,
+          'x-rebroid-workspace-scope': alice.scope,
+        },
+        payload: '',
+      });
+      expect(response.statusCode).toBe(400);
+      expect(w.relay.uploads).toEqual([]);
+    },
+  );
+
+  it('has at most 64 MiB', async () => {
+    const id = await w.start();
+    const limit = 64 * 1024 ** 2;
+    await expect(
+      send(id, {}, alice, Buffer.alloc(limit)),
+    ).resolves.toBeDefined();
+    expect(await failure(send(id, {}, alice, Buffer.alloc(limit + 1)))).toEqual(
+      [413, 'payload_too_large'],
+    );
+    expect(w.relay.uploads).toHaveLength(1);
+    // 128 MiB pass through the parser, which takes a while on a busy machine.
+  }, 30_000);
+
+  it('is one of at most four at once, and says what a failure means', async () => {
+    const id = await w.start();
+    let fail: (error: Error) => void = () => undefined;
+    const waiting = new Promise<void>((_, reject) => {
+      fail = reject;
+    });
+    w.relay.beforeUpload = () => waiting;
+    const running = Array.from({ length: 4 }, () => failure(send(id, {})));
+    await w.flush();
+    expect(await failure(send(id, {}))).toEqual([429, 'rate_limited']);
+    fail(new StreamRelayError('upstream_refused'));
+    for (const answer of await Promise.all(running))
+      expect(answer).toEqual([502, 'upstream_error']);
+    w.relay.beforeUpload = () => undefined;
+    await expect(send(id, {})).resolves.toEqual({ name: 'report.pdf' });
   });
 });
 

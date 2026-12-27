@@ -56,6 +56,7 @@ it('fills in the port and the name, saves them and opens the page of the new ent
   type(/^Address/, 'pc.example.com')
   expect(field(/^Name/)).toHaveValue('Office')
 
+  fireEvent.click(screen.getByRole('radio', { name: 'Pink' }))
   submit()
   await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/machines/remote/${previewRemoteDesktop.id}`))
   expect(createRemoteDesktopAction).toHaveBeenCalledExactlyOnceWith({
@@ -63,6 +64,7 @@ it('fills in the port and the name, saves them and opens the page of the new ent
     host: 'pc.example.com',
     port: 22,
     name: 'Office',
+    color: 'pink',
     ...plainConnectionAccess
   })
 })

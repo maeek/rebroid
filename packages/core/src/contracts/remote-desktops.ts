@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
-import { displayNameField, isoDateTimeField } from "./fields";
+import {
+  displayNameField,
+  isoDateTimeField,
+  machineColorField,
+  machineColorInputField,
+} from "./fields";
 import { keyboardLayouts } from "../virtual-machines/limits";
 import {
   isRemoteDesktopHost,
@@ -111,12 +116,14 @@ export const askSignInField = z.boolean().default(false).meta({
 
 export const createRemoteDesktopSchema = request("CreateRemoteDesktopDto", {
   ...remoteDesktopFields,
+  color: machineColorField,
   host: remoteDesktopHostField,
 });
 export type CreateRemoteDesktop = z.output<typeof createRemoteDesktopSchema>;
 
 export const updateRemoteDesktopSchema = request("UpdateRemoteDesktopDto", {
   ...remoteDesktopFields,
+  color: machineColorInputField,
   host: remoteDesktopHostField,
 });
 export type UpdateRemoteDesktop = z.output<typeof updateRemoteDesktopSchema>;
@@ -187,6 +194,7 @@ export type RemoteDesktopIdentity = z.output<
 export const remoteDesktopSchema = named("RemoteDesktopDto", {
   id: z.string(),
   name: z.string(),
+  color: machineColorField,
   protocol: openEnum(remoteDesktopProtocols),
   host: z.string(),
   port: z.number(),

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import styles from './desktop-frame.module.css'
 
@@ -33,17 +33,20 @@ export function DesktopFrameSlot({ children, className }: { children?: ReactNode
 
 /**
  * The monitor illustration on virtual machine tiles, the counterpart of the phone frame. It draws hardware, so it
- * keeps a fixed dark palette in every theme. Place it in a `DeviceStage`.
+ * is dark in every theme, and only the picture on its screen takes the machine's colour. Place it in a `DeviceStage`.
  */
 export function DesktopFrame({
   state,
   status,
+  tint,
   media,
   children,
   className
 }: {
   state: DesktopFrameState
   status?: DesktopFrameStatus
+  /** The machine's own colour, a pale one, for what the screen shows before its picture. */
+  tint?: string
   /** A picture of the whole screen, which covers the content once it loads. */
   media?: ReactNode
   /** Centered screen content, such as the machine's icon. */
@@ -55,6 +58,7 @@ export function DesktopFrame({
       data-slot='desktop-frame'
       data-state={state}
       className={cn(styles.frame, className)}
+      style={tint ? ({ '--frame-tint': tint } as CSSProperties) : undefined}
     >
       <span className={styles.monitor}>
         <span className={styles.screen}>

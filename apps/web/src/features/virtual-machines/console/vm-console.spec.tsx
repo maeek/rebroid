@@ -176,8 +176,8 @@ describe('VmConsole', () => {
       expect(renderConsole(waiting()).blockActions?.['restart-required']).toMatchObject([{ pending: true }])
       mocks.shutdownInFlight.mockReturnValue(false)
       mocks.shutdownExpired.mockReturnValue(true)
-      expect(labels(renderConsole(waiting()))).toEqual(['Shut down', 'Force off…'])
-      expect(labels(renderConsole(waiting('shutting-down')))).toEqual(['Force off…'])
+      expect(labels(renderConsole(waiting()))).toEqual(['Shut down', 'Force off'])
+      expect(labels(renderConsole(waiting('shutting-down')))).toEqual(['Force off'])
       expect(labels(renderConsole(waiting('shutting-down'), viewer))).toEqual([])
     })
 

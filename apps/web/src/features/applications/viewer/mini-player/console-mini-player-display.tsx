@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { DesktopMiniPlayer } from './desktop-mini-player'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 import type { DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
@@ -54,7 +55,9 @@ export const ConsoleMiniPlayerDisplay = ({
 
   const onSlot = useCallback((element: HTMLDivElement | null) => setSlot(element), [])
   const content = createPortal(
-    docked.render({ floating, onPin: floating ? undefined : onPin, onClosure: setClosure }),
+    <ViewerTopBar value={floating ? null : docked.topBar}>
+      {docked.render({ floating, onPin: floating ? undefined : onPin, onClosure: setClosure })}
+    </ViewerTopBar>,
     host
   )
 

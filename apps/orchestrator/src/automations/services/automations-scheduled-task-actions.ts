@@ -28,6 +28,7 @@ export class AutomationsScheduledTaskActions {
       label: 'Clean workflow history',
       description:
         'Remove finished workflow runs and their step results and events after the retention period.',
+      capability: 'feature.workflows',
       ...withRetention(defaultRetentionDays, (days) =>
         history.pruneWorkflowHistory(cutoffDaysAgo(days)),
       ),

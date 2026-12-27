@@ -50,7 +50,10 @@ export const ImageField = ({
     <>
       <SettingsBlock>
         <div className='flex min-w-0 items-center gap-3'>
-          <WorkspaceIconTile imageId={own ? '' : image.id} />
+          <WorkspaceIconTile
+            imageId={own ? '' : image.id}
+            name={own ? null : name}
+          />
           <div className='grid min-w-0 flex-1'>
             <span
               id={nameId}

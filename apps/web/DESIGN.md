@@ -103,7 +103,7 @@ components:
 
 Rebroid is a quiet operator console that fits in your hand. The live screen, of an Android device, a virtual machine or a container, is the hero; everything around it (lists, editors, settings, navigation) recedes into soft tonal surfaces so the screen and the next action stay obvious. Pages without a screen, such as Docker and administration, lead with their list or state. The same console must feel at home on a phone held in one hand and on a desktop with the screen docked beside long-running work.
 
-The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines or shadows, and corners are generous superellipses. Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus. Light, dark and OLED themes are equal citizens, and every accent must work in all three.
+The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines or shadows, and corners are generous superellipses. Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus. Accounts and machines carry a pale color of their own, to be told apart by. Light, dark and OLED themes are equal citizens, and every accent must work in all three.
 
 **Key Characteristics:**
 
@@ -148,6 +148,8 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 
 **The User's Accent Rule.** The accent belongs to the user. Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
 
+**The Own Color Rule.** The icon tile of a virtual machine, container, remote desktop or workspace never takes the accent. It has the color of the name's first letter, like the avatar of an account, or the one chosen for it from twelve: a pale tile with dark ink of the same hue, the same in every theme, with at least 4.5:1 between them. `MachineIconTile` and `WorkspaceIconTile` take `name` and `color`, and `machineColors` answers the two colors for anything else, such as the browser tab. Without a name the tile is neutral. The color says which machine it is, never what state it is in.
+
 **The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent, never a tint alone.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
@@ -185,6 +187,10 @@ The console is a sidebar shell (collapsible on desktop) with a bottom navigation
 Device pages place the live viewer either beside the content or above it (`data-viewer-placement`). Beside is a preference, not a promise: when the device layout itself is narrower than 48rem (the sidebar and shortcuts panel count against it), the viewer stacks on top and the placement toggle hides. Its height is computed from the viewport, the console insets and the header so the device always fits on screen. On a phone, the device pane can take the whole screen and hide the shell chrome.
 
 Form editors use a 2rem form column. Long lists are virtualised. Spacing follows Tailwind's 4px scale, mostly 2, 3, 4 and 6 steps.
+
+**The Full Row Rule.** A gallery of machines (`shared/ui/app-icon/device-gallery`) fills its width: the number of columns follows the room, and the frames grow until the row ends where the page does. A row that is not full keeps the same column width, so frames never differ in size within a list.
+
+**The Selection Rule.** While machines are selected, a tile or row is a toggle and nothing else, and a machine that no bulk action can take steps aside, dimmed and out of the tab order. The floating bar counts, for each action, only the chosen machines it can work for.
 
 ## Elevation & Depth
 
@@ -285,9 +291,18 @@ Soft pills that only shout when they are the primary action.
 
 - Items are `rounded-control`, highlight with `control-hover`, and show selection as the accent at 14% (22% when also highlighted).
 
+**The One Action Rule.** A page, row or dialog has at most one primary action; the rest are secondary or in the overflow menu. What destroys something comes last, below a line and in red. A label names the action and ends without "…", which is only for work in progress ("Deleting…"). The menu of an item, from its "…" button and from a right-click alike, offers every action that the item's own page offers to this account, with the same dialogs. An action that cannot run now is disabled with its reason (`disabledReason`), or left out when there is no reason to give.
+
+### Data grids
+
+- **One line per value.** Text never wraps in a cell, on a phone either. What does not fit ends in an ellipsis, and the grid's own tooltip shows it in full: on hover, on a tap in a row that opens nothing, and with ← and → inside a row. Do not add a `title` that repeats the text; a hint that says more goes in `data-grid-hint`.
+- **At most two values in a cell,** a name and its detail, one below the other. Several values of a kind are `DataGridTags`, which shows the first ones and "+N". A missing value is `DataGridEmpty`.
+- **Width** left over goes to the columns with text, the name first. On a phone a row is a heading line and a line of facts, so mark no more than three facts. **Select** in its header starts selecting: from then on a tap anywhere on a row selects it and opens nothing, until **Done**.
+
 ### Navigation
 
 - **Desktop:** a collapsible sidebar on the navigation surface, with the bold Ubuntu wordmark, grouped rails, recent devices and a health indicator.
+- **Recent machines** in the sidebar show the screen of a running machine beside the entry on hover and on focus, whatever its kind, when the account may see that screen. The others keep a plain hint. The menu of an entry is the machine's own, with "Remove from recent".
 - **The sidebar mark** (`shared/ui/branding/living-mark`) follows the page. On a machine's page its cursor clicks the Android, Linux or Windows tile, which fills the mark; a container or a machine without a tile shows its own glyph. On the way back only that tile moves, and the others are already in place. A page opts in with `useMarkIdentity`. With reduced motion it changes at once.
 - **Mobile:** a 3.5rem bottom bar above the safe area; hidden while a device fills the screen.
 
@@ -301,23 +316,41 @@ The phone illustration on device tiles (`shared/ui/device-frame`). It draws phys
 
 ### Desktop frame
 
-The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it keeps a fixed dark palette in every theme and uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. A running machine's screen is lit and shows its operating system; when the state changes, the light comes up or goes down. Opening a machine grows the tile's monitor into the console of its page (`ScreenMorph`), in browsers with view transitions. Its status chip follows the phone frame's, with an extra muted tone for stale states.
+The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it is dark in every theme. What its screen shows before a picture takes the machine's own color (`tint`), dimmed while the machine is off. It uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. A running machine's screen is lit and shows its operating system; when the state changes, the light comes up or goes down. Opening a machine grows the tile's monitor into the console of its page (`ScreenMorph`), in browsers with view transitions. Its status chip follows the phone frame's, with an extra muted tone for stale states.
 
 ### Console player
 
-The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, with what goes to the machine on the left and the view on the right, and a splitter sets its height on the machine page. In fullscreen the screen has the whole display, and the toolbar becomes the floating toolbar. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. Keys are drawn as key caps (`components/ui/kbd`): shortcuts as groups of them, and any other key on a small keyboard where modifiers stay down until the next key. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
+The screen of a virtual machine, a remote desktop and a container (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. On its page it has the shape of a desktop (16:9) and is never taller than the window leaves below the heading, so nobody has to size it. In fullscreen it has the whole display, and the toolbar becomes the floating toolbar. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input.
 
-Where a machine can be shown in more than one way, Console, RDP and its connections are tabs at the start of the toolbar, like those of a browser: an icon and a name each, the open one filled in control grey, hairlines between the others. They shrink, then scroll. Arrow keys only move between them, because opening one ends the session of another. They have a row of their own on phones and are gone in fullscreen. The RDP toolbar has Ctrl+Alt+Del, the Windows key, sound and scaling, a button that sends the clipboard in browsers that need a click for it, and the shortcut that gives the keyboard back. What must be answered before a connection (the sign-in, a workflow on the machine, a changed certificate, a missing address) stands on the screen stage and opens as a `ResponsiveDialog`.
+**Tools are data.** Every kind describes its controls as a list of `ConsoleTool`, and `ConsoleToolbarFrame` places them. What acts on the machine at once stands at the start and has a name where its icon does not say enough. What opens a panel stands at the end, then the window's own: mini-player, full page, fullscreen, disconnect. On phones the tools move into the page's top bar: the keyboard and the clipboard stay at hand, and everything else is in one "…" menu.
+
+**Panels, not popovers.** A tool with settings opens a `ConsolePanel`: it slides in over the right edge of the screen, which stays in use, so a person sees what a choice does. On phones it is a drawer from the bottom, with a way back to the menu it came from. One is open at a time. A panel is made of `PanelSection`s. Picture settings start with what the connection does right now (`ConnectionReadings`: large numbers, each over a trace of the last minute), then the quality as a `ChoiceList` that says what each choice costs, then the size. Keys are drawn as key caps (`components/ui/kbd`): shortcuts as groups of them, and any other key on a small keyboard where modifiers stay down until the next key.
+
+**Typing on a phone.** The keyboard of the phone pushes the screen up instead of covering it, and a row of the keys it lacks (`KeyBar`: Esc, Tab, Ctrl, Alt, the arrows) stands above it. The pointer of a touch screen goes away with the screen it belongs to.
+
+Where a machine can be shown in more than one way, Console, RDP and its connections are tabs at the start of the toolbar, like those of a browser: an icon and a name each, the open one filled in control grey, hairlines between the others. They shrink, then scroll. Arrow keys only move between them, because opening one ends the session of another. On phones they are a menu under the machine's name in the top bar. They are gone in fullscreen. The RDP toolbar has Ctrl+Alt+Del, the Windows key, sound and scaling, and says which shortcut gives the keyboard back. Its clipboard panel holds text and files alike, because RDP moves both over the clipboard. What must be answered before a connection (the sign-in, a workflow on the machine, a changed certificate, a missing address) stands on the screen stage and opens as a `ResponsiveDialog`.
+
+### Machine page
+
+Every kind of machine with a screen has the same page (`shared/ui/device-page/machine-page-layout`): the screen on top, docked while the sections below it change, then the icon, name and state, then the sections as links. A section is a page with an address of its own, also **Files**. On phones the page comes first, and a **Screen** or **Console** button before the sections opens the screen in a pane of its own, with the machine's name and the tools in the top bar. A screen is opened only once its place is visible. With no console to show, the desktop page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the sections.
+
+The heading has at most one button, the one that fits the state: Start or Resume in the accent, Stop or Shut down in grey. In the top bar of a phone it is a round icon button like the others there, with its label for screen readers. Everything else is in the "…" menu beside it, in the order of `MachineActionGroup`: power, changes, and what destroys something last, below a line and in red.
+
+"Open full page" opens the screen in a window of its own (`ViewerWindow`), the same for each kind: one bar with the way back, the name and the tools, and the screen edge to edge below it.
 
 ### Remote screen
 
-The screen or terminal of a remote desktop (`shared/ui/remote-screen`) is the console player with its own words (`ConsoleTextsContext`): they speak of the computer, never of a virtual machine. The sign-in, the questions of an SSH server and a changed certificate or host key stand on the stage and open as a `ResponsiveDialog`, and nothing that is typed there outlives the page. A connection without encryption has a "Not encrypted" badge in the toolbar.
+The screen or terminal of a remote desktop (`shared/ui/remote-screen`) is the console player with its own words (`ConsoleTextsContext`): they speak of the computer, never of a virtual machine. The sign-in, the questions of an SSH server and a changed certificate or host key stand on the stage and open as a `ResponsiveDialog`, and nothing that is typed there outlives the page, unless the person turns on "Save this sign-in". That switch is the last field of the form, off at first, and only there for an account that may change the connection. After a saved sign-in was rejected it offers to update that one. A connection without encryption has a "Not encrypted" badge in the toolbar.
 
 A terminal (`shared/ui/terminal`) takes the place of the picture, with copy, paste and text size in the toolbar. On touch screens and below 64rem, a row of keys under it has Esc, Tab, Ctrl and the arrows; Ctrl stays down until the next key.
 
 ### Container screen
 
-The screen of a container (`shared/ui/stream-frame`) is a sandboxed frame with a page of its own, in the toolbar, stage, splitter and fullscreen of the console player. Clipboard and upload, where the workspace allows them, and the keyboard on phones are on the left, sound and picture on the right. Someone who may only watch gets a "View only" badge instead of the controls on the left. Everything around the picture belongs to the console: the page in the frame shows only the picture.
+The screen of a container (`shared/ui/stream-frame`) is a sandboxed frame with a page of its own, in the toolbar, panels, stage and fullscreen of the console player. The clipboard is there where the workspace allows it, and someone who may only watch gets a "View only" badge instead. The picture panel also has the size of the container's screen, as small drawings of its shape: it follows the page or keeps a common size, such as 1920 × 1080 or an upright one. On a phone that follows the page, the container gets the phone's shape with enough pixels for a desktop. Everything around the picture belongs to the console: the page in the frame shows only the picture.
+
+### File browser
+
+The files of a machine (`shared/ui/file-browser`) are a page of its own, never a popup over its screen, and look the same for Android, containers and SSH. A path bar with **New folder** and **Upload files** stands above a data grid of the open folder, and files can be dropped anywhere on both. A file opens an inspector with its details and actions. Uploads line up below the list, each with its progress. An action that the machine lacks is left out, not disabled. Hidden files come last on machines with a home folder. A machine that takes files but shows none has only the place to drop them. Without a session, a running machine or the right to its files, a `StateView` says why.
 
 ### Floating toolbar
 

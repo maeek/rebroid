@@ -67,7 +67,7 @@ it('offers Start and every device action from one menu', async () => {
     'Start with profile',
     'Stop',
     'Restart',
-    'Recreate runtime…',
+    'Recreate runtime',
     'Profiles',
     'Export definition',
     'Delete app'
@@ -102,7 +102,7 @@ it('disables every runtime action while the device is busy and keeps the device 
   renderActions({ app: { lifecycleStage: 'stopping' } })
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   await screen.findByRole('menuitem', { name: 'Delete app' })
-  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime…'])
+  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime'])
 })
 
 it('blocks starting with a reason', async () => {
@@ -114,7 +114,7 @@ it('blocks starting with a reason', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   expect(await screen.findByText(reason)).toBeVisible()
-  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime…'])
+  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Stop', 'Restart', 'Recreate runtime'])
 })
 
 it('keeps Stop available while starting is blocked', async () => {
@@ -126,7 +126,7 @@ it('keeps Stop available while starting is blocked', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   await screen.findByText('Save your changes first.')
   expect(screen.getByRole('menuitem', { name: 'Stop' })).not.toHaveAttribute('data-disabled')
-  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Restart', 'Recreate runtime…'])
+  expect(disabledItems()).toEqual(['Start with defaults', 'Start with profile', 'Restart', 'Recreate runtime'])
 })
 
 it('lists tab-specific items with the device actions', async () => {

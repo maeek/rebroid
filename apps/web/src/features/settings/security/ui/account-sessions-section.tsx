@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -68,9 +68,9 @@ const sessionColumns = (t: SessionsTranslator): DataGridColumnDef<AccountSession
     enableHiding: false,
     meta: { compactSlot: 'title', label: t('columns.browser') },
     cell: ({ row }) => (
-      <div className='flex min-w-0 flex-wrap items-center gap-2'>
-        <span className='font-medium'>{sessionLabel(t, row.original)}</span>
-        {row.original.current ? <Badge>{t('current')}</Badge> : null}
+      <div className='flex min-w-0 items-center gap-2'>
+        <span className='truncate font-medium'>{sessionLabel(t, row.original)}</span>
+        {row.original.current ? <Badge className='shrink-0'>{t('current')}</Badge> : null}
       </div>
     )
   },
@@ -255,20 +255,24 @@ export const AccountSessionsSection = ({
             )
           }
           rowContextMenu={row => {
+            if (row.original.current) return null
             const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
             return (
               <>
                 {hasBulkSelection ? (
-                  <ContextMenuItem
-                    disabled={pending}
-                    onSelect={confirmSelected}
-                  >
-                    <IconLogout className='size-4' />
-                    {t('signOutSelected', { count: selectedSessions.length })}
-                  </ContextMenuItem>
+                  <>
+                    <ContextMenuItem
+                      disabled={pending}
+                      onSelect={confirmSelected}
+                    >
+                      <IconLogout className='size-4' />
+                      {t('signOutSelected', { count: selectedSessions.length })}
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                  </>
                 ) : null}
                 <ContextMenuItem
-                  disabled={pending || row.original.current}
+                  disabled={pending}
                   onSelect={() => setTarget({ kind: 'one', session: row.original })}
                 >
                   <IconLogout className='size-4' />

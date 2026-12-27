@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformNetworksAction } from '@/server/orchestrator/platform/network-actions'
 import { networkHref } from '@/shared/model/container-resource-href'
@@ -43,6 +43,7 @@ export const RuntimeNetworksSection = ({
 }) => {
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
+  const tDetails = useTranslations('platformDetails')
   const removeResourceCopy = useRemoveResourceCopy()
   const rows = useMemo(() => networksGrid.items.map(network => ({ id: dockerRowId(network) })), [networksGrid.items])
   const {
@@ -197,14 +198,17 @@ export const RuntimeNetworksSection = ({
               return (
                 <>
                   {hasBulkSelection ? (
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={busyId === 'bulk' || !canRemoveSelectedNetworks(selectedNetworks)}
-                      onSelect={() => setPendingRemove(selectedNetworks)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('inventory.removeSelectedCount', { count: selectedNetworks.length })}
-                    </ContextMenuItem>
+                    <>
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={busyId === 'bulk' || !canRemoveSelectedNetworks(selectedNetworks)}
+                        onSelect={() => setPendingRemove(selectedNetworks)}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('inventory.removeSelectedCount', { count: selectedNetworks.length })}
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                    </>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={networkHref(row.original)}>
@@ -212,9 +216,14 @@ export const RuntimeNetworksSection = ({
                       {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
+                  <ContextMenuSeparator />
                   <ContextMenuItem
-                    className='text-danger focus:text-danger'
-                    disabled={networkHasAttachedContainers(row.original)}
+                    variant='danger'
+                    disabledReason={
+                      networkHasAttachedContainers(row.original)
+                        ? tDetails('network.removeBlocked', { count: row.original.containers.length })
+                        : null
+                    }
                     onSelect={() => setPendingRemove([row.original])}
                   >
                     <IconTrash className='size-4' />

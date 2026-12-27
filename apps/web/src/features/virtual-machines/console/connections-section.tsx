@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -47,9 +47,7 @@ export const ConnectionsSection = ({
         enableSorting: false,
         enableHiding: false,
         meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'text', width: 'w-32' } },
-        cell: ({ row }) => (
-          <span className='min-w-0 whitespace-normal font-medium [overflow-wrap:anywhere]'>{row.original.name}</span>
-        )
+        cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
       },
       {
         id: 'protocol',
@@ -71,12 +69,7 @@ export const ConnectionsSection = ({
           row.original.host === null ? (
             <span className='text-foreground-muted'>{t('foundAddress')}</span>
           ) : (
-            <span
-              className='block truncate font-mono text-xs'
-              title={row.original.host}
-            >
-              {row.original.host}
-            </span>
+            <span className='block truncate font-mono text-xs'>{row.original.host}</span>
           )
       },
       {
@@ -181,6 +174,7 @@ export const ConnectionsSection = ({
                       <IconEdit className='size-4' />
                       {t('edit')}
                     </ContextMenuItem>
+                    <ContextMenuSeparator />
                     <ContextMenuItem
                       variant='danger'
                       onSelect={() => askDelete(original)}

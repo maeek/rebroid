@@ -57,8 +57,8 @@ describe('Account policy fields', () => {
 
   it('blocks signing everyone out while edits are unsaved, but keeps restoring defaults available', () => {
     render(<Fields dirty />)
-    expect(screen.getByRole('button', { name: 'Sign out everyone…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sign out everyone' })).toBeDisabled()
     expect(screen.getByText('Save or discard your changes first.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Restore defaults…' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Restore defaults' })).toBeEnabled()
   })
 })

@@ -25,6 +25,7 @@ describe('a new template', () => {
     expect(requestOf(fresh, catalog)).toEqual({
       name: 'Chromium',
       description: '',
+      color: null,
       enabled: true,
       image: browser,
       home: 'kept',
@@ -146,10 +147,11 @@ describe('the request', () => {
 
 describe('a saved template', () => {
   it('comes back as it was sent', () => {
-    const template = previewTemplates[1]
+    const template = { ...previewTemplates[1], color: 'teal' as const }
     expect(requestOf(draftOf(template, catalog, previewGroups), catalog)).toEqual({
       name: template.name,
       description: template.description,
+      color: 'teal',
       enabled: true,
       image: browser,
       home: 'temporary',

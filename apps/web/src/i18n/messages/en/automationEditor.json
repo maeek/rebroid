@@ -98,7 +98,7 @@
     "visualMode": "Visual editor",
     "yamlMode": "YAML",
     "details": "Workflow details",
-    "schedule": "Schedule workflow…",
+    "schedule": "Schedule workflow",
     "runHistory": "Run history",
     "delete": "Delete",
     "detailsDescription": "Changes are saved when you save the workflow.",

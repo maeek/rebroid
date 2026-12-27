@@ -112,7 +112,7 @@ test('confirmation keeps the safe action focused and the footer reachable in a s
   const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: /Ada Lovelace/ }) })
   const trigger = row.getByRole('button', { name: 'Open row actions' })
   await trigger.click()
-  await rowAction(page, 'Disable user…').click()
+  await rowAction(page, 'Disable user').click()
   const dialog = page.getByRole('dialog', { name: 'Disable Ada Lovelace?' })
   await expect(dialog).toBeVisible()
   // The dialog itself is what must fit a very short screen.
@@ -177,7 +177,7 @@ test('app stop and delete confirmations fit a narrow screen with a long app name
     ['Delete', /Permanently delete the app and saved profile data/]
   ] as const) {
     await trigger.click({ button: 'right' })
-    await page.getByRole('menuitem', { name: `${verb} device…`, exact: true }).click()
+    await page.getByRole('menuitem', { name: verb, exact: true }).click()
     const dialog = page.getByRole('dialog', { name: `${verb} ${appName}?` })
     await expect(dialog).toHaveAccessibleDescription(impact)
     const cancel = dialog.getByRole('button', { name: 'Cancel' })

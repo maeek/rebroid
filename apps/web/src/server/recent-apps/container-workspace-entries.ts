@@ -41,7 +41,8 @@ export const listRecentContainerWorkspaces = async (
     const workspaceId = parseContainerWorkspaceRecentId(id)
     return workspaceId ? [{ id, openedAt, workspaceId }] : []
   })
-  if (targets.length === 0 || !containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin).view) return []
+  const abilities = containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin)
+  if (targets.length === 0 || !abilities.view) return []
   try {
     const { workspaces } = await readWhileOn(
       'feature.container-workspaces',
@@ -70,7 +71,13 @@ export const listRecentContainerWorkspaces = async (
         statusKey: condition === 'stopping' ? 'stopping' : null,
         displaySize: virtualMachineTileSize,
         ownerDisplayName: owner ? getOwnerDisplayName(owners, owner) : null,
-        workspace: { imageId: workspace.image.id, condition }
+        workspace: {
+          imageId: workspace.image.id,
+          color: workspace.color,
+          condition,
+          canViewScreen: abilities.open && workspace.ownerUserId === user.ownerUserId
+        },
+        machine: { kind: 'container', target: workspace, abilities }
       }
     })
   } catch {

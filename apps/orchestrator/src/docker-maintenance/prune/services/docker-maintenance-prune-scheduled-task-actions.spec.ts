@@ -41,6 +41,16 @@ it('belongs to the Docker feature, like the volume measurement', () => {
   expect(new Set(all.map(({ featureFlag }) => featureFlag))).toEqual(
     new Set(['feature.docker']),
   );
+  expect(new Set(all.map(({ capability }) => capability))).toEqual(
+    new Set(['feature.docker']),
+  );
+  // Reading every file is a choice of the administrator's.
+  expect(all.at(-1)?.predefined).toEqual([
+    expect.objectContaining({
+      key: 'measure-docker-volume-sizes',
+      enabled: false,
+    }),
+  ]);
 });
 
 it('rejects an invalid stored image prune flag before running the adapter', async () => {

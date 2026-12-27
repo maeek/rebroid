@@ -34,7 +34,7 @@ test('the inventory shows every device in one gallery and keeps header controls 
   await expect(frame).toBeVisible()
   const appBox = (await app.boundingBox())!
   const frameBox = (await frame.boundingBox())!
-  expect(appBox.width).toBeLessThan(155)
+  expect(appBox.width).toBeLessThan(300)
   await expect(app).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   const arrangement = await app
     .getByRole('link')
@@ -53,10 +53,16 @@ test('the inventory shows every device in one gallery and keeps header controls 
   expect(arrangement.gap).toBeGreaterThan(0)
   expect(arrangement.alignment).toBeLessThan(1)
   expect(arrangement.statusOffset).toBeLessThan(1)
-  // Phones keep their 9:19 screen and are 7.5rem wide once the gallery has room.
+  // Phones keep their 9:19 screen and grow until the row fills the gallery.
   expect(frameBox.height / frameBox.width).toBeCloseTo(19 / 9, 1)
-  if (!isMobile) expect(frameBox.width).toBeCloseTo(120, 0)
-  else expect(frameBox.width).toBeLessThanOrEqual(120)
+  expect(frameBox.width).toBeGreaterThanOrEqual(isMobile ? 90 : 120)
+  const list = managed.getByRole('list', { name: 'Machines' })
+  const rowEnd = await list.evaluate(node => {
+    const tiles = [...node.children].map(child => child.getBoundingClientRect())
+    const first = tiles.filter(tile => Math.abs(tile.top - tiles[0].top) < 1)
+    return node.getBoundingClientRect().right - Math.max(...first.map(tile => tile.right))
+  })
+  expect(Math.abs(rowEnd)).toBeLessThan(2)
   await expect(managed.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0)
   const select = managed.getByRole('button', { name: 'Select machines' })
   await expect(select).toBeEnabled()

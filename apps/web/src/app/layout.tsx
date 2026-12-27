@@ -20,8 +20,6 @@ import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/setting
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
 import { AccentFavicon } from '@/shared/ui/accent-favicon'
-import { consoleHeightCookie, parseConsoleHeight } from '@/shared/ui/console-player/console-height'
-import { ConsoleHeightProvider } from '@/shared/ui/console-player/console-height-provider'
 import { ThemeColorMeta } from '@/shared/ui/theme-color-meta'
 import './globals.css'
 
@@ -129,11 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <ViewerPlacementProvider
                     initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
                   >
-                    <ConsoleHeightProvider
-                      initialHeight={parseConsoleHeight(requestCookies.get(consoleHeightCookie)?.value)}
-                    >
-                      {children}
-                    </ConsoleHeightProvider>
+                    {children}
                   </ViewerPlacementProvider>
                 </Providers>
                 <Toaster />

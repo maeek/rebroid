@@ -96,7 +96,7 @@ export const setVirtualMachineAutostartAction = async (hostId: string, uuid: str
     { fallbackMessage: 'Could not change autostart.' }
   )
 
-/** Changes what Rebroid stores about a machine: display name, icon, tags and note. Fields left out stay. */
+/** Changes what Rebroid stores about a machine: display name, icon, color, tags and note. Fields left out stay. */
 export const updateVirtualMachineDetailsAction = async (
   hostId: string,
   uuid: string,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultForm, groupScheduledTasks, normalizePayload, taskToForm } from './schedule-utils'
+import { defaultForm, groupByCapability, normalizePayload, taskToForm } from './schedule-utils'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 describe('scheduled task payloads', () => {
@@ -34,6 +34,22 @@ describe('scheduled task payloads', () => {
     expect(normalizePayload(form)).toEqual(task.payload)
     expect(normalizePayload({ ...form, payload: {} })).toBeNull()
     expect(normalizePayload({ ...form, actionType: 'prune_networks' })).toBeNull()
-    expect(groupScheduledTasks([task])).toEqual([task])
+  })
+
+  it('groups by feature in the order of the Features page and puts an unknown action last', () => {
+    const items = [
+      { id: 'gone', capability: undefined },
+      { id: 'containers', capability: 'feature.container-workspaces' as const },
+      { id: 'machines', capability: 'feature.virtual-machines' as const },
+      { id: 'docker-2', capability: 'feature.docker' as const },
+      { id: 'docker-1', capability: 'feature.docker' as const }
+    ]
+    expect(groupByCapability(items, item => item.capability).map(({ id }) => id)).toEqual([
+      'docker-2',
+      'docker-1',
+      'machines',
+      'containers',
+      'gone'
+    ])
   })
 })

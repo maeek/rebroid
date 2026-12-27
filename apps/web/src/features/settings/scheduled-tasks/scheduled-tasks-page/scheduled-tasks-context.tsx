@@ -23,7 +23,7 @@ export const ScheduledTasksProvider = ({
   return <ScheduledTasksContext.Provider value={{ ...value, controller }}>{children}</ScheduledTasksContext.Provider>
 }
 
-export const useScheduledTasksContext = () => {
+const useScheduledTasksContext = () => {
   const context = useContext(ScheduledTasksContext)
 
   if (!context) {

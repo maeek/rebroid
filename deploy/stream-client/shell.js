@@ -18,8 +18,6 @@
 //   { type: 'keyboard' }                 shows the keyboard of a phone
 //   { type: 'resolution', width, height }    null for both follows the frame
 //   { type: 'clipboard', text }
-//   { type: 'upload', files }            File objects: only the page that was
-//                                        clicked may open a file picker
 // and receives:
 //   { type: 'ready' }
 //   { type: 'connected' }                the first picture is there
@@ -29,7 +27,6 @@
 //   { type: 'stats', fps, latencyMs, bandwidthMbps }    each second; null is unknown
 //   { type: 'clipboard', text }          the client cuts it after 262,144 characters
 //   { type: 'clipboard_rejected' }       text of the console was too large to send
-//   { type: 'uploaded', name, error }    null, 'too_large' or 'failed'
 //   { type: 'ended', reason }            why the orchestrator closed the session,
 //                                        'connection_lost' or 'client_failed'
 
@@ -40,7 +37,6 @@ const encoders = ['h264enc', 'jpeg'];
 // not the connection.
 const maxSentClipboardBytes = 380 * 1024;
 const maxClipboardLength = 1024 * 1024;
-const maxUploadBytes = 64 * 1024 * 1024;
 
 const isObject = (value) => typeof value === 'object' && value !== null;
 const isBetween = (value, least, most) =>
@@ -167,7 +163,6 @@ export const startShell = (page) => {
   let connected = false;
   let ended = false;
   let statsTimer;
-  let uploads = Promise.resolve();
   const sound = { volume: 1, muted: false };
   const waiting = [];
   const session = new AbortController();
@@ -234,18 +229,14 @@ export const startShell = (page) => {
     document.body.append(script);
   };
 
-  const request = (path, options) =>
-    fetch(path, {
-      ...options,
-      headers: { ...options.headers, authorization: `Bearer ${ticket}` },
+  // The answer stays open as long as the session and ends with its close reason.
+  const watchSession = async () => {
+    const response = await fetch('api/session', {
+      headers: { authorization: `Bearer ${ticket}` },
       cache: 'no-store',
       credentials: 'omit',
       signal: session.signal,
     });
-
-  // The answer stays open as long as the session and ends with its close reason.
-  const watchSession = async () => {
-    const response = await request('api/session', { method: 'GET' });
     if (!response.ok) return 'connection_lost';
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let tail = '';
@@ -256,23 +247,6 @@ export const startShell = (page) => {
     }
     const reason = tail.trimEnd().split('\n').at(-1);
     return reasonPattern.test(reason) ? reason : 'connection_lost';
-  };
-
-  const upload = async (file) => {
-    if (file.size > maxUploadBytes) return 'too_large';
-    try {
-      const response = await request('api/upload', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/octet-stream',
-          'x-upload-path': encodeURIComponent(file.name),
-        },
-        body: file,
-      });
-      return response.ok ? null : 'failed';
-    } catch {
-      return 'failed';
-    }
   };
 
   const open = (message) => {
@@ -296,14 +270,7 @@ export const startShell = (page) => {
   const hearConsole = (message) => {
     if (message.type === 'open') open(message);
     else if (!ticket || ended) return;
-    else if (message.type === 'upload' && Array.isArray(message.files)) {
-      // One at a time, in the order they were chosen.
-      for (const file of message.files.filter((value) => value instanceof page.File))
-        uploads = uploads.then(async () => {
-          const error = await upload(file);
-          report({ type: 'uploaded', name: file.name, error });
-        });
-    } else if (message.type === 'volume') setSound({ volume: message.value });
+    else if (message.type === 'volume') setSound({ volume: message.value });
     else if (message.type === 'mute') setSound({ muted: message.value });
     else if (
       message.type === 'clipboard' &&

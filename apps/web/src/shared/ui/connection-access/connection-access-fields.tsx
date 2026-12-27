@@ -169,7 +169,7 @@ export const ConnectionAccessFields = ({
                 key={id}
                 value={id}
               >
-                {username && username !== name ? `${name} (${username})` : name}
+                {username && name !== username && !name.startsWith(`${username} (`) ? `${name} (${username})` : name}
               </SelectItem>
             ))}
             {isSaved && !choices ? <SelectItem value={signIn}>{t('choice.saved')}</SelectItem> : null}

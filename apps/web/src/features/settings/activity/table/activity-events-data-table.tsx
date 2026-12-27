@@ -13,7 +13,7 @@ import {
   type AuditMessages
 } from '@/shared/model/audit-event-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { useActivityController, useActivityData } from '../activity-context'
@@ -37,20 +37,13 @@ const targetColumn = (label: string, audit: AuditMessages): DataGridColumnDef<Au
   cell: ({ row }) => {
     const event = row.original
     const target = auditTargetLabel(event, audit)
+    if (target === '—') return <DataGridEmpty />
     const type = event.resourceType ? auditValueLabel(event.resourceType, audit) : null
     return (
-      <div
-        className='grid min-w-0 gap-1'
-        data-compact-empty={target === '—' || undefined}
-      >
-        <span
-          className='overflow-hidden text-ellipsis whitespace-nowrap'
-          title={target}
-        >
-          {target}
-        </span>
+      <div className='grid min-w-0 gap-1'>
+        <span className='truncate'>{target}</span>
         {type && type.toLowerCase() !== target.toLowerCase() ? (
-          <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>{type}</span>
+          <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>{type}</span>
         ) : null}
       </div>
     )
@@ -112,13 +105,13 @@ export const ActivityEventsDataTable = () => {
               <Button
                 variant='bare'
                 className={cn(
-                  'h-auto min-w-0 justify-start whitespace-normal border-0 p-0 text-left text-primary wrap-anywhere hover:underline focus-visible:ring-inset',
+                  'h-auto min-w-0 justify-start border-0 p-0 text-left text-primary hover:underline focus-visible:ring-inset',
                   styles.settingsTouchTarget
                 )}
                 aria-label={t('inspect', { action: auditActionLabel(row.original.action, audit) })}
                 onClick={() => setSelectedEvent(row.original)}
               >
-                <span className={activityStyles.eventName}>{auditActionLabel(row.original.action, audit)}</span>
+                <span className='truncate'>{auditActionLabel(row.original.action, audit)}</span>
               </Button>
               <div className={styles.settingsOnly}>
                 <EventOutcome
@@ -127,14 +120,12 @@ export const ActivityEventsDataTable = () => {
                 />
               </div>
             </div>
-            <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
+            <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>
               {auditValueLabel(row.original.category, audit)}
             </span>
             <div className={styles.settingsOnly}>
-              <div className='flex flex-wrap items-baseline gap-x-2 text-xs text-foreground-muted'>
-                <span className='min-w-0 overflow-hidden text-ellipsis whitespace-nowrap'>
-                  {auditActorLabel(row.original, audit)}
-                </span>
+              <div className='flex min-w-0 items-baseline gap-2 text-xs text-foreground-muted'>
+                <span className='truncate'>{auditActorLabel(row.original, audit)}</span>
                 <DateTimeValue
                   value={row.original.createdAt}
                   compact
@@ -151,7 +142,7 @@ export const ActivityEventsDataTable = () => {
         header: t('actor'),
         size: 168,
         meta: { label: t('actor'), skeleton: { kind: 'text' } },
-        cell: ({ row }) => <span className='break-words'>{auditActorLabel(row.original, audit)}</span>
+        cell: ({ row }) => <span className='truncate'>{auditActorLabel(row.original, audit)}</span>
       },
       ...(scopedToApp ? [] : [targetColumn(t('target'), audit)]),
       {

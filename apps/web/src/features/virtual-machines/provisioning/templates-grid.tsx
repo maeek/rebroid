@@ -5,7 +5,7 @@ import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
@@ -90,6 +90,11 @@ export const TemplatesGrid = ({
     [rows, sorting, tPresets, hostNames]
   )
 
+  const createBlocked = (template: VirtualMachineTemplate) => {
+    if (!template.enabled) return t('hiddenReason')
+    return usedUp(template) ? t('limitReached') : null
+  }
+
   const open = (template: VirtualMachineTemplate) => {
     if (manage) router.push(templateEditHref(template))
     else if (!usedUp(template)) setCreating(template)
@@ -115,6 +120,7 @@ export const TemplatesGrid = ({
             <MachineIconTile
               compact
               icon={machineIconFor(row.original.summary.osPreset)}
+              name={row.original.name}
             />
             <span className='grid min-w-0'>
               {manage ? (
@@ -270,13 +276,6 @@ export const TemplatesGrid = ({
             manage
               ? ({ original: template }) => (
                   <>
-                    <ContextMenuItem
-                      disabled={!template.enabled || usedUp(template)}
-                      onSelect={() => setCreating(template)}
-                    >
-                      <IconPlus className='size-4' />
-                      {t('createMachine')}
-                    </ContextMenuItem>
                     <ContextMenuItem asChild>
                       <Link href={templateEditHref(template)}>
                         <IconPencil className='size-4' />
@@ -284,7 +283,15 @@ export const TemplatesGrid = ({
                       </Link>
                     </ContextMenuItem>
                     <ContextMenuItem
-                      className='text-danger focus:text-danger'
+                      disabledReason={createBlocked(template)}
+                      onSelect={() => setCreating(template)}
+                    >
+                      <IconPlus className='size-4' />
+                      {t('createMachine')}
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      variant='danger'
                       onSelect={() => onDelete?.(template)}
                     >
                       <IconTrash className='size-4' />

@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useExportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
+import { useExportDeviceDefinition } from '@/shared/machine-actions/android/export-device-definition'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 import type { AppDeletionTrigger } from '@/features/applications/viewer/actions/use-app-deletion'
 import type { Route } from 'next'

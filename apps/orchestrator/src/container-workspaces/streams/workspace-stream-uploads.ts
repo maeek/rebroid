@@ -1,7 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
+import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
 import { type Readable, Transform } from 'node:stream';
 import { errorBody } from '../../common/errors/error-body';
 import type { StreamRelayPort } from '../../stream-relay/contracts/stream-relay.port';
+import { downloadsPathOf, maxUploadsAtOnce } from '../files/workspace-paths';
 import {
   relayFailure,
   streamTicketRefused,
@@ -9,8 +11,7 @@ import {
   uploadTooLarge,
 } from './workspace-stream-errors';
 
-const maxUploadBytes = 64 * 1024 ** 2;
-const maxUploadsAtOnce = 4;
+const maxUploadBytes = machineFileLimits.workspaceUpload;
 
 /** A file on its way from a browser. */
 export interface StreamUpload {
@@ -41,7 +42,7 @@ const limited = (onBytes: (bytes: number) => void) => {
   });
 };
 
-/** The uploads of one open stream. */
+/** The uploads of one open stream. They always go to Downloads. */
 export class WorkspaceStreamUploads {
   private running = 0;
 
@@ -52,11 +53,15 @@ export class WorkspaceStreamUploads {
     /** Ends with the stream. */
     private readonly signal: AbortSignal,
     private readonly onBytes: (bytes: number) => void,
+    private readonly servesHome: boolean,
   ) {}
 
   /** Streams a file into the workspace. Fails with an HttpException, and leaves the rest of the body unread then. */
   async send({ path, bytes = 0, body, signal }: StreamUpload) {
-    if (!isUploadPath(path))
+    const target = isUploadPath(path)
+      ? downloadsPathOf(path, this.servesHome)
+      : null;
+    if (target === null)
       throw new BadRequestException(
         errorBody('validation', 'The upload path is invalid.'),
       );
@@ -70,7 +75,7 @@ export class WorkspaceStreamUploads {
       await this.relay.uploadToWorkspace(
         this.address,
         this.token,
-        path,
+        target,
         body.pipe(file),
         AbortSignal.any([this.signal, signal]),
       );

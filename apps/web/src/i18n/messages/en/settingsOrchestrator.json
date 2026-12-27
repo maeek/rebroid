@@ -88,7 +88,7 @@
       "removeDataDescription": "Persistent storage and stored APKs are deleted permanently. Turn off to keep them.",
       "restoreTitle": "Restore runtime defaults",
       "restoreDescription": "Discards unsaved edits and immediately restores the values on this page and optional service connections. The app data setting above is kept.",
-      "restore": "Restore defaults…"
+      "restore": "Restore defaults"
     },
     "saveFailed": "Could not save settings",
     "restored": "Runtime defaults restored",
@@ -139,8 +139,8 @@
       "created": "AI provider created"
     },
     "bulk": {
-      "enabled": "Providers enabled",
-      "disabled": "Providers disabled",
+      "enabled": "{count, plural, one {Provider enabled} other {Providers enabled}}",
+      "disabled": "{count, plural, one {Provider disabled} other {Providers disabled}}",
       "updateFailed": "Could not update all providers",
       "deletedOne": "AI provider deleted",
       "deletedMany": "AI providers deleted",
@@ -181,6 +181,8 @@
       "disableSelectedCount": "Disable selected ({count, number})",
       "deleteSelectedCount": "Delete selected ({count, number})",
       "edit": "Edit",
+      "enable": "Enable",
+      "disable": "Disable",
       "delete": "Delete"
     },
     "status": {
@@ -300,6 +302,8 @@
       "disableSelectedCount": "Disable selected ({count, number})",
       "removeSelectedCount": "Remove selected ({count, number})",
       "edit": "Edit model",
+      "enableAction": "Enable",
+      "disableAction": "Disable",
       "retryDownload": "Retry download",
       "download": "Download or update model",
       "remove": "Remove from provider"

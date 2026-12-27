@@ -64,6 +64,7 @@ const DataGridRowCellsBase = <TData extends RowData>({
             {cell.column.columnDef.meta?.label &&
             ['details', 'status'].includes(getCompactSlot(cell.column.columnDef.meta) ?? '') ? (
               <span
+                data-grid-label=''
                 className={cn(
                   cell.column.columnDef.meta.showCompactLabel ? 'me-1 text-xs text-foreground-muted' : 'sr-only',
                   styles.settingsOnly

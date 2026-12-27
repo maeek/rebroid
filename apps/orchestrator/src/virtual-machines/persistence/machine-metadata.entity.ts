@@ -30,8 +30,8 @@ export interface StoredConnection {
 /**
  * What Rebroid records about a libvirt machine, keyed by host and UUID so it
  * survives a rename or a redefine. A machine without a row has no owner, no
- * tags, no note, no display name, no icon, the default keyboard layout, no
- * RDP settings and no linked remote desktops.
+ * tags, no note, no display name, no icon, no colour, the default keyboard
+ * layout, no RDP settings and no linked remote desktops.
  */
 @Entity({ name: 'virtual_machine_metadata' })
 export class MachineMetadata {
@@ -62,6 +62,10 @@ export class MachineMetadata {
   /** A key of the machine icon set. Null means the generic desktop icon. */
   @Column({ type: 'varchar', nullable: true })
   icon!: string | null;
+
+  /** A key of the machine colours. Null means the colour of the first letter of its name. */
+  @Column({ type: 'varchar', nullable: true })
+  color!: string | null;
 
   /** The SHA-256 fingerprint, in lower-case hexadecimal, of the certificate the guest's RDP server is trusted with. Null until a session used one. */
   @Column({ type: 'varchar', nullable: true })

@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { useCellHint } from './data-grid/data-grid-cell-hint'
+import { DataGridEmpty } from './data-grid/data-grid-cells'
 
 const subscribe = () => () => undefined
 const clientSnapshot = () => true
@@ -48,15 +50,14 @@ export const DateTimeValue = ({
 }) => {
   const t = useTranslations('sharedUi.dateTime')
   const format = useFormatter()
+  const hint = useCellHint()
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
   if (!value)
     return (
-      <span
-        aria-label={emptyLabel ?? t('empty')}
-        className={cn('text-foreground-subtle', className)}
-      >
-        {'—'}
-      </span>
+      <DataGridEmpty
+        label={emptyLabel ?? t('empty')}
+        className={className}
+      />
     )
   // A span, so the placeholder is valid inside paragraphs and labels.
   if (!hydrated)
@@ -70,7 +71,7 @@ export const DateTimeValue = ({
   return (
     <time
       dateTime={value}
-      title={full}
+      {...hint(full)}
       aria-label={full}
       className={cn(compact ? 'text-xs tabular-nums text-foreground-muted' : 'grid gap-1 tabular-nums', className)}
     >

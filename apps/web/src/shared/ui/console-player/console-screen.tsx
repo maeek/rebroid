@@ -8,6 +8,7 @@ import { consoleQualitySettings } from './console-quality'
 import { consoleTextChords } from './console-text'
 import { watchConsoleTraffic } from './console-traffic'
 import { watchFirstPicture } from './first-picture'
+import { hideTouchCursorOutside } from './touch-cursor'
 import type { ConsoleChord } from './console-keys'
 import type { ConsoleScreenProps } from './console-screen-props'
 
@@ -103,6 +104,7 @@ const ConsoleScreen = ({
       rfb.scaleViewport = options.current.scaling !== 'native'
       rfb.resizeSession = options.current.scaling === 'resize' && !options.current.viewOnly
 
+      const stopHiding = hideTouchCursorOutside(element)
       let stopLooking: (() => void) | undefined
       const connected = () => {
         if (!live) return
@@ -127,6 +129,7 @@ const ConsoleScreen = ({
 
       teardown = () => {
         stopLooking?.()
+        stopHiding()
         rfb.removeEventListener('connect', connected)
         rfb.removeEventListener('clipboard', clipboard)
         socket.removeEventListener('close', closed)

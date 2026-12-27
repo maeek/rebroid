@@ -13,7 +13,7 @@ import { InventoryNotices } from './inventory-notices'
 import { StoragePoolsGrid } from './pools-grid'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 
-/** Administration → Virtual machines → Storage pools: the storage pools of every host. */
+/** Administration → Virtual machines → Storage: the libvirt storage pools of every host. */
 export const StoragePoolsPageClient = ({
   reads = [],
   host,

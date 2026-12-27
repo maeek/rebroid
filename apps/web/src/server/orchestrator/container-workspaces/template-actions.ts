@@ -2,6 +2,7 @@
 
 import { saveWorkspaceTemplateSchema } from '@rebroid/core/contracts/container-workspaces'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { userService } from '@/server/auth/user'
@@ -120,3 +121,8 @@ export const deleteWorkspaceTemplateAction = async (id: string) =>
     },
     { fallbackMessage: 'Could not delete the workspace.' }
   )
+
+export const offerWorkspaceTemplatesAction = async (ids: string[], enabled: boolean) =>
+  runBulk(ids, id => offerWorkspaceTemplateAction(id, enabled))
+
+export const deleteWorkspaceTemplatesAction = async (ids: string[]) => runBulk(ids, deleteWorkspaceTemplateAction)

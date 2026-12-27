@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
+import { useRecentMachineActions } from '@/shared/machine-actions/recent/use-recent-machine-actions'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
@@ -26,7 +27,7 @@ export const recentlyOpenedAppsQueryKey = (ownerId: string) => ['applications', 
 
 export const useRecentApps = (ownerId: string) => {
   const queryClient = useQueryClient()
-  const live = useLiveQueryOptions(['devices', 'virtual-machines'], false)
+  const live = useLiveQueryOptions(['devices', 'virtual-machines', 'container-workspaces'], false)
   const query = useQuery({
     queryKey: recentlyOpenedAppsQueryKey(ownerId),
     queryFn: ({ signal }) => getBff<RecentApp[]>('/api/bff/devices/recent', signal),
@@ -48,6 +49,41 @@ export const useRecentApps = (ownerId: string) => {
 
 export type OverviewAddDevice = { href: Route; label: string }
 
+/** The recent machines as Machines shows them: the same rows, live screens and menus. */
+const RecentMachineGallery = ({ apps, addTile }: { apps: RecentApp[]; addTile: DeviceGalleryItem[] }) => {
+  const t = useTranslations('platform.overview.recent')
+  const screenRatios = useDeviceScreenRatios()
+  const actions = useRecentMachineActions()
+  return (
+    <>
+      <DeviceGallery
+        label={t('galleryLabel')}
+        items={[
+          ...apps.map(app => ({
+            key: app.id,
+            ratio:
+              app.vm || app.workspace || app.remote
+                ? desktopFrameRatio
+                : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
+            node: (
+              <DeviceGalleryTile>
+                <AppGalleryCard
+                  as='div'
+                  app={app}
+                  launcher
+                  groups={actions.groupsFor(app)}
+                />
+              </DeviceGalleryTile>
+            )
+          })),
+          ...addTile
+        ]}
+      />
+      {actions.dialogs}
+    </>
+  )
+}
+
 export const PlatformRecentAppsContent = ({
   apps,
   addDevice,
@@ -60,7 +96,6 @@ export const PlatformRecentAppsContent = ({
   error?: boolean
 }) => {
   const t = useTranslations('platform.overview.recent')
-  const screenRatios = useDeviceScreenRatios()
   const addTile: DeviceGalleryItem[] = addDevice
     ? [
         {
@@ -98,27 +133,9 @@ export const PlatformRecentAppsContent = ({
     )
   } else if (apps?.length) {
     content = (
-      <DeviceGallery
-        label={t('galleryLabel')}
-        items={[
-          ...apps.map(app => ({
-            key: app.id,
-            ratio:
-              app.vm || app.remote
-                ? desktopFrameRatio
-                : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
-            node: (
-              <DeviceGalleryTile>
-                <AppGalleryCard
-                  as='div'
-                  app={app}
-                  launcher
-                />
-              </DeviceGalleryTile>
-            )
-          })),
-          ...addTile
-        ]}
+      <RecentMachineGallery
+        apps={apps}
+        addTile={addTile}
       />
     )
   } else if (addTile.length && !error) {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { loadFeatureFlags, requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { ViewerWindow } from '@/shared/ui/device-page/viewer-window'
 import { VmConsolePage } from './vm-console-page'
 
 vi.mock('next/navigation', () => ({
@@ -75,12 +76,15 @@ describe('VmConsolePage', () => {
     expect(elements.some(element => (element.props as { requestId?: string }).requestId === 'r1')).toBe(true)
   })
 
-  it('fills the page with the console of the machine and links administrators to the host', async () => {
+  it('shows the console of the machine in a window of its own and links administrators to the host', async () => {
     signIn({}, true)
     const elements = collect(await VmConsolePage({ params }))
     const console = elements.find(element => (element.props as { hostId?: string }).hostId === 'lab-1')
+    expect(elements.find(({ type }) => type === ViewerWindow)?.props).toMatchObject({
+      name: 'build',
+      backHref: '/machines/vm/lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+    })
     expect(console?.props).toMatchObject({
-      fill: true,
       uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
       hostHref: '/admin/virtual-machines/hosts/lab-1',
       initial: detail

@@ -5,7 +5,7 @@ import { IconShieldOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -299,14 +299,17 @@ export const RememberedDevicesGrid = ({
           rowContextMenu={({ original: device }) => (
             <>
               {selectedIds.has(device.id) && selected.length > 1 ? (
-                <ContextMenuItem
-                  variant='danger'
-                  disabled={pending}
-                  onSelect={() => ask(selected)}
-                >
-                  <IconShieldOff className='size-4' />
-                  {t('stopSelectedMenu', { count: selected.length })}
-                </ContextMenuItem>
+                <>
+                  <ContextMenuItem
+                    variant='danger'
+                    disabled={pending}
+                    onSelect={() => ask(selected)}
+                  >
+                    <IconShieldOff className='size-4' />
+                    {t('stopSelectedMenu', { count: selected.length })}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                </>
               ) : null}
               <ContextMenuItem
                 variant='danger'

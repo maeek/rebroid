@@ -17,7 +17,7 @@ export const containerWorkspaceModel: InventoryModel<ContainerWorkspaceListItem>
     [name, containerWorkspaceOrigin(workspace), workspace.image.name, ownerDisplayName].some(text =>
       text?.toLocaleLowerCase().includes(search)
     ),
-  artwork: ({ workspace }) => containerWorkspaceSearchArtwork(workspace.image.id),
+  artwork: ({ workspace }) => containerWorkspaceSearchArtwork(workspace.image.id, workspace.color),
   keywords: ({ workspace, ownerDisplayName }) => [
     containerWorkspaceOrigin(workspace),
     workspace.image.name,

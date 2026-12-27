@@ -37,7 +37,9 @@ it.each([
   ['every five seconds without them', false, 5_000]
 ])('reads the recent devices and machines %s', async (_, live, interval) => {
   vi.mocked(getBff).mockResolvedValue([runningApp])
-  expect(await open(() => useRecentApps('owner'), live)).toEqual({ topics: ['devices', 'virtual-machines'] })
+  expect(await open(() => useRecentApps('owner'), live)).toEqual({
+    topics: ['devices', 'virtual-machines', 'container-workspaces']
+  })
   await wait(interval - 1)
   expect(getBff).not.toHaveBeenCalled()
   await wait(1)

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { deriveAppsListSelection } from './apps-list-selection'
+import { expect, it } from 'vitest'
+import { bulkDeviceTargets } from './apps-list-selection'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 const app = (id: string, overrides: Partial<AppGalleryItem> = {}): AppGalleryItem =>
@@ -12,80 +12,40 @@ const app = (id: string, overrides: Partial<AppGalleryItem> = {}): AppGalleryIte
     ...overrides
   }) as unknown as AppGalleryItem
 
-describe('apps list selection model', () => {
-  it('derives bulk action targets from ownership and app status', () => {
-    const apps = [
-      app('running-owned', { running: true, status: 'running' }),
-      app('running-other', {
-        running: true,
-        status: 'running',
-        ownerUserId: 'owner-2'
-      }),
-      app('removing-owned', {
-        running: true,
-        status: 'removing',
-        ownerUserId: 'owner-1'
-      })
-    ]
-    const selectedIds = new Set(apps.map(item => item.id))
-
-    const stopSelection = deriveAppsListSelection({
-      apps,
-      selectedIds,
-      currentOwnerUserId: 'owner-1',
-      canStop: true,
-      canDelete: true,
-      bulkAction: 'stop'
-    })
-    const deleteSelection = deriveAppsListSelection({
-      apps,
-      selectedIds,
-      currentOwnerUserId: 'owner-1',
-      canStop: true,
-      canDelete: true,
-      bulkAction: 'delete'
-    })
-
-    expect(stopSelection.allSelected).toBe(true)
-    expect(stopSelection.stoppableSelectedApps.map(item => item.id)).toEqual(['running-owned'])
-    expect(stopSelection.activeBulkApps.map(item => item.id)).toEqual(['running-owned'])
-    expect(deleteSelection.deletableSelectedApps.map(item => item.id)).toEqual(['running-owned', 'running-other'])
-    expect(deleteSelection.activeBulkApps.map(item => item.id)).toEqual(['running-owned', 'running-other'])
+const apps = [
+  app('running-owned', { running: true, status: 'running' }),
+  app('running-other', { running: true, status: 'running', ownerUserId: 'owner-2' }),
+  app('removing-owned', { running: true, status: 'removing' }),
+  app('stopped-owned'),
+  app('failed-owned', { status: 'error' }),
+  app('provisioning-owned', { status: 'provisioning' }),
+  app('stopped-other', { ownerUserId: 'owner-2' })
+]
+const targets = (allowed: boolean, selectedIds = new Set(apps.map(({ id }) => id))) => {
+  const {
+    start,
+    stop,
+    delete: remove
+  } = bulkDeviceTargets({
+    apps,
+    selectedIds,
+    currentOwnerUserId: 'owner-1',
+    canStart: allowed,
+    canStop: allowed,
+    canDelete: allowed
   })
+  return [start, stop, remove].map(list => list.map(({ id }) => id))
+}
 
-  it('starts only stopped or failed devices the account owns and may start', () => {
-    const apps = [
-      app('stopped-owned'),
-      app('failed-owned', { status: 'error' }),
-      app('running-owned', { running: true, status: 'running' }),
-      app('provisioning-owned', { status: 'provisioning' }),
-      app('stopped-other', { ownerUserId: 'owner-2' })
-    ]
-    const selection = (canStart: boolean) =>
-      deriveAppsListSelection({
-        apps,
-        selectedIds: new Set(apps.map(item => item.id)),
-        currentOwnerUserId: 'owner-1',
-        canStart,
-        canStop: true,
-        canDelete: true,
-        bulkAction: null
-      }).startableSelectedApps.map(item => item.id)
+it('starts and stops only the devices of the account that are in the right state, and deletes any other', () => {
+  expect(targets(true)).toEqual([
+    ['stopped-owned', 'failed-owned'],
+    ['running-owned'],
+    ['running-owned', 'running-other', 'stopped-owned', 'failed-owned', 'provisioning-owned', 'stopped-other']
+  ])
+})
 
-    expect(selection(true)).toEqual(['stopped-owned', 'failed-owned'])
-    expect(selection(false)).toEqual([])
-  })
-
-  it('excludes selected apps from operations the account cannot perform', () => {
-    const result = deriveAppsListSelection({
-      apps: [app('running-owned', { running: true, status: 'running' })],
-      selectedIds: new Set(['running-owned']),
-      currentOwnerUserId: 'owner-1',
-      canStop: false,
-      canDelete: false,
-      bulkAction: 'delete'
-    })
-    expect(result.stoppableSelectedApps).toEqual([])
-    expect(result.activeBulkApps).toEqual([])
-  })
+it('leaves out devices that are not selected and actions the account may not run', () => {
+  expect(targets(true, new Set(['running-owned']))).toEqual([[], ['running-owned'], ['running-owned']])
+  expect(targets(false)).toEqual([[], [], []])
 })

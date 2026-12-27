@@ -60,6 +60,11 @@
     "failed": "Nie usunięto pulpitu zdalnego",
     "deleted": "Usunięto: {name}"
   },
+  "bulk": {
+    "consequence": "Połączenia zostaną usunięte z Rebroid, a ich otwarte sesje zamknięte. Na komputerach nic się nie zmienia.",
+    "done": "Usunięto pulpity zdalne",
+    "failed": "Nie udało się usunąć niektórych pulpitów zdalnych"
+  },
   "relayMissing": {
     "title": "Nie można otwierać pulpitów zdalnych",
     "description": "Na tym serwerze nie zainstalowano przekaźnika strumieni. Pulpity zdalne nadal można dodawać, edytować i usuwać."
@@ -97,6 +102,17 @@
       "certificate": "Certyfikat (SHA-256)",
       "hostKey": "Klucz hosta (SHA-256)",
       "notRemembered": "Zapisywany przy pierwszym połączeniu"
+    },
+    "views": {
+      "overview": "Przegląd",
+      "files": "Pliki"
+    },
+    "layout": {
+      "sections": "Sekcje pulpitu zdalnego",
+      "screen": "Ekran",
+      "openScreen": "Otwórz ekran",
+      "backTo": "Wróć do: {view}",
+      "remoteDesktop": "Pulpit zdalny"
     }
   }
 }

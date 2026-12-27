@@ -29,6 +29,7 @@ import {
   normalizeDisplayName,
   normalizeNote,
   normalizeTags,
+  parseColor,
   parseIcon,
   parseKeyboardLayout,
   parseRdpAddress,
@@ -45,7 +46,7 @@ const isLive = (host: HostReadStatus) =>
   host.state === 'connected' && host.available && !host.stale;
 
 /**
- * Owner, tags, note, display name, icon, RDP settings and linked remote desktops of machines, and what keeps the table honest.
+ * Owner, tags, note, display name, icon, colour, RDP settings and linked remote desktops of machines, and what keeps the table honest.
  *
  * Writes need the machine in a connected snapshot (`HostUnavailable` while the
  * host is down, `NotFound` for a machine the host does not have or the caller
@@ -102,9 +103,9 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
   // ---- writes ----
 
   /**
-   * Sets a machine's tags, note, display name and icon. For its owner or
-   * `all`. A field left out (undefined) stays as it is; null clears the
-   * display name and the icon.
+   * Sets a machine's tags, note, display name, icon and colour. For its owner
+   * or `all`. A field left out (undefined) stays as it is; null clears the
+   * display name, the icon and the colour.
    */
   async updateMetadata(
     caller: Caller,
@@ -114,6 +115,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       note?: unknown;
       displayName?: unknown;
       icon?: unknown;
+      color?: unknown;
     },
   ): Promise<MachineAnnotation> {
     const tags =
@@ -125,6 +127,8 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
         ? undefined
         : normalizeDisplayName(input.displayName);
     const icon = input.icon === undefined ? undefined : parseIcon(input.icon);
+    const color =
+      input.color === undefined ? undefined : parseColor(input.color);
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
@@ -138,6 +142,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
         note: note ?? base.note,
         displayName: displayName === undefined ? base.displayName : displayName,
         icon: icon === undefined ? base.icon : icon,
+        color: color === undefined ? base.color : color,
         updatedAt: now,
       };
     });
@@ -380,9 +385,10 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
    * but are not live are left alone. Rows of hosts that no longer exist are
    * deleted once the grace period has passed since their last count: the clock
    * stops advancing when the host stops being live, so that is the time since
-   * the removal. Returns the number of rows deleted.
+   * the removal. Returns the number of rows deleted, and the ids of the remote
+   * desktops that went with them.
    */
-  async sweep(): Promise<{ deleted: number }> {
+  async sweep(): Promise<{ deleted: number; connectionIds: string[] }> {
     const now = new Date();
     const grace = this.graceMs();
     const present = new Map<HostId, ReadonlySet<string>>();
@@ -400,15 +406,19 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       (record) => !existing.has(record.hostId) && record.hostRemovedAt === null,
       (record) => record && { ...record, hostRemovedAt: now },
     );
+    const connectionIds: string[] = [];
     const deleted = await this.store.updateWhere(
       (record) =>
         (record.unseenMs >= grace &&
           present.get(record.hostId)?.has(record.uuid) === false) ||
         (!existing.has(record.hostId) &&
           now.getTime() - record.checkedAt.getTime() >= grace),
-      () => null,
+      (record) => {
+        connectionIds.push(...(record?.connections ?? []).map(({ id }) => id));
+        return null;
+      },
     );
-    return { deleted: deleted.length };
+    return { deleted: deleted.length, connectionIds };
   }
 
   // ---- observing the read model ----

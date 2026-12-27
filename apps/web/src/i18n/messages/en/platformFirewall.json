@@ -19,8 +19,7 @@
     "all": "All destinations",
     "internetOnly": "Internet, no local networks",
     "defaultsOnly": "Rebroid defaults only",
-    "internetPlus": "Internet, plus",
-    "moreRanges": "{count, plural, one {# more allowed range} other {# more allowed ranges}}"
+    "internetPlus": "Internet, plus"
   },
   "grid": {
     "sectionTitle": "Network policies",
@@ -42,6 +41,8 @@
     "pending": "Syncing…",
     "selected": "Sync {count, number} selected",
     "all": "Sync all rules",
+    "one": "Sync rules",
+    "edit": "Edit outbound access",
     "allSynced": "Firewall rules synced",
     "allSyncedDescription": "The firewall refreshed rules from saved policies and removed stale rules.",
     "partialTitle": "Some firewall rules could not be confirmed",

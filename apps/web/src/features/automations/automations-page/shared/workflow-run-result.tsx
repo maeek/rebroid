@@ -53,7 +53,7 @@ export const WorkflowRunDetailsLink = ({
   return (
     <ResourceLink
       href={workflowTraceHref(workflowId, runId)}
-      className='text-sm'
+      className='truncate text-sm'
     >
       {t(runLinkKey(failed, Boolean(runId)))}
     </ResourceLink>
@@ -78,27 +78,25 @@ export const useSkipReason = () => {
   }
 }
 
-const SkipReason = (trigger: Parameters<ReturnType<typeof useSkipReason>>[0]) => (
-  <p className='text-xs text-foreground-muted wrap-anywhere'>{useSkipReason()(trigger)}</p>
-)
-
 const SkippedResult = ({ at, error }: { at: string; error: string | null }) => {
   const t = useTranslations('automationWorkflows.runResult')
   return (
-    <div className='grid justify-items-start gap-1'>
-      <Badge variant='warning'>{t('skipped')}</Badge>
-      <DateTimeValue
-        value={at}
-        compact
-      />
-      <SkipReason
-        lastRunId={null}
-        lastError={error}
-      />
+    <div className='grid gap-1'>
+      <div className='flex items-center gap-2'>
+        <Badge variant='warning'>{t('skipped')}</Badge>
+        <DateTimeValue
+          value={at}
+          compact
+        />
+      </div>
+      <span className='truncate text-xs text-foreground-muted'>
+        {useSkipReason()({ lastRunId: null, lastError: error })}
+      </span>
     </div>
   )
 }
 
+/** The last run of a schedule in a grid: how it ended, with a link, above when it was. */
 export const WorkflowRunResult = ({ at, skippedAt, ...run }: WorkflowRunResultProps) =>
   skippedAt ? (
     <SkippedResult
@@ -106,14 +104,16 @@ export const WorkflowRunResult = ({ at, skippedAt, ...run }: WorkflowRunResultPr
       error={run.error}
     />
   ) : (
-    <div className='grid justify-items-start gap-1'>
-      <WorkflowRunStatus status={run.status} />
+    <div className='grid gap-1'>
+      <div className='flex items-center gap-2'>
+        <WorkflowRunStatus status={run.status} />
+        <WorkflowRunDetailsLink {...run} />
+      </div>
       {run.status !== 'never_run' ? (
         <DateTimeValue
           value={at}
           compact
         />
       ) : null}
-      <WorkflowRunDetailsLink {...run} />
     </div>
   )

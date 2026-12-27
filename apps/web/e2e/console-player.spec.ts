@@ -17,13 +17,13 @@ const canvasBox = async (page: Page) => {
 }
 
 const chooseScaling = async (page: Page, next: string) => {
-  await page.getByRole('button', { name: 'Streaming settings' }).click()
+  await page.getByRole('button', { name: 'Picture and connection' }).click()
   await page.getByRole('radio', { name: next, exact: true }).click()
 }
 
 test.describe('console player', () => {
   test.beforeEach(({ isMobile }) => {
-    test.skip(isMobile, 'The splitter and named panels are desktop controls.')
+    test.skip(isMobile, 'The panels beside the screen are desktop controls.')
   })
 
   test('fits the guest to the frame and keeps its aspect ratio', async ({ page }) => {
@@ -35,27 +35,12 @@ test.describe('console player', () => {
     expect(canvas.width / canvas.height).toBeCloseTo(guest.width / guest.height, 1)
   })
 
-  test('resizes with the splitter by keyboard and pointer, and remembers the height', async ({ page }) => {
+  test('takes the shape of a desktop, never taller than the window leaves', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
     await connect(page)
-    const splitter = page.getByRole('separator', { name: 'Console height' })
-    const start = Number(await splitter.getAttribute('aria-valuenow'))
-    await splitter.focus()
-    await page.keyboard.press('ArrowDown')
-    await expect(splitter).toHaveAttribute('aria-valuenow', String(start + 24))
-    await page.keyboard.press('Home')
-    await expect(splitter).toHaveAttribute('aria-valuenow', '240')
-
-    const handle = (await splitter.boundingBox())!
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 120, { steps: 6 })
-    await page.mouse.up()
-    await expect(splitter).toHaveAttribute('aria-valuenow', '360')
-    const frame = await page.locator('[data-slot=console-frame]').boundingBox()
-    expect(Math.round(frame!.height)).toBe(360)
-
-    await page.reload()
-    await expect(page.getByRole('separator', { name: 'Console height' })).toHaveAttribute('aria-valuenow', '360')
+    const frame = (await page.locator('[data-slot=console-frame]').boundingBox())!
+    expect(frame.y + frame.height).toBeLessThanOrEqual(720)
+    await expect(page.getByRole('separator', { name: 'Console height' })).toHaveCount(0)
   })
 
   test('shows the guest at its own size with scrollbars in 1:1', async ({ page }) => {
@@ -102,6 +87,7 @@ test('shows the keyboard button on a touch screen', async ({ page, isMobile }) =
   test.skip(!isMobile, 'Touch layout only.')
   await connect(page)
   await expect(page.getByRole('button', { name: 'Keyboard' })).toBeVisible()
-  await page.getByRole('button', { name: 'More console actions' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Open full page' })).toBeVisible()
+  await page.getByRole('button', { name: 'More controls' }).click()
+  await expect(page.getByRole('dialog', { name: 'Screen controls' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open full page' })).toBeVisible()
 })

@@ -28,22 +28,6 @@ const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'
 const isMachineAction = (type: string) => machineActionTypes.some(machineType => machineType === type)
 const machinePayload = scheduledTaskPayloadSchema.pick({ hostId: true, uuid: true }).required()
 const cleanupPayload = scheduledTaskPayloadSchema.pick({ danglingOnly: true, retentionDays: true }).nullish()
-const taskFields = createScheduledTaskSchema.extend({
-  actionType: z.enum([
-    'clean_orphaned_apk_files',
-    'prune_images',
-    'prune_containers',
-    'prune_networks',
-    'prune_volumes',
-    'prune_all',
-    'clean_runtime_logs',
-    'clean_workflow_history',
-    'clean_interrupted_image_builds',
-    'clean_image_build_history',
-    'measure_volume_sizes',
-    ...machineActionTypes
-  ])
-})
 
 /** The two machine actions need the machine and no other action takes one. */
 const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskInput>, context: z.RefinementCtx) => {
@@ -53,8 +37,11 @@ const checkMachinePayload = ({ actionType, payload }: Partial<SaveScheduledTaskI
     context.addIssue({ code: 'custom', path: ['payload'], message: 'The payload does not match the action.' })
   }
 }
-const createTaskInput = taskFields.superRefine(checkMachinePayload)
-const updateTaskInput = taskTarget.extend({ input: taskFields.partial().superRefine(checkMachinePayload) })
+// The orchestrator knows the actions and refuses any other type, so a new one needs no list here.
+const createTaskInput = createScheduledTaskSchema.superRefine(checkMachinePayload)
+const updateTaskInput = taskTarget.extend({
+  input: createScheduledTaskSchema.partial().superRefine(checkMachinePayload)
+})
 
 const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>
   runSafeAction(async () => perform(await requireAdmin()), { fallbackMessage, logLabel: fallbackMessage })

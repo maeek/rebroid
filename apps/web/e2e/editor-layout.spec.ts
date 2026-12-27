@@ -370,7 +370,7 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
   await page.goto('/skeleton-contract-test?editor=runtime-loading')
   const loading = await settingsSectionBoxes(page)
   await expect(page.getByRole('radio')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Restore defaults' })).toBeDisabled()
   await page.goto('/skeleton-contract-test?editor=runtime')
   const ready = await settingsSectionBoxes(page)
   expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))

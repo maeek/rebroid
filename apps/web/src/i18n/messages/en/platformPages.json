@@ -68,7 +68,7 @@
         "description": "Return every value on this page to its built-in default.",
         "restoreTitle": "Restore viewer defaults",
         "restoreDescription": "Discards unsaved edits and immediately restores these settings for everyone.",
-        "restoreAction": "Restore defaults…"
+        "restoreAction": "Restore defaults"
       }
     }
   },

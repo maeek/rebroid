@@ -1,1 +1,1 @@
-export { VmConsolePageLoading as default } from '@/features/virtual-machines/console/vm-console-page-loading'
+export { ViewerWindowLoading as default } from '@/shared/ui/device-page/viewer-window-loading'

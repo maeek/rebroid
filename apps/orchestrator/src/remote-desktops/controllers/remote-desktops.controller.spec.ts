@@ -35,6 +35,7 @@ it('saves, shows, changes and deletes one, and connects to nothing', async () =>
   const saved = remoteDesktopSchema.parse(created.json());
   expect(created.json()).toEqual({
     ...request,
+    color: null,
     id: expect.any(String),
     ownerUserId: 'alice',
     username: '',
@@ -70,8 +71,25 @@ it('saves, shows, changes and deletes one, and connects to nothing', async () =>
   expect(world.relay.dialled).toEqual([]);
 });
 
+it('keeps the chosen color until it is changed', async () => {
+  const { id } = remoteDesktopSchema.parse(
+    (await world.ask('POST', '', { ...request, color: 'violet' })).json(),
+  );
+  const put = async (changes: object) =>
+    remoteDesktopSchema.parse(
+      (await world.ask('PUT', `/${id}`, { ...request, ...changes })).json(),
+    ).color;
+  expect(await put({ name: 'Home' })).toBe('violet');
+  expect(await put({ color: 'amber' })).toBe('amber');
+  expect(await put({ color: null })).toBeNull();
+  expect((await world.ask('GET', `/${id}`)).json()).toMatchObject({
+    color: null,
+  });
+});
+
 it.each([
   ['another protocol', { protocol: 'telnet' }],
+  ['a color that is not offered', { color: 'navy' }],
   ['a URL', { host: 'https://pc.test' }],
   ['a port outside the range', { port: 65_536 }],
   ['an owner', { ownerUserId: 'bob' }],

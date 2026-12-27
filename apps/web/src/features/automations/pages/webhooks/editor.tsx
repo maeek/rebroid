@@ -9,7 +9,6 @@ import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-a
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
-import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageBackLink, PageBreadcrumbRow } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
@@ -161,37 +160,45 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
               reviewBindings={outcome => {
                 const listener = listenersById.get(outcome.listenerId)
                 if (!listener || listener.workflowId !== outcome.workflowId) {
-                  return <span className='text-xs text-foreground-muted'>{t('webhooks.review.listenerRemoved')}</span>
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.listenerRemoved')}
+                    </span>
+                  )
                 }
                 if (!data || !enabled)
-                  return <span className='text-xs text-foreground-muted'>{t('webhooks.review.workflowsDisabled')}</span>
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.workflowsDisabled')}
+                    </span>
+                  )
                 if (!canRun)
-                  return <span className='text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
+                  )
                 const workflow = workflows.find(item => item.id === listener.workflowId)
                 if (workflow?.inputRevision === undefined)
-                  return <span className='text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
+                  )
                 if (
                   (listener.startPolicy === 'start-if-needed' && !data.choices.canStart) ||
                   (listener.profileMode && !data.choices.canSwitchProfile)
                 ) {
-                  return <span className='text-xs text-foreground-muted'>{t('webhooks.review.devicePermission')}</span>
+                  return (
+                    <span className='truncate text-xs text-foreground-muted'>
+                      {t('webhooks.review.devicePermission')}
+                    </span>
+                  )
                 }
                 return (
-                  <div className='grid justify-items-end'>
-                    <span className='text-xs text-foreground-muted'>
-                      <TargetMachineLink
-                        target={listener.target}
-                        machines={machineByTarget}
-                      />
-                    </span>
-                    <WebhookListenerDialog
-                      review
-                      endpointId={data.endpoint.id}
-                      listener={listener}
-                      workflows={workflows}
-                      machines={data.choices}
-                    />
-                  </div>
+                  <WebhookListenerDialog
+                    review
+                    endpointId={data.endpoint.id}
+                    listener={listener}
+                    workflows={workflows}
+                    machines={data.choices}
+                  />
                 )
               }}
               workflowNames={workflowNames}

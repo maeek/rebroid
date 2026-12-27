@@ -59,7 +59,7 @@ describe('Console defaults fields', () => {
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('spinbutton')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Restore defaults' })).toBeDisabled()
     expect(onChange).not.toHaveBeenCalled()
   })
 

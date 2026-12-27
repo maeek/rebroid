@@ -33,14 +33,7 @@ const useCapacityText = () => {
 export const CapacityText = (pool: Capacity) => {
   const read = useCapacityText()(pool)
   if (!read) return <DataGridEmpty />
-  return (
-    <span
-      className='truncate'
-      title={read.summary}
-    >
-      {read.summary}
-    </span>
-  )
+  return <span className='truncate'>{read.summary}</span>
 }
 
 /**

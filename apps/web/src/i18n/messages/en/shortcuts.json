@@ -22,13 +22,13 @@
     "empty": {
       "managed": "Pin a virtual device for quick access.",
       "external": "Pin an external device for quick access.",
-      "all": "Pin an app or device for quick access.",
+      "all": "Pin a machine for quick access.",
       "workflows": "Pin a workflow run for quick access."
     },
     "removeFailed": "Could not remove shortcuts. Try again.",
     "loadFailed": "Could not load shortcuts. Try again.",
     "new": "New shortcut",
-    "newDevice": "Open an app or device",
+    "newMachine": "Open a machine",
     "newWorkflow": "Run a workflow",
     "selection": "Shortcut selection",
     "selected": "{count, number} selected",
@@ -47,10 +47,22 @@
     "removing": "Removing…",
     "openingEditor": "Opening shortcut editor…"
   },
-  "deviceRow": {
-    "virtualDevice": "Virtual device",
-    "externalDevice": "External device",
-    "summary": "{kind} · {target}"
+  "kind": {
+    "managed": "Virtual device",
+    "external": "External device",
+    "virtual-machine": "Virtual machine",
+    "container-workspace": "Container",
+    "remote-desktop": "Remote desktop"
+  },
+  "kinds": {
+    "managed": "Virtual devices",
+    "external": "External devices",
+    "virtual-machine": "Virtual machines",
+    "container-workspace": "Containers",
+    "remote-desktop": "Remote desktops"
+  },
+  "machineRow": {
+    "unavailable": "Unavailable"
   },
   "row": {
     "completed": "Completed",
@@ -138,18 +150,18 @@
     "name": "Profile name",
     "start": "Start app if stopped"
   },
-  "deviceEditor": {
-    "editTitle": "Edit device shortcut",
-    "newTitle": "New device shortcut",
-    "description": "Open an app or device directly from My shortcuts.",
-    "target": "App or device",
-    "noTargets": "No apps or devices are available.",
-    "choose": "Choose an app or device",
-    "loading": "Loading devices…",
-    "loadFailed": "Could not load devices.",
+  "machineEditor": {
+    "editTitle": "Edit machine shortcut",
+    "newTitle": "New machine shortcut",
+    "description": "Open a machine directly from My shortcuts.",
+    "target": "Machine",
+    "noTargets": "No machines are available.",
+    "choose": "Choose a machine",
+    "loading": "Loading machines…",
+    "loadFailed": "Could not load machines.",
+    "incomplete": "Some machines may be missing",
+    "unread": "Could not load all of: {kinds}.",
     "saveFailed": "Could not save this shortcut.",
-    "virtualDevices": "Virtual devices",
-    "externalDevices": "External devices",
     "name": "Shortcut name",
     "retry": "Retry",
     "saving": "Saving…",

@@ -1,11 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconArrowRight } from '@tabler/icons-react'
+import { IconArrowRight, IconBox, IconEye, IconFileText } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -32,6 +36,7 @@ export const ServicesGrid = ({
   onActivate: (service: ServiceRow) => void
 }) => {
   const t = useTranslations('platformServices.grid')
+  const linkText = useTranslations('sharedUi.serviceLinks')
   const formatters = useFormatters()
   const detailsLabel = t('viewDetails')
   const loading = loadingRowCount !== undefined
@@ -74,14 +79,14 @@ export const ServicesGrid = ({
             <div className='grid min-w-0 flex-1 gap-1'>
               <ResourceLink
                 href={service.href}
-                className={cn('flex items-center font-medium focus-visible:ring-inset', styles.settingsTouchTarget)}
+                className={cn(
+                  'justify-self-start truncate font-medium focus-visible:ring-inset',
+                  styles.settingsTouchTarget
+                )}
               >
                 {service.title}
               </ResourceLink>
-              <span
-                className={cn('line-clamp-2 text-xs text-foreground-muted', styles.settingsWideOnly)}
-                title={service.description}
-              >
+              <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>
                 {service.description}
               </span>
             </div>
@@ -105,9 +110,7 @@ export const ServicesGrid = ({
                 {service.state.label}
               </DataGridStatus>
               {note ? (
-                <span className={cn('line-clamp-2 text-xs text-foreground-muted', styles.settingsWideOnly)}>
-                  {note}
-                </span>
+                <span className={cn('truncate text-xs text-foreground-muted', styles.settingsWideOnly)}>{note}</span>
               ) : null}
             </div>
           )
@@ -134,19 +137,13 @@ export const ServicesGrid = ({
           const note = serviceHealthNote(service)
           return (
             <div className='grid min-w-0 gap-1'>
-              <span className={cn('text-sm leading-5', styles.settingsOnly)}>{service.description}</span>
-              {note ? (
-                <span className={cn('wrap-anywhere text-xs text-foreground-muted', styles.settingsOnly)}>{note}</span>
-              ) : null}
-              <span
-                className='block truncate text-foreground-muted'
-                title={service.endpoint ?? t('notConfigured')}
-              >
+              <span className={cn('truncate', styles.settingsOnly)}>{note ?? service.description}</span>
+              <span className='block truncate text-foreground-muted'>
                 <span className={cn('text-xs font-medium', styles.settingsOnly)}>{t('connectionPrefix')}</span>
                 {service.endpoint ?? t('notConfigured')}
               </span>
               {service.timeoutMs !== null || service.containerId ? (
-                <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
+                <div className={cn('flex min-w-0 items-center gap-3', styles.settingsWideOnly)}>
                   {service.timeoutMs !== null ? (
                     <span className='text-xs tabular-nums text-foreground-muted'>
                       {t('timeout', { timeout: formatters.number(service.timeoutMs) })}
@@ -221,6 +218,32 @@ export const ServicesGrid = ({
             if (!disabled) onActivate(service)
           }
         }}
+        rowContextMenu={({ original: { href, containerId } }) => (
+          <>
+            <ContextMenuItem asChild>
+              <Link href={href}>
+                <IconEye className='size-4' />
+                {detailsLabel}
+              </Link>
+            </ContextMenuItem>
+            {containerId ? (
+              <>
+                <ContextMenuItem asChild>
+                  <Link href={containerResourceHref({ hostId: localDockerHostId, id: containerId })}>
+                    <IconBox className='size-4' />
+                    {linkText('container')}
+                  </Link>
+                </ContextMenuItem>
+                <ContextMenuItem asChild>
+                  <Link href={containerResourceHref({ hostId: localDockerHostId, id: containerId }, 'logs')}>
+                    <IconFileText className='size-4' />
+                    {linkText('logs')}
+                  </Link>
+                </ContextMenuItem>
+              </>
+            ) : null}
+          </>
+        )}
         minWidth='61rem'
         loading={loading ? { rowCount: loadingRowCount } : false}
         emptyState={

@@ -95,12 +95,12 @@ describe('UploadVolumeDialog', () => {
     await screen.findByRole('dialog')
     choose(new File(['abc'], 'disk.qcow2'))
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(await screen.findByText('A volume with this name already exists in the pool.')).toBeInTheDocument()
+    expect(await screen.findByText('A volume with this name already exists in the storage.')).toBeInTheDocument()
 
     upload.uploadVolumeImage.mockRejectedValueOnce(new VolumeUploadError('noSpace'))
     fireEvent.change(screen.getByRole('textbox', { name: /^Volume name/ }), { target: { value: 'other.qcow2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    expect(await screen.findByText('The pool does not have enough free space for this image.')).toBeInTheDocument()
+    expect(await screen.findByText('The storage does not have enough free space for this image.')).toBeInTheDocument()
   })
 
   it('aborts the upload from Cancel upload', async () => {

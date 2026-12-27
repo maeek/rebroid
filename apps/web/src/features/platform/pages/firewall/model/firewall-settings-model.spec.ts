@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  firewallAllowlistDisplay,
   firewallPolicyEnforcement,
   firewallAccessLabel,
   filterFirewallApplications,
@@ -95,17 +94,7 @@ describe('firewall settings model', () => {
     expect(mergeFirewallApplications(applications, [updatedB, updatedC])).toEqual([applications[0], updatedB, updatedC])
   })
 
-  it('derives allowlist and policy display state', () => {
-    expect(firewallAllowlistDisplay([])).toEqual({
-      empty: true,
-      visibleCidrs: [],
-      hiddenCidrs: []
-    })
-    expect(firewallAllowlistDisplay(['10.0.0.0/24', '10.0.1.0/24', '10.0.2.0/24', '10.0.3.0/24'])).toEqual({
-      empty: false,
-      visibleCidrs: ['10.0.0.0/24', '10.0.1.0/24', '10.0.2.0/24'],
-      hiddenCidrs: ['10.0.3.0/24']
-    })
+  it('derives the policy display state', () => {
     expect(firewallPolicyEnforcement(app('a', { policyStatus: 'error', resultCode: 'apply_failed' }))).toMatchObject({
       label: 'Needs attention',
       tone: 'danger'

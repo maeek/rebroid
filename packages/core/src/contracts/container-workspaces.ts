@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { accountIdsSchema } from "./accounts";
 import { isPrivateNetworkCidr, normalizeIpv4Cidr } from "../firewall/policy";
+import { machineColorKeys } from "../machines/colors";
 import {
   isReservedWorkspaceVariable,
   isWorkspaceImageReference,
@@ -15,6 +16,8 @@ import {
   displayNameField,
   egressGatewayIdField,
   isoDateTimeField,
+  machineColorField,
+  machineColorInputField,
 } from "./fields";
 import { named, openEnum, request } from "./schema";
 import { engineUnavailableSchema } from "./shared-answers";
@@ -71,6 +74,7 @@ export type WorkspaceProblem = z.output<typeof problemSchema>;
 export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
   id: z.string(),
   name: z.string(),
+  color: machineColorField,
   ownerUserId: z.string().nullable(),
   state: openEnum(workspaceStates),
   template: named("ContainerWorkspaceTemplateReferenceDto", {
@@ -114,6 +118,13 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
       description:
         "Whether Rebroid names a newer image, which the next start uses.",
     }),
+  }),
+  files: named("ContainerWorkspaceFilesDto", {
+    uploads: z.boolean(),
+    downloads: z.boolean(),
+  }).meta({
+    description:
+      "Whether it takes files and gives them. What its template says at a start counts until the next one.",
   }),
   memoryMb: z.number(),
   cpus: z.number(),
@@ -310,6 +321,7 @@ export type WorkspaceTemplateSettings = z.output<
 
 export const saveWorkspaceTemplateSchema = request("SaveWorkspaceTemplateDto", {
   name: displayNameField.meta({ example: "Research browser" }),
+  color: machineColorInputField,
   description: z.string().max(workspaceTemplateLimits.description),
   enabled: z.boolean().meta({
     description:
@@ -351,6 +363,7 @@ export type SaveWorkspaceTemplate = z.output<
 export const workspaceTemplateSchema = named("WorkspaceTemplateDto", {
   id: z.string(),
   name: z.string(),
+  color: machineColorField,
   description: z.string(),
   enabled: z.boolean(),
   image: named("WorkspaceTemplateImageDto", {
@@ -452,6 +465,14 @@ export const setWorkspaceIdleLimitSchema = request("SetWorkspaceIdleLimitDto", {
 export type SetWorkspaceIdleLimit = z.output<
   typeof setWorkspaceIdleLimitSchema
 >;
+
+export const setWorkspaceColorSchema = request("SetWorkspaceColorDto", {
+  color: z.enum(machineColorKeys).nullable().meta({
+    description:
+      "The color of its icon. Null is automatic: the color of the first letter of its name.",
+  }),
+});
+export type SetWorkspaceColor = z.output<typeof setWorkspaceColorSchema>;
 
 export const deleteContainerWorkspaceSchema = request(
   "DeleteContainerWorkspaceDto",

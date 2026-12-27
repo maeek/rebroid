@@ -7,7 +7,7 @@ import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
 import { CommandOutputDialog } from './command-output-dialog'
@@ -94,10 +94,13 @@ export const AutomationRunSteps = ({
             original: { step, index, identifiersOpen }
           }
         }) => (
-          <>
-            <span className='font-medium'>{t('stepTitle', { number: index + 1, label: stepLabel(step.uses) })}</span>
+          <div className='grid justify-items-start gap-1'>
+            <span className='truncate font-medium'>
+              {t('stepTitle', { number: index + 1, label: stepLabel(step.uses) })}
+            </span>
+            {step.error ? <span className='truncate'>{failureText(step.error, step.startedAt)}</span> : null}
             <Disclosure
-              className='mt-1 text-xs text-foreground-muted'
+              className='text-xs text-foreground-muted'
               open={identifiersOpen}
             >
               <DisclosureSummary
@@ -122,9 +125,6 @@ export const AutomationRunSteps = ({
                 ]}
               />
             </Disclosure>
-            {step.error ? (
-              <p className='mt-1 [overflow-wrap:anywhere]'>{failureText(step.error, step.startedAt)}</p>
-            ) : null}
             {step.uses === containerCommandUses ? <CommandOutputDialog step={step} /> : null}
             {ocrStepCommands.has(step.uses) ? (
               <Button
@@ -136,7 +136,7 @@ export const AutomationRunSteps = ({
                 {t('ocrEvents')}
               </Button>
             ) : null}
-          </>
+          </div>
         )
       },
       {
@@ -161,7 +161,7 @@ export const AutomationRunSteps = ({
           }
         }) => {
           const ms = elapsedMs(step.startedAt, step.completedAt)
-          return ms === null ? '—' : format.duration(ms)
+          return ms === null ? <DataGridEmpty /> : format.duration(ms)
         }
       }
     ],

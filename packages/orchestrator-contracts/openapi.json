@@ -18036,6 +18036,78 @@
         ]
       }
     },
+    "/api/v1/container-workspaces/{id}/color": {
+      "put": {
+        "operationId": "ContainerWorkspacesController_setColor",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWorkspaceColorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerWorkspaceDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sets the color of the workspace’s icon. A new workspace takes that of its template.",
+        "tags": [
+          "container-workspaces"
+        ]
+      }
+    },
     "/api/v1/container-workspaces/{id}/delete": {
       "post": {
         "operationId": "ContainerWorkspacesController_remove",
@@ -18226,7 +18298,86 @@
             }
           }
         },
-        "summary": "A folder of the Downloads folder of a running workspace, or that folder itself for an empty path. Folders come first. 403 when the workspace gives no files.",
+        "summary": "A folder of a running workspace, below its home folder, or that folder itself for an empty path. Folders come first. The owner may open the whole home folder. Everybody else, and a workspace whose desktop is locked down, has `Downloads` alone, and `root` says so. 403 when the workspace gives no files or the folder is outside.",
+        "tags": [
+          "container-workspaces"
+        ]
+      },
+      "post": {
+        "operationId": "WorkspaceFilesController_upload",
+        "parameters": [
+          {
+            "name": "x-rebroid-workspace-caller",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only workspaces it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "x-rebroid-workspace-groups",
+            "in": "header",
+            "description": "The ids of the account groups of the caller, separated by commas. Without it the caller has none, and may use only the templates for everyone.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineUploadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Writes a file into a folder of a running workspace, without a stream. A name that is taken gets a number, except in a workspace that gives no files: it does not say what it has, and replaces the file. 403 when the workspace takes no files or the folder is outside, 413 `payload_too_large` over 64 MiB, and 429 `rate_limited` while four files are on their way.",
         "tags": [
           "container-workspaces"
         ]
@@ -18289,7 +18440,7 @@
             }
           }
         },
-        "summary": "Downloads a file from the Downloads folder of a running workspace.",
+        "summary": "Downloads a file of a running workspace, from the folders that the listing gives.",
         "tags": [
           "container-workspaces"
         ]
@@ -31527,6 +31678,25 @@
               "terminal"
             ]
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "osIcon": {
             "nullable": true,
             "description": "The icon for the operating system the XML records; null when it records none Rebroid knows.",
@@ -31812,6 +31982,25 @@
               "server",
               "desktop",
               "terminal"
+            ]
+          },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
             ]
           },
           "osIcon": {
@@ -32485,6 +32674,25 @@
               "desktop",
               "terminal"
             ]
+          },
+          "color": {
+            "description": "Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
           }
         },
         "additionalProperties": false
@@ -32532,6 +32740,25 @@
               "server",
               "desktop",
               "terminal"
+            ]
+          },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
             ]
           }
         },
@@ -34077,6 +34304,11 @@
           "truncated": {
             "type": "boolean",
             "description": "Whether the folder holds more than the answer."
+          },
+          "root": {
+            "description": "The topmost folder that can be opened, as a path like those of the requests. Left out where that is the whole shared folder.",
+            "example": "Downloads",
+            "type": "string"
           }
         },
         "required": [
@@ -38489,6 +38721,25 @@
             "minLength": 1,
             "maxLength": 64
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "ownerUserId": {
             "description": "The user who owns the machine; none leaves it to administrators.",
             "nullable": true,
@@ -38556,6 +38807,25 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64
+          },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
           },
           "start": {
             "type": "boolean",
@@ -39391,6 +39661,25 @@
           "name": {
             "type": "string"
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "description": {
             "type": "string"
           },
@@ -39668,6 +39957,25 @@
             "maxLength": 120,
             "example": "Research browser"
           },
+          "color": {
+            "description": "Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "description": {
             "type": "string",
             "maxLength": 300
@@ -39826,6 +40134,25 @@
           "name": {
             "type": "string"
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "ownerUserId": {
             "nullable": true,
             "type": "string"
@@ -39863,6 +40190,14 @@
           },
           "image": {
             "$ref": "#/components/schemas/ContainerWorkspaceImageDto"
+          },
+          "files": {
+            "description": "Whether it takes files and gives them. What its template says at a start counts until the next one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContainerWorkspaceFilesDto"
+              }
+            ]
           },
           "memoryMb": {
             "type": "number"
@@ -39918,6 +40253,7 @@
           "cleanRun",
           "idleLimit",
           "image",
+          "files",
           "memoryMb",
           "cpus",
           "pull",
@@ -39994,6 +40330,21 @@
           "digest",
           "selkiesVersion",
           "updateAvailable"
+        ]
+      },
+      "ContainerWorkspaceFilesDto": {
+        "type": "object",
+        "properties": {
+          "uploads": {
+            "type": "boolean"
+          },
+          "downloads": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "uploads",
+          "downloads"
         ]
       },
       "ContainerWorkspacePullDto": {
@@ -40285,6 +40636,34 @@
         ],
         "additionalProperties": false
       },
+      "SetWorkspaceColorDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "nullable": true,
+            "description": "The color of its icon. Null is automatic: the color of the first letter of its name.",
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          }
+        },
+        "required": [
+          "color"
+        ],
+        "additionalProperties": false
+      },
       "DeleteContainerWorkspaceDto": {
         "type": "object",
         "properties": {
@@ -40503,6 +40882,25 @@
           "name": {
             "type": "string"
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "protocol": {
             "type": "string",
             "enum": [
@@ -40608,6 +41006,25 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
           "host": {
             "type": "string",
             "description": "A host name or an IP address.",
@@ -40665,6 +41082,25 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "color": {
+            "description": "Sets the color of the icon; left out, it stays; null is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
           },
           "host": {
             "type": "string",
@@ -43330,12 +43766,35 @@
           },
           "description": {
             "type": "string"
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "feature.docker",
+              "feature.android",
+              "feature.external-devices",
+              "feature.display-virtual",
+              "feature.display-webrtc",
+              "feature.firewall",
+              "feature.egress-gateways",
+              "feature.ocr",
+              "feature.ai",
+              "feature.workflows",
+              "feature.image-builder",
+              "feature.resource-quota",
+              "feature.virtual-machines",
+              "feature.container-workspaces",
+              "feature.remote-desktops"
+            ],
+            "description": "The feature that the action belongs to. It can be off while its tasks still clean up.",
+            "example": "feature.docker"
           }
         },
         "required": [
           "type",
           "label",
-          "description"
+          "description",
+          "capability"
         ]
       },
       "ScheduledTaskDto": {

@@ -51,6 +51,7 @@ afterEach(() => vi.useRealTimers())
 const inventoryFilter = () => true
 const pageLoadedAt = Date.parse('2026-12-22T10:00:00Z')
 const noApps: AppGalleryItem[] = []
+const selection = { active: true, ids: new Set(['Alpha', 'Beta']), toggle: vi.fn(), start: vi.fn(), end: vi.fn() }
 
 type PageData = { androidEnabled: boolean; orchestratorError?: string }
 
@@ -70,6 +71,7 @@ const renderController = (initialProps: PageData, yourApps = noApps) => {
         canDelete: true,
         currentOwnerUserId: 'owner',
         inventoryFilter,
+        selection,
         yourApps,
         appsLoadedAt: yourApps.length ? pageLoadedAt : undefined,
         initialSettings: defaultOrchestratorUiSettings
@@ -155,21 +157,24 @@ const openList = async (apps: AppGalleryItem[]) => {
   return view
 }
 const refused = actionError({ message: 'Refused.', code: 'conflict' })
-const started = actionOk({ status: 'provisioning' as const, lifecycleStage: 'queued' as const, message: null })
+const accepted = actionOk({ status: 'provisioning' as const, lifecycleStage: 'queued' as const, message: null })
 
 it.each([
-  ['some devices fail', actionOk([started, refused])],
-  ['every device fails', actionOk([refused, refused])],
-  ['the request fails', refused]
-])('reads the list again after a bulk action when %s', async (_, answer) => {
+  ['some devices fail', actionOk([accepted, refused]), ['Alpha']],
+  ['every device fails', actionOk([refused, refused]), []],
+  ['the request fails', refused, []]
+])('reads the list again after a bulk action when %s', async (_, answer, worked) => {
   vi.mocked(startApplicationsAction).mockResolvedValue(answer)
   const { result } = await openList([device('Alpha', 'stopped'), device('Beta', 'stopped')])
   answerChanged([device('Alpha', 'running'), device('Beta', 'running')])
-  act(() => result.current.contextValue.selectAll())
-  act(() => result.current.contextValue.openBulkAction('start'))
+  let started: Promise<ReadonlySet<string>> | undefined
+  act(() => {
+    started = result.current.selectionPart?.actions.start?.run()
+  })
   expect(result.current.allApps.map(app => app.status)).toEqual(['provisioning', 'provisioning'])
   expect(getBff).not.toHaveBeenCalled()
   await settle()
+  expect([...((await started) ?? [])]).toEqual(worked)
   expect(startApplicationsAction).toHaveBeenCalledExactlyOnceWith(['Alpha', 'Beta'])
   expect(getBff).toHaveBeenCalledOnce()
   expect(result.current.allApps.map(app => app.status)).toEqual(['running', 'running'])
@@ -183,10 +188,14 @@ it('reads the list again after a failed start, stop or deletion of one device', 
   const app = device('Alpha', 'stopped')
   const { result } = await openList([app])
   answerChanged([device('Alpha', 'running')])
-  const actions = ['startApp', 'stopApp', 'deleteApp'] as const
-  for (const [index, action] of actions.entries()) {
+  const context = () => result.current.contextValue
+  for (const [index, action] of (['start', 'stop', 'delete'] as const).entries()) {
     // The second and third answers equal the first, and still replace the older state that the failure puts back.
-    await act(() => result.current.contextValue[action](app))
+    if (action === 'start') await act(() => context().startApp(app))
+    else {
+      act(() => context().openPendingAppAction({ action, device: app }))
+      await act(() => context().confirmPendingAppAction())
+    }
     await settle()
     expect(getBff).toHaveBeenCalledTimes(index + 1)
     expect(result.current.allApps[0].status).toBe('running')
@@ -228,7 +237,8 @@ it('does not keep an accepted stop on screen when the device had already stopped
   vi.mocked(requestApplicationStopAction).mockResolvedValue(
     actionOk({ status: 'stopped' as const, lifecycleStage: 'stopping' as const, message: null })
   )
-  await act(() => result.current.contextValue.stopApp(app))
+  act(() => result.current.contextValue.openPendingAppAction({ action: 'stop', device: app }))
+  await act(() => result.current.contextValue.confirmPendingAppAction())
   await settle()
   expect(getBff).toHaveBeenCalledOnce()
   expect(result.current.allApps[0].lifecycleStage).toBe('stopped')

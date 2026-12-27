@@ -100,7 +100,7 @@ describe('ConsolePlayer with RDP', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Windows key' }))
     expect(guest.sendCtrlAltDel).toHaveBeenCalledOnce()
     expect(guest.sendWindowsKey).toHaveBeenCalledOnce()
-    for (const name of ['Send keys', 'Clipboard', 'Streaming settings'])
+    for (const name of ['Send keys', 'Picture and connection'])
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     expect(screen.queryByText('View only')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Keyboard', { selector: 'input' })).not.toBeInTheDocument()
@@ -125,10 +125,17 @@ describe('ConsolePlayer with RDP', () => {
       return view
     }
     const titles = () => guest.toast.mock.calls.map(([{ title }]) => title as string)
-    const choose = (...names: string[]) =>
+    /** Files are chosen in the panel of the clipboard, which closes for the person to paste them. */
+    const openPanel = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+      await screen.findByRole('dialog', { name: 'Clipboard' })
+    }
+    const choose = async (...names: string[]) => {
+      await openPanel()
       fireEvent.change(screen.getByLabelText('Send files', { selector: 'input' }), {
         target: { files: names.map(name => new File(['a'], name)) }
       })
+    }
     beforeEach(() => {
       guest.toast.mockReset()
       guest.offerFiles.mockReset()
@@ -139,7 +146,7 @@ describe('ConsolePlayer with RDP', () => {
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:a', revokeObjectURL: () => undefined }))
       await connect()
-      fireEvent.click(screen.getByRole('button', { name: 'Files' }))
+      await openPanel()
       expect(screen.getByText('Files copied on the computer appear here.')).toBeInTheDocument()
       act(() => shown().props.onCopiedFiles([{ name: 'may.pdf', path: 'reports\\may.pdf', bytes: 1536, read }]))
       fireEvent.click(screen.getByRole('button', { name: 'Download may.pdf' }))
@@ -155,14 +162,14 @@ describe('ConsolePlayer with RDP', () => {
     it('says to paste what was chosen, and how that ended', async () => {
       await connect()
       guest.offerFiles.mockResolvedValueOnce(undefined)
-      choose('a.txt', 'b.txt')
+      await choose('a.txt', 'b.txt')
       expect(guest.offerFiles.mock.calls[0][0].map(({ name }) => name)).toEqual(['a.txt', 'b.txt'])
       await waitFor(() =>
         expect(titles()).toEqual(['Paste on the computer to finish sending 2 files', '2 files were sent'])
       )
       guest.toast.mockReset()
       guest.offerFiles.mockRejectedValueOnce(new Error('internal'))
-      choose('a.txt')
+      await choose('a.txt')
       await waitFor(() => expect(titles().at(-1)).toBe('1 file was not sent'))
     })
 
@@ -175,8 +182,8 @@ describe('ConsolePlayer with RDP', () => {
         })
       )
       guest.offerFiles.mockReturnValueOnce(new Promise(() => {}))
-      choose('a.txt')
-      choose('b.txt')
+      await choose('a.txt')
+      await choose('b.txt')
       await act(async () => settle())
       expect(titles().filter(title => title.endsWith('sent'))).toEqual([])
     })

@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
+  deleteWorkspaceRegistriesAction,
   deleteWorkspaceRegistryAction,
+  refreshWorkspaceRegistriesAction,
   saveWorkspaceRegistryAction
 } from '@/server/orchestrator/container-workspaces/registry-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -14,7 +16,9 @@ vi.mock('next/navigation', async original => ({
   usePathname: () => '/admin/workspaces/registries'
 }))
 vi.mock('@/server/orchestrator/container-workspaces/registry-actions', () => ({
+  deleteWorkspaceRegistriesAction: vi.fn(),
   deleteWorkspaceRegistryAction: vi.fn(),
+  refreshWorkspaceRegistriesAction: vi.fn(),
   saveWorkspaceRegistryAction: vi.fn()
 }))
 
@@ -33,10 +37,10 @@ const choose = async (action: string) => {
   fireEvent.click(await screen.findByRole('menuitem', { name: action }))
 }
 
-const show = () =>
+const show = (registries = previewRegistries) =>
   render(
     <TooltipProvider>
-      <RegistriesPage registries={previewRegistries} />
+      <RegistriesPage registries={registries} />
     </TooltipProvider>
   )
 
@@ -48,6 +52,10 @@ it('lists the images of the release first, without actions', () => {
   expect(builtIn.getByText('linuxserver.io')).toBeInTheDocument()
   expect(builtIn.getByText('36')).toBeInTheDocument()
   expect(builtIn.queryByRole('button', { name: /^Update/ })).toBeNull()
+  expect(builtIn.queryByRole('button', { name: 'Open row actions' })).toBeNull()
+  // Selecting all leaves it out, so the count is that of the added ones.
+  fireEvent.click(screen.getAllByRole('checkbox')[0])
+  expect(screen.getByRole('button', { name: 'Remove selected (1)' })).toBeEnabled()
   expect(within(row(example.name)).getByText(example.url)).toBeInTheDocument()
 })
 
@@ -98,10 +106,46 @@ it('reads a registry again from its link', async () => {
 it('says how many workspaces a removal affects', async () => {
   show()
   vi.mocked(deleteWorkspaceRegistryAction).mockResolvedValue(actionOk(undefined))
-  await choose('Remove…')
+  await choose('Remove')
   const dialog = within(await screen.findByRole('dialog', { name: `Remove ${example.name}?` }))
   expect(dialog.getByText(/2 workspaces use images from it/)).toBeInTheDocument()
   fireEvent.click(dialog.getByRole('button', { name: 'Remove' }))
   await waitFor(() => expect(row(example.name)).toBeUndefined())
   expect(deleteWorkspaceRegistryAction).toHaveBeenCalledExactlyOnceWith(example.id)
+})
+
+describe('with several selected', () => {
+  const both = { ...previewRegistries, registries: [example, added] }
+  const showSelected = () => {
+    show(both)
+    for (const { name } of both.registries) fireEvent.click(within(row(name)).getByRole('checkbox'))
+  }
+
+  it('reads them again and says which one failed', async () => {
+    vi.mocked(refreshWorkspaceRegistriesAction).mockResolvedValue(
+      actionOk([actionOk({ ...example, images: 14 }), actionError({ code: 'validation', message: 'Not found.' })])
+    )
+    showSelected()
+    fireEvent.click(screen.getByRole('button', { name: 'Update selected (2)' }))
+    expect(await screen.findByText('14')).toBeInTheDocument()
+    expect(refreshWorkspaceRegistriesAction).toHaveBeenCalledExactlyOnceWith(
+      both.registries.map(({ id, url }) => ({ id, url }))
+    )
+    // What failed stays selected, for another try.
+    await waitFor(() => expect(within(row(example.name)).getByRole('checkbox')).not.toBeChecked())
+    expect(within(row(added.name)).getByRole('checkbox')).toBeChecked()
+  })
+
+  it('removes them after one question', async () => {
+    vi.mocked(deleteWorkspaceRegistriesAction).mockResolvedValue(actionOk([actionOk(undefined), actionOk(undefined)]))
+    showSelected()
+    fireEvent.contextMenu(row(added.name))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove selected (2)' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove 2 selected registries?' }))
+    expect(dialog.getByText(/2 workspaces use images from them/)).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(row(example.name)).toBeUndefined())
+    expect(row(added.name)).toBeUndefined()
+    expect(deleteWorkspaceRegistriesAction).toHaveBeenCalledExactlyOnceWith([example.id, added.id])
+  })
 })

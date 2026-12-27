@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { IconPencil, IconTrash } from '@tabler/icons-react'
+import { IconPencil, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { pagePath } from '@/shared/navigation/path'
 import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -27,6 +27,7 @@ export const ProvidersGrid = ({
   onDisableSelected,
   onDeleteSelected,
   onEdit,
+  onSetEnabled,
   onDelete,
   loading = false
 }: {
@@ -40,6 +41,7 @@ export const ProvidersGrid = ({
   onDisableSelected: () => void
   onDeleteSelected: () => void
   onEdit: (provider: AutomationAiProvider) => void
+  onSetEnabled: (provider: AutomationAiProvider, enabled: boolean) => void
   onDelete: (provider: AutomationAiProvider) => void
 }) => {
   const t = useTranslations('settingsOrchestrator.ai.providers')
@@ -76,14 +78,11 @@ export const ProvidersGrid = ({
           const issue = billingIssues ? billingIssues.get(id) : billingIssue
           return (
             <div className='grid min-w-0 gap-1'>
-              <span
-                className='truncate text-sm'
-                title={baseUrl}
-              >
-                {baseUrl}
+              <span className='truncate text-sm'>{baseUrl}</span>
+              <span className='flex min-w-0 items-center gap-2 text-xs text-foreground-muted'>
+                <span className='truncate'>{aiLabels.providerKind(kind)}</span>
+                {issue ? <ProviderBillingIssueBadge issue={issue} /> : null}
               </span>
-              <span className='text-xs text-foreground-muted'>{aiLabels.providerKind(kind)}</span>
-              {issue ? <ProviderBillingIssueBadge issue={issue} /> : null}
             </div>
           )
         }
@@ -95,8 +94,8 @@ export const ProvidersGrid = ({
         meta: { compactSlot: 'details', label: t('columns.models'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
-            <span className='text-sm'>{t('configured', { count: row.original.models.length })}</span>
-            <span className='text-xs text-foreground-muted'>
+            <span className='truncate text-sm'>{t('configured', { count: row.original.models.length })}</span>
+            <span className='truncate text-xs text-foreground-muted'>
               {t('enabledCount', { count: row.original.models.filter(model => model.enabled).length })}
             </span>
           </div>
@@ -216,13 +215,14 @@ export const ProvidersGrid = ({
                     {t('disableSelectedCount', { count: selectedIds.size })}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    className='text-danger focus:text-danger'
+                    variant='danger'
                     disabled={busyId === 'bulk'}
                     onSelect={onDeleteSelected}
                   >
                     <IconTrash className='size-4' />
                     {t('deleteSelectedCount', { count: selectedIds.size })}
                   </ContextMenuItem>
+                  <ContextMenuSeparator />
                 </>
               ) : null}
               <ContextMenuItem onSelect={() => onEdit(provider)}>
@@ -230,7 +230,15 @@ export const ProvidersGrid = ({
                 {t('edit')}
               </ContextMenuItem>
               <ContextMenuItem
-                className='text-danger focus:text-danger'
+                disabled={busyId !== null}
+                onSelect={() => onSetEnabled(provider, !provider.enabled)}
+              >
+                {provider.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+                {provider.enabled ? t('disable') : t('enable')}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                variant='danger'
                 disabled={busyId === provider.id}
                 onSelect={() => onDelete(provider)}
               >

@@ -6,13 +6,13 @@
   "columns": {
     "name": "Name",
     "image": "Image",
-    "home": "Home folder",
+    "home": "Profile",
     "access": "Access",
     "containers": "Containers",
     "enabled": "Available"
   },
   "home": {
-    "kept": "User profile",
+    "kept": "Persistent",
     "temporary": "Ephemeral"
   },
   "access": {
@@ -21,11 +21,21 @@
   },
   "offer": "Make {name} available",
   "withdraw": "Make {name} unavailable",
+  "offerAction": "Make available",
+  "withdrawAction": "Make unavailable",
   "offerFailed": "Could not change {name}",
   "unreadable": "The saved settings cannot be read",
   "edit": "Edit {name}",
   "editAction": "Edit",
-  "deleteAction": "Delete…",
+  "deleteAction": "Delete",
+  "bulk": {
+    "offer": "Make available ({count, number})",
+    "withdraw": "Make unavailable ({count, number})",
+    "delete": "Delete selected ({count, number})",
+    "offered": "{count, plural, one {Workspace available} other {Selected workspaces available}}",
+    "withdrawn": "{count, plural, one {Workspace unavailable} other {Selected workspaces unavailable}}",
+    "offerFailed": "{count, plural, one {Could not change the workspace} other {Could not change every workspace}}"
+  },
   "empty": {
     "title": "No workspaces yet",
     "description": "Add a workspace to let people start an app or a Linux desktop."
@@ -36,12 +46,18 @@
     "containers": "{count, plural, one {# container created from it is not deleted, but it cannot be started again after it stops.} other {# containers created from it are not deleted, but they cannot be started again after they stop.}}",
     "confirm": "Delete",
     "pending": "Deleting…",
-    "done": "{name} deleted"
+    "done": "{name} deleted",
+    "bulkTitle": "{count, plural, one {Delete # selected workspace?} other {Delete # selected workspaces?}}",
+    "bulkDescription": "No one can start new containers from these workspaces.",
+    "bulkContainers": "{count, plural, one {# container created from them is not deleted, but it cannot be started again after it stops.} other {# containers created from them are not deleted, but they cannot be started again after they stop.}}",
+    "bulkDone": "Selected workspaces deleted",
+    "bulkFailed": "Could not delete every workspace"
   },
   "chooseDescription": "Choose the app or desktop to run.",
   "registries": {
     "description": "Where the images for workspaces come from.",
     "add": "Add registry",
+    "search": "Search registries",
     "builtIn": "Built-in images",
     "withRebroid": "With Rebroid",
     "columns": {
@@ -54,7 +70,13 @@
     "refreshAction": "Update",
     "refreshFailed": "Could not update {name}",
     "editAction": "Change link",
-    "deleteAction": "Remove…",
+    "deleteAction": "Remove",
+    "bulk": {
+      "refresh": "Update selected ({count, number})",
+      "delete": "Remove selected ({count, number})",
+      "refreshed": "Selected registries updated",
+      "refreshFailed": "Could not update every registry"
+    },
     "saved": "{name}: {count, plural, one {# image} other {# images}}",
     "dialog": {
       "addTitle": "Add registry",
@@ -72,7 +94,11 @@
       "description": "{count, plural, =0 {Its images can no longer be chosen for workspaces.} one {# workspace uses an image from it and will stop starting new containers.} other {# workspaces use images from it and will stop starting new containers.}}",
       "confirm": "Remove",
       "pending": "Removing…",
-      "done": "{name} removed"
+      "done": "{name} removed",
+      "bulkTitle": "{count, plural, one {Remove # selected registry?} other {Remove # selected registries?}}",
+      "bulkDescription": "{count, plural, =0 {Their images can no longer be chosen for workspaces.} one {# workspace uses an image from them and will stop starting new containers.} other {# workspaces use images from them and will stop starting new containers.}}",
+      "bulkDone": "Selected registries removed",
+      "bulkFailed": "Could not remove every registry"
     }
   },
   "editor": {
@@ -93,22 +119,18 @@
     "name": "Name",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Browser for the support team",
+    "colorDescription": "New containers start with this color, and their owners can change it. Automatic follows the first letter of the name.",
     "size": "Resources",
     "sizeDescription": "The most a container can use. All running containers of one person can use up to {memory} of memory and {cpus, plural, one {# CPU} other {# CPUs}} together.",
     "memory": "Memory",
     "cpus": "CPUs",
     "cpusValue": "{cpus, plural, one {# CPU} other {# CPUs}}",
-    "home": "Home folder",
-    "homeDescription": "Where apps save files and settings. A change applies to new containers only.",
-    "homeOptions": {
-      "kept": {
-        "title": "User profile",
-        "detail": "Each container keeps its files and settings between starts. Users can start it without them or reset them."
-      },
-      "temporary": {
-        "title": "Ephemeral",
-        "detail": "Every start begins with an empty home folder. Files are deleted when the container stops."
-      }
+    "home": "Profile",
+    "homeDescription": "The files, settings and browser data of each container. A change applies to new containers only.",
+    "persistent": "Persistent profile",
+    "persistentDescription": {
+      "kept": "Kept between starts. Users can start a container without it once, or reset it.",
+      "temporary": "Every start begins empty, and everything is deleted when the container stops."
     },
     "access": "Access",
     "accessLabel": "Who can start this workspace",
@@ -153,9 +175,9 @@
     "clipboard": "Clipboard",
     "clipboardDescription": "Copy and paste text between the browser and the container.",
     "uploads": "File uploads",
-    "uploadsDescription": "Send files from the browser to the Downloads folder of the container.",
+    "uploadsDescription": "Send files from the browser to the container.",
     "downloads": "File downloads",
-    "downloadsDescription": "Save files from the Downloads folder of the container in the browser.",
+    "downloadsDescription": "Browse the files of the container and save them in the browser.",
     "startUp": "Start-up",
     "arguments": "App arguments",
     "argumentsDescription": "Added to the command that starts {app}.",

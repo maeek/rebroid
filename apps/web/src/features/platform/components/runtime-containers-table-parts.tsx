@@ -2,20 +2,21 @@
 
 import { useTranslations } from 'next-intl'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { cn } from '@/lib/utils'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
-import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridId, DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const stateTone = (state: string): BadgeTone => {
   if (state === 'running') return 'success'
@@ -36,27 +37,24 @@ const ContainerNameCell = ({
   const t = useTranslations('platform')
   const name = container.names[0] ?? container.shortId
 
+  // The narrow list leaves the ID to the page of the resource.
+  const flagged = (showManaged && container.managed) || container.orphaned
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <div className='flex min-w-0 items-center gap-2'>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ResourceLink
-              href={containerResourceHref(container)}
-              className='block min-w-0 whitespace-normal break-words font-medium'
-            >
-              {name}
-            </ResourceLink>
-          </TooltipTrigger>
-          <TooltipContent className='max-w-sm break-all'>{name}</TooltipContent>
-        </Tooltip>
-      </div>
-      <div className='flex flex-wrap items-center gap-2'>
-        <DataGridId
-          value={container.id}
-          display={container.shortId}
-          label={t('containers.copyId')}
-        />
+      <ResourceLink
+        href={containerResourceHref(container)}
+        className='self-start truncate font-medium'
+      >
+        {name}
+      </ResourceLink>
+      <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
+        <span className={styles.settingsWideOnly}>
+          <DataGridId
+            value={container.id}
+            display={container.shortId}
+            label={t('containers.copyId')}
+          />
+        </span>
         <Visible when={showManaged && container.managed}>
           <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
         </Visible>
@@ -150,9 +148,9 @@ export const createContainerColumns = (
     cell: ({ row }) => (
       <ResourceLink
         href={imageHref({ hostId: row.original.hostId, id: row.original.imageId })}
-        className='whitespace-normal break-words text-sm'
+        className='text-sm'
       >
-        {row.original.image}
+        <ImageReference reference={row.original.image} />
       </ResourceLink>
     )
   },
@@ -184,19 +182,21 @@ export const createContainerColumns = (
     enableSorting: false,
     meta: { label: t('containers.columns.networks'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (
-      <div className='flex flex-wrap gap-1 text-sm text-foreground-muted'>
-        {row.original.networks.length > 0
-          ? row.original.networks.map(network => (
-              <ResourceLink
-                key={network}
-                href={networkHref({ hostId: row.original.hostId, id: network })}
-                className='max-w-full whitespace-normal break-words'
-              >
-                {network}
-              </ResourceLink>
-            ))
-          : t('inventory.none')}
-      </div>
+      <DataGridTags
+        max={1}
+        items={row.original.networks.map(network => ({
+          key: network,
+          label: network,
+          node: (
+            <ResourceLink
+              href={networkHref({ hostId: row.original.hostId, id: network })}
+              className='truncate text-sm'
+            >
+              {network}
+            </ResourceLink>
+          )
+        }))}
+      />
     )
   }
 ]

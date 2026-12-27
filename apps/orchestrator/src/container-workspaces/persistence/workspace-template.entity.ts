@@ -13,6 +13,10 @@ export class WorkspaceTemplate {
   @Column({ type: 'varchar' })
   name!: string;
 
+  /** A key of the machine colours, which new containers take over. Null means the colour of the first letter of their name. */
+  @Column({ type: 'varchar', nullable: true })
+  color!: string | null;
+
   @Column({ type: 'text' })
   description!: string;
 

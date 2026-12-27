@@ -299,7 +299,9 @@ describe('RuntimeVolumesSection', () => {
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch'])
     await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
-    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    )
   })
 
   it('keeps progress for an accepted batch when a later batch fails, and says the rest were not queued', async () => {

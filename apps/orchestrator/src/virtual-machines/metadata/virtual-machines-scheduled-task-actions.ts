@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+} from '../../saved-sign-ins/contracts/saved-sign-ins.port';
+import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,
 } from '../../scheduled-tasks/contracts/scheduled-task-actions.port';
@@ -14,14 +18,21 @@ export class VirtualMachinesScheduledTaskActions {
     @Inject(SCHEDULED_TASK_ACTIONS)
     registry: ScheduledTaskActionRegistryPort,
     metadata: MachineMetadataService,
+    @Inject(SAVED_SIGN_INS) signIns: SavedSignInsPort,
   ) {
     registry.register({
       type: cleanOrphanedMachineMetadataAction,
       label: 'Clean orphaned virtual machine records',
       description:
-        'Delete the owner, tags and note of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.',
+        'Delete the owner, tags, note and linked remote desktops of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.',
+      capability: VIRTUAL_MACHINES_FEATURE,
       featureFlag: VIRTUAL_MACHINES_FEATURE,
-      run: () => metadata.sweep(),
+      run: async () => {
+        const { deleted, connectionIds } = await metadata.sweep();
+        // Which saved sign-in an account chose for them would stay for ever.
+        if (connectionIds.length > 0) await signIns.forget(connectionIds);
+        return { deleted };
+      },
       predefined: [
         {
           key: 'clean-orphaned-vm-metadata',

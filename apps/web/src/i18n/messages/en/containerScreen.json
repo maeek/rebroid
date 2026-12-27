@@ -4,13 +4,12 @@
   "toolbar": {
     "viewOnly": "View only",
     "clipboard": "Clipboard",
-    "files": "Files",
-    "upload": "Upload files",
-    "uploading": "Uploading {count, plural, one {# file} other {# files}}",
     "keyboard": "Keyboard",
     "sound": "Sound",
     "volume": "Volume",
-    "picture": "Picture and connection"
+    "picture": "Picture and sound",
+    "mute": "Mute",
+    "unmute": "Turn on sound"
   },
   "clipboard": {
     "copies": "Copy from the container",
@@ -33,20 +32,27 @@
       "balanced": "Balanced",
       "save-data": "Save data"
     },
-    "description": "Up to {framerate} frames a second at {bitrate} Mbit/s.",
-    "fps": "{value} frames/s",
-    "latency": "{value} ms",
-    "bandwidth": "{value} Mbit/s",
-    "noReading": "Measuring the connection…"
-  },
-  "upload": {
-    "done": "{name} was uploaded",
-    "failed": "{name} was not uploaded",
-    "error": {
-      "too_large": "The file is larger than 64 MiB.",
-      "failed": "The container did not accept the file."
+    "description": {
+      "low-latency": "Up to {framerate} frames a second at {bitrate} Mbit/s, for games and drawing.",
+      "sharp": "Up to {framerate} frames a second at {bitrate} Mbit/s, for small text and pictures.",
+      "balanced": "Up to {framerate} frames a second at {bitrate} Mbit/s.",
+      "save-data": "Up to {framerate} frames a second at {bitrate} Mbit/s, for slow or metered connections."
     },
-    "interrupted": "{count, plural, one {An upload was} other {# uploads were}} interrupted because the connection was lost"
+    "fps": "Frames",
+    "latency": "Delay",
+    "bandwidth": "Received",
+    "connection": "Connection",
+    "fpsUnit": "/s",
+    "latencyUnit": "ms",
+    "bandwidthUnit": "Mbit/s",
+    "playSound": "Play sound"
+  },
+  "size": {
+    "label": "Screen size",
+    "auto": "Fit to page",
+    "autoDescription": "The container uses the room on this page.",
+    "fixedDescription": "The container keeps this size, and the page shows all of it.",
+    "pixels": "{width} × {height}"
   },
   "state": {
     "connecting": "Connecting to the container",

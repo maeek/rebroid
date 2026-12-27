@@ -164,7 +164,7 @@
     },
     "adopt": {
       "adoptTitle": "Adopt {name}",
-      "adoptDescription": "The machine appears in the owner's Machines under the name and icon below.",
+      "adoptDescription": "The machine appears in the owner's Machines under the name, icon and color below.",
       "transferTitle": "Change owner of {name}",
       "transferDescription": "The machine moves to the new owner's Machines.",
       "owner": "Owner",
@@ -182,7 +182,7 @@
     },
     "release": {
       "title": "Release {name}?",
-      "description": "The VM will no longer appear in {owner}'s machine list. Its name, icon, tags and note are kept.",
+      "description": "The VM will no longer appear in {owner}'s machine list. Its name, icon, color, tags and note are kept.",
       "confirm": "Release",
       "pending": "Releasing"
     },
@@ -199,7 +199,8 @@
     "failure": {
       "adopt": "Could not adopt the machine",
       "assign": "Could not change the owner",
-      "release": "Could not release the machine"
+      "release": "Could not release the machine",
+      "accounts": "Could not read the accounts"
     },
     "machine": {
       "sections": {
@@ -400,7 +401,7 @@
         "free": "Free",
         "total": "Total",
         "percentLabel": "of the capacity is allocated",
-        "meterLabel": "Allocated share of the pool",
+        "meterLabel": "Allocated share of the storage",
         "ofTotal": "{allocated} of {capacity} allocated",
         "volumes": "Volumes",
         "other": "Other data"
@@ -446,8 +447,8 @@
           "other": "Other"
         },
         "state": {
-          "active": "Active",
-          "inactive": "Inactive"
+          "active": "Running",
+          "inactive": "Stopped"
         },
         "yes": "Yes",
         "no": "No",
@@ -460,6 +461,7 @@
         "stopNetwork": "Stop {name}",
         "start": "Start",
         "stop": "Stop",
+        "edit": "Edit configuration",
         "autostartOn": "Turn on autostart",
         "autostartOff": "Turn off autostart",
         "deleteSelected": "Delete selected",
@@ -862,17 +864,17 @@
     },
     "pools": {
       "page": {
-        "description": "Libvirt storage pools on every host.",
-        "loadFailureTitle": "Could not load the storage pools",
+        "description": "Where every libvirt host keeps disks and images.",
+        "loadFailureTitle": "Could not load the storage",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
       },
       "grid": {
-        "label": "Libvirt storage pools",
+        "label": "Libvirt storage",
         "searchPlaceholder": "Search by name, host or path",
         "rowOpen": "Open {name}",
-        "emptyTitle": "No storage pools",
-        "emptyDescription": "No host has reported a storage pool.",
-        "filterTitle": "Filter storage pools",
+        "emptyTitle": "No storage",
+        "emptyDescription": "No host has reported storage.",
+        "filterTitle": "Filter storage",
         "filters": {
           "host": "Host",
           "anyHost": "Any host"
@@ -907,59 +909,59 @@
           "building": "Building",
           "degraded": "Degraded",
           "inaccessible": "Inaccessible",
-          "inactive": "Inactive"
+          "inactive": "Stopped"
         },
         "yes": "Yes",
         "no": "No"
       },
       "actions": {
-        "activate": "Activate",
-        "deactivate": "Deactivate",
+        "activate": "Start",
+        "deactivate": "Stop",
         "autostartOn": "Turn on autostart",
         "autostartOff": "Turn off autostart",
         "remove": "Remove",
         "bulk": {
-          "activate": "Activate {count} selected",
-          "deactivate": "Deactivate {count} selected",
+          "activate": "Start {count} selected",
+          "deactivate": "Stop {count} selected",
           "autostartOn": "Turn on autostart for {count} selected",
           "autostartOff": "Turn off autostart for {count} selected"
         },
         "toasts": {
-          "activate": "{count, plural, one {Pool activated} other {# pools activated}}",
-          "activateFailed": "Could not activate the pool",
-          "deactivate": "{count, plural, one {Pool deactivated} other {# pools deactivated}}",
-          "deactivateFailed": "Could not deactivate the pool",
-          "autostartOn": "{count, plural, one {Autostart turned on} other {Autostart turned on for # pools}}",
+          "activate": "{count, plural, one {Storage started} other {Storage started (#)}}",
+          "activateFailed": "Could not start the storage",
+          "deactivate": "{count, plural, one {Storage stopped} other {Storage stopped (#)}}",
+          "deactivateFailed": "Could not stop the storage",
+          "autostartOn": "{count, plural, one {Autostart turned on} other {Autostart turned on (#)}}",
           "autostartOnFailed": "Could not turn on autostart",
-          "autostartOff": "{count, plural, one {Autostart turned off} other {Autostart turned off for # pools}}",
+          "autostartOff": "{count, plural, one {Autostart turned off} other {Autostart turned off (#)}}",
           "autostartOffFailed": "Could not turn off autostart",
           "partial": "{done} changed, {failed} failed"
         }
       },
       "deactivate": {
-        "title": "{count, plural, one {Deactivate {name}?} other {Deactivate # pools?}}",
-        "description": "{count, plural, one {The pool and its volumes are unavailable until it is activated again. Machines using its volumes may fail to start.} other {The pools and their volumes are unavailable until they are activated again. Machines using their volumes may fail to start.}}",
-        "confirm": "Deactivate",
-        "pending": "Deactivating…"
+        "title": "{count, plural, one {Stop {name}?} other {Stop # selected?}}",
+        "description": "{count, plural, one {Its volumes are unavailable until it starts again. Machines that use them may fail to start.} other {Their volumes are unavailable until they start again. Machines that use them may fail to start.}}",
+        "confirm": "Stop",
+        "pending": "Stopping…"
       },
       "remove": {
         "title": "Danger zone",
-        "action": "Remove pool",
-        "settingDescription": "Unregisters {name} from libvirt without deleting its volume files.",
-        "activeDescription": "Deactivate the pool before removing it.",
+        "action": "Remove storage",
+        "settingDescription": "Takes {name} out of libvirt and keeps its files on the host.",
+        "activeDescription": "Stop it before removing it.",
         "confirmTitle": "Remove {name}?",
-        "description": "Unregisters {name} from libvirt on {host} without deleting its volume files.",
-        "confirm": "Remove pool",
+        "description": "Takes {name} out of libvirt on {host} and keeps its files on the host.",
+        "confirm": "Remove storage",
         "pending": "Removing…",
-        "removed": "Pool {name} removed",
-        "failed": "Could not remove the pool."
+        "removed": "{name} removed",
+        "failed": "Could not remove the storage."
       },
       "add": {
-        "action": "Add storage pool",
-        "title": "Add storage pool",
-        "description": "Defines a directory pool in the host’s libvirt configuration. The directory is created if it does not exist.",
+        "action": "Add storage",
+        "title": "Add storage",
+        "description": "Adds a directory of the host to libvirt as storage. The directory is created if it does not exist.",
         "host": "Host",
-        "noHosts": "No host is connected. Connect a host to add a storage pool to it.",
+        "noHosts": "No host is connected. Connect a host to add storage to it.",
         "name": "Name",
         "nameDescription": "Letters, digits, dots, underscores and hyphens, up to 64 characters.",
         "type": "Type",
@@ -968,16 +970,16 @@
         "pathPlaceholder": "/var/lib/libvirt/images",
         "pathDescription": "An absolute path on the host. Volumes are stored as files in this directory.",
         "autostart": "Autostart",
-        "autostartDescription": "Start the pool when the host starts.",
+        "autostartDescription": "Start the storage when the host starts.",
         "start": "Start now",
-        "startDescription": "Activate the pool as soon as it is created.",
-        "submit": "Add pool",
+        "startDescription": "Start the storage as soon as it is added.",
+        "submit": "Add storage",
         "pending": "Adding…",
-        "created": "Pool {name} added",
+        "created": "{name} added",
         "errors": {
           "nameRequired": "Enter a name.",
           "nameInvalid": "Use letters, digits, dots, underscores and hyphens, starting with a letter or digit. 64 characters at most.",
-          "nameTaken": "This host already has a pool with this name.",
+          "nameTaken": "This host already has storage with this name.",
           "pathRequired": "Enter a path.",
           "pathNotAbsolute": "The path must start with /.",
           "pathInvalid": "The path cannot contain “..” segments or control characters."
@@ -990,7 +992,7 @@
         "title": "Volumes",
         "loadFailureTitle": "Could not load the volumes",
         "loadFailureDescription": "The orchestrator did not answer. Try again.",
-        "sections": "Storage pool sections",
+        "sections": "Storage sections",
         "views": {
           "overview": "Overview",
           "volumes": "Volumes"
@@ -1003,9 +1005,9 @@
         "label": "Volumes",
         "searchPlaceholder": "Search by name or format",
         "emptyTitle": "No volumes",
-        "emptyDescription": "This pool has no volumes.",
+        "emptyDescription": "This storage has no volumes.",
         "unknownTitle": "Volumes unknown",
-        "unknownDescription": "Activate the pool to see its volumes.",
+        "unknownDescription": "Start the storage to see its volumes.",
         "columns": {
           "name": "Name",
           "format": "Format",
@@ -1031,7 +1033,7 @@
       },
       "delete": {
         "title": "{count, plural, one {Delete {name}?} other {Delete # volumes?}}",
-        "description": "{count, plural, one {Deletes the volume and the data it holds from the pool {pool} on the host. This cannot be undone.} other {Deletes the volumes and the data they hold from the pool {pool} on the host. This cannot be undone.}}",
+        "description": "{count, plural, one {Deletes the volume and the data it holds from {pool} on the host. This cannot be undone.} other {Deletes the volumes and the data they hold from {pool} on the host. This cannot be undone.}}",
         "confirm": "Delete",
         "pending": "Deleting…",
         "inUseTitle": "{count, plural, one {A machine uses this volume} other {Machines use # of these volumes}}",
@@ -1063,12 +1065,12 @@
         },
         "failures": {
           "forbidden": "You cannot upload images. Sign in again as a platform administrator.",
-          "exists": "A volume with this name already exists in the pool.",
-          "inactive": "The pool is not active. Activate it, then upload again.",
-          "noSpace": "The pool does not have enough free space for this image.",
+          "exists": "A volume with this name already exists in the storage.",
+          "inactive": "The storage is stopped. Start it, then upload again.",
+          "noSpace": "The storage does not have enough free space for this image.",
           "tooLarge": "The file is larger than an upload allows.",
           "invalid": "The upload was refused. Check the name and the file.",
-          "notFound": "The pool no longer exists on the host.",
+          "notFound": "The storage no longer exists on the host.",
           "unavailable": "The host is not reachable. Try again when it is connected.",
           "failed": "Could not upload the image. The partial volume was removed."
         }
@@ -1256,10 +1258,10 @@
     "links": {
       "networks": "Networks",
       "networksDescription": "Virtual networks on this host.",
-      "storagePools": "Storage pools",
+      "storagePools": "Storage",
       "storagePoolsDescription": "Where this host keeps disks.",
       "open": "Open",
-      "title": "Networks and storage pools"
+      "title": "Networks and storage"
     },
     "resources": {
       "title": "Live resources",
@@ -1277,6 +1279,7 @@
       "sampling": "Chart history is not saved."
     },
     "local": "The local host is configured in your deployment, not here.",
+    "localSocket": "Local socket",
     "remove": {
       "title": "Remove host",
       "description": "Removes {name} and closes its connections. Machines and apps that use it become unusable.",
@@ -1455,19 +1458,19 @@
       },
       "networks": {
         "title": "Networks",
-        "active": "{count} active",
-        "inactive": "{count} inactive",
+        "active": "{count} running",
+        "inactive": "{count} stopped",
         "autostart": "Autostart",
         "forward": "Forward modes"
       },
       "pools": {
-        "title": "Storage pools",
+        "title": "Storage",
         "allocated": "Allocated",
         "free": "Free",
         "state": {
           "running": "{count} running",
           "degraded": "{count} degraded",
-          "inactive": "{count} inactive"
+          "inactive": "{count} stopped"
         }
       },
       "attention": {
@@ -1479,14 +1482,14 @@
         "kinds": {
           "machine": "Machine",
           "network": "Network",
-          "pool": "Storage pool"
+          "pool": "Storage"
         },
         "problems": {
           "crashed": "Crashed",
           "warning": "Some details could not be read",
           "degraded": "Degraded",
           "inaccessible": "Inaccessible",
-          "inactiveAutostart": "Inactive with autostart on"
+          "inactiveAutostart": "Stopped with autostart on"
         }
       }
     },
@@ -1521,16 +1524,19 @@
       "openFullPage": "Open full page",
       "pin": "Show in mini-player",
       "disconnect": "Disconnect",
-      "more": "More console actions",
-      "streaming": "Streaming settings",
+      "more": "More controls",
+      "streaming": "Picture and connection",
       "floating": "Fullscreen console controls",
       "controls": "Controls",
       "moveControls": "Move the controls",
       "showControls": "Show the controls",
-      "hideControls": "Hide the controls"
+      "hideControls": "Hide the controls",
+      "tools": "Screen controls",
+      "backToTools": "Back to the controls",
+      "closePanel": "Close"
     },
     "streaming": {
-      "preset": "Preset",
+      "preset": "Quality",
       "presets": {
         "low-latency": "Low latency",
         "balanced": "Balanced",
@@ -1541,11 +1547,14 @@
         "balanced": "Up to 20 updates a second, with more compression.",
         "bandwidth-saver": "Up to 8 updates a second, with strong compression. For slow connections."
       },
-      "rate": "{size} · {updates} updates/s · {megabits} Mbit/s",
-      "noRate": "Measuring the connection…"
+      "connection": "Connection",
+      "updates": "Updates",
+      "updatesUnit": "/s",
+      "received": "Received",
+      "receivedUnit": "Mbit/s"
     },
     "scaling": {
-      "label": "Scaling",
+      "label": "Size on screen",
       "fit": "Fit",
       "native": "1:1",
       "resize": "Resize guest",
@@ -1573,7 +1582,8 @@
         "down": "Arrow down",
         "left": "Arrow left",
         "right": "Arrow right"
-      }
+      },
+      "keyBar": "Keys for the machine"
     },
     "clipboard": {
       "sync": "Sync clipboards",
@@ -1596,9 +1606,6 @@
     },
     "relativePointer": "This virtual machine reads only relative pointer movement, so its pointer can drift away from the one in the browser.",
     "untyped": "Not typed, because the keyboard layout has no key for it: {characters}",
-    "splitter": {
-      "label": "Console height"
-    },
     "automation": {
       "active": "A workflow uses this virtual machine.",
       "blocked": "A workflow uses this virtual machine. Keyboard and pointer input are paused until its run ends.",
@@ -1679,6 +1686,7 @@
     },
     "remote": {
       "choose": "Screen",
+      "chooseFrom": "Screen: {name}. Choose another",
       "console": "Console",
       "rdp": "RDP",
       "openConsole": "Open console",
@@ -1689,7 +1697,12 @@
         "sendClipboard": "Send clipboard to the guest",
         "sound": "Sound",
         "scaling": "Scaling",
-        "leave": "moves the keyboard to these controls"
+        "leave": "moves the keyboard to these controls",
+        "keyboard": "Keyboard",
+        "clipboard": "Clipboard",
+        "text": "Text",
+        "textOnClick": "This browser sends its clipboard only when you ask it to.",
+        "textFollows": "Text you copy here or on the computer is on both clipboards."
       },
       "state": {
         "connecting": "Connecting over RDP",
@@ -1712,7 +1725,7 @@
       },
       "workflow": {
         "waiting": "A workflow uses this virtual machine.",
-        "open": "Connect…",
+        "open": "Connect",
         "title": "Connect while a workflow runs?",
         "description": "A workflow uses this virtual machine's own screen. In Windows, an RDP sign-in locks that screen, which can make the workflow fail.",
         "sharedDescription": "A workflow uses this virtual machine. Changes made over this connection can make the workflow fail.",
@@ -1802,11 +1815,9 @@
   },
   "machine": {
     "header": {
-      "powerActions": "Power actions",
       "host": "Host {name}",
       "menu": "More machine actions",
-      "openFullPage": "Open full page",
-      "moreActions": "More actions"
+      "openFullPage": "Open full page"
     },
     "layout": {
       "sections": "Machine sections",
@@ -1920,7 +1931,7 @@
     },
     "details": {
       "title": "Edit machine",
-      "description": "The name, icon, tags and note are stored in Rebroid. The machine's libvirt definition is not changed.",
+      "description": "The name, icon, color, tags and note are stored in Rebroid. The machine's libvirt definition is not changed.",
       "name": "Name",
       "nameDescription": "Leave it empty to show the libvirt name, {name}.",
       "nameTooLong": "The name can be at most {max} characters.",
@@ -2074,7 +2085,7 @@
         "general": "General",
         "storageSource": "Storage source",
         "connection": "Connection",
-        "browseStorage": "Browse storage pools",
+        "browseStorage": "Browse storage",
         "browseStorageHint": "Select a managed volume to replace this file.",
         "diskCapacity": "Image capacity",
         "diskAllocated": "Allocated on storage",
@@ -2083,7 +2094,7 @@
         "selectNetwork": "Select network",
         "selectStorage": "Select storage",
         "newDisk": "New disk",
-        "newDiskHint": "Creates a volume immediately in this pool. Save changes to attach it to the machine.",
+        "newDiskHint": "Creates a volume immediately in this storage. Save changes to attach it to the machine.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Disk name",
         "diskNameInvalid": "Use letters without accents (a-z), digits, underscores, hyphens and single dots. Start with a letter or digit and end in .qcow2 or .raw, with up to {max} characters before the ending.",
@@ -2119,7 +2130,7 @@
           "format": "Image format",
           "sourceType": "Source",
           "file": "File path",
-          "pool": "Storage pool",
+          "pool": "Storage",
           "volume": "Volume",
           "readOnly": "Read only",
           "totalBytesSec": "Total throughput",
@@ -2873,7 +2884,7 @@
     "host": "Host",
     "hostDescription": "Where the machine runs.",
     "loadFailed": "The host's storage and networks could not be read.",
-    "noPools": "The host has no running storage pool for the machine's disk.",
+    "noPools": "The host has no running storage for the machine's disk.",
     "system": {
       "title": "System",
       "description": "Sets the recommended hardware and the machine's icon.",
@@ -2931,11 +2942,11 @@
         "none": "No disk"
       },
       "size": "Size",
-      "pool": "Storage pool",
+      "pool": "Storage",
       "poolSpace": "{name} · {free} free",
       "image": "Disk image",
       "imagePlaceholder": "Choose a disk image",
-      "imagesEmpty": "The host's running pools have no disk images.",
+      "imagesEmpty": "The host's running storage has no disk images.",
       "volume": "Disk",
       "mode": {
         "linked": "Linked",
@@ -2952,7 +2963,7 @@
       "description": "The machine starts from it first.",
       "label": "Image",
       "none": "None",
-      "empty": "The host's running pools have no ISO images. Upload one in Storage pools."
+      "empty": "The host's running storage has no ISO images. Upload one in Storage."
     },
     "network": {
       "title": "Network",
@@ -3059,7 +3070,7 @@
     "problems": {
       "diskImageMissing": "Choose the disk image.",
       "diskOrImageMissing": "A machine needs a disk or an installation image.",
-      "poolMissing": "Choose a storage pool.",
+      "poolMissing": "Choose the storage.",
       "diskTooSmall": "The disk needs at least 1 GiB.",
       "memoryTooLow": "{system} needs at least {memory}.",
       "tooManyCpus": "The host allows at most {count} vCPUs per machine.",
@@ -3084,7 +3095,7 @@
     "createdStarting": "{name} was created and is starting.",
     "autostartFailed": "Autostart could not be turned on.",
     "shortcuts": {
-      "newPool": "New pool",
+      "newPool": "New storage",
       "upload": "Upload to {pool}"
     }
   },
@@ -3149,6 +3160,7 @@
     "ownedUnlimited": "{used} made",
     "owned": "{used} of {limit}",
     "limitReached": "Limit reached",
+    "hiddenReason": "The template is hidden.",
     "searchPlaceholder": "Search templates",
     "editTemplate": "Edit {name}",
     "createFrom": "Create a machine from {name}",
@@ -3177,16 +3189,16 @@
     }
   },
   "delete": {
-    "action": "Delete…",
+    "action": "Delete",
     "title": "Delete {name}?",
     "description": "The machine's definition, snapshots and saved state are removed from the host. This cannot be undone.",
     "loading": "Reading the machine's disks…",
     "disks": "Disks",
-    "disksDescription": "Selected disks will be deleted with the VM. Unselected disks stay in their storage pool.",
+    "disksDescription": "Selected disks will be deleted with the VM. Unselected disks stay in their storage.",
     "noDisks": "The machine has no disks.",
     "sharedWith": "Also used by {names}",
     "notDeletable": "Not yours to delete",
-    "noVolume": "Not in a storage pool",
+    "noVolume": "Not in libvirt storage",
     "cdrom": "Installation image",
     "running": "The machine is running.",
     "forceOff": "Turn it off first",

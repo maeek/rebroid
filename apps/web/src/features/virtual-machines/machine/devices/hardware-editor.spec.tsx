@@ -200,7 +200,7 @@ it('says why a new disk is refused before and after it is sent', async () => {
   fireEvent.change(size, { target: { value: '512' } })
   fireEvent.click(create)
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'The storage pool already has a disk with this name. Choose another name.'
+    'The storage already has a disk with this name. Choose another name.'
   )
 })
 
@@ -236,7 +236,7 @@ it('drops the refusal of a new disk once it no longer describes the form', async
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
   await refuse()
-  fireEvent.click(screen.getByRole('combobox', { name: 'Storage pool' }))
+  fireEvent.click(screen.getByRole('combobox', { name: 'Storage' }))
   fireEvent.click(await screen.findByRole('option', { name: 'default' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Create disk' }))
   expect(screen.getByLabelText('Disk name')).toBeVisible()

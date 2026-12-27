@@ -211,15 +211,8 @@
     "stopSelectedCount": "Stop selected ({count, number})",
     "startContainer": "Start container",
     "stopContainer": "Stop container",
-    "logs": "Logs",
     "startFromDevice": "Start from machine page",
     "confirm": {
-      "stopTitle": "Stop “{name}”?",
-      "removeTitle": "Remove “{name}”?",
-      "stopDescription": "The Docker container stops and remains available to start again.",
-      "removeDescription": "Permanently delete the Docker container and its writable data. Persistent volumes are kept.",
-      "stopConfirm": "Stop container",
-      "removeConfirm": "Remove container",
       "stopping": "Stopping…",
       "bulkStopTitle": "Stop {count, plural, one {# container} other {# containers}}?",
       "bulkRemoveTitle": "Remove {count, plural, one {# container} other {# containers}}?",
@@ -229,12 +222,6 @@
       "bulkRemoveConfirm": "Remove containers"
     },
     "toast": {
-      "started": "Container started",
-      "stopped": "Container stopped",
-      "removed": "Container removed",
-      "startFailed": "Could not start container",
-      "stopFailed": "Could not stop container",
-      "removeFailed": "Could not remove container",
       "bulkStarted": "Selected containers started",
       "bulkStartFailed": "Some containers could not be started",
       "bulkStopped": "Selected containers stopped",

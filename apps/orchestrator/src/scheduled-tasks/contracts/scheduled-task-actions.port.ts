@@ -26,6 +26,8 @@ export interface ScheduledTaskActionContribution {
   type: string;
   label: string;
   description: string;
+  /** The feature the console lists its tasks under. It gates nothing. */
+  capability: FeatureFlagKey;
   /**
    * While the flag is off the action is not listed and its runs fail as
    * "feature disabled". Saved tasks are kept.

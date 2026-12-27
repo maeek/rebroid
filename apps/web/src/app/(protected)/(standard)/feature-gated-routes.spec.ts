@@ -17,10 +17,14 @@ import WorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/wor
 import NewWorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/new/page'
 import WorkspaceTemplatesPage from '@/app/(protected)/(standard)/admin/(area)/workspaces/page'
 import ManagedDeviceLayout from '@/app/(protected)/(standard)/machines/android/[slug]/layout'
+import ContainerWorkspaceFilesPage from '@/app/(protected)/(standard)/machines/containers/[id]/files/page'
+import ContainerWorkspacePage from '@/app/(protected)/(standard)/machines/containers/[id]/page'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
 import NewRemoteDesktopPage from '@/app/(protected)/(standard)/machines/new/remote/page'
+import RemoteDesktopFilesPage from '@/app/(protected)/(standard)/machines/remote/[id]/files/page'
 import RemoteDesktopPage from '@/app/(protected)/(standard)/machines/remote/[id]/page'
 import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId]/[uuid]/page'
+import ContainerWorkspaceViewerPage from '@/app/(protected)/viewer/containers/[id]/page'
 import DeviceViewerPage from '@/app/(protected)/viewer/devices/[id]/page'
 import RemoteDesktopViewerPage from '@/app/(protected)/viewer/remote/[id]/page'
 import VmViewerPage from '@/app/(protected)/viewer/vm/[hostId]/[uuid]/page'
@@ -275,7 +279,20 @@ describe('feature-gated routes', () => {
     for (const page of [
       NewRemoteDesktopPage,
       () => RemoteDesktopPage({ params }),
+      () => RemoteDesktopFilesPage({ params }),
       () => RemoteDesktopViewerPage({ params })
+    ]) {
+      serveManifest({ revision: 1, features: [] })
+      await expect(page()).rejects.toThrow('not-found')
+    }
+  })
+
+  it('blocks the pages of containers when the feature is absent', async () => {
+    const params = Promise.resolve({ id: '5b1d7c40-3f2a-4e6b-9c8d-1a2b3c4d5e01' })
+    for (const page of [
+      ContainerWorkspacePage,
+      ContainerWorkspaceFilesPage,
+      () => ContainerWorkspaceViewerPage({ params })
     ]) {
       serveManifest({ revision: 1, features: [] })
       await expect(page()).rejects.toThrow('not-found')

@@ -11,7 +11,19 @@ export const workspaceTemplatesQueryKey = [...containerWorkspacesQueryKey, 'temp
 
 export const containerWorkspacesBffPath = '/api/bff/container-workspaces'
 
-export const containerWorkspaceHref = (id: string) => pagePath('/machines/containers/[id]', { id })
+/** The sections of a container's page, in tab order. */
+export const containerWorkspaceViews = ['overview', 'files'] as const
+export type ContainerWorkspaceView = (typeof containerWorkspaceViews)[number]
+
+/** The page of each section of a container. */
+export const containerWorkspacePage = (view: ContainerWorkspaceView) =>
+  view === 'overview' ? '/machines/containers/[id]' : (`/machines/containers/[id]/${view}` as const)
+
+export const containerWorkspaceHref = (id: string, view: ContainerWorkspaceView = 'overview') =>
+  pagePath(containerWorkspacePage(view), { id })
+
+/** The page that shows only its screen, and connects as it opens. */
+export const containerWorkspaceViewerHref = (id: string) => pagePath('/viewer/containers/[id]', { id })
 
 const recentIdPrefix = 'container:'
 
@@ -70,13 +82,13 @@ export const containerWorkspaceFrameState = (condition: ContainerWorkspaceCondit
   return condition === 'stopped' || condition === 'failed' ? 'off' : 'idle'
 }
 
-/** The change that switches a workspace on or off now, if one can. A stop also ends a start. */
 /** Whether the files of the present run, or of the next one while it is stopped, outlive a stop. */
 export const containerWorkspaceKeepsFiles = ({
   keepsHome,
   cleanRun
 }: Pick<ContainerWorkspace, 'cleanRun' | 'keepsHome'>) => keepsHome && !cleanRun
 
+/** The change that switches a workspace on or off now, if one can. A stop also ends a start. */
 export const containerWorkspaceSwitch = ({ state }: Pick<ContainerWorkspace, 'state'>): 'start' | 'stop' | null => {
   if (state === 'stopped') return 'start'
   return state === 'running' || state === 'starting' ? 'stop' : null

@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { IconListDetails, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
@@ -167,6 +169,22 @@ export function OperatorApksClient({
           loading={loading}
           virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search]) }}
           rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
+          rowContextMenu={({ original: apk }) => (
+            <>
+              <ContextMenuItem onSelect={() => inspect(apk.id)}>
+                <IconListDetails className='size-4' />
+                {t('viewDetails')}
+              </ContextMenuItem>
+              {canCreate ? (
+                <ContextMenuItem asChild>
+                  <Link href={withQuery(pagePath('/machines/new/android'), { apk: apk.id })}>
+                    <IconPlus className='size-4' />
+                    {t('createWithApk')}
+                  </Link>
+                </ContextMenuItem>
+              ) : null}
+            </>
+          )}
           emptyState={
             <ApkListEmptyState
               readError={rows.length ? undefined : error}

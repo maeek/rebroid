@@ -3,7 +3,6 @@ import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { SortingState } from '@tanstack/react-table'
 
 const defaultSorting: SortingState = [{ id: 'name', desc: false }]
-const visibleFirewallCidrCount = 3
 
 export const firewallPolicyEnforcement = (application: FirewallPolicyApplication) =>
   outboundEnforcement(application.status.currentStatus, application.network.policy)
@@ -69,12 +68,6 @@ export const mergeFirewallApplications = (
 
   return applications.map(application => updatedById.get(application.id) ?? application)
 }
-
-export const firewallAllowlistDisplay = (cidrs: string[]) => ({
-  empty: cidrs.length === 0,
-  visibleCidrs: cidrs.slice(0, visibleFirewallCidrCount),
-  hiddenCidrs: cidrs.slice(visibleFirewallCidrCount)
-})
 
 export const firewallAccessLabel = (application: FirewallPolicyApplication) =>
   outboundAccessLabel(application.network.policy)

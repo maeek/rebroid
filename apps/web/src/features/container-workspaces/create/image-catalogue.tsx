@@ -118,7 +118,12 @@ export const ImageCatalogue = ({
                 className='grid min-w-0'
               >
                 <ImageCard
-                  icon={<WorkspaceIconTile imageId={image.id} />}
+                  icon={
+                    <WorkspaceIconTile
+                      imageId={image.id}
+                      name={image.name}
+                    />
+                  }
                   name={image.name}
                   description={descriptionOf(image)}
                   onChoose={() => onChoose(image)}

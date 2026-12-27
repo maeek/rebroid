@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { featureFlagKeys } from "../capabilities/index";
 import {
   cronExpressionField,
   displayNameField,
@@ -82,6 +83,11 @@ export const scheduledTaskActionSchema = named("ScheduledTaskActionDto", {
   type: actionTypeField,
   label: z.string(),
   description: z.string(),
+  capability: z.enum(featureFlagKeys).meta({
+    description:
+      "The feature that the action belongs to. It can be off while its tasks still clean up.",
+    example: "feature.docker",
+  }),
 });
 export type ScheduledTaskAction = z.output<typeof scheduledTaskActionSchema>;
 

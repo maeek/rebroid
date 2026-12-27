@@ -55,8 +55,9 @@ describe('Scheduler page', () => {
   })
 
   it('shows the running task and counts settled requests in a mixed batch', async () => {
-    const first = schedulerPreviewTasks[0]
-    const second = schedulerPreviewTasks.at(-1)!
+    // They run in the order of the list, where the Docker tasks come before those of Android.
+    const first = schedulerPreviewTasks.at(-1)!
+    const second = schedulerPreviewTasks[0]
     const request = Promise.withResolvers<Awaited<ReturnType<typeof runScheduledTaskNowAction>>>()
     const remaining = Promise.withResolvers<Awaited<ReturnType<typeof runScheduledTaskNowAction>>>()
     vi.mocked(runScheduledTaskNowAction).mockReturnValueOnce(request.promise).mockReturnValueOnce(remaining.promise)
@@ -161,13 +162,21 @@ describe('Scheduler page', () => {
       ...schedulerPreviewTasks[0],
       id: 'build-history',
       name: 'Image build history retention',
+      predefinedKey: 'clean-image-build-history',
       actionType: 'clean_image_build_history',
       payload: { retentionDays: 30 }
     } as const
     vi.mocked(updateScheduledTaskAction).mockResolvedValue(actionOk({ ...task, payload: { retentionDays: 60 } }))
     render(
       <ScheduledTasksPage
-        initialActions={[{ type: task.actionType, label: task.name, description: 'Remove old completed builds.' }]}
+        initialActions={[
+          {
+            type: task.actionType,
+            label: task.name,
+            description: 'Remove old completed builds.',
+            capability: 'feature.image-builder'
+          }
+        ]}
         initialTasks={[task]}
       />
     )
@@ -196,7 +205,7 @@ describe('Scheduler page', () => {
     expect(within(paused).getByRole('switch', { name: 'Enable Full Docker cleanup' })).not.toBeChecked()
     expect(within(paused).queryByText('Paused')).toBeNull()
     expect(within(paused).queryByText('Full cleanup')).toBeNull()
-    expect(within(paused).getByLabelText('No scheduled run')).toHaveTextContent('—')
+    expect(within(paused).getByLabelText('No scheduled run')).toHaveTextContent('--')
     expect(within(paused).getByText('Day 1 of each month')).toBeVisible()
     expect(within(paused).getByText('05:00')).toBeVisible()
     const imageTask = screen.getByRole('row', { name: /Prune Docker images/ })
@@ -230,16 +239,57 @@ describe('Scheduler page', () => {
     expect(screen.getByRole('button', { name: 'Sunday cleanup' })).toBeVisible()
   })
 
-  it('groups tasks by purpose and runs safe tasks straight from the row', async () => {
+  it('groups tasks by the feature they belong to and runs safe tasks straight from the row', async () => {
     const task = schedulerPreviewTasks.find(item => item.actionType === 'clean_orphaned_apk_files')!
     vi.mocked(runScheduledTaskNowAction).mockResolvedValue(actionOk({ ...task, lastStatus: 'success' }))
     renderPage()
-    for (const group of ['Docker cleanup', 'Data retention', 'Integrity', 'Custom tasks'])
-      expect(screen.getByText(group, { exact: true })).toBeVisible()
+    for (const group of ['Docker', 'Android']) expect(screen.getByText(group, { exact: true })).toBeVisible()
+    const custom = screen.getByRole('row', { name: /Weekend image cleanup/ })
+    expect(within(custom).getByText('Custom · Prune images')).toBeVisible()
     expect(screen.queryByLabelText('Maintenance tasks summary')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: `Run ${task.name} now` }))
     await waitFor(() => expect(runScheduledTaskNowAction).toHaveBeenCalledWith(task.id))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('narrows the list to one feature', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const filters = await screen.findByRole('dialog')
+    fireEvent.click(within(filters).getByRole('combobox', { name: 'Feature' }))
+    const option = await screen.findByRole('option', { name: 'Android' })
+    fireEvent.pointerDown(option, { pointerType: 'mouse' })
+    fireEvent.click(option)
+    await waitFor(() => expect(screen.queryByText('Prune Docker images')).toBeNull())
+    expect(screen.getByText('Clean orphaned APK files')).toBeInTheDocument()
+  })
+
+  it('offers the actions grouped by feature and finds them by it', async () => {
+    renderPage()
+    fireEvent.click(screen.getAllByRole('button', { name: 'New task' })[0])
+    const dialog = await screen.findByRole('dialog')
+    const field = within(dialog).getByRole('combobox', { name: 'Action' })
+    fireEvent.click(field)
+    expect(await screen.findByRole('group', { name: 'Docker' })).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: 'docker' } })
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Clean runtime logs' })).toBeNull())
+    expect(screen.getByRole('option', { name: 'Full cleanup' })).toBeInTheDocument()
+  })
+
+  it('says that a run goes on when it takes longer than a request', async () => {
+    const task = schedulerPreviewTasks[0]
+    vi.mocked(toast).mockClear()
+    vi.mocked(runScheduledTaskNowAction).mockResolvedValue(
+      actionError({ code: 'upstream_unavailable', message: 'Could not reach the orchestrator.', status: 504 })
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: `Run ${task.name} now` }))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith({
+        title: 'Still running',
+        description: `${task.name} takes longer than this page waits. Its result appears here when it is done.`
+      })
+    )
   })
 
   it('asks before running a task that deletes Docker data', async () => {
@@ -264,17 +314,18 @@ describe('Scheduler page', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    for (const group of ['Czyszczenie Dockera', 'Przechowywanie danych', 'Integralność', 'Zadania niestandardowe'])
-      expect(screen.getByText(group, { exact: true })).toBeVisible()
+    for (const group of ['Docker', 'Android']) expect(screen.getByText(group, { exact: true })).toBeVisible()
+    expect(screen.getByText('Niestandardowe · Usuń zbędne obrazy')).toBeVisible()
     expect(screen.getByText(/5 zadań · zaplanowane: 3 · wstrzymane: 2\./)).toBeVisible()
     expect(screen.getByText('1 zadanie nie powiodło się przy ostatnim uruchomieniu')).toBeVisible()
   })
 
-  it('shows the retention period in Polish', () => {
+  it('names a built-in task and shows its retention period in Polish', () => {
     const task = {
       ...schedulerPreviewTasks[0],
       id: 'build-history',
       name: 'Image build history retention',
+      predefinedKey: 'clean-image-build-history',
       actionType: 'clean_image_build_history',
       payload: { retentionDays: 22 }
     } as const
@@ -286,10 +337,12 @@ describe('Scheduler page', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    const row = screen.getByRole('row', { name: /Image build history retention/ })
+    const row = screen.getByRole('row', { name: /Przechowywanie historii budowy obrazów/ })
     expect(within(row).getByText('Wbudowane · 22 dni')).toBeVisible()
     expect(
-      within(row).getByRole('button', { name: 'Uruchom teraz zadanie Image build history retention' })
+      within(row).getByRole('button', { name: 'Uruchom teraz zadanie Przechowywanie historii budowy obrazów' })
     ).toBeVisible()
+    // Its action is not one that this release knows.
+    expect(screen.getByText('Inne', { exact: true })).toBeVisible()
   })
 })

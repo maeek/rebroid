@@ -52,7 +52,7 @@ const runColumns = (
         <ResourceLink
           href={href(run.id)}
           data-workflow-run={run.id}
-          className='w-fit font-medium'
+          className='w-fit truncate font-medium'
           onNavigate={event => {
             event.preventDefault()
             onOpen(run.id)
@@ -72,15 +72,13 @@ const runColumns = (
     meta: {
       compactSlot: 'status',
       label: t('history.columns.status'),
-      skeleton: { kind: 'badge' },
-      cellContentClassName: 'whitespace-nowrap'
+      skeleton: { kind: 'badge' }
     },
     cell: ({ row }) => (
       <AutomationRunStatusBadge
         appearance='dot'
         runId={row.original.id}
         status={row.original.status}
-        className='whitespace-nowrap'
       />
     )
   },

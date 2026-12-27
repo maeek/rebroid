@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { sendBff } from '@/lib/http/bff'
 import { actionOk } from '@/shared/actions/action-result'
 import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { withIntl } from '@/test/intl-provider'
@@ -40,12 +41,25 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 }))
 vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
   startContainerWorkspaceAction: vi.fn(),
-  stopContainerWorkspaceAction: vi.fn()
+  startContainerWorkspacesAction: vi.fn(),
+  stopContainerWorkspaceAction: vi.fn(),
+  stopContainerWorkspacesAction: vi.fn(),
+  deleteContainerWorkspaceAction: vi.fn(),
+  deleteContainerWorkspacesAction: vi.fn(),
+  resetContainerWorkspaceHomeAction: vi.fn(),
+  setContainerWorkspaceColorAction: vi.fn(),
+  setContainerWorkspaceIdleLimitAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/remote-desktops/actions', () => ({
+  updateRemoteDesktopAction: vi.fn(),
+  deleteRemoteDesktopAction: vi.fn(),
+  deleteRemoteDesktopsAction: vi.fn()
 }))
 vi.mock('@/lib/http/bff', async original => ({
   ...(await original<typeof import('@/lib/http/bff')>()),
   // What the page was given stays: the lists read themselves again when they mount.
-  getBff: vi.fn(() => new Promise(() => {}))
+  getBff: vi.fn(() => new Promise(() => {})),
+  sendBff: vi.fn()
 }))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -125,6 +139,23 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
   expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Filter & sort (1)' }))
   expect(within(screen.getByRole('dialog')).getByRole('radiogroup', { name: 'Kind' })).toBeVisible()
+})
+
+it('disconnects an external device from its menu and reads the page again', async () => {
+  navigation.params = new URLSearchParams({ q: 'warehouse scanner', source: 'external' })
+  vi.mocked(sendBff).mockResolvedValue(undefined)
+  inventory()
+  fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Warehouse scanner' }))
+  const menu = await screen.findByRole('menu', { name: 'Actions for Warehouse scanner' })
+  expect(within(menu).getByRole('menuitem', { name: 'Connection' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/machines\/external\/[^/]+\/connection$/)
+  )
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Disconnect' }))
+  await waitFor(() => expect(navigation.refresh).toHaveBeenCalled())
+  expect(sendBff).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\/api\/bff\/devices\/external\/[^/]+$/), {
+    action: 'disconnect'
+  })
 })
 
 it('previews APK matches across the inventory while retaining source and ownership filters', () => {
@@ -276,6 +307,9 @@ it('starts devices and virtual machines chosen together, and shuts down only the
   await openActions()
   expect(screen.getByRole('menuitem', { name: 'Start 1 item' })).not.toHaveAttribute('aria-disabled', 'true')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Shut down 1 machine' }))
+  expect(machineActions.shutdownMany).not.toHaveBeenCalled()
+  const question = await screen.findByRole('dialog', { name: 'Shut down 1 machine?' })
+  fireEvent.click(within(question).getByRole('button', { name: 'Shut down' }))
   await waitFor(() => expect(machineActions.shutdownMany).toHaveBeenCalledTimes(1))
   // The chosen device keeps the selection open once the machines are done.
   await waitFor(() => expect(screen.getByText('1 selected')).toBeVisible())
@@ -340,14 +374,17 @@ it('lists remote desktops with the other machines, and by no state', () => {
   const section = screen.getByRole('region', { name: 'Remote desktops' })
   expect(within(section).getByText(/Remote desktop · SSH · 192\.168\.1\.20:22 · Alex Kim/)).toBeVisible()
   expect(within(section).getByText('Not opened yet')).toBeVisible()
-  expect(within(section).queryByRole('checkbox')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
+  expect(within(section).getByRole('checkbox', { name: /^Select Office PC/ })).toBeVisible()
 })
 
-it('shows containers as a section of rows in list view and leaves them out of a selection', () => {
+it('shows containers as a section of rows in list view and in a selection', () => {
   navigation.params = new URLSearchParams({ view: 'list' })
   show(<MachineInventoryPreview containers />)
   const section = screen.getByRole('region', { name: 'Containers' })
   expect(within(section).getByText(/Container · Accounting · Alex Kim/)).toBeVisible()
   expect(within(section).getByRole('button', { name: 'Start — Office desktop' })).toBeVisible()
-  expect(within(section).queryByRole('checkbox')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
+  fireEvent.click(within(section).getByRole('checkbox', { name: /^Select Office desktop/ }))
+  expect(screen.getByText('1 selected')).toBeVisible()
 })

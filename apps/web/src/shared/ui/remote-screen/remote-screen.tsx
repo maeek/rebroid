@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { usePinnedConsole, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { StateView } from '@/shared/ui/state-view'
 import { RemotePlayer } from './remote-player'
 import type { RemoteScreenPlace, RemoteScreenProps } from './types'
@@ -28,10 +29,12 @@ type DockedScreenProps = Pick<
   | 'readIdentity'
   | 'onTrust'
   | 'onWithdrawn'
+  | 'chooseSignIn'
+  | 'onFiles'
   | 'connectAtOnce'
+  | 'connectRequest'
   | 'icon'
   | 'viewerHref'
-  | 'className'
 > & { dock: RemoteScreenDock }
 
 /**
@@ -66,10 +69,12 @@ const Dock = ({
   readIdentity,
   onTrust,
   onWithdrawn,
+  chooseSignIn,
+  onFiles,
   connectAtOnce,
+  connectRequest,
   icon,
-  viewerHref,
-  className
+  viewerHref
 }: DockedScreenProps & {
   pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>>
 }) => {
@@ -77,11 +82,13 @@ const Dock = ({
   const { registerConsole, unregisterConsole, restore, pinnedId } = pinnedConsole
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [registration] = useState(() => Symbol('remote desktop dock'))
+  const topBar = useContext(ViewerTopBar)
   /** Read when the screen needs them, so a caller's new function does not register the screen again. */
-  const calls = useRef({ createSession, readIdentity, onTrust, onWithdrawn })
+  const calls = useRef({ createSession, readIdentity, onTrust, onWithdrawn, chooseSignIn, onFiles })
   useLayoutEffect(() => {
-    calls.current = { createSession, readIdentity, onTrust, onWithdrawn }
+    calls.current = { createSession, readIdentity, onTrust, onWithdrawn, chooseSignIn, onFiles }
   })
+  const savesSignIn = chooseSignIn !== undefined
 
   const render = useCallback<DockedConsole['render']>(
     ({ floating, onPin, onClosure }) => (
@@ -96,16 +103,30 @@ const Dock = ({
         readIdentity={() => calls.current.readIdentity()}
         onTrust={fingerprint => calls.current.onTrust(fingerprint)}
         onWithdrawn={() => calls.current.onWithdrawn?.()}
+        chooseSignIn={savesSignIn ? async chosen => calls.current.chooseSignIn?.(chosen) : undefined}
+        onFiles={files => calls.current.onFiles?.(files)}
         connectAtOnce={connectAtOnce}
+        connectRequest={connectRequest}
         icon={icon}
         viewerHref={viewerHref}
         variant={floating ? 'mini' : 'inline'}
         onPin={onPin}
         onClosure={onClosure}
-        className={floating ? undefined : 'w-full'}
       />
     ),
-    [protocol, name, username, signInId, options, sessionsUrl, connectAtOnce, icon, viewerHref]
+    [
+      protocol,
+      name,
+      username,
+      signInId,
+      options,
+      savesSignIn,
+      sessionsUrl,
+      connectAtOnce,
+      connectRequest,
+      icon,
+      viewerHref
+    ]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`closed.${closure}`), [t])
 
@@ -117,16 +138,17 @@ const Dock = ({
       viewerHref: pageHref,
       canExpand: true,
       element,
+      topBar,
       closedLabel,
       render
     })
-  }, [element, registerConsole, registration, id, name, pageHref, closedLabel, render])
+  }, [element, topBar, registerConsole, registration, id, name, pageHref, closedLabel, render])
   useLayoutEffect(() => () => unregisterConsole(registration), [unregisterConsole, registration])
 
   return (
     <div
       ref={setElement}
-      className={className}
+      className={topBar ? 'h-full' : undefined}
     >
       {/* The provider can only fill this place in the browser, so the server's page keeps it open. */}
       {element ? null : <ConsolePlayerSkeleton />}

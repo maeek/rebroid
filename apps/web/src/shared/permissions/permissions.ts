@@ -261,7 +261,7 @@ export const permissionDefinitions = [
     category: 'virtual-machines',
     name: 'Edit virtual machine details',
     description:
-      'Change the display name, icon, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines.'
+      'Change the display name, icon, color, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines.'
   },
   {
     id: 'virtual-machines:configure-console',
@@ -337,7 +337,7 @@ export const permissionDefinitions = [
     category: 'container-workspaces',
     name: 'Start, stop and delete containers',
     description:
-      'Start, stop and delete owned containers, and their home folders. Deleted home folders cannot be brought back. Requires View containers.'
+      'Start, stop and delete owned containers, and their profiles. Deleted profiles cannot be brought back. Requires View containers.'
   },
   {
     id: 'container-workspaces:open',

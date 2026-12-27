@@ -7,6 +7,8 @@ export const containerWorkspacesArea = defineArea({
       title: 'newContainer',
       access: user => Boolean(user.permittedKinds?.includes('container-workspace'))
     },
-    '/machines/containers/[id]': { title: 'container' }
+    '/machines/containers/[id]': { title: 'container' },
+    '/machines/containers/[id]/files': { title: 'files' },
+    '/viewer/containers/[id]': { title: 'container' }
   }
 })

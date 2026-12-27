@@ -1,27 +1,21 @@
 'use client'
 
 import { useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { IconCheck, IconCopy, IconDotsVertical, IconListCheck, IconSettings } from '@tabler/icons-react'
+import { IconCheck, IconDotsVertical, IconListCheck } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActions } from '@/components/ui/row-actions'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
-import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { cn } from '@/lib/utils'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { desktopFrameRatio } from '@/shared/ui/desktop-frame/desktop-frame'
 import { DeviceFrameSlot, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
+import { withMachineActions, type MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
+import { MachineActionsMenu, MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
 import { AppGalleryTile, VirtualDeviceTile, type AppGalleryCardData } from './app-gallery-tile'
 import { AppSnapshotPreview } from './app-snapshot-preview'
 
@@ -89,7 +83,7 @@ const AppGalleryLink = ({
   menuTrigger,
   onSelect,
   disabled,
-  actions
+  groups
 }: {
   app: AppGalleryCardData
   label: string
@@ -98,48 +92,17 @@ const AppGalleryLink = ({
   menuTrigger: ReactElement | null
   onSelect?: () => void
   disabled: boolean
-  actions?: ReactNode
+  groups: readonly MachineActionGroup[]
 }) => {
   const t = useTranslations('sharedUi.appCard')
+  const tActions = useTranslations('sharedUi.machineActions')
   const [contextOpen, setContextOpen] = useState(false)
-  const [actionsOpen, setActionsOpen] = useState(false)
-  const { isCloning, openAppAsMe } = useOpenAppAsMe()
-  const menuLabel = t('actions', { name: label })
-  const items = (
-    <>
-      {onSelect ? (
-        <>
-          <DropdownMenuItem
-            className='gap-2'
-            onClick={onSelect}
-          >
-            <IconListCheck className='size-4' /> {launcher ? t('selectDevice') : t('selectApp')}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-        </>
-      ) : null}
-      {app.canClone ? (
-        <DropdownMenuItem
-          className='gap-2'
-          disabled={isCloning}
-          onSelect={() => void openAppAsMe(app.id)}
-        >
-          <IconCopy className='size-4' /> {launcher ? t('copyToMyDevices') : t('copyToMyApps')}
-        </DropdownMenuItem>
-      ) : null}
-      {app.vm || app.remote ? null : (
-        <DropdownMenuItem
-          asChild
-          className='gap-2'
-        >
-          <Link href={app.connectionHref ?? appResourceHref(app.id, 'configuration')}>
-            <IconSettings className='size-4' /> {app.connectionHref ? t('connection') : t('configuration')}
-          </Link>
-        </DropdownMenuItem>
-      )}
-      {actions}
-    </>
-  )
+  const menu = {
+    name: label,
+    groups: withMachineActions(groups, 'edit', [
+      onSelect && { id: 'select', label: tActions('select'), icon: IconListCheck, onSelect }
+    ])
+  }
   const link = (
     <ContextMenuTrigger asChild>
       <Link
@@ -162,33 +125,28 @@ const AppGalleryLink = ({
   return (
     <>
       <ContextMenu
-        disabled={disabled}
+        disabled={disabled || menu.groups.length === 0}
         onOpenChange={setContextOpen}
       >
         {!launcher && canShowLiveSnapshot(app) && !disabled ? (
           <AppSnapshotPreview
             appId={app.id}
             appName={app.name}
-            suppressed={contextOpen || actionsOpen}
+            suppressed={contextOpen}
           >
             {link}
           </AppSnapshotPreview>
         ) : (
           link
         )}
-        <ContextMenuContent aria-label={menuLabel}>{items}</ContextMenuContent>
+        <MachineContextMenu {...menu} />
       </ContextMenu>
       {menuTrigger && (
         <RowActions className={actionPosition}>
-          <DropdownMenu onOpenChange={setActionsOpen}>
-            <DropdownMenuTrigger asChild>{menuTrigger}</DropdownMenuTrigger>
-            <DropdownMenuContent
-              align='end'
-              aria-label={menuLabel}
-            >
-              {items}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MachineActionsMenu
+            {...menu}
+            trigger={menuTrigger}
+          />
         </RowActions>
       )}
     </>
@@ -202,7 +160,7 @@ export const AppGalleryCard = ({
   disabled = false,
   selection,
   onSelect,
-  actions,
+  groups = [],
   quickAction
 }: {
   as?: 'li' | 'div'
@@ -210,15 +168,17 @@ export const AppGalleryCard = ({
   app?: AppGalleryCardData
   disabled?: boolean
   selection?: CardSelection
+  /** Starts selecting with this one chosen. */
   onSelect?: () => void
-  actions?: ReactNode
+  /** What its menu offers. */
+  groups?: readonly MachineActionGroup[]
   /** A launcher's main action, such as Start, shown over the device screen on hover or focus. */
   quickAction?: ReactNode
 }) => {
   const t = useTranslations('sharedUi.appCard')
   const focusSelection = useRef(false)
   const screenRatio = useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
-  const screen = deviceScreenProps(app?.vm || app?.remote ? desktopFrameRatio : screenRatio)
+  const screen = deviceScreenProps(app?.vm || app?.workspace || app?.remote ? desktopFrameRatio : screenRatio)
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
   const menuTrigger = launcher ? null : (
     <Button
@@ -272,7 +232,7 @@ export const AppGalleryCard = ({
             onSelect()
           })
         }
-        actions={actions}
+        groups={groups}
       >
         {tile}
       </AppGalleryLink>

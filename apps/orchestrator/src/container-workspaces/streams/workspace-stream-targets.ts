@@ -8,7 +8,12 @@ import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.se
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
-import { masterTokenOf, timeZoneOf } from '../runtime/workspace-container-spec';
+import {
+  isLockedDown,
+  masterTokenOf,
+  servesHomeFolder,
+  timeZoneOf,
+} from '../runtime/workspace-container-spec';
 import { type Caller, canSeeWorkspace } from '../scope/caller';
 import { workspaceOwner } from '../workspace-kind';
 import { workspaceNotRunning } from './workspace-stream-errors';
@@ -20,6 +25,9 @@ export interface LiveWorkspace {
   target: WorkspaceStreamTarget;
   /** What the clock in the container goes by. */
   timeZone: string;
+  ownerUserId: string | null;
+  /** Whether its desktop keeps the user away from the files in the home folder. */
+  isLockedDown: boolean;
 }
 
 /** The run of a workspace that a stream shows, and where its Selkies server is. */
@@ -79,9 +87,12 @@ export class WorkspaceStreamTargets {
         containerId,
         startedAt,
         offers: { clipboard, uploads, downloads },
+        servesHome: servesHomeFolder(state.env),
       },
       target: { address: row.address, masterToken },
       timeZone: timeZoneOf(state.env),
+      ownerUserId: row.ownerUserId,
+      isLockedDown: isLockedDown(state.env),
     };
   }
 }

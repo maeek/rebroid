@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
+import { stubViewport } from '@/shared/testing/viewport'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
-import { consoleClipboardSyncKey, consoleHeightKey, consoleQualityKey, consoleScalingKey } from './console-preferences'
+import { consoleClipboardSyncKey, consoleQualityKey, consoleScalingKey } from './console-preferences'
 import { FakeConsoleSocket } from './console-socket.test-support'
 import type { ConsoleSession } from './console-session'
 
@@ -68,6 +69,7 @@ beforeEach(() => {
   vi.stubGlobal('isSecureContext', true)
   vi.stubGlobal('ImageData', ImageDataStub)
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
+  stubViewport('desktop')
   FakeConsoleSocket.reset()
   vi.stubGlobal('WebSocket', FakeConsoleSocket)
   window.localStorage.clear()
@@ -579,15 +581,22 @@ describe('ConsolePlayer in fullscreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the controls' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
     expect(player()).toContainElement(await screen.findByRole('button', { name: 'Ctrl+Alt+Del' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
     expect(player()).toContainElement(await screen.findByRole('radio', { name: '1:1' }))
   })
 
-  it('opens them on the page otherwise', async () => {
+  it('opens them over the screen otherwise, which stays in use beside them, one at a time', async () => {
     const { player } = renderPlayer()
     await connected(player)
     fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
-    expect(player()).not.toContainElement(await screen.findByRole('button', { name: 'Ctrl+Alt+Del' }))
+    const panel = await screen.findByRole('dialog', { name: 'Send keys' })
+    expect(player()).toContainElement(panel)
+    expect(panel).not.toHaveAttribute('aria-modal')
+    fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+    expect(await screen.findByRole('dialog', { name: 'Clipboard' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ctrl+Alt+Del' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })
 
@@ -660,7 +669,7 @@ describe('ConsolePlayer automation', () => {
 describe('ConsolePlayer streaming settings', () => {
   const choose = async (name: string) => {
     if (!screen.queryByRole('radio', { name }))
-      fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
     const option = await screen.findByRole('radio', { name })
     fireEvent.click(option)
     return option
@@ -683,7 +692,7 @@ describe('ConsolePlayer streaming settings', () => {
   it('offers Resize guest only with control and without an automation', async () => {
     const { player } = renderPlayer({ automation: { active: true, viewerInput: 'allow' } })
     await connected(player)
-    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
     const option = await screen.findByRole('radio', { name: 'Resize guest' })
     fireEvent.click(option)
     expect(option).not.toBeChecked()
@@ -694,7 +703,7 @@ describe('ConsolePlayer streaming settings', () => {
     window.localStorage.setItem(consoleQualityKey, 'balanced')
     const { player } = renderPlayer()
     await connected(player)
-    fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
     expect(await screen.findByRole('radio', { name: '1:1' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Balanced' })).toBeChecked()
   })
@@ -716,57 +725,6 @@ describe('ConsolePlayer streaming settings', () => {
   })
 })
 
-describe('ConsolePlayer height', () => {
-  const separator = () => screen.getByRole('separator', { name: 'Console height' })
-
-  it('moves the splitter with the keyboard and stores the height', async () => {
-    renderPlayer({ block: 'stopped' })
-    const handle = separator()
-    const start = Number(handle.getAttribute('aria-valuenow'))
-    fireEvent.keyDown(handle, { key: 'ArrowDown' })
-    expect(Number(separator().getAttribute('aria-valuenow'))).toBe(start + 24)
-    fireEvent.keyDown(separator(), { key: 'ArrowUp' })
-    fireEvent.keyDown(separator(), { key: 'ArrowUp' })
-    expect(Number(separator().getAttribute('aria-valuenow'))).toBe(start - 24)
-    expect(window.localStorage.getItem(consoleHeightKey)).toBe(String(start - 24))
-  })
-
-  it('jumps to the smallest and the largest height with Home and End', () => {
-    renderPlayer({ block: 'stopped' })
-    fireEvent.keyDown(separator(), { key: 'Home' })
-    expect(separator()).toHaveAttribute('aria-valuenow', '240')
-    fireEvent.keyDown(separator(), { key: 'End' })
-    expect(separator().getAttribute('aria-valuenow')).toBe(separator().getAttribute('aria-valuemax'))
-  })
-
-  it('drags the splitter with the pointer', () => {
-    renderPlayer({ block: 'stopped' })
-    const handle = separator()
-    const start = Number(handle.getAttribute('aria-valuenow'))
-    fireEvent.pointerDown(handle, { pointerId: 1, clientY: 100, button: 0 })
-    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 140 })
-    fireEvent.pointerUp(handle, { pointerId: 1 })
-    expect(Number(separator().getAttribute('aria-valuenow'))).toBe(start + 40)
-  })
-
-  it('restores the stored height after a reload', () => {
-    window.localStorage.setItem(consoleHeightKey, '600')
-    renderPlayer({ block: 'stopped' })
-    expect(separator()).toHaveAttribute('aria-valuenow', '600')
-  })
-
-  it('keeps the height inside the allowed range', () => {
-    window.localStorage.setItem(consoleHeightKey, '40')
-    renderPlayer({ block: 'stopped' })
-    expect(separator()).toHaveAttribute('aria-valuenow', '240')
-  })
-
-  it('has no splitter when it fills its parent', () => {
-    renderPlayer({ block: 'stopped', fill: true })
-    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
-  })
-})
-
 describe('ConsolePlayer toolbar', () => {
   it('links to the full page', async () => {
     const { player } = renderPlayer({
@@ -774,5 +732,73 @@ describe('ConsolePlayer toolbar', () => {
     })
     await connected(player)
     expect(screen.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/viewer/vm/local/abc')
+  })
+})
+
+describe('ConsolePlayer on a phone', () => {
+  beforeEach(() => stubViewport('phone'))
+  const more = () => fireEvent.click(screen.getByRole('button', { name: 'More controls' }))
+
+  it('keeps the keyboard and the clipboard at hand and everything else in a menu with a way back', async () => {
+    const { player } = renderPlayer({
+      fullPageHref: pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'local', uuid: 'abc' })
+    })
+    await connected(player)
+    const bar = within(screen.getByRole('group', { name: 'Screen controls' }))
+    expect(bar.getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual([
+      'Keyboard',
+      'Clipboard',
+      'More controls'
+    ])
+    more()
+    const menu = within(await screen.findByRole('dialog', { name: 'Screen controls' }))
+    expect(menu.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/viewer/vm/local/abc')
+    fireEvent.click(menu.getByRole('button', { name: 'Picture and connection' }))
+    expect(await screen.findByRole('radiogroup', { name: 'Quality' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the controls' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+    expect(player()).toHaveAttribute('data-state', 'disconnected')
+  })
+
+  it('adds the keys that the keyboard of a phone lacks while a person types', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    const input = screen.getByLabelText('Keyboard', { selector: 'input' })
+    expect(screen.queryByRole('toolbar', { name: 'Keys for the machine' })).not.toBeInTheDocument()
+    fireEvent.focus(input)
+    const keys = within(screen.getByRole('toolbar', { name: 'Keys for the machine' }))
+    fireEvent.click(keys.getByRole('button', { name: 'Ctrl' }))
+    expect(keys.getByRole('button', { name: 'Ctrl' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.input(input, { target: { value: 'c' } })
+    expect(keys.getByRole('button', { name: 'Ctrl' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.blur(input)
+    expect(screen.queryByRole('toolbar', { name: 'Keys for the machine' })).not.toBeInTheDocument()
+  })
+})
+
+describe('ConsolePlayer asked to connect from beside it', () => {
+  it('opens a console that is closed, and leaves an open one alone', async () => {
+    const createSession = vi.fn(() => Promise.resolve(session()))
+    const player = (connectRequest: number) => (
+      <TooltipProvider>
+        <ConsolePlayer
+          createSession={createSession}
+          machineRunning
+          clipboard={{ state: 'agent-connected', reason: null }}
+          capabilities={{ control: true, clipboard: true }}
+          connectRequest={connectRequest}
+        />
+      </TooltipProvider>
+    )
+    const region = () => screen.getByRole('region', { name: 'Virtual machine console' })
+    const { rerender } = render(player(0))
+    await connected(region)
+    rerender(player(1))
+    expect(createSession).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(region()).toHaveAttribute('data-state', 'disconnected')
+    rerender(player(2))
+    await connected(region)
+    expect(createSession).toHaveBeenCalledTimes(2)
   })
 })

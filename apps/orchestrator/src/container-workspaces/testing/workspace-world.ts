@@ -408,6 +408,7 @@ export const openWorkspaceWorld = async (
         await rows.insert(manager, {
           id,
           name: 'Work',
+          color: null,
           ownerUserId: caller.userId,
           templateId: defaultTemplateId,
           imageId: image.id,

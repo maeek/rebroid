@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import {
+  deleteContainerWorkspacesAction,
   startContainerWorkspaceAction,
   stopContainerWorkspaceAction
 } from '@/server/orchestrator/container-workspaces/actions'
@@ -25,25 +26,45 @@ vi.mock('@/hooks/use-toast', async original => ({
 }))
 vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
   startContainerWorkspaceAction: vi.fn(),
-  stopContainerWorkspaceAction: vi.fn()
+  startContainerWorkspacesAction: vi.fn(),
+  stopContainerWorkspaceAction: vi.fn(),
+  stopContainerWorkspacesAction: vi.fn(),
+  deleteContainerWorkspaceAction: vi.fn(),
+  deleteContainerWorkspacesAction: vi.fn(),
+  resetContainerWorkspaceHomeAction: vi.fn(),
+  setContainerWorkspaceColorAction: vi.fn(),
+  setContainerWorkspaceIdleLimitAction: vi.fn()
 }))
 
-type Shown = { query?: string; inventory?: ContainerWorkspaceInventory; selecting?: boolean; list?: boolean }
+type Shown = { query?: string; inventory?: ContainerWorkspaceInventory; selected?: string[]; list?: boolean }
+
+const toggle = vi.fn()
+const startSelecting = vi.fn()
 
 /** The containers the way the Machines page draws them. */
-const Machines = ({ query = '', inventory = previewContainerWorkspaceInventory(), selecting = false, list }: Shown) => {
+const Machines = ({ query = '', inventory = previewContainerWorkspaceInventory(), selected, list }: Shown) => {
   const kind = useContainerWorkspaceInventory({
     inventory,
     filters: readFilters(new URLSearchParams(query)),
     userId: 'preview-owner',
     showOwner: true,
-    selecting
+    selection: { active: !!selected, ids: new Set(selected), toggle, start: startSelecting, end: vi.fn() }
   })
   return (
     <>
       <p>{`${kind.shown ? 'shown' : 'hidden'}, ${kind.failed ? 'failed' : 'read'}`}</p>
       {kind.notices}
       {kind.dialogs}
+      {Object.entries(kind.selection?.actions ?? {}).map(([id, action]) => (
+        <button
+          key={id}
+          type='button'
+          title={action.consequence}
+          onClick={() => void action.run()}
+        >
+          {`${id}: ${action.targets.map(({ name }) => name).join(', ')}`}
+        </button>
+      ))}
       {list ? (
         <ul>{kind.rows.map(kind.row)}</ul>
       ) : (
@@ -142,13 +163,71 @@ it('offers no switch to an account that may only look', async () => {
     }
   })
   await waitFor(() => expect(getBff).toHaveBeenCalled())
-  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('button', { name: /^(Start|Stop|start:|stop:|delete:)/ })).toBeNull()
 })
 
-it('steps aside while other machines are selected', () => {
-  show({ selecting: true })
-  for (const tile of screen.getAllByRole('listitem', { hidden: true })) expect(tile).toHaveAttribute('inert')
+it('is chosen as a tile and as a row, and starts a selection from its menu', async () => {
+  const view = show({ selected: [previewWorkspace.id] })
+  const chosen = screen.getByRole('button', { name: /^Select Research browser/ })
+  expect(chosen).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByRole('button', { name: /^(Start|Stop) — / })).toBeNull()
+  fireEvent.click(chosen)
+  expect(toggle).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id)
+  view.unmount()
+
+  const list = show({ selected: [], list: true })
+  expect(screen.getByRole('checkbox', { name: /^Select Office desktop/ })).not.toBeChecked()
+  list.unmount()
+
+  show()
+  fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Research browser' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Select' }))
+  expect(startSelecting).toHaveBeenCalledExactlyOnceWith([previewWorkspace.id])
+})
+
+it('acts on the chosen ones only, and says which files a stop and a delete take', async () => {
+  vi.mocked(deleteContainerWorkspacesAction).mockResolvedValue(actionOk([actionOk(previewWorkspace)]))
+  const inventory = previewContainerWorkspaceInventory()
+  const temporary = { ...previewWorkspace, id: 'temporary', name: 'Scratch', keepsHome: false }
+  show({
+    selected: [previewWorkspace.id, temporary.id],
+    inventory: { ...inventory, list: { workspaces: [...inventory.list.workspaces, temporary] } }
+  })
+  expect(screen.getByRole('button', { name: 'start:' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'stop: Research browser, Scratch' })).toHaveAttribute(
+    'title',
+    'The files in 1 container that keeps none are deleted and cannot be recovered.'
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'delete: Research browser, Scratch' }))
+  await waitFor(() =>
+    expect(deleteContainerWorkspacesAction).toHaveBeenCalledExactlyOnceWith([
+      { id: previewWorkspace.id, removal: { deleteHome: false } },
+      { id: 'temporary', removal: { deleteHome: true } }
+    ])
+  )
+})
+
+it('offers everything its page does in the context menu, with Delete last', async () => {
+  show()
+  fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Office desktop' }))
+  const menu = await screen.findByRole('menu', { name: 'Actions for Office desktop' })
+  const items = within(menu).getAllByRole('menuitem')
+  expect(items[0]).toHaveTextContent('Open')
+  expect(items.map(item => item.textContent)).toContain('Start')
+  expect(items.at(-1)).toHaveTextContent(/^Delete$/)
+  fireEvent.click(items.at(-1)!)
+  expect(await screen.findByRole('dialog', { name: 'Delete Office desktop?' })).toBeVisible()
+})
+
+it('takes no part in a selection for an account that may only look', () => {
+  show({
+    selected: [],
+    inventory: {
+      ...previewContainerWorkspaceInventory(),
+      abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false)
+    }
+  })
+  for (const tile of screen.getAllByRole('listitem', { hidden: true })) expect(tile).toHaveAttribute('inert')
 })
 
 it('finds a container by the workspace and by the image', () => {

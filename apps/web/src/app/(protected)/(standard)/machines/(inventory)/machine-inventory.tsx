@@ -4,15 +4,15 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ImportDefinitionButton } from '@/features/applications/definition/import-definition-button'
 import { useExternalInventory, type ExternalInventory } from '@/features/applications/inventory/use-external-inventory'
-import { useInventorySelection } from '@/features/applications/inventory/use-inventory-selection'
 import { useManagedInventory, type ManagedInventory } from '@/features/applications/inventory/use-managed-inventory'
 import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
-import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/use-container-workspace-inventory'
 import { MachineList } from '@/features/machines/machine-list'
+import { useInventorySelection } from '@/features/machines/selection/use-inventory-selection'
 import { useRemoteDesktopInventory } from '@/features/remote-desktops/inventory/use-remote-desktop-inventory'
 import { useVirtualMachineInventory } from '@/features/virtual-machines/inventory/use-virtual-machine-inventory'
 import { readFilters } from '@/shared/model/machines/machine-inventory'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import type { ContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/container-workspace-inventory'
 import type { RemoteDesktopInventory } from '@/features/remote-desktops/inventory/remote-desktop-inventory'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
@@ -47,13 +47,15 @@ export function MachineInventory({
 
   const offered = addable.filter(kind => kind !== 'external' || external?.availability.enabled)
   const mayAddAndroid = offered.includes('android')
-  const devices = useManagedInventory(managed, filters, mayAddAndroid)
-  const selection = useInventorySelection(devices.context)
+  const isAdmin = useShellUser()?.isPlatformAdmin
+  const selection = useInventorySelection()
+  const devices = useManagedInventory({ inventory: managed, filters, mayAdd: mayAddAndroid, selection })
   const machines = useVirtualMachineInventory({
     inventory: virtualMachines,
     filters,
     userId,
     showOwner: managed.canFilterByOwner,
+    isAdmin,
     selection
   })
   const externalKind = useExternalInventory({
@@ -68,31 +70,24 @@ export function MachineInventory({
     filters,
     userId,
     showOwner: managed.canFilterByOwner,
-    selecting: selection.active
+    selection
   })
   const remotes = useRemoteDesktopInventory({
     inventory: remoteDesktops,
     filters,
     userId,
     showOwner: managed.canFilterByOwner,
-    selecting: selection.active
+    selection
   })
   return (
     <AppsListProvider value={devices.context}>
       <MachineList
-        kinds={[devices.kind, externalKind, machines.kind, containers, remotes]}
+        kinds={[devices.kind, externalKind, machines, containers, remotes]}
         openedAt={openedAt}
         userId={userId}
         canFilterByOwner={managed.canFilterByOwner}
         addable={offered}
-        selection={{
-          active: selection.active,
-          count: selection.deviceCount + machines.selectedCount,
-          start: () => selection.start(),
-          end: selection.end,
-          disabled: devices.context.isBulkWorking || machines.working
-        }}
-        selectionActions={<AppsSelectionActions machines={machines.selectionActions} />}
+        selection={selection}
         headerActions={mayAddAndroid && <ImportDefinitionButton />}
         onRetry={async () => {
           if (devices.kind.failed) await devices.refetch()

@@ -53,6 +53,7 @@
     "cancelBackup": "Anuluj tworzenie kopii",
     "dismiss": "Ukryj",
     "restore": "Przywróć",
+    "restoreBlocked": "Dostępne po zakończeniu trwającej kopii.",
     "deleteSelectedCount": "Usuń wybrane ({count, number})",
     "deleteSelected": "Usuń wybrane",
     "delete": "Usuń",

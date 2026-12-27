@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { machineColorField } from "../contracts/fields";
 import { named, openEnum, request } from "../contracts/schema";
 import { machineIconKeys } from "../machines/icons";
 import { hostReadStatusSchema, inventoryWarningSchema } from "./common";
@@ -104,6 +105,7 @@ export const machineSummarySchema = named("MachineSummaryDto", {
     description:
       "A key of the machine icon set; null means the generic desktop icon.",
   }),
+  color: machineColorField,
   osIcon: z.enum(machineIconKeys).nullable().meta({
     description:
       "The icon for the operating system the XML records; null when it records none Rebroid knows.",

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
@@ -44,7 +44,8 @@ import {
   volumeHref,
   volumeMeasurementProgress,
   volumeRef,
-  volumeRemovalBlock
+  volumeRemovalBlock,
+  volumeRemovalBlocker
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import { UnavailableHostsNotice } from './unavailable-hosts-notice'
@@ -460,13 +461,14 @@ export const RuntimeVolumesSection = ({
                         {t('volumes.measure.measureSelectedCount', { count: measurableSelected.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
-                        className='text-danger focus:text-danger'
+                        variant='danger'
                         disabled={removeBusy || removableSelected.length === 0}
                         onSelect={() => askToRemove(removableSelected, keptCount)}
                       >
                         <IconTrash className='size-4' />
                         {t('inventory.removeSelectedCount', { count: removableSelected.length })}
                       </ContextMenuItem>
+                      <ContextMenuSeparator />
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
@@ -492,9 +494,11 @@ export const RuntimeVolumesSection = ({
                       {t('volumes.measure.measureSize')}
                     </ContextMenuItem>
                   ) : null}
+                  <ContextMenuSeparator />
                   <ContextMenuItem
-                    className='text-danger focus:text-danger'
-                    disabled={removeBusy || volumeRemovalBlock(row.original) !== null}
+                    variant='danger'
+                    disabled={removeBusy}
+                    disabledReason={volumeRemovalBlocker(t, row.original)}
                     onSelect={() => askToRemove([removableVolume(row.original)])}
                   >
                     <IconTrash className='size-4' />

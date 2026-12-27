@@ -22,8 +22,19 @@ export class DockerMaintenanceVolumesScheduledTaskActions {
       label: 'Measure Docker volume sizes',
       description:
         'Measure how much space every Docker volume uses, one batch at a time. Reads every file, so schedule it when the host is quiet.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => volumeSizes.measureAllVolumeSizes(),
+      // Off, because it reads every file and spins up disks.
+      predefined: [
+        {
+          key: 'measure-docker-volume-sizes',
+          name: 'Measure Docker volume sizes',
+          enabled: false,
+          cronExpression: '30 5 * * 0',
+          payload: null,
+        },
+      ],
     });
   }
 }

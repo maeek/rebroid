@@ -5,6 +5,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { AdoptMachineDialog, type AdoptDialogMode } from '@/shared/machine-actions/virtual-machine/adopt-machine-dialog'
+import { DeleteMachineDialog } from '@/shared/machine-actions/virtual-machine/delete-machine-dialog'
+import { MachineDetailsDialog } from '@/shared/machine-actions/virtual-machine/machine-details-dialog'
+import { ReleaseMachineDialog } from '@/shared/machine-actions/virtual-machine/release-machine-dialog'
+import { useMachineOwnership } from '@/shared/machine-actions/virtual-machine/use-machine-ownership'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -12,10 +17,7 @@ import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-mac
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
-import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { RawMachinesGrid } from './raw-machines-grid'
-import { ReleaseMachineDialog } from './release-machine-dialog'
-import { useMachineOwnership } from './use-machine-ownership'
 import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
@@ -39,6 +41,9 @@ const Content = ({
   const ownership = useMachineOwnership(accounts)
   const [owning, setOwning] = useState<{ machine: VirtualMachineSummary; mode: AdoptDialogMode } | null>(null)
   const [releasing, setReleasing] = useState<VirtualMachineSummary | null>(null)
+  const [editing, setEditing] = useState<VirtualMachineSummary | null>(null)
+  // The machine stays while its dialog closes.
+  const [deletion, setDeletion] = useState<{ machine: VirtualMachineSummary; open: boolean } | null>(null)
   return (
     <>
       <HostReadStatusNotices hosts={list.hosts} />
@@ -53,7 +58,9 @@ const Content = ({
         handlers={{
           onAdopt: machine => setOwning({ machine, mode: 'adopt' }),
           onChangeOwner: machine => setOwning({ machine, mode: 'transfer' }),
-          onRelease: setReleasing
+          onRelease: setReleasing,
+          onEditDetails: setEditing,
+          onDelete: machine => setDeletion({ machine, open: true })
         }}
       />
       {owning ? (
@@ -72,6 +79,22 @@ const Content = ({
         ownership={ownership}
         onClose={() => setReleasing(null)}
       />
+      {editing ? (
+        <MachineDetailsDialog
+          key={`${editing.hostId}/${editing.uuid}`}
+          runner={runner}
+          machine={editing}
+          onClosed={() => setEditing(null)}
+        />
+      ) : null}
+      {deletion ? (
+        <DeleteMachineDialog
+          key={`${deletion.machine.hostId}/${deletion.machine.uuid}`}
+          machine={deletion.machine}
+          open={deletion.open}
+          onOpenChange={open => setDeletion({ ...deletion, open })}
+        />
+      ) : null}
     </>
   )
 }

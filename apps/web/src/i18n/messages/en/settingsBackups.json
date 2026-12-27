@@ -53,6 +53,7 @@
     "cancelBackup": "Cancel backup",
     "dismiss": "Dismiss",
     "restore": "Restore",
+    "restoreBlocked": "Available after the running backup.",
     "deleteSelectedCount": "Delete selected ({count, number})",
     "deleteSelected": "Delete selected",
     "delete": "Delete",

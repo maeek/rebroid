@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { cronToSchedule } from '@/shared/model/automation-schedule'
+import { useCellHint } from '../data-grid/data-grid-cell-hint'
 
 type ScheduleTranslator = ReturnType<typeof useTranslations<'sharedUi.schedule'>>
 
@@ -23,11 +24,12 @@ const scheduleParts = (expression: string, t: ScheduleTranslator) => {
 
 export const ScheduleValue = ({ expression, className }: { expression: string; className?: string }) => {
   const t = useTranslations('sharedUi.schedule')
+  const hint = useCellHint()
   const { frequency, time } = scheduleParts(expression, t)
   return (
     <div
       className={cn('grid gap-1', className)}
-      title={expression}
+      {...hint(expression)}
     >
       <span className='truncate'>{frequency}</span>
       {time ? <span className='text-xs tabular-nums text-foreground-muted'>{time}</span> : null}

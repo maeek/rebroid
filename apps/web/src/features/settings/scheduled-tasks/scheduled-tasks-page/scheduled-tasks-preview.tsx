@@ -5,11 +5,27 @@ export const schedulerPreviewActions: ScheduledTaskAction[] = [
   {
     type: 'clean_orphaned_apk_files',
     label: 'Clean orphaned APK files',
-    description: 'Remove incomplete transfers and APK files without upload records.'
+    description: 'Remove incomplete transfers and APK files without upload records.',
+    capability: 'feature.android'
   },
-  { type: 'clean_runtime_logs', label: 'Clean runtime logs', description: 'Remove expired runtime log files.' },
-  { type: 'prune_images', label: 'Prune images', description: 'Remove unused Docker images.' },
-  { type: 'prune_all', label: 'Full cleanup', description: 'Remove unused Docker resources.' }
+  {
+    type: 'clean_runtime_logs',
+    label: 'Clean runtime logs',
+    description: 'Remove expired runtime log files.',
+    capability: 'feature.android'
+  },
+  {
+    type: 'prune_images',
+    label: 'Prune images',
+    description: 'Remove unused Docker images.',
+    capability: 'feature.docker'
+  },
+  {
+    type: 'prune_all',
+    label: 'Full cleanup',
+    description: 'Remove unused Docker resources.',
+    capability: 'feature.docker'
+  }
 ]
 
 const previewNames = new Map([
@@ -67,11 +83,17 @@ export const ScheduledTasksMachinesPreview = () => (
   <ScheduledTasksPage
     initialActions={[
       ...schedulerPreviewActions,
-      { type: 'start_virtual_machine', label: 'Start virtual machine', description: 'Start a chosen virtual machine.' },
+      {
+        type: 'start_virtual_machine',
+        label: 'Start virtual machine',
+        description: 'Start a chosen virtual machine.',
+        capability: 'feature.virtual-machines'
+      },
       {
         type: 'shut_down_virtual_machine',
         label: 'Shut down virtual machine',
-        description: 'Ask a chosen virtual machine to shut down.'
+        description: 'Ask a chosen virtual machine to shut down.',
+        capability: 'feature.virtual-machines'
       }
     ]}
     initialTasks={[

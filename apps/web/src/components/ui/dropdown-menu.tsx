@@ -81,16 +81,19 @@ const DropdownMenuItem = React.forwardRef<
     WithAsChild & {
       onClick?: React.MouseEventHandler<HTMLElement>
       onSelect?: (event: MenuSelectEvent) => void
+      /** `danger` for what destroys something. */
+      variant?: 'default' | 'danger'
     }
->(({ className, inset, asChild, children, onSelect, onClick, ...props }, ref) => {
+>(({ className, inset, asChild, children, onSelect, onClick, variant = 'default', ...props }, ref) => {
   const view = getBaseRender(asChild, children)
 
   return (
     <DropdownMenuPrimitive.Item
       ref={ref}
       render={view}
+      data-variant={variant}
       className={cn(
-        'relative flex cursor-default select-none items-center',
+        'relative flex cursor-default select-none items-center data-[variant=danger]:text-danger data-[variant=danger]:data-[highlighted]:bg-danger/10 data-[variant=danger]:data-[highlighted]:text-danger data-[variant=danger]:*:[svg]:!text-danger',
         selectableActionMenuItemClassName,
         {
           'pl-8': inset

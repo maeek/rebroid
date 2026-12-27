@@ -110,6 +110,9 @@
     "deleteSelected": "Usuń wybrane ({count, number})",
     "edit": "Edytuj",
     "runNow": "Uruchom teraz",
+    "enable": "Włącz",
+    "disable": "Wyłącz",
+    "openWorkflow": "Otwórz scenariusz",
     "delete": "Usuń"
   },
   "toolbar": {

@@ -37,7 +37,9 @@ import {
   IconYinYang
 } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import { MachineTile } from '@/shared/ui/machine-icon/machine-tile'
 import { isKnownImage } from './known-image'
+import type { MachineColorSource } from '@/shared/ui/machine-icon/machine-color'
 import type { WorkspaceImageId } from '@rebroid/core/contracts/container-workspace-values'
 
 const glyphs: Record<
@@ -102,30 +104,29 @@ export const WorkspaceGlyph = ({
   )
 }
 
-/** The glyph on an accent-tinted tile. */
+/** The glyph on a tile in the colour of the container or template it stands for. */
 export const WorkspaceIconTile = ({
   imageId,
+  name,
+  color,
   compact,
   className,
   glyphClassName
-}: {
+}: MachineColorSource & {
   imageId: string
   /** The small tile that sits in dense rows and the sidebar. */
   compact?: boolean
   className?: string
   glyphClassName?: string
 }) => (
-  <span
-    aria-hidden
-    className={cn(
-      'inline-flex shrink-0 items-center justify-center rounded-control',
-      compact ? 'size-6 bg-accent text-accent-foreground' : 'size-10 bg-primary/12 text-primary',
-      className
-    )}
+  <MachineTile
+    name={name}
+    color={color}
+    className={cn(compact ? 'size-6' : 'size-10', className)}
   >
     <WorkspaceGlyph
       imageId={imageId}
       className={cn(compact ? 'size-4' : 'size-5.5', glyphClassName)}
     />
-  </span>
+  </MachineTile>
 )

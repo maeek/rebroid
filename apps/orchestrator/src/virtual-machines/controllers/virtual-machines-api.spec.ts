@@ -504,6 +504,7 @@ describe('virtual machines read API', () => {
         note: 'x',
         displayName: null,
         icon: null,
+        color: null,
       });
       expect(all.statusCode).toBe(200);
       expect(all.json()).toMatchObject({ ownerUserId: null, tags: ['c'] });
@@ -547,6 +548,7 @@ describe('virtual machines read API', () => {
         { icon: 'beos' },
         { icon: 'Linux' },
         { icon: 3 },
+        { color: 'navy' },
         { tags: [], note: '', owner: 'x' },
       ]) {
         const response = await put(metadataUrl(), payload);
@@ -557,7 +559,7 @@ describe('virtual machines read API', () => {
       }
     });
 
-    it('sets, keeps and clears the display name and icon', async () => {
+    it('sets, keeps and clears the display name, icon and color', async () => {
       const set = await put(
         metadataUrl(),
         { displayName: '  Web front  ', icon: 'debian' },
@@ -579,10 +581,15 @@ describe('virtual machines read API', () => {
         icon: 'debian',
       });
 
-      const iconOnly = await put(metadataUrl(), { icon: 'linux' }, alice);
+      const iconOnly = await put(
+        metadataUrl(),
+        { icon: 'linux', color: 'orange' },
+        alice,
+      );
       expect(iconOnly.json()).toMatchObject({
         displayName: 'Web front',
         icon: 'linux',
+        color: 'orange',
       });
 
       const list = (await get('/virtual-machines/machines', alice)).json();
@@ -592,21 +599,24 @@ describe('virtual machines read API', () => {
       expect(list.machines[0]).toMatchObject({
         displayName: 'Web front',
         icon: 'linux',
+        color: 'orange',
       });
       expect(detail.machine).toMatchObject({
         displayName: 'Web front',
         icon: 'linux',
+        color: 'orange',
       });
 
       const cleared = await put(
         metadataUrl(),
-        { displayName: null, icon: null },
+        { displayName: null, icon: null, color: null },
         alice,
       );
       expect(cleared.json()).toMatchObject({
         tags: ['x'],
         displayName: null,
         icon: null,
+        color: null,
       });
     });
 

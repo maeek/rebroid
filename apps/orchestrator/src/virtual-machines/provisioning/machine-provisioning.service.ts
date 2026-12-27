@@ -49,6 +49,7 @@ import {
 import {
   newRecord,
   normalizeDisplayName,
+  parseColor,
 } from '../metadata/machine-metadata.rules';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { errorBody } from '../../common/errors/error-body';
@@ -93,6 +94,7 @@ export interface CreateFromRecipeInput {
   hostId: string;
   name: unknown;
   displayName: unknown;
+  color?: unknown;
   ownerUserId: string | null;
   recipe: unknown;
   xml: string | null;
@@ -102,6 +104,7 @@ export interface CreateFromRecipeInput {
 export interface CreateFromTemplateInput {
   templateId: string;
   displayName: unknown;
+  color?: unknown;
   start: boolean;
 }
 
@@ -268,12 +271,18 @@ export class MachineProvisioningService
       parseRecipe(input.recipe, { forTemplate: false }),
     );
     const displayName = normalizeDisplayName(input.displayName ?? null);
+    const color = parseColor(input.color ?? null);
     return this.create(context, {
       hostId: input.hostId,
       name,
       recipe,
       xml: input.xml,
-      record: { ownerUserId: input.ownerUserId, displayName, templateId: null },
+      record: {
+        ownerUserId: input.ownerUserId,
+        displayName,
+        color,
+        templateId: null,
+      },
       start: input.start,
     });
   }
@@ -296,6 +305,7 @@ export class MachineProvisioningService
         template.name,
         machineMetadataLimits.maxDisplayNameLength,
       ).trimEnd();
+    const color = parseColor(input.color ?? null);
     // One create at a time per person and template, so two cannot pass the limit together.
     return this.queue.run(`${template.id}/${caller.userId}`, async () => {
       if (
@@ -318,6 +328,7 @@ export class MachineProvisioningService
         record: {
           ownerUserId: caller.userId,
           displayName,
+          color,
           templateId: template.id,
         },
         start: input.start,
@@ -588,6 +599,7 @@ export class MachineProvisioningService
       record: {
         ownerUserId: string | null;
         displayName: string | null;
+        color: string | null;
         templateId: string | null;
       };
       start: boolean;

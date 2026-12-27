@@ -103,3 +103,29 @@ it('returns the address to the list after the open APK is deleted', async () => 
   fireEvent.click(within(await screen.findByRole('dialog', { name: /Delete/ })).getByRole('button', { name: /Delete/ }))
   await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/registry/apks?status=ready'))
 })
+
+describe('the menu of a row', () => {
+  const openMenu = async (name: string) => {
+    fireEvent.contextMenu(screen.getByRole('row', { name: `Review ${name}` }))
+    return screen.findByRole('menu')
+  }
+  const used = entry('Warehouse', [{ id: '6d8b5e09-e4bf-4568-9aa9-0572237c04d3', name: 'Warehouse QA' }])
+
+  it('offers what the details offer, and says why a file that is in use stays', async () => {
+    render(<ApkLibraryPageClient initialData={{ entries: [used], canBlock: true, canDelete: true }} />)
+    const menu = await openMenu('Warehouse')
+    expect(within(menu).getByRole('menuitem', { name: 'View details' })).toBeVisible()
+    expect(within(menu).getByRole('menuitem', { name: 'Block APK' })).toHaveAttribute('data-variant', 'danger')
+    expect(within(menu).queryByRole('menuitem', { name: 'Unblock APK' })).toBeNull()
+    const remove = within(menu).getByRole('menuitem', { name: 'Delete file' })
+    expect(remove).toHaveAttribute('data-disabled')
+    expect(remove).toHaveAccessibleDescription(/Warehouse QA/)
+  })
+
+  it('only opens the details without the permission to change anything', async () => {
+    render(
+      <ApkLibraryPageClient initialData={{ entries: [entry('Stockroom', [])], canBlock: false, canDelete: false }} />
+    )
+    expect(within(await openMenu('Stockroom')).getAllByRole('menuitem')).toHaveLength(1)
+  })
+})

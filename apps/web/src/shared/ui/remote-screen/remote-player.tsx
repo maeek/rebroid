@@ -1,9 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
+import { saveTypedSignIn, type TypedSignIn } from '@/shared/ui/connection-access/save-typed-sign-in'
 import { ConsolePlayer, type ConsolePrompt } from '@/shared/ui/console-player/console-player'
 import {
   closureReconnects,
@@ -32,6 +35,12 @@ type Question =
   | { name: 'prompts'; prompts: SignInPrompts; answer: (answers: string[]) => void }
   | { name: 'identity' }
 
+/**
+ * A sign-in to save once the computer accepted it, and the saved one that it replaces. `typed` is null once nobody can
+ * tell any more whether the computer accepted that.
+ */
+type SignInToSave = { typed: TypedSignIn | null; replaces: string | null }
+
 type Refusal = Extract<ConsoleClosure, 'sign_in_refused' | 'sign_in_not_allowed'>
 
 const isRefusal = (closure: ConsoleClosure | null): closure is Refusal =>
@@ -59,8 +68,8 @@ const noCapabilities = { control: false, clipboard: false }
 const clipboard = { state: 'agent-connected', reason: null } as const
 
 /**
- * A remote desktop in the console player. What a person types stays in this component's memory: it is no state, no
- * input of a request and gone with the component.
+ * A remote desktop in the console player. What a person types stays in this component's memory: it is no state and gone
+ * with the component. It is in a request only when the person chose to save it, and then once the computer accepted it.
  */
 export const RemotePlayer = ({
   protocol,
@@ -73,7 +82,10 @@ export const RemotePlayer = ({
   readIdentity,
   onTrust,
   onWithdrawn,
+  chooseSignIn,
+  onFiles,
   connectAtOnce = true,
+  connectRequest = 0,
   machineRunning = true,
   icon = 'desktop',
   fallbackAction,
@@ -87,6 +99,7 @@ export const RemotePlayer = ({
   const t = useTranslations('remoteScreen')
   const texts = useRemoteScreenTexts(name)
   const failure = useFailureText()
+  const queryClient = useQueryClient()
   // A dialog would cover whatever page the mini-player is on.
   const asksAtOnce = variant !== 'mini'
 
@@ -117,12 +130,22 @@ export const RemotePlayer = ({
   const typed = useRef(false)
   /** The saved sign-in that did not work here. The person is asked from then on, until another one is chosen. */
   const [failedSignIn, setFailedSignIn] = useState<string | null>(null)
-  const asksPerson = signInId === null || failedSignIn === signInId
+  /** One that was saved here is used at once, also where the caller does not hear of it any more. */
+  const [choice, setChoice] = useState({ given: signInId, used: signInId })
+  if (choice.given !== signInId) setChoice({ given: signInId, used: signInId })
+  const usedSignIn = choice.used
+  const asksPerson = usedSignIn === null || failedSignIn === usedSignIn
   /** The browser signs in to Remote Desktop itself, so a sign-in that has to be typed comes before the connection. */
   const asksFirst = protocol === 'rdp' && asksPerson
 
+  /** The person's choice in the form. It stays when the computer rejects the sign-in, for the next try. */
+  const [saves, setSaves] = useState(false)
+  /** Kept for as long as the typed sign-in that it belongs to, and never longer than until the screen opens. */
+  const toSave = useRef<SignInToSave | null>(null)
+
   const forgetSignIn = () => {
     typed.current = false
+    toSave.current = null
     credentials.current = null
     rdpCredentials.current = null
     once.current = false
@@ -131,6 +154,7 @@ export const RemotePlayer = ({
   }
   useEffect(() => {
     const forget = () => {
+      toSave.current = null
       credentials.current = null
       rdpCredentials.current = null
     }
@@ -181,6 +205,8 @@ export const RemotePlayer = ({
     onPrompts: (prompts, answer) => {
       setSigningIn(true)
       once.current = true
+      // The answers can be what lets the person in, after a password or a key that was rejected.
+      if (toSave.current) toSave.current.typed = null
       ask({ name: 'prompts', prompts, answer })
     },
     onReady: encrypted => {
@@ -233,7 +259,7 @@ export const RemotePlayer = ({
     const { url, signIn: saved } = await createSession(signal, { askSignIn })
     if (protocol === 'rdp' && !askSignIn) {
       if (!saved) {
-        setFailedSignIn(signInId)
+        setFailedSignIn(usedSignIn)
         ask({ name: 'sign-in' })
         return untilAnswered()
       }
@@ -271,7 +297,7 @@ export const RemotePlayer = ({
   const handleClosure = (closure: ConsoleClosure | null) => {
     if (closure) {
       setUnencrypted(false)
-      if (isRefusal(closure) && !typed.current) setFailedSignIn(signInId)
+      if (isRefusal(closure) && !typed.current) setFailedSignIn(usedSignIn)
       if (!keepsSignIn(closure)) forgetSignIn()
     }
     if (isRefusal(closure)) {
@@ -290,22 +316,58 @@ export const RemotePlayer = ({
 
   const openQuestion = () => setAsking(true)
   const start = () => (asksFirst ? ask({ name: 'sign-in' }) : goOn())
-  const takeSignIn = () => {
+  const [answeredRequest, setAnsweredRequest] = useState(connectRequest)
+  if (answeredRequest !== connectRequest) {
+    setAnsweredRequest(connectRequest)
+    if (question?.name === 'start') start()
+    else if (question) openQuestion()
+  }
+  const takeSignIn = (account: TypedSignIn) => {
     // Nothing opened with this one yet.
     opened.current = false
     typed.current = true
+    toSave.current = chooseSignIn && saves ? { typed: account, replaces: usedSignIn } : null
     setRefusal(null)
     goOn()
   }
   const signInRdp = (account: RdpCredentials) => {
     rdpCredentials.current = account
-    takeSignIn()
+    takeSignIn(account)
   }
   const signInOverSocket = (account: SocketCredentials) => {
     credentials.current = account
     once.current = account.privateKey !== undefined
-    takeSignIn()
+    takeSignIn(account)
     if (question?.name === 'sign-in') question.answer?.(account)
+  }
+  /** Runs once the screen opened. Saves what was typed for it, if the person chose that and the computer checked it. */
+  const saveAccepted = async (isChecked: boolean) => {
+    const accepted = toSave.current
+    toSave.current = null
+    if (!accepted || !chooseSignIn) return
+    setSaves(false)
+    if (!accepted.typed || !isChecked) {
+      toast({ title: t('saveSignIn.failed'), description: t('saveSignIn.unchecked'), variant: 'warning' })
+      return
+    }
+    try {
+      const used = await saveTypedSignIn(queryClient, accepted.typed, {
+        protocol,
+        connection: name,
+        replaces: accepted.replaces,
+        choose: chooseSignIn
+      })
+      setChoice(current => ({ ...current, used }))
+      setFailedSignIn(null)
+      // The saved one signs in from now on, also after a lost connection.
+      if (typed.current && opened.current) {
+        forgetSignIn()
+        opened.current = true
+      }
+      toast({ title: t('saveSignIn.saved'), variant: 'success' })
+    } catch (error) {
+      failure.toast(t('saveSignIn.failed'), error)
+    }
   }
 
   const identityKind = protocol === 'ssh' ? 'hostKey' : 'certificate'
@@ -350,7 +412,8 @@ export const RemotePlayer = ({
   const signInDialog = {
     ...dialog('sign-in'),
     title: t('signIn.title', { name }),
-    refusal: refusal && texts.closed(refusal)
+    refusal: refusal && texts.closed(refusal),
+    save: chooseSignIn && { checked: saves, onCheckedChange: setSaves, replaces: usedSignIn !== null }
   }
   const identityDialog = dialog('identity')
 
@@ -364,12 +427,17 @@ export const RemotePlayer = ({
         createSession={mint}
         remoteDesktop={protocol === 'rdp' ? remoteDesktop : undefined}
         terminal={protocol === 'ssh'}
-        filesOf={protocol === 'ssh' ? ({ url }) => sessionFilesOf(sessionsUrl, url) : undefined}
+        connectRequest={connectRequest}
+        onSession={session =>
+          onFiles?.(session && protocol === 'ssh' ? sessionFilesOf(sessionsUrl, session.url) : null)
+        }
         signIn={protocol === 'rdp' ? undefined : signIn}
         signingIn={signingIn}
         mayReconnect={() => opened.current && !once.current}
-        onOpened={() => {
+        onOpened={signInChecked => {
           opened.current = true
+          // The orchestrator signs in to the others, and opens nothing that was rejected.
+          void saveAccepted(protocol !== 'rdp' || signInChecked === true)
         }}
         block={machineRunning ? null : 'stopped'}
         machineRunning={machineRunning}
@@ -381,6 +449,7 @@ export const RemotePlayer = ({
         onClosure={handleClosure}
         onDisconnect={() => {
           forgetSignIn()
+          setSaves(false)
           setRefusal(null)
           setUnencrypted(false)
           setAsking(false)
@@ -391,7 +460,7 @@ export const RemotePlayer = ({
         {protocol === 'rdp' ? (
           <SignInDialog
             {...signInDialog}
-            description={t('signIn.rdpDescription')}
+            description={t(chooseSignIn ? 'saveSignIn.account' : 'signIn.rdpDescription')}
             domainHint={t('signIn.domainHint')}
             username={username}
             onSignIn={signInRdp}
@@ -400,7 +469,7 @@ export const RemotePlayer = ({
         {protocol === 'vnc' ? (
           <VncSignInDialog
             {...signInDialog}
-            description={t('signIn.vncDescription')}
+            description={t(chooseSignIn ? 'saveSignIn.vnc' : 'signIn.vncDescription')}
             onSignIn={signInOverSocket}
           />
         ) : null}
@@ -408,7 +477,7 @@ export const RemotePlayer = ({
           <>
             <SshSignInDialog
               {...signInDialog}
-              description={t('signIn.sshDescription')}
+              description={t(chooseSignIn ? 'saveSignIn.account' : 'signIn.sshDescription')}
               keyProblem={keyProblem}
               username={username}
               onSignIn={signInOverSocket}

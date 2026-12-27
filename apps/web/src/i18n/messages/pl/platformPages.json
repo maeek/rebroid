@@ -68,7 +68,7 @@
         "description": "Przywraca każdą wartość na tej stronie do wbudowanej wartości domyślnej.",
         "restoreTitle": "Przywróć domyślne ustawienia podglądu",
         "restoreDescription": "Odrzuca niezapisane zmiany i od razu przywraca te ustawienia dla wszystkich.",
-        "restoreAction": "Przywróć domyślne…"
+        "restoreAction": "Przywróć domyślne"
       }
     }
   },

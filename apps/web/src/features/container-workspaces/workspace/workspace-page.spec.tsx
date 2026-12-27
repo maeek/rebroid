@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -13,6 +13,7 @@ import {
 import { actionError, actionOk, ActionResultError } from '@/shared/actions/action-result'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { stubScrolling, stubViewport } from '@/shared/testing/viewport'
 import { renderWithLocale } from '@/test/i18n'
 import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
 import { WorkspacePage } from './workspace-page'
@@ -40,6 +41,7 @@ vi.mock('@/server/orchestrator/container-workspaces/actions', () => ({
   stopContainerWorkspaceAction: vi.fn(),
   resetContainerWorkspaceHomeAction: vi.fn(),
   setContainerWorkspaceIdleLimitAction: vi.fn(),
+  setContainerWorkspaceColorAction: vi.fn(),
   deleteContainerWorkspaceAction: vi.fn()
 }))
 vi.mock('@/shared/ui/stream-frame/workspace-screen', () => ({
@@ -80,12 +82,20 @@ const refusal = (code: 'open_machine_quota_exceeded' | 'workspace_needs_firewall
   actionError({ code: 'conflict', message: 'Refused.', messageKey: `errors.orchestrator.${code}` })
 /** What takes the place of the screen. */
 const stage = () => screen.getByRole('region', { name: 'Screen of Research browser' })
+const openMenu = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+  return screen.findByRole('menu')
+}
+const choose = async (name: string) => fireEvent.click(within(await openMenu()).getByRole('menuitem', { name }))
 const problem = (code: string, message = 'Said by the orchestrator.') => ({ code, message })
 
 beforeEach(() => {
   vi.clearAllMocks()
+  stubViewport('desktop')
+  stubScrolling()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
 })
+afterEach(() => vi.unstubAllGlobals())
 
 describe('the place of the screen', () => {
   it('is the screen while the container runs, with control only where the account has it', () => {
@@ -107,7 +117,7 @@ describe('the place of the screen', () => {
   it.each<[string, Partial<ContainerWorkspace>, string]>([
     ['stopped', { state: 'stopped' }, 'Your files are saved and will be there when you start it again.'],
     ['starting', { state: 'starting' }, 'The screen opens as soon as the container is ready.'],
-    ['stopping', { state: 'stopping' }, 'Your files stay in the home folder.'],
+    ['stopping', { state: 'stopping' }, 'Your files stay in the profile.'],
     ['removing', { state: 'removing' }, 'Removing the container and its network.'],
     ['unknown', { state: 'unknown' }, 'The container engine is not responding'],
     [
@@ -178,7 +188,7 @@ describe('the place of the screen', () => {
   it('leaves the start to the orchestrator while the templates could not be read', () => {
     show({ state: 'stopped' }, { templates: null })
     expect(stage()).toHaveAttribute('data-state', 'stopped')
-    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+    for (const start of screen.getAllByRole('button', { name: 'Start' })) expect(start).toBeEnabled()
   })
 
   it('names the versions of an unsupported image to administrators', () => {
@@ -198,11 +208,29 @@ describe('the place of the screen', () => {
 })
 
 describe('switching it', () => {
+  it('has one button that fits its state, and everything else in a menu that ends with Delete', async () => {
+    const running = show()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    const items = within(await openMenu()).getAllByRole('menuitem')
+    expect(items.map(({ textContent }) => textContent)).toEqual(['Change when it stops', 'Change icon color', 'Delete'])
+    running.unmount()
+
+    show({ state: 'stopped' })
+    const stopped = within(await openMenu()).getAllByRole('menuitem')
+    expect(stopped.map(({ textContent }) => textContent)).toEqual([
+      'Start without saved files',
+      'Change when it stops',
+      'Change icon color',
+      'Reset profile',
+      'Delete'
+    ])
+  })
+
   it('starts from the place of the screen and shows the state of the answer', async () => {
     vi.mocked(startContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'starting' }))
     show({ state: 'stopped' })
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(within(stage()).getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'starting'))
     expect(startContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id)
   })
@@ -210,10 +238,10 @@ describe('switching it', () => {
   it('says in the same place why a start was refused', async () => {
     vi.mocked(startContainerWorkspaceAction).mockResolvedValue(refusal('open_machine_quota_exceeded'))
     show({ state: 'stopped' })
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(within(stage()).getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'limitReached'))
     expect(within(stage()).getByText(/Open machine limit reached\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+    for (const start of screen.getAllByRole('button', { name: 'Start' })) expect(start).toBeEnabled()
   })
 
   it('shows an administrator what of the workspace does not fit', async () => {
@@ -221,7 +249,7 @@ describe('switching it', () => {
       actionError({ code: 'conflict', message: 'At most 8192 MB of memory.' })
     )
     show({ state: 'stopped' }, { owner: { name: 'Alex Kim' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(within(stage()).getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(stage()).toHaveAttribute('data-state', 'failed'))
     expect(within(stage()).getByText(/At most 8192 MB of memory\./)).toBeInTheDocument()
   })
@@ -235,7 +263,7 @@ describe('switching it', () => {
 
   it('offers no change to an account that may only look', () => {
     show({ state: 'stopped' }, { abilities: containerWorkspaceAbilities({ 'container-workspaces:view': true }, false) })
-    for (const name of ['Start', 'Stop', 'Delete…']) expect(screen.queryByRole('button', { name })).toBeNull()
+    for (const name of ['Start', 'Stop', 'More actions']) expect(screen.queryByRole('button', { name })).toBeNull()
   })
 })
 
@@ -261,14 +289,14 @@ describe('a container with saved files', () => {
   it('deletes them only while it is stopped, and after a yes', async () => {
     vi.mocked(resetContainerWorkspaceHomeAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'stopped' }))
     const running = show()
-    expect(screen.queryByRole('button', { name: 'Reset files…' })).toBeNull()
+    expect(within(await openMenu()).queryByRole('menuitem', { name: 'Reset profile' })).toBeNull()
     running.unmount()
 
     show({ state: 'stopped' })
-    fireEvent.click(screen.getByRole('button', { name: 'Reset files…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Reset the files of Research browser?' })
+    await choose('Reset profile')
+    const dialog = await screen.findByRole('dialog', { name: 'Reset the profile of Research browser?' })
     expect(resetContainerWorkspaceHomeAction).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete files' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset profile' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(resetContainerWorkspaceHomeAction).toHaveBeenCalledExactlyOnceWith(previewWorkspace.id)
   })
@@ -310,7 +338,7 @@ describe('a container that keeps no files', () => {
     const running = show({ keepsHome: false, stopsAt: '2026-12-24T10:35:00.000Z' })
     expect(screen.getByText('Ephemeral')).toBeInTheDocument()
     expect(screen.getByText(/keep it running\. Its files are deleted when it stops\.$/)).toBeInTheDocument()
-    expect(screen.getByText('Files and settings are deleted when the container stops.')).toBeInTheDocument()
+    expect(screen.getByText('Ephemeral. Files and settings are deleted when the container stops.')).toBeInTheDocument()
     running.unmount()
     show({ keepsHome: false, state: 'stopped' })
     expect(within(stage()).getByText(/^This container does not keep files\./)).toBeInTheDocument()
@@ -337,10 +365,10 @@ describe('a container that keeps no files', () => {
     expect(stopContainerWorkspaceAction).not.toHaveBeenCalled()
   })
 
-  it('is deleted without a question about its home folder', async () => {
+  it('is deleted without a question about its profile', async () => {
     vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'removing' }))
     show({ keepsHome: false })
-    fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    await choose('Delete')
     const dialog = await screen.findByRole('dialog', { name: 'Delete Research browser?' })
     expect(within(dialog).queryByRole('checkbox')).toBeNull()
     expect(within(dialog).getByText(/together with its files\.$/)).toBeInTheDocument()
@@ -355,7 +383,8 @@ describe('news about it', () => {
   it('says when it stops because nobody watches', () => {
     show({ stopsAt: '2026-12-24T10:35:00.000Z' })
     expect(screen.getByText(/^Stops at /)).toBeInTheDocument()
-    expect(screen.getByText('Stopping soon')).toBeInTheDocument()
+    // The heading and the bar of a phone each have it; CSS shows one of them.
+    expect(screen.getAllByText('Stopping soon')).toHaveLength(2)
   })
 
   it('keeps the screen and names a change that failed while it runs', () => {
@@ -396,9 +425,11 @@ describe('its details', () => {
       { template: { id: previewTemplate.id, name: 'Safe browser' } },
       { templates: [{ ...previewTemplate, name: 'Safe browser' }], owner: { name: 'Alex Kim' } }
     )
-    for (const text of ['Safe browser', 'Chromium', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
+    for (const text of ['Safe browser', 'Dec 22, 2026', '1 CPU', 'After 60 minutes', 'Alex Kim'])
       expect(screen.getByText(text)).toBeInTheDocument()
-    expect(screen.getByText(/Rebroid backups do not include home folders\./)).toBeInTheDocument()
+    // Under the name and in the details.
+    expect(screen.getAllByText('Chromium')).toHaveLength(2)
+    expect(screen.getByText(/Rebroid backups do not include profiles\./)).toBeInTheDocument()
     expect(screen.queryByText('Image update')).toBeNull()
   })
 
@@ -410,7 +441,8 @@ describe('its details', () => {
 
   it('leaves out the digest of an image that has none', () => {
     show({ image: { ...previewWorkspace.image, id: '', name: 'ghcr.io/example/desktop:1', digest: '' } })
-    expect(screen.getByText('ghcr.io/example/desktop:1')).toBeInTheDocument()
+    // Under the name and in the details, without a digest beside it.
+    expect(screen.getAllByText('ghcr.io/example/desktop:1')).toHaveLength(2)
     expect(screen.queryByText('Image digest')).toBeNull()
     expect(screen.queryByText('Image date')).toBeNull()
   })
@@ -425,28 +457,52 @@ describe('its details', () => {
 describe('deleting it', () => {
   const ask = async () => {
     show({ state: 'stopped' })
-    fireEvent.click(screen.getByRole('button', { name: 'Delete…' }))
+    await choose('Delete')
     return screen.findByRole('dialog', { name: 'Delete Research browser?' })
   }
 
-  it('keeps the home folder unless it is ticked', async () => {
+  it('keeps the profile unless it is ticked', async () => {
     vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(actionOk({ ...previewWorkspace, state: 'removing' }))
     const dialog = await ask()
-    expect(within(dialog).getByRole('checkbox', { name: 'Also delete the home folder' })).not.toBeChecked()
+    expect(within(dialog).getByRole('checkbox', { name: 'Also delete the profile' })).not.toBeChecked()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/machines'))
     expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: false })
     expect(toast).toHaveBeenCalledWith({ title: 'Deleting Research browser', variant: 'info' })
   })
 
-  it('deletes the home folder when it is ticked, and stays open when it is refused', async () => {
+  it('deletes the profile when it is ticked, and stays open when it is refused', async () => {
     vi.mocked(deleteContainerWorkspaceAction).mockResolvedValue(refusal('workspace_needs_firewall'))
     const dialog = await ask()
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Also delete the home folder' }))
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Also delete the profile' }))
     expect(within(dialog).getByText(/^The files cannot be recovered\./)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await within(dialog).findByText(/only runs behind the firewall service/)).toBeInTheDocument()
     expect(deleteContainerWorkspaceAction).toHaveBeenCalledWith(previewWorkspace.id, { deleteHome: true })
     expect(router.replace).not.toHaveBeenCalled()
+  })
+})
+
+describe('on a phone', () => {
+  beforeEach(() => stubViewport('phone'))
+
+  it('shows the page first, and opens the screen only once it is asked for', () => {
+    show()
+    expect(screen.queryByText(/^screen of/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Screen' }))
+    expect(screen.getByText('screen of Research browser, controlled')).toBeInTheDocument()
+  })
+})
+
+describe('its files', () => {
+  it('have a page of their own for an account that controls the screen', () => {
+    const view = show()
+    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute(
+      'href',
+      `/machines/containers/${previewWorkspace.id}/files`
+    )
+    view.unmount()
+    show({}, { abilities: { ...administrator, control: false } })
+    expect(screen.queryByRole('link', { name: 'Files' })).toBeNull()
   })
 })

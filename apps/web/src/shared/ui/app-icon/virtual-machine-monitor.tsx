@@ -3,35 +3,32 @@
 import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { DesktopFrame } from '@/shared/ui/desktop-frame/desktop-frame'
 import { DeviceStage } from '@/shared/ui/device-frame/device-frame'
+import { machineColors } from '@/shared/ui/machine-icon/machine-color'
 import { MachineIconGlyph } from '@/shared/ui/machine-icon/machine-icon'
 import { ScreenMorph } from '@/shared/ui/screen-morph'
 import { MachineScreen } from './machine-screen'
+import { virtualMachineScreen } from './machine-screen-sources'
 import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
-
-type VirtualMachineScreenSource = { hostId: string; uuid: string; name: string }
-
-const screenOf = ({ hostId, uuid, name }: VirtualMachineScreenSource) => ({
-  name,
-  path: `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}/console/screenshot`,
-  queryKey: ['virtual-machines', 'screenshot', hostId, uuid]
-})
+import type { MachineColorSource } from '@/shared/ui/machine-icon/machine-color'
 
 /** The monitor of a virtual machine tile: its screen or icon, lit while it runs and dark while it is off. */
 export function VirtualMachineMonitor({
   state,
   icon,
+  name,
+  color,
   statusText,
   tone,
   screen = null,
   morph = null
-}: {
+}: MachineColorSource & {
   state: VirtualMachineSummary['state']
   icon: string | null | undefined
   statusText: string
   tone: MachineStateTone
   /** The machine whose screen covers the icon while it runs; null for one whose screen the viewer may not see. */
-  screen?: VirtualMachineScreenSource | null
+  screen?: Parameters<typeof virtualMachineScreen>[0] | null
   /** The machine this monitor grows into the page of. */
   morph?: { hostId: string; uuid: string } | null
 }) {
@@ -44,7 +41,8 @@ export function VirtualMachineMonitor({
         <DesktopFrame
           state={frameState}
           status={{ label: statusText, tone, title: statusText }}
-          media={frameState === 'live' && screen ? <MachineScreen {...screenOf(screen)} /> : undefined}
+          tint={machineColors({ name, color })?.background}
+          media={frameState === 'live' && screen ? <MachineScreen {...virtualMachineScreen(screen)} /> : undefined}
         >
           <MachineIconGlyph
             icon={icon}

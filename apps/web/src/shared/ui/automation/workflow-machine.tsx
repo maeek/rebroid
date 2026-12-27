@@ -14,6 +14,7 @@ import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artw
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
+import type { MachineColorSource } from '@/shared/ui/machine-icon/machine-color'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { Route } from 'next'
 
@@ -24,8 +25,11 @@ type KindView<Machine> = {
   artwork: ((machine: Machine) => ReactNode) | null
 }
 
+/** What the picture of a machine takes from its record, where the caller has more than its address. */
+type Picture = MachineColorSource & { icon?: string | null }
+
 const kindViews: {
-  [Kind in WorkflowMachineRef['kind']]: KindView<Extract<WorkflowMachineRef, { kind: Kind }> & { icon?: string | null }>
+  [Kind in WorkflowMachineRef['kind']]: KindView<Extract<WorkflowMachineRef, { kind: Kind }> & Picture>
 } = {
   managed: {
     href: ({ id }, runId) => (runId ? appResourceHref(id, 'workflows', { run: runId }) : appResourceHref(id)),
@@ -34,9 +38,11 @@ const kindViews: {
   external: { href: ({ id }) => externalDeviceHref(id), artwork: () => <ExternalDeviceArtwork /> },
   'virtual-machine': {
     href: ({ hostId, id }) => virtualMachineHref(hostId, id),
-    artwork: ({ icon }) => (
+    artwork: ({ icon, name, color }) => (
       <MachineIconTile
         icon={icon}
+        name={name}
+        color={color}
         compact
       />
     )
@@ -72,17 +78,12 @@ export function RunMachineLink({
   fallback?: string
 }) {
   const machine = machineOfRun(machines, run)
-  if (!machine && run.targetKind === 'container')
-    return (
-      <span
-        className='truncate'
-        title={run.targetDeviceId}
-      >
-        {run.targetDeviceId}
-      </span>
-    )
+  if (!machine && run.targetKind === 'container') return <span className='truncate'>{run.targetDeviceId}</span>
   return (
-    <ResourceLink href={workflowMachineHref(runMachine(run))}>
+    <ResourceLink
+      href={workflowMachineHref(runMachine(run))}
+      className='truncate'
+    >
       {machine?.name ?? fallback ?? run.targetDeviceId}
     </ResourceLink>
   )
@@ -101,21 +102,12 @@ export function TargetMachineLink({
 }) {
   const machine = machines.get(workflowTargetKey(target))
   if (!machine) {
-    const id = workflowTargetId(target)
-    return (
-      <span
-        className={className}
-        title={id}
-      >
-        {id}
-      </span>
-    )
+    return <span className={className}>{workflowTargetId(target)}</span>
   }
   return (
     <ResourceLink
       href={workflowMachineHref(machine)}
       className={className}
-      title={machine.name}
     >
       {machine.name}
     </ResourceLink>

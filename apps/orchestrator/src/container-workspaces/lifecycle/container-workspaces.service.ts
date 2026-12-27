@@ -4,6 +4,7 @@ import type {
   ContainerWorkspace as ContainerWorkspaceView,
   CreateContainerWorkspace,
   DeleteContainerWorkspace,
+  SetWorkspaceColor,
   SetWorkspaceIdleLimit,
   StartContainerWorkspace,
   WorkspaceProblem,
@@ -147,6 +148,7 @@ export class ContainerWorkspacesService {
           template.name,
           await this.workspaces.ownedNames(manager, ownerUserId),
         ),
+        color: template.color,
         ownerUserId,
         templateId,
         desiredState: 'running',
@@ -275,6 +277,18 @@ export class ContainerWorkspacesService {
     await this.workspaces.setOwnIdleMinutes(id, minutes);
     // The next check announces the stop again if it is still near.
     this.status.setStopsAt(id, null);
+    await this.changes.publish(id);
+    return this.views.view(await this.visible(caller, id));
+  }
+
+  /** Sets the colour of its icon, also in the middle of a change. */
+  async setColor(
+    caller: Caller,
+    id: string,
+    { color }: SetWorkspaceColor,
+  ): Promise<ContainerWorkspaceView> {
+    await this.visible(caller, id);
+    await this.workspaces.setColor(id, color);
     await this.changes.publish(id);
     return this.views.view(await this.visible(caller, id));
   }

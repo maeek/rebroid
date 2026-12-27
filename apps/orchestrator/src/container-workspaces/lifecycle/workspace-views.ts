@@ -4,6 +4,7 @@ import type {
   ContainerWorkspace as ContainerWorkspaceView,
   ContainerWorkspaces,
 } from '@rebroid/core/contracts/container-workspaces';
+import { machineColorOf } from '@rebroid/core/machines/colors';
 import { readEngine } from '../../docker/contracts/engine-read';
 import {
   MANAGED_CONTAINERS,
@@ -64,6 +65,7 @@ export class WorkspaceViews {
     return {
       id: row.id,
       name: row.name,
+      color: machineColorOf(row.color),
       ownerUserId: row.ownerUserId,
       state: this.status.stateOf(row),
       template:
@@ -87,6 +89,7 @@ export class WorkspaceViews {
         selkiesVersion: row.selkiesVersion,
         updateAvailable: image !== undefined && !isImageOf(row, image),
       },
+      files: { uploads: row.uploads, downloads: row.downloads },
       memoryMb: row.memoryMb,
       cpus: row.cpus,
       pull: this.status.operation(row.id)?.pull ?? null,

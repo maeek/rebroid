@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
-import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { entryLabel } from '../model/library-grid'
 import type { ApkLibraryEntry } from '@/shared/contracts/apk-library'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -78,7 +78,9 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
           const count = entry.apps.length
           return (
             <>
-              <span className={styles.settingsWideOnly}>{entry.sizeBytes === null ? '—' : t('usage', { count })}</span>
+              <span className={styles.settingsWideOnly}>
+                {entry.sizeBytes === null ? <DataGridEmpty /> : t('usage', { count })}
+              </span>
               <span className={cn(styles.settingsOnly, 'text-xs text-foreground-muted tabular-nums')}>
                 {entry.sizeBytes === null
                   ? t('fileRemoved')
@@ -94,7 +96,7 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         size: 144,
         meta: { label: t('onDisk') },
         cell: ({ row: { original: entry } }) => (
-          <span className='whitespace-nowrap tabular-nums'>
+          <span className='tabular-nums'>
             {entry.sizeBytes === null ? t('fileRemoved') : formatters.bytes(entry.sizeBytes)}
           </span>
         )

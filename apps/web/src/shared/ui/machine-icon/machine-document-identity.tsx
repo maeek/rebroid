@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { markSubjectOf } from '@/shared/ui/branding/mark-subject'
 import { useDocumentFaviconHref, useDocumentTitle, useMarkIdentity } from '@/shared/ui/document-identity'
+import { machineColors } from './machine-color'
 import { MachineIconGlyph } from './machine-icon'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
-/**
- * Draws a machine's glyph on an accent tile as an SVG address, from the glyph the page rendered, so the tab icon
- * matches the tile in lists and follows the chosen accent colour.
- */
+/** Draws a machine's tile as an SVG address, from the glyph the page rendered, so the tab icon matches the lists. */
 const faviconFrom = (glyph: SVGSVGElement, tile: string, ink: string) => {
   const icon = glyph.cloneNode(true) as SVGSVGElement
   icon.removeAttribute('class')
@@ -33,7 +31,18 @@ const faviconFrom = (glyph: SVGSVGElement, tile: string, ink: string) => {
 }
 
 /** Names the tab after a machine, and shows its icon there and its kind in the Rebroid mark, while mounted. */
-export const MachineDocumentIdentity = ({ title, icon }: { title: string; icon: string | null | undefined }) => {
+export const MachineDocumentIdentity = ({
+  title,
+  icon,
+  name = title,
+  color
+}: {
+  title: string
+  icon: string | null | undefined
+  /** The machine's name, which gives the icon its colour, where the title says more than that. */
+  name?: string
+  color?: string | null
+}) => {
   const glyphRef = useRef<HTMLSpanElement>(null)
   const [href, setHref] = useState<string | null>(null)
   useDocumentTitle(title)
@@ -41,25 +50,16 @@ export const MachineDocumentIdentity = ({ title, icon }: { title: string; icon: 
   useMarkIdentity(markSubjectOf(icon))
 
   useEffect(() => {
-    const draw = () => {
-      const glyph = glyphRef.current?.querySelector('svg')
-      if (!glyph) return
-      const colors = getComputedStyle(glyphRef.current as HTMLElement)
-      setHref(faviconFrom(glyph, colors.backgroundColor, colors.color))
-    }
-    draw()
-    // The accent can change while the page is open.
-    const observer = new MutationObserver(draw)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-accent', 'class'] })
-    return () => observer.disconnect()
-  }, [icon])
+    const glyph = glyphRef.current?.querySelector('svg')
+    const colors = machineColors({ name, color })
+    setHref(glyph && colors ? faviconFrom(glyph, colors.background, colors.ink) : null)
+  }, [icon, name, color])
 
   return (
     <span
       ref={glyphRef}
       aria-hidden
       hidden
-      className='bg-accent text-accent-foreground'
     >
       <MachineIconGlyph icon={icon} />
     </span>

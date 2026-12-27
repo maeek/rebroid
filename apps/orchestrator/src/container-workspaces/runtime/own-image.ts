@@ -32,7 +32,7 @@ export const selkiesVersionOf = (
 };
 
 /** `docker.io/library/debian:13` and `debian@sha256:…` are both `debian`. */
-const repositoryOf = (reference: string) =>
+export const repositoryOf = (reference: string) =>
   reference
     .replace(/@.*$/, '')
     .replace(/:[^/]*$/, '')

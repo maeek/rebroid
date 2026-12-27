@@ -1,9 +1,11 @@
 'use client'
 
 import { useMemo, useRef, useState, useTransition } from 'react'
-import { IconShieldCheck } from '@tabler/icons-react'
+import { IconPencil, IconShieldCheck } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -167,12 +169,12 @@ export const FirewallSettings = ({
     if (needsRefreshAfterBulk(results)) refreshPage()
   }
 
-  const syncRules = async () => {
+  const syncRules = async (targets = selectedApplications) => {
     if (mutationPending.current || refreshing) return
     mutationPending.current = true
     setReconciling(true)
     try {
-      await (selectedApplications.length ? syncSelected(selectedApplications) : syncAll())
+      await (targets.length ? syncSelected(targets) : syncAll())
     } finally {
       mutationPending.current = false
       setReconciling(false)
@@ -262,7 +264,7 @@ export const FirewallSettings = ({
       <DataGrid
         fillPage
         columns={columns}
-        loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
+        loading={loading ? { rowCount: 4, selectable: true } : false}
         data={sortedApplications}
         virtualized={{
           label: t('grid.rowsLabel'),
@@ -278,6 +280,35 @@ export const FirewallSettings = ({
           onSelectedIdsChange: setSelectedIds
         }}
         minWidth='64rem'
+        rowContextMenu={({ original: application }) => (
+          <>
+            {selectedIds.has(application.id) && selectedApplications.length > 1 ? (
+              <>
+                <ContextMenuItem
+                  disabled={busy}
+                  onSelect={() => void syncRules()}
+                >
+                  <IconShieldCheck className='size-4' />
+                  {t('sync.selected', { count: selectedApplications.length })}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+              </>
+            ) : null}
+            <ContextMenuItem asChild>
+              <Link href={appResourceHref(application.id, 'network')}>
+                <IconPencil className='size-4' />
+                {t('sync.edit')}
+              </Link>
+            </ContextMenuItem>
+            <ContextMenuItem
+              disabled={busy}
+              onSelect={() => void syncRules([application])}
+            >
+              <IconShieldCheck className='size-4' />
+              {t('sync.one')}
+            </ContextMenuItem>
+          </>
+        )}
         emptyState={
           <DataGridEmptyState
             artwork='network'

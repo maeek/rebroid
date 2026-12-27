@@ -46,11 +46,19 @@ test("an action is listed with a type nobody knows and its own label", () => {
     type: "start_virtual_machine",
     label: "Start a machine",
     description: "Starts it.",
+    capability: "feature.virtual-machines",
   };
   assert.deepEqual(scheduledTaskActionSchema.parse(action), action);
   refuses(
     scheduledTaskActionSchema,
     ["", "x".repeat(81), 3].map((type) => ({ ...action, type })),
+  );
+  refuses(
+    scheduledTaskActionSchema,
+    [undefined, "", "feature.unknown"].map((capability) => ({
+      ...action,
+      capability,
+    })),
   );
 });
 

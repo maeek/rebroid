@@ -43,7 +43,13 @@ it('lists the visited ones that are still there, without a status that would cou
       openedAt: 200,
       href: '/machines/remote/desktop-1',
       displaySize: expect.anything(),
-      remote: { protocol: 'rdp', address: 'office.example.com:3389' }
+      remote: { protocol: 'rdp', address: 'office.example.com:3389' },
+      machine: {
+        kind: 'remote',
+        target: expect.objectContaining({ id: 'desktop-1' }),
+        abilities: { view: true, create: false, open: false },
+        available: false
+      }
     }
   ])
   expect(list).toHaveBeenCalledWith({ userId: 'anna', scope: 'owner' })

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import type { ConsoleClosure } from './console-session'
+import type { ViewerTopBarPlaces } from '@/shared/ui/device-page/viewer-top-bar'
 import type { Route } from 'next'
 
 /**
@@ -16,6 +17,8 @@ export type DockedConsole = {
   canExpand: boolean
   /** Where the console shows while it is on its page. */
   element: HTMLDivElement
+  /** The page's top bar, which its context does not reach from here. */
+  topBar: ViewerTopBarPlaces | null
   closedLabel: (closure: ConsoleClosure) => string
   render: (state: {
     floating: boolean

@@ -1,50 +1,26 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { Section } from '@/components/ui/section'
-import { Skeleton } from '@/components/ui/skeleton'
+import { useRouteSection } from '@/hooks/use-route-section'
+import { remoteDesktopPage, remoteDesktopViews } from '@/shared/model/machines/remote-desktop'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
-import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
-import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
+import { RemoteDesktopSectionSkeleton } from './remote-desktop-section-skeleton'
+import { useRemoteDesktopPageLabels } from './use-remote-desktop-page-labels'
 
-const placeholders = loadingDetailFields(5).map((field, index) => ({ ...field, fullWidth: index === 4 }))
-
+/** The frame of a remote desktop's page with skeletons for its screen and the section the address opens. */
 export const RemoteDesktopLoading = () => {
-  const t = useTranslations('remoteDesktops.page.details')
+  const view = useRouteSection(remoteDesktopViews)
   return (
-    <StandardPage>
-      <PageHeader
-        page='/machines/remote/[id]'
-        title={<PageTitleSkeleton />}
-        resource={
-          <Skeleton
-            as='span'
-            className='inline-block h-3.5 w-20 align-middle'
-          />
-        }
-        leading={<MachineIconTile icon='desktop' />}
-        description={
-          <Skeleton
-            as='span'
-            className='inline-block h-3.5 w-48 align-middle'
-          />
-        }
-      />
-      <PageContent>
-        <ConsolePlayerSkeleton />
-        <Section
-          surface='panel'
-          title={t('title')}
-        >
-          <DetailFields
-            fields={placeholders}
-            loading
-          />
-        </Section>
-      </PageContent>
-    </StandardPage>
+    <MachinePageLayout
+      page={remoteDesktopPage(view)}
+      labels={useRemoteDesktopPageLabels(view)}
+      sections={[]}
+      // Most connections are not SSH, and only those have more than one section.
+      loadingSections={view === 'files' ? 2 : 1}
+      view={view}
+      viewer={<ConsolePlayerSkeleton />}
+    >
+      <RemoteDesktopSectionSkeleton view={view} />
+    </MachinePageLayout>
   )
 }

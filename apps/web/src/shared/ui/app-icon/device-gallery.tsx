@@ -154,6 +154,7 @@ export function DeviceGallery({
     ? rows.findIndex(row => row.tiles.some(tile => items[tile.index]?.key === focusedKey))
     : -1
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useWindowVirtualizer({
     count: rows.length,
     enabled: windowed && !!layout,
@@ -211,8 +212,7 @@ export function DeviceGallery({
         style={
           {
             height: layout.height,
-            '--device-frame-width': `${layout.frameWidth}px`,
-            '--device-stage-height': `${layout.stageHeight}px`
+            '--device-frame-width': `${layout.frameWidth}px`
           } as CSSProperties
         }
         {...trackFocus}
@@ -229,7 +229,11 @@ export function DeviceGallery({
                   'data-gallery-key': item.key,
                   'aria-posinset': firstPosition[rowIndex] + column + 1,
                   'aria-setsize': items.length,
-                  style: { width: tile.width, transform: `translate(${tile.x}px, ${row.y}px)` }
+                  style: {
+                    width: tile.width,
+                    transform: `translate(${tile.x}px, ${row.y}px)`,
+                    '--device-stage-height': `${row.stageHeight}px`
+                  } as CSSProperties
                 }}
               >
                 {item.node}

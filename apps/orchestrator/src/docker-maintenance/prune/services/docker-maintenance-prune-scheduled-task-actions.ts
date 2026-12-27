@@ -32,7 +32,8 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneImagesAction,
       label: 'Prune images',
       description:
-        'Remove dangling Docker images. Images built by Rebroid are kept.',
+        'Remove dangling Docker images that no container uses. Images that Rebroid built or its containers start from are kept.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       normalizePayload: (payload) => ({ danglingOnly: danglingOnly(payload) }),
       run: (payload) => prune.pruneImages(danglingOnly(payload)),
@@ -50,6 +51,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneContainersAction,
       label: 'Prune containers',
       description: 'Remove stopped Docker containers outside Rebroid.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneContainers(),
       predefined: [
@@ -66,6 +68,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneNetworksAction,
       label: 'Prune networks',
       description: 'Remove unused Docker networks outside Rebroid.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneNetworks(),
       predefined: [
@@ -82,6 +85,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneVolumesAction,
       label: 'Prune volumes',
       description: 'Remove unused unnamed Docker volumes outside Rebroid.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneVolumes(),
       predefined: [
@@ -99,6 +103,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       label: 'Full cleanup',
       description:
         'Remove stopped containers, unused networks, dangling images and unused unnamed volumes outside Rebroid.',
+      capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneAll(),
       predefined: [

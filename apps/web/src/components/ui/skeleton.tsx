@@ -9,7 +9,7 @@ function Skeleton({
   return (
     <Component
       aria-hidden='true'
-      className={cn('rounded-control bg-control/60', styles.skeleton, className)}
+      className={cn('rounded-control bg-foreground/7', styles.skeleton, className)}
       {...props}
     />
   )

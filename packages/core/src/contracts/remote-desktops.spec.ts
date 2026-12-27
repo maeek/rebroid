@@ -54,6 +54,12 @@ test("a remote desktop names a saved sign-in and never holds a secret", () => {
   assert.equal(creates({ options: { command: "a\nb" } }), false);
 });
 
+test("a color is one of the fixed ones, or null for automatic", () => {
+  assert.equal(creates({ color: "blue" }), true);
+  assert.equal(creates({ color: null }), true);
+  assert.equal(creates({ color: "navy" }), false);
+});
+
 test("options that are missing or unknown take their defaults", () => {
   const defaults = {
     command: "",

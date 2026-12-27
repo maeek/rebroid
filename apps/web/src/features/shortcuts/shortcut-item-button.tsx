@@ -2,9 +2,9 @@
 
 import { useRef, type ReactNode, type RefObject } from 'react'
 import {
+  IconAppWindow,
   IconCheck,
   IconDots,
-  IconDeviceMobile,
   IconPencil,
   IconPlayerPlayFilled,
   IconSquare,
@@ -13,7 +13,13 @@ import {
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { focusRingClassName } from '@/components/ui/surface'
@@ -62,7 +68,7 @@ export function ShortcutItemButton({
   const pointerType = useRef('')
   const held = useRef(false)
   const selectionIcon = selected ? IconCheck : IconSquare
-  const actionIcon = href ? IconDeviceMobile : IconPlayerPlayFilled
+  const actionIcon = href ? IconAppWindow : IconPlayerPlayFilled
   const Icon = selecting ? selectionIcon : actionIcon
   const menuItems = (trigger: RefObject<HTMLElement | null>) => (
     <>
@@ -70,7 +76,7 @@ export function ShortcutItemButton({
         disabled={revoked}
         onSelect={onRun}
       >
-        {href ? <IconDeviceMobile aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
+        {href ? <IconAppWindow aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
         {href ? t('open') : t('run')}
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => trigger.current && onEdit(trigger.current)}>
@@ -81,6 +87,7 @@ export function ShortcutItemButton({
         <IconSquareCheck aria-hidden />
         {t('select')}
       </ContextMenuItem>
+      <ContextMenuSeparator />
       <ContextMenuItem
         variant='danger'
         onSelect={() => trigger.current && onRemove(trigger.current)}

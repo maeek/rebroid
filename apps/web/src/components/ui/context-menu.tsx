@@ -76,23 +76,50 @@ function ContextMenuContent({
   )
 }
 
+/** The second line of an action that cannot run now. The label stays its name, and this its description. */
+const DisabledReason = ({ id, children }: { id: string; children: string }) => (
+  <span
+    id={id}
+    aria-hidden
+    className='basis-full ps-6 text-xs whitespace-normal text-foreground-muted'
+  >
+    {children}
+  </span>
+)
+
+const disabledReasonItemClassName =
+  'max-w-72 flex-wrap gap-y-0 text-foreground-muted data-[disabled]:opacity-100 disabled:opacity-100 data-[variant=danger]:text-danger/60 [&_svg]:opacity-60'
+
 function ContextMenuItem({
   className,
   inset,
   variant = 'default',
   asChild,
-  children,
+  children: content,
+  disabledReason,
   onSelect,
   onClick,
-  ...props
+  ...itemProps
 }: Omit<React.ComponentProps<typeof ContextMenuPrimitive.Item>, 'onClick'> & {
   inset?: boolean
   variant?: 'default' | 'danger'
   asChild?: boolean
+  /** Why the action cannot run now. It disables the item and stands under its label. */
+  disabledReason?: string | null
   onClick?: React.MouseEventHandler<HTMLElement>
   onSelect?: (event: MenuSelectEvent) => void
 }) {
   const sheet = React.useContext(ContextMenuSheetContext)
+  const reasonId = React.useId()
+  const props = disabledReason ? { ...itemProps, disabled: true, 'aria-describedby': reasonId } : itemProps
+  const children = disabledReason ? (
+    <>
+      {content}
+      <DisabledReason id={reasonId}>{disabledReason}</DisabledReason>
+    </>
+  ) : (
+    content
+  )
   if (sheet) {
     const select = (event: React.MouseEvent<HTMLElement>) => {
       handleMenuSelect(event, onSelect, onClick)
@@ -118,7 +145,12 @@ function ContextMenuItem({
         data-slot='context-menu-sheet-item'
         data-variant={variant}
         disabled={props.disabled}
-        className={cn(sheetItemClassName, className)}
+        aria-describedby={disabledReason ? reasonId : undefined}
+        className={cn(
+          sheetItemClassName,
+          disabledReason && [disabledReasonItemClassName, 'max-w-none py-2'],
+          className
+        )}
         onClick={select}
       >
         {children}
@@ -137,6 +169,7 @@ function ContextMenuItem({
       className={cn(
         "relative flex cursor-default items-center select-none data-[variant=danger]:text-danger data-[variant=danger]:data-[highlighted]:bg-danger/10 data-[variant=danger]:data-[highlighted]:text-danger data-[variant=danger]:*:[svg]:!text-danger [&_svg:not([class*='text-'])]:text-foreground-muted data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         actionMenuItemClassName,
+        disabledReason && disabledReasonItemClassName,
         className
       )}
       onClick={event => handleMenuSelect(event, onSelect, onClick)}
@@ -147,4 +180,29 @@ function ContextMenuItem({
   )
 }
 
-export { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSheetProvider }
+/** Parts the actions that destroy something from the others, in a menu and in a bottom sheet. */
+function ContextMenuSeparator({ className }: { className?: string }) {
+  const sheet = React.useContext(ContextMenuSheetContext)
+  if (sheet)
+    return (
+      <hr
+        data-slot='context-menu-separator'
+        className={cn('mx-3 my-1 border-0 border-t border-surface-border/50', className)}
+      />
+    )
+  return (
+    <ContextMenuPrimitive.Separator
+      data-slot='context-menu-separator'
+      className={cn('my-0.5 h-px bg-surface-border/50', className)}
+    />
+  )
+}
+
+export {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSheetProvider
+}

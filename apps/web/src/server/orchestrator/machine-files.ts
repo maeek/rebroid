@@ -48,11 +48,12 @@ export const downloadMachineFile = async (
   return fileDownload(content, file.path.split('/').at(-1) ?? '')
 }
 
-/** Passes a file on into a folder. `onUpload` hears of it once it is there. */
+/** Passes a file of up to `maxBytes` on into a folder. `onUpload` hears of it once it is there. */
 export const uploadMachineFile = async (
   { path, headers }: MachineFilesTarget,
   request: Request,
-  onUpload: (path: string) => void
+  onUpload: (path: string) => void,
+  maxBytes: number = machineFileLimits.upload
 ): Promise<MachineUpload> => {
   const query = parseRouteInput(
     machineUploadQuerySchema,
@@ -60,7 +61,7 @@ export const uploadMachineFile = async (
     'Invalid file name.'
   )
   const { body, contentType } = prepareStreamingMultipartUpload(request, {
-    maxBytes: machineFileLimits.upload,
+    maxBytes,
     missingMessage: 'File is required.',
     tooLargeMessage: 'The file is too large.'
   })

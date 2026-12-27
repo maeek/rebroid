@@ -1,7 +1,8 @@
+import { featurePresentations } from '@/shared/capabilities'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { cronToSchedule, defaultSchedule } from '@/shared/model/automation-schedule'
 import type { FormState } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
-import type { ScheduledTask, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
+import type { ScheduledTask, ScheduledTaskAction, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
 export const actionNeedsDanglingOnly = (type: ScheduledTaskActionType) => type === 'prune_images'
 
@@ -61,30 +62,17 @@ export const normalizePayload = (form: FormState) => {
   return null
 }
 
-const dockerCleanupActions = new Set<ScheduledTaskActionType>([
-  'prune_images',
-  'prune_containers',
-  'prune_networks',
-  'prune_volumes',
-  'prune_all'
-])
-const scheduledTaskGroups = ['docker', 'retention', 'integrity', 'custom'] as const
-export type ScheduledTaskGroup = (typeof scheduledTaskGroups)[number]
+type TaskCapability = ScheduledTaskAction['capability']
 
-/** Built-in tasks group by what they clean; custom tasks are listed together last. */
-export const scheduledTaskGroup = (task: ScheduledTask): ScheduledTaskGroup => {
-  if (task.kind === 'custom') return 'custom'
-  if (dockerCleanupActions.has(task.actionType)) return 'docker'
-  if (retentionActionFor(task.actionType)) return 'retention'
-  return 'integrity'
-}
+/** Unknown for an action that this release no longer has, which comes last. */
+const capabilityOrder = (capability: TaskCapability | undefined) =>
+  capability ? featurePresentations[capability].order : Number.MAX_SAFE_INTEGER
 
-/** Stable-sorts tasks into their groups while keeping the chosen order inside each group. */
-export const groupScheduledTasks = (tasks: readonly ScheduledTask[]) =>
-  tasks.toSorted(
-    (left, right) =>
-      scheduledTaskGroups.indexOf(scheduledTaskGroup(left)) - scheduledTaskGroups.indexOf(scheduledTaskGroup(right))
-  )
+/** Stable-sorts by feature, in the order the Features page lists them, and keeps the chosen order inside each one. */
+export const groupByCapability = <Item>(
+  items: readonly Item[],
+  capabilityOf: (item: Item) => TaskCapability | undefined
+) => items.toSorted((left, right) => capabilityOrder(capabilityOf(left)) - capabilityOrder(capabilityOf(right)))
 
 const destructiveRunActions = ['prune_containers', 'prune_volumes', 'prune_all'] as const
 export type DestructiveRunAction = (typeof destructiveRunActions)[number]

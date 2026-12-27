@@ -1,41 +1,27 @@
 import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
-type AppsListBulkAction = 'stop' | 'delete'
-
-export const deriveAppsListSelection = ({
+/** The selected devices each bulk action applies to. Only an owner starts and stops a device. */
+export const bulkDeviceTargets = ({
   apps,
   selectedIds,
   currentOwnerUserId,
-  canStart = false,
+  canStart,
   canStop,
-  canDelete,
-  bulkAction
+  canDelete
 }: {
-  apps: AppGalleryItem[]
-  selectedIds: Set<string>
+  apps: readonly AppGalleryItem[]
+  selectedIds: ReadonlySet<string>
   currentOwnerUserId: string
-  canStart?: boolean
+  canStart: boolean
   canStop: boolean
   canDelete: boolean
-  bulkAction: AppsListBulkAction | null
 }) => {
-  const selectedApps = apps.filter(app => selectedIds.has(app.id))
-  const stoppableSelectedApps = selectedApps.filter(
-    app => canStop && app.ownerUserId === currentOwnerUserId && app.running && app.status !== 'removing'
-  )
-  const startableSelectedApps = selectedApps.filter(
-    app => canStart && app.ownerUserId === currentOwnerUserId && !app.running && isAppStartable(app.status)
-  )
-  const deletableSelectedApps = selectedApps.filter(app => canDelete && app.status !== 'removing')
-  const activeBulkApps = bulkAction === 'stop' ? stoppableSelectedApps : deletableSelectedApps
-
+  const selected = apps.filter(app => selectedIds.has(app.id))
+  const owned = selected.filter(app => app.ownerUserId === currentOwnerUserId)
   return {
-    activeBulkApps,
-    allSelected: apps.length > 0 && selectedIds.size === apps.length,
-    deletableSelectedApps,
-    selectedApps,
-    startableSelectedApps,
-    stoppableSelectedApps
+    start: owned.filter(app => canStart && !app.running && isAppStartable(app.status)),
+    stop: owned.filter(app => canStop && app.running && app.status !== 'removing'),
+    delete: selected.filter(app => canDelete && app.status !== 'removing')
   }
 }

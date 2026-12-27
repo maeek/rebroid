@@ -278,7 +278,7 @@ describe('Runtime defaults workflow', () => {
     renderForm()
     await screen.findByLabelText('Image registry')
     const dangerZone = screen.getByRole('region', { name: 'Danger zone' })
-    fireEvent.click(within(dangerZone).getByRole('button', { name: 'Restore defaults…' }))
+    fireEvent.click(within(dangerZone).getByRole('button', { name: 'Restore defaults' }))
     const dialog = await screen.findByRole('dialog', { name: 'Restore runtime defaults?' })
     expect(dialog).toHaveAccessibleDescription(/service connections/)
     expect(resetOrchestratorUiSettings).not.toHaveBeenCalled()

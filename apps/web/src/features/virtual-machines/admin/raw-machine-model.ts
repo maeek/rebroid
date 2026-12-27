@@ -1,6 +1,5 @@
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import type { HostReadStatus, VirtualMachineSummary, VirtualMachineXml } from '@/shared/contracts/virtual-machines'
-import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
 /** The XML the server read for a machine page, or why there is none. */
 export type RawMachineXml = { xml: VirtualMachineXml } | { failed: true } | { restricted: true }
@@ -11,9 +10,6 @@ export const unownedFilter = 'unowned'
 /** The name Rebroid shows for a machine: its display name, else the libvirt name. */
 export const machineTitle = (machine: Pick<VirtualMachineSummary, 'name' | 'displayName'>) =>
   machine.displayName ?? machine.name
-
-export const ownerName = (accounts: readonly VirtualMachineAccount[], ownerUserId: string | null) =>
-  ownerUserId === null ? null : (accounts.find(account => account.id === ownerUserId)?.name ?? null)
 
 export type RawMachineFilters = { host: string; state: string; owner: string; tag: string }
 

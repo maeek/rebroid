@@ -23,6 +23,8 @@ import { rdpEndClosure, rdpFailureClosure, type RdpSocketEnd } from './rdp-closu
 import { rdpDesktopSize } from './rdp-desktop-size'
 import { createFreezeGuard } from './rdp-freeze-guard'
 import { effectFlags, layoutIds } from './rdp-settings'
+import { guestChecksSignIn } from './rdp-sign-in-check'
+import { createRdpTouchKeyboard } from './rdp-touch-keyboard'
 import type { ConsoleScreenProps } from './console-screen-props'
 import type { ConsoleClosure, ConsoleScalingMode } from './console-session'
 import type { UserInteraction } from '@devolutions/iron-remote-desktop'
@@ -88,18 +90,38 @@ const RdpScreen = ({
   onClosed,
   onTaken,
   onLeave,
-  onCopiedFiles
+  onCopiedFiles,
+  touchKeyboard
 }: ConsoleScreenProps) => {
   const target = useRef<HTMLDivElement>(null)
   const component = useRef<IronRemoteDesktop | null>(null)
   const client = useRef<UserInteraction | null>(null)
   const audio = useRef<ReturnType<typeof createRdpAudio> | null>(null)
   const transfer = useRef<RdpFileTransferProvider | null>(null)
-  const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onLeave, onCopiedFiles, remoteDesktop })
+  const keyboard = useRef<ReturnType<typeof createRdpTouchKeyboard> | null>(null)
+  const callbacks = useRef({
+    onConnected,
+    onPainted,
+    onClosed,
+    onTaken,
+    onLeave,
+    onCopiedFiles,
+    remoteDesktop,
+    touchKeyboard
+  })
   const options = useRef({ viewOnly, scaling, sound })
 
   useEffect(() => {
-    callbacks.current = { onConnected, onPainted, onClosed, onTaken, onLeave, onCopiedFiles, remoteDesktop }
+    callbacks.current = {
+      onConnected,
+      onPainted,
+      onClosed,
+      onTaken,
+      onLeave,
+      onCopiedFiles,
+      remoteDesktop,
+      touchKeyboard
+    }
     options.current = { viewOnly, scaling, sound }
   })
 
@@ -142,6 +164,7 @@ const RdpScreen = ({
       let picture: HeldPicture | null = null
       let ended = false
       let connected = false
+      let signInChecked = false
 
       const end = (closure: ConsoleClosure) => {
         if (!live || ended) return
@@ -207,6 +230,10 @@ const RdpScreen = ({
 
         const releaseSocket = catchSessionSocket(url, opened => {
           socket = opened
+          const readAnswer = ({ data }: MessageEvent<unknown>) => {
+            signInChecked = guestChecksSignIn(data)
+          }
+          opened.addEventListener('message', readAnswer, { once: true })
           // Before the component's own listener, which hides the picture.
           opened.addEventListener('close', event => {
             socketEnd = { reason: event.reason }
@@ -301,9 +328,20 @@ const RdpScreen = ({
         element.addEventListener('wheel', event => event.preventDefault(), { passive: false, signal: listening.signal })
         cleanups.push(() => listening.abort())
 
+        if (desktop.shadowRoot) {
+          const touch = createRdpTouchKeyboard({
+            root: desktop.shadowRoot,
+            setUnicode: on => interaction.setKeyboardUnicodeMode(on),
+            onText: text => callbacks.current.touchKeyboard.onText(text),
+            onKey: pressed => callbacks.current.touchKeyboard.onKey(pressed),
+            onOpen: open => callbacks.current.touchKeyboard.onOpen(open)
+          })
+          keyboard.current = touch
+          cleanups.push(touch.remove)
+        }
         interaction.setVisibility(true)
         fitDesktop()
-        callbacks.current.onConnected()
+        callbacks.current.onConnected(signInChecked)
         cleanups.push(watchFirstPicture(canvasOf, canvas => callbacks.current.onPainted(holdPicture(canvas, element))))
 
         let resizing: number | undefined
@@ -334,6 +372,7 @@ const RdpScreen = ({
       for (const cleanup of cleanups.toReversed()) cleanup()
       audio.current = null
       transfer.current = null
+      keyboard.current = null
       component.current?.remove()
       component.current = null
     }
@@ -354,6 +393,13 @@ const RdpScreen = ({
         const canvas = client.current && canvasOf()
         return canvas && canvas.width > 0 && canvas.height > 0 ? { width: canvas.width, height: canvas.height } : null
       },
+      openKeyboard: () => keyboard.current?.open(),
+      sendChord: chord => keyboard.current?.sendChord(chord),
+      sendText: text => {
+        keyboard.current?.sendText(text)
+        return ''
+      },
+      tapKey: tapped => keyboard.current?.sendChord([tapped]),
       sendCtrlAltDel: () => client.current?.ctrlAltDel(),
       sendWindowsKey: () => client.current?.metaKey(),
       sendClipboard: async () => client.current?.sendClipboardData(),

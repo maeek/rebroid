@@ -72,13 +72,11 @@ export function MachineListLoading() {
             aria-label={t('title')}
             className='@container/gallery grid min-w-0 gap-3'
           >
-            {source !== 'external' && (
-              <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center'>
-                <Skeleton className='h-(--page-header-control-size) w-20' />
-              </div>
-            )}
-            <AppGalleryGrid label={t('title')}>
-              {[0, 1, 2, 3].map(position => (
+            <AppGalleryGrid
+              label={t('title')}
+              placeholder
+            >
+              {Array.from({ length: 14 }, (_, position) => (
                 <AppGalleryCard
                   key={position}
                   launcher
@@ -93,10 +91,7 @@ export function MachineListLoading() {
                 aria-label={t('sections.managed')}
                 className='grid min-w-0 gap-3'
               >
-                <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center gap-2'>
-                  <h2 className='font-medium'>{t('sections.managed')}</h2>
-                  <Skeleton className='h-(--page-header-control-size) w-20' />
-                </div>
+                <h2 className='font-medium'>{t('sections.managed')}</h2>
                 <Skeleton className='h-16' />
               </section>
             )}

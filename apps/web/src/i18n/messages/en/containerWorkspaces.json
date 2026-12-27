@@ -59,7 +59,7 @@
     "starting": "Starting…",
     "stop": "Stop",
     "stopping": "Stopping…",
-    "delete": "Delete…",
+    "delete": "Delete",
     "startFailed": "Could not start {name}",
     "stopFailed": "Could not stop {name}"
   },
@@ -83,14 +83,15 @@
     "confirm": "Stop and delete files"
   },
   "reset": {
-    "action": "Reset files…",
-    "title": "Reset the files of {name}?",
-    "description": "Everything in its home folder is deleted, including app settings. The container starts with an empty home folder. This cannot be undone.",
-    "confirm": "Delete files",
-    "pending": "Deleting…",
-    "done": "Files of {name} deleted"
+    "action": "Reset profile",
+    "title": "Reset the profile of {name}?",
+    "description": "All its files and settings are deleted. The container starts with an empty profile. This cannot be undone.",
+    "confirm": "Reset profile",
+    "pending": "Resetting…",
+    "done": "Profile of {name} reset"
   },
   "idleLimit": {
+    "action": "Change when it stops",
     "title": "Stop when not in use",
     "description": "How long this container runs after its screen is closed.",
     "label": "When it stops",
@@ -105,6 +106,13 @@
     "minutes": "Stop after",
     "unit": "min",
     "range": "Enter {min, number} to {max, number} minutes.",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "color": {
+    "action": "Change icon color",
+    "title": "Icon color",
+    "description": "The color of this container in lists and in its browser tab. Automatic follows the first letter of its name.",
     "save": "Save",
     "saving": "Saving…"
   },
@@ -165,6 +173,26 @@
       "description": "The orchestrator did not return the list."
     }
   },
+  "files": {
+    "notRunning": {
+      "title": "The container is not running",
+      "description": "Start it to open its files."
+    },
+    "starting": {
+      "title": "The container is starting",
+      "description": "Its files open as soon as it is ready."
+    },
+    "noAccess": {
+      "title": "You cannot open these files",
+      "description": "Your account can see this container, but cannot control it."
+    },
+    "off": {
+      "title": "Files are turned off",
+      "description": "The workspace of this container allows neither uploads nor downloads."
+    },
+    "noUploads": "You can save files from this container, but not send files to it.",
+    "noDownloads": "You can send files to this container, but not see what it holds. They go to its Downloads folder and replace files with the same name."
+  },
   "page": {
     "refresh": "Refresh container",
     "screen": "Screen of {name}",
@@ -187,7 +215,7 @@
       "stopped": {
         "title": "Stopped",
         "filesKept": "Your files are saved and will be there when you start it again.",
-        "filesDeleted": "This container does not keep files. It starts with an empty home folder."
+        "filesDeleted": "This container does not keep files. It starts with an empty profile."
       },
       "starting": {
         "title": "Starting…",
@@ -195,7 +223,7 @@
       },
       "stopping": {
         "title": "Stopping…",
-        "filesKept": "Your files stay in the home folder.",
+        "filesKept": "Your files stay in the profile.",
         "filesDeleted": "This container does not keep files after it stops."
       },
       "removing": {
@@ -252,21 +280,48 @@
       "owner": "Owner",
       "ownerNone": "No account",
       "created": "Created",
-      "home": "Home folder",
-      "homeKept": "Files and settings in the home folder stay when the container stops or its image is updated. Changes anywhere else are lost. Rebroid backups do not include home folders.",
+      "home": "Profile",
+      "homeKept": "Persistent. Files, settings and browser data stay when the container stops or its image is updated. Changes anywhere else are lost. Rebroid backups do not include profiles.",
       "homeClean": "This run started without the saved files. What you save now is deleted when the container stops, and the saved files are back at the next start.",
-      "homeDeleted": "Files and settings are deleted when the container stops."
+      "homeDeleted": "Ephemeral. Files and settings are deleted when the container stops."
+    },
+    "views": {
+      "overview": "Overview",
+      "files": "Files"
+    },
+    "layout": {
+      "sections": "Container sections",
+      "screen": "Screen",
+      "openScreen": "Open the screen",
+      "backTo": "Back to {view}",
+      "container": "Container"
     }
   },
   "delete": {
     "title": "Delete {name}?",
     "description": "The container is stopped and deleted.",
     "descriptionWithFiles": "The container is stopped and deleted, together with its files.",
-    "home": "Also delete the home folder",
+    "home": "Also delete the profile",
     "homeKept": "When off, the volume with your files stays on the server.",
-    "homeDeleted": "The files cannot be recovered. Rebroid backups do not include home folders.",
+    "homeDeleted": "The files cannot be recovered. Rebroid backups do not include profiles.",
     "confirm": "Delete",
     "pending": "Deleting…",
     "started": "Deleting {name}"
+  },
+  "bulk": {
+    "stopLoses": "{count, plural, one {The files in # container that keeps none are deleted and cannot be recovered.} other {The files in # containers that keep none are deleted and cannot be recovered.}}",
+    "stopKeeps": "Containers keep their saved files.",
+    "delete": "Containers are stopped and deleted. The volumes with saved files stay on the server.",
+    "deleteLoses": "{count, plural, one {Containers are stopped and deleted. # of them keeps no files, so what is in it is lost. The volumes with saved files stay on the server.} other {Containers are stopped and deleted. # of them keep no files, so what is in them is lost. The volumes with saved files stay on the server.}}",
+    "done": {
+      "start": "Starting the containers",
+      "stop": "Stopping the containers",
+      "delete": "Deleting the containers"
+    },
+    "failed": {
+      "start": "Some containers could not be started",
+      "stop": "Some containers could not be stopped",
+      "delete": "Some containers could not be deleted"
+    }
   }
 }

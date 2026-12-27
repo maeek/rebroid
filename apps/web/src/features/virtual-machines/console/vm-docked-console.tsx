@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useState } from 'react'
+import { useCallback, useContext, useLayoutEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { StateView } from '@/shared/ui/state-view'
 import { VmConsole } from './vm-console'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
@@ -40,7 +41,6 @@ const Dock = ({
   canSetGuestAddress,
   connections,
   fullPageHref,
-  className,
   runner
 }: VmDockedConsoleProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
   const t = useTranslations('virtualMachines.console.pinned')
@@ -50,6 +50,7 @@ const Dock = ({
   const name = virtualMachineName(initial.machine)
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   const [registration] = useState(() => Symbol('vm dock'))
+  const topBar = useContext(ViewerTopBar)
 
   const render = useCallback<DockedConsole['render']>(
     ({ floating, onPin, onClosure }) => (
@@ -66,7 +67,6 @@ const Dock = ({
         fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onPin={onPin}
-        className={floating ? undefined : 'w-full'}
         onClosure={onClosure}
         runner={floating ? undefined : runner}
       />
@@ -95,16 +95,17 @@ const Dock = ({
       viewerHref: virtualMachineHref(hostId, uuid),
       canExpand: abilities.console.control,
       element,
+      topBar,
       closedLabel,
       render
     })
-  }, [element, registerConsole, registration, id, name, hostId, uuid, abilities, closedLabel, render])
+  }, [element, topBar, registerConsole, registration, id, name, hostId, uuid, abilities, closedLabel, render])
   useLayoutEffect(() => () => unregisterConsole(registration), [unregisterConsole, registration])
 
   return (
     <div
       ref={setElement}
-      className={className}
+      className={topBar ? 'h-full' : undefined}
     >
       {/* The provider can only fill this place in the browser, so the server's page keeps it open. */}
       {element ? null : <ConsolePlayerSkeleton />}

@@ -16,6 +16,8 @@ import {
   IconTerminal2
 } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import { MachineTile } from './machine-tile'
+import type { MachineColorSource } from './machine-color'
 import type { MachineIconKey } from '@rebroid/core/machines/icons'
 
 /** The icons a record can have, and the one of containers, which nobody picks. */
@@ -58,31 +60,30 @@ export const MachineIconGlyph = ({
   )
 }
 
-/** The glyph on an accent-tinted tile, as machines are drawn in lists. Decorative: the name sits beside it. */
+/** The glyph on a tile in the machine's own colour, as machines are drawn in lists. */
 export const MachineIconTile = ({
   icon,
+  name,
+  color,
   className,
   glyphClassName,
   compact
-}: {
+}: MachineColorSource & {
   icon: string | null | undefined
   className?: string
   glyphClassName?: string
   /** The small tile that sits in dense rows and the sidebar. */
   compact?: boolean
 }) => (
-  <span
-    aria-hidden
-    data-machine-icon={icon ?? 'desktop'}
-    className={cn(
-      'inline-flex shrink-0 items-center justify-center rounded-control',
-      compact ? 'size-6 bg-accent text-accent-foreground' : 'size-8 bg-primary/12 text-primary',
-      className
-    )}
+  <MachineTile
+    name={name}
+    color={color}
+    icon={icon ?? 'desktop'}
+    className={cn(compact ? 'size-6' : 'size-8', className)}
   >
     <MachineIconGlyph
       icon={icon}
       className={cn(compact ? 'size-4' : 'size-4.5', glyphClassName)}
     />
-  </span>
+  </MachineTile>
 )

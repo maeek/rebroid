@@ -41,6 +41,7 @@ const VmPage = () => {
       viewerHref: pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'lab', uuid: 'u-1' }),
       canExpand: true,
       element,
+      topBar: null,
       closedLabel: closure => (closure === 'machine_stopped' ? 'The virtual machine stopped.' : closure),
       render: state => <ConsoleBody {...state} />
     })

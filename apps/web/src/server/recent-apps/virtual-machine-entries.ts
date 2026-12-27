@@ -62,11 +62,13 @@ export const listRecentVirtualMachines = async (
             uuid,
             hostName: host?.name ?? hostId,
             icon: machine.icon ?? machine.osIcon,
+            color: machine.color,
             state: machine.state,
             stateReason: machine.stateReason,
             stale: host?.stale ?? false,
             canViewScreen: abilities.openConsole && machine.ownerUserId === user.ownerUserId
-          }
+          },
+          machine: { kind: 'vm', target: { machine, host }, abilities }
         }
       ]
     })

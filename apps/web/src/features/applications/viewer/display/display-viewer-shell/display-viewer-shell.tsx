@@ -14,7 +14,7 @@ import { MobileViewerControls } from '@/features/applications/viewer/display/vie
 import { ViewerControlProvider } from '@/features/applications/viewer/display/viewer-control-bar/viewer-control-context'
 import { usePinnedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { MobileViewerHeaderSlot } from '@/shared/ui/device-page/mobile-viewer-header-slot'
+import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { DisplayViewerLayout } from './display-viewer-layout'
 import { useViewerMiniPlayer } from './hooks/use-viewer-mini-player'
 import { ViewerClipboard } from './surface/viewer-clipboard'
@@ -61,7 +61,7 @@ export const DisplayViewerShellContent = ({
   const canAddDisplay =
     virtualDisplaysEnabled && canControl && orderedSurfaces.length === 1 && activeSurface?.kind === 'main'
   const { anchorRef, floating, dockPlayer } = useViewerMiniPlayer(miniPlayerEnabled && !compact)
-  const headerSlot = useContext(MobileViewerHeaderSlot)
+  const headerSlot = useContext(ViewerTopBar)?.tools
   const pinnedViewer = usePinnedViewer()
   const status = activeSurface ? streamStatuses[activeSurface.id] : undefined
   const selector = compact && <MobileDisplaySelector canAddDisplay={canAddDisplay} />

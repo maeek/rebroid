@@ -1,15 +1,23 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
+import {
+  IconPencil,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconToggleLeft,
+  IconToggleRight,
+  IconTrash
+} from '@tabler/icons-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -25,7 +33,8 @@ import {
   networkKey,
   networkPowerAction,
   networkRangeAddress,
-  networkStateTone
+  networkStateTone,
+  networkViewHref
 } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
 import { useNetworkActions } from './use-network-actions'
@@ -35,24 +44,17 @@ import type { SortingState } from '@tanstack/react-table'
 
 export type NetworkRow = VirtualMachineNetworkList['networks'][number]
 
-const lines = (values: string[]) =>
-  values.length === 0 ? (
-    <DataGridEmpty />
-  ) : (
-    <span
-      className='grid min-w-0'
-      title={values.join('\n')}
-    >
-      {values.map(value => (
-        <span
-          key={value}
-          className='truncate'
-        >
-          {value}
-        </span>
-      ))}
-    </span>
-  )
+/** The first address, and how many more there are. */
+const addresses = (values: string[]) => (
+  <DataGridTags
+    max={1}
+    items={values.map(value => ({
+      key: value,
+      label: value,
+      node: <span className='truncate'>{value}</span>
+    }))}
+  />
+)
 
 /** Every libvirt network on every host that answered. A row opens the network; networks start and stop here. */
 export const NetworksGrid = ({
@@ -65,6 +67,7 @@ export const NetworksGrid = ({
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
+  const tDelete = useTranslations('virtualMachines.admin.networks.delete')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -197,7 +200,7 @@ export const NetworksGrid = ({
         size: 160,
         enableSorting: false,
         meta: { mobile: 'hidden', label: t('columns.ranges'), skeleton: { kind: 'text', width: 'w-28' } },
-        cell: ({ row }) => lines(row.original.ipRanges.map(networkRangeAddress))
+        cell: ({ row }) => addresses(row.original.ipRanges.map(networkRangeAddress))
       },
       {
         id: 'dhcp',
@@ -206,7 +209,7 @@ export const NetworksGrid = ({
         size: 210,
         enableSorting: false,
         meta: { mobile: 'hidden', label: t('columns.dhcp'), skeleton: { kind: 'text', width: 'w-32' } },
-        cell: ({ row }) => lines(networkDhcpRanges(row.original))
+        cell: ({ row }) => addresses(networkDhcpRanges(row.original))
       },
       {
         id: 'state',
@@ -376,6 +379,7 @@ export const NetworksGrid = ({
                         <IconTrash className='size-4' />
                         {t('deleteSelectedCount', { count: bulk.delete.length })}
                       </ContextMenuItem>
+                      <ContextMenuSeparator />
                     </>
                   ) : null}
                   <VmOpenMenuItem
@@ -394,8 +398,23 @@ export const NetworksGrid = ({
                     {t(stopping ? 'stop' : 'start')}
                   </ContextMenuItem>
                   <ContextMenuItem
+                    disabled={working}
+                    onSelect={() => void actions.setAutostart(network, !network.autostart)}
+                  >
+                    {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+                    {t(network.autostart ? 'autostartOff' : 'autostartOn')}
+                  </ContextMenuItem>
+                  <ContextMenuItem asChild>
+                    <Link href={networkViewHref(network, 'configuration')}>
+                      <IconPencil className='size-4' />
+                      {t('edit')}
+                    </Link>
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
                     variant='danger'
-                    disabled={working || network.state !== 'inactive'}
+                    disabled={working}
+                    disabledReason={network.state === 'inactive' ? null : tDelete('stopFirst')}
                     onSelect={() => setPendingDelete([network])}
                   >
                     <IconTrash className='size-4' />

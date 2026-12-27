@@ -6,6 +6,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { externalDevicesConfigured } from '@/server/orchestrator/external-devices/configured'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { getWebSettings } from '@/server/web-settings/store'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
@@ -81,6 +82,8 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
     if (app.ownerUserId && app.ownerUserId !== user.ownerUserId) otherOwnerIds.add(app.ownerUserId)
   }
   const ownerNames = getVisibleOwnerDisplayNames(user, [...otherOwnerIds])
+  const canDelete = hasPermission(user.permissions, 'applications:delete')
+  const deleteRemovesData = canDelete && navigationApps.length > 0 && (await getWebSettings()).removeDataOnDelete
 
   const entries = await Promise.all(
     navigationApps.map(async ({ app, openedAt }) => {
@@ -94,6 +97,8 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
         ownerDisplayName: isForeignOwned ? (getOwnerDisplayName(ownerNames, app.ownerUserId) ?? 'Unknown owner') : null,
         canStart: !isForeignOwned && hasPermission(user.permissions, 'applications:start'),
         canStop: app.ownerUserId === user.ownerUserId && hasPermission(user.permissions, 'applications:stop'),
+        canDelete,
+        deleteRemovesData,
         canClone: isForeignOwned && hasPermission(user.permissions, 'applications:create'),
         canViewSnapshot:
           app.ownerUserId === user.ownerUserId && hasPermission(user.permissions, 'applications:capture-screenshot')

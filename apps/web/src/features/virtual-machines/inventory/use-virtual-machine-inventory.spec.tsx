@@ -27,7 +27,13 @@ const readAt = (name: string, loadedAt: number): VirtualMachineInventory => ({
   ownerNames: {},
   loadedAt
 })
-const selection = { machineIds: new Set(), active: false, deviceCount: 0 } as unknown as InventorySelection
+const selection: InventorySelection = {
+  active: false,
+  ids: new Set(),
+  toggle: vi.fn(),
+  start: vi.fn(),
+  end: vi.fn()
+}
 
 let client: QueryClient
 const Intl = withIntl('en')
@@ -41,7 +47,7 @@ const show = (inventory: VirtualMachineInventory) =>
         userId: 'admin',
         showOwner: false,
         selection
-      }).kind.all.map(item => item.name),
+      }).all.map(item => item.name),
     {
       initialProps: { inventory },
       wrapper: ({ children }) => (

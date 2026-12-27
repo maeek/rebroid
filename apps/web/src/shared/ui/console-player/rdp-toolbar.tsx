@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useEffect, useState } from 'react'
 import {
   IconAdjustments,
   IconBrandWindows,
+  IconClipboard,
   IconClipboardText,
+  IconCommand,
   IconKeyboard,
+  IconLoader2,
   IconVolume,
   IconVolumeOff
 } from '@tabler/icons-react'
@@ -13,13 +16,14 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { KbdGroup } from '@/components/ui/kbd'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { PanelSection } from './console-panel'
 import { ConsoleScalingField } from './console-scaling-field'
 import { useConsoleTexts } from './console-texts'
-import { ConsoleToolbarFrame, IconAction, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
-import { ConsoleToolbarPanel } from './console-toolbar-panel'
+import { ConsoleToolbarFrame, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import { clipboardFollows } from './rdp-browser'
-import { RdpFilesTool } from './rdp-files-tool'
+import { RdpFilesPanel, useRdpFiles } from './rdp-files'
 import type { ConsoleScalingMode } from './console-session'
+import type { ConsoleTool } from './console-tool'
 
 /** What gives the keyboard back from the guest, as in Microsoft's own client. `rdp-screen` listens for it. */
 const leaveKeys = ['Ctrl', 'Alt', 'Home'] as const
@@ -39,7 +43,10 @@ const useClipboardNeedsClick = () => {
   return needsClick
 }
 
-/** The controls of Remote Desktop. Its guest takes every key, so the bar also says how to get out of it. */
+/**
+ * The controls of Remote Desktop. Its guest takes every key, so the bar also says how to get out of it. Give it a `key`
+ * of the session, which the files on its clipboard belong to.
+ */
 export const RdpToolbar = ({
   sound,
   onSound,
@@ -49,6 +56,7 @@ export const RdpToolbar = ({
   onCtrlAltDel,
   onWindowsKey,
   onSendClipboard,
+  onKeyboard,
   files,
   ...frame
 }: ConsoleToolbarFrameProps & {
@@ -61,104 +69,111 @@ export const RdpToolbar = ({
   onCtrlAltDel: () => void
   onWindowsKey: () => void
   onSendClipboard: () => void
-  /** What was copied in the guest, and how files get there. `session` tells one connection from the next. */
-  files: Pick<ComponentProps<typeof RdpFilesTool>, 'copied' | 'onOffer'> & { session: string }
+  /** Brings up the keyboard of a phone. */
+  onKeyboard: () => void
+  /** What was copied in the guest, and how files get there. */
+  files: Parameters<typeof useRdpFiles>[0]
 }) => {
   const t = useTranslations('virtualMachines.console.remote.toolbar')
   const texts = useConsoleTexts()
-  const desktop = useDesktopViewport() === true
   const clipboardNeedsClick = useClipboardNeedsClick()
-  const [scalingOpen, setScalingOpen] = useState(false)
-  const { connected, fullscreen } = frame
-  const named = desktop && !fullscreen
-  const leaveHint = (
-    <>
-      <KbdGroup keys={leaveKeys} />
-      {t('leave')}
-    </>
-  )
+  const { connected } = frame
+  const rdpFiles = useRdpFiles(files)
+  const desktop = useDesktopViewport() === true
+
+  const keyboard: ConsoleTool = {
+    id: 'keyboard',
+    label: t('keyboard'),
+    icon: <IconKeyboard />,
+    quick: true,
+    disabled: !connected,
+    onSelect: onKeyboard
+  }
+  const actions: ConsoleTool[] = [
+    ...(desktop ? [] : [keyboard]),
+    {
+      id: 'ctrl-alt-del',
+      label: t('ctrlAltDel'),
+      icon: <IconCommand />,
+      named: true,
+      disabled: !connected,
+      onSelect: onCtrlAltDel
+    },
+    {
+      id: 'windows-key',
+      label: t('windowsKey'),
+      icon: <IconBrandWindows />,
+      disabled: !connected,
+      onSelect: onWindowsKey
+    }
+  ]
+  const tools: ConsoleTool[] = [
+    {
+      id: 'clipboard',
+      label: t('clipboard'),
+      icon: rdpFiles.busy ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconClipboard />,
+      named: true,
+      quick: true,
+      disabled: !connected,
+      panel: close => (
+        <div className='grid gap-6'>
+          <PanelSection
+            title={t('text')}
+            description={t(clipboardNeedsClick ? 'textOnClick' : 'textFollows')}
+          >
+            {clipboardNeedsClick ? (
+              <Button
+                type='button'
+                variant='secondary'
+                className='mt-1 justify-self-start'
+                onClick={() => {
+                  close()
+                  onSendClipboard()
+                }}
+              >
+                <IconClipboardText aria-hidden />
+                {texts.sendClipboard ?? t('sendClipboard')}
+              </Button>
+            ) : null}
+          </PanelSection>
+          <RdpFilesPanel
+            files={rdpFiles}
+            onOffered={close}
+          />
+        </div>
+      )
+    },
+    {
+      id: 'sound',
+      label: t('sound'),
+      icon: sound ? <IconVolume /> : <IconVolumeOff />,
+      pressed: sound,
+      onSelect: () => onSound(!sound)
+    },
+    {
+      id: 'picture',
+      label: t('scaling'),
+      icon: <IconAdjustments />,
+      panel: () => (
+        <ConsoleScalingField
+          scaling={scaling}
+          onScaling={onScaling}
+          resizeDisabled={resizeDisabled}
+        />
+      )
+    }
+  ]
 
   return (
     <ConsoleToolbarFrame
       {...frame}
-      input={
-        <>
-          {named ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              disabled={!connected}
-              onClick={onCtrlAltDel}
-            >
-              {t('ctrlAltDel')}
-            </Button>
-          ) : (
-            <IconAction
-              label={t('ctrlAltDel')}
-              disabled={!connected}
-              onClick={onCtrlAltDel}
-            >
-              <IconKeyboard />
-            </IconAction>
-          )}
-          <IconAction
-            label={t('windowsKey')}
-            disabled={!connected}
-            onClick={onWindowsKey}
-          >
-            <IconBrandWindows />
-          </IconAction>
-          {clipboardNeedsClick ? (
-            <IconAction
-              label={texts.sendClipboard ?? t('sendClipboard')}
-              disabled={!connected}
-              onClick={onSendClipboard}
-            >
-              <IconClipboardText />
-            </IconAction>
-          ) : null}
-          <RdpFilesTool
-            key={files.session}
-            copied={files.copied}
-            onOffer={files.onOffer}
-            connected={connected}
-            named={named}
-            align={fullscreen ? 'center' : 'start'}
-          />
-        </>
-      }
-      view={
-        <>
-          <span className='hidden shrink-0 items-center gap-2 px-1 text-xs text-foreground-muted xl:flex'>
-            {leaveHint}
-          </span>
-          <IconAction
-            label={t('sound')}
-            pressed={sound}
-            onClick={() => onSound(!sound)}
-          >
-            {sound ? <IconVolume /> : <IconVolumeOff />}
-          </IconAction>
-          <ConsoleToolbarPanel
-            open={scalingOpen}
-            onOpenChange={setScalingOpen}
-            label={t('scaling')}
-            icon={<IconAdjustments />}
-            align={fullscreen ? 'center' : 'end'}
-          >
-            <ConsoleScalingField
-              scaling={scaling}
-              onScaling={onScaling}
-              resizeDisabled={resizeDisabled}
-            />
-            {desktop ? (
-              <p className='mt-4 flex items-center gap-2 border-t border-surface-border/60 pt-3 text-xs text-foreground-muted'>
-                {leaveHint}
-              </p>
-            ) : null}
-          </ConsoleToolbarPanel>
-        </>
+      actions={actions}
+      tools={tools}
+      hint={
+        <span className='hidden shrink-0 items-center gap-2 px-1 text-xs text-foreground-muted xl:flex'>
+          <KbdGroup keys={leaveKeys} />
+          {t('leave')}
+        </span>
       }
     />
   )

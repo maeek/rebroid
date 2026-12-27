@@ -1,6 +1,6 @@
 'use client'
 import { Fragment, useLayoutEffect, useMemo, useTransition, type ReactNode } from 'react'
-import { IconListCheck, IconPlus } from '@tabler/icons-react'
+import { IconCheck, IconListCheck, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -15,12 +15,14 @@ import {
   sortInventory,
   type InventoryDevice,
   type InventoryFilterDefinition,
-  type InventoryKind
+  type InventoryKind,
+  type InventorySelection
 } from '@/shared/model/machines/machine-inventory'
 import { newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
-import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
+import { useRegisterClearSelection } from '@/shared/ui/data-grid/data-grid-clear-selection'
+import { DataGridSelectionSlot } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { GalleryChoices } from '@/shared/ui/data-grid/gallery-choices'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
@@ -29,6 +31,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 import { InventorySection } from './inventory-section'
 import { useInventoryChoices } from './inventory-text'
+import { useSelectionActions } from './selection/use-selection-actions'
 import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 
 type Props = {
@@ -41,14 +44,18 @@ type Props = {
   /** The kinds of machine the account may add. */
   addable: MachineKindId[]
   /** The selection over all kinds. */
-  selection: { active: boolean; count: number; start: () => void; end: () => void; disabled: boolean }
-  /** What can be done with the selected machines. */
-  selectionActions: ReactNode
+  selection: InventorySelection
   /** Page actions placed before the one that adds a machine. */
   headerActions: ReactNode
   /** Reads again what the browser holds itself; the list already refreshes the page. */
   onRetry: () => Promise<void>
   refreshResult: RefreshResult
+}
+
+/** The bar of the selected machines, as grids have it. Its X ends the selection. */
+const MachineSelectionBar = ({ onClear }: { onClear: () => void }) => {
+  useRegisterClearSelection(onClear)
+  return <DataGridSelectionSlot />
 }
 
 /** The Machines page. It knows no kind of machine: each one brings its machines and how to draw them. */
@@ -59,7 +66,6 @@ export function MachineList({
   canFilterByOwner,
   addable,
   selection,
-  selectionActions,
   headerActions,
   onRetry,
   refreshResult
@@ -74,6 +80,7 @@ export function MachineList({
   const requestedSort = params.get('sort') ?? ''
   const sort = isInventoryChoice('sort', requestedSort) ? requestedSort : defaultSort
   const screenRatios = useDeviceScreenRatios()
+  const bulk = useSelectionActions(kinds, selection)
   const kindById = Object.fromEntries(kinds.map(kind => [kind.id, kind]))
   const pageKeys = new Set(kinds.map(kind => kind.pageParam))
   const all = kinds.flatMap(kind => kind.all)
@@ -269,29 +276,21 @@ export function MachineList({
       </PageContent>
     </StandardPage>
   )
-  const selectableKind = kinds.find(kind => kind.selectable)
-  const selectionBar = (heading: ReactNode) => (
-    <DataGridSelectionBar
-      active={selection.active}
-      count={selection.count}
-      heading={heading}
-      idle={null}
-      toggle={
-        <Button
-          variant={selection.active ? 'ghost' : 'outline'}
-          size='sm'
-          aria-label={selection.active ? t('selection.done') : t('selection.selectMachines')}
-          aria-pressed={selection.active}
-          disabled={selection.disabled}
-          onClick={selection.active ? selection.end : selection.start}
-        >
-          {!selection.active && <IconListCheck aria-hidden />}
-          {selection.active ? t('selection.done') : t('selection.select')}
-        </Button>
-      }
+  // The way out of a selection stays when a filter hides every machine that could be chosen.
+  const selectable = bulk.available || selection.active
+  const selectionToggle = selectable && (
+    <Button
+      variant='ghost'
+      size='sm'
+      className='px-3'
+      aria-label={selection.active ? t('selection.done') : t('selection.selectMachines')}
+      aria-pressed={selection.active}
+      disabled={bulk.working}
+      onClick={selection.active ? selection.end : () => selection.start()}
     >
-      {selectionActions}
-    </DataGridSelectionBar>
+      {selection.active ? <IconCheck aria-hidden /> : <IconListCheck aria-hidden />}
+      <span className='max-sm:sr-only'>{selection.active ? t('selection.done') : t('selection.select')}</span>
+    </Button>
   )
   return (
     <>
@@ -339,6 +338,8 @@ export function MachineList({
               onRefresh={() => retry(() => router.refresh())}
             />
           }
+          selection={{ count: bulk.count, mode: selection.active, actions: selectable && bulk.menu }}
+          actions={selectionToggle}
           toolbarLayout='compact'
         >
           <div
@@ -353,7 +354,6 @@ export function MachineList({
                     className='@container/gallery grid min-w-0 gap-3'
                   >
                     <h2 className='sr-only'>{t('allDevices')}</h2>
-                    {selectableKind && <div className='flex min-w-0'>{selectionBar(null)}</div>}
                     <DeviceGallery
                       label={t('title')}
                       pack={sort === 'smart'}
@@ -371,7 +371,6 @@ export function MachineList({
                         rows={sectionRows}
                         requestedPage={params.get(kind.pageParam)}
                         onPageChange={page => change(kind.pageParam, String(page))}
-                        withSelection={kind === selectableKind ? selectionBar : undefined}
                         renderRow={device => kind.row(device)}
                       />
                     )
@@ -390,6 +389,7 @@ export function MachineList({
               />
             )}
           </div>
+          {selectable && <MachineSelectionBar onClear={selection.end} />}
         </DataGridWorkspace>
       ) : (
         renderPage(null, null)
@@ -397,6 +397,7 @@ export function MachineList({
       {kinds.map(kind => (
         <Fragment key={kind.id}>{kind.dialogs}</Fragment>
       ))}
+      {bulk.dialog}
     </>
   )
 }

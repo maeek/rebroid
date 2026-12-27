@@ -137,9 +137,9 @@ describe('a connected host with an agent', () => {
       '/admin/virtual-machines/networks?host=lab-1',
       '/admin/virtual-machines/storage-pools?host=lab-1'
     ])
-    expect(screen.getByText('1 active')).toBeInTheDocument()
+    expect(screen.getByText('1 running')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
-    expect(screen.getByText('Inactive with autostart on')).toBeInTheDocument()
+    expect(screen.getByText('Stopped with autostart on')).toBeInTheDocument()
   })
 
   it('drops the summary while the feature is off', () => {

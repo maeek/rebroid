@@ -1,11 +1,13 @@
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { SavedSignInsPort } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import { ScheduledTaskActionsService } from '../../scheduled-tasks/services/scheduled-task-actions.service';
 import type { MachineMetadataService } from './machine-metadata.service';
 import { VirtualMachinesScheduledTaskActions } from './virtual-machines-scheduled-task-actions';
 
 describe('VirtualMachinesScheduledTaskActions', () => {
-  const setup = (enabled = true) => {
-    const sweep = jest.fn().mockResolvedValue({ deleted: 3 });
+  const setup = (enabled = true, connectionIds: string[] = []) => {
+    const sweep = jest.fn().mockResolvedValue({ deleted: 3, connectionIds });
+    const forget = jest.fn().mockResolvedValue(undefined);
     const flags = {
       isEnabled: () => enabled,
       assertEnabled: () => {
@@ -13,10 +15,12 @@ describe('VirtualMachinesScheduledTaskActions', () => {
       },
     } as unknown as FeatureFlagsService;
     const registry = new ScheduledTaskActionsService(flags);
-    new VirtualMachinesScheduledTaskActions(registry, {
-      sweep,
-    } as unknown as MachineMetadataService);
-    return { registry, sweep };
+    new VirtualMachinesScheduledTaskActions(
+      registry,
+      { sweep } as unknown as MachineMetadataService,
+      { forget } as unknown as SavedSignInsPort,
+    );
+    return { forget, registry, sweep };
   };
 
   it('registers the cleanup with a predefined daily task', () => {
@@ -36,11 +40,22 @@ describe('VirtualMachinesScheduledTaskActions', () => {
   });
 
   it('runs the sweep', async () => {
-    const { registry, sweep } = setup();
+    const { forget, registry, sweep } = setup();
+
+    await expect(
+      registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
+    ).resolves.toEqual({ deleted: 3 });
+
+    expect(sweep).toHaveBeenCalledTimes(1);
+    expect(forget).not.toHaveBeenCalled();
+  });
+
+  it('forgets the sign-ins chosen for remote desktops that went with a record', async () => {
+    const { forget, registry } = setup(true, ['desk-1', 'desk-2']);
 
     await registry.run('clean_orphaned_vm_metadata', null, 'Cleanup');
 
-    expect(sweep).toHaveBeenCalledTimes(1);
+    expect(forget).toHaveBeenCalledWith(['desk-1', 'desk-2']);
   });
 
   it('is gated by the virtual machines feature', async () => {

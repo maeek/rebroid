@@ -164,7 +164,7 @@
     },
     "adopt": {
       "adoptTitle": "Przypisz maszynę {name}",
-      "adoptDescription": "Maszyna pojawi się w Maszynach właściciela pod poniższą nazwą i ikoną.",
+      "adoptDescription": "Maszyna pojawi się w Maszynach właściciela z poniższą nazwą, ikoną i kolorem.",
       "transferTitle": "Zmień właściciela maszyny {name}",
       "transferDescription": "Maszyna przejdzie do Maszyn nowego właściciela.",
       "owner": "Właściciel",
@@ -182,7 +182,7 @@
     },
     "release": {
       "title": "Zwolnić maszynę {name}?",
-      "description": "Maszyna zniknie z listy maszyn użytkownika {owner}. Jej nazwa, ikona, tagi i notatka pozostaną bez zmian.",
+      "description": "Maszyna zniknie z listy maszyn użytkownika {owner}. Jej nazwa, ikona, kolor, tagi i notatka pozostaną bez zmian.",
       "confirm": "Zwolnij",
       "pending": "Zwalnianie"
     },
@@ -199,7 +199,8 @@
     "failure": {
       "adopt": "Nie udało się przypisać maszyny",
       "assign": "Nie udało się zmienić właściciela",
-      "release": "Nie udało się zwolnić maszyny"
+      "release": "Nie udało się zwolnić maszyny",
+      "accounts": "Nie udało się odczytać kont"
     },
     "machine": {
       "sections": {
@@ -400,7 +401,7 @@
         "free": "Wolne",
         "total": "Razem",
         "percentLabel": "pojemności jest przydzielone",
-        "meterLabel": "Przydzielona część puli",
+        "meterLabel": "Przydzielona część magazynu",
         "ofTotal": "Przydzielono {allocated} z {capacity}",
         "volumes": "Woluminy",
         "other": "Inne dane"
@@ -446,8 +447,8 @@
           "other": "Inna"
         },
         "state": {
-          "active": "Aktywna",
-          "inactive": "Nieaktywna"
+          "active": "Działa",
+          "inactive": "Zatrzymana"
         },
         "yes": "Tak",
         "no": "Nie",
@@ -460,6 +461,7 @@
         "stopNetwork": "Zatrzymaj {name}",
         "start": "Uruchom",
         "stop": "Zatrzymaj",
+        "edit": "Edytuj konfigurację",
         "autostartOn": "Włącz autostart",
         "autostartOff": "Wyłącz autostart",
         "deleteSelected": "Usuń zaznaczone",
@@ -862,17 +864,17 @@
     },
     "pools": {
       "page": {
-        "description": "Pule magazynowania libvirt na każdym hoście.",
-        "loadFailureTitle": "Nie udało się wczytać pul magazynowania",
+        "description": "Gdzie hosty libvirt przechowują dyski i obrazy.",
+        "loadFailureTitle": "Nie udało się wczytać magazynów",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
       },
       "grid": {
-        "label": "Pule magazynowania libvirt",
+        "label": "Magazyny libvirt",
         "searchPlaceholder": "Szukaj po nazwie, hoście lub ścieżce",
         "rowOpen": "Otwórz {name}",
-        "emptyTitle": "Brak pul magazynowania",
-        "emptyDescription": "Żaden host nie zgłosił puli magazynowania.",
-        "filterTitle": "Filtruj pule magazynowania",
+        "emptyTitle": "Brak magazynów",
+        "emptyDescription": "Żaden host nie zgłosił magazynu.",
+        "filterTitle": "Filtruj magazyny",
         "filters": {
           "host": "Host",
           "anyHost": "Dowolny host"
@@ -905,61 +907,61 @@
         "state": {
           "running": "Działa",
           "building": "W budowie",
-          "degraded": "Zdegradowana",
-          "inaccessible": "Niedostępna",
-          "inactive": "Nieaktywna"
+          "degraded": "Zdegradowany",
+          "inaccessible": "Niedostępny",
+          "inactive": "Zatrzymany"
         },
         "yes": "Tak",
         "no": "Nie"
       },
       "actions": {
-        "activate": "Aktywuj",
-        "deactivate": "Dezaktywuj",
+        "activate": "Uruchom",
+        "deactivate": "Zatrzymaj",
         "autostartOn": "Włącz autostart",
         "autostartOff": "Wyłącz autostart",
         "remove": "Usuń",
         "bulk": {
-          "activate": "Aktywuj zaznaczone ({count})",
-          "deactivate": "Dezaktywuj zaznaczone ({count})",
+          "activate": "Uruchom zaznaczone ({count})",
+          "deactivate": "Zatrzymaj zaznaczone ({count})",
           "autostartOn": "Włącz autostart dla zaznaczonych ({count})",
           "autostartOff": "Wyłącz autostart dla zaznaczonych ({count})"
         },
         "toasts": {
-          "activate": "{count, plural, one {Pula aktywowana} few {Aktywowano # pule} many {Aktywowano # pul} other {Aktywowano # puli}}",
-          "activateFailed": "Nie udało się aktywować puli",
-          "deactivate": "{count, plural, one {Pula dezaktywowana} few {Dezaktywowano # pule} many {Dezaktywowano # pul} other {Dezaktywowano # puli}}",
-          "deactivateFailed": "Nie udało się dezaktywować puli",
-          "autostartOn": "{count, plural, one {Autostart włączony} few {Autostart włączony dla # pul} many {Autostart włączony dla # pul} other {Autostart włączony dla # puli}}",
+          "activate": "{count, plural, one {Uruchomiono magazyn} few {Uruchomiono # magazyny} many {Uruchomiono # magazynów} other {Uruchomiono # magazynu}}",
+          "activateFailed": "Nie udało się uruchomić magazynu",
+          "deactivate": "{count, plural, one {Zatrzymano magazyn} few {Zatrzymano # magazyny} many {Zatrzymano # magazynów} other {Zatrzymano # magazynu}}",
+          "deactivateFailed": "Nie udało się zatrzymać magazynu",
+          "autostartOn": "{count, plural, one {Włączono autostart} few {Włączono autostart # magazynów} many {Włączono autostart # magazynów} other {Włączono autostart # magazynu}}",
           "autostartOnFailed": "Nie udało się włączyć autostartu",
-          "autostartOff": "{count, plural, one {Autostart wyłączony} few {Autostart wyłączony dla # pul} many {Autostart wyłączony dla # pul} other {Autostart wyłączony dla # puli}}",
+          "autostartOff": "{count, plural, one {Wyłączono autostart} few {Wyłączono autostart # magazynów} many {Wyłączono autostart # magazynów} other {Wyłączono autostart # magazynu}}",
           "autostartOffFailed": "Nie udało się wyłączyć autostartu",
           "partial": "Zmieniono: {done}, niepowodzenia: {failed}"
         }
       },
       "deactivate": {
-        "title": "{count, plural, one {Dezaktywować {name}?} few {Dezaktywować # pule?} many {Dezaktywować # pul?} other {Dezaktywować # puli?}}",
-        "description": "{count, plural, one {Pula i jej woluminy są niedostępne, dopóki nie zostanie ponownie aktywowana. Maszyny korzystające z jej woluminów mogą się nie uruchomić.} other {Pule i ich woluminy są niedostępne, dopóki nie zostaną ponownie aktywowane. Maszyny korzystające z ich woluminów mogą się nie uruchomić.}}",
-        "confirm": "Dezaktywuj",
-        "pending": "Dezaktywowanie…"
+        "title": "{count, plural, one {Zatrzymać {name}?} few {Zatrzymać # magazyny?} many {Zatrzymać # magazynów?} other {Zatrzymać # magazynu?}}",
+        "description": "{count, plural, one {Jego woluminy są niedostępne, dopóki nie zostanie ponownie uruchomiony. Maszyny, które z nich korzystają, mogą się nie uruchomić.} other {Ich woluminy są niedostępne, dopóki nie zostaną ponownie uruchomione. Maszyny, które z nich korzystają, mogą się nie uruchomić.}}",
+        "confirm": "Zatrzymaj",
+        "pending": "Zatrzymywanie…"
       },
       "remove": {
         "title": "Strefa zagrożenia",
-        "action": "Usuń pulę",
-        "settingDescription": "Usuwa rejestrację puli {name} z libvirt bez usuwania plików woluminów.",
-        "activeDescription": "Przed usunięciem dezaktywuj pulę.",
+        "action": "Usuń magazyn",
+        "settingDescription": "Usuwa {name} z libvirt i zachowuje jego pliki na hoście.",
+        "activeDescription": "Zatrzymaj go przed usunięciem.",
         "confirmTitle": "Usunąć {name}?",
-        "description": "Usuwa rejestrację puli {name} z libvirt na hoście {host}, bez usuwania plików woluminów.",
-        "confirm": "Usuń pulę",
+        "description": "Usuwa {name} z libvirt na hoście {host} i zachowuje jego pliki na hoście.",
+        "confirm": "Usuń magazyn",
         "pending": "Usuwanie…",
-        "removed": "Usunięto pulę {name}",
-        "failed": "Nie udało się usunąć puli."
+        "removed": "Usunięto {name}",
+        "failed": "Nie udało się usunąć magazynu."
       },
       "add": {
-        "action": "Dodaj pulę magazynową",
-        "title": "Dodaj pulę magazynową",
-        "description": "Definiuje pulę katalogową w konfiguracji libvirt hosta. Katalog zostanie utworzony, jeśli nie istnieje.",
+        "action": "Dodaj magazyn",
+        "title": "Dodaj magazyn",
+        "description": "Dodaje katalog hosta do libvirt jako magazyn. Katalog zostanie utworzony, jeśli nie istnieje.",
         "host": "Host",
-        "noHosts": "Żaden host nie jest połączony. Połącz host, aby dodać do niego pulę magazynową.",
+        "noHosts": "Żaden host nie jest połączony. Połącz host, aby dodać do niego magazyn.",
         "name": "Nazwa",
         "nameDescription": "Litery, cyfry, kropki, podkreślenia i myślniki, do 64 znaków.",
         "type": "Typ",
@@ -968,16 +970,16 @@
         "pathPlaceholder": "/var/lib/libvirt/images",
         "pathDescription": "Ścieżka bezwzględna na hoście. Woluminy są przechowywane jako pliki w tym katalogu.",
         "autostart": "Autostart",
-        "autostartDescription": "Uruchamiaj pulę razem z hostem.",
+        "autostartDescription": "Uruchamiaj magazyn razem z hostem.",
         "start": "Uruchom teraz",
-        "startDescription": "Aktywuj pulę zaraz po utworzeniu.",
-        "submit": "Dodaj pulę",
+        "startDescription": "Uruchom magazyn zaraz po dodaniu.",
+        "submit": "Dodaj magazyn",
         "pending": "Dodawanie…",
-        "created": "Dodano pulę {name}",
+        "created": "Dodano {name}",
         "errors": {
           "nameRequired": "Podaj nazwę.",
           "nameInvalid": "Użyj liter, cyfr, kropek, podkreśleń i myślników; nazwa zaczyna się od litery lub cyfry. Maksymalnie 64 znaki.",
-          "nameTaken": "Ten host ma już pulę o tej nazwie.",
+          "nameTaken": "Ten host ma już magazyn o tej nazwie.",
           "pathRequired": "Podaj ścieżkę.",
           "pathNotAbsolute": "Ścieżka musi zaczynać się od /.",
           "pathInvalid": "Ścieżka nie może zawierać segmentów „..” ani znaków sterujących."
@@ -990,7 +992,7 @@
         "title": "Woluminy",
         "loadFailureTitle": "Nie udało się wczytać woluminów",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
-        "sections": "Sekcje puli pamięci",
+        "sections": "Sekcje magazynu",
         "views": {
           "overview": "Przegląd",
           "volumes": "Woluminy"
@@ -1003,9 +1005,9 @@
         "label": "Woluminy",
         "searchPlaceholder": "Szukaj po nazwie lub formacie",
         "emptyTitle": "Brak woluminów",
-        "emptyDescription": "Ta pula nie ma woluminów.",
+        "emptyDescription": "Ten magazyn nie ma woluminów.",
         "unknownTitle": "Woluminy nieznane",
-        "unknownDescription": "Aktywuj pulę, aby zobaczyć jej woluminy.",
+        "unknownDescription": "Uruchom magazyn, aby zobaczyć jego woluminy.",
         "columns": {
           "name": "Nazwa",
           "format": "Format",
@@ -1031,7 +1033,7 @@
       },
       "delete": {
         "title": "{count, plural, one {Usunąć {name}?} few {Usunąć # woluminy?} other {Usunąć # woluminów?}}",
-        "description": "{count, plural, one {Usuwa wolumin i dane, które przechowuje, z puli {pool} na hoście. Tego nie można cofnąć.} other {Usuwa woluminy i dane, które przechowują, z puli {pool} na hoście. Tego nie można cofnąć.}}",
+        "description": "{count, plural, one {Usuwa wolumin i dane, które przechowuje, z magazynu {pool} na hoście. Tego nie można cofnąć.} other {Usuwa woluminy i dane, które przechowują, z magazynu {pool} na hoście. Tego nie można cofnąć.}}",
         "confirm": "Usuń",
         "pending": "Usuwanie…",
         "inUseTitle": "{count, plural, one {Maszyna używa tego woluminu} other {Maszyny używają woluminów: #}}",
@@ -1042,7 +1044,7 @@
       },
       "upload": {
         "title": "Wyślij obraz",
-        "description": "Dodaje plik obrazu do puli {pool} jako nowy wolumin.",
+        "description": "Dodaje plik obrazu do magazynu {pool} jako nowy wolumin.",
         "file": "Plik obrazu",
         "fileDescription": "Plik qcow2, raw, img lub iso, do {size}.",
         "name": "Nazwa woluminu",
@@ -1063,12 +1065,12 @@
         },
         "failures": {
           "forbidden": "Nie możesz wysyłać obrazów. Zaloguj się ponownie jako administrator platformy.",
-          "exists": "Wolumin o tej nazwie już istnieje w puli.",
-          "inactive": "Pula nie jest aktywna. Aktywuj ją i wyślij ponownie.",
-          "noSpace": "W puli nie ma dość wolnego miejsca na ten obraz.",
+          "exists": "Wolumin o tej nazwie już istnieje w magazynie.",
+          "inactive": "Magazyn jest zatrzymany. Uruchom go i wyślij ponownie.",
+          "noSpace": "W magazynie nie ma dość wolnego miejsca na ten obraz.",
           "tooLarge": "Plik jest większy, niż pozwala wysyłanie.",
           "invalid": "Wysyłanie zostało odrzucone. Sprawdź nazwę i plik.",
-          "notFound": "Puli nie ma już na hoście.",
+          "notFound": "Magazynu nie ma już na hoście.",
           "unavailable": "Host jest nieosiągalny. Spróbuj ponownie, gdy będzie połączony.",
           "failed": "Nie udało się wysłać obrazu. Niepełny wolumin został usunięty."
         }
@@ -1256,10 +1258,10 @@
     "links": {
       "networks": "Sieci",
       "networksDescription": "Sieci wirtualne na tym hoście.",
-      "storagePools": "Pule danych",
+      "storagePools": "Magazyny",
       "storagePoolsDescription": "Gdzie host przechowuje dyski.",
       "open": "Otwórz",
-      "title": "Sieci i pule danych"
+      "title": "Sieci i magazyny"
     },
     "resources": {
       "title": "Zasoby na żywo",
@@ -1277,6 +1279,7 @@
       "sampling": "Historia wykresów nie jest zapisywana."
     },
     "local": "Host lokalny jest ustawiany w konfiguracji wdrożenia.",
+    "localSocket": "Gniazdo lokalne",
     "remove": {
       "title": "Usuń hosta",
       "description": "Usuwa hosta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
@@ -1455,19 +1458,19 @@
       },
       "networks": {
         "title": "Sieci",
-        "active": "Aktywne: {count}",
-        "inactive": "Nieaktywne: {count}",
+        "active": "Działające: {count}",
+        "inactive": "Zatrzymane: {count}",
         "autostart": "Autostart",
         "forward": "Tryby przekazywania"
       },
       "pools": {
-        "title": "Pule pamięci",
+        "title": "Magazyny",
         "allocated": "Przydzielone",
         "free": "Wolne",
         "state": {
           "running": "Działające: {count}",
           "degraded": "Zdegradowane: {count}",
-          "inactive": "Nieaktywne: {count}"
+          "inactive": "Zatrzymane: {count}"
         }
       },
       "attention": {
@@ -1479,14 +1482,14 @@
         "kinds": {
           "machine": "Maszyna",
           "network": "Sieć",
-          "pool": "Pula pamięci"
+          "pool": "Magazyn"
         },
         "problems": {
           "crashed": "Awaria",
           "warning": "Nie udało się odczytać części szczegółów",
-          "degraded": "Zdegradowana",
-          "inaccessible": "Niedostępna",
-          "inactiveAutostart": "Nieaktywna mimo włączonego autostartu"
+          "degraded": "Zdegradowany",
+          "inaccessible": "Niedostępny",
+          "inactiveAutostart": "Nie działa mimo włączonego autostartu"
         }
       }
     },
@@ -1521,16 +1524,19 @@
       "openFullPage": "Otwórz na całej stronie",
       "pin": "Pokaż w miniodtwarzaczu",
       "disconnect": "Rozłącz",
-      "more": "Więcej działań konsoli",
-      "streaming": "Ustawienia strumieniowania",
+      "more": "Więcej opcji",
+      "streaming": "Obraz i połączenie",
       "floating": "Sterowanie konsolą na pełnym ekranie",
       "controls": "Sterowanie",
       "moveControls": "Przesuń sterowanie",
       "showControls": "Pokaż sterowanie",
-      "hideControls": "Ukryj sterowanie"
+      "hideControls": "Ukryj sterowanie",
+      "tools": "Sterowanie ekranem",
+      "backToTools": "Wróć do sterowania",
+      "closePanel": "Zamknij"
     },
     "streaming": {
-      "preset": "Ustawienie wstępne",
+      "preset": "Jakość",
       "presets": {
         "low-latency": "Niskie opóźnienie",
         "balanced": "Zrównoważone",
@@ -1541,11 +1547,14 @@
         "balanced": "Do 20 odświeżeń na sekundę, z większą kompresją.",
         "bandwidth-saver": "Do 8 odświeżeń na sekundę, z silną kompresją. Dla wolnych łączy."
       },
-      "rate": "{size} · {updates} odśw./s · {megabits} Mbit/s",
-      "noRate": "Mierzenie połączenia…"
+      "connection": "Połączenie",
+      "updates": "Odświeżanie",
+      "updatesUnit": "/s",
+      "received": "Odbieranie",
+      "receivedUnit": "Mbit/s"
     },
     "scaling": {
-      "label": "Skalowanie",
+      "label": "Rozmiar na ekranie",
       "fit": "Dopasuj",
       "native": "1:1",
       "resize": "Zmień rozmiar gościa",
@@ -1573,7 +1582,8 @@
         "down": "Strzałka w dół",
         "left": "Strzałka w lewo",
         "right": "Strzałka w prawo"
-      }
+      },
+      "keyBar": "Klawisze dla maszyny"
     },
     "clipboard": {
       "sync": "Synchronizuj schowki",
@@ -1596,9 +1606,6 @@
     },
     "relativePointer": "Ta maszyna wirtualna odczytuje tylko względne ruchy wskaźnika, więc jej wskaźnik może się rozejść ze wskaźnikiem w przeglądarce.",
     "untyped": "Nie wpisano, bo układ klawiatury nie ma klawisza dla: {characters}",
-    "splitter": {
-      "label": "Wysokość konsoli"
-    },
     "automation": {
       "active": "Przepływ pracy używa tej maszyny wirtualnej.",
       "blocked": "Przepływ pracy używa tej maszyny wirtualnej. Klawiatura i wskaźnik są wstrzymane do końca jego uruchomienia.",
@@ -1679,6 +1686,7 @@
     },
     "remote": {
       "choose": "Ekran",
+      "chooseFrom": "Ekran: {name}. Wybierz inny",
       "console": "Konsola",
       "rdp": "RDP",
       "openConsole": "Otwórz konsolę",
@@ -1689,7 +1697,12 @@
         "sendClipboard": "Wyślij schowek do gościa",
         "sound": "Dźwięk",
         "scaling": "Skalowanie",
-        "leave": "przenosi klawiaturę do tych przycisków"
+        "leave": "przenosi klawiaturę do tych przycisków",
+        "keyboard": "Klawiatura",
+        "clipboard": "Schowek",
+        "text": "Tekst",
+        "textOnClick": "Ta przeglądarka wysyła schowek tylko na żądanie.",
+        "textFollows": "Tekst skopiowany tutaj lub na komputerze trafia do obu schowków."
       },
       "state": {
         "connecting": "Łączenie przez RDP",
@@ -1712,7 +1725,7 @@
       },
       "workflow": {
         "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
-        "open": "Połącz…",
+        "open": "Połącz",
         "title": "Połączyć się w trakcie przepływu pracy?",
         "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez RDP blokuje ten ekran, co może przerwać przepływ pracy.",
         "sharedDescription": "Przepływ pracy używa tej maszyny wirtualnej. Zmiany wprowadzone przez to połączenie mogą przerwać przepływ pracy.",
@@ -1802,11 +1815,9 @@
   },
   "machine": {
     "header": {
-      "powerActions": "Zasilanie",
       "host": "Host {name}",
       "menu": "Więcej akcji maszyny",
-      "openFullPage": "Otwórz na całej stronie",
-      "moreActions": "Więcej akcji"
+      "openFullPage": "Otwórz na całej stronie"
     },
     "layout": {
       "sections": "Sekcje maszyny",
@@ -1920,7 +1931,7 @@
     },
     "details": {
       "title": "Edytuj maszynę",
-      "description": "Nazwa, ikona, tagi i notatka są zapisywane w Rebroid. Definicja libvirt maszyny nie zmienia się.",
+      "description": "Nazwa, ikona, kolor, tagi i notatka są zapisywane w Rebroid. Definicja libvirt maszyny nie zmienia się.",
       "name": "Nazwa",
       "nameDescription": "Zostaw puste, aby pokazać nazwę libvirt, {name}.",
       "nameTooLong": "Nazwa może mieć najwyżej {max} znaków.",
@@ -2074,7 +2085,7 @@
         "general": "Ogólne",
         "storageSource": "Źródło danych",
         "connection": "Połączenie",
-        "browseStorage": "Przeglądaj pule pamięci",
+        "browseStorage": "Przeglądaj magazyny",
         "browseStorageHint": "Wybierz zarządzany wolumin, aby zastąpić plik.",
         "diskCapacity": "Pojemność obrazu",
         "diskAllocated": "Zajęta przestrzeń",
@@ -2083,7 +2094,7 @@
         "selectNetwork": "Wybierz sieć",
         "selectStorage": "Wybierz pamięć masową",
         "newDisk": "Nowy dysk",
-        "newDiskHint": "Tworzy wolumin w puli. Zapisz zmiany, aby podłączyć go do maszyny.",
+        "newDiskHint": "Tworzy wolumin w magazynie. Zapisz zmiany, aby podłączyć go do maszyny.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Nazwa dysku",
         "diskNameInvalid": "Użyj liter bez polskich znaków (a-z), cyfr, podkreślników, myślników i pojedynczych kropek. Zacznij od litery lub cyfry i zakończ nazwę na .qcow2 lub .raw, z najwyżej {max} znakami przed tym zakończeniem.",
@@ -2119,7 +2130,7 @@
           "format": "Format obrazu",
           "sourceType": "Źródło",
           "file": "Ścieżka pliku",
-          "pool": "Pula dyskowa",
+          "pool": "Magazyn",
           "volume": "Wolumin",
           "readOnly": "Tylko do odczytu",
           "totalBytesSec": "Łączna przepustowość",
@@ -2873,7 +2884,7 @@
     "host": "Host",
     "hostDescription": "Gdzie działa maszyna.",
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
-    "noPools": "Host nie ma uruchomionej puli pamięci na dysk maszyny.",
+    "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",
     "system": {
       "title": "System",
       "description": "Ustawia zalecany sprzęt i ikonę maszyny.",
@@ -2931,11 +2942,11 @@
         "none": "Bez dysku"
       },
       "size": "Rozmiar",
-      "pool": "Pula pamięci",
+      "pool": "Magazyn",
       "poolSpace": "{name} · wolne {free}",
       "image": "Obraz dysku",
       "imagePlaceholder": "Wybierz obraz dysku",
-      "imagesEmpty": "Uruchomione pule hosta nie mają obrazów dysków.",
+      "imagesEmpty": "Uruchomione magazyny hosta nie mają obrazów dysków.",
       "volume": "Dysk",
       "mode": {
         "linked": "Połączona",
@@ -2952,7 +2963,7 @@
       "description": "Maszyna uruchamia się najpierw z niego.",
       "label": "Obraz",
       "none": "Brak",
-      "empty": "Uruchomione pule hosta nie mają obrazów ISO. Prześlij obraz w Pulach pamięci."
+      "empty": "Uruchomione magazyny hosta nie mają obrazów ISO. Prześlij obraz w Magazynach."
     },
     "network": {
       "title": "Sieć",
@@ -3059,7 +3070,7 @@
     "problems": {
       "diskImageMissing": "Wybierz obraz dysku.",
       "diskOrImageMissing": "Maszyna potrzebuje dysku lub obrazu instalacyjnego.",
-      "poolMissing": "Wybierz pulę pamięci.",
+      "poolMissing": "Wybierz magazyn.",
       "diskTooSmall": "Dysk musi mieć co najmniej 1 GiB.",
       "memoryTooLow": "{system} potrzebuje co najmniej {memory}.",
       "tooManyCpus": "Host pozwala na najwyżej {count} vCPU na maszynę.",
@@ -3084,7 +3095,7 @@
     "createdStarting": "Utworzono {name}; maszyna się uruchamia.",
     "autostartFailed": "Nie udało się włączyć autostartu.",
     "shortcuts": {
-      "newPool": "Nowa pula",
+      "newPool": "Nowy magazyn",
       "upload": "Prześlij do {pool}"
     }
   },
@@ -3149,6 +3160,7 @@
     "ownedUnlimited": "Utworzono: {used}",
     "owned": "{used} z {limit}",
     "limitReached": "Limit osiągnięty",
+    "hiddenReason": "Szablon jest ukryty.",
     "searchPlaceholder": "Szukaj szablonów",
     "editTemplate": "Edytuj {name}",
     "createFrom": "Utwórz maszynę z szablonu {name}",
@@ -3177,16 +3189,16 @@
     }
   },
   "delete": {
-    "action": "Usuń…",
+    "action": "Usuń",
     "title": "Usunąć {name}?",
     "description": "Definicja maszyny, jej migawki i zapisany stan zostaną usunięte z hosta. Tego nie można cofnąć.",
     "loading": "Odczytywanie dysków maszyny…",
     "disks": "Dyski",
-    "disksDescription": "Wybrane dyski zostaną usunięte razem z maszyną. Pozostałe pozostaną w puli pamięci masowej.",
+    "disksDescription": "Wybrane dyski zostaną usunięte razem z maszyną. Pozostałe pozostaną w swoim magazynie.",
     "noDisks": "Maszyna nie ma dysków.",
     "sharedWith": "Używany też przez {names}",
     "notDeletable": "Nie możesz go usunąć",
-    "noVolume": "Poza pulą pamięci",
+    "noVolume": "Poza magazynem libvirt",
     "cdrom": "Obraz instalacyjny",
     "running": "Maszyna jest uruchomiona.",
     "forceOff": "Najpierw ją wyłącz",

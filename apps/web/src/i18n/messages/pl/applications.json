@@ -80,6 +80,12 @@
         "clearSelection": "Wyczyść zaznaczenie",
         "done": "Gotowe"
       },
+      "rowMenu": {
+        "details": "Pokaż szczegóły",
+        "blockSelected": "Zablokuj zaznaczone ({count, number})",
+        "unblockSelected": "Odblokuj zaznaczone ({count, number})",
+        "deleteSelected": "Usuń zaznaczone ({count, number})"
+      },
       "actionDialog": {
         "title": "{action}?",
         "description": {
@@ -162,6 +168,7 @@
       "staleDescription": "Wyświetlane są ostatnio wczytane pakiety.",
       "unavailable": "Ten plik APK jest niedostępny w Twojej bibliotece.",
       "view": "Wyświetl {name}",
+      "viewDetails": "Pokaż szczegóły",
       "retry": "Spróbuj ponownie",
       "details": {
         "sharedDescription": "Każdy z dostępem do biblioteki APK może używać tego pliku.",
@@ -935,9 +942,9 @@
       "checkConnection": "Sprawdź połączenie",
       "cancelConnection": "Anuluj połączenie",
       "disconnect": "Odłącz",
-      "rememberDevice": "Zapamiętaj urządzenie…",
+      "rememberDevice": "Zapamiętaj urządzenie",
       "stopRemembering": "Przestań zapamiętywać",
-      "forgetDevice": "Zapomnij urządzenie…",
+      "forgetDevice": "Zapomnij urządzenie",
       "connectFailedTitle": "Nie udało się połączyć z urządzeniem",
       "actionFailedTitle": "Akcja urządzenia nie powiodła się",
       "openLiveScreen": "Otwórz ekran na żywo",
@@ -1086,47 +1093,24 @@
       }
     },
     "dialog": {
-      "stopBulkTitle": "{count, plural, one {Zatrzymać # wybraną aplikację?} few {Zatrzymać # wybrane aplikacje?} many {Zatrzymać # wybranych aplikacji?} other {Zatrzymać # wybranej aplikacji?}}",
-      "deleteBulkTitle": "{count, plural, one {Usunąć # wybraną aplikację?} few {Usunąć # wybrane aplikacje?} many {Usunąć # wybranych aplikacji?} other {Usunąć # wybranej aplikacji?}}",
       "stopTitle": "Zatrzymać {name}?",
       "deleteTitle": "Usunąć {name}?",
       "selectedApp": "wybraną aplikację",
-      "selectedApps": "Wybrane aplikacje",
       "stop": "Zatrzymaj aplikację",
       "delete": "Usuń aplikację",
-      "stopBulk": "Zatrzymaj aplikacje",
-      "deleteBulk": "Usuń aplikacje",
       "deleteWithData": "Trwale usuń aplikację i zapisane dane profilu.",
       "deleteKeepData": "Trwale usuń aplikację z Rebroid. Zapisane dane profilu zostaną w miarę możliwości zachowane.",
-      "deleteBulkWithData": "Trwale usuń wybrane aplikacje i zapisane dane profilu.",
-      "deleteBulkKeepData": "Trwale usuń wybrane aplikacje z Rebroid. Zapisane dane profilu zostaną w miarę możliwości zachowane.",
-      "sendingStop": "Wysyłanie żądań zatrzymania…",
-      "sendingDelete": "Wysyłanie żądań usunięcia…",
+      "deleteBulkWithData": "Urządzenia z Androidem zostaną usunięte razem z zapisanymi danymi profilu.",
+      "deleteBulkKeepData": "Urządzenia z Androidem zostaną usunięte z Rebroid. Zapisane dane ich profili zostaną w miarę możliwości zachowane.",
       "stopping": "Zatrzymywanie…",
       "deleting": "Usuwanie…"
-    },
-    "selection": {
-      "actions": "Działania",
-      "menuLabel": "Działania na maszynach",
-      "start": "{count, plural, one {Uruchom # element} few {Uruchom # elementy} many {Uruchom # elementów} other {Uruchom # elementu}}",
-      "stop": "{count, plural, one {Zatrzymaj # element} few {Zatrzymaj # elementy} many {Zatrzymaj # elementów} other {Zatrzymaj # elementu}}",
-      "delete": "{count, plural, one {Usuń # element} few {Usuń # elementy} many {Usuń # elementów} other {Usuń # elementu}}",
-      "selectAll": "Zaznacz wszystko",
-      "clearSelection": "Wyczyść zaznaczenie",
-      "shutdown": "{count, plural, one {Wyłącz # maszynę} few {Wyłącz # maszyny} many {Wyłącz # maszyn} other {Wyłącz # maszyny}}"
     },
     "item": {
       "unknownOwner": "Nieznany właściciel",
       "startNamed": "Uruchom {name}",
       "stopNamed": "Zatrzymaj {name}",
       "start": "Uruchom",
-      "stop": "Zatrzymaj",
-      "openLiveScreen": "Otwórz ekran na żywo",
-      "stopDevice": "Zatrzymaj urządzenie…",
-      "startDevice": "Uruchom urządzenie",
-      "exportDefinition": "Eksportuj definicję",
-      "cancelAndDelete": "Anuluj i usuń…",
-      "deleteDevice": "Usuń urządzenie…"
+      "stop": "Zatrzymaj"
     }
   },
   "manage": {

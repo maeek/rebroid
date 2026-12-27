@@ -71,6 +71,37 @@ const webMigrations: readonly WebMigration[] = [
         CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
       `)
     }
+  },
+  {
+    // A shortcut can also open a container workspace or a remote desktop, so the table is made again as in version 12.
+    version: 13,
+    up: db => {
+      db.exec(`
+        ALTER TABLE workflow_shortcuts RENAME TO workflow_shortcuts_12;
+        CREATE TABLE workflow_shortcuts (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+          revision INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+          settings TEXT NOT NULL CHECK (json_valid(settings)),
+          target_kind TEXT GENERATED ALWAYS AS (json_extract(settings, '$.target.kind')) STORED NOT NULL
+            CHECK (target_kind IN (
+              'managed', 'external', 'virtual-machine', 'container', 'container-workspace', 'remote-desktop'
+            )),
+          target_name TEXT NOT NULL,
+          workflow_name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        INSERT INTO workflow_shortcuts
+          (id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at)
+          SELECT id, user_id, schema_version, revision, settings, target_name, workflow_name, created_at, updated_at
+          FROM workflow_shortcuts_12;
+        DROP TABLE workflow_shortcuts_12;
+        CREATE INDEX workflow_shortcuts_owner ON workflow_shortcuts(user_id, created_at, id);
+        CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
+      `)
+    }
   }
 ]
 

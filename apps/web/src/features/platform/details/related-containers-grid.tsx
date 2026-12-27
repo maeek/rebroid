@@ -1,24 +1,29 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { IconEye } from '@tabler/icons-react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
+import { ContainerMenu } from '@/features/platform/components/runtime-container-menu'
 import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
 import { imageHref } from '@/features/platform/components/runtime-images-section-model'
+import { useRuntimeContainerActions } from '@/features/platform/hooks/use-runtime-container-actions'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
-import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
+import { ContainerActionDialog } from './runtime-container-detail/container-action-dialog'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
+
+const noop = () => undefined
 
 export type RelatedContainerAddress = { ipv4Address: string | null; macAddress: string | null }
 
@@ -37,10 +42,16 @@ export const RelatedContainersGrid = ({
   /** Network endpoint addresses by container ID, shown in their own column. */
   addresses?: Record<string, RelatedContainerAddress>
   loading?: boolean
-  /** Extra row menu items after Details. */
+  /** What this list adds to the menu of a container, such as Detach. */
   rowMenuItems?: (container: PlatformContainer) => ReactNode
 }) => {
   const t = useTranslations('platformDetails.relatedContainers')
+  const router = useRouter()
+  const actions = useRuntimeContainerActions<PlatformContainer & { hostId: string }>({
+    selectedContainers: [],
+    deselectItems: noop,
+    refresh: router.refresh
+  })
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const { rows: visibleContainers, searchItems } = useLocalGridSearch(containers, search, container => ({
@@ -64,7 +75,7 @@ export const RelatedContainersGrid = ({
         cell: ({ row }) => (
           <div className={`grid gap-1 ${styles.settingsStack}`}>
             <ResourceLink
-              className='whitespace-normal break-words font-medium'
+              className='justify-self-start truncate font-medium'
               href={containerResourceHref({ hostId, id: row.original.id })}
             >
               {row.original.names[0] ?? row.original.shortId}
@@ -109,17 +120,14 @@ export const RelatedContainersGrid = ({
                 }
                 if (relation === 'image' && container.imageId) {
                   return (
-                    <ResourceLink
-                      href={imageHref({ hostId, id: container.imageId })}
-                      className='whitespace-normal break-words'
-                    >
-                      {container.image}
+                    <ResourceLink href={imageHref({ hostId, id: container.imageId })}>
+                      <ImageReference reference={container.image} />
                     </ResourceLink>
                   )
                 }
                 return (
                   <span className='text-foreground-muted'>
-                    {relation === 'image' ? container.image : t('unmanaged')}
+                    {relation === 'image' ? <ImageReference reference={container.image} /> : t('unmanaged')}
                   </span>
                 )
               }
@@ -136,6 +144,7 @@ export const RelatedContainersGrid = ({
               meta: { compactSlot: 'details', label: t('columns.address'), skeleton: { kind: 'stacked' } },
               cell: ({ row }) => {
                 const address = addresses[row.original.id]
+                if (!address?.ipv4Address && !address?.macAddress) return <DataGridEmpty />
                 return (
                   <div className={`grid gap-1 ${styles.settingsStack}`}>
                     <span className='font-mono text-sm'>{address?.ipv4Address ?? t('noAddress')}</span>
@@ -179,17 +188,28 @@ export const RelatedContainersGrid = ({
             description={t('emptyDescription')}
           />
         }
-        rowContextMenu={row => (
-          <>
-            <ContextMenuItem asChild>
-              <Link href={containerResourceHref({ hostId, id: row.original.id })}>
-                <IconEye className='size-4' />
-                {t('details')}
-              </Link>
-            </ContextMenuItem>
-            {rowMenuItems?.(row.original)}
-          </>
-        )}
+        rowContextMenu={row => {
+          const container = { ...row.original, hostId }
+          return (
+            <ContainerMenu
+              container={container}
+              busy={actions.busyId !== null}
+              onStart={() => void actions.startContainer(container)}
+              onAction={action => actions.askContainerAction(action, container)}
+            >
+              {rowMenuItems?.(row.original)}
+            </ContainerMenu>
+          )
+        }}
+      />
+      <ContainerActionDialog
+        action={actions.pendingAction?.type ?? null}
+        name={actions.pendingAction?.container.names[0] ?? actions.pendingAction?.container.shortId ?? ''}
+        pending={Boolean(actions.pendingAction && actions.busyId === dockerRowId(actions.pendingAction.container))}
+        forceRemove={actions.forceRemove}
+        onForceRemoveChange={actions.setForceRemove}
+        onConfirm={() => void actions.runContainerAction()}
+        onClose={actions.dismissContainerAction}
       />
     </DataGridWorkspace>
   )

@@ -607,7 +607,7 @@ describe('uploading', () => {
     ...changed,
   });
 
-  it('puts a file into the workspace with the token of the stream', async () => {
+  it('puts a file into Downloads with the token of the stream', async () => {
     const id = await w.start();
     const { ticket, address, token } = await w.open(id);
     await w.streams.upload({ ticket, workspaceId: id }, file());
@@ -615,9 +615,19 @@ describe('uploading', () => {
       {
         address,
         token,
-        path: 'Desktop/report%20one.txt',
+        path: 'Downloads/Desktop/report%20one.txt',
         body: Buffer.from('hello'),
       },
+    ]);
+  });
+
+  it('puts it there too in a container of an earlier release, which serves Downloads alone', async () => {
+    const id = await w.start();
+    w.serveDownloadsOnly(id);
+    const { ticket } = await w.open(id);
+    await w.streams.upload({ ticket, workspaceId: id }, file());
+    expect(w.relay.uploads.map(({ path }) => path)).toEqual([
+      'Desktop/report%20one.txt',
     ]);
   });
 
@@ -682,6 +692,13 @@ describe('uploading', () => {
     'a%7F',
     'é',
     'x'.repeat(1_025),
+    // Malformed, and ways out of Downloads.
+    'a%',
+    '..',
+    '../.bashrc',
+    'a/%2e%2e/%2E./.bashrc',
+    '%2e%2e%2f.bashrc',
+    'a/..%5C',
   ])('refuses the path %j', async (path) => {
     const id = await w.start();
     const { ticket } = await w.open(id);

@@ -5,7 +5,9 @@ import { userService } from '@/server/auth/user'
 import { requireFeature } from '../features'
 import {
   deleteWorkspaceTemplateAction,
+  deleteWorkspaceTemplatesAction,
   offerWorkspaceTemplateAction,
+  offerWorkspaceTemplatesAction,
   saveWorkspaceTemplateAction
 } from './template-actions'
 import type { PublicUser } from '@/shared/contracts/auth-user'
@@ -193,6 +195,24 @@ describe('workspace template actions', () => {
       error: { messageKey: 'errors.containerWorkspaces.settingsUnreadable' }
     })
     expect(calls()).toEqual([`GET ${root}/${id}`])
+  })
+
+  it('answers for each template of a selection, and checks each one for itself', async () => {
+    expect(await offerWorkspaceTemplatesAction([id, '../platform'], true)).toMatchObject({
+      ok: true,
+      data: [
+        { ok: true, data: { id } },
+        { ok: false, error: { code: 'validation' } }
+      ]
+    })
+    expect(await deleteWorkspaceTemplatesAction([id])).toMatchObject({ ok: true, data: [{ ok: true }] })
+    expect(calls()).toEqual([`GET ${root}/${id}`, `PUT ${root}/${id}`, `GET ${root}/${id}`, `DELETE ${root}/${id}`])
+    signIn(false)
+    fetchMock.mockClear()
+    const refused = { ok: true, data: [{ ok: false, error: { status: 403 } }] }
+    expect(await offerWorkspaceTemplatesAction([id], false)).toMatchObject(refused)
+    expect(await deleteWorkspaceTemplatesAction([id])).toMatchObject(refused)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('deletes a template and records its name', async () => {

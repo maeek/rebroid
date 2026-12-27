@@ -7,6 +7,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
+import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -29,12 +30,14 @@ export const UsersSettings = ({
   newUserPolicy: NewUserPolicy
 }) => {
   const t = useTranslations('settingsUsers')
+  const sessionsText = useTranslations('settingsSecurity.sessions')
   const failureText = useFailureText()
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
   const lastUserActionRef = useRef<HTMLElement | null>(null)
+  const [pendingSignOutUser, setPendingSignOutUser] = useState<UserListEntry | null>(null)
   const [pendingDeleteUser, setPendingDeleteUser] = useState<UserListEntry | null>(null)
   const [pendingDeleteUsers, setPendingDeleteUsers] = useState<UserListEntry[]>([])
 
@@ -65,6 +68,22 @@ export const UsersSettings = ({
         ...failureText.toastFields(error),
         variant: 'danger'
       })
+    } finally {
+      setBusyUserId(null)
+    }
+  }
+
+  const signOutUser = async (id: string) => {
+    setBusyUserId(id)
+    try {
+      const count = unwrapActionResult(await revokeAccountSessionsAction({ userId: id, sessionId: null }))
+      setPendingSignOutUser(null)
+      toast({
+        title: count ? sessionsText('signedOut', { count }) : sessionsText('empty.title'),
+        variant: count ? 'success' : 'info'
+      })
+    } catch (error) {
+      toast({ title: sessionsText('someFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setBusyUserId(null)
     }
@@ -152,6 +171,7 @@ export const UsersSettings = ({
           onDeleteSelected={setPendingDeleteUsers}
           onDisable={requestDisableUsers}
           onEnable={targets => void setUsersDisabled(targets, false)}
+          onSignOut={setPendingSignOutUser}
         />
       </section>
       <ConfirmMutationDialog
@@ -179,6 +199,21 @@ export const UsersSettings = ({
         onConfirm={() => void setUsersDisabled(pendingDisableUsers, true)}
         onOpenChange={isOpen => {
           if (!isOpen) setPendingDisableUsers([])
+        }}
+      />
+      <ConfirmMutationDialog
+        open={Boolean(pendingSignOutUser)}
+        finalFocus={lastUserActionRef}
+        title={t('users.signOutTitle', { name: pendingSignOutUser?.username ?? '' })}
+        description={sessionsText('confirm.allDescription')}
+        confirmLabel={sessionsText('signOutAll')}
+        pending={busyUserId !== null}
+        pendingLabel={sessionsText('signingOut')}
+        onConfirm={() => {
+          if (pendingSignOutUser) void signOutUser(pendingSignOutUser.id)
+        }}
+        onOpenChange={isOpen => {
+          if (!isOpen) setPendingSignOutUser(null)
         }}
       />
       <ConfirmMutationDialog

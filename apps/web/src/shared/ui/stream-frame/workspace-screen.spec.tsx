@@ -4,8 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
-import { toast } from '@/hooks/use-toast'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { PinnedConsoleContext, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { renderWithLocale } from '@/test/i18n'
@@ -14,12 +13,8 @@ import { readyWithinMs } from './stream-frame'
 import { streamClipboardKey, streamClipboardSendKey, streamQualityKey } from './stream-preferences'
 import { WorkspaceScreen, type WorkspaceScreenProps } from './workspace-screen'
 
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 vi.mock('@/hooks/use-desktop-viewport', () => ({ useDesktopViewport: vi.fn() }))
-vi.mock('@/hooks/use-toast', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
-  toast: vi.fn()
-}))
 vi.mock('@/shared/ui/screen-stage/screen-stage', () => ({
   ScreenStage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
 }))
@@ -456,7 +451,6 @@ describe('the controls of a stream', () => {
     expect(iframe()).toHaveAttribute('allow', 'fullscreen *; autoplay *')
     expect(screen.getByText('View only')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Clipboard' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Upload files' })).not.toBeInTheDocument()
     await say({ type: 'clipboard', text: 'copied' })
     expect(writeText).not.toHaveBeenCalled()
   })
@@ -478,25 +472,16 @@ describe('the controls of a stream', () => {
     for (const use of Object.values(clipboard)) expect(use).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Clipboard' })).toBeNull()
     expect(screen.queryByText('View only')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Upload files' })).toBeEnabled()
-  })
-
-  it('takes no files when the workspace takes none, also while it connects again', async () => {
-    mint({ uploads: false })
-    await show()
-    expect(screen.queryByRole('button', { name: 'Upload files' })).toBeNull()
-    expect(screen.queryByLabelText('Upload files', { selector: 'input' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Clipboard' })).toBeEnabled()
-    await say({ type: 'ended', reason: 'connection_lost' })
-    expect(screen.queryByRole('button', { name: 'Upload files' })).toBeNull()
   })
 
   it('changes the quality of the running stream and shows what it carries', async () => {
     const { posted } = await show()
     await say({ type: 'stats', fps: 29.6, latencyMs: null, bandwidthMbps: 3.44 })
-    fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and sound' }))
     await pass(1_000)
-    expect(screen.getByText('30 frames/s · 3.4 Mbit/s')).toBeInTheDocument()
+    const texts = (role: 'definition' | 'term') => screen.getAllByRole(role).map(({ textContent }) => textContent)
+    expect(texts('term')).toEqual(['Frames', 'Delay', 'Received'])
+    expect(texts('definition')).toEqual(['30/s', '–ms', '3.4Mbit/s'])
     fireEvent.click(screen.getByRole('radio', { name: 'Save data' }))
     expect(posted).toHaveBeenCalledWith({ type: 'settings', bitrate: 1.5, framerate: 15, encoder: 'jpeg' }, '*')
     expect(window.localStorage.getItem(streamQualityKey)).toBe('save-data')
@@ -504,10 +489,10 @@ describe('the controls of a stream', () => {
 
   it('mutes the sound', async () => {
     const { posted } = await show()
-    fireEvent.click(screen.getByRole('button', { name: 'Sound' }))
-    await pass(0)
-    fireEvent.click(screen.getByRole('switch', { name: 'Sound' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
     expect(posted).toHaveBeenCalledWith({ type: 'mute', value: true }, '*')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on sound' }))
+    expect(posted).toHaveBeenLastCalledWith({ type: 'mute', value: false }, '*')
   })
 
   it('opens the keyboard of a phone', async () => {
@@ -517,66 +502,58 @@ describe('the controls of a stream', () => {
     expect(posted).toHaveBeenCalledWith({ type: 'keyboard' }, '*')
   })
 
-  it('uploads files and says how each one went, also when the stream ends first', async () => {
-    const { posted } = await show()
-    const files = ['a.txt', 'b.txt', 'c.txt'].map(name => new File(['x'], name))
-    fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
-    expect(posted).toHaveBeenCalledWith({ type: 'upload', files }, '*')
-    expect(screen.getByRole('button', { name: 'Uploading 3 files' })).toBeInTheDocument()
-    await say({ type: 'uploaded', name: 'a.txt', error: null })
-    expect(toast).toHaveBeenLastCalledWith({ title: 'a.txt was uploaded', variant: 'success' })
-    await say({ type: 'uploaded', name: 'b.txt', error: 'too_large' })
-    expect(toast).toHaveBeenLastCalledWith({
-      title: 'b.txt was not uploaded',
-      description: 'The file is larger than 64 MiB.',
-      variant: 'danger'
-    })
-    await say({ type: 'ended', reason: 'connection_lost' })
-    expect(toast).toHaveBeenLastCalledWith({
-      title: 'An upload was interrupted because the connection was lost',
-      variant: 'danger'
-    })
-  })
-
-  it('lists the shared folder, reads it again after an upload and saves a file', async () => {
-    mint({ downloads: true })
-    vi.mocked(getBff).mockResolvedValue({
-      entries: [{ name: 'may.pdf', kind: 'file', bytes: 12, modifiedAt: null }],
-      truncated: false
-    })
-    const { posted } = await show()
-    fireEvent.click(screen.getByRole('button', { name: 'Files' }))
-    await pass(0)
-    expect(getBff).toHaveBeenLastCalledWith('/api/bff/container-workspaces/ws-1/files?path=', expect.any(AbortSignal))
-    expect(screen.getByRole('link', { name: 'Download may.pdf' })).toHaveAttribute(
-      'href',
-      '/api/bff/container-workspaces/ws-1/files/content?path=may.pdf'
-    )
-    const files = [new File(['x'], 'a.txt')]
-    fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
-    expect(posted).toHaveBeenCalledWith({ type: 'upload', files }, '*')
-    await say({ type: 'uploaded', name: 'a.txt', error: null })
-    await pass(0)
-    expect(getBff).toHaveBeenCalledTimes(2)
-  })
-
-  it('says that an upload ended when the container stops first', async () => {
-    const { rerender } = await show()
-    const files = [new File(['x'], 'a.txt')]
-    fireEvent.change(screen.getByLabelText('Upload files', { selector: 'input' }), { target: { files } })
-    rerender(element({ running: false }))
-    expect(iframe()).toBeNull()
-    expect(toast).toHaveBeenLastCalledWith({
-      title: 'An upload was interrupted because the connection was lost',
-      variant: 'danger'
-    })
-  })
-
   it('speaks Polish', async () => {
     refuse(409, 'errors.orchestrator.workspace_not_running')
     renderWithLocale(element(), 'pl')
     await pass(0)
     expect(screen.getByText('Kontener nie jest uruchomiony.')).toBeInTheDocument()
+  })
+})
+
+describe('the size of the screen', () => {
+  const sizes = (posted: ReturnType<typeof listen>) =>
+    posted.mock.calls.map(([message]) => message).filter(message => (message as { type: string }).type === 'resolution')
+  const choose = async (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and sound' }))
+    await pass(0)
+    fireEvent.click(screen.getByRole('radio', { name }))
+    await pass(0)
+  }
+
+  it('is held at a chosen size, remembered, and follows the page again', async () => {
+    const { posted, unmount } = await show()
+    expect(sizes(posted)).toEqual([])
+    await choose('1920 × 1080')
+    expect(sizes(posted)).toEqual([{ type: 'resolution', width: 1920, height: 1080 }])
+    fireEvent.click(screen.getByRole('radio', { name: 'Fit to page' }))
+    await pass(0)
+    expect(sizes(posted).at(-1)).toEqual({ type: 'resolution', width: null, height: null })
+    fireEvent.click(screen.getByRole('radio', { name: '1280 × 720' }))
+    unmount()
+
+    const next = await show()
+    expect(sizes(next.posted)).toContainEqual({ type: 'resolution', width: 1280, height: 720 })
+  })
+
+  it('has enough pixels for a desktop on a phone, in the shape of the phone', async () => {
+    vi.mocked(useDesktopViewport).mockReturnValue(false)
+    render(element())
+    await pass(0)
+    vi.spyOn(iframe()!, 'clientWidth', 'get').mockReturnValue(390)
+    vi.spyOn(iframe()!, 'clientHeight', 'get').mockReturnValue(700)
+    const posted = listen()
+    await say({ type: 'ready' })
+    expect(sizes(posted)).toContainEqual({ type: 'resolution', width: 720, height: 1292 })
+  })
+
+  it('is not for an account that only watches, because everybody sees the same one', async () => {
+    mint({ control: false })
+    const { posted } = await show()
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and sound' }))
+    await pass(0)
+    expect(screen.getByRole('radiogroup', { name: 'Quality' })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Screen size' })).toBeNull()
+    expect(sizes(posted)).toEqual([])
   })
 })
 

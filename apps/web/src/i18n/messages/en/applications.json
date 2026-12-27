@@ -80,6 +80,12 @@
         "clearSelection": "Clear selection",
         "done": "Done"
       },
+      "rowMenu": {
+        "details": "View details",
+        "blockSelected": "Block selected ({count, number})",
+        "unblockSelected": "Unblock selected ({count, number})",
+        "deleteSelected": "Delete selected ({count, number})"
+      },
       "actionDialog": {
         "title": "{action}?",
         "description": {
@@ -162,6 +168,7 @@
       "staleDescription": "Showing your last loaded packages.",
       "unavailable": "This APK is unavailable in your library.",
       "view": "View {name}",
+      "viewDetails": "View details",
       "retry": "Retry",
       "details": {
         "sharedDescription": "Everyone with APK library access can use this file.",
@@ -935,9 +942,9 @@
       "checkConnection": "Check connection",
       "cancelConnection": "Cancel connection",
       "disconnect": "Disconnect",
-      "rememberDevice": "Remember device…",
+      "rememberDevice": "Remember device",
       "stopRemembering": "Stop remembering",
-      "forgetDevice": "Forget device…",
+      "forgetDevice": "Forget device",
       "connectFailedTitle": "Could not connect to the device",
       "actionFailedTitle": "Device action failed",
       "openLiveScreen": "Open live screen",
@@ -1086,47 +1093,24 @@
       }
     },
     "dialog": {
-      "stopBulkTitle": "{count, plural, one {Stop # selected app?} other {Stop # selected apps?}}",
-      "deleteBulkTitle": "{count, plural, one {Delete # selected app?} other {Delete # selected apps?}}",
       "stopTitle": "Stop {name}?",
       "deleteTitle": "Delete {name}?",
       "selectedApp": "selected app",
-      "selectedApps": "Selected apps",
       "stop": "Stop app",
       "delete": "Delete app",
-      "stopBulk": "Stop apps",
-      "deleteBulk": "Delete apps",
       "deleteWithData": "Permanently delete the app and saved profile data.",
       "deleteKeepData": "Permanently remove the app from Rebroid. Saved profile data is kept where possible.",
-      "deleteBulkWithData": "Permanently delete the selected apps and saved profile data.",
-      "deleteBulkKeepData": "Permanently remove the selected apps from Rebroid. Saved profile data is kept where possible.",
-      "sendingStop": "Sending stop requests…",
-      "sendingDelete": "Sending delete requests…",
+      "deleteBulkWithData": "Android devices are deleted with their saved profile data.",
+      "deleteBulkKeepData": "Android devices are removed from Rebroid. Their saved profile data is kept where possible.",
       "stopping": "Stopping…",
       "deleting": "Deleting…"
-    },
-    "selection": {
-      "actions": "Actions",
-      "menuLabel": "Machine actions",
-      "start": "{count, plural, one {Start # item} other {Start # items}}",
-      "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
-      "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
-      "selectAll": "Select all",
-      "clearSelection": "Clear selection",
-      "shutdown": "{count, plural, one {Shut down # machine} other {Shut down # machines}}"
     },
     "item": {
       "unknownOwner": "Unknown owner",
       "startNamed": "Start {name}",
       "stopNamed": "Stop {name}",
       "start": "Start",
-      "stop": "Stop",
-      "openLiveScreen": "Open live screen",
-      "stopDevice": "Stop device…",
-      "startDevice": "Start device",
-      "exportDefinition": "Export definition",
-      "cancelAndDelete": "Cancel and delete…",
-      "deleteDevice": "Delete device…"
+      "stop": "Stop"
     }
   },
   "manage": {

@@ -5,8 +5,10 @@ import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/rem
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { previewRemoteDesktop } from '../preview-data'
-import { RemoteDesktopPage, RemoteDesktopPageFailure } from './remote-desktop-page'
-import { RemoteDesktopPageEntry } from './remote-desktop-page-entry'
+import { RemoteDesktopFrame } from './remote-desktop-frame'
+import { RemoteDesktopPageFailure } from './remote-desktop-page'
+import { RemoteDesktopFrameContent, remoteDesktopSectionPage } from './remote-desktop-page-entry'
+import { RemoteDesktopSection } from './remote-desktop-section'
 
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -30,7 +32,10 @@ vi.mock('@/server/users/owner-display-names', () => ({
   getVisibleOwnerDisplayNames: vi.fn(),
   getOwnerDisplayName: (names: Map<string, string>, id: string) => names.get(id)
 }))
-vi.mock('./remote-desktop-page', () => ({ RemoteDesktopPage: () => null, RemoteDesktopPageFailure: () => null }))
+vi.mock('./remote-desktop-frame', () => ({ RemoteDesktopFrame: () => null }))
+vi.mock('./remote-desktop-loading', () => ({ RemoteDesktopLoading: () => null }))
+vi.mock('./remote-desktop-page', () => ({ RemoteDesktopPageFailure: () => null }))
+vi.mock('./remote-desktop-section', () => ({ RemoteDesktopSection: () => null }))
 
 const account = (isPlatformAdmin: boolean, view = true) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
@@ -38,7 +43,8 @@ const account = (isPlatformAdmin: boolean, view = true) =>
     isPlatformAdmin,
     permissions: { 'remote-desktops:view': view }
   } as never)
-const open = () => RemoteDesktopPageEntry({ params: Promise.resolve({ id: previewRemoteDesktop.id }) })
+const params = Promise.resolve({ id: previewRemoteDesktop.id })
+const open = () => RemoteDesktopFrameContent({ params, children: null })
 const unavailable = () => new OrchestratorRequestError('Unavailable.', 503, 'request')
 
 beforeEach(() => {
@@ -50,7 +56,7 @@ beforeEach(() => {
 })
 
 it('names the owner to administrators only, and says whether the relay is there', async () => {
-  expect(await open()).toMatchObject({ type: RemoteDesktopPage, props: { owner: { name: 'Jan' }, available: false } })
+  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { owner: { name: 'Jan' }, available: false } })
   account(false)
   expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
 })
@@ -69,7 +75,18 @@ it('does not exist while the feature is off, without access or without the entry
 
 it('lets the screen say itself what is missing when the list could not be read', async () => {
   vi.mocked(readRemoteDesktops).mockRejectedValue(unavailable())
-  expect(await open()).toMatchObject({ type: RemoteDesktopPage, props: { available: true } })
+  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { available: true } })
   vi.mocked(readRemoteDesktop).mockRejectedValue(unavailable())
   expect(await open()).toMatchObject({ type: RemoteDesktopPageFailure })
+})
+
+it('has a files page only over SSH, and only for an account that may open it', async () => {
+  const files = () => remoteDesktopSectionPage('files')({ params })
+  expect(await remoteDesktopSectionPage('overview')({ params })).toMatchObject({ props: { view: 'overview' } })
+  await expect(files()).rejects.toThrow('not found')
+
+  vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol: 'ssh' })
+  expect(await files()).toMatchObject({ type: RemoteDesktopSection, props: { view: 'files' } })
+  account(false)
+  await expect(files()).rejects.toThrow('not found')
 })

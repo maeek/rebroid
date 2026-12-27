@@ -1,15 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import {
-  closeReasonOf,
-  openWorkspaceStream,
-  streamEndingOf,
-  streamRefusalOf,
-  streamGivesFiles,
-  streamTakesFiles,
-  takeTicket
-} from './workspace-stream'
+import { closeReasonOf, openWorkspaceStream, streamEndingOf, streamRefusalOf, takeTicket } from './workspace-stream'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
@@ -40,7 +32,6 @@ describe('a stream of a workspace', () => {
     expect(sendBff).toHaveBeenCalledWith('/api/bff/container-workspaces/a%2Fb/streams', {}, 'POST', signal)
     expect(JSON.stringify(session)).not.toContain(ticket)
     expect(session.capabilities).toEqual({ control: false, clipboard: false })
-    expect([streamTakesFiles(session), streamGivesFiles(session)]).toEqual([false, false])
     expect(takeTicket(session)).toBe(ticket)
     expect(takeTicket(session)).toBeNull()
   })
@@ -58,7 +49,6 @@ describe('a stream of a workspace', () => {
     })
     const session = await openWorkspaceStream('one', new AbortController().signal)
     expect(session.capabilities).toEqual({ control: true, clipboard: offers.clipboard })
-    expect([streamTakesFiles(session), streamGivesFiles(session)]).toEqual([offers.uploads, offers.downloads])
   })
 
   it.each([

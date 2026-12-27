@@ -155,6 +155,17 @@
   backdrop-filter: blur(6px);
 }
 
+/* A low landscape screen has no room for its status below a centered icon. */
+@container (max-height: 8rem) {
+  .chip {
+    bottom: 4px;
+  }
+
+  .screen:has(.chip) .content {
+    translate: 0 -0.5rem;
+  }
+}
+
 .chipLabel {
   min-inline-size: 0;
   overflow: hidden;

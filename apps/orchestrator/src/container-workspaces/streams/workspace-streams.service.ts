@@ -311,6 +311,7 @@ export class WorkspaceStreamsService
           monitor.onInput();
           onBytes('to_workspace', bytes);
         },
+        session.servesHome,
       ),
     );
     void this.markViewed(workspaceId);

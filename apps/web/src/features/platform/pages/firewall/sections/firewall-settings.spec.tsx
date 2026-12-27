@@ -81,6 +81,20 @@ describe('Network policies workflow', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('syncs one device from its menu, whatever is selected', async () => {
+    vi.mocked(applyNetworkPoliciesAction).mockResolvedValue(actionOk([actionOk(applications[1])]))
+    render(<FirewallSettings initialApplications={applications} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
+    fireEvent.contextMenu(screen.getByRole('row', { name: /Reports worker/ }))
+    expect(await screen.findByRole('menuitem', { name: 'Sync 2 selected' })).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: 'Edit outbound access' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/reports')
+    )
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sync rules' }))
+    await waitFor(() => expect(applyNetworkPoliciesAction).toHaveBeenCalledExactlyOnceWith(['reports']))
+  })
+
   it('rereads the page after a lost request, which may have applied rules', async () => {
     vi.mocked(applyNetworkPoliciesAction).mockRejectedValue(new Error('Offline'))
     render(<FirewallSettings initialApplications={applications} />)
