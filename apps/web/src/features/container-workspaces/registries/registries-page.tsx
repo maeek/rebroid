@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -12,7 +13,7 @@ import {
   refreshWorkspaceRegistriesAction,
   saveWorkspaceRegistryAction
 } from '@/server/orchestrator/container-workspaces/registry-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -58,22 +59,17 @@ const DeleteDialog = ({
 }) => {
   const t = useTranslations('workspaceTemplates.registries.delete')
   const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const count = registries.length
   const bulk = count > 1
   // One workspace uses one image, so no workspace is counted twice.
   const templates = registries.reduce((total, registry) => total + registry.templates, 0)
   const close = () => {
-    setFailure(null)
+    clearFailure()
     onClose()
   }
   const removeOne = async ({ id, name }: WorkspaceRegistry) => {
-    const result = await deleteWorkspaceRegistryAction(id)
-    if (!result.ok) {
-      setFailure(result.error)
-      return
-    }
+    unwrapActionResult(await deleteWorkspaceRegistryAction(id))
     onDeleted(new Set([id]))
     close()
     toast({ title: t('done', { name }), variant: 'success' })
@@ -88,15 +84,7 @@ const DeleteDialog = ({
     onDeleted(succeededIds)
     close()
   }
-  const confirm = async () => {
-    setPending(true)
-    setFailure(null)
-    try {
-      await (bulk ? removeAll() : removeOne(registries[0]))
-    } finally {
-      setPending(false)
-    }
-  }
+  const confirm = () => run(() => (bulk ? removeAll() : removeOne(registries[0])))
   return (
     <ConfirmMutationDialog
       open={count > 0}
@@ -105,7 +93,7 @@ const DeleteDialog = ({
       confirmLabel={t('confirm')}
       pendingLabel={t('pending')}
       pending={pending}
-      error={failure ? failureText.message(new ActionResultError(failure)) : undefined}
+      error={failure?.message}
       onConfirm={() => void confirm()}
       onOpenChange={open => {
         if (!open) close()

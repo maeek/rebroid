@@ -25,9 +25,9 @@ import { mapAndroidApplicationToAppDefinition } from '@/features/applications/do
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
 import {
   updateApkAction,
@@ -100,7 +100,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     isForeignOwnedApp,
     canViewAuditActivity
   } = useApplicationViewerApp()
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const [isPreparingIcon, setIsPreparingIcon] = useState(false)
   const [iconError, setIconError] = useState<string>()
   const [nameError, setNameError] = useState<string>()
@@ -243,68 +243,62 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const handleSave = async () => {
     if (!isDirty || isSaving || isPreparingIcon || isDisplayInvalid) return
     if (Object.keys(runtimeValidation.validate()).length > 0) return
-    saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    setNameError(undefined)
-    setRuntimeErrors({})
-    setIconError(undefined)
-    let savedApp = currentApp
-    try {
-      if (isSettingsDirty) {
-        const result = await updateApplicationAction(currentApp.id, buildAppManageUpdateInput(draft, modified))
-        if (!result.ok && result.error.fieldErrors) {
-          const errors = result.error.fieldErrors
-          const nextRuntimeErrors: AppRuntimeFieldErrors = {}
-          for (const field of appRuntimeFields) {
-            if (errors[field]?.length) nextRuntimeErrors[field] = errors[field].join(' ')
+    await run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        setNameError(undefined)
+        setRuntimeErrors({})
+        setIconError(undefined)
+        let savedApp = currentApp
+        if (isSettingsDirty) {
+          const result = await updateApplicationAction(currentApp.id, buildAppManageUpdateInput(draft, modified))
+          if (!result.ok && result.error.fieldErrors) {
+            const errors = result.error.fieldErrors
+            const nextRuntimeErrors: AppRuntimeFieldErrors = {}
+            for (const field of appRuntimeFields) {
+              if (errors[field]?.length) nextRuntimeErrors[field] = errors[field].join(' ')
+            }
+            if (errors.name?.length || Object.keys(nextRuntimeErrors).length > 0) {
+              setNameError(errors.name?.join(' '))
+              setRuntimeErrors(nextRuntimeErrors)
+              return
+            }
           }
-          if (errors.name?.length || Object.keys(nextRuntimeErrors).length > 0) {
-            setNameError(errors.name?.join(' '))
-            setRuntimeErrors(nextRuntimeErrors)
+          const nextApp = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
+          savedApp = mergeAppConfiguration(nextApp, currentApp)
+          setApp(current => mergeAppConfiguration(nextApp, current ?? currentApp))
+          resetSettings()
+          setDisplayEdit(null)
+          if (nextApp.name !== currentApp.name) notifyRecentAppsUpdated()
+        }
+        if (isIconDirty) {
+          try {
+            const icon = unwrapActionResult(await setAppIconAction(currentApp.id, draft.icon))
+            savedApp = { ...savedApp, icon }
+            setApp(current => (current ? { ...current, icon } : current))
+            resetIcon()
+            notifyRecentAppsUpdated()
+          } catch (error) {
+            const message = failureText.message(error, t('iconSaveFailed'))
+            setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
             return
           }
         }
-        const nextApp = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
-        savedApp = mergeAppConfiguration(nextApp, currentApp)
-        setApp(current => mergeAppConfiguration(nextApp, current ?? currentApp))
-        resetSettings()
-        setDisplayEdit(null)
-        if (nextApp.name !== currentApp.name) notifyRecentAppsUpdated()
-      }
-      if (isIconDirty) {
-        try {
-          const icon = unwrapActionResult(await setAppIconAction(currentApp.id, draft.icon))
-          savedApp = { ...savedApp, icon }
-          setApp(current => (current ? { ...current, icon } : current))
-          resetIcon()
-          notifyRecentAppsUpdated()
-        } catch (error) {
-          const message = failureText.message(error, t('iconSaveFailed'))
-          setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
-          return
+        if (apk.selected) {
+          try {
+            unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
+            apk.clear()
+          } catch (error) {
+            const message = failureText.message(error, t('apkChangeFailed'))
+            apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
+            return
+          }
         }
-      }
-      if (apk.selected) {
-        try {
-          unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
-          apk.clear()
-        } catch (error) {
-          const message = failureText.message(error, t('apkChangeFailed'))
-          apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
-          return
-        }
-      }
-      saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+        saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
+        router.refresh()
+      },
+      { failed: t('saveFailed') }
+    )
   }
 
   return (

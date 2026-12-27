@@ -5,10 +5,9 @@ import { firewallServiceSettingsSchema, ocrServiceSettingsSchema } from '@rebroi
 import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
@@ -51,9 +50,8 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   children?: ReactNode
 }) => {
   const t = useTranslations('platformServices')
-  const failureText = useFailureText()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const [form, setForm] = useState({ draft: initialSettings, saved: initialSettings })
   const snapshot = useRef(JSON.stringify(initialSettings))
   const { isFeatureEnabled } = useFeatureFlags()
@@ -92,25 +90,19 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
 
   const save = async () => {
     if (disabled || !hasChanges || !parsed.success) return
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
-      const services: Partial<OptionalServicesUiSettings> = {}
-      services[serviceId] = parsed.data
-      const result = await saveOrchestratorUiSettings({ services })
-      const savedSettings = result.services[serviceId]
-      setForm({ draft: savedSettings, saved: savedSettings })
-      saveFeedback.confirmSaved(JSON.stringify(savedSettings))
-      refresh()
-    } catch (error) {
-      toast({
-        title: t(`settingsPage.${messageId}.saveFailed`),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setSaving(false)
-    }
+    await run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        const services: Partial<OptionalServicesUiSettings> = {}
+        services[serviceId] = parsed.data
+        const result = await saveOrchestratorUiSettings({ services })
+        const savedSettings = result.services[serviceId]
+        setForm({ draft: savedSettings, saved: savedSettings })
+        saveFeedback.confirmSaved(JSON.stringify(savedSettings))
+        refresh()
+      },
+      { failed: t(`settingsPage.${messageId}.saveFailed`) }
+    )
   }
 
   return (

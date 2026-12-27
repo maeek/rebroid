@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { IconLanguage } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -12,8 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
+import { useAction } from '@/hooks/use-action'
 import { localeNames, locales, type Locale } from '@/i18n/locales'
 import { setLoginLocaleAction } from '@/server/users/actions/locale-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -24,20 +22,17 @@ export const LoginLanguagePicker = () => {
   const pageLocale = useLocale()
   const tCommon = useTranslations('common')
   const t = useTranslations('auth')
-  const failureText = useFailureText()
-  const [pending, setPending] = useState<Locale | null>(null)
+  const { run, pending, pendingKey } = useAction<Locale>()
 
   const changeLocale = async (locale: Locale) => {
-    if (pending || locale === pageLocale) return
-    setPending(locale)
-    try {
-      unwrapActionResult(await setLoginLocaleAction(locale))
-      router.refresh()
-    } catch (error) {
-      toast({ title: t('languagePicker.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setPending(null)
-    }
+    if (locale === pageLocale) return
+    await run(
+      async () => {
+        unwrapActionResult(await setLoginLocaleAction(locale))
+        router.refresh()
+      },
+      { key: locale, failed: t('languagePicker.saveFailed') }
+    )
   }
 
   return (
@@ -48,14 +43,14 @@ export const LoginLanguagePicker = () => {
           variant='ghost'
           size='icon-md'
           aria-label={tCommon('language.label')}
-          disabled={pending !== null}
+          disabled={pending}
         >
           <IconLanguage className='size-5' />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <DropdownMenuRadioGroup
-          value={pending ?? pageLocale}
+          value={pendingKey ?? pageLocale}
           onValueChange={value => {
             const locale = locales.find(option => option === value)
             if (locale) void changeLocale(locale)

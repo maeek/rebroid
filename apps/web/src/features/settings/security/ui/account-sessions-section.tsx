@@ -10,6 +10,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
@@ -107,8 +108,7 @@ export const AccountSessionsSection = ({
   const [target, setTarget] = useState<SignOutTarget | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure, clearFailure } = useAction()
   const isAdminView = userId !== undefined
   const bulkLabel = isAdminView ? t('signOutAll') : t('signOutOthers')
   const dialogCopy = signOutCopy(t, target, isAdminView)
@@ -141,8 +141,7 @@ export const AccountSessionsSection = ({
     )
 
   const revokeSelected = async (targets: AccountSession[]) => {
-    setPending(true)
-    try {
+    await run(async () => {
       const { succeededIds } = await runBulkAction(
         failureText,
         targets,
@@ -156,18 +155,14 @@ export const AccountSessionsSection = ({
       deselect(succeededIds)
       setTarget(null)
       router.refresh()
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   const revoke = async () => {
-    if (!target || pending || loading) return
+    if (!target || loading) return
     if (target.kind === 'selected') return revokeSelected(target.sessions)
     const session = target.kind === 'one' ? target.session : null
-    setPending(true)
-    setError(undefined)
-    try {
+    await run(async () => {
       const count = unwrapActionResult(
         await revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session?.id ?? null })
       )
@@ -175,11 +170,7 @@ export const AccountSessionsSection = ({
       setTarget(null)
       router.refresh()
       if (count) toast({ title: t('signedOut', { count }), variant: 'success' })
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -290,12 +281,12 @@ export const AccountSessionsSection = ({
         confirmLabel={dialogCopy.confirmLabel}
         pendingLabel={t('signingOut')}
         pending={pending}
-        error={error}
+        error={failure?.message}
         onConfirm={() => void revoke()}
         onOpenChange={open => {
           if (!open) {
             setTarget(null)
-            setError(undefined)
+            clearFailure()
           }
         }}
       />

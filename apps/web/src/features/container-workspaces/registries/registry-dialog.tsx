@@ -15,9 +15,9 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { saveWorkspaceRegistryAction } from '@/server/orchestrator/container-workspaces/registry-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import type { WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
 
 /** An example, the same in every language. */
@@ -31,27 +31,18 @@ const RegistryForm = ({
   onSaved: (registry: WorkspaceRegistry) => void
 }) => {
   const t = useTranslations('workspaceTemplates.registries.dialog')
-  const failureText = useFailureText()
   const [url, setUrl] = useState(registry?.url ?? '')
   const [checked, setChecked] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const link = url.trim()
   const invalid = !isWorkspaceRegistryUrl(link)
-  const taken = failure?.fieldErrors?.url !== undefined
+  const fieldErrors = failure?.details?.fieldErrors
+  const taken = fieldErrors?.url !== undefined
 
   const save = async () => {
     setChecked(true)
     if (invalid) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await saveWorkspaceRegistryAction(registry?.id ?? null, link)
-      if (result.ok) onSaved(result.data)
-      else setFailure(result.error)
-    } finally {
-      setPending(false)
-    }
+    await run(async () => onSaved(unwrapActionResult(await saveWorkspaceRegistryAction(registry?.id ?? null, link))))
   }
 
   const linkError = () => {
@@ -79,17 +70,17 @@ const RegistryForm = ({
           placeholder={exampleUrl}
           onChange={event => {
             setUrl(event.target.value)
-            setFailure(null)
+            clearFailure()
           }}
         />
       </FormField>
       {failure && !taken ? (
         <Notice
           tone='danger'
-          title={failureText.message(new ActionResultError(failure))}
+          title={failure.message}
           requestId={failure.requestId}
         >
-          {failure.fieldErrors?.file?.[0]}
+          {fieldErrors?.file?.[0]}
         </Notice>
       ) : null}
       <DialogActions

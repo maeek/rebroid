@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
@@ -45,7 +46,6 @@ export const AppAutomationRunAction = ({
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
-  const mutationPending = useRef(false)
   const cancelButton = useRef<HTMLButtonElement>(null)
   const [open, setDialogOpen] = useState(Boolean(initialWorkflowId))
   const setOpen = (next: boolean) => {
@@ -65,7 +65,7 @@ export const AppAutomationRunAction = ({
   const [profileMode, setProfileMode] = useState<ApplicationProfileMode>(() => app?.profileMode ?? 'persistent')
   const [profileName, setProfileName] = useState(() => app?.profileName ?? 'default')
   const [startIfNeeded, setStartIfNeeded] = useState(true)
-  const [running, setRunning] = useState(false)
+  const { run: launch, pending: running } = useAction()
 
   if (automationId === undefined && selectedWorkflow) setAutomationId(selectedWorkflow.id)
 
@@ -89,45 +89,37 @@ export const AppAutomationRunAction = ({
   }
 
   const run = async () => {
-    if (!selectedWorkflow || mutationPending.current) return
-    mutationPending.current = true
-    setRunning(true)
-    try {
-      const result = unwrapActionResult(
-        await runAutomationAction(selectedWorkflow.id, {
-          targetDeviceId: app.id,
-          ...inputs.payload,
-          ...(canPinProfile
-            ? { profileMode, profileName: profileName.trim() || 'default' }
-            : { useCurrentProfile: true }),
-          startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
-        })
-      )
-      if ('staleInputs' in result) {
-        inputs.setValues({})
-        retry()
-        toast({ title: t('failed'), description: tInputs('stale'), variant: 'danger' })
-        return
-      }
-      // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
-      if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
-      else
-        toast({
-          title: t('queued'),
-          description: t('queuedDescription', { run: result.id.slice(0, 8) }),
-          variant: 'success'
-        })
-      setOpen(false)
-    } catch (error) {
-      toast({
-        title: t('failed'),
-        ...failureText.toastFields(error, t('failedFallback')),
-        variant: 'danger'
-      })
-    } finally {
-      mutationPending.current = false
-      setRunning(false)
-    }
+    if (!selectedWorkflow) return
+    await launch(
+      async () => {
+        const result = unwrapActionResult(
+          await runAutomationAction(selectedWorkflow.id, {
+            targetDeviceId: app.id,
+            ...inputs.payload,
+            ...(canPinProfile
+              ? { profileMode, profileName: profileName.trim() || 'default' }
+              : { useCurrentProfile: true }),
+            startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+          })
+        )
+        if ('staleInputs' in result) {
+          inputs.setValues({})
+          retry()
+          toast({ title: t('failed'), description: tInputs('stale'), variant: 'danger' })
+          return
+        }
+        // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
+        if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
+        else
+          toast({
+            title: t('queued'),
+            description: t('queuedDescription', { run: result.id.slice(0, 8) }),
+            variant: 'success'
+          })
+        setOpen(false)
+      },
+      { failed: t('failed'), fallback: t('failedFallback') }
+    )
   }
 
   return (

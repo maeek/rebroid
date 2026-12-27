@@ -14,7 +14,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions', () => ({}))
 vi.mock('@/server/orchestrator/virtual-machines/actions/storage-pool-actions', () => ({}))
-vi.mock('next/navigation', () => ({ useRouter: () => ({}), usePathname: () => '/' }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({}), usePathname: () => '/' }))
 vi.mock('../use-machine-insights', () => ({
   machineInsightsQueryKey: () => ['insights'],
   useMachineCompatibility: () => ({}),

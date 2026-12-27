@@ -11,7 +11,6 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import {
   beginVirtualMachineBackupAction,
@@ -51,7 +50,6 @@ export const ResizeDiskDialog = ({
   disk
 }: DialogProps & { disk: VirtualMachineStorageDisk | null }) => {
   const t = useTranslations('virtualMachines.machine.storage.resize')
-  const failureText = useFailureText()
   const [text, setText] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const capacity = disk?.capacityBytes ?? null
@@ -63,7 +61,8 @@ export const ResizeDiskDialog = ({
     if (!disk || problem || bytes === null) return
     const ok = await mutation.run(
       () => resizeVirtualMachineDiskAction(machine.hostId, machine.uuid, disk.target, bytes),
-      () => t('done', { disk: disk.target, size: formatBytes(bytes) })
+      () => t('done', { disk: disk.target, size: formatBytes(bytes) }),
+      t('failed')
     )
     if (ok) onOpenChange(false)
   }
@@ -81,7 +80,7 @@ export const ResizeDiskDialog = ({
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined}
+      error={mutation.failure?.message}
       onSubmit={() => void submit()}
     >
       <FormField
@@ -120,7 +119,6 @@ export const BlockJobDialog = ({
   const t = useTranslations('virtualMachines.machine.storage.job')
   const tStorage = useTranslations('virtualMachines.machine.storage')
   const errors = useTranslations('errors.orchestrator')
-  const failureText = useFailureText()
   const backings = disk ? addressableBackings(disk) : []
   const [kind, setKind] = useState<JobKind>(backings.length ? 'flatten' : 'copy')
   const [base, setBase] = useState(NONE)
@@ -183,13 +181,14 @@ export const BlockJobDialog = ({
     if (pathProblem || commitProblem || speedMiBs === null) return
     const ok = await mutation.run(
       () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request(disk)),
-      () => t('done', { disk: disk.target })
+      () => t('done', { disk: disk.target }),
+      t('failed')
     )
     if (ok) onOpenChange(false)
   }
   const imageLabel = (image: { index: number; text: string | null }) =>
     image.text ?? t('backing', { index: image.index })
-  const failed = mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined
+  const failed = mutation.failure?.message
   let intoError: string | undefined
   if (commitProblem) intoError = bases?.images.length ? t('chooseBase') : t('noBase')
   return (
@@ -435,7 +434,6 @@ export const CheckpointDialog = ({
   running
 }: DialogProps & { disks: VirtualMachineStorageDisk[]; taken: ReadonlySet<string>; running: boolean }) => {
   const t = useTranslations('virtualMachines.machine.storage.checkpoints.create')
-  const failureText = useFailureText()
   const [suggestedAt, setSuggestedAt] = useState(() => new Date())
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState('')
@@ -456,7 +454,8 @@ export const CheckpointDialog = ({
           disks: disks.map(disk => ({ target: disk.target, include: !excluded.has(disk.target) })),
           quiesce: running && quiesce ? true : undefined
         }),
-      checkpoint => t('done', { name: checkpoint.name })
+      checkpoint => t('done', { name: checkpoint.name }),
+      t('failed')
     )
     if (ok) onOpenChange(false)
   }
@@ -478,7 +477,7 @@ export const CheckpointDialog = ({
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined}
+      error={mutation.failure?.message}
       onSubmit={() => void submit()}
     >
       <FormField
@@ -545,7 +544,6 @@ export const BackupDialog = ({
   checkpoints
 }: DialogProps & { disks: VirtualMachineStorageDisk[]; checkpoints: string[] }) => {
   const t = useTranslations('virtualMachines.machine.storage.backup.create')
-  const failureText = useFailureText()
   const [directory, setDirectory] = useState('')
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [from, setFrom] = useState(FULL)
@@ -567,7 +565,8 @@ export const BackupDialog = ({
           incrementalFrom: from === FULL ? undefined : from,
           checkpointName: mark ? checkpointName : undefined
         }),
-      () => t('started')
+      () => t('started'),
+      t('failed')
     )
     if (ok) onOpenChange(false)
   }
@@ -589,7 +588,7 @@ export const BackupDialog = ({
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined}
+      error={mutation.failure?.message}
       onSubmit={() => void submit()}
     >
       <FormField

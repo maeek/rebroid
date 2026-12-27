@@ -9,16 +9,17 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { panelSurfaceClassName } from '@/components/ui/surface'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { acceptHostKeyAction, rekeyHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { SettingsBlock, SettingsItem } from '@/shared/ui/settings/settings-layout'
 import { HostAccessKey } from './host-access-key'
 import { HostConnectStatus, useTryNow } from './host-connect-status'
 import { hostKeyChange, hostKeyUnavailable, hostPublicKeyQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
-import type { ActionError } from '@/shared/actions/action-result'
 import type { VirtualMachineHost, VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
 
 /** The key a re-key produced. It is held by the page that asked and is never cached or read back from the server. */
@@ -28,27 +29,16 @@ const useRekey = (host: VirtualMachineHost, onKey: (key: RekeyedKey) => void) =>
   const t = useTranslations('virtualMachines.hosts')
   const queryClient = useQueryClient()
   const cache = useHostCache()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
-  const rekey = async () => {
-    setPending(true)
-    setError(null)
-    try {
-      const result = await rekeyHostAction(host.id)
-      if (!result.ok) {
-        setError(result.error)
-        return false
-      }
+  const { run, pending, failure, clearFailure } = useAction()
+  const rekey = () =>
+    run(async () => {
+      const key = unwrapActionResult(await rekeyHostAction(host.id))
       queryClient.removeQueries({ queryKey: hostPublicKeyQueryKey(host.id) })
-      onKey(result.data)
+      onKey(key)
       void cache.refresh()
       toast({ title: t('toasts.rekeyed'), variant: 'success' })
-      return true
-    } finally {
-      setPending(false)
-    }
-  }
-  return { pending, error, rekey, clearError: () => setError(null) }
+    })
+  return { pending, failure, rekey, clearFailure }
 }
 
 const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
@@ -57,27 +47,18 @@ const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
   const cache = useHostCache()
   const change = hostKeyChange(host)
   const [confirming, setConfirming] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   if (!change) return null
 
   const accept = async () => {
-    if (!change.presented) return
-    setPending(true)
-    setError(null)
-    try {
-      const result = await acceptHostKeyAction(host.id, change.presented)
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
-      cache.replace(result.data)
+    const { presented } = change
+    if (!presented) return
+    await run(async () => {
+      cache.replace(unwrapActionResult(await acceptHostKeyAction(host.id, presented)))
       void cache.refresh()
       setConfirming(false)
       toast({ title: toasts('accepted'), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -125,11 +106,11 @@ const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
           confirmLabel={t('accept')}
           pending={pending}
           pendingLabel={t('confirmPending')}
-          error={error?.message}
+          error={failure?.details?.message ?? failure?.message}
           onConfirm={() => void accept()}
           onOpenChange={next => {
             setConfirming(next)
-            if (!next) setError(null)
+            if (!next) clearFailure()
           }}
         />
       ) : null}
@@ -150,8 +131,8 @@ const KeyUnavailableNotice = ({
     <Notice
       tone='warning'
       title={t('title')}
-      description={rekey.error ? rekey.error.message : t('description')}
-      requestId={rekey.error?.requestId}
+      description={rekey.failure?.details?.message ?? rekey.failure?.message ?? t('description')}
+      requestId={rekey.failure?.requestId}
       actions={
         <MutationButton
           type='button'
@@ -363,11 +344,11 @@ export const SshAccessKey = ({
         confirmLabel={t('rekey')}
         pending={rekey.pending}
         pendingLabel={t('rekeyPending')}
-        error={rekey.error?.message}
+        error={rekey.failure?.details?.message ?? rekey.failure?.message}
         onConfirm={() => void rekey.rekey().then(ok => ok && setConfirming(false))}
         onOpenChange={next => {
           setConfirming(next)
-          if (!next) rekey.clearError()
+          if (!next) rekey.clearFailure()
         }}
       />
     </>

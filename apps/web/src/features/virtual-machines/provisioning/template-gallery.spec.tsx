@@ -9,6 +9,7 @@ import { TemplateGallery } from './template-gallery'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/machines/new/vm',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()

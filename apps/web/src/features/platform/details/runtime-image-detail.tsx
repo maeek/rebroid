@@ -18,7 +18,7 @@ import { imageHref } from '@/features/platform/components/runtime-images-section
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
@@ -111,14 +111,13 @@ export const RuntimeImageDetail = ({
 }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
-  const failureText = useFailureText()
   const router = useRouter()
   const pathname = usePathname()
   const view = useRouteSection(['inspect'])
   // An address may name the image by its ID or by a tag, and its sections stay under the one that is open.
   const path = (view === 'overview' ? pathname : pathname.slice(0, -`/${view}`.length)) as Route
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
-  const [isRemoving, setIsRemoving] = useState(false)
+  const { run, pending: isRemoving } = useAction()
   const { hostId, image } = details
   const pullReference = image.repoTags[0] ?? image.repoDigests[0]
 
@@ -134,22 +133,15 @@ export const RuntimeImageDetail = ({
     void pull.start('from-reference', pullReference, hostId)
   }
 
-  const removeImage = async () => {
-    setIsRemoving(true)
-    try {
-      unwrapActionResult(await removePlatformImageAction({ hostId, id: image.id }))
-      toast({ title: t('image.removed') })
-      router.push(pagePath('/admin/docker/images'))
-    } catch (error) {
-      toast({
-        title: t('image.removeError'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsRemoving(false)
-    }
-  }
+  const removeImage = () =>
+    run(
+      async () => {
+        unwrapActionResult(await removePlatformImageAction({ hostId, id: image.id }))
+        toast({ title: t('image.removed') })
+        router.push(pagePath('/admin/docker/images'))
+      },
+      { failed: t('image.removeError') }
+    )
 
   return (
     <>

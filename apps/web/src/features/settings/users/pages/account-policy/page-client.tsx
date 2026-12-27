@@ -5,6 +5,7 @@ import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -36,7 +37,7 @@ export const AccountPolicyPageClient = ({
   const failureText = useFailureText()
   const [policy, setPolicy] = useState(initialPolicy)
   const [committed, setCommitted] = useState(initialPolicy)
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [restoreOpen, setRestoreOpen] = useState(false)
@@ -45,33 +46,28 @@ export const AccountPolicyPageClient = ({
 
   const savePolicy = async () => {
     saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await saveAccountPolicyAction(policy))
-      setPolicy(saved)
-      setCommitted(saved)
-      saveFeedback.confirmSaved(JSON.stringify(saved))
-    } catch (error) {
-      toast({ title: p('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsSaving(false)
-    }
+    await run(
+      async () => {
+        const saved = unwrapActionResult(await saveAccountPolicyAction(policy))
+        setPolicy(saved)
+        setCommitted(saved)
+        saveFeedback.confirmSaved(JSON.stringify(saved))
+      },
+      { failed: p('saveFailed') }
+    )
   }
 
-  const restoreDefaults = async () => {
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await restoreAccountPolicyDefaultsAction())
-      setPolicy(saved)
-      setCommitted(saved)
-      setRestoreOpen(false)
-      toast({ title: p('restored'), variant: 'success' })
-    } catch (error) {
-      toast({ title: p('restoreFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const restoreDefaults = () =>
+    run(
+      async () => {
+        const saved = unwrapActionResult(await restoreAccountPolicyDefaultsAction())
+        setPolicy(saved)
+        setCommitted(saved)
+        setRestoreOpen(false)
+        toast({ title: p('restored'), variant: 'success' })
+      },
+      { failed: p('restoreFailed') }
+    )
 
   const signOutEveryone = async () => {
     setSigningOut(true)

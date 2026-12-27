@@ -18,6 +18,7 @@ import {
 } from '@/features/platform/components/runtime-volumes-section-model'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -69,9 +70,8 @@ export const readVolumeInspect = (inspect: unknown) => {
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
 const useVolumeMeasurement = (volume: PlatformVolume) => {
   const t = useTranslations('platformDetails.volume.size')
-  const failureText = useFailureText()
   const router = useRouter()
-  const [requesting, setRequesting] = useState(false)
+  const { run, pending: requesting } = useAction()
   const [requested, setRequested] = useState(false)
   const measuring = volume.size.state === 'measuring'
 
@@ -85,21 +85,18 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
     }
   })
 
-  const measure = async () => {
-    setRequesting(true)
-    try {
-      const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
-      if (volumeCount === 0) {
-        toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
-        return
-      }
-      setRequested(true)
-    } catch (error) {
-      toast({ title: t('measureError'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setRequesting(false)
-    }
-  }
+  const measure = () =>
+    run(
+      async () => {
+        const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
+        if (volumeCount === 0) {
+          toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
+          return
+        }
+        setRequested(true)
+      },
+      { failed: t('measureError') }
+    )
 
   return { measure, busy: requesting || requested || measuring, measuring: measuring || requested }
 }

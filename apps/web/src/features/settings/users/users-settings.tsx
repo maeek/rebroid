@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
@@ -34,7 +35,7 @@ export const UsersSettings = ({
   const failureText = useFailureText()
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
-  const [busyUserId, setBusyUserId] = useState<string | null>(null)
+  const { run, pendingKey: busyUserId = null } = useAction<string>()
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
   const lastUserActionRef = useRef<HTMLElement | null>(null)
   const [pendingSignOutUser, setPendingSignOutUser] = useState<UserListEntry | null>(null)
@@ -55,86 +56,76 @@ export const UsersSettings = ({
     setPendingDisableUsers(targets.filter(user => !user.disabled))
   }
 
-  const deleteUser = async (id: string) => {
-    setBusyUserId(id)
-    try {
-      unwrapActionResult(await deleteUserAction(id))
-      setUsers(current => current.filter(user => user.id !== id))
-      setPendingDeleteUser(null)
-      toast({ title: t('users.deleted'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('users.deleteFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setBusyUserId(null)
-    }
-  }
+  const deleteUser = (id: string) =>
+    run(
+      async () => {
+        unwrapActionResult(await deleteUserAction(id))
+        setUsers(current => current.filter(user => user.id !== id))
+        setPendingDeleteUser(null)
+        toast({ title: t('users.deleted'), variant: 'success' })
+      },
+      { key: id, failed: t('users.deleteFailed') }
+    )
 
-  const signOutUser = async (id: string) => {
-    setBusyUserId(id)
-    try {
-      const count = unwrapActionResult(await revokeAccountSessionsAction({ userId: id, sessionId: null }))
-      setPendingSignOutUser(null)
-      toast({
-        title: count ? sessionsText('signedOut', { count }) : sessionsText('empty.title'),
-        variant: count ? 'success' : 'info'
-      })
-    } catch (error) {
-      toast({ title: sessionsText('someFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setBusyUserId(null)
-    }
-  }
+  const signOutUser = (id: string) =>
+    run(
+      async () => {
+        const count = unwrapActionResult(await revokeAccountSessionsAction({ userId: id, sessionId: null }))
+        setPendingSignOutUser(null)
+        toast({
+          title: count ? sessionsText('signedOut', { count }) : sessionsText('empty.title'),
+          variant: count ? 'success' : 'info'
+        })
+      },
+      { key: id, failed: sessionsText('someFailed') }
+    )
 
   const setUsersDisabled = async (targets: UserListEntry[], disabled: boolean) => {
     const changedUsers = targets.filter(user => user.disabled !== disabled)
     if (changedUsers.length === 0) return
-    setBusyUserId(changedUsers.length === 1 ? changedUsers[0].id : 'bulk')
-    try {
-      let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
-      if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
-      const { values: updatedUsers, succeededIds } = await runBulkAction(
-        failureText,
-        changedUsers,
-        items =>
-          setUsersDisabledAction(
-            items.map(user => user.id),
-            disabled
-          ),
-        { successTitle, failureTitle: t('users.updateFailed') }
-      )
-      setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
-      deselect(succeededIds)
-      if (disabled) {
-        setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
-      }
-    } finally {
-      setBusyUserId(null)
-    }
+    await run(
+      async () => {
+        let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
+        if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
+        const { values: updatedUsers, succeededIds } = await runBulkAction(
+          failureText,
+          changedUsers,
+          items =>
+            setUsersDisabledAction(
+              items.map(user => user.id),
+              disabled
+            ),
+          { successTitle, failureTitle: t('users.updateFailed') }
+        )
+        setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
+        deselect(succeededIds)
+        if (disabled) {
+          setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
+        }
+      },
+      { key: changedUsers.length === 1 ? changedUsers[0].id : 'bulk' }
+    )
   }
 
   const deleteUsers = async (targets: UserListEntry[]) => {
     if (targets.length === 0) return
-    setBusyUserId('bulk')
-    try {
-      const { succeededIds: deletedIds } = await runBulkAction(
-        failureText,
-        targets,
-        items => deleteUsersAction(items.map(user => user.id)),
-        {
-          successTitle: t('users.selectedDeleted'),
-          failureTitle: t('users.selectedDeleteFailed')
-        }
-      )
-      setUsers(current => current.filter(user => !deletedIds.has(user.id)))
-      deselect(deletedIds)
-      setPendingDeleteUsers([])
-    } finally {
-      setBusyUserId(null)
-    }
+    await run(
+      async () => {
+        const { succeededIds: deletedIds } = await runBulkAction(
+          failureText,
+          targets,
+          items => deleteUsersAction(items.map(user => user.id)),
+          {
+            successTitle: t('users.selectedDeleted'),
+            failureTitle: t('users.selectedDeleteFailed')
+          }
+        )
+        setUsers(current => current.filter(user => !deletedIds.has(user.id)))
+        deselect(deletedIds)
+        setPendingDeleteUsers([])
+      },
+      { key: 'bulk' }
+    )
   }
 
   return (

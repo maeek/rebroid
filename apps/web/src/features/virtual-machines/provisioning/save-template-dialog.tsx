@@ -12,11 +12,11 @@ import {
   ResponsiveDialogTitle,
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { emptyTemplateDetails, TemplateDetailsFields, type TemplateDetails } from './template-details-fields'
 import { machineTemplatesQueryKey } from './use-machine-templates'
 import type { VirtualMachineRecipe } from '@/shared/contracts/virtual-machines'
@@ -42,37 +42,29 @@ export const SaveTemplateDialog = ({
 }) => {
   const t = useTranslations('virtualMachines')
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const [details, setDetails] = useState<TemplateDetails | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const shown = details ?? emptyTemplateDetails(suggestedName)
 
   const save = async () => {
     setSubmitted(true)
-    if (pending || !shown.name.trim()) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await saveVirtualMachineTemplateAction(null, {
-        name: shown.name.trim(),
-        description: shown.description.trim(),
-        hostId,
-        recipe,
-        maxPerUser: shown.maxPerUser,
-        enabled: shown.enabled
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
+    if (!shown.name.trim()) return
+    await run(async () => {
+      const template = unwrapActionResult(
+        await saveVirtualMachineTemplateAction(null, {
+          name: shown.name.trim(),
+          description: shown.description.trim(),
+          hostId,
+          recipe,
+          maxPerUser: shown.maxPerUser,
+          enabled: shown.enabled
+        })
+      )
       await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       onOpenChange(false)
-      toast({ title: t('templates.form.saved', { name: result.data.name }), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
+      toast({ title: t('templates.form.saved', { name: template.name }), variant: 'success' })
+    })
   }
 
   return (
@@ -85,7 +77,7 @@ export const SaveTemplateDialog = ({
         if (next) return
         setDetails(null)
         setSubmitted(false)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -113,7 +105,7 @@ export const SaveTemplateDialog = ({
             {failure ? (
               <Notice
                 tone='danger'
-                title={failureText.message(new ActionResultError(failure))}
+                title={failure.message}
                 requestId={failure.requestId}
               />
             ) : null}

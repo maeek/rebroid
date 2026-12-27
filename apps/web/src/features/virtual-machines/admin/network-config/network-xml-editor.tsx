@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
-import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { XmlEditor } from '@/shared/ui/xml-editor'
@@ -38,37 +39,40 @@ export const NetworkXmlEditor = ({
   const failure = useFailureText()
   const [text, setText] = useState(config.xml)
   const [shown, setShown] = useState<Shown>('stored')
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const [refused, setRefused] = useState<string | null>(null)
   const edited = text !== config.xml
   const wellFormed = xmlWellFormed(text)
   const running = runningXml !== null && config.restartPending
 
-  const save = async () => {
-    setSaving(true)
-    try {
-      const result = await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
-        expectedRevision: config.revision,
-        xml: text
-      })
-      if (isActionFailure(result)) {
-        const code = result.error.fieldErrors?.xml?.[0]
-        if (code === 'not_allowed') setRefused(t('identity'))
-        else setRefused(code ? t('invalid') : null)
-        failure.toast(t(result.error.status === 409 ? 'conflict' : 'failed'), new ActionResultError(result.error))
-        if (result.error.status === 409) router.refresh()
-        return
+  const save = () =>
+    run(
+      async () => {
+        const { live } = unwrapActionResult(
+          await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
+            expectedRevision: config.revision,
+            xml: text
+          })
+        )
+        setRefused(null)
+        toast({
+          title: t(`done.${live}`, { name: network.name }),
+          variant: live === 'restart' ? 'warning' : 'success'
+        })
+        router.refresh()
+      },
+      {
+        failed: error => {
+          const refusal = error instanceof ActionResultError ? error.failure : undefined
+          const code = refusal?.fieldErrors?.xml?.[0]
+          if (code === 'not_allowed') setRefused(t('identity'))
+          else setRefused(code ? t('invalid') : null)
+          const conflict = refusal?.status === 409
+          failure.toast(t(conflict ? 'conflict' : 'failed'), error)
+          if (conflict) router.refresh()
+        }
       }
-      setRefused(null)
-      toast({
-        title: t(`done.${result.data.live}`, { name: network.name }),
-        variant: result.data.live === 'restart' ? 'warning' : 'success'
-      })
-      router.refresh()
-    } finally {
-      setSaving(false)
-    }
-  }
+    )
 
   return (
     <div className='grid gap-4 pb-24'>

@@ -24,7 +24,7 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { ConnectionAccessFields } from '@/shared/ui/connection-access/connection-access-fields'
 import { useConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
@@ -88,15 +88,13 @@ const ConnectionForm = ({
   close
 }: ConnectionFormProps & { close: () => void }) => {
   const t = useTranslations('virtualMachines.console.connections')
-  const failure = useFailureText()
   const queryClient = useQueryClient()
   const [protocol, setProtocol] = useState<RemoteDesktopProtocol>(connection?.protocol ?? 'ssh')
   /** Null follows the protocol until something is typed. */
   const [typedPort, setTypedPort] = useState<string | null>(connection ? String(connection.port) : null)
   const [typedName, setTypedName] = useState<string | null>(connection?.name ?? null)
   const [address, setAddress] = useState(connection?.host ?? '')
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure } = useAction()
 
   const port = typedPort ?? String(remoteDesktopPorts[protocol])
   const name = typedName ?? protocolNames[protocol]
@@ -147,21 +145,15 @@ const ConnectionForm = ({
   }
 
   const save = async () => {
-    if (!canSubmit || pending) return
-    setPending(true)
-    setError(undefined)
-    try {
+    if (!canSubmit) return
+    await run(async () => {
       const route = connectionsRoute(hostId, uuid)
       const draft: SaveMachineConnection = { ...target, ...(await access.save()) }
       if (connection) await sendBff(`${route}/${encodeURIComponent(connection.id)}`, draft, 'PATCH')
       else await sendBff(route, draft)
       await queryClient.invalidateQueries({ queryKey: machineConnectionsQuery(hostId, uuid).queryKey })
       close()
-    } catch (caught) {
-      setError(failure.message(caught))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -248,11 +240,11 @@ const ConnectionForm = ({
           title={t('form.ownRdp')}
         />
       ) : null}
-      {error ? (
+      {failure ? (
         <Notice
           tone='danger'
           title={t(connection ? 'form.changeFailed' : 'form.addFailed')}
-          description={error}
+          description={failure.message}
         />
       ) : null}
       <DialogActions

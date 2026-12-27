@@ -10,10 +10,11 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { saveMachineShortcutAction } from '@/server/shortcuts/actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { machineShortcutKey } from '@/shared/model/machine-shortcuts'
 import { MachineShortcutIcon } from './machine-shortcut-icon'
 import type { MachineShortcut, ShortcutMachines, ShortcutScope } from '@/shared/contracts/workflow-shortcut'
@@ -48,37 +49,30 @@ export function MachineShortcutEditor({ scope, shortcut, finalFocus, onClose, on
   const unread = optionsQuery.data?.unread ?? []
   const [value, setValue] = useState(shortcut ? machineShortcutKey(shortcut.target) : '')
   const [label, setLabel] = useState(shortcut?.name ?? '')
-  const [saveError, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving, failure } = useAction()
   const [stale, setStale] = useState(false)
   const loadError =
     optionsQuery.isError && !optionsQuery.isFetching ? failureText.message(optionsQuery.error, t('loadFailed')) : ''
-  const error = saveError || loadError
+  const error = failure?.message || loadError
   const machine = machines?.find(item => machineShortcutKey(item.target) === value)
   const defaultName = cutText(machine?.name ?? '', 60)
   async function save() {
-    if (!machine || saving || stale) return
-    setSaving(true)
-    setError('')
-    try {
-      const result = await saveMachineShortcutAction(
-        { kind: 'device', name: label.trim() || defaultName, target: machine.target },
-        shortcut && { id: shortcut.id, revision: shortcut.revision }
-      )
-      if (!result.ok) {
-        if (result.error.code === 'conflict') {
+    if (!machine || stale) return
+    await run(
+      async () => {
+        const result = await saveMachineShortcutAction(
+          { kind: 'device', name: label.trim() || defaultName, target: machine.target },
+          shortcut && { id: shortcut.id, revision: shortcut.revision }
+        )
+        if (!result.ok && result.error.code === 'conflict') {
           setStale(true)
           onStale()
         }
-        throw new ActionResultError(result.error)
-      }
-      onSave(result.data)
-      setOpen(false)
-    } catch (cause) {
-      setError(failureText.message(cause, t('saveFailed')))
-    } finally {
-      setSaving(false)
-    }
+        onSave(unwrapActionResult(result))
+        setOpen(false)
+      },
+      { fallback: t('saveFailed') }
+    )
   }
   return (
     <Dialog
@@ -160,7 +154,7 @@ export function MachineShortcutEditor({ scope, shortcut, finalFocus, onClose, on
               tone='danger'
               title={error}
               retry={
-                saveError
+                failure
                   ? undefined
                   : { onRetry: () => void optionsQuery.refetch(), label: t('retry'), variant: 'outline' }
               }

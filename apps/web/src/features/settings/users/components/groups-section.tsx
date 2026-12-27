@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
 import { pagePath } from '@/shared/navigation/path'
@@ -34,7 +35,7 @@ export const GroupsSection = ({
 }) => {
   const t = useTranslations('settingsUsers.groupList')
   const failureText = useFailureText()
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -83,8 +84,7 @@ export const GroupsSection = ({
 
   const deleteGroups = async (targets: UserGroup[]) => {
     if (targets.length === 0) return
-    setIsSaving(true)
-    try {
+    await run(async () => {
       const { succeededIds: deletedIds } = await runBulkAction(
         failureText,
         targets,
@@ -97,9 +97,7 @@ export const GroupsSection = ({
       onGroupsDeleted(deletedIds)
       deselect(deletedIds)
       setPendingDeleteGroups([])
-    } finally {
-      setIsSaving(false)
-    }
+    })
   }
 
   return (

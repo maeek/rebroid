@@ -24,6 +24,7 @@ import { RowActionButton, RowActions } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,7 @@ import {
   deleteVirtualMachineSnapshotAction,
   revertVirtualMachineSnapshotAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -77,12 +78,10 @@ const CreateSnapshotDialog = ({
 }) => {
   const t = useTranslations('virtualMachines.machine.recovery.snapshots.create')
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   // The suggestion follows the time the dialog last closed, so it stays put while the dialog is open.
   const [suggestedAt, setSuggestedAt] = useState(() => new Date())
   const shownName = name ?? suggestedSnapshotName(suggestedAt, taken)
@@ -91,24 +90,21 @@ const CreateSnapshotDialog = ({
 
   const submit = async () => {
     setSubmitted(true)
-    if (pending || problem) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createVirtualMachineSnapshotAction(machine.hostId, machine.uuid, {
-        name: shownName.trim(),
-        description: description.trim() || undefined
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      await queryClient.invalidateQueries({ queryKey: machineSnapshotsQueryKey(machine.hostId, machine.uuid) })
-      onOpenChange(false)
-      toast({ title: t('created', { name: result.data.name }), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
+    if (problem) return
+    await run(
+      async () => {
+        const created = unwrapActionResult(
+          await createVirtualMachineSnapshotAction(machine.hostId, machine.uuid, {
+            name: shownName.trim(),
+            description: description.trim() || undefined
+          })
+        )
+        await queryClient.invalidateQueries({ queryKey: machineSnapshotsQueryKey(machine.hostId, machine.uuid) })
+        onOpenChange(false)
+        toast({ title: t('created', { name: created.name }), variant: 'success' })
+      },
+      { fallback: t('failed') }
+    )
   }
 
   return (
@@ -123,7 +119,7 @@ const CreateSnapshotDialog = ({
         setName(null)
         setDescription('')
         setSubmitted(false)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -181,9 +177,7 @@ const CreateSnapshotDialog = ({
                 />
               </FormField>
               <p className='text-xs text-foreground-muted'>{t('requirements')}</p>
-              {failure ? (
-                <Notice tone='danger'>{failureText.message(new ActionResultError(failure), t('failed'))}</Notice>
-              ) : null}
+              {failure ? <Notice tone='danger'>{failure.message}</Notice> : null}
               <DialogActions
                 onCancel={() => onOpenChange(false)}
                 submitLabel={t('submit')}
@@ -295,8 +289,7 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
   const [creating, setCreating] = useState(false)
   const [reverting, setReverting] = useState<VirtualMachineSnapshot | null>(null)
   const [deleting, setDeleting] = useState<VirtualMachineSnapshot | null>(null)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
 
   const refresh = () =>
     Promise.all([
@@ -304,41 +297,22 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
       queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(machine.hostId, machine.uuid) })
     ])
 
-  const revert = async (snapshot: VirtualMachineSnapshot) => {
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await revertVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name)
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
+  const revert = (snapshot: VirtualMachineSnapshot) =>
+    run(async () => {
+      unwrapActionResult(await revertVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name))
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })])
       setReverting(null)
       toast({ title: t('revert.done', { name: snapshot.name }), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
-  }
+    })
 
-  const remove = async (snapshot: VirtualMachineSnapshot) => {
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await deleteVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name)
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
+  const remove = (snapshot: VirtualMachineSnapshot) =>
+    run(async () => {
+      unwrapActionResult(await deleteVirtualMachineSnapshotAction(machine.hostId, machine.uuid, snapshot.name))
       await refresh()
       setDeleting(null)
       toast({ title: t('delete.done', { name: snapshot.name }), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
-  }
+    })
 
-  const failureNotice = failure ? failureText.message(new ActionResultError(failure)) : undefined
   const revertTarget = reverting ? snapshotEntries([reverting])[0] : null
 
   return (
@@ -379,11 +353,11 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
               last={index === entries.length - 1}
               canManage={canManage}
               onRevert={snapshot => {
-                setFailure(null)
+                clearFailure()
                 setReverting(snapshot)
               }}
               onDelete={snapshot => {
-                setFailure(null)
+                clearFailure()
                 setDeleting(snapshot)
               }}
             />
@@ -406,7 +380,7 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
             confirmLabel={t('revert.confirm')}
             pendingLabel={t('revert.pending')}
             pending={pending}
-            error={failureNotice}
+            error={failure?.message}
             onConfirm={() => {
               if (reverting) void revert(reverting)
             }}
@@ -421,7 +395,7 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
             confirmLabel={t('delete.confirm')}
             pendingLabel={t('delete.pending')}
             pending={pending}
-            error={failureNotice}
+            error={failure?.message}
             onConfirm={() => {
               if (deleting) void remove(deleting)
             }}

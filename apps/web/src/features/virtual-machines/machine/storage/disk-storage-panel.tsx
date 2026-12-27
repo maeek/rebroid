@@ -301,7 +301,7 @@ export const DiskStoragePanel = ({
         {inline.failure ? (
           <Notice
             tone='danger'
-            title={failureText.message(inline.failure)}
+            title={inline.failure.message}
           />
         ) : null}
         {running ? null : <p className='text-xs text-foreground-muted'>{t('stoppedHint')}</p>}

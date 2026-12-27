@@ -5,7 +5,7 @@ import { renderWithLocale } from '@/test/i18n'
 import { LoginLanguagePicker } from './login-language-picker'
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), setLocale: vi.fn(), toast: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ refresh: mocks.refresh }) }))
 vi.mock('@/server/users/actions/locale-actions', () => ({ setLoginLocaleAction: mocks.setLocale }))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 

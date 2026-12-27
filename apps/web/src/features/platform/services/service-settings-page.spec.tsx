@@ -7,7 +7,11 @@ import { ServiceSettingsPage } from './service-settings-page'
 import { servicesPreviewManifest } from './services-preview'
 import type { ServiceId } from './service-definitions'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: vi.fn() })
+}))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
   saveOrchestratorUiSettings: vi.fn()
 }))

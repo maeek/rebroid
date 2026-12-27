@@ -23,11 +23,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineFromTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -87,43 +87,35 @@ export const CreateFromTemplateDialog = ({
   const t = useTranslations('virtualMachines')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const spec = useTemplateSpec()
   const [name, setName] = useState('')
   const [color, setColor] = useState<MachineColorKey | null>(null)
   const [startChosen, setStartChosen] = useState(true)
   const start = mayStart && startChosen
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const [shown, setShown] = useState(template)
   const reportCreated = useMachineCreatedToast()
   if (template && template !== shown) setShown(template)
 
   const create = async () => {
-    if (!shown || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createVirtualMachineFromTemplateAction(shown.id, {
-        displayName: name.trim() || null,
-        color,
-        start
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      const { machine } = result.data
+    if (!shown) return
+    await run(async () => {
+      const created = unwrapActionResult(
+        await createVirtualMachineFromTemplateAction(shown.id, {
+          displayName: name.trim() || null,
+          color,
+          start
+        })
+      )
+      const { machine } = created
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey }),
         queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       ])
-      reportCreated(result.data, start)
+      reportCreated(created, start)
       onOpenChange(false)
       router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -137,7 +129,7 @@ export const CreateFromTemplateDialog = ({
         setName('')
         setColor(null)
         setStartChosen(true)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -203,7 +195,7 @@ export const CreateFromTemplateDialog = ({
             {failure ? (
               <Notice
                 tone='danger'
-                title={failureText.message(new ActionResultError(failure))}
+                title={failure.message}
                 requestId={failure.requestId}
               />
             ) : null}

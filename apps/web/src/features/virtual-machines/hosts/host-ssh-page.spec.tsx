@@ -18,6 +18,7 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh })
 }))

@@ -24,10 +24,11 @@ import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
-import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { SettingsBlock, SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
@@ -944,7 +945,7 @@ export const NetworkConfigEditor = ({
   )
   const stash = useRef<Pick<NetworkSettings, 'ips' | 'dns' | 'domain'> | null>(null)
   const [serverErrors, setServerErrors] = useState<FieldErrors>({})
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const local = localErrors(draft, kind)
   const errorText = useErrorText({ ...local, ...serverErrors })
   const changes = changedSections(saved, draft)
@@ -969,32 +970,31 @@ export const NetworkConfigEditor = ({
     setServerErrors({})
     stash.current = null
   }
-  const save = async () => {
-    setSaving(true)
-    try {
-      const result = await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
-        expectedRevision: config.revision,
-        settings: draft
-      })
-      if (isActionFailure(result)) {
-        if (result.error.fieldErrors) setServerErrors(settingErrors(result.error.fieldErrors))
-        if (result.error.status === 409) {
-          failure.toast(t('save.conflict'), new ActionResultError(result.error))
-          router.refresh()
-          return
+  const save = () =>
+    run(
+      async () => {
+        const { live } = unwrapActionResult(
+          await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
+            expectedRevision: config.revision,
+            settings: draft
+          })
+        )
+        toast({
+          title: t(`save.done.${live}`, { name: network.name }),
+          variant: live === 'restart' ? 'warning' : 'success'
+        })
+        router.refresh()
+      },
+      {
+        failed: error => {
+          const refusal = error instanceof ActionResultError ? error.failure : undefined
+          if (refusal?.fieldErrors) setServerErrors(settingErrors(refusal.fieldErrors))
+          const conflict = refusal?.status === 409
+          failure.toast(t(conflict ? 'save.conflict' : 'save.failed'), error)
+          if (conflict) router.refresh()
         }
-        failure.toast(t('save.failed'), new ActionResultError(result.error))
-        return
       }
-      toast({
-        title: t(`save.done.${result.data.live}`, { name: network.name }),
-        variant: result.data.live === 'restart' ? 'warning' : 'success'
-      })
-      router.refresh()
-    } finally {
-      setSaving(false)
-    }
-  }
+    )
 
   const disabled = saving
   return (

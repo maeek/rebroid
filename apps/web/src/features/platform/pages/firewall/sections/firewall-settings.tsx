@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { IconPencil, IconShieldCheck } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -70,10 +71,9 @@ export const FirewallSettings = ({
   const failureText = useFailureText()
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
-  const mutationPending = useRef(false)
   const [snapshot, setSnapshot] = useState(initialApplications)
   const [applications, setApplications] = useState(initialApplications)
-  const [reconciling, setReconciling] = useState(false)
+  const { run, pending: reconciling } = useAction()
   const busy = reconciling || refreshing
   const syncDisabled = busy || applications.length === 0
   const [search, setSearch] = useState('')
@@ -170,15 +170,8 @@ export const FirewallSettings = ({
   }
 
   const syncRules = async (targets = selectedApplications) => {
-    if (mutationPending.current || refreshing) return
-    mutationPending.current = true
-    setReconciling(true)
-    try {
-      await (targets.length ? syncSelected(targets) : syncAll())
-    } finally {
-      mutationPending.current = false
-      setReconciling(false)
-    }
+    if (refreshing) return
+    await run(() => (targets.length ? syncSelected(targets) : syncAll()))
   }
 
   return (

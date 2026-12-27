@@ -10,6 +10,7 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -94,63 +95,64 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
     }
   })
 
-  const [requesting, setRequesting] = useState(false)
+  const measure = useAction()
   /** Measures the named volumes: the ones shown, selected or clicked, never every volume. */
   const measureSizes = async (volumeNames: string[]) => {
     if (volumeNames.length === 0) return
-    setRequesting(true)
     // Volumes the orchestrator already accepted, so a later failed batch doesn't hide their progress.
     let volumeCount = 0
-    try {
-      for (const batch of volumeNameBatches(volumeNames)) {
-        volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
+    await measure.run(
+      async () => {
+        for (const batch of volumeNameBatches(volumeNames)) {
+          volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
+        }
+        if (volumeCount === 0) {
+          toast({ title: t('volumes.measure.nothingTitle'), description: t('volumes.measure.nothingDescription') })
+          return
+        }
+        setRefreshQueued(true)
+        toast({
+          title: t('volumes.measure.measuring', { count: volumeCount }),
+          description: t('volumes.measure.queuedDescription')
+        })
+      },
+      {
+        failed: error => {
+          if (volumeCount > 0) setRefreshQueued(true)
+          toast({
+            title:
+              volumeCount === 0
+                ? t('volumes.measure.failed')
+                : t('volumes.measure.partialFailure', { count: volumeCount }),
+            ...failureText.toastFields(error),
+            variant: 'danger'
+          })
+        }
       }
-      if (volumeCount === 0) {
-        toast({ title: t('volumes.measure.nothingTitle'), description: t('volumes.measure.nothingDescription') })
-        return
-      }
-      setRefreshQueued(true)
-      toast({
-        title: t('volumes.measure.measuring', { count: volumeCount }),
-        description: t('volumes.measure.queuedDescription')
-      })
-    } catch (error) {
-      if (volumeCount > 0) setRefreshQueued(true)
-      toast({
-        title:
-          volumeCount === 0 ? t('volumes.measure.failed') : t('volumes.measure.partialFailure', { count: volumeCount }),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setRequesting(false)
-    }
+    )
   }
 
-  const [stopping, setStopping] = useState(false)
-  const stopMeasuring = async () => {
-    setStopping(true)
-    try {
-      const { cancelled } = unwrapActionResult(await cancelPlatformVolumeSizeMeasurementAction())
-      setRefreshQueued(true)
-      toast(
-        cancelled
-          ? { title: t('volumes.measure.stopped'), description: t('volumes.measure.stoppedDescription') }
-          : { title: t('volumes.measure.nothingToStop'), description: t('volumes.measure.nothingToStopDescription') }
-      )
-    } catch (error) {
-      toast({ title: t('volumes.measure.stopFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setStopping(false)
-    }
-  }
+  const stop = useAction()
+  const stopMeasuring = () =>
+    stop.run(
+      async () => {
+        const { cancelled } = unwrapActionResult(await cancelPlatformVolumeSizeMeasurementAction())
+        setRefreshQueued(true)
+        toast(
+          cancelled
+            ? { title: t('volumes.measure.stopped'), description: t('volumes.measure.stoppedDescription') }
+            : { title: t('volumes.measure.nothingToStop'), description: t('volumes.measure.nothingToStopDescription') }
+        )
+      },
+      { failed: t('volumes.measure.stopFailed') }
+    )
 
   return {
     grid,
     measureSizes,
     stopMeasuring,
-    stopping,
-    requesting,
+    stopping: stop.pending,
+    requesting: measure.pending,
     progress: measuring ? volumeMeasurementProgress(t, grid.summary.measuringCount, peak) : null
   }
 }

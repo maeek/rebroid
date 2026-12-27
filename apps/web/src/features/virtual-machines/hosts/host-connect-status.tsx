@@ -1,15 +1,13 @@
 'use client'
 
-import { useState } from 'react'
 import { IconCheck, IconCircle, IconLoader2, IconX } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
+import { useAction } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
 import { reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { connectStages, hostReasonCode, virtualMachineHostsQueryKey, type ConnectStage } from './host-model'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -80,29 +78,18 @@ const StageIcon = ({ status }: { status: ConnectStage['status'] }) => {
 export const useTryNow = (host: VirtualMachineHost) => {
   const t = useTranslations('virtualMachines.hosts.connect')
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const tryNow = async () => {
-    if (pending) return
-    setPending(true)
-    try {
-      const result = await reconnectHostAction(host.id)
-      if (!result.ok) {
-        toast({
-          title: t('tryNowFailed'),
-          ...failureText.toastFields(new ActionResultError(result.error)),
-          variant: 'danger'
-        })
-        return
-      }
-      queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
-        current?.map(candidate => (candidate.id === result.data.id ? result.data : candidate))
-      )
-      void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
-    } finally {
-      setPending(false)
-    }
-  }
+  const { run, pending } = useAction()
+  const tryNow = () =>
+    run(
+      async () => {
+        const tried = unwrapActionResult(await reconnectHostAction(host.id))
+        queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
+          current?.map(candidate => (candidate.id === tried.id ? tried : candidate))
+        )
+        void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
+      },
+      { failed: t('tryNowFailed') }
+    )
   return { pending, tryNow }
 }
 

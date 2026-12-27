@@ -18,7 +18,7 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -41,7 +41,6 @@ export const CreateUserDialog = ({
   onCreated: (user: PublicUser) => void
   policy: NewUserPolicy
 }) => {
-  const failureText = useFailureText()
   const { passwordMinimumLength, passwordChangeRequired } = policy
   const defaultGroupIds = policy.defaultGroupIds.filter(id => groups.some(group => group.id === id))
   const { open, setOpen } = useCreateDialog(disabled)
@@ -52,7 +51,7 @@ export const CreateUserDialog = ({
   const [locale, setLocale] = useState(policy.defaultLocale)
   const tCommon = useTranslations('common')
   const t = useTranslations('settingsUsers')
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const minimumLength = Math.max(1, passwordMinimumLength)
   const PasswordVisibilityIcon = passwordVisible ? IconEyeOff : IconEye
 
@@ -66,27 +65,20 @@ export const CreateUserDialog = ({
     setPassword(Array.from(bytes, byte => passwordAlphabet.charAt(byte % passwordAlphabet.length)).join(''))
   }
 
-  const createUser = async () => {
-    setIsSaving(true)
-    try {
-      const user = unwrapActionResult(await createUserAction({ username, password, groupIds, locale }))
-      onCreated(user)
-      setUsername('')
-      setPassword('')
-      setGroupIds(defaultGroupIds)
-      setLocale(policy.defaultLocale)
-      setDialogOpen(false)
-      toast({ title: t('createUser.created'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('createUser.createFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const createUser = () =>
+    run(
+      async () => {
+        const user = unwrapActionResult(await createUserAction({ username, password, groupIds, locale }))
+        onCreated(user)
+        setUsername('')
+        setPassword('')
+        setGroupIds(defaultGroupIds)
+        setLocale(policy.defaultLocale)
+        setDialogOpen(false)
+        toast({ title: t('createUser.created'), variant: 'success' })
+      },
+      { failed: t('createUser.createFailed') }
+    )
 
   return (
     <Dialog

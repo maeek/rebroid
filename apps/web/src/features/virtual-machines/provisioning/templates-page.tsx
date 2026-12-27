@@ -6,10 +6,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { deleteVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
@@ -50,28 +50,17 @@ export const TemplatesPage = ({
 }) => {
   const t = useTranslations('virtualMachines.templates')
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const query = useMachineTemplates(initial)
   const [deleting, setDeleting] = useState<VirtualMachineTemplate | null>(null)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
 
-  const remove = async (template: VirtualMachineTemplate) => {
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await deleteVirtualMachineTemplateAction(template.id)
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
+  const remove = (template: VirtualMachineTemplate) =>
+    run(async () => {
+      unwrapActionResult(await deleteVirtualMachineTemplateAction(template.id))
       await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       setDeleting(null)
       toast({ title: t('delete.done', { name: template.name }), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
-  }
+    })
 
   return (
     <TemplatesInventoryPage>
@@ -80,7 +69,7 @@ export const TemplatesPage = ({
         templates={query.data?.templates ?? []}
         hostNames={hostNames}
         onDelete={template => {
-          setFailure(null)
+          clearFailure()
           setDeleting(template)
         }}
       />
@@ -91,7 +80,7 @@ export const TemplatesPage = ({
         confirmLabel={t('delete.confirm')}
         pendingLabel={t('delete.pending')}
         pending={pending}
-        error={failure ? failureText.message(new ActionResultError(failure)) : undefined}
+        error={failure?.message}
         onConfirm={() => {
           if (deleting) void remove(deleting)
         }}

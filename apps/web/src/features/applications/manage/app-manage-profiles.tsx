@@ -14,7 +14,7 @@ import { AppPageFailure } from '@/features/applications/components/app-page-fail
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -24,12 +24,10 @@ import type { AppDefinition } from '@/features/applications/domain/app-definitio
 
 export const AppManageProfiles = () => {
   const t = useTranslations('applications.manage.profiles')
-  const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
-  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [profileToDelete, setProfileToDelete] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const { run, pending, failure, clearFailure } = useAction()
   const canDeleteProfiles = hasPermission(permissions, 'applications:delete')
 
   if (!app) {
@@ -40,19 +38,14 @@ export const AppManageProfiles = () => {
   const activeProfileName = app.profileMode === 'persistent' ? (app.profileName ?? 'default') : null
 
   const deleteProfile = async () => {
-    if (!profileToDelete || deleting) {
+    if (!profileToDelete) {
       return
     }
 
-    setDeleting(true)
-    try {
+    await run(async () => {
       await removeProfile(profileToDelete)
       setProfileToDelete(null)
-    } catch (error) {
-      setDeleteError(failureText.message(error))
-    } finally {
-      setDeleting(false)
-    }
+    })
   }
 
   return (
@@ -64,7 +57,7 @@ export const AppManageProfiles = () => {
           activeProfileName={activeProfileName}
           canDeleteProfiles={canDeleteProfiles}
           onRemove={name => {
-            setDeleteError(null)
+            clearFailure()
             setProfileToDelete(name)
           }}
         />
@@ -76,8 +69,8 @@ export const AppManageProfiles = () => {
         description={t('confirmDescription', { name: profileToDelete ?? '' })}
         confirmLabel={t('confirmLabel')}
         pendingLabel={t('pending')}
-        error={deleteError}
-        pending={deleting}
+        error={failure?.message}
+        pending={pending}
         onConfirm={() => void deleteProfile()}
       />
     </EditorPage>

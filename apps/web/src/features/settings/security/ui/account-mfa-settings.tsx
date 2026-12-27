@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -24,27 +24,23 @@ export const AccountMfaSettings = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsSecurity.mfa')
-  const failureText = useFailureText()
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
-  const [isUpdatingMfa, setIsUpdatingMfa] = useState(false)
+  const { run, pending: isUpdatingMfa } = useAction()
 
-  const disableMfa = async () => {
-    setIsUpdatingMfa(true)
-    try {
-      unwrapActionResult(await disableMfaAction({ currentPassword: mfaPassword, code: mfaCode }))
-      toast({
-        title: t('disabledTitle'),
-        description: t('disabledDescription'),
-        variant: 'success'
-      })
-      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
-    } catch (error) {
-      toast({ title: t('disableFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setIsUpdatingMfa(false)
-    }
-  }
+  const disableMfa = () =>
+    run(
+      async () => {
+        unwrapActionResult(await disableMfaAction({ currentPassword: mfaPassword, code: mfaCode }))
+        toast({
+          title: t('disabledTitle'),
+          description: t('disabledDescription'),
+          variant: 'success'
+        })
+        await signOut({ callbackUrl: pagePath('/login'), redirect: true })
+      },
+      { failed: t('disableFailed') }
+    )
 
   let status = t('status.off')
   if (initialEnabled) status = required ? t('requiredNotice') : t('status.on')

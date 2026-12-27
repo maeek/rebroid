@@ -6,9 +6,8 @@ import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -29,11 +28,10 @@ export const ProfilePhotoSettings = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsGeneral')
-  const failureText = useFailureText()
   const [savedAvatar, setSavedAvatar] = useState(avatar)
   const [draftAvatar, setDraftAvatar] = useState(avatar)
   const [preparing, setPreparing] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const saveFeedback = useSaveFeedback(draftAvatar)
   const dirty = draftAvatar !== savedAvatar
   const busy = loading || preparing || saving
@@ -41,18 +39,16 @@ export const ProfilePhotoSettings = ({
   const savePhoto = async () => {
     if (!dirty || busy) return
     saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
-      const user = unwrapActionResult(await updateCurrentProfileAction({ avatarDataUrl: draftAvatar }))
-      setSavedAvatar(user.avatarDataUrl)
-      setDraftAvatar(user.avatarDataUrl)
-      saveFeedback.confirmSaved(user.avatarDataUrl)
-      onSaved()
-    } catch (error) {
-      toast({ title: t('profile.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setSaving(false)
-    }
+    await run(
+      async () => {
+        const user = unwrapActionResult(await updateCurrentProfileAction({ avatarDataUrl: draftAvatar }))
+        setSavedAvatar(user.avatarDataUrl)
+        setDraftAvatar(user.avatarDataUrl)
+        saveFeedback.confirmSaved(user.avatarDataUrl)
+        onSaved()
+      },
+      { failed: t('profile.saveFailed') }
+    )
   }
 
   return (

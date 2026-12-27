@@ -6,13 +6,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
   deleteWorkspaceTemplateAction,
   deleteWorkspaceTemplatesAction
 } from '@/server/orchestrator/container-workspaces/template-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { workspaceTemplatesQueryKey } from '@/shared/model/machines/container-workspace'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
@@ -55,22 +56,17 @@ const DeleteDialog = ({ templates, onClose }: { templates: readonly WorkspaceTem
   const t = useTranslations('workspaceTemplates.delete')
   const queryClient = useQueryClient()
   const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const count = templates.length
   const bulk = count > 1
   const containers = templates.reduce((total, { management }) => total + (management?.containers ?? 0), 0)
   const close = () => {
-    setFailure(null)
+    clearFailure()
     onClose()
   }
 
   const removeOne = async ({ id, name }: WorkspaceTemplate) => {
-    const result = await deleteWorkspaceTemplateAction(id)
-    if (!result.ok) {
-      setFailure(result.error)
-      return
-    }
+    unwrapActionResult(await deleteWorkspaceTemplateAction(id))
     await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
     close()
     toast({ title: t('done', { name }), variant: 'success' })
@@ -83,15 +79,7 @@ const DeleteDialog = ({ templates, onClose }: { templates: readonly WorkspaceTem
     await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
     close()
   }
-  const confirm = async () => {
-    setPending(true)
-    setFailure(null)
-    try {
-      await (bulk ? removeAll() : removeOne(templates[0]))
-    } finally {
-      setPending(false)
-    }
-  }
+  const confirm = () => run(() => (bulk ? removeAll() : removeOne(templates[0])))
 
   return (
     <ConfirmMutationDialog
@@ -106,7 +94,7 @@ const DeleteDialog = ({ templates, onClose }: { templates: readonly WorkspaceTem
       confirmLabel={t('confirm')}
       pendingLabel={t('pending')}
       pending={pending}
-      error={failure ? failureText.message(new ActionResultError(failure)) : undefined}
+      error={failure?.message}
       onConfirm={() => void confirm()}
       onOpenChange={open => {
         if (!open) close()

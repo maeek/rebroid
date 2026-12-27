@@ -15,9 +15,10 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { createVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
 import { machineNameFrom } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -178,7 +179,6 @@ const CreateForm = ({
   const t = useTranslations('virtualMachines.provisioning')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const [blank] = useState(() => initialDraft(options))
   const [draft, setDraft] = useState<RecipeDraft>(blank)
   const [displayName, setDisplayName] = useState('')
@@ -187,8 +187,7 @@ const CreateForm = ({
   const [start, setStart] = useState(true)
   const [xmlOpen, setXmlOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const reportCreated = useMachineCreatedToast()
   const summary = useMachineSummaryText(draft)
   const failureNotice = useRef<HTMLDivElement>(null)
@@ -211,40 +210,34 @@ const CreateForm = ({
     setDisplayName('')
     setHostNameOverride(null)
     setColor(null)
-    setFailure(null)
+    clearFailure()
   }
 
   /** A failure belongs to the page or to the dialog, whichever sent the machine. */
   const showXml = (open: boolean) => {
-    setFailure(null)
+    clearFailure()
     setXmlOpen(open)
   }
 
   const create = async (xml: string | null) => {
-    if (blocked || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createVirtualMachineAction(hostId, {
-        name: hostName,
-        displayName: displayName.trim() || null,
-        color,
-        recipe,
-        xml,
-        start
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      const { machine } = result.data
+    if (blocked) return
+    await run(async () => {
+      const created = unwrapActionResult(
+        await createVirtualMachineAction(hostId, {
+          name: hostName,
+          displayName: displayName.trim() || null,
+          color,
+          recipe,
+          xml,
+          start
+        })
+      )
+      const { machine } = created
       await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
-      reportCreated(result.data, start)
+      reportCreated(created, start)
       setXmlOpen(false)
       router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -270,7 +263,7 @@ const CreateForm = ({
                 >
                   <Notice
                     tone='danger'
-                    title={failureText.message(new ActionResultError(failure))}
+                    title={failure.message}
                     requestId={failure.requestId}
                   />
                 </div>
@@ -368,7 +361,7 @@ const CreateForm = ({
         recipe={recipe}
         pending={pending}
         failure={failure}
-        onEdit={() => setFailure(null)}
+        onEdit={clearFailure}
         onCreate={xml => void create(xml)}
       />
       <SaveTemplateDialog

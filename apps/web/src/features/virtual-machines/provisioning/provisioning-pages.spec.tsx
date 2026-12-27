@@ -18,6 +18,7 @@ import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/sh
 const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/machines/new/vm/custom',
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams()

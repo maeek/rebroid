@@ -12,8 +12,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { useAction } from '@/hooks/use-action'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { egressUserHref } from '../../../egress-user-href'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
@@ -84,33 +84,21 @@ export const DeleteEgressGatewayDialog = ({
   onClosed: () => void
 }) => {
   const t = useTranslations('platformEgressGateways')
-  const failureText = useFailureText()
   const [open, setOpen] = useState(true)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure } = useAction()
   const [devices, setDevices] = useState<EgressRoutedDevice[] | null>(null)
   const [showDevices, setShowDevices] = useState(false)
 
-  const confirm = async () => {
-    setPending(true)
-    setError('')
-    try {
+  const confirm = () =>
+    run(async () => {
       const result = await api.remove(gateway.id)
-      if (result.ok) {
+      if (!result.ok && result.error.devices?.length) setDevices(result.error.devices)
+      else {
+        unwrapActionResult(result)
         onDeleted(gateway)
-        setOpen(false)
-        return
       }
-      if (result.error.devices?.length) {
-        setDevices(result.error.devices)
-        setOpen(false)
-        return
-      }
-      setError(failureText.message(new ActionResultError(result.error)))
-    } finally {
-      setPending(false)
-    }
-  }
+      setOpen(false)
+    })
 
   if (devices && showDevices)
     return (
@@ -128,7 +116,7 @@ export const DeleteEgressGatewayDialog = ({
       confirmLabel={t('actions.deleteGateway')}
       pending={pending}
       pendingLabel={t('delete.pending')}
-      error={error}
+      error={failure?.message}
       onConfirm={() => void confirm()}
       onOpenChange={next => {
         if (!next) setOpen(false)

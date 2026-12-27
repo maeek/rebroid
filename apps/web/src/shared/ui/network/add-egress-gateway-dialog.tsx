@@ -7,8 +7,9 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
+import { useAction } from '@/hooks/use-action'
+import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import { EgressContainerPicker, useEgressCandidates, type EgressCandidatesApi } from './egress-container-picker'
-import type { ActionError, ActionResult } from '@/shared/actions/action-result'
 import type { CreateEgressGatewayInput, EgressGateway } from '@/shared/contracts/egress-gateways'
 
 /** What adding a gateway asks of the server: the containers it can use, and the create itself. */
@@ -36,34 +37,25 @@ export const AddEgressGatewayDialog = ({
   const [name, setName] = useState('')
   const [containerName, setContainerName] = useState('')
   const candidates = useEgressCandidates(api, open)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
 
   const reset = () => {
     setName('')
     setContainerName('')
-    setFailure(null)
+    clearFailure()
   }
 
   const submit = async () => {
-    if (!name.trim() || !containerName || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await api.create({ name: name.trim(), containerName })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      onCreated(result.data)
+    if (!name.trim() || !containerName) return
+    await run(async () => {
+      onCreated(unwrapActionResult(await api.create({ name: name.trim(), containerName })))
       onOpenChange(false)
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
-  const nameError = failure?.fieldErrors?.name?.[0]
-  const containerError = failure?.fieldErrors?.containerName?.[0]
+  const fieldErrors = failure?.details?.fieldErrors
+  const nameError = fieldErrors?.name?.[0]
+  const containerError = fieldErrors?.containerName?.[0]
   const generalError = failure && !nameError && !containerError ? failure : null
 
   return (
@@ -128,7 +120,7 @@ export const AddEgressGatewayDialog = ({
           {generalError ? (
             <Notice
               tone='danger'
-              title={generalError.message}
+              title={generalError.details?.message ?? generalError.message}
               requestId={generalError.requestId}
             />
           ) : null}

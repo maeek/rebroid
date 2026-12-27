@@ -11,7 +11,7 @@ import { RuntimeVolumesSection } from './runtime-volumes-section'
 import type { PlatformVolume, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => router }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),

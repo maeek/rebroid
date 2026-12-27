@@ -120,7 +120,6 @@ const BackupPoints = ({
   onCreate: () => void
 }) => {
   const t = useTranslations('virtualMachines.machine.storage.checkpoints')
-  const failureText = useFailureText()
   const [deleting, setDeleting] = useState<VirtualMachineCheckpoint | null>(null)
   const [children, setChildren] = useState<ChildrenMode>('none')
   const sorted = checkpointsNewestFirst(checkpoints)
@@ -215,7 +214,7 @@ const BackupPoints = ({
         confirmLabel={t('delete.confirm')}
         pendingLabel={t('delete.pending')}
         pending={mutation.pending}
-        error={mutation.failure ? failureText.message(mutation.failure) : undefined}
+        error={mutation.failure?.message}
         onConfirm={() => {
           if (deleting) void remove(deleting)
         }}
@@ -254,7 +253,6 @@ const GuestFilesystems = ({
   inline: StorageMutation
 }) => {
   const t = useTranslations('virtualMachines.machine.storage.guest')
-  const failureText = useFailureText()
   const [confirming, setConfirming] = useState(false)
   const set = (frozen: boolean, through: StorageMutation) =>
     through.run(
@@ -303,7 +301,7 @@ const GuestFilesystems = ({
         confirmLabel={t('freeze')}
         pendingLabel={t('confirm.pending')}
         pending={mutation.pending}
-        error={mutation.failure ? failureText.message(mutation.failure) : undefined}
+        error={mutation.failure?.message}
         onConfirm={() => {
           void set(true, mutation).then(ok => {
             if (ok) setConfirming(false)
@@ -361,7 +359,7 @@ export const MachineBackupsSection = ({ machine }: { machine: Machine }) => {
       {inline.failure ? (
         <Notice
           tone='danger'
-          title={failureText.message(inline.failure)}
+          title={inline.failure.message}
         />
       ) : null}
       {storage ? (

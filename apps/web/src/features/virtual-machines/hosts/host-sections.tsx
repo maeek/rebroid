@@ -12,12 +12,13 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice, noticeToneFor } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { pagePath } from '@/shared/navigation/path'
@@ -511,28 +512,18 @@ export const RemoveHostDialog = ({
   const t = useTranslations('virtualMachines.hosts')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
 
-  const remove = async () => {
-    setPending(true)
-    setError(null)
-    try {
-      const result = await removeHostAction(host.id)
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
+  const remove = () =>
+    run(async () => {
+      unwrapActionResult(await removeHostAction(host.id))
       queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
         current?.filter(candidate => candidate.id !== host.id)
       )
       onOpenChange(false)
       toast({ title: t('toasts.removed'), variant: 'success' })
       router.replace(pagePath('/admin/virtual-machines/hosts'))
-    } finally {
-      setPending(false)
-    }
-  }
+    })
 
   return (
     <ConfirmMutationDialog
@@ -543,11 +534,11 @@ export const RemoveHostDialog = ({
       confirmLabel={t('remove.confirm')}
       pending={pending}
       pendingLabel={t('remove.pending')}
-      error={error?.message}
+      error={failure?.details?.message ?? failure?.message}
       onConfirm={() => void remove()}
       onOpenChange={next => {
         onOpenChange(next)
-        if (!next) setError(null)
+        if (!next) clearFailure()
       }}
     >
       <HostRemoveImpact machines={machines} />

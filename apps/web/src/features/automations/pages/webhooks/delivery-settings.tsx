@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { updateWebhookSettingsAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -28,11 +28,9 @@ export function DeliverySettings({
 }) {
   const t = useTranslations('automationPages.webhooks.settings')
   const format = useFormatter()
-  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState<Partial<WebhookSettings>>({})
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   const methods = draft.allowedMethods ?? endpoint?.allowedMethods ?? ['POST']
   const expiry = draft.expiresAt === undefined ? (endpoint?.expiresAt ?? null) : draft.expiresAt
   const changes: Partial<WebhookSettings> = {}
@@ -51,22 +49,16 @@ export function DeliverySettings({
   const { saved, confirmSaved } = useSaveFeedback(signature)
   const discard = () => {
     setDraft({})
-    setError('')
+    clearFailure()
   }
   async function save() {
-    if (!endpoint || !canSave || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!endpoint || !canSave) return
+    await run(async () => {
       unwrapActionResult(await updateWebhookSettingsAction(endpoint.id, changes))
       setDraft({})
       confirmSaved(signature)
       router.refresh()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <>
@@ -119,10 +111,10 @@ export function DeliverySettings({
               </>
             )}
           </fieldset>
-          {error && (
+          {failure && (
             <Notice
               tone='danger'
-              title={error}
+              title={failure.message}
             />
           )}
         </Section>

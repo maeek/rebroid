@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
-import { ActionResultError, type ActionError, type ActionResult } from '@/shared/actions/action-result'
+import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import { machineStorageQueryKey } from './use-machine-storage'
 
 /**
@@ -12,30 +12,23 @@ import { machineStorageQueryKey } from './use-machine-storage'
  */
 export const useStorageMutation = (hostId: string, uuid: string) => {
   const queryClient = useQueryClient()
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
-  const run = async <T>(action: () => Promise<ActionResult<T>>, done: (data: T) => string | null): Promise<boolean> => {
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await action()
-      await queryClient.invalidateQueries({ queryKey: machineStorageQueryKey(hostId, uuid) })
-      if (!result.ok) {
-        setFailure(result.error)
-        return false
-      }
-      const title = done(result.data)
-      if (title) toast({ title, variant: 'success' })
-      return true
-    } finally {
-      setPending(false)
-    }
-  }
+  const { run, pending, failure, clearFailure } = useAction()
   return {
     pending,
-    failure: failure ? new ActionResultError(failure) : null,
-    clearFailure: () => setFailure(null),
-    run
+    failure,
+    clearFailure,
+    /** `fallback` is the text of a failure that brings none. */
+    run: <T>(action: () => Promise<ActionResult<T>>, done: (data: T) => string | null, fallback?: string) =>
+      run(
+        async () => {
+          const result = await action()
+          // Also after a refusal, which may mean that the storage changed meanwhile.
+          await queryClient.invalidateQueries({ queryKey: machineStorageQueryKey(hostId, uuid) })
+          const title = done(unwrapActionResult(result))
+          if (title) toast({ title, variant: 'success' })
+        },
+        { fallback }
+      )
   }
 }
 

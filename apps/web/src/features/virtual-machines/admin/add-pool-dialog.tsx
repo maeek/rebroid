@@ -17,11 +17,12 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { createStoragePoolAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storagePoolNameIssue, storagePoolPathIssue } from '@/shared/model/virtual-machines/storage-pool-input'
-import type { ActionError } from '@/shared/actions/action-result'
 
 /** A host a pool can be created on. */
 export type PoolHostOption = { hostId: string; name: string }
@@ -59,10 +60,9 @@ export const AddPoolDialog = ({
   const emptyDraft: Draft = { hostId: initialHost, name: '', path: '', autostart: true, start: true }
   const [draft, setDraft] = useState(emptyDraft)
   const [touched, setTouched] = useState({ name: false, path: false })
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const set = (patch: Partial<Draft>) => {
-    setFailure(null)
+    clearFailure()
     setDraft(current => ({ ...current, ...patch }))
   }
 
@@ -71,7 +71,7 @@ export const AddPoolDialog = ({
   const path = draft.path.trim()
   const nameIssue = storagePoolNameIssue(name)
   const pathIssue = storagePoolPathIssue(path)
-  const taken = failure?.code === 'conflict'
+  const taken = failure?.details?.code === 'conflict'
   const general = failure && !taken ? failure : null
   const ready = hostId !== '' && nameIssue === null && pathIssue === null
 
@@ -80,28 +80,22 @@ export const AddPoolDialog = ({
   const pathError = touched.path && pathIssue ? t(`errors.${pathIssue}`) : undefined
 
   const submit = async () => {
-    if (!ready || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createStoragePoolAction(hostId, {
-        name,
-        type: 'dir',
-        path,
-        autostart: draft.autostart,
-        start: draft.start
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      toast({ title: t('created', { name: result.data.pool.name }), variant: 'success' })
+    if (!ready) return
+    await run(async () => {
+      const { pool } = unwrapActionResult(
+        await createStoragePoolAction(hostId, {
+          name,
+          type: 'dir',
+          path,
+          autostart: draft.autostart,
+          start: draft.start
+        })
+      )
+      toast({ title: t('created', { name: pool.name }), variant: 'success' })
       onOpenChange(false)
-      if (onCreated) onCreated(result.data.pool)
+      if (onCreated) onCreated(pool)
       else router.refresh()
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -114,7 +108,7 @@ export const AddPoolDialog = ({
         if (next) return
         setDraft(emptyDraft)
         setTouched({ name: false, path: false })
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -248,7 +242,7 @@ export const AddPoolDialog = ({
               {general ? (
                 <Notice
                   tone='danger'
-                  title={general.message}
+                  title={general.details?.message ?? general.message}
                   requestId={general.requestId}
                 />
               ) : null}

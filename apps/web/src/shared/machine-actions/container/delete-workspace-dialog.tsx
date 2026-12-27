@@ -13,9 +13,9 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { deleteContainerWorkspaceAction } from '@/server/orchestrator/container-workspaces/actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
 /** Deletes a workspace. Its home folder stays unless it is ticked here, or is not kept anyway. */
@@ -32,26 +32,17 @@ export const DeleteWorkspaceDialog = ({
   onDeleted: (workspace: ContainerWorkspace) => void
 }) => {
   const t = useTranslations('containerWorkspaces.delete')
-  const failureText = useFailureText()
   const homeId = useId()
   const [deleteHome, setDeleteHome] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
 
-  const remove = async () => {
-    if (pending) return
-    setPending(true)
-    setFailure(null)
-    try {
+  const remove = () =>
+    run(async () => {
       const result = await deleteContainerWorkspaceAction(workspace.id, {
         deleteHome: deleteHome || !workspace.keepsHome
       })
-      if (result.ok) onDeleted(result.data)
-      else setFailure(result.error)
-    } finally {
-      setPending(false)
-    }
-  }
+      onDeleted(unwrapActionResult(result))
+    })
 
   return (
     <ResponsiveDialog
@@ -62,7 +53,7 @@ export const DeleteWorkspaceDialog = ({
       onOpenChangeComplete={next => {
         if (next) return
         setDeleteHome(false)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -109,7 +100,7 @@ export const DeleteWorkspaceDialog = ({
           {failure ? (
             <Notice
               tone='danger'
-              title={failureText.message(new ActionResultError(failure))}
+              title={failure.message}
               requestId={failure.requestId}
             />
           ) : null}

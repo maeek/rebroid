@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -71,7 +72,7 @@ export const useRuntimeImageBuilderController = ({
     completed: number
     total: number
   } | null>(null)
-  const [isSavingRecipe, setIsSavingRecipe] = useState(false)
+  const { run: runRecipeSave, pending: isSavingRecipe } = useAction()
   const {
     activeJob,
     isRunning: isActiveJobRunning,
@@ -82,7 +83,7 @@ export const useRuntimeImageBuilderController = ({
     isSettingDefault,
     setAsDefault
   } = useActiveImageBuild(initialJob)
-  const [removingContextFileId, setRemovingContextFileId] = useState<string | null>(null)
+  const { run: runContextFileRemoval, pendingKey: removingContextFileId } = useAction<string>()
   const dockerfileContextReferences = useMemo(
     () => parseDockerfileContextReferences(values.dockerfile),
     [values.dockerfile]
@@ -256,51 +257,36 @@ export const useRuntimeImageBuilderController = ({
     }
   }
 
-  const removeContextFile = async (id: string) => {
-    if (removingContextFileId) return
-    setRemovingContextFileId(id)
-    try {
-      unwrapActionResult(await removeImageBuildContextFileAction(id))
-      setAvailableContextFiles(current => current.filter(file => file.id !== id))
-      setSelectedContextFileIds(current => {
-        const next = new Set(current)
-        next.delete(id)
-        return next
-      })
-    } catch (error) {
-      toast({
-        title: t('toasts.removeFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setRemovingContextFileId(null)
-    }
-  }
-
-  const saveRecipe = async () => {
-    setIsSavingRecipe(true)
-    try {
-      const recipe = unwrapActionResult(
-        await createImageBuildRecipeAction({
-          ...values,
-          androidVersion: values.androidVersion || null,
-          architecture: values.architecture || null,
-          contextFileIds: [...selectedContextFileIds]
+  const removeContextFile = (id: string) =>
+    runContextFileRemoval(
+      async () => {
+        unwrapActionResult(await removeImageBuildContextFileAction(id))
+        setAvailableContextFiles(current => current.filter(file => file.id !== id))
+        setSelectedContextFileIds(current => {
+          const next = new Set(current)
+          next.delete(id)
+          return next
         })
-      )
-      setSavedRecipes(current => [recipe, ...current])
-      toast({ title: t('toasts.recipeSaved'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('toasts.recipeSaveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSavingRecipe(false)
-    }
-  }
+      },
+      { key: id, failed: t('toasts.removeFailed') }
+    )
+
+  const saveRecipe = () =>
+    runRecipeSave(
+      async () => {
+        const recipe = unwrapActionResult(
+          await createImageBuildRecipeAction({
+            ...values,
+            androidVersion: values.androidVersion || null,
+            architecture: values.architecture || null,
+            contextFileIds: [...selectedContextFileIds]
+          })
+        )
+        setSavedRecipes(current => [recipe, ...current])
+        toast({ title: t('toasts.recipeSaved'), variant: 'success' })
+      },
+      { failed: t('toasts.recipeSaveFailed') }
+    )
 
   const startBuild = async () => {
     if (!canStart) return

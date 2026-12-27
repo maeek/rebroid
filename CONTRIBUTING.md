@@ -118,6 +118,10 @@ What to keep in mind when you change it:
 - `web` calls `POST /events/revoke` when an account's access changes or one of its sessions ends. It works whatever features are on.
 - An account has at most 50 streams and 100 unused tokens. A browser that is too slow to read is closed and tries again later.
 
+### Actions of a page
+
+A handler that sends one request runs it through `useAction` (`apps/web/src/hooks/use-action.ts`). It keeps the pending state, ignores a second click, shows the failure as a toast or keeps it for the dialog, and passes a redirect to the sign-in on to Next. The operation throws when it fails, so give it the result of a Server Action through `unwrapActionResult`. Rows whose actions may overlap need more than one hook. Write the state by hand only where the hook does not fit, such as for uploads with progress, optimistic changes that are rolled back, and a button that stays pending while the page changes.
+
 ### Bulk actions
 
 A bulk action in `web` is one Server Action that takes the list of items and calls the action for a single item through `runBulk`, so permission, feature check, validation and audit record stay per item. Don't call a single action in a loop: Next runs the Server Actions of a page one after another and renders the page again after each one that revalidates.

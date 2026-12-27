@@ -17,7 +17,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Textarea } from '@/components/ui/textarea'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createUserGroupAction } from '@/server/users/actions/create-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -66,11 +66,10 @@ export const CreateGroupDialog = ({
   disabled?: boolean
 }) => {
   const t = useTranslations('settingsUsers.createGroup')
-  const failureText = useFailureText()
   const { open, setOpen } = useCreateDialog(disabled)
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState<CreateGroupDraft>(createInitialGroupDraft)
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const resourceLimits = useResourceLimitBounds(open)
 
   const reset = () => {
@@ -82,24 +81,17 @@ export const CreateGroupDialog = ({
     setDraft(current => ({ ...current, ...patch }))
   }
 
-  const createGroup = async () => {
-    setIsSaving(true)
-    try {
-      const group = unwrapActionResult(await createUserGroupAction(buildCreateGroupInput(draft)))
-      onCreated(group)
-      setOpen(false)
-      reset()
-      toast({ title: t('created'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('createFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const createGroup = () =>
+    run(
+      async () => {
+        const group = unwrapActionResult(await createUserGroupAction(buildCreateGroupInput(draft)))
+        onCreated(group)
+        setOpen(false)
+        reset()
+        toast({ title: t('created'), variant: 'success' })
+      },
+      { failed: t('createFailed') }
+    )
 
   return (
     <Dialog

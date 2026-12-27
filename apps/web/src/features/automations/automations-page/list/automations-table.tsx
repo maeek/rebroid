@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconCalendarPlus, IconHistory, IconPencil, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -10,6 +10,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { ResponsiveDialog } from '@/components/ui/responsive-dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
 import {
@@ -99,15 +100,11 @@ export function AutomationsTable({
     setRunTarget(workflow)
     setRunOpen(true)
   }
-  const deleting = useRef(false)
-  const [busy, setBusy] = useState(false)
+  const { run, pending: busy } = useAction()
   const machineByTarget = useMemo(() => machinesByTarget(machines), [machines])
 
-  const deleteMany = async (items: AutomationGridRow[]) => {
-    if (deleting.current) return
-    deleting.current = true
-    setBusy(true)
-    try {
+  const deleteMany = (items: AutomationGridRow[]) =>
+    run(async () => {
       const { results, succeededIds: deletedIds } = await runBulkAction(
         failureText,
         items,
@@ -121,11 +118,7 @@ export function AutomationsTable({
       setPendingDelete(null)
       setBulkDeleteOpen(false)
       if (needsRefreshAfterBulk(results)) router.refresh()
-    } finally {
-      deleting.current = false
-      setBusy(false)
-    }
-  }
+    })
 
   const [type, ...otherTypes] = machineTypes
   const showType = otherTypes.length > 0 || pages.rows.some(row => workflowMachineType(row) !== type)

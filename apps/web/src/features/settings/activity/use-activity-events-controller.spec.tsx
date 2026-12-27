@@ -1,6 +1,6 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { toastFailure } from '@/hooks/use-toast'
+import { toast, toastFailure } from '@/hooks/use-toast'
 import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
 import { actionError } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
@@ -12,7 +12,7 @@ const renderHook = ((callback: Parameters<typeof renderHookBase>[0], options?: P
   renderHookBase(callback, { wrapper: QueryClientWrapper, ...options })) as typeof renderHookBase
 
 const { push } = vi.hoisted(() => ({ push: vi.fn<(url: string, options: { scroll: boolean }) => void>() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ push, refresh: vi.fn() }) }))
 vi.mock('@/server/audit/actions', () => ({ purgeAllAuditEventsAction: vi.fn(), saveAuditRetentionAction: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), toastFailure: vi.fn() }))
 const props: ActivityEventsTableProps = {
@@ -169,7 +169,10 @@ describe('refused audit maintenance', () => {
     vi.mocked(purgeAllAuditEventsAction).mockResolvedValue(refusal)
     const { result } = renderHook(() => useActivityEventsController({ ...props, application: undefined }))
     await act(() => result.current.purgeAll())
-    expect(vi.mocked(toastFailure).mock.lastCall?.[2]).toMatchObject({ message: 'Only administrators can do this.' })
+    expect(vi.mocked(toast).mock.lastCall?.[0]).toMatchObject({
+      detail: 'Only administrators can do this.',
+      variant: 'danger'
+    })
   })
 
   it('shows why the retention was refused', async () => {

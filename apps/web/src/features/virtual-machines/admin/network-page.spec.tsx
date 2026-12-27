@@ -19,6 +19,7 @@ import { NetworksPageClient } from './networks-page-client'
 const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams()

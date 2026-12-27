@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
@@ -8,6 +8,7 @@ import {
   normalizePayload,
   taskToForm
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
@@ -42,10 +43,9 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
   const [baselineForm, setBaselineForm] = useState<FormState>(() => defaultForm(firstActionType))
   const [isFormOpen, setIsFormOpen] = useState(false)
   const toggleFeedback = useImmediateSave()
-  const runningTask = useRef<string | null>(null)
-  const [runningTaskId, setRunningTaskId] = useState<string | null>(null)
+  const { run: runTask, pendingKey: runningTaskId = null } = useAction<string>()
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
+  const { run: runSave, pending: isSaving } = useAction()
   useValueChange([initialTasks], () => setTasks(initialTasks))
   // The orchestrator names its actions and built-in tasks in English.
   const tasks = useMemo(
@@ -107,44 +107,38 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
   }
 
   const submitForm = async () => {
-    setIsSaving(true)
-    try {
-      const payload = normalizePayload(form)
-      const cronExpression = scheduleToCron(form.schedule)
-      const { name, enabled, actionType } = form
-      const workflowHistoryTask = tasks.find(task => task.id === form.id && isWorkflowHistoryRetentionTask(task))
-      const actionChanged = actionType !== baselineForm.actionType
-      const payloadChanged = JSON.stringify(payload) !== JSON.stringify(normalizePayload(baselineForm))
-      const update = {
-        ...(!workflowHistoryTask && name !== baselineForm.name && { name }),
-        ...(enabled !== baselineForm.enabled && { enabled }),
-        ...(cronExpression !== scheduleToCron(baselineForm.schedule) && { cronExpression }),
-        ...(!workflowHistoryTask && actionChanged && { actionType }),
-        ...(((!workflowHistoryTask && actionChanged) || payloadChanged) && { payload })
-      }
-      let saved: ScheduledTask
-      if (workflowHistoryTask && !Object.keys(update).length) {
-        saved = workflowHistoryTask
-      } else if (form.id) {
-        saved = unwrapActionResult(await updateScheduledTaskAction(form.id, update))
-      } else {
-        saved = unwrapActionResult(
-          await createScheduledTaskAction({ name, enabled, actionType, cronExpression, payload })
-        )
-      }
-      replaceTask(saved)
-      setIsFormOpen(false)
-      resetForm()
-      toast({ title: form.id ? t('updated') : t('created') })
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+    await runSave(
+      async () => {
+        const payload = normalizePayload(form)
+        const cronExpression = scheduleToCron(form.schedule)
+        const { name, enabled, actionType } = form
+        const workflowHistoryTask = tasks.find(task => task.id === form.id && isWorkflowHistoryRetentionTask(task))
+        const actionChanged = actionType !== baselineForm.actionType
+        const payloadChanged = JSON.stringify(payload) !== JSON.stringify(normalizePayload(baselineForm))
+        const update = {
+          ...(!workflowHistoryTask && name !== baselineForm.name && { name }),
+          ...(enabled !== baselineForm.enabled && { enabled }),
+          ...(cronExpression !== scheduleToCron(baselineForm.schedule) && { cronExpression }),
+          ...(!workflowHistoryTask && actionChanged && { actionType }),
+          ...(((!workflowHistoryTask && actionChanged) || payloadChanged) && { payload })
+        }
+        let saved: ScheduledTask
+        if (workflowHistoryTask && !Object.keys(update).length) {
+          saved = workflowHistoryTask
+        } else if (form.id) {
+          saved = unwrapActionResult(await updateScheduledTaskAction(form.id, update))
+        } else {
+          saved = unwrapActionResult(
+            await createScheduledTaskAction({ name, enabled, actionType, cronExpression, payload })
+          )
+        }
+        replaceTask(saved)
+        setIsFormOpen(false)
+        resetForm()
+        toast({ title: form.id ? t('updated') : t('created') })
+      },
+      { failed: t('saveFailed') }
+    )
   }
 
   const toggleEnabled = async (task: ScheduledTask, enabled: boolean) => {
@@ -165,37 +159,37 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
   }
 
   const runNow = async (task: ScheduledTask, quiet = false) => {
-    if (runningTask.current !== null) return
-    runningTask.current = task.id
-    setRunningTaskId(task.id)
-    try {
-      const response = await runScheduledTaskNowAction(task.id)
-      if (!response.ok && response.error.code === 'conflict') {
-        if (quiet) throw new Error(t('alreadyRunningError', { name: task.name }))
-        toast({ title: t('alreadyRunning'), description: task.name })
-        return
+    await runTask(
+      async () => {
+        const response = await runScheduledTaskNowAction(task.id)
+        if (!response.ok && response.error.code === 'conflict') {
+          if (quiet) throw new Error(t('alreadyRunningError', { name: task.name }))
+          toast({ title: t('alreadyRunning'), description: task.name })
+          return
+        }
+        // The orchestrator goes on with a run that takes longer than a request may.
+        if (!response.ok && response.error.status === 504) {
+          if (quiet) throw new Error(t('stillRunningError', { name: task.name }))
+          toast({ title: t('stillRunning'), description: t('stillRunningDescription', { name: task.name }) })
+          return
+        }
+        const result = unwrapActionResult(response)
+        replaceTask(result)
+        if (result.lastStatus === 'failed') throw new Error(t('runReportedFailure'))
+        if (!quiet) toast({ title: t('completed') })
+      },
+      {
+        key: task.id,
+        failed: error => {
+          if (quiet) throw error
+          toast({
+            title: t('runFailed'),
+            ...failureText.toastFields(error),
+            variant: 'danger'
+          })
+        }
       }
-      // The orchestrator goes on with a run that takes longer than a request may.
-      if (!response.ok && response.error.status === 504) {
-        if (quiet) throw new Error(t('stillRunningError', { name: task.name }))
-        toast({ title: t('stillRunning'), description: t('stillRunningDescription', { name: task.name }) })
-        return
-      }
-      const result = unwrapActionResult(response)
-      replaceTask(result)
-      if (result.lastStatus === 'failed') throw new Error(t('runReportedFailure'))
-      if (!quiet) toast({ title: t('completed') })
-    } catch (error) {
-      if (quiet) throw error
-      toast({
-        title: t('runFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      runningTask.current = null
-      setRunningTaskId(null)
-    }
+    )
   }
 
   const forgetTasks = (ids: ReadonlySet<string>) => {

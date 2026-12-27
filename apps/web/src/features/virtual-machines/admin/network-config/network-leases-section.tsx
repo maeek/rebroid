@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { IconPin } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -9,10 +8,10 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
-import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -73,8 +72,7 @@ export const NetworkLeasesSection = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.config.leases')
   const router = useRouter()
-  const failure = useFailureText()
-  const [pinning, setPinning] = useState<string | null>(null)
+  const { run, pending, pendingKey } = useAction<string>()
   const byMac = new Map(machines?.flatMap(machine => machine.macs.map(mac => [mac, machine] as const)) ?? [])
   const settings = config?.settings ?? null
 
@@ -90,21 +88,19 @@ export const NetworkLeasesSection = ({
 
   const pin = async (lease: Lease, index: number) => {
     if (!config || !settings) return
-    setPinning(lease.ip)
-    try {
-      const result = await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
-        expectedRevision: config.revision,
-        settings: reserve(settings, lease, index)
-      })
-      if (isActionFailure(result)) {
-        failure.toast(t('pinFailed'), new ActionResultError(result.error))
-        return
-      }
-      toast({ title: t('pinned', { ip: lease.ip }), variant: 'success' })
-      router.refresh()
-    } finally {
-      setPinning(null)
-    }
+    await run(
+      async () => {
+        unwrapActionResult(
+          await updateVirtualMachineNetworkConfigAction(network.hostId, network.uuid, {
+            expectedRevision: config.revision,
+            settings: reserve(settings, lease, index)
+          })
+        )
+        toast({ title: t('pinned', { ip: lease.ip }), variant: 'success' })
+        router.refresh()
+      },
+      { key: lease.ip, failed: t('pinFailed') }
+    )
   }
 
   return (
@@ -172,9 +168,9 @@ export const NetworkLeasesSection = ({
                       <MutationButton
                         size='sm'
                         variant='secondary'
-                        pending={pinning === lease.ip}
+                        pending={pendingKey === lease.ip}
                         pendingLabel={t('pinning')}
-                        disabled={pinning !== null}
+                        disabled={pending}
                         onClick={() => void pin(lease, index)}
                       >
                         <IconPin className='size-4' />

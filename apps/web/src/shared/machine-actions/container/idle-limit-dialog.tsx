@@ -16,9 +16,9 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { setContainerWorkspaceIdleLimitAction } from '@/server/orchestrator/container-workspaces/actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
 const stops = ['workspace', 'own', 'never'] as const
@@ -40,27 +40,19 @@ const IdleLimitForm = ({
   onSaved: (workspace: ContainerWorkspace) => void
 }) => {
   const t = useTranslations('containerWorkspaces.idleLimit')
-  const failureText = useFailureText()
   const { idleLimit } = workspace
   const [stop, setStop] = useState(() => stopOf(idleLimit))
   const [minutes, setMinutes] = useState(String(idleLimit.minutes ?? idleLimit.inheritedMinutes ?? usualMinutes))
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure } = useAction()
   const own = Number(minutes)
   const invalid = stop === 'own' && !(Number.isInteger(own) && own >= min && own <= max)
 
   const save = async () => {
     if (invalid) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const chosen: Record<Stop, number | null> = { workspace: null, own, never: 0 }
-      const result = await setContainerWorkspaceIdleLimitAction(workspace.id, { minutes: chosen[stop] })
-      if (result.ok) onSaved(result.data)
-      else setFailure(result.error)
-    } finally {
-      setPending(false)
-    }
+    const chosen: Record<Stop, number | null> = { workspace: null, own, never: 0 }
+    await run(async () =>
+      onSaved(unwrapActionResult(await setContainerWorkspaceIdleLimitAction(workspace.id, { minutes: chosen[stop] })))
+    )
   }
 
   const inherited =
@@ -99,7 +91,7 @@ const IdleLimitForm = ({
       {failure ? (
         <Notice
           tone='danger'
-          title={failureText.message(new ActionResultError(failure))}
+          title={failure.message}
           requestId={failure.requestId}
         />
       ) : null}

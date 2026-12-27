@@ -1,11 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
+import { useAction } from '@/hooks/use-action'
 import { updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { StateView } from '@/shared/ui/state-view'
 import { useHostCache } from './use-host-cache'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
@@ -13,29 +11,17 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 /** The whole overview of a host that is turned off: nothing is read from it, so all there is to do is enable it. */
 export const HostOffState = ({ host }: { host: VirtualMachineHost }) => {
   const t = useTranslations('virtualMachines.hosts')
-  const failureText = useFailureText()
   const cache = useHostCache()
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
 
-  const enable = async () => {
-    if (pending) return
-    setPending(true)
-    try {
-      const result = await updateHostAction(host.id, { enabled: true })
-      if (!result.ok) {
-        toast({
-          title: t('off.enableFailed'),
-          ...failureText.toastFields(new ActionResultError(result.error)),
-          variant: 'danger'
-        })
-        return
-      }
-      cache.replace(result.data)
-      void cache.refresh()
-    } finally {
-      setPending(false)
-    }
-  }
+  const enable = () =>
+    run(
+      async () => {
+        cache.replace(unwrapActionResult(await updateHostAction(host.id, { enabled: true })))
+        void cache.refresh()
+      },
+      { failed: t('off.enableFailed') }
+    )
 
   return (
     <StateView

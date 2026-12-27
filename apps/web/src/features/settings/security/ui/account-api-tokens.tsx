@@ -22,7 +22,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/actions/api-token-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
@@ -53,7 +53,6 @@ function GenerateTokenDialog({
   onGenerated: () => void
 }) {
   const t = useTranslations('settingsSecurity.apiTokens.generate')
-  const failureText = useFailureText()
   const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -61,8 +60,7 @@ function GenerateTokenDialog({
   const [selected, setSelected] = useState<ApiTokenScope[]>([])
   const [expiry, setExpiry] = useState(() => defaultTokenExpiry(expiryChoices))
   const [credential, setCredential] = useState('')
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   function changeOpen(next: boolean) {
     if (pending) return
     if (!next) {
@@ -70,14 +68,12 @@ function GenerateTokenDialog({
       setName('')
       setExpiry(defaultTokenExpiry(expiryChoices))
       setSelected([])
-      setError('')
+      clearFailure()
     }
     setOpen(next)
   }
   async function generate() {
-    setPending(true)
-    setError('')
-    try {
+    await run(async () => {
       const result = unwrapActionResult(
         await generateApiTokenAction({
           name,
@@ -87,11 +83,7 @@ function GenerateTokenDialog({
       )
       setCredential(result.credential)
       onGenerated()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <Dialog
@@ -204,10 +196,10 @@ function GenerateTokenDialog({
                 </SelectContent>
               </Select>
             </FormField>
-            {error && (
+            {failure && (
               <Notice
                 tone='danger'
-                title={error}
+                title={failure.message}
               />
             )}
             <DialogActions
@@ -234,25 +226,17 @@ export function AccountApiTokens({
   maxExpiryDays?: number
 }) {
   const t = useTranslations('settingsSecurity.apiTokens')
-  const failureText = useFailureText()
   const router = useRouter()
   const [selected, setSelected] = useState<ApiTokenSummary | null>(null)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   if (!tokens.length && !scopes.length) return null
   async function revoke() {
-    if (!selected || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!selected) return
+    await run(async () => {
       unwrapActionResult(await revokeApiTokenAction(selected.id))
       setSelected(null)
       router.refresh()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <SettingsSection
@@ -305,7 +289,7 @@ export function AccountApiTokens({
               aria-label={t('revokeLabel', { name: token.name })}
               onClick={() => {
                 setSelected(token)
-                setError('')
+                clearFailure()
               }}
             >
               {t('revoke')}
@@ -320,7 +304,7 @@ export function AccountApiTokens({
         confirmLabel={t('revokeConfirm')}
         pendingLabel={t('revoking')}
         pending={pending}
-        error={error}
+        error={failure?.message}
         onConfirm={() => void revoke()}
         onOpenChange={open => {
           if (!open) setSelected(null)

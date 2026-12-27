@@ -12,6 +12,7 @@ const push = vi.fn()
 const replace = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, replace, refresh }),
   useSearchParams: () => new URLSearchParams()

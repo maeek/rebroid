@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -26,11 +25,10 @@ import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupEditPage = ({ group }: { group: UserGroup }) => {
   const t = useTranslations('settingsUsers')
-  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toGroupDraft(group))
   const [savedDraft, setSavedDraft] = useState(() => toGroupDraft(group))
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
   const resourceLimits = useResourceLimitBounds(true)
 
@@ -42,23 +40,17 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
 
   const saveGroup = async () => {
     saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
-      const next = toGroupDraft(saved)
-      setDraft(next)
-      setSavedDraft(next)
-      saveFeedback.confirmSaved(JSON.stringify(next))
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: t('groupEditor.saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+    await run(
+      async () => {
+        const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
+        const next = toGroupDraft(saved)
+        setDraft(next)
+        setSavedDraft(next)
+        saveFeedback.confirmSaved(JSON.stringify(next))
+        router.refresh()
+      },
+      { failed: t('groupEditor.saveFailed') }
+    )
   }
 
   return (

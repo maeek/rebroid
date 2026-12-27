@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -28,7 +28,6 @@ export const DockerOperationLimitsSection = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformServices.limits')
-  const failureText = useFailureText()
   const { data, error, isLoading, isValidating, mutate, replaceData } = usePollingQuery(
     'docker:operation-limits',
     loadLimits,
@@ -39,8 +38,7 @@ export const DockerOperationLimitsSection = ({
   )
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<OperationLimitsDraft | null>(null)
-  const [pending, setPending] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const parsed = dockerOperationLimitsSchema.safeParse(
     Object.fromEntries(dockerOperationLimitFields.map(({ key }) => [key, Number(draft?.[key])]))
   )
@@ -55,25 +53,22 @@ export const DockerOperationLimitsSection = ({
         slowRequestWarningMs: String(data.slowRequestWarningMs),
         longOperationTimeoutMs: String(data.longOperationTimeoutMs)
       })
-      setSaveError(null)
+      clearFailure()
     }
     setOpen(next)
   }
   const save = async () => {
-    if (!open || !parsed.success || !changed || pending) return
-    setPending(true)
-    setSaveError(null)
-    try {
-      const saved = await sendBff<DockerOperationLimits>(endpoint, parsed.data, 'PATCH')
-      await replaceData(saved)
-      setOpen(false)
-      toast({ title: t('saved'), variant: 'success' })
-      onSaved()
-    } catch (cause) {
-      setSaveError(failureText.message(cause, t('saveFallback')))
-    } finally {
-      setPending(false)
-    }
+    if (!open || !parsed.success || !changed) return
+    await run(
+      async () => {
+        const saved = await sendBff<DockerOperationLimits>(endpoint, parsed.data, 'PATCH')
+        await replaceData(saved)
+        setOpen(false)
+        toast({ title: t('saved'), variant: 'success' })
+        onSaved()
+      },
+      { fallback: t('saveFallback') }
+    )
   }
   return (
     <FieldChangesProvider
@@ -127,7 +122,7 @@ export const DockerOperationLimitsSection = ({
             draft={draft}
             pending={pending}
             canSave={Boolean(changed && parsed.success)}
-            error={saveError}
+            error={failure?.message ?? null}
             onChange={(key, value) => setDraft(current => (current ? { ...current, [key]: value } : current))}
             onSave={() => void save()}
             onCancel={() => setDialogOpen(false)}

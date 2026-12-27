@@ -8,6 +8,7 @@ import { StoragePoolsPageClient } from './storage-pools-page-client'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/admin/virtual-machines/storage-pools',
   useRouter: () => ({ push: vi.fn(), refresh, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()

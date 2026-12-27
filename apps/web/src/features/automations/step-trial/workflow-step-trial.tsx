@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { IconCopy, IconCrosshair, IconFilePlus, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -11,6 +11,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useAction } from '@/hooks/use-action'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -230,9 +231,8 @@ function StepTrial(machine: WorkflowStepToolsTarget) {
     ui: {}
   }
   const [tried, setTried] = useState<TriedStep[]>([])
-  const [running, setRunning] = useState(false)
+  const { run: attempt, pending: running } = useAction()
   const [picking, setPicking] = useState(false)
-  const pending = useRef(false)
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(tried)
   const point = stepPoint(selectedUses, draft.input)
   const pointX = point?.x ?? null
@@ -254,39 +254,35 @@ function StepTrial(machine: WorkflowStepToolsTarget) {
     setTried(current => current.map(step => (step.id === id ? { ...step, ...patch } : step)))
 
   const runStep = async () => {
-    if (pending.current || !selectedUses) return
-    pending.current = true
-    setRunning(true)
+    if (!selectedUses) return
     const input = getBackendActionInput(selectedUses, draft.input, draft.ui)
     const id = crypto.randomUUID()
-    setTried(current => [
-      {
-        id,
-        uses: selectedUses,
-        label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
-        summary: summarizeActionInput(tActions, selectedUses, input, command),
-        input,
-        run: null
+    await attempt(
+      async () => {
+        setTried(current => [
+          {
+            id,
+            uses: selectedUses,
+            label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
+            summary: summarizeActionInput(tActions, selectedUses, input, command),
+            input,
+            run: null
+          },
+          ...current
+        ])
+        const run = unwrapActionResult(
+          await runAutomationStepAction({
+            ...trial.target,
+            uses: selectedUses,
+            with: input
+          })
+        )
+        updateStep(id, { run })
+        const finished = await waitForStepRun(run, stepWaitMs(input), next => updateStep(id, { run: next }))
+        updateStep(id, { run: finished })
       },
-      ...current
-    ])
-    try {
-      const run = unwrapActionResult(
-        await runAutomationStepAction({
-          ...trial.target,
-          uses: selectedUses,
-          with: input
-        })
-      )
-      updateStep(id, { run })
-      const finished = await waitForStepRun(run, stepWaitMs(input), next => updateStep(id, { run: next }))
-      updateStep(id, { run: finished })
-    } catch (error) {
-      updateStep(id, { error: failureText.message(error) })
-    } finally {
-      pending.current = false
-      setRunning(false)
-    }
+      { failed: error => updateStep(id, { error: failureText.message(error) }) }
+    )
   }
 
   // The newest step is the one that runs. A step that waits can hold the machine for half an hour.

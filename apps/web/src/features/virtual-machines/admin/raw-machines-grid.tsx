@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { useAction } from '@/hooks/use-action'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent, virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
@@ -223,17 +224,14 @@ export const RawMachinesGrid = ({
     isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId))
   const startable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineOff(machine.state))
   const shutdownable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineRunning(machine.state))
-  const [bulkRunning, setBulkRunning] = useState(false)
+  const { run, pending: bulkRunning } = useAction()
   const [confirmingBulk, setConfirmingBulk] = useState<VirtualMachineSummary[] | null>(null)
   const runBulk = async (action: 'start' | 'shutdown', targets: VirtualMachineSummary[]) => {
-    if (targets.length === 0 || bulkRunning) return
-    setBulkRunning(true)
-    try {
+    if (targets.length === 0) return
+    await run(async () => {
       const done = await runner.runMany(targets, action)
       deselect(new Set(done.map(rowId)))
-    } finally {
-      setBulkRunning(false)
-    }
+    })
   }
   const bulkName = tGrid('bulkName', { count: confirmingBulk?.length ?? 0 })
 

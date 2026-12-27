@@ -11,7 +11,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
@@ -59,28 +59,20 @@ export const RuntimeNetworkDetail = ({
   view?: PlatformResourceView
 }) => {
   const t = useTranslations('platformDetails')
-  const failureText = useFailureText()
   const router = useRouter()
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
-  const [isRemoving, setIsRemoving] = useState(false)
+  const { run, pending: isRemoving } = useAction()
   const network = details.network
 
-  const removeNetwork = async () => {
-    setIsRemoving(true)
-    try {
-      unwrapActionResult(await removePlatformNetworkAction({ hostId, id: network.id }))
-      toast({ title: t('network.removed') })
-      router.push(pagePath('/admin/docker/networks'))
-    } catch (error) {
-      toast({
-        title: t('network.removeError'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsRemoving(false)
-    }
-  }
+  const removeNetwork = () =>
+    run(
+      async () => {
+        unwrapActionResult(await removePlatformNetworkAction({ hostId, id: network.id }))
+        toast({ title: t('network.removed') })
+        router.push(pagePath('/admin/docker/networks'))
+      },
+      { failed: t('network.removeError') }
+    )
 
   return (
     <>

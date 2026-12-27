@@ -18,6 +18,7 @@ const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrappe
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/admin/system/maintenance-tasks',
   useRouter: () => ({ refresh })
 }))

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -52,20 +52,19 @@ export const PlatformRuntimeForm = ({
   appliedRenderingSettings: (RenderingSettings | null)[] | null
   unavailable?: boolean
 }) => {
-  const failureText = useFailureText()
   const t = useTranslations('settingsOrchestrator')
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [form, setForm] = useState({ settings: initialSettings, savedSettings: initialSettings })
   const { settings, savedSettings } = form
   const saveFeedback = useSaveFeedback(JSON.stringify(settings))
-  const [operation, setOperation] = useState<'save' | 'restore' | null>(null)
+  const { run, pending, pendingKey: operation } = useAction<'save' | 'restore'>()
   const [confirmSave, setConfirmSave] = useState<'rendering' | 'security' | null>(null)
   const [restoreOpen, setRestoreOpen] = useState(false)
   const initialSnapshot = useRef(JSON.stringify(initialSettings))
   const patch = getRuntimeSettingsPatch(settings, savedSettings)
   const hasChanges = Object.keys(patch).length > 0
   const renderingValid = androidRenderingSettingsSchema.safeParse(settings.androidRendering).success
-  const isBusy = operation !== null || unavailable
+  const isBusy = pending || unavailable
   const confirmText =
     confirmSave === 'security'
       ? {
@@ -98,40 +97,28 @@ export const PlatformRuntimeForm = ({
   const saveSettings = async () => {
     if (isBusy || !hasChanges || !renderingValid) return
     saveFeedback.resetSaveFeedback()
-    setOperation('save')
-    try {
-      const saved = await saveOrchestratorUiSettings(patch)
-      setForm({ settings: saved, savedSettings: saved })
-      saveFeedback.confirmSaved(JSON.stringify(saved))
-      setConfirmSave(null)
-    } catch (error) {
-      toast({
-        title: t('runtime.saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setOperation(null)
-    }
+    await run(
+      async () => {
+        const saved = await saveOrchestratorUiSettings(patch)
+        setForm({ settings: saved, savedSettings: saved })
+        saveFeedback.confirmSaved(JSON.stringify(saved))
+        setConfirmSave(null)
+      },
+      { key: 'save', failed: t('runtime.saveFailed') }
+    )
   }
 
   const restoreSettings = async () => {
     if (isBusy) return
-    setOperation('restore')
-    try {
-      const saved = await resetOrchestratorUiSettings()
-      setForm({ settings: saved, savedSettings: saved })
-      setRestoreOpen(false)
-      toast({ title: t('runtime.restored'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('runtime.restoreFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setOperation(null)
-    }
+    await run(
+      async () => {
+        const saved = await resetOrchestratorUiSettings()
+        setForm({ settings: saved, savedSettings: saved })
+        setRestoreOpen(false)
+        toast({ title: t('runtime.restored'), variant: 'success' })
+      },
+      { key: 'restore', failed: t('runtime.restoreFailed') }
+    )
   }
 
   return (

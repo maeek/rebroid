@@ -25,7 +25,10 @@ vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ run
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   deleteApplicationProfileAction: vi.fn()
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() })
+}))
 
 beforeEach(() => {
   permissions = fullPermissions

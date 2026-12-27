@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { savedSignInsQuery } from '@/shared/ui/connection-access/saved-sign-ins-query'
 import { signInFits, signInLabel } from '@/shared/ui/connection-access/sign-in-draft'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -22,23 +22,16 @@ const askEachTime = 'ask'
 const SignInField = ({ hostId, uuid, info }: MachineProps & { info: MachineRdpInfo }) => {
   const t = useTranslations('virtualMachines.console.remote.signIn')
   const tChoice = useTranslations('signIns.choice')
-  const failure = useFailureText()
   const queryClient = useQueryClient()
   const { data } = useQuery(savedSignInsQuery)
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   const choices = data?.signIns.filter(signIn => signInFits(signIn, 'rdp'))
   const isListed = choices?.some(({ id }) => id === info.signInId)
-  const choose = async (value: string) => {
-    setPending(true)
-    try {
-      const chosen = value === askEachTime ? null : value
-      await chooseRdpSignIn(queryClient, { hostId, uuid }, info.storedAddress, chosen)
-    } catch (error) {
-      failure.toast(t('failed'), error)
-    } finally {
-      setPending(false)
-    }
-  }
+  const choose = (value: string) =>
+    run(
+      () => chooseRdpSignIn(queryClient, { hostId, uuid }, info.storedAddress, value === askEachTime ? null : value),
+      { failed: t('failed') }
+    )
   return (
     <SettingsField
       label={tChoice('label')}

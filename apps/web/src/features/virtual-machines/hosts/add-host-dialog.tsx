@@ -18,8 +18,10 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
@@ -28,7 +30,6 @@ import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
 import { AgentAddressField, AgentDockerField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
-import type { ActionError } from '@/shared/actions/action-result'
 import type {
   CreateVirtualMachineHostInput,
   VirtualMachineAgentCommand,
@@ -206,8 +207,7 @@ export const AddHostDialog = ({
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
   const [format, setFormat] = useState<AgentCommandFormat>('command')
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
   const docker = draft.docker && dockerAgentCommand !== null
@@ -216,32 +216,24 @@ export const AddHostDialog = ({
 
   const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
   const submit = async () => {
-    if (!ready || pending) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createHostAction(input)
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      const { host, enrolment } = result.data
+    if (!ready) return
+    await run(async () => {
+      const added = unwrapActionResult(await createHostAction(input))
+      const { host, enrolment } = added
       if (enrolment) enrol.open(enrolment)
       const copied = enrolment ? await copyCommand(enrolment[format]) : false
-      setCreated(result.data)
+      setCreated(added)
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
       toast({
         title: t('toastCreated', { name: host.name }),
         description: copied ? t('toastCopied') : undefined,
         variant: 'success'
       })
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
-  const fieldError = (field: string) => failure?.fieldErrors?.[field]?.[0]
-  const general = failure && !failure.fieldErrors ? failure : null
+  const fieldError = (field: string) => failure?.details?.fieldErrors?.[field]?.[0]
+  const general = failure && !failure.details?.fieldErrors ? failure : null
   const host = created ? (hosts.find(candidate => candidate.id === created.host.id) ?? created.host) : null
   const close = () => onOpenChange(false)
   const openHost = () => {
@@ -282,7 +274,7 @@ export const AddHostDialog = ({
               disabled={pending}
               value={draft.kind}
               onValueChange={kind => {
-                setFailure(null)
+                clearFailure()
                 change({ kind })
               }}
               className='sm:grid-cols-2'
@@ -343,7 +335,7 @@ export const AddHostDialog = ({
         {general ? (
           <Notice
             tone='danger'
-            title={general.message}
+            title={general.details?.message ?? general.message}
             requestId={general.requestId}
           />
         ) : null}
@@ -403,7 +395,7 @@ export const AddHostDialog = ({
         if (next) return
         setDraft(emptyDraft)
         setFormat('command')
-        setFailure(null)
+        clearFailure()
         setCreated(null)
         enrol.clear()
       }}

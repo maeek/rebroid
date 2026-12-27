@@ -20,7 +20,7 @@ import {
   ResponsiveDialogTrigger
 } from '@/components/ui/responsive-dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
@@ -38,28 +38,19 @@ export function CreateWebhookDialog({
   onCreated?: (endpoint: WebhookEndpoint) => void
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   const [issued, setIssued] = useState<Issued | null>(null)
-  async function submit() {
-    setPending(true)
-    setError('')
-    try {
+  const submit = () =>
+    run(async () => {
       const result = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
       setIssued(result)
       setOpen(false)
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
-  }
+    })
   return (
     <>
       <ResponsiveDialog
@@ -69,7 +60,7 @@ export function CreateWebhookDialog({
             setName('')
             setMethods(['POST'])
             setExpiresAt(null)
-            setError('')
+            clearFailure()
             setOpen(next)
           }
         }}
@@ -120,10 +111,10 @@ export function CreateWebhookDialog({
                 value={expiresAt}
                 onChange={setExpiresAt}
               />
-              {error && (
+              {failure && (
                 <Notice
                   tone='danger'
-                  title={error}
+                  title={failure.message}
                 />
               )}
               <DialogActions

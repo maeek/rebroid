@@ -1,27 +1,29 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback } from 'react'
+import { useAction } from './use-action'
 import { useConfirmedFeedback } from './use-confirmed-feedback'
 
+const throwOn = (error: unknown) => {
+  throw error
+}
+
+/** Saves a setting as soon as it changes, one at a time, and confirms the one that was saved. A failure is thrown. */
 export const useImmediateSave = () => {
-  const active = useRef(false)
-  const [pendingId, setPendingId] = useState<string | null>(null)
+  const { run, pendingKey = null } = useAction<string>()
   const { confirmation: savedId, confirm, reset } = useConfirmedFeedback<string>()
   const save = useCallback(
     async (id: string, commit: () => Promise<void>) => {
-      if (active.current) return
-      active.current = true
-      reset()
-      setPendingId(id)
-      try {
-        await commit()
-        confirm(id)
-      } finally {
-        active.current = false
-        setPendingId(null)
-      }
+      await run(
+        async () => {
+          reset()
+          await commit()
+          confirm(id)
+        },
+        { key: id, failed: throwOn }
+      )
     },
-    [confirm, reset]
+    [confirm, reset, run]
   )
-  return { pendingId, savedId, save }
+  return { pendingId: pendingKey, savedId, save }
 }

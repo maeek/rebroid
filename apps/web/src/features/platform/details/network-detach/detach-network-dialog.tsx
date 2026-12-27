@@ -1,12 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { detachPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -32,31 +31,28 @@ export const DetachNetworkDialog = ({
 }) => {
   const t = useTranslations('platformDetails.networkDetach')
   const tCommon = useTranslations('common.actions')
-  const failureText = useFailureText()
   const router = useRouter()
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   const containerName = target ? (target.container.names[0] ?? target.container.shortId) : ''
   const plan = target ? planNetworkDetach(t, target) : null
   const blocked = plan?.kind === 'blocked'
 
   const detach = async () => {
     if (!target || blocked) return
-    setPending(true)
-    try {
-      unwrapActionResult(
-        await detachPlatformNetworkContainerAction(
-          { hostId: target.hostId, id: target.network.id },
-          target.container.id
+    await run(
+      async () => {
+        unwrapActionResult(
+          await detachPlatformNetworkContainerAction(
+            { hostId: target.hostId, id: target.network.id },
+            target.container.id
+          )
         )
-      )
-      toast({ title: t('done', { container: containerName, network: target.network.name }) })
-      onOpenChange(false)
-      router.refresh()
-    } catch (error) {
-      toast({ title: t('errorTitle'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setPending(false)
-    }
+        toast({ title: t('done', { container: containerName, network: target.network.name }) })
+        onOpenChange(false)
+        router.refresh()
+      },
+      { failed: t('errorTitle') }
+    )
   }
 
   return (

@@ -9,10 +9,10 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useValueChange } from '@/hooks/use-value-change'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { MachineShortcutRow } from './machine-shortcut-row'
 import { ShortcutRow } from './shortcut-row'
@@ -51,7 +51,6 @@ export function ShortcutList({
   canOpenConsole?: boolean
 }) {
   const t = useTranslations('shortcuts.list')
-  const failureText = useFailureText()
   const { version, limit, items, error, denied, loading, expanded, fullyLoaded, setExpanded, reload, updateItems } =
     useShortcutListItems({ scope, ownerId, initial })
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(items)
@@ -63,8 +62,7 @@ export function ShortcutList({
     | null
   >(null)
   const [removal, setRemoval] = useState<SavedShortcut[] | null>(null)
-  const [removing, setRemoving] = useState(false)
-  const [removeError, setRemoveError] = useState('')
+  const { run, pending: removing, failure: removeFailure, clearFailure } = useAction()
   const [removeStale, setRemoveStale] = useState(false)
   const removeTrigger = useRef<HTMLElement | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
@@ -82,7 +80,7 @@ export function ShortcutList({
   }
   function confirmRemoval(targets: SavedShortcut[], trigger: HTMLElement) {
     removeTrigger.current = trigger
-    setRemoveError('')
+    clearFailure()
     setRemoveStale(false)
     setRemoval(targets)
   }
@@ -99,27 +97,22 @@ export function ShortcutList({
     )
   }
   async function remove() {
-    if (!removal || removing) return
-    setRemoving(true)
-    try {
-      const result = await deleteShortcutsAction(removal.map(({ id, revision }) => ({ id, revision })))
-      if (!result.ok) {
-        setRemoveError(failureText.message(new ActionResultError(result.error)))
-        if (result.error.code === 'conflict') {
+    if (!removal) return
+    await run(
+      async () => {
+        const result = await deleteShortcutsAction(removal.map(({ id, revision }) => ({ id, revision })))
+        if (!result.ok && result.error.code === 'conflict') {
           setRemoveStale(true)
           reload(expanded)
         }
-        return
-      }
-      const removed = new Set(removal.map(item => item.id))
-      updateItems(current => current.filter(item => !removed.has(item.id)))
-      clearSelection()
-      setRemoval(null)
-    } catch (cause) {
-      setRemoveError(failureText.message(cause, t('removeFailed')))
-    } finally {
-      setRemoving(false)
-    }
+        unwrapActionResult(result)
+        const removed = new Set(removal.map(item => item.id))
+        updateItems(current => current.filter(item => !removed.has(item.id)))
+        clearSelection()
+        setRemoval(null)
+      },
+      { fallback: t('removeFailed') }
+    )
   }
   const addControl = (
     <RowActionButton
@@ -270,7 +263,7 @@ export function ShortcutList({
         confirmLabel={t('removeConfirm', { count: removal?.length ?? 0 })}
         pendingLabel={t('removing')}
         pending={removing}
-        error={removeError}
+        error={removeFailure?.message}
         confirmDisabled={removeStale}
         finalFocus={() => (removeTrigger.current?.isConnected ? removeTrigger.current : addButton.current)}
         onConfirm={() => void remove()}

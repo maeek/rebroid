@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { useUploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import type { UploadTransfer } from '@/lib/http/upload-transfer'
@@ -25,7 +25,6 @@ export function useCreateAppMediaDraft({
   onApkApplied: (apk: UploadedApk) => void
 }) {
   const t = useTranslations('applications.create.media')
-  const failureText = useFailureText()
   const uploadApkWithFeedback = useUploadApkWithFeedback()
   const [uploadedApk, setUploadedApk] = useState<UploadedApk | null>(initialUploadedApk ?? null)
   const [pendingApkName, setPendingApkName] = useState<string | null>(null)
@@ -35,8 +34,7 @@ export function useCreateAppMediaDraft({
     apkSelectionUnavailable ? t('apkUnavailable') : undefined
   )
   const [manualIconPreview, setManualIconPreview] = useState<string | null>(null)
-  const [isPreparingIcon, setIsPreparingIcon] = useState(false)
-  const [iconError, setIconError] = useState<string>()
+  const iconPreparation = useAction()
   const [autoExtractIcon, setAutoExtractIcon] = useState(true)
   const isUploadingApk = pendingApkName !== null
   const extractedIcon = uploadedApk?.extractedIconDataUrl ?? null
@@ -82,26 +80,20 @@ export function useCreateAppMediaDraft({
   const prepareIcon = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file || isPreparingIcon || disabled) return
+    if (!file || disabled) return
 
-    setIsPreparingIcon(true)
-    setIconError(undefined)
-    try {
-      setManualIconPreview(await optimizeIconFile(file))
-    } catch (error) {
-      setIconError(failureText.message(error, t('chooseOtherImage')))
-    } finally {
-      setIsPreparingIcon(false)
-    }
+    await iconPreparation.run(async () => setManualIconPreview(await optimizeIconFile(file)), {
+      fallback: t('chooseOtherImage')
+    })
   }
 
   const clearIcon = () => {
-    setIconError(undefined)
+    iconPreparation.clearFailure()
     setManualIconPreview(null)
   }
 
   const changeAutoExtractIcon = (checked: boolean) => {
-    setIconError(undefined)
+    iconPreparation.clearFailure()
     setAutoExtractIcon(checked)
   }
 
@@ -121,8 +113,8 @@ export function useCreateAppMediaDraft({
     icon: {
       iconPreview,
       autoExtractIcon: !manualIconPreview && autoExtractIcon,
-      pending: isPreparingIcon,
-      error: iconError,
+      pending: iconPreparation.pending,
+      error: iconPreparation.failure?.message,
       onIconChange: (event: ChangeEvent<HTMLInputElement>) => void prepareIcon(event),
       onClearIcon: manualIconPreview ? clearIcon : undefined,
       onAutoExtractIconChange: extractedIcon && !manualIconPreview ? changeAutoExtractIcon : undefined

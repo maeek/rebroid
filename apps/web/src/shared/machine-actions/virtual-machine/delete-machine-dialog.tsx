@@ -17,6 +17,7 @@ import {
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { formatBytes } from '@/lib/format-bytes'
@@ -24,7 +25,7 @@ import { getBff } from '@/lib/http/bff'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { cn } from '@/lib/utils'
 import { deleteVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrator-error'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
@@ -129,9 +130,8 @@ export const DeleteMachineDialog = ({
   const [selected, setSelected] = useState<Set<string> | null>(null)
   const [forceOff, setForceOff] = useState(false)
   const forceOffId = useId()
-  const [pending, setPending] = useState(false)
-  const [turningOff, setTurningOff] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pendingKey, failure, clearFailure } = useAction<'remove' | 'force-off'>()
+  const pending = pendingKey === 'remove'
   const plan = useQuery({
     queryKey: ['virtual-machines', 'removal', machine.hostId, machine.uuid],
     queryFn: ({ signal }) =>
@@ -154,51 +154,45 @@ export const DeleteMachineDialog = ({
   const label = virtualMachineName(machine)
 
   const remove = async () => {
-    if (pending || !plan.data || (running && !forceOff)) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const volumes = disks.flatMap(disk => {
-        const key = keyOf(disk)
-        return disk.volume && key && chosen.has(key)
-          ? [{ poolUuid: disk.volume.poolUuid, volume: disk.volume.name }]
-          : []
-      })
-      const result = await deleteVirtualMachineAction(machine.hostId, machine.uuid, { volumes, forceOff })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
-      const { failed } = result.data
-      if (failed.length > 0) {
-        toast({
-          title: t('partial', { name: label, count: failed.length, names: failed.map(item => item.volume).join(', ') }),
-          variant: 'warning'
+    if (!plan.data || (running && !forceOff)) return
+    await run(
+      async () => {
+        const volumes = disks.flatMap(disk => {
+          const key = keyOf(disk)
+          return disk.volume && key && chosen.has(key)
+            ? [{ poolUuid: disk.volume.poolUuid, volume: disk.volume.name }]
+            : []
         })
-      } else toast({ title: t('done', { name: label }), variant: 'success' })
-      onOpenChange(false)
-      onDeleted?.()
-    } finally {
-      setPending(false)
-    }
+        const { failed } = unwrapActionResult(
+          await deleteVirtualMachineAction(machine.hostId, machine.uuid, { volumes, forceOff })
+        )
+        await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
+        if (failed.length > 0) {
+          toast({
+            title: t('partial', {
+              name: label,
+              count: failed.length,
+              names: failed.map(item => item.volume).join(', ')
+            }),
+            variant: 'warning'
+          })
+        } else toast({ title: t('done', { name: label }), variant: 'success' })
+        onOpenChange(false)
+        onDeleted?.()
+      },
+      { key: 'remove' }
+    )
   }
 
-  const forceOffNow = async () => {
-    setTurningOff(true)
-    setFailure(null)
-    try {
-      const result = await forceOffVirtualMachine(machine.hostId, machine.uuid)
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
-      await plan.refetch()
-    } finally {
-      setTurningOff(false)
-    }
-  }
+  const forceOffNow = () =>
+    run(
+      async () => {
+        unwrapActionResult(await forceOffVirtualMachine(machine.hostId, machine.uuid))
+        await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
+        await plan.refetch()
+      },
+      { key: 'force-off' }
+    )
 
   return (
     <ResponsiveDialog
@@ -210,7 +204,7 @@ export const DeleteMachineDialog = ({
         if (next) return
         setSelected(null)
         setForceOff(false)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -255,7 +249,7 @@ export const DeleteMachineDialog = ({
                       type='button'
                       size='sm'
                       variant='secondary'
-                      pending={turningOff}
+                      pending={pendingKey === 'force-off'}
                       pendingLabel={t('forceOffPending')}
                       onClick={() => void forceOffNow()}
                     >
@@ -314,7 +308,7 @@ export const DeleteMachineDialog = ({
           {failure ? (
             <Notice
               tone='danger'
-              title={failureText.message(new ActionResultError(failure))}
+              title={failure.message}
               requestId={failure.requestId}
             />
           ) : null}

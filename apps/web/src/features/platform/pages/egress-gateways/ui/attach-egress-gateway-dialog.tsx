@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { egressStatePresentation } from '../egress-gateway-text'
 import { KeepAttachedField } from './keep-attached-field'
 import type { EgressGatewayTranslator } from '../egress-gateway-translator'
@@ -179,15 +180,12 @@ export const AttachEgressGatewayDialog = ({
   onClosed: () => void
 }) => {
   const t = useTranslations('platformEgressGateways')
-  const failureText = useFailureText()
   const [open, setOpen] = useState(true)
   const { state: planState, reload: reloadPlan } = useAttachPlan(api, gateway.id)
   const [phase, setPhase] = useState<Phase>('routes')
   const [keepAttached, setKeepAttached] = useState(gateway.keepAttached)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure } = useAction()
   const [unsettled, setUnsettled] = useState<Unsettled | null>(null)
-  const inFlight = useRef(false)
   const plan = planState.status === 'ready' ? planState.plan : null
 
   const request = () => {
@@ -199,37 +197,26 @@ export const AttachEgressGatewayDialog = ({
     return api.attach(gateway.id, input)
   }
 
-  const confirm = async () => {
-    if (inFlight.current) return
-    inFlight.current = true
-    setPending(true)
-    setError('')
-    setUnsettled(null)
-    try {
+  const confirm = () =>
+    run(async () => {
+      setUnsettled(null)
       const result = await request()
-      if (!result.ok) {
-        if (result.error.code !== 'upstream_unavailable') {
-          setError(failureText.message(new ActionResultError(result.error)))
-          return
-        }
+      if (!result.ok && result.error.code === 'upstream_unavailable') {
         const { message } = result.error
         setUnsettled({ message, refreshing: true })
         void onRefresh().finally(() => setUnsettled({ message, refreshing: false }))
         return
       }
-      if (result.data.status === 'restart-needed') {
+      const outcome = unwrapActionResult(result)
+      if (outcome.status === 'restart-needed') {
         setPhase('restart')
         // The containers sharing its network may have changed since the dialog opened.
         reloadPlan()
         return
       }
-      onDone(result.data.result)
+      onDone(outcome.result)
       setOpen(false)
-    } finally {
-      inFlight.current = false
-      setPending(false)
-    }
-  }
+    })
 
   const close = () => {
     setOpen(false)
@@ -249,7 +236,7 @@ export const AttachEgressGatewayDialog = ({
       pending={pending}
       pendingLabel={text.pendingLabel}
       confirmDisabled={(mode === 'attach' && missingContainer) || waitingForPlan || Boolean(unsettled?.refreshing)}
-      error={error}
+      error={failure?.message}
       onConfirm={() => void confirm()}
       onOpenChange={next => {
         if (!next) close()

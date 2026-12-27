@@ -10,6 +10,7 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/',
   useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()

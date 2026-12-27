@@ -15,6 +15,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { getBff } from '@/lib/http/bff'
@@ -44,29 +45,22 @@ export const SavedApkPicker = ({
   const [open, setOpen] = useState(false)
   const { items: choices, loading, error: loadError, retry } = usePickerOptions(['saved-apks'], open, readSavedApks)
   const [selected, setSelected] = useState('')
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure, clearFailure } = useAction()
   const cancelButton = useRef<HTMLButtonElement>(null)
-  const choosing = useRef(false)
   const canChoose = !disabled && choices?.some(choice => choice.id === selected)
 
   const close = () => setOpen(false)
 
   const choose = async () => {
-    if (!canChoose || choosing.current) return
-    choosing.current = true
-    setPending(true)
-    setError(undefined)
-    try {
-      const apk = await getBff<UploadedApk>(`/api/bff/apks?id=${encodeURIComponent(selected)}`)
-      await onChoose(apk)
-      close()
-    } catch (cause) {
-      setError(failureText.message(cause, t('unavailable')))
-    } finally {
-      choosing.current = false
-      setPending(false)
-    }
+    if (!canChoose) return
+    await run(
+      async () => {
+        const apk = await getBff<UploadedApk>(`/api/bff/apks?id=${encodeURIComponent(selected)}`)
+        await onChoose(apk)
+        close()
+      },
+      { fallback: t('unavailable') }
+    )
   }
 
   return (
@@ -80,7 +74,7 @@ export const SavedApkPicker = ({
         if (next) {
           setOpen(true)
           setSelected('')
-          setError(undefined)
+          clearFailure()
         } else {
           close()
         }
@@ -105,7 +99,7 @@ export const SavedApkPicker = ({
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <div className='scrollbar-thin grid min-h-0 content-start gap-3 overflow-y-auto transform-gpu overscroll-contain p-1 -m-1'>
-          {error ? <Notice tone='danger'>{error}</Notice> : null}
+          {failure ? <Notice tone='danger'>{failure.message}</Notice> : null}
           {loadError ? <Notice tone='danger'>{failureText.message(loadError, t('loadFailed'))}</Notice> : null}
           {loading && !choices?.length ? (
             <p

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
@@ -150,7 +151,8 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
   const [manifest, setManifest] = useState(initialManifest)
   const [routedDevices, setRoutedDevices] = useState<EgressRoutedDevice[]>([])
   const [impact, setImpact] = useState<{ key: FeatureFlagKey; preview: FeatureDisableImpact } | null>(null)
-  const [pendingAction, setPendingAction] = useState<'check' | 'confirm' | FeatureFlagKey | null>(null)
+  const manifestAction = useAction<'check' | FeatureFlagKey>()
+  const confirming = useAction()
   const [previewKey, setPreviewKey] = useState<FeatureFlagKey | null>(null)
   const { pendingId: pendingKey, savedId, save } = useImmediateSave()
   const changing = useRef(false)
@@ -223,30 +225,23 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
 
   const confirmImpact = async () => {
     if (!impact) return
-    setPendingAction('confirm')
-    try {
+    await confirming.run(async () => {
       await applyFeature(impact.key, false, true)
-    } finally {
-      setPendingAction(null)
       setImpact(null)
-    }
+    })
   }
 
-  const runManifestAction = async (
+  const runManifestAction = (
     action: 'check' | FeatureFlagKey,
     request: () => Promise<ActionResult<FeatureFlagManifest>>
-  ) => {
-    if (pendingAction) return
-    setPendingAction(action)
-    try {
-      setManifest(unwrapActionResult(await request()))
-      router.refresh()
-    } catch (error) {
-      showFailure(error)
-    } finally {
-      setPendingAction(null)
-    }
-  }
+  ) =>
+    manifestAction.run(
+      async () => {
+        setManifest(unwrapActionResult(await request()))
+        router.refresh()
+      },
+      { key: action, failed: t('failedTitle'), fallback: t('failedFallback') }
+    )
 
   return (
     <FeaturesPageLayout
@@ -254,8 +249,8 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
         <MutationButton
           type='button'
           variant='outline'
-          disabled={pendingAction !== null}
-          pending={pendingAction === 'check'}
+          disabled={manifestAction.pending || confirming.pending}
+          pending={manifestAction.pendingKey === 'check'}
           pendingLabel={tPage('checkAgainPending')}
           onClick={() => void runManifestAction('check', refreshFeatureSupportAction)}
         >
@@ -268,14 +263,18 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
       {routedDevices.length ? <RoutedDevicesNotice devices={routedDevices} /> : null}
       <FeaturesList
         features={manifest.features}
-        pendingKey={pendingKey ?? previewKey ?? (pendingAction?.startsWith('feature.') ? pendingAction : null)}
+        pendingKey={
+          pendingKey ??
+          previewKey ??
+          (manifestAction.pendingKey?.startsWith('feature.') ? manifestAction.pendingKey : null)
+        }
         savedKey={savedId}
         onUpdate={updateFeature}
         onRetry={key => void runManifestAction(key, () => retryFeatureSynchronizationAction(key))}
       />
       <DisableImpactDialog
         impact={impact}
-        pending={pendingAction === 'confirm'}
+        pending={confirming.pending}
         onConfirm={() => void confirmImpact()}
         onCancel={() => setImpact(null)}
       />

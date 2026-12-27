@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAction } from '@/hooks/use-action'
 import { useValueChange } from '@/hooks/use-value-change'
 import { ProviderModelPurposes } from './provider-model-purposes'
 import { normalizeModelRoles } from './provider-model-usage'
@@ -127,7 +128,7 @@ export const ProviderModelAddDialog = ({
   const [modelId, setModelId] = useState('')
   const [label, setLabel] = useState('')
   const [roles, setRoles] = useState<AutomationAiProviderModelRole[]>(defaultRoles())
-  const [submitting, setSubmitting] = useState(false)
+  const { run, pending: submitting } = useAction()
   const busy = isSubmitting || submitting
   const ollama = providerKind === 'ollama'
   const availableModels = remoteModels.filter(model => !configuredModelIds.includes(model.id))
@@ -161,19 +162,14 @@ export const ProviderModelAddDialog = ({
     setStep(next)
   }
 
-  const submit = async () => {
-    setSubmitting(true)
-    try {
+  const submit = () =>
+    // Keep the draft open after a failure; the controller reports the failed operation.
+    run(async () => {
       if (step === 'download') {
         await onDownload(modelId.trim(), label)
         onOpenChange(false)
       } else if (await onAddExisting(modelId.trim(), label, roles)) onOpenChange(false)
-    } catch {
-      // Keep the draft open; the controller reports the failed operation.
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    })
 
   const back = (
     <Button

@@ -20,6 +20,7 @@ const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespa
 const refresh = vi.fn()
 
 vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
   usePathname: () => '/',
   useRouter: () => ({ refresh })
 }))

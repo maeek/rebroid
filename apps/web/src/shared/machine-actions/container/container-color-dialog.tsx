@@ -13,9 +13,9 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { setContainerWorkspaceColorAction } from '@/server/orchestrator/container-workspaces/actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { MachineColorPicker } from '@/shared/ui/machine-icon/machine-color-picker'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
@@ -30,22 +30,10 @@ const ContainerColorForm = ({
   onSaved: (workspace: ContainerWorkspace) => void
 }) => {
   const t = useTranslations('containerWorkspaces.color')
-  const failureText = useFailureText()
   const [color, setColor] = useState(() => machineColorOf(saved))
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure } = useAction()
 
-  const save = async () => {
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await setContainerWorkspaceColorAction(id, { color })
-      if (result.ok) onSaved(result.data)
-      else setFailure(result.error)
-    } finally {
-      setPending(false)
-    }
-  }
+  const save = () => run(async () => onSaved(unwrapActionResult(await setContainerWorkspaceColorAction(id, { color }))))
 
   return (
     <>
@@ -66,7 +54,7 @@ const ContainerColorForm = ({
       {failure ? (
         <Notice
           tone='danger'
-          title={failureText.message(new ActionResultError(failure))}
+          title={failure.message}
           requestId={failure.requestId}
         />
       ) : null}

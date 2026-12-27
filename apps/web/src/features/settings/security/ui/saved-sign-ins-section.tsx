@@ -15,6 +15,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteSignIn, savedSignInsQuery, saveSignIn } from '@/shared/ui/connection-access/saved-sign-ins-query'
 import { newSignInDraft, readSignInDraft, signInDraftOf } from '@/shared/ui/connection-access/sign-in-draft'
@@ -24,28 +25,20 @@ import type { SavedSignIn } from '@rebroid/core/contracts/saved-sign-ins'
 
 const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => void }) => {
   const t = useTranslations('signIns.manage')
-  const failure = useFailureText()
   const [draft, setDraft] = useState(() => (saved ? signInDraftOf(saved) : newSignInDraft))
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure, clearFailure } = useAction()
   const { input, invalid } = readSignInDraft(draft, { saved })
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (pending) return
     setSubmitted(true)
-    setError(undefined)
+    clearFailure()
     if (invalid.length > 0) return
-    setPending(true)
-    try {
+    await run(async () => {
       await saveSignIn(input, saved?.id)
       onSaved()
-    } catch (caught) {
-      setError(failure.message(caught))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <form
@@ -65,11 +58,11 @@ const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => vo
         saved={saved}
         disabled={pending}
       />
-      {error ? (
+      {failure ? (
         <Notice
           tone='danger'
           title={t('failed')}
-          description={error}
+          description={failure.message}
         />
       ) : null}
       <DialogActions
@@ -89,24 +82,17 @@ export const SavedSignInsSection = () => {
   const { data, error, isFetching, refetch } = useQuery(savedSignInsQuery)
   const [editing, setEditing] = useState<{ signIn?: SavedSignIn; open: boolean } | null>(null)
   const [deleting, setDeleting] = useState<SavedSignIn | null>(null)
-  const [deletePending, setDeletePending] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+  const deletion = useAction()
   const close = () => setEditing(current => current && { ...current, open: false })
   const reload = () => queryClient.invalidateQueries({ queryKey: savedSignInsQuery.queryKey })
 
   const remove = async () => {
-    if (!deleting || deletePending) return
-    setDeletePending(true)
-    setDeleteError('')
-    try {
+    if (!deleting) return
+    await deletion.run(async () => {
       await deleteSignIn(deleting.id)
       setDeleting(null)
       await reload()
-    } catch (caught) {
-      setDeleteError(failure.message(caught))
-    } finally {
-      setDeletePending(false)
-    }
+    })
   }
   const secretText = (secret: string) => {
     if (secret === 'key') return t('withKey')
@@ -164,7 +150,7 @@ export const SavedSignInsSection = () => {
             variant='danger-ghost'
             aria-label={t('deleteNamed', { name: signIn.name })}
             onClick={() => {
-              setDeleteError('')
+              deletion.clearFailure()
               setDeleting(signIn)
             }}
           >
@@ -201,11 +187,11 @@ export const SavedSignInsSection = () => {
         description={t('deleteDescription')}
         confirmLabel={t('delete')}
         pendingLabel={t('deleting')}
-        pending={deletePending}
-        error={deleteError}
+        pending={deletion.pending}
+        error={deletion.failure?.message}
         onConfirm={() => void remove()}
         onOpenChange={open => {
-          if (!open && !deletePending) setDeleting(null)
+          if (!open && !deletion.pending) setDeleting(null)
         }}
       />
     </SettingsSection>

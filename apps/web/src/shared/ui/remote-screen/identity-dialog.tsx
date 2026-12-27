@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { readableFingerprint } from './fingerprint'
 import { QuestionDialog, QuestionHeading, type QuestionProps } from './question-dialog'
 
@@ -37,9 +37,7 @@ export const IdentityDialog = ({
   onTrust: (fingerprint: string) => Promise<void>
 }) => {
   const t = useTranslations('remoteScreen.identity')
-  const failure = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<unknown>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const { open } = question
   const [wasOpen, setWasOpen] = useState(false)
   /** Stays while the dialog closes, so that it does not empty. */
@@ -51,7 +49,7 @@ export const IdentityDialog = ({
     if (open) {
       setShown(identity)
       setAnswered(false)
-      setError(null)
+      clearFailure()
     }
   } else if (open && identity && identity.offered !== shown?.offered && (!shown || answered)) {
     setShown(identity)
@@ -60,16 +58,10 @@ export const IdentityDialog = ({
   const { pinned = null, offered = null } = shown ?? {}
   const trust = async () => {
     if (!offered) return
-    setPending(true)
-    setError(null)
-    try {
+    await run(async () => {
       await onTrust(offered)
       setAnswered(true)
-    } catch (caught) {
-      setError(caught)
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <QuestionDialog {...question}>
@@ -91,10 +83,10 @@ export const IdentityDialog = ({
           />
         ) : null}
       </dl>
-      {error ? (
+      {failure ? (
         <Notice
           tone='danger'
-          description={failure.message(error)}
+          description={failure.message}
         />
       ) : null}
       <DialogActions

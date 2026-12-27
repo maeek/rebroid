@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -13,13 +13,11 @@ const isLive = (job: ContainerImageBuildJob | null) => job !== null && !terminal
 const buildPath = (jobId: string) => `/api/bff/platform/image-builds/${encodeURIComponent(jobId)}`
 
 export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) => {
-  const failureText = useFailureText()
   const t = useTranslations('platformImageBuilder.toasts')
   const [activeJob, setActiveJob] = useState(initialJob)
   const currentJob = useRef(initialJob)
-  const pending = useRef(false)
-  const [mutation, setMutation] = useState<'start' | 'cancel' | null>(null)
-  const [isSettingDefault, setIsSettingDefault] = useState(false)
+  const { run, pending, pendingKey } = useAction<'start' | 'cancel'>()
+  const settingDefault = useAction()
   const jobId = activeJob?.id
   const isRunning = isLive(activeJob)
 
@@ -41,67 +39,53 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     }
   })
 
-  const isIdle = () => !pending.current && !isLive(currentJob.current)
+  const isIdle = () => !pending && !isLive(currentJob.current)
 
   const startBuild = async (request: () => Promise<ContainerImageBuildJob>, successTitle: string) => {
     if (!isIdle()) return
-    pending.current = true
-    setMutation('start')
-    try {
-      const job = await request()
-      currentJob.current = job
-      setActiveJob(job)
-      toast({ title: successTitle, variant: 'success' })
-    } catch (error) {
-      toast({ title: t('startFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      pending.current = false
-      setMutation(null)
-    }
+    await run(
+      async () => {
+        const job = await request()
+        currentJob.current = job
+        setActiveJob(job)
+        toast({ title: successTitle, variant: 'success' })
+      },
+      { key: 'start', failed: t('startFailed') }
+    )
   }
 
   const cancelBuild = async () => {
     const job = currentJob.current
-    if (pending.current || !job || !isLive(job)) return
-    pending.current = true
-    setMutation('cancel')
-    try {
-      const next = await sendBff<ContainerImageBuildJob>(`${buildPath(job.id)}/cancel`, {})
-      if (acceptSnapshot(job.id, next) && next.status === 'cancelled') {
-        toast({ title: t('buildCancelled'), variant: 'success' })
-      }
-    } catch (error) {
-      toast({ title: t('cancelFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      pending.current = false
-      setMutation(null)
-    }
+    if (!job || !isLive(job)) return
+    await run(
+      async () => {
+        const next = await sendBff<ContainerImageBuildJob>(`${buildPath(job.id)}/cancel`, {})
+        if (acceptSnapshot(job.id, next) && next.status === 'cancelled') {
+          toast({ title: t('buildCancelled'), variant: 'success' })
+        }
+      },
+      { key: 'cancel', failed: t('cancelFailed') }
+    )
   }
 
   const setAsDefault = async () => {
-    if (!activeJob || activeJob.status !== 'succeeded' || isSettingDefault) return
-    setIsSettingDefault(true)
-    try {
-      await saveOrchestratorUiSettings({ defaultContainerImage: activeJob.targetImage })
-      toast({ title: t('defaultUpdated'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('defaultUpdateFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSettingDefault(false)
-    }
+    if (!activeJob || activeJob.status !== 'succeeded') return
+    await settingDefault.run(
+      async () => {
+        await saveOrchestratorUiSettings({ defaultContainerImage: activeJob.targetImage })
+        toast({ title: t('defaultUpdated'), variant: 'success' })
+      },
+      { failed: t('defaultUpdateFailed') }
+    )
   }
 
   return {
     activeJob,
     isIdle,
     isRunning,
-    isStarting: mutation === 'start',
-    isCancelling: mutation === 'cancel',
-    isSettingDefault,
+    isStarting: pendingKey === 'start',
+    isCancelling: pendingKey === 'cancel',
+    isSettingDefault: settingDefault.pending,
     startBuild,
     cancelBuild,
     setAsDefault

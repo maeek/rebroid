@@ -13,7 +13,11 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   preparePhoto: vi.fn()
 }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: mocks.refresh }) }))
+vi.mock('next/navigation', () => ({
+  unstable_rethrow: vi.fn(),
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: mocks.refresh })
+}))
 vi.mock('@/server/users/actions/update-user-action', () => ({ updateUserAction: mocks.updateUser }))
 vi.mock('@/server/users/actions/update-user-group-action', () => ({ updateUserGroupAction: mocks.updateGroup }))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))

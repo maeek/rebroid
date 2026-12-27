@@ -9,7 +9,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Visible } from '@/components/ui/visible'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { cn } from '@/lib/utils'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { SavedApplicationProfile } from '@/shared/model/application-profile/profile-history'
@@ -52,12 +52,10 @@ export const ApplicationProfileSelect = ({
   onDeleteProfile
 }: ApplicationProfileSelectProps) => {
   const t = useTranslations('sharedUi.applicationProfile')
-  const failureText = useFailureText()
   const nameId = useId()
   const [editNewProfileName, setEditNewProfileName] = useState(false)
   const [profileToDelete, setProfileToDelete] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const selectedName = name.trim()
   const persistentProfiles = useMemo(() => {
     const saved = savedProfiles.filter(profile => profile.mode === 'persistent')
@@ -99,25 +97,19 @@ export const ApplicationProfileSelect = ({
   const requestDelete = (event: MouseEvent, profileName: string) => {
     event.preventDefault()
     event.stopPropagation()
-    setDeleteError(null)
+    clearFailure()
     setProfileToDelete(profileName)
   }
 
   const confirmDelete = async () => {
-    if (!profileToDelete || !onDeleteProfile || deleting) {
+    if (!profileToDelete || !onDeleteProfile) {
       return
     }
 
-    setDeleting(true)
-    setDeleteError(null)
-    try {
+    await run(async () => {
       await onDeleteProfile(profileToDelete)
       setProfileToDelete(null)
-    } catch (error) {
-      setDeleteError(failureText.message(error))
-    } finally {
-      setDeleting(false)
-    }
+    })
   }
 
   return (
@@ -244,10 +236,10 @@ export const ApplicationProfileSelect = ({
         onOpenChange={open => !open && setProfileToDelete(null)}
         title={t('removeTitle')}
         description={t('removeDescription', { name: profileToDelete ?? '' })}
-        error={deleteError}
+        error={failure?.message}
         confirmLabel={t('removeConfirm')}
         pendingLabel={t('removing')}
-        pending={deleting}
+        pending={pending}
         onConfirm={() => void confirmDelete()}
       />
     </div>

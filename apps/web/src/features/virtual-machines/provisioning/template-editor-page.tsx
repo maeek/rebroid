@@ -10,12 +10,13 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -56,7 +57,6 @@ const Editor = ({
   const t = useTranslations('virtualMachines')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const failureText = useFailureText()
   const [saved, setSaved] = useState(() => ({
     hostId: template?.hostId ?? hostId,
     draft: template?.recipe && template.hostId === hostId ? draftOf(template.recipe, options) : initialDraft(options),
@@ -72,8 +72,7 @@ const Editor = ({
   const [draft, setDraft] = useState<RecipeDraft>(saved.draft)
   const [details, setDetails] = useState<TemplateDetails>(saved.details)
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const failureNotice = useRef<HTMLDivElement>(null)
   // The save bar may be far from the notice.
   useEffect(() => {
@@ -91,28 +90,24 @@ const Editor = ({
     setDraft(saved.draft)
     setDetails(saved.details)
     setSubmitted(false)
-    setFailure(null)
+    clearFailure()
     if (hostId !== saved.hostId) onHostChange(saved.hostId)
   }
 
   const save = async () => {
     setSubmitted(true)
-    if (pending || blocked || !details.name.trim()) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await saveVirtualMachineTemplateAction(template?.id ?? null, {
-        name: details.name.trim(),
-        description: details.description.trim(),
-        hostId,
-        recipe: recipeOf(draft, { forTemplate: true }),
-        maxPerUser: details.maxPerUser,
-        enabled: details.enabled
-      })
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
+    if (blocked || !details.name.trim()) return
+    await run(async () => {
+      const { name } = unwrapActionResult(
+        await saveVirtualMachineTemplateAction(template?.id ?? null, {
+          name: details.name.trim(),
+          description: details.description.trim(),
+          hostId,
+          recipe: recipeOf(draft, { forTemplate: true }),
+          maxPerUser: details.maxPerUser,
+          enabled: details.enabled
+        })
+      )
       await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       if (template) {
         const named = { ...details, name: details.name.trim(), description: details.description.trim() }
@@ -122,11 +117,9 @@ const Editor = ({
         router.refresh()
         return
       }
-      toast({ title: t('templates.form.saved', { name: result.data.name }), variant: 'success' })
+      toast({ title: t('templates.form.saved', { name }), variant: 'success' })
       router.push(pagePath('/admin/virtual-machines/templates'))
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   let status = summary
@@ -159,7 +152,7 @@ const Editor = ({
                 >
                   <Notice
                     tone='danger'
-                    title={failureText.message(new ActionResultError(failure))}
+                    title={failure.message}
                     requestId={failure.requestId}
                   />
                 </div>

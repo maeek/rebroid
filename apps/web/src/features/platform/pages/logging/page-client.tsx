@@ -5,9 +5,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useEngineLeftOut } from '@/features/platform/system/use-engine-left-out'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -43,10 +42,9 @@ export const LoggingPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformLogging.page')
-  const failureText = useFailureText()
   const [committed, setCommitted] = useState(initialSettings)
   const [draft, setDraft] = useState(() => draftFrom(initialSettings))
-  const [saving, setSaving] = useState(false)
+  const { run, pending: saving } = useAction()
   const [filters, setFilters] = useState<LogEntryFilters>({ service: 'all', level: 'all', search: '' })
   const entriesRef = useRef<HTMLDivElement>(null)
   const noEngine = useEngineLeftOut()
@@ -57,25 +55,22 @@ export const LoggingPageClient = ({
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
   const dirty = !loading && changed.length > 0
 
-  const save = async () => {
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
-      const saved = await sendBff<LogLevelSettings>(
-        '/api/bff/platform/logging',
-        { services: changed.map(service => ({ service, level: draft[service] })) },
-        'PATCH'
-      )
-      const next = draftFrom(saved)
-      setDraft(next)
-      setCommitted(saved)
-      saveFeedback.confirmSaved(JSON.stringify(next))
-    } catch (error) {
-      toast({ title: t('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setSaving(false)
-    }
-  }
+  const save = () =>
+    run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        const saved = await sendBff<LogLevelSettings>(
+          '/api/bff/platform/logging',
+          { services: changed.map(service => ({ service, level: draft[service] })) },
+          'PATCH'
+        )
+        const next = draftFrom(saved)
+        setDraft(next)
+        setCommitted(saved)
+        saveFeedback.confirmSaved(JSON.stringify(next))
+      },
+      { failed: t('saveFailed') }
+    )
 
   const discard = () => setDraft(baseline)
 

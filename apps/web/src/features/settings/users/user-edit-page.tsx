@@ -7,9 +7,8 @@ import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { updateUserAction } from '@/server/users/actions/update-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -38,11 +37,10 @@ export const UserEditPage = ({
   children?: ReactNode
 }) => {
   const t = useTranslations('settingsUsers')
-  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toUserDraft(user))
   const [savedDraft, setSavedDraft] = useState(() => toUserDraft(user))
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
   const [avatarPending, setAvatarPending] = useState(false)
   const busy = isSaving || avatarPending
@@ -64,23 +62,17 @@ export const UserEditPage = ({
   const saveUser = async () => {
     if (busy) return
     saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = unwrapActionResult(await updateUserAction(user.id, buildUserUpdateInput(draft)))
-      const next = toUserDraft(saved)
-      setDraft(next)
-      setSavedDraft(next)
-      saveFeedback.confirmSaved(JSON.stringify(next))
-      router.refresh()
-    } catch (error) {
-      toast({
-        title: t('userEditor.saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
+    await run(
+      async () => {
+        const saved = unwrapActionResult(await updateUserAction(user.id, buildUserUpdateInput(draft)))
+        const next = toUserDraft(saved)
+        setDraft(next)
+        setSavedDraft(next)
+        saveFeedback.confirmSaved(JSON.stringify(next))
+        router.refresh()
+      },
+      { failed: t('userEditor.saveFailed') }
+    )
   }
 
   return (

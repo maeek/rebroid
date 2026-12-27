@@ -18,8 +18,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { XmlEditor } from '@/shared/ui/xml-editor'
+import type { ActionFailure } from '@/hooks/use-action'
 import type { VirtualMachineRecipe, VirtualMachineXmlPreview } from '@/shared/contracts/virtual-machines'
 
 /**
@@ -43,7 +43,7 @@ export const MachineXmlDialog = ({
   name: string
   recipe: VirtualMachineRecipe
   pending: boolean
-  failure: ActionError | null
+  failure: ActionFailure | null
   /** The XML changed, so the failure of the last attempt no longer describes it. */
   onEdit: () => void
   onCreate: (xml: string) => void
@@ -122,7 +122,7 @@ export const MachineXmlDialog = ({
           {failure ? (
             <Notice
               tone='danger'
-              title={failureText.message(new ActionResultError(failure))}
+              title={failure.message}
               requestId={failure.requestId}
             />
           ) : null}

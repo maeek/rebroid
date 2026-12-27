@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { pickGeneralUiSettings, type GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -25,10 +25,9 @@ export const ConsoleDefaultsPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformPages.consoleDefaults')
-  const failureText = useFailureText()
   const [settings, setSettings] = useState(initialSettings)
   const [committed, setCommitted] = useState(initialSettings)
-  const [isSaving, setIsSaving] = useState(false)
+  const { run, pending: isSaving } = useAction()
   const saveFeedback = useSaveFeedback(JSON.stringify(settings))
   const [resetOpen, setResetOpen] = useState(false)
   const changeCount = Object.keys(settings).filter(
@@ -36,43 +35,29 @@ export const ConsoleDefaultsPageClient = ({
   ).length
   const dirty = changeCount > 0
 
-  const saveSettings = async () => {
-    saveFeedback.resetSaveFeedback()
-    setIsSaving(true)
-    try {
-      const saved = pickGeneralUiSettings(await saveGeneralUiSettings(settings))
-      setSettings(saved)
-      setCommitted(saved)
-      saveFeedback.confirmSaved(JSON.stringify(saved))
-    } catch (error) {
-      toast({
-        title: t('toasts.saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const saveSettings = () =>
+    run(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        const saved = pickGeneralUiSettings(await saveGeneralUiSettings(settings))
+        setSettings(saved)
+        setCommitted(saved)
+        saveFeedback.confirmSaved(JSON.stringify(saved))
+      },
+      { failed: t('toasts.saveFailed') }
+    )
 
-  const resetSettings = async () => {
-    setIsSaving(true)
-    try {
-      const saved = pickGeneralUiSettings(await resetGeneralUiSettings())
-      setSettings(saved)
-      setCommitted(saved)
-      setResetOpen(false)
-      toast({ title: t('toasts.restored'), variant: 'success' })
-    } catch (error) {
-      toast({
-        title: t('toasts.resetFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setIsSaving(false)
-    }
-  }
+  const resetSettings = () =>
+    run(
+      async () => {
+        const saved = pickGeneralUiSettings(await resetGeneralUiSettings())
+        setSettings(saved)
+        setCommitted(saved)
+        setResetOpen(false)
+        toast({ title: t('toasts.restored'), variant: 'success' })
+      },
+      { failed: t('toasts.resetFailed') }
+    )
 
   return (
     <FieldChangesProvider

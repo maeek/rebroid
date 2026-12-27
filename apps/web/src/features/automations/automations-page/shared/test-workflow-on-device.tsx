@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import {
   ResponsiveDialogTrigger
 } from '@/components/ui/responsive-dialog'
 import { Switch } from '@/components/ui/switch'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import {
   runAutomationFromEditorAction,
@@ -144,12 +144,10 @@ function TestRunDialog({
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
   const t = useTranslations('automationWorkflows.testRun')
-  const failureText = useFailureText()
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
   const [startIfNeeded, setStartIfNeeded] = useState(false)
-  const [running, setRunning] = useState(false)
-  const pending = useRef(false)
+  const { run: launch, pending: running } = useAction()
   const options = useWorkflowRunTargets(type && { type })
   const target = options.data?.targets.find(
     machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
@@ -157,9 +155,7 @@ function TestRunDialog({
   const blocked = unsaved && draftYaml === null
 
   const run = async () => {
-    if (!target || pending.current || blocked) return
-    pending.current = true
-    setRunning(true)
+    if (!target || blocked) return
     const entered = Object.keys(values).length > 0 && { inputs: values, inputRevision: workflow.inputRevision ?? 0 }
     const draft = unsaved && draftYaml !== null ? draftYaml : undefined
     const request = () =>
@@ -177,27 +173,21 @@ function TestRunDialog({
             draft
           )
         : runOnMachineAction(workflow.id, { target: machineTarget(target), ...entered }, draft)
-    try {
-      const result = unwrapActionResult(await request())
-      if ('staleInputs' in result) {
-        setValues({})
-        toast({ title: t('runFailed'), description: t('staleInputs'), variant: 'danger' })
-        return
-      }
-      rememberTarget(workflowMachineKey(target))
-      if (isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
-      onRunStarted({ run: result, target })
-      close()
-    } catch (error) {
-      toast({
-        title: t('runFailed'),
-        ...failureText.toastFields(error, t('runFailedFallback')),
-        variant: 'danger'
-      })
-    } finally {
-      pending.current = false
-      setRunning(false)
-    }
+    await launch(
+      async () => {
+        const result = unwrapActionResult(await request())
+        if ('staleInputs' in result) {
+          setValues({})
+          toast({ title: t('runFailed'), description: t('staleInputs'), variant: 'danger' })
+          return
+        }
+        rememberTarget(workflowMachineKey(target))
+        if (isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
+        onRunStarted({ run: result, target })
+        close()
+      },
+      { failed: t('runFailed'), fallback: t('runFailedFallback') }
+    )
   }
 
   return (

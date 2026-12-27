@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/notice'
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -17,7 +18,7 @@ import {
   discardVirtualMachinePendingChangesAction,
   updateVirtualMachineDefinitionAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
@@ -165,7 +166,7 @@ const DefinitionEditor = ({
   const [domainBaseline, setDomainBaseline] = useState('')
   const [xmlSelection, setXmlSelection] = useState<{ id: string | null; request: number; reveal: boolean } | null>(null)
   const navigationRef = useRef<HTMLElement>(null)
-  const [previewing, setPreviewing] = useState(false)
+  const { run: runPreview, pending: previewing } = useAction()
   const definition = domainBase?.definition ?? savedDefinition
   const domainEdited = domainView && domainText !== domainBaseline
   const outline = useMemo(() => (domainView ? domainXmlOutline(domainText) : null), [domainView, domainText])
@@ -220,8 +221,8 @@ const DefinitionEditor = ({
 
   const [filter, setFilter] = useState('')
   const [addOpen, setAddOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [reloading, setReloading] = useState(false)
+  const { run: runSave, pending: saving } = useAction()
+  const { run: runReload, pending: reloading } = useAction()
   const saveFeedback = useSaveFeedback(draft)
 
   const update = (change: (current: Draft) => Draft) => {
@@ -306,6 +307,11 @@ const DefinitionEditor = ({
     setDomainText('')
     setDomainBaseline('')
   }
+  /** Handles a failed request: a conflict also offers to reload the definition. */
+  const failedWith = (title: string) => (error: unknown) => {
+    if (error instanceof ActionResultError && error.failure.code === 'conflict') setConflict(true)
+    failureText.toast(title, error)
+  }
   const switchDomain = async (next: 'hardware' | 'domain') => {
     if ((next === 'domain') === domainView) return true
     if (previewing) return false
@@ -313,33 +319,24 @@ const DefinitionEditor = ({
       setDomainView(false)
       return true
     }
-    setPreviewing(true)
-    try {
-      const result = await previewDefinition(hostId, uuid, pendingChange())
-      if (!result.ok) {
-        if (result.error.code === 'conflict') setConflict(true)
-        failureText.toast(t('failed.title'), new ActionResultError(result.error))
-        return false
-      }
-      if (next === 'domain') {
-        setDomainText(result.data.xml)
-        setDomainBaseline(result.data.xml)
-        setXmlSelection(null)
-        setLastOutline(null)
-        setDomainView(true)
-      } else {
-        setDomainBase(result.data)
-        setDraftState(emptyDraft())
-        setDomainView(false)
-        setSelectedId(resourcesRowId)
-      }
-      return true
-    } catch (error) {
-      failureText.toast(t('failed.title'), error)
-      return false
-    } finally {
-      setPreviewing(false)
-    }
+    return runPreview(
+      async () => {
+        const preview = unwrapActionResult(await previewDefinition(hostId, uuid, pendingChange()))
+        if (next === 'domain') {
+          setDomainText(preview.xml)
+          setDomainBaseline(preview.xml)
+          setXmlSelection(null)
+          setLastOutline(null)
+          setDomainView(true)
+        } else {
+          setDomainBase(preview)
+          setDraftState(emptyDraft())
+          setDomainView(false)
+          setSelectedId(resourcesRowId)
+        }
+      },
+      { failed: failedWith(t('failed.title')) }
+    )
   }
 
   const pickDevice = async (kind: DeviceChoice) => {
@@ -358,13 +355,10 @@ const DefinitionEditor = ({
   /** Applies tuning alone, which needs no review: each change shows where it is made. */
   const applyTuning = async () => {
     if (!tuning) return
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
+    await runSave(async () => {
+      saveFeedback.resetSaveFeedback()
       if (await tuning.apply()) toast({ title: e('tuningApplied'), variant: 'success' })
-    } finally {
-      setSaving(false)
-    }
+    })
   }
 
   /** Keeps the saved definition from a write's result, and says when the write takes effect. */
@@ -373,15 +367,15 @@ const DefinitionEditor = ({
     return appliesAt
   }
 
-  const apply = async () => {
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    setServerErrors({})
-    setConflict(false)
-    try {
-      const result = await updateVirtualMachineDefinitionAction(hostId, uuid, pendingChange())
-      if (result.ok) {
-        const appliesAt = storeDefinition(result.data)
+  const apply = () =>
+    runSave(
+      async () => {
+        saveFeedback.resetSaveFeedback()
+        setServerErrors({})
+        setConflict(false)
+        const appliesAt = storeDefinition(
+          unwrapActionResult(await updateVirtualMachineDefinitionAction(hostId, uuid, pendingChange()))
+        )
         void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
         void queryClient.invalidateQueries({ queryKey: ['virtual-machines'], exact: false, refetchType: 'inactive' })
         const fresh = emptyDraft()
@@ -401,62 +395,48 @@ const DefinitionEditor = ({
             variant: 'success'
           })
         }
-        return
+      },
+      {
+        failed: error => {
+          const refusal = error instanceof ActionResultError ? error.failure : undefined
+          if (refusal?.code === 'conflict') {
+            setConflict(true)
+            return
+          }
+          if (refusal?.code === 'validation') {
+            const fieldErrors = refusal.fieldErrors ?? {}
+            setServerErrors(fieldErrors)
+            const first = Object.keys(fieldErrors)[0]
+            const target = first === undefined ? undefined : devices.find(item => first.startsWith(`${item.id}/`))
+            if (target) select(target.id)
+          }
+          failureText.toast(t('failed.title'), error)
+        }
       }
-      const { error } = result
-      if (error.code === 'validation') {
-        const fieldErrors = error.fieldErrors ?? {}
-        setServerErrors(fieldErrors)
-        const first = Object.keys(fieldErrors)[0]
-        const target = first === undefined ? undefined : devices.find(item => first.startsWith(`${item.id}/`))
-        if (target) select(target.id)
-      } else if (error.code === 'conflict') {
-        setConflict(true)
-      }
-      if (error.code !== 'conflict') {
-        failureText.toast(t('failed.title'), new ActionResultError(error))
-      }
-    } catch (error) {
-      failureText.toast(t('failed.title'), error)
-    } finally {
-      setSaving(false)
-    }
-  }
+    )
 
-  const [discarding, setDiscarding] = useState(false)
+  const { run: runDiscard, pending: discarding } = useAction()
   /** Stores the hardware the machine runs with again, so nothing waits for its next start. */
-  const discardPending = async () => {
-    setDiscarding(true)
-    try {
-      const result = await discardVirtualMachinePendingChangesAction(hostId, uuid, savedDefinition.revision)
-      if (!result.ok) {
-        if (result.error.code === 'conflict') setConflict(true)
-        failureText.toast(t('pending.discardFailed'), new ActionResultError(result.error))
-        return false
-      }
-      tuning?.reset()
-      storeDefinition(result.data)
-      void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
-      void tuning?.refresh()
-      toast({ title: t('pending.discarded'), variant: 'success' })
-      return true
-    } catch (error) {
-      failureText.toast(t('pending.discardFailed'), error)
-      return false
-    } finally {
-      setDiscarding(false)
-    }
-  }
+  const discardPending = () =>
+    runDiscard(
+      async () => {
+        const stored = unwrapActionResult(
+          await discardVirtualMachinePendingChangesAction(hostId, uuid, savedDefinition.revision)
+        )
+        tuning?.reset()
+        storeDefinition(stored)
+        void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
+        void tuning?.refresh()
+        toast({ title: t('pending.discarded'), variant: 'success' })
+      },
+      { failed: failedWith(t('pending.discardFailed')) }
+    )
 
-  const reload = async () => {
-    setReloading(true)
-    try {
+  const reload = () =>
+    runReload(async () => {
       await onReload()
       setConflict(false)
-    } finally {
-      setReloading(false)
-    }
-  }
+    })
 
   const wholeChangeCodes = errors['/']
   const detailErrors = deviceFieldErrors(errors, current?.id ?? '')
@@ -609,21 +589,15 @@ const DefinitionEditor = ({
           update(draftNow => setField(draftNow, device, fieldKey, value))
         }
         onPreviewXml={async () => {
-          setPreviewing(true)
-          try {
-            const result = await previewDefinition(hostId, uuid, pendingChange())
-            if (!result.ok) {
-              if (result.error.code === 'conflict') setConflict(true)
-              failureText.toast(t('failed.title'), new ActionResultError(result.error))
-              return null
-            }
-            return result.data.definition.devices.find(item => item.id === device.id)?.xml ?? null
-          } catch (error) {
-            failureText.toast(t('failed.title'), error)
-            return null
-          } finally {
-            setPreviewing(false)
-          }
+          let xml: string | null = null
+          await runPreview(
+            async () => {
+              const preview = unwrapActionResult(await previewDefinition(hostId, uuid, pendingChange()))
+              xml = preview.definition.devices.find(item => item.id === device.id)?.xml ?? null
+            },
+            { failed: failedWith(t('failed.title')) }
+          )
+          return xml
         }}
         onXml={xml => {
           update(draftNow => setDeviceXml(draftNow, device, xml))

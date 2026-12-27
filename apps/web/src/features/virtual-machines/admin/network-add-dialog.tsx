@@ -18,9 +18,11 @@ import {
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineNetworkAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   emptyNetworkDraft,
   networkDraftInput,
@@ -30,7 +32,6 @@ import {
 } from '@/shared/model/virtual-machines/network-definition'
 import { networkHref } from './network-model'
 import type { HostRead } from './inventory-model'
-import type { ActionError } from '@/shared/actions/action-result'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 
 const Body = ({ children }: { children: React.ReactNode }) => {
@@ -65,8 +66,7 @@ export const NetworkAddDialog = ({
   const [draft, setDraft] = useState<NetworkDraft>(emptyNetworkDraft)
   const [hostChoice, setHostChoice] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<ActionError | null>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const set = (patch: Partial<NetworkDraft>) => setDraft(current => ({ ...current, ...patch }))
 
   const hostId =
@@ -89,16 +89,11 @@ export const NetworkAddDialog = ({
 
   const submit = async () => {
     setSubmitted(true)
-    if (pending || !hostId || problems.length > 0) return
-    setPending(true)
-    setFailure(null)
-    try {
-      const result = await createVirtualMachineNetworkAction(hostId, networkDraftInput(draft))
-      if (!result.ok) {
-        setFailure(result.error)
-        return
-      }
-      const { network, incomplete } = result.data
+    if (!hostId || problems.length > 0) return
+    await run(async () => {
+      const { network, incomplete } = unwrapActionResult(
+        await createVirtualMachineNetworkAction(hostId, networkDraftInput(draft))
+      )
       onOpenChange(false)
       toast({
         title: t('created', { name: network.name }),
@@ -111,9 +106,7 @@ export const NetworkAddDialog = ({
       }
       router.push(networkHref(network))
       router.refresh()
-    } finally {
-      setPending(false)
-    }
+    })
   }
 
   return (
@@ -127,7 +120,7 @@ export const NetworkAddDialog = ({
         setDraft(emptyNetworkDraft)
         setHostChoice(null)
         setSubmitted(false)
-        setFailure(null)
+        clearFailure()
       }}
     >
       <ResponsiveDialogContent
@@ -322,7 +315,7 @@ export const NetworkAddDialog = ({
               {failure ? (
                 <Notice
                   tone='danger'
-                  title={failure.message}
+                  title={failure.details?.message ?? failure.message}
                   requestId={failure.requestId}
                 />
               ) : null}

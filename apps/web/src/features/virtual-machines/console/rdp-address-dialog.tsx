@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { rdpInfoQuery, rdpRoute } from './use-rdp-info'
 import type { RdpAddress } from '@rebroid/core/virtual-machines/console'
@@ -55,27 +55,18 @@ const AddressForm = ({
   onSaved
 }: Pick<RdpAddressDialogProps, 'hostId' | 'uuid' | 'stored' | 'onSaved'> & { close: () => void }) => {
   const t = useTranslations('virtualMachines.console.remote.address')
-  const failure = useFailureText()
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string>()
+  const { run, pending, failure } = useAction()
 
-  const save = async (address: string | null) => {
-    setPending(true)
-    setError(undefined)
-    try {
+  const save = (address: string | null) =>
+    run(async () => {
       await sendBff<RdpAddress>(`${rdpRoute(hostId, uuid)}/address`, { address }, 'PATCH')
       // Whether the guest has an address now depends on more than this one.
       await queryClient.invalidateQueries({ queryKey: rdpInfoQuery(hostId, uuid).queryKey })
       close()
       onSaved?.()
-    } catch (caught) {
-      setError(failure.message(caught))
-    } finally {
-      setPending(false)
-    }
-  }
+    })
 
   return (
     <form
@@ -92,7 +83,7 @@ const AddressForm = ({
       <FormField
         layout='vertical'
         label={t('label')}
-        error={error}
+        error={failure?.message}
       >
         <Input
           ref={input}

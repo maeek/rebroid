@@ -18,7 +18,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
@@ -85,21 +85,13 @@ export function WebhookChangeDialog({
   onClosed?: () => void
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure, clearFailure } = useAction()
   async function confirm() {
-    if (!change || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!change) return
+    await run(async () => {
       await change.confirm()
       onDismiss()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <ConfirmMutationDialog
@@ -108,7 +100,7 @@ export function WebhookChangeDialog({
         if (!open) onDismiss()
       }}
       onClosed={() => {
-        setError('')
+        clearFailure()
         onClosed?.()
       }}
       finalFocus={finalFocus}
@@ -117,7 +109,7 @@ export function WebhookChangeDialog({
       confirmLabel={change?.label ?? ''}
       pendingLabel={t('saving')}
       pending={pending}
-      error={error}
+      error={failure?.message}
       tone={change?.danger ? 'danger' : 'warning'}
       onConfirm={() => void confirm()}
     />
@@ -134,26 +126,18 @@ export function RenameWebhookDialog({
   finalFocus: FinalFocus
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const failureText = useFailureText()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(true)
   const [name, setName] = useState(endpoint.name)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { run, pending, failure } = useAction()
   async function submit() {
-    if (!name.trim() || pending) return
-    setPending(true)
-    setError('')
-    try {
+    if (!name.trim()) return
+    await run(async () => {
       unwrapActionResult(await renameWebhookAction(endpoint.id, name.trim()))
       setOpen(false)
       router.refresh()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
+    })
   }
   return (
     <ResponsiveDialog
@@ -199,10 +183,10 @@ export function RenameWebhookDialog({
                 onChange={event => setName(event.target.value)}
               />
             </FormField>
-            {error && (
+            {failure && (
               <Notice
                 tone='danger'
-                title={error}
+                title={failure.message}
               />
             )}
             <DialogActions

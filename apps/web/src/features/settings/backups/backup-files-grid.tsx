@@ -9,7 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useAction } from '@/hooks/use-action'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
@@ -319,10 +319,8 @@ export const BackupFilesGrid = ({
 }) => {
   const t = useTranslations('settingsBackups.grid')
   const formatters = useFormatters()
-  const failureText = useFailureText()
   const [pendingDelete, setPendingDelete] = useState<BackupFile[] | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string>()
+  const { run, pending: deleting, failure, clearFailure } = useAction()
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   // Files deleted elsewhere drop out of the selection.
   const selectedFiles = files.filter(file => selectedIds.has(file.fileName))
@@ -336,22 +334,19 @@ export const BackupFilesGrid = ({
   )
   const confirmDelete = async () => {
     if (!pendingDelete) return
-    setDeleting(true)
-    setDeleteError(undefined)
-    try {
-      if (pendingDelete.length === 1) {
-        await onDelete(pendingDelete[0])
-        setSelectedIds(current => new Set([...current].filter(name => name !== pendingDelete[0].fileName)))
-      } else {
-        const deleted = await onDeleteMany(pendingDelete)
-        setSelectedIds(current => new Set([...current].filter(name => !deleted.has(name))))
-      }
-      setPendingDelete(null)
-    } catch (error) {
-      setDeleteError(failureText.message(error, t('deleteFailed')))
-    } finally {
-      setDeleting(false)
-    }
+    await run(
+      async () => {
+        if (pendingDelete.length === 1) {
+          await onDelete(pendingDelete[0])
+          setSelectedIds(current => new Set([...current].filter(name => name !== pendingDelete[0].fileName)))
+        } else {
+          const deleted = await onDeleteMany(pendingDelete)
+          setSelectedIds(current => new Set([...current].filter(name => !deleted.has(name))))
+        }
+        setPendingDelete(null)
+      },
+      { fallback: t('deleteFailed') }
+    )
   }
 
   return (
@@ -470,12 +465,12 @@ export const BackupFilesGrid = ({
         confirmLabel={t('deleteConfirm', { count: Math.max(1, pendingDelete?.length ?? 1) })}
         pendingLabel={t('deleting')}
         pending={deleting}
-        error={deleteError}
+        error={failure?.message}
         onConfirm={() => void confirmDelete()}
         onOpenChange={open => {
           if (!open) {
             setPendingDelete(null)
-            setDeleteError(undefined)
+            clearFailure()
           }
         }}
       />

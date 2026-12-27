@@ -10,6 +10,7 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { virtualMachineConnectionsId } from '@/shared/model/machines/virtual-machine-links'
@@ -34,8 +35,7 @@ export const ConnectionsSection = ({
   const { data, isPending, isFetching, error, refetch } = useQuery(machineConnectionsQuery(hostId, uuid))
   const [editing, setEditing] = useState<{ connection: MachineConnection | null } | null>(null)
   const [deleting, setDeleting] = useState<MachineConnection | null>(null)
-  const [deletePending, setDeletePending] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
+  const deletion = useAction()
 
   const columns = useMemo<DataGridColumnDef<MachineConnection>[]>(
     () => [
@@ -91,21 +91,15 @@ export const ConnectionsSection = ({
   )
 
   const remove = async () => {
-    if (!deleting || deletePending) return
-    setDeletePending(true)
-    setDeleteError('')
-    try {
+    if (!deleting) return
+    await deletion.run(async () => {
       await sendBff(`${connectionsRoute(hostId, uuid)}/${encodeURIComponent(deleting.id)}`, {}, 'DELETE')
       setDeleting(null)
       await queryClient.invalidateQueries({ queryKey: machineConnectionsQuery(hostId, uuid).queryKey })
-    } catch (caught) {
-      setDeleteError(failure.message(caught))
-    } finally {
-      setDeletePending(false)
-    }
+    })
   }
   const askDelete = (connection: MachineConnection) => {
-    setDeleteError('')
+    deletion.clearFailure()
     setDeleting(connection)
   }
 
@@ -206,10 +200,10 @@ export const ConnectionsSection = ({
         description={t('deleteDescription')}
         confirmLabel={t('delete')}
         pendingLabel={t('deleting')}
-        pending={deletePending}
-        error={deleteError}
+        pending={deletion.pending}
+        error={deletion.failure?.message}
         onOpenChange={open => {
-          if (!open && !deletePending) setDeleting(null)
+          if (!open && !deletion.pending) setDeleting(null)
         }}
         onConfirm={() => void remove()}
       />

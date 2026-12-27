@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -30,8 +31,8 @@ export const useBackupsController = (initial: BackupsOverview) => {
   const [restoreResult, setRestoreResult] = useState(initial.restoreResult)
   // When the jobs were last read, for the time left of a running backup.
   const [jobsReadAt, setJobsReadAt] = useState(() => Date.now())
-  const [cancelling, setCancelling] = useState(false)
-  const [dismissingRestoreResult, setDismissingRestoreResult] = useState(false)
+  const { run: runCancel, pending: cancelling } = useAction()
+  const { run: runDismiss, pending: dismissingRestoreResult } = useAction()
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
   // Files the backups started on this page wrote, marked as new in the list.
   const [newFileNames, setNewFileNames] = useState<ReadonlySet<string>>(() => new Set())
@@ -76,19 +77,15 @@ export const useBackupsController = (initial: BackupsOverview) => {
     setJobsReadAt(Date.now())
   }
 
-  const cancelJob = async (job: BackupJob) => {
-    if (cancelling) return
-    setCancelling(true)
-    try {
-      const next = await sendBff<BackupJob>(`${jobPath(job.id)}/cancel`, {})
-      setJobs(current => mergeJob(current, next))
-      toast({ title: t('cancelled'), variant: 'success' })
-    } catch (error) {
-      toast({ title: t('cancelFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setCancelling(false)
-    }
-  }
+  const cancelJob = (job: BackupJob) =>
+    runCancel(
+      async () => {
+        const next = await sendBff<BackupJob>(`${jobPath(job.id)}/cancel`, {})
+        setJobs(current => mergeJob(current, next))
+        toast({ title: t('cancelled'), variant: 'success' })
+      },
+      { failed: t('cancelFailed') }
+    )
 
   const removeFile = (file: BackupFile) =>
     sendBff<unknown>(`/api/bff/backups/files/${encodeURIComponent(file.fileName)}`, {}, 'DELETE')
@@ -139,17 +136,11 @@ export const useBackupsController = (initial: BackupsOverview) => {
 
   const cancelUpload = () => uploadAbort.current?.abort()
 
-  const dismissRestoreResult = async () => {
-    if (dismissingRestoreResult) return
-    setDismissingRestoreResult(true)
-    try {
-      setRestoreResult(await sendBff<RestoreResult | null>('/api/bff/backups/restore/result/dismiss', {}))
-    } catch (error) {
-      toast({ title: t('dismissRestoreFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setDismissingRestoreResult(false)
-    }
-  }
+  const dismissRestoreResult = () =>
+    runDismiss(
+      async () => setRestoreResult(await sendBff<RestoreResult | null>('/api/bff/backups/restore/result/dismiss', {})),
+      { failed: t('dismissRestoreFailed') }
+    )
 
   return {
     files,

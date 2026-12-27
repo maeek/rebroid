@@ -6,6 +6,7 @@ import {
   takeImportDraft,
   type DeviceDefinitionFileResult
 } from '@/features/applications/definition/import-draft'
+import { useAction } from '@/hooks/use-action'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { runtimeKindForImageReference } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
@@ -58,11 +59,10 @@ export const useDeviceDefinitionImport = ({
   const egressRouteApi = useEgressRouteApi()
   const [imported, setImported] = useState<ImportedDefinition | null>(null)
   const [error, setError] = useState<DeviceDefinitionError>()
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   /** A valid file that waits for the person to agree to replace what they entered. */
   const [awaitingReplace, setAwaitingReplace] = useState<ReadDefinition | null>(null)
   const draftRead = useRef(false)
-  const busy = useRef(false)
 
   const access = resolveDeviceConfigAccess(permissions, isFeatureEnabled)
 
@@ -103,22 +103,17 @@ export const useDeviceDefinitionImport = ({
 
   /** Reads a file or draft; a valid one is applied now, or held for confirmation when `confirm` is set. */
   const importFrom = async (read: () => Promise<DeviceDefinitionFileResult>, confirm = false) => {
-    if (busy.current) return
-    busy.current = true
-    setPending(true)
-    try {
-      const result = await read()
-      if (!result.ok) setError(result.error)
-      else if (confirm) {
-        setError(undefined)
-        setAwaitingReplace(result)
-      } else await applyDefinition(result)
-    } catch {
-      setError({ key: 'unreadable' })
-    } finally {
-      busy.current = false
-      setPending(false)
-    }
+    await run(
+      async () => {
+        const result = await read()
+        if (!result.ok) setError(result.error)
+        else if (confirm) {
+          setError(undefined)
+          setAwaitingReplace(result)
+        } else await applyDefinition(result)
+      },
+      { failed: () => setError({ key: 'unreadable' }) }
+    )
   }
 
   const importDraft = useEffectEvent((key: string) =>
