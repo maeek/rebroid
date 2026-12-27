@@ -10,6 +10,8 @@ import { AndroidAppsStateWriter } from '../common/services/android-apps-state-wr
 import { viewerActivityRuntimeKey } from './android-runtime-identity';
 import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidApplicationsRepository } from './android-applications.repository';
+import { AndroidAppsPersistenceModule } from './android-apps-persistence.module';
+import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
 
 describe('Android application runtime observations', () => {
   let database: DataSource;
@@ -47,6 +49,30 @@ describe('Android application runtime observations', () => {
         lastStartedAt: new Date('2026-01-01T00:00:00Z'),
       }),
     );
+
+  it('names the untagged images of its devices to the image clean-up, also without a container', async () => {
+    const digest = (character: string) => `sha256:${character.repeat(64)}`;
+    for (const [index, containerImage] of [
+      `redroid/redroid@${digest('a')}`,
+      `localhost:5000/redroid:16@${digest('b')}`,
+      digest('c'),
+      'local/redroid-gapps:16',
+    ].entries()) {
+      const { id } = await makeApp();
+      await apps.update(id, {
+        containerImage,
+        containerId: index === 0 ? 'container-1' : null,
+        status: AndroidApplicationStatus.Stopped,
+      });
+    }
+    const owners: ManagedRuntimeOwner[] = [];
+    new AndroidAppsPersistenceModule([], owners, repository);
+
+    expect(owners).toHaveLength(1);
+    await expect(owners[0].imagesInUse?.()).resolves.toEqual(
+      new Set([digest('a'), digest('b'), digest('c')]),
+    );
+  });
 
   it('projects gallery rows and ranks running navigation after ownership and dismissal filters', async () => {
     const rows = await apps.save(

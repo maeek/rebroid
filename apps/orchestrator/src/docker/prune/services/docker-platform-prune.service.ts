@@ -68,6 +68,7 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
       for (const { Id, Labels, RepoDigests } of images) {
         if (
           Labels?.[resourceLabels.managed] === 'true' ||
+          needed.has(Id) ||
           RepoDigests?.some((name) => needed.has(name.replace(/^.*@/, '')))
         )
           continue;

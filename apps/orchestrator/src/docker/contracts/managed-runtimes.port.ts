@@ -12,8 +12,8 @@ export interface ManagedRuntimeOwner {
   /** Which of these machines still exist. */
   findExistingIds(ids: string[]): Promise<ReadonlySet<string>>;
   /**
-   * The digests of images its machines start from, also while none of them
-   * runs. An image pulled by its digest has no tag, so the engine calls it
+   * The digests or ids of images its machines start from, also while none of
+   * them runs. An image pulled by its digest has no tag, so the engine calls it
    * dangling as soon as no container uses it.
    */
   imagesInUse?(): Promise<ReadonlySet<string>>;

@@ -281,6 +281,15 @@ describe('images', () => {
     expect(removed).toEqual(['old']);
   });
 
+  it('keeps one that a stopped machine names by its id', async () => {
+    const { prune, removed } = setup({
+      images: [{ id: digest('1') }, { id: digest('2') }],
+      imagesInUse: [async () => new Set([digest('1')])],
+    });
+    await prune.pruneImages();
+    expect(removed).toEqual([digest('2')]);
+  });
+
   it('removes nothing when it is not known what is needed', async () => {
     const error = new Error('database is locked');
     const { prune, removed } = setup({

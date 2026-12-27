@@ -532,6 +532,20 @@ export class AndroidApplicationsRepository
     });
   }
 
+  /**
+   * The digests and image ids that devices are set to start from, also while
+   * they have no container. An image named by its tag needs no such protection.
+   */
+  async imagesInUse(): Promise<ReadonlySet<string>> {
+    const devices = await this.listContainerImageReferences();
+    return new Set(
+      devices.flatMap(
+        ({ containerImage }) =>
+          /sha256:[0-9a-f]{64}$/.exec(containerImage.trim()) ?? [],
+      ),
+    );
+  }
+
   countUsingUploadedApk(uploadedApkId: string) {
     return this.applications.countBy({ uploadedApkId });
   }

@@ -56,6 +56,7 @@ export class AndroidAppsPersistenceModule {
     runtimes.push({
       kind: androidKind,
       findExistingIds: (ids) => applications.findExistingIds(ids),
+      imagesInUse: () => applications.imagesInUse(),
     });
   }
 }
