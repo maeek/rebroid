@@ -87,6 +87,8 @@ const renewalToken = (data: unknown): string | null => {
 export class BrowserEventStreamService implements OnModuleDestroy {
   private readonly logger = new Logger(BrowserEventStreamService.name);
   private readonly tokens = new Map<string, Authorization>();
+  /** The same tokens by account, each account's oldest first. */
+  private readonly tokensOf = new Map<string, Set<string>>();
   private readonly streams = new Map<string, Set<OpenStream>>();
   private readonly stopListening: () => void;
   private nextExpiry = Infinity;
@@ -115,6 +117,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
     this.stopped = true;
     this.stopListening();
     this.tokens.clear();
+    this.tokensOf.clear();
     for (const stream of this.openStreams()) {
       stream.end(1001, 'Rebroid is shutting down.');
     }
@@ -133,16 +136,17 @@ export class BrowserEventStreamService implements OnModuleDestroy {
     const expiresAt = now + tokenTtlMs;
     this.nextExpiry = Math.min(this.nextExpiry, expiresAt);
     this.tokens.set(token, { grant: { userId, scope, feeds }, expiresAt });
+    const own = this.tokensOf.get(userId) ?? new Set();
+    this.tokensOf.set(userId, own.add(token));
     return { token, expiresAt: new Date(expiresAt).toISOString() };
   }
 
   /** Ends the accounts' streams. A browser whose session is still good asks for a new token and is back at once. */
   revoke(userIds: readonly string[]) {
-    const revoked = new Set(userIds);
-    for (const [token, { grant }] of this.tokens) {
-      if (revoked.has(grant.userId)) this.tokens.delete(token);
-    }
-    for (const userId of revoked) {
+    for (const userId of new Set(userIds)) {
+      for (const token of this.tokensOf.get(userId) ?? []) {
+        this.dropToken(token);
+      }
       for (const stream of [...(this.streams.get(userId) ?? [])]) {
         stream.end(1008, 'Live events were revoked.');
       }
@@ -300,8 +304,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
 
   /** Every token works once, to open a stream or to renew one. */
   private takeToken(token: string): Authorization | null {
-    const authorization = this.tokens.get(token);
-    this.tokens.delete(token);
+    const authorization = this.dropToken(token);
     return authorization && authorization.expiresAt > Date.now()
       ? authorization
       : null;
@@ -309,17 +312,28 @@ export class BrowserEventStreamService implements OnModuleDestroy {
 
   /** One account that asks without end gives up its own oldest token, and leaves the others theirs. */
   private dropTokenOverLimit(userId: string) {
-    const unused = [...this.tokens].filter(
-      ([, { grant }]) => grant.userId === userId,
-    );
-    if (unused.length >= maxTokensPerAccount) this.tokens.delete(unused[0][0]);
+    const own = this.tokensOf.get(userId);
+    if (!own || own.size < maxTokensPerAccount) return;
+    const [oldest] = own;
+    this.dropToken(oldest);
+  }
+
+  private dropToken(token: string): Authorization | undefined {
+    const authorization = this.tokens.get(token);
+    if (!authorization) return undefined;
+    this.tokens.delete(token);
+    const { userId } = authorization.grant;
+    const own = this.tokensOf.get(userId);
+    own?.delete(token);
+    if (own?.size === 0) this.tokensOf.delete(userId);
+    return authorization;
   }
 
   private purgeExpiredTokens(now: number) {
     if (now < this.nextExpiry) return;
     this.nextExpiry = Infinity;
     for (const [token, { expiresAt }] of this.tokens) {
-      if (expiresAt <= now) this.tokens.delete(token);
+      if (expiresAt <= now) this.dropToken(token);
       else this.nextExpiry = Math.min(this.nextExpiry, expiresAt);
     }
   }
