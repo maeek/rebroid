@@ -20,7 +20,7 @@ Rebroid runs Docker containers with a desktop or a single app, such as a browser
 
 ## Why
 
-- **Selkies, not KasmVNC.** KasmVNC left the RFB standard, so the VNC console can't show it, and it has no sound of its own.
+- **Selkies, not a VNC server made for the web.** The one that was considered left the RFB standard, so the VNC console can't show it, and it has no sound of its own.
 - **A sandboxed page, not a second address.** A user or a bad image can be root in the container. If what it sends takes over the client, that script must not call Rebroid's API as the viewer. The edge sends everything below `/w/` with the policy `sandbox allow-scripts allow-pointer-lock`, and the console's frame has the same `sandbox`. Without `allow-same-origin`, the browser gives the page an origin that no other page shares: it reads no cookie, storage or answer of Rebroid and cannot reach the console around it or navigate it. It connects only below `/w/`. The header also holds when someone opens the page outside the frame.
   - The first version used a second port or host name, because the client was expected to fail in a sandbox. That made every operator open a port or set up a name and a certificate for it. The client does work, with two things that `deploy/stream-client/shell.js` puts in place: storage that lasts as long as the page, and messages to itself that name the origin it expects. Tried on 2026-12-26 with Selkies 2.3.1 in Firefox 162 and Chromium, through the edge, with JPEG pictures from a stand-in for the workspace.
   - **The price:** the separation is a header and an attribute instead of an address, so `allow-same-origin` must never be added to either. A new version of the client can need more of what a sandbox lacks. All screens still come from one address, so the browser may keep them in one process with the console.
@@ -34,7 +34,7 @@ Rebroid runs Docker containers with a desktop or a single app, such as a browser
 
 - **`sudo`, and another entrypoint.** An own image starts like one of the catalogue. Another entrypoint would skip the start of Selkies, so a template can only add a command beside it.
 - **Registry credentials.** An own image is public or already on the engine.
-- **`kasmweb/*` images and KasmVNC.** A second engine with a client of its own, for images whose licence terms are unclear. Rebroid doesn't bundle them.
+- **Images built on that VNC server.** A second engine with a client of its own, for images whose licence terms are unclear. Rebroid doesn't bundle them.
 - **Workflows.** A workspace could offer the same kind of lease as a VM (ADR-0007). Nothing drives one yet.
 - **Other hosts.** The agent doesn't open streams yet (ADR-0010).
 - **Backups of home folders.** They are not part of a backup of Rebroid.
@@ -42,7 +42,7 @@ Rebroid runs Docker containers with a desktop or a single app, such as a browser
 ## Considered Options
 
 - **Managed devices with a non-Android image.** It would reuse device code, but every Android rule (ADB readiness, profiles, scrcpy) would need an exception. ADR-0002 avoids exactly that.
-- **Running Kasm Workspaces or a similar product beside Rebroid.** It needs little code, but brings a second platform with its own users and permissions.
+- **Running a finished product for container desktops beside Rebroid.** It needs little code, but brings a second platform with its own users and permissions.
 - **A second port or host name.** Built first. See above.
 - **One host name for each workspace.** It needs wildcard DNS and a wildcard certificate. A sandboxed page already has an origin of its own.
 - **The firewall agent or the display sidecar as the stream process.** The first holds `NET_ADMIN`, and the second is on the networks of devices.

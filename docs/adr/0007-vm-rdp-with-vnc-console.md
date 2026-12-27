@@ -50,10 +50,10 @@ An RDP sign-in on Windows client editions is expected to lock the console that V
 
 - **VNC as the only path.** Works for every VM, but has no sound and one screen, and uses a lot of bandwidth over remote links.
 - **SPICE.** Rejected. RHEL 9 and 10 build QEMU without it, QEMU lists it as orphaned, and its web client had its last release in 2020. Its clipboard and resize need an agent in the guest anyway. SPICE devices of imported machines are left alone. If such a machine's agent channel belongs to SPICE, the VNC console has no clipboard.
-- **Apache Guacamole.** Another service, which decodes and encodes the screen again for each viewer. It is the last fallback if IronRDP falls short in Firefox.
+- **A remote desktop gateway.** Another service, which decodes and encodes the screen again for each viewer. It is the last fallback if IronRDP falls short in Firefox.
 - **The display sidecar's WebRTC bridge.** It forwards H.264 that scrcpy has already encoded and speaks Android's control messages.
 - **RDP from QEMU itself (`qemu-rdp` on the D-Bus display).** It would need nothing in the guest, but it is early and has no H.264. Look at it again later.
-- **KasmVNC.** It runs inside the guest, so it can't show QEMU's console.
+- **A VNC server for the web in the guest.** It runs inside the guest, so it can't show QEMU's console.
 - **A sidecar for consoles.** It would repeat the libvirt mount, the SSH keys and the lifecycle tracking the orchestrator already has.
 
 ## Consequences

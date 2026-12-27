@@ -46,7 +46,7 @@ _Avoid_: Platform container, user container
 
 **Container workspace**:
 A Docker container with one app or a whole Linux desktop that Rebroid creates from a **Workspace template** and streams to the browser (ADR-0009). Every start makes a new container; only its home folder can stay, as its persistent profile. The console calls it a container.
-_Avoid_: Workspace (alone), Kasm workspace, container device, **Workload container** (that one is not Rebroid's)
+_Avoid_: Workspace (alone), container device, **Workload container** (that one is not Rebroid's)
 
 **Workspace template**:
 What an administrator configures and users start **Container workspaces** from: the image, size, network, start-up, whether the profile is persistent and who may use it. The console calls it a workspace.

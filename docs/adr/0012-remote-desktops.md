@@ -45,7 +45,7 @@ The first RDP certificate or SSH host key is remembered without a question and s
 - **A list of allowed networks,** empty at first, as external Android devices have. It is safer. But nothing works until an administrator has filled it, and the user wants to add a PC without asking.
 - **Connecting from the orchestrator.** It probably reaches the local network through Docker. It would need a list of its own networks to refuse, in the process that holds the engine socket.
 - **Asking at the first connection to an SSH server.** `ssh` does it, and most people answer yes without comparing.
-- **Apache Guacamole.** Another service that decodes and encodes every screen again (ADR-0007).
+- **A remote desktop gateway.** Another service that decodes and encodes every screen again (ADR-0007).
 
 ## Consequences
 

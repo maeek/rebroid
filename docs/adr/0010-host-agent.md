@@ -55,9 +55,9 @@ Sending calls together brings each read down to one or two round trips. Only sta
 ## Considered Options
 
 - **Keep SSH and only send calls together.** Done anyway, as a first step. It can't push state, still needs a connection per stream, and does nothing for Docker on other hosts.
-- **Remove SSH.** It would save about 1,500 lines and 2,300 lines of tests, and Arcane removed its second mode after the two drifted apart. SSH stays because some hosts can't run an agent. To keep the two from drifting, SSH is only another transport of the same adapter, and new host features may need an agent.
+- **Remove SSH.** It would save about 1,500 lines and 2,300 lines of tests, and another project removed its second mode after the two drifted apart. SSH stays because some hosts can't run an agent. To keep the two from drifting, SSH is only another transport of the same adapter, and new host features may need an agent.
 - **An agent in Go.** Smaller and usual for this kind of tool. It would mean writing the libvirt adapter again, with its XML editing, in a second language. The protocol doesn't depend on the language, so a part can move later if its footprint matters.
-- **A proxy for the Docker API, as Portainer has.** Least work, but many of Portainer's 2026 advisories come from requests that got past the proxy's checks.
+- **A proxy for the Docker API.** Least work, but in another tool that has one, many advisories of 2026 come from requests that got past the proxy's checks.
 - **A plain `tcp://` engine for remote Docker.** The firewall, the display sidecar and local reads would still act on Rebroid's own host. (Added 2026-12-24.)
 - **An engine for each host that has no libvirt.** A host in Rebroid is a libvirt host with an agent, and Docker is something more its agent can serve. A host with Docker alone needs a kind of host of its own. Left for later.
 - **A port of its own for agents, past nginx.** Built first, on `3444`. It exposed the orchestrator, needed a second port in every firewall, and could not pass a proxy that ends TLS, which most setups have.

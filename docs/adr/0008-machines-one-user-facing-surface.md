@@ -8,7 +8,7 @@ Administration is grouped by backend (Docker, Virtual machines, Android) and by 
 
 - **Separate "Devices" and "Virtual machines" destinations.** Less change, but users would keep two lists of things they run, and a third for container workspaces.
 - **One instance model behind one list.** Rejected by ADR-0002. A combined list doesn't need a combined model.
-- **"Workspaces" as the umbrella word.** It describes a Kasm-like desktop well, but not a phone on USB, and the web code already uses "workspace" for the main navigation area and its search. "Instance" is on the glossary's avoid list.
+- **"Workspaces" as the umbrella word.** It describes a desktop in a container well, but not a phone on USB, and the web code already uses "workspace" for the main navigation area and its search. "Instance" is on the glossary's avoid list.
 
 ## Consequences
 

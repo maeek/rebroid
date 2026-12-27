@@ -6,8 +6,8 @@ Rebroid talks to libvirt with its own TypeScript client of libvirt's RPC protoco
 
 ## Considered Options
 
-- **QEMU started by Rebroid, one container per VM** (the KubeVirt and dockur/windows approach). It would reuse Rebroid's Docker networking, volumes, firewall and backups, but Rebroid would then have to rebuild libvirt's networks, storage, snapshots and definitions itself, and nothing else could manage the VMs.
-- **Incus or Proxmox APIs.** Clean REST APIs, but each is a separate platform to install and adopt. Proxmox is a whole operating system. They may be added later as further **Backends**.
+- **QEMU started by Rebroid, one container per VM** (as some container projects do). It would reuse Rebroid's Docker networking, volumes, firewall and backups, but Rebroid would then have to rebuild libvirt's networks, storage, snapshots and definitions itself, and nothing else could manage the VMs.
+- **The API of a virtualization platform.** Several have a clean REST API, but each is a separate platform to install and adopt, and some are a whole operating system. They may be added later as further **Backends**.
 - **A Go service with libvirt's official bindings.** libvirt maintains that client, but it needs a C library in the image, a second API for every operation, event and stream, and one more service to run.
 - **The go-libvirt library.** Also a Go service. It had no keepalive and no network or storage pool events, and its streams had open deadlock reports.
 
