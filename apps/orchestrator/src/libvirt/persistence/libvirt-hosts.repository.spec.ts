@@ -55,14 +55,16 @@ describe('LibvirtHostsRepository', () => {
     expect(await repository.list()).toEqual([]);
   });
 
-  it('keeps the record, and so the host id, when the config turns the host off and on again', async () => {
+  it('keeps the record, its id and the name it was given, when the config turns the host off and on again', async () => {
     const created = await repository.syncLocalHost(true);
+    await repository.update('local', { name: 'Basement' });
     expect(await repository.syncLocalHost(false)).toMatchObject({
       id: 'local',
       enabled: false,
     });
     expect(await repository.syncLocalHost(true)).toMatchObject({
       id: 'local',
+      name: 'Basement',
       enabled: true,
       createdAt: created?.createdAt,
     });

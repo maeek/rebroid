@@ -25,6 +25,7 @@ export type HostsPreviewVariant =
   | 'list'
   | 'host'
   | 'host-local'
+  | 'host-local-settings'
   | 'host-not-enrolled'
   | 'host-duplicate'
   | 'host-unreachable'
@@ -282,6 +283,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
   const hostId = {
     host: 'lab-1',
     'host-local': 'local',
+    'host-local-settings': 'local',
     'host-not-enrolled': 'lab-6',
     'host-duplicate': 'lab-2',
     'host-unreachable': 'lab-3',
@@ -327,7 +329,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           initialConsoles={consoles}
           featureEnabled
           dockerEnabled
-          view={variant === 'host-ssh-settings' || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
+          view={variant.endsWith('-settings') || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
           initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
           initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}
         />

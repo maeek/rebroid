@@ -379,12 +379,12 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
-  it('refuses to enrol, change or remove the local host, and an unknown one', async () => {
+  it('refuses to enrol, turn off or remove the local host, and an unknown one', async () => {
     const { service, boot } = setup();
     await boot();
 
     for (const act of [
-      (id: string) => service.update(id, { name: 'X' }),
+      (id: string) => service.update(id, { name: 'X', enabled: false }),
       (id: string) => service.remove(id),
       (id: string) =>
         service.enrol(id, 'rebroid.example.com', { docker: false }),
@@ -399,6 +399,40 @@ describe('LibvirtHostsService', () => {
     expect(() => service.portsOf('unknown')).toThrow(
       expect.objectContaining({ kind: 'NotFound' }),
     );
+    await service.onModuleDestroy();
+  });
+
+  it('renames the local host and keeps its connection', async () => {
+    const { service, boot } = setup({ featureOn: true });
+    await boot();
+    const states: string[] = [];
+    service.subscribe((hostId, { state }) => states.push(`${hostId}:${state}`));
+
+    await expect(
+      service.update('local', { name: 'Basement' }),
+    ).resolves.toMatchObject({
+      name: 'Basement',
+      enabled: true,
+      state: { state: 'connected' },
+    });
+    await service.refresh();
+
+    expect(service.list()).toMatchObject([{ id: 'local', name: 'Basement' }]);
+    expect(states).toEqual([]);
+    await expect(
+      service.update('local', { name: 'X', address: 'kvm.example.com' }),
+    ).rejects.toMatchObject({ kind: 'Unsupported' });
+    await service.onModuleDestroy();
+  });
+
+  it('does not rename a local host that the deployment config leaves off', async () => {
+    const { service, records, boot } = setup({ localHostEnabled: false });
+    records.push(localRecord());
+    await boot();
+
+    await expect(
+      service.update('local', { name: 'Basement' }),
+    ).rejects.toMatchObject({ kind: 'Unsupported' });
     await service.onModuleDestroy();
   });
 

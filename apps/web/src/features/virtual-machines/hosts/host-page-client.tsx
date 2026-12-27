@@ -131,7 +131,12 @@ export const HostPageClient = ({
       ) : null}
     </>
   )
-  const settings = (
+  const settings = local ? (
+    <HostConnectionSection
+      key={host.id}
+      host={host}
+    />
+  ) : (
     <HostConnectionSection
       key={host.id}
       host={host}
@@ -171,7 +176,6 @@ export const HostPageClient = ({
       <PageHeader
         page={view === 'overview' ? hostPage : `${hostPage}/${view}`}
         title={host.name}
-        description={local ? t('local') : undefined}
         badges={
           <>
             <HostStateBadge host={host} />
@@ -180,18 +184,16 @@ export const HostPageClient = ({
         }
       />
       <PageContent>
-        {local ? null : (
-          <ResourceNavigation
-            label={t('sections')}
-            items={hostViews.map(item => ({
-              id: item,
-              label: t(`views.${item}`),
-              href: hostViewHref(host.id, item),
-              current: view === item
-            }))}
-          />
-        )}
-        {local || view === 'overview' ? overview : settings}
+        <ResourceNavigation
+          label={t('sections')}
+          items={hostViews.map(item => ({
+            id: item,
+            label: t(`views.${item}`),
+            href: hostViewHref(host.id, item),
+            current: view === item
+          }))}
+        />
+        {view === 'overview' ? overview : settings}
       </PageContent>
       {/* Outside the sections, so it still shows the agent it brought in after the host is no longer an SSH host. */}
       {local ? null : (

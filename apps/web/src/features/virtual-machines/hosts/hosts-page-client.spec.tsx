@@ -150,6 +150,10 @@ describe('hosts grid filters and actions', () => {
     fireEvent.contextMenu(row('This server'))
     const local = await screen.findByRole('menu')
     expect(within(local).queryByRole('menuitem', { name: 'Remove host' })).toBeNull()
+    expect(within(local).getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/admin/virtual-machines/hosts/local/settings'
+    )
     fireEvent.keyDown(local, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 

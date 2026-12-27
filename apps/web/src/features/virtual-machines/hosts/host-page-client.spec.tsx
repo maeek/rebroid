@@ -423,13 +423,24 @@ describe('the agent section', () => {
 })
 
 describe('the local host', () => {
-  it('is read-only: overview only, with the deployment caption', () => {
-    renderHost(localHost, false)
-    expect(sections()).toEqual(['Overview'])
-    expect(screen.getByText(/The local host is configured in your deployment/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+  it('can be renamed on Settings, and nothing else', async () => {
+    vi.mocked(updateHostAction).mockImplementation(() => {
+      served = [{ ...localHost, name: 'Basement' }]
+      return Promise.resolve(actionOk(served[0]))
+    })
+    renderHost(localHost)
+    expect(sections()).toEqual(['General'])
+    expect(screen.getByText(/turned on and off in your deployment configuration/)).toBeInTheDocument()
+    expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Remove host' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'New enrolment command' })).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: ' Basement ' } })
+    const bar = screen.getByRole('region', { name: 'Unsaved changes' })
+    fireEvent.click(within(bar).getByRole('button', { name: /^Save/ }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Basement' })).toBeInTheDocument()
+    expect(updateHostAction).toHaveBeenCalledWith('local', { name: 'Basement' })
   })
 
   it('shows live resources only while the host is connected', async () => {
@@ -441,10 +452,13 @@ describe('the local host', () => {
     expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/hosts/lab-1/resources', expect.anything())
   })
 
-  it('shows the local host as one page with no tabs', () => {
-    renderHost(localHost)
+  it('has the same tabs as other hosts', () => {
+    renderOverview(localHost)
     expect(sections()).toEqual(['Live resources', 'Overview', 'On this host'])
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/admin/virtual-machines/hosts/local/settings'
+    )
   })
 })
 

@@ -32,8 +32,8 @@ export type HostUpdate = Partial<SshHostInput> & { enabled?: boolean };
  * What the domain and platform contributions know about libvirt hosts. The
  * operations on one host throw `LibvirtAdapterError`: `NotFound` for an
  * unknown host, `Unsupported` for a host of a kind that does not have the
- * operation. The local host has none: its record follows the deployment
- * config.
+ * operation. The local host can only be renamed: the deployment config decides
+ * the rest of its record.
  */
 export interface LibvirtHostsPort {
   /** Every host with its current state, from memory. Never touches a host. */

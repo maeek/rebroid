@@ -1196,6 +1196,8 @@
       "title": "Connection",
       "description": "The host's name and whether Rebroid uses it.",
       "sshDescription": "Where and how Rebroid reaches the host.",
+      "localTitle": "General",
+      "localDescription": "This host is turned on and off in your deployment configuration.",
       "name": "Name",
       "address": "Address",
       "port": "Port",
@@ -1278,7 +1280,6 @@
       "notConnected": "Live resources are available while the host is connected.",
       "sampling": "Chart history is not saved."
     },
-    "local": "The local host is configured in your deployment, not here.",
     "localSocket": "Local socket",
     "remove": {
       "title": "Remove host",

@@ -448,14 +448,14 @@ export const HostsGrid = ({
                   href={hostHref(host)}
                 />
                 {rowActions(host).map(action => menuItem(host, action, [host]))}
+                <ContextMenuItem asChild>
+                  <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
+                    <IconSettings className='size-4' />
+                    {t('views.settings')}
+                  </Link>
+                </ContextMenuItem>
                 {isLocalHost(host) ? null : (
                   <>
-                    <ContextMenuItem asChild>
-                      <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
-                        <IconSettings className='size-4' />
-                        {t('views.settings')}
-                      </Link>
-                    </ContextMenuItem>
                     {host.kind === 'ssh' ? (
                       <ContextMenuItem onSelect={() => setDialog({ kind: 'switch', host, open: true })}>
                         <IconTransfer className='size-4' />

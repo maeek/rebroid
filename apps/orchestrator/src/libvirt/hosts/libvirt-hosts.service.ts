@@ -222,7 +222,12 @@ export class LibvirtHostsService
     hostId: HostId,
     { name, enabled, hostKeyFingerprint, ...connection }: HostUpdate,
   ): Promise<HostSummary> {
-    const record = await this.managedRecord(hostId);
+    const record = await this.storedRecord(hostId);
+    // The deployment config decides whether the local host is there and on.
+    const isRefused =
+      record.kind === 'local' &&
+      (enabled !== undefined || !this.localHostConfigured());
+    if (isRefused) throw new LibvirtAdapterError('Unsupported');
     if (record.kind === 'ssh') {
       const pinnedFingerprint = hostKeyFingerprint;
       await this.repository.updateSshHost(hostId, {
@@ -240,7 +245,7 @@ export class LibvirtHostsService
       await this.repository.update(hostId, { name, enabled });
     }
     await this.refresh();
-    return this.summaryOf(await this.managedRecord(hostId));
+    return this.summaryOf(await this.storedRecord(hostId));
   }
 
   async remove(hostId: HostId): Promise<void> {
@@ -333,10 +338,15 @@ export class LibvirtHostsService
     });
   }
 
-  /** The record of a host an administrator manages. */
-  private async managedRecord(hostId: HostId): Promise<HostRecord> {
+  private async storedRecord(hostId: HostId): Promise<HostRecord> {
     const record = await this.repository.findById(hostId);
     if (!record) throw new LibvirtAdapterError('NotFound');
+    return record;
+  }
+
+  /** The record of a host that an administrator added. */
+  private async managedRecord(hostId: HostId): Promise<HostRecord> {
+    const record = await this.storedRecord(hostId);
     if (record.kind === 'local') throw new LibvirtAdapterError('Unsupported');
     return record;
   }

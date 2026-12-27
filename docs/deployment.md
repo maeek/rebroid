@@ -337,7 +337,7 @@ services:
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
 ```
 
-The host appears in the list by itself.
+The host appears in the list by itself, as **This host**. Give it another name on its **Settings** page.
 
 ### Add a host with an agent
 

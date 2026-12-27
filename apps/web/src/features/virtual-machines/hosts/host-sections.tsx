@@ -126,8 +126,16 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
   username: host.ssh?.username ?? ''
 })
 
-const agentFields = ['name', 'enabled'] as const satisfies (keyof Draft)[]
+/** Deployment configuration decides everything else about the local host. */
+const localFields = ['name'] as const satisfies (keyof Draft)[]
+const agentFields = [...localFields, 'enabled'] as const satisfies (keyof Draft)[]
 const sshFields = [...agentFields, 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
+
+const fieldsOf: Record<VirtualMachineHost['kind'], readonly (keyof Draft)[]> = {
+  local: localFields,
+  agent: agentFields,
+  ssh: sshFields
+}
 
 /** The fields that differ, as the request takes them. */
 const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtualMachineHostInput => ({
@@ -139,6 +147,8 @@ const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtua
 })
 
 const formId = 'host-connection-form'
+
+const descriptionKeys = { local: 'localDescription', agent: 'description', ssh: 'sshDescription' } as const
 
 /** The connection form follows the settings pages: one floating bar saves or discards, and leaving asks first. */
 export const HostConnectionSection = ({
@@ -160,6 +170,7 @@ export const HostConnectionSection = ({
   const failureText = useFailureText()
   const cache = useHostCache()
   const ssh = host.kind === 'ssh'
+  const local = isLocalHost(host)
   const serverDraft = draftOf(host)
   const serverKey = JSON.stringify(serverDraft)
   const [committed, setCommitted] = useState(serverDraft)
@@ -168,7 +179,7 @@ export const HostConnectionSection = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-  const changed = (ssh ? sshFields : agentFields).filter(key => draft[key] !== committed[key])
+  const changed = fieldsOf[host.kind].filter(key => draft[key] !== committed[key])
   const changeCount = changed.length
   const ready = draft.name.trim() !== '' && (!ssh || (draft.address.trim() !== '' && draft.username.trim() !== ''))
 
@@ -226,8 +237,8 @@ export const HostConnectionSection = ({
       <SettingsSections>
         {lead}
         <SettingsSection
-          title={t('title')}
-          description={t(ssh ? 'sshDescription' : 'description')}
+          title={t(local ? 'localTitle' : 'title')}
+          description={t(descriptionKeys[host.kind])}
         >
           <form
             id={formId}
@@ -313,18 +324,20 @@ export const HostConnectionSection = ({
                   </SettingsField>
                 </>
               ) : null}
-              <SettingsField
-                label={t('enabled')}
-                description={t(ssh ? 'sshEnabledDescription' : 'enabledDescription')}
-                controlId='host-enabled'
-                field='enabled'
-              >
-                <Switch
-                  id='host-enabled'
-                  checked={draft.enabled}
-                  onCheckedChange={enabled => set({ enabled })}
-                />
-              </SettingsField>
+              {local ? null : (
+                <SettingsField
+                  label={t('enabled')}
+                  description={t(ssh ? 'sshEnabledDescription' : 'enabledDescription')}
+                  controlId='host-enabled'
+                  field='enabled'
+                >
+                  <Switch
+                    id='host-enabled'
+                    checked={draft.enabled}
+                    onCheckedChange={enabled => set({ enabled })}
+                  />
+                </SettingsField>
+              )}
             </fieldset>
           </form>
           {access}

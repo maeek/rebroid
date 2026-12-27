@@ -1196,6 +1196,8 @@
       "title": "Połączenie",
       "description": "Nazwa hosta i to, czy Rebroid go używa.",
       "sshDescription": "Gdzie i jak Rebroid łączy się z hostem.",
+      "localTitle": "Ogólne",
+      "localDescription": "Ten host włącza się i wyłącza w konfiguracji wdrożenia.",
       "name": "Nazwa",
       "address": "Adres",
       "port": "Port",
@@ -1278,7 +1280,6 @@
       "notConnected": "Zasoby na żywo są dostępne, gdy host jest połączony.",
       "sampling": "Historia wykresów nie jest zapisywana."
     },
-    "local": "Host lokalny jest ustawiany w konfiguracji wdrożenia.",
     "localSocket": "Gniazdo lokalne",
     "remove": {
       "title": "Usuń hosta",
