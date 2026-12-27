@@ -72,7 +72,7 @@ const searchScopes = {
   webhooks: undefined,
   workflows: 'workflows'
 } as const satisfies Record<string, SearchCategory | undefined>
-export type DataGridSearchScope = keyof typeof searchScopes
+type DataGridSearchScope = keyof typeof searchScopes
 
 /** The grid's text search: the draft in the field, the applied query, and how the workspace search finds rows. */
 type DataGridWorkspaceSearch = {

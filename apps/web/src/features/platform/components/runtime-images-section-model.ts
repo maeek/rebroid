@@ -1,6 +1,6 @@
 import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
-import type { DockerResourceRef, PlatformImage, PlatformImagesGridQuery } from '@/shared/contracts/platform'
+import type { DockerResourceRef, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 type ImagesGridHrefInput = {
   gridQuery: PlatformImagesGridQuery
@@ -13,8 +13,6 @@ export const buildImagesGridHref = ({ gridQuery, patch }: ImagesGridHrefInput) =
     gridQuery,
     patch
   })
-
-export const canRemoveSelectedImages = (images: PlatformImage[]) => images.length > 0
 
 /** The image's own page on its host. The id is the image's ID or a tag. */
 export const imageHref = ({ hostId, id }: DockerResourceRef) =>

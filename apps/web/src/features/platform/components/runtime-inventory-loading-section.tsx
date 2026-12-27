@@ -1,26 +1,24 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridWorkspace, type DataGridSearchScope } from '@/shared/ui/data-grid/data-grid-workspace'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { PlatformResourceScopeFilter } from './platform-resource-scope-filter'
+import type { RuntimeInventoryResource } from '../pages/runtime-inventory-page-headers'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { RowData } from '@tanstack/react-table'
 
 export const RuntimeInventoryLoadingSection = <TData extends RowData>({
-  actionLabels,
-  columns,
-  searchPlaceholder,
-  searchScope
+  resource,
+  columns
 }: {
-  actionLabels: string[]
+  resource: RuntimeInventoryResource
   columns: DataGridColumnDef<TData>[]
-  searchPlaceholder: string
-  searchScope: DataGridSearchScope
 }) => {
+  const t = useTranslations('platform.inventory.search')
   const params = useSearchParams()
   const search = params?.get('q')?.trim() ?? ''
 
@@ -32,28 +30,12 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
       <DataGridWorkspace
         search={{
           value: search,
-          scope: searchScope,
-          placeholder: searchPlaceholder,
+          scope: resource,
+          placeholder: t(resource),
           onChange: () => undefined,
           onSubmit: () => undefined
         }}
         filter={{ content: <Skeleton className='h-9 w-full' />, onReset: () => undefined }}
-        selection={
-          actionLabels.length > 0
-            ? {
-                actions: actionLabels.map(label => (
-                  <Button
-                    key={label}
-                    type='button'
-                    variant='ghost'
-                    disabled
-                  >
-                    {label}
-                  </Button>
-                ))
-              }
-            : undefined
-        }
         updating={false}
         disabled
         actions={
@@ -70,7 +52,7 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
           getRowId={() => ''}
           loading={{
             rowCount: 6,
-            selectable: actionLabels.length > 0,
+            selectable: true,
             rowMenu: true
           }}
         />

@@ -9,13 +9,13 @@ import { AutomationTracesPageEntry } from '@/features/automations/pages/automati
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import PlatformFeaturesPageEntry from '@/features/platform/pages/platform-features/page-entry'
 import { PlatformOverviewPageEntry } from '@/features/platform/pages/platform-overview/page-entry'
-import { loadRuntimeContainersPageData } from '@/features/platform/pages/runtime-containers/page-data.server'
 import { RuntimeContainersPageEntry } from '@/features/platform/pages/runtime-containers/page-entry'
 import { CustomRuntimeImageBuilderPageEntry } from '@/features/platform/pages/runtime-image-builder/custom-page-entry'
 import { RuntimeImageBuilderPageEntry } from '@/features/platform/pages/runtime-image-builder/page-entry'
 import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page-entry'
 import AiProviderDetailPageEntry from '@/features/settings/orchestrator/pages/ai-provider-detail/page-entry'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
+import { listPlatformContainersGridAction } from '@/server/orchestrator/platform/container-actions'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -77,8 +77,9 @@ vi.mock('@/features/platform/pages/firewall/page-data.server', () => ({
   loadFirewallPageData: load
 }))
 vi.mock('@/features/platform/pages/platform-features/page-data.server', () => ({ loadPlatformFeatures: load }))
-vi.mock('@/features/platform/pages/runtime-containers/page-data.server', () => ({
-  loadRuntimeContainersPageData: vi.fn()
+vi.mock('@/server/orchestrator/platform/container-actions', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  listPlatformContainersGridAction: vi.fn()
 }))
 vi.mock('@/features/platform/pages/runtime-image-builder/page-data.server', () => ({
   loadRuntimeImageBuilderPageData: load
@@ -155,22 +156,24 @@ describe('runtime page outage matrix', () => {
   })
 
   it('preserves a runtime inventory request reference without rendering an empty grid', async () => {
-    vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(
+    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(
       new OrchestratorRequestError('private endpoint', 503, 'inventory-ref')
     )
-    render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ page: '2' }) })))
+    render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ q: ' worker ' }) })))
     expect(screen.getByRole('heading', { level: 1, name: 'Containers' })).toBeVisible()
     fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: inventory-ref')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(loadRuntimeContainersPageData).toHaveBeenCalledWith({ page: '2' })
+    expect(listPlatformContainersGridAction).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'worker', ownership: 'managed' })
+    )
   })
 
   it('names the container engine when it does not answer the Docker pages', async () => {
     const silent = new OrchestratorRequestError('connect ENOENT', 503, 'engine-ref', {
       code: 'container_engine_unavailable'
     })
-    vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(silent)
+    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(silent)
     const list = render(await resolveBoundary(RuntimeContainersPageEntry({})))
     expect(screen.getByRole('alert')).toHaveTextContent('Container engine unavailable')
     expect(screen.getByRole('alert')).toHaveTextContent('Rebroid got no answer from Docker or Podman.')
@@ -187,7 +190,7 @@ describe('runtime page outage matrix', () => {
 
   it('propagates a runtime inventory permission failure', async () => {
     const denied = new OrchestratorRequestError('denied', 403)
-    vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(denied)
+    vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(denied)
     await expect(resolveBoundary(RuntimeContainersPageEntry({}))).rejects.toBe(denied)
   })
 

@@ -92,7 +92,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending, untracked])}
+        grid={grid([pending, untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -117,7 +117,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending], { measuringCount: 3 })}
+        grid={grid([pending], { measuringCount: 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -134,7 +134,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending], { measuringCount: 3 })}
+        grid={grid([pending], { measuringCount: 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -153,7 +153,7 @@ describe('RuntimeVolumesSection', () => {
     vi.stubGlobal('fetch', fetch)
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([volume({})])}
+        grid={grid([volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -188,7 +188,7 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([broken, untracked])}
+        grid={grid([broken, untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -218,7 +218,7 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([removed, untracked], { orphanedBytes: 5 * 1024 ** 3 })}
+        grid={grid([removed, untracked], { orphanedBytes: 5 * 1024 ** 3 })}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -241,7 +241,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([
+        grid={grid([
           volume({
             size: { volumeName: 'rebroid-data-1', bytes: null, measuredAt: null, state: 'unavailable', failure: null }
           })
@@ -270,7 +270,7 @@ describe('RuntimeVolumesSection', () => {
     vi.stubGlobal('fetch', fetch)
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([pending])}
+        grid={grid([pending])}
         gridQuery={{ ownership: 'managed', q: 'data' }}
       />
     )
@@ -289,7 +289,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked])}
+        grid={grid([untracked])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -326,7 +326,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid(volumes)}
+        grid={grid(volumes)}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -357,7 +357,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked, volume({})])}
+        grid={grid([untracked, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -376,7 +376,7 @@ describe('RuntimeVolumesSection', () => {
     vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([untracked, volume({})])}
+        grid={grid([untracked, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -401,7 +401,7 @@ describe('RuntimeVolumesSection', () => {
     })
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([orphan, mounted, volume({})])}
+        grid={grid([orphan, mounted, volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -436,7 +436,7 @@ describe('RuntimeVolumesSection', () => {
     Object.assign(twoHosts.items[1], { hostId, hostName: 'Lab' })
     render(
       <RuntimeVolumesSection
-        volumesGrid={twoHosts}
+        grid={twoHosts}
         gridQuery={{ ownership: 'all' }}
       />
     )
@@ -469,7 +469,7 @@ describe('RuntimeVolumesSection', () => {
     )
     render(
       <RuntimeVolumesSection
-        volumesGrid={grid([volume({})])}
+        grid={grid([volume({})])}
         gridQuery={{ ownership: 'all' }}
       />
     )

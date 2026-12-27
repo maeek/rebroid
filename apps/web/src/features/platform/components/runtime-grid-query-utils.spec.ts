@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlatformGridHref, createInventoryFilters, hostFilterLabel } from './runtime-grid-query-utils'
+import { buildPlatformGridHref, hostFilterLabel, inventoryFilterState } from './runtime-grid-query-utils'
 
 describe('orchestrator grid query utils', () => {
   it('clears filters while preserving the chosen inventory scope, search and sort', () => {
@@ -8,8 +8,10 @@ describe('orchestrator grid query utils', () => {
       for (const application of [undefined, '', 'app/1']) {
         for (const name of ['', 'Device', undefined]) {
           const patches: Partial<Query>[] = []
-          const filters = createInventoryFilters<Query>(patch => patches.push(patch))
-          filters.add('application', 'Application', application ? (name ?? application) : undefined, undefined)
+          const filters = inventoryFilterState<Query>(
+            [{ id: 'application', label: 'Application', value: application ? (name ?? application) : undefined }],
+            patch => patches.push(patch)
+          )
           expect(filters.activeFilters.map(filter => filter.value)).toEqual([
             ...(application ? [name ?? application] : [])
           ])

@@ -155,7 +155,7 @@ const lists = [
       const grid = containersGrid(read)
       return (
         <RuntimeContainersSection
-          containersGrid={{ ...grid, items: rows(grid.items, empty) }}
+          grid={{ ...grid, items: rows(grid.items, empty) }}
           gridQuery={{ ownership: 'all', host }}
         />
       )
@@ -178,7 +178,7 @@ const lists = [
       const grid = imagesGrid(read)
       return (
         <RuntimeImagesSection
-          imagesGrid={{ ...grid, items: rows(grid.items, empty) }}
+          grid={{ ...grid, items: rows(grid.items, empty) }}
           gridQuery={{ ownership: 'all', host }}
         />
       )
@@ -201,7 +201,7 @@ const lists = [
       const grid = networksGrid(read)
       return (
         <RuntimeNetworksSection
-          networksGrid={{ ...grid, items: rows(grid.items, empty) }}
+          grid={{ ...grid, items: rows(grid.items, empty) }}
           gridQuery={{ ownership: 'all', host }}
         />
       )
@@ -224,7 +224,7 @@ const lists = [
       const grid = volumesGrid(read)
       return (
         <RuntimeVolumesSection
-          volumesGrid={{ ...grid, items: rows(grid.items, empty) }}
+          grid={{ ...grid, items: rows(grid.items, empty) }}
           gridQuery={{ ownership: 'all', host }}
         />
       )

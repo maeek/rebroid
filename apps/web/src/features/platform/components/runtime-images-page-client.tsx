@@ -16,22 +16,22 @@ import { RuntimeInventoryPage } from './runtime-inventory-page'
 import type { PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeImagesPageClient = ({
-  imagesGrid,
+  grid,
   gridQuery
 }: {
-  imagesGrid: PlatformImagesGridResult
+  grid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
 }) => {
-  const refresh = useInventoryRefresh(imagesGrid)
+  const refresh = useInventoryRefresh(grid)
 
   return (
     <RuntimeImagesPage refresh={refresh}>
       <RuntimeImagePullForm
-        grid={imagesGrid}
+        grid={grid}
         onPulled={refresh.onRefresh}
       />
       <RuntimeImagesSection
-        imagesGrid={imagesGrid}
+        grid={grid}
         gridQuery={gridQuery}
       />
     </RuntimeImagesPage>
@@ -75,10 +75,8 @@ export const RuntimeImagesPageLoading = () => {
     <RuntimeImagesPage>
       <RuntimeImagePullForm loading />
       <RuntimeInventoryLoadingSection
-        actionLabels={[t('inventory.removeSelected')]}
+        resource='images'
         columns={columns}
-        searchScope='images'
-        searchPlaceholder={t('inventory.search.images')}
       />
     </RuntimeImagesPage>
   )

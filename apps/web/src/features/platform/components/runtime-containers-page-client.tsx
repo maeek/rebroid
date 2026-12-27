@@ -10,13 +10,13 @@ import { RuntimeInventoryPage } from './runtime-inventory-page'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeContainersPageClient = ({
-  containersGrid,
+  grid,
   gridQuery
 }: {
-  containersGrid: PlatformContainersGridResult
+  grid: PlatformContainersGridResult
   gridQuery: PlatformContainersGridQuery
 }) => {
-  const refresh = useInventoryRefresh(containersGrid)
+  const refresh = useInventoryRefresh(grid)
 
   return (
     <RuntimeInventoryPage
@@ -24,7 +24,7 @@ export const RuntimeContainersPageClient = ({
       refresh={refresh}
     >
       <RuntimeContainersSection
-        containersGrid={containersGrid}
+        grid={grid}
         gridQuery={gridQuery}
       />
     </RuntimeInventoryPage>
@@ -37,10 +37,8 @@ export const RuntimeContainersPageLoading = () => {
   return (
     <RuntimeInventoryPage resource='containers'>
       <RuntimeInventoryLoadingSection
-        actionLabels={[t('containers.stopSelected'), t('inventory.removeSelected')]}
+        resource='containers'
         columns={columns}
-        searchScope='containers'
-        searchPlaceholder={t('inventory.search.containers')}
       />
     </RuntimeInventoryPage>
   )

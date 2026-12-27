@@ -73,14 +73,11 @@ describe('runtime inventory loading geometry', () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(9)
   })
 
-  it('uses the real volume columns without selection for the read-only grid', () => {
+  it('uses the real volume columns', () => {
     render(<RuntimeVolumesPageLoading />)
 
-    expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
-    for (const heading of ['Volume', 'Machine', 'Size', 'Mounted by', 'Driver', 'Created']) {
-      expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
-    }
-    expect(screen.queryByRole('checkbox')).toBeNull()
+    expectLoadingGrid(['Volume', 'Machine', 'Size', 'Mounted by', 'Driver', 'Created'])
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9)
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerVolumes')
   })
 })

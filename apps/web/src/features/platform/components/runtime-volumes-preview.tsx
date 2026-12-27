@@ -100,7 +100,7 @@ export const RuntimeVolumesPreview = ({ state }: { state: RuntimeVolumesPreviewS
   const volumes = volumesFor(state).map(volume => ({ ...volume, hostId: 'local', hostName: 'This host' }))
   return (
     <RuntimeVolumesPageClient
-      volumesGrid={{
+      grid={{
         ...platformVolumesGridResult(volumes, gridQuery),
         hosts: [{ id: 'local', name: 'This host' }],
         unavailableHosts: []

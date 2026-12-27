@@ -133,6 +133,7 @@ A bulk action in `web` is one Server Action that takes the list of items and cal
 - **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order. `sorting` is then only the first order. A grid that the server sorts passes `onSortingChange`.
 - **Text search.** `useLocalGridSearch` holds the typed and the applied text of a grid whose rows are all in the browser. Spread its `search` into the workspace's `search`.
 - **Actions on selected rows.** Describe each once, in `selection.bulkActions` of `DataGridWorkspace`. The selection bar shows them, and so does the menu of a row that is one of several selected. `selection.actions` is for controls that are no plain actions.
+- **Docker resources.** The lists of containers, images, networks and volumes are one `RuntimeInventoryGrid`. A kind brings its columns, filters, actions and notices.
 
 ### Machine menus and selection
 

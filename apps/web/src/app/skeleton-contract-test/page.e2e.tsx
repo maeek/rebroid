@@ -510,7 +510,7 @@ export default async function SkeletonContractPage({
       <Shell>
         <RuntimeContainersPageClient
           gridQuery={{ ownership: 'all' }}
-          containersGrid={{
+          grid={{
             items,
             hosts: [{ id: 'local', name: 'This host' }],
             unavailableHosts: [],

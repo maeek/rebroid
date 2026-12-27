@@ -10,13 +10,13 @@ import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridResult, PlatformVolumesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeVolumesPageClient = ({
-  volumesGrid,
+  grid,
   gridQuery
 }: {
-  volumesGrid: PlatformVolumesGridResult
+  grid: PlatformVolumesGridResult
   gridQuery: PlatformVolumesGridQuery
 }) => {
-  const refresh = useInventoryRefresh(volumesGrid)
+  const refresh = useInventoryRefresh(grid)
 
   return (
     <RuntimeInventoryPage
@@ -24,7 +24,7 @@ export const RuntimeVolumesPageClient = ({
       refresh={refresh}
     >
       <RuntimeVolumesSection
-        volumesGrid={volumesGrid}
+        grid={grid}
         gridQuery={gridQuery}
       />
     </RuntimeInventoryPage>
@@ -37,10 +37,8 @@ export const RuntimeVolumesPageLoading = () => {
   return (
     <RuntimeInventoryPage resource='volumes'>
       <RuntimeInventoryLoadingSection
-        actionLabels={[]}
+        resource='volumes'
         columns={columns}
-        searchScope='volumes'
-        searchPlaceholder={t('inventory.search.volumes')}
       />
     </RuntimeInventoryPage>
   )

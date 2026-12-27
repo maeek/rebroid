@@ -10,13 +10,13 @@ import { createNetworkColumns } from './runtime-networks-table-parts'
 import type { PlatformNetworksGridResult, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeNetworksPageClient = ({
-  networksGrid,
+  grid,
   gridQuery
 }: {
-  networksGrid: PlatformNetworksGridResult
+  grid: PlatformNetworksGridResult
   gridQuery: PlatformNetworksGridQuery
 }) => {
-  const refresh = useInventoryRefresh(networksGrid)
+  const refresh = useInventoryRefresh(grid)
 
   return (
     <RuntimeInventoryPage
@@ -24,7 +24,7 @@ export const RuntimeNetworksPageClient = ({
       refresh={refresh}
     >
       <RuntimeNetworksSection
-        networksGrid={networksGrid}
+        grid={grid}
         gridQuery={gridQuery}
       />
     </RuntimeInventoryPage>
@@ -37,10 +37,8 @@ export const RuntimeNetworksPageLoading = () => {
   return (
     <RuntimeInventoryPage resource='networks'>
       <RuntimeInventoryLoadingSection
-        actionLabels={[t('inventory.removeSelected')]}
+        resource='networks'
         columns={columns}
-        searchScope='networks'
-        searchPlaceholder={t('inventory.search.networks')}
       />
     </RuntimeInventoryPage>
   )

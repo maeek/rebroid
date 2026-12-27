@@ -1,39 +1,10 @@
-import { Suspense } from 'react'
-import { getTranslations } from 'next-intl/server'
-import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
+import { readPlatformVolumesGrid } from '@/server/orchestrator/platform/volume-reads'
 import { RuntimeVolumesPageClient, RuntimeVolumesPageLoading } from '../../components/runtime-volumes-page-client'
-import { loadRuntimeVolumesPageData } from './page-data.server'
-import type { PlatformGridSearchParams } from '@/shared/model/platform/platform-grid-search'
+import { runtimeInventoryPageEntry } from '../runtime-inventory-page-entry'
 
-const RuntimeVolumesPageContent = async ({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) => {
-  const query = (await searchParams) ?? {}
-  const result = await readOrchestratorPage(() => loadRuntimeVolumesPageData(query))
-
-  if (!result.ok) {
-    const t = await getTranslations('platformPages.runtimeInventory.volumes')
-    return (
-      <PlatformRouteUnavailable
-        page='/admin/docker/volumes'
-        description={t('description')}
-        requestId={result.failure.requestId}
-        engineUnavailable={result.failure.engineUnavailable}
-      />
-    )
-  }
-
-  return (
-    <RuntimeVolumesPageClient
-      volumesGrid={result.data.volumesGrid}
-      gridQuery={result.data.gridQuery}
-    />
-  )
-}
-
-export function RuntimeVolumesPageEntry({ searchParams }: { searchParams?: Promise<PlatformGridSearchParams> }) {
-  return (
-    <Suspense fallback={<RuntimeVolumesPageLoading />}>
-      <RuntimeVolumesPageContent searchParams={searchParams} />
-    </Suspense>
-  )
-}
+export const RuntimeVolumesPageEntry = runtimeInventoryPageEntry({
+  resource: 'volumes',
+  read: readPlatformVolumesGrid,
+  Page: RuntimeVolumesPageClient,
+  Loading: RuntimeVolumesPageLoading
+})
