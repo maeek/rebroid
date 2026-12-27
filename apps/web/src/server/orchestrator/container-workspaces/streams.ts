@@ -1,74 +1,43 @@
 import 'server-only'
 import { z } from 'zod'
-import { isCurrentAccountSession } from '@/server/auth/account-sessions'
-import { getCurrentSessionIdentity } from '@/server/auth/authorization'
-import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
-import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
-import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { mintForBrowserSession } from '@/server/orchestrator/browser-session-mint'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { recordWorkspaceEvent } from './audit'
 import { authorizeContainerWorkspaces } from './caller'
 import { containerWorkspacesClient as client } from './client'
 import type { ContainerWorkspaceStream } from '@/shared/contracts/container-workspaces'
 
-const staleGrant = () =>
-  new PublicActionError('Your access changed. Sign in again and retry.', {
-    code: 'forbidden',
-    status: 403,
-    messageKey: 'errors.auth.accessChanged'
-  })
-
-const assertRevocationComplete = (userId: string) => {
-  if (hasPendingViewerRevocation(userId, 'container-workspace')) {
-    throw new PublicActionError('Access to containers is being updated. Try again shortly.', {
-      code: 'upstream_unavailable',
-      status: 503,
-      messageKey: 'errors.containerWorkspaces.accessUpdating'
-    })
-  }
-}
-
-/**
- * Takes a ticket for the screen of a workspace. Only the edge serves screens, and only over HTTPS.
- *
- * The account, the feature, the permission and any pending revocation are checked before the mint and again after it:
- * a change in between answers 403 without the ticket and withdraws it.
- */
+/** Takes a ticket for the screen of a workspace. Only the edge serves screens, and only over HTTPS. */
 export const mintWorkspaceStream = async (idParam: string, overHttps: boolean): Promise<ContainerWorkspaceStream> => {
   const { user, caller, abilities } = await authorizeContainerWorkspaces('open')
   const id = parseRouteInput(z.uuid(), idParam, 'Invalid container.')
-  const identity = await getCurrentSessionIdentity()
-  if (identity.userId !== caller.userId) throw staleGrant()
-  assertRevocationComplete(caller.userId)
-  if (!overHttps) {
-    throw new PublicActionError('Container screens need HTTPS, and this address does not use it.', {
-      code: 'conflict',
-      status: 409,
-      messageKey: 'errors.containerWorkspaces.streamNeedsHttps'
-    })
-  }
-
   const rights = { control: abilities.control }
-  const minted = await client.createStream(caller, id, { accountSessionId: identity.sessionId, rights })
-
-  const account = await userService.getUserById(caller.userId)
-  const current = account && containerWorkspaceAbilities(account.effectivePermissions, account.isPlatformAdmin)
-  if (
-    !account ||
-    !current ||
-    account.disabled ||
-    account.passwordChangeRequired ||
-    (caller.scope === 'all') !== account.isPlatformAdmin ||
-    !current.open ||
-    (rights.control && !current.control) ||
-    !isCurrentAccountSession(account, identity) ||
-    hasPendingViewerRevocation(caller.userId, 'container-workspace')
-  ) {
-    await revokeViewerSessionsForUsers([caller.userId], undefined, 'container-workspace').catch(() => undefined)
-    throw staleGrant()
-  }
+  const minted = await mintForBrowserSession(
+    {
+      caller,
+      kind: 'container-workspace',
+      stillAllowed: account => {
+        const { open, control } = containerWorkspaceAbilities(account.effectivePermissions, account.isPlatformAdmin)
+        return open && (control || !rights.control)
+      },
+      updating: {
+        message: 'Access to containers is being updated. Try again shortly.',
+        messageKey: 'errors.containerWorkspaces.accessUpdating'
+      }
+    },
+    ({ sessionId }) => {
+      if (!overHttps) {
+        throw new PublicActionError('Container screens need HTTPS, and this address does not use it.', {
+          code: 'conflict',
+          status: 409,
+          messageKey: 'errors.containerWorkspaces.streamNeedsHttps'
+        })
+      }
+      return client.createStream(caller, id, { accountSessionId: sessionId, rights })
+    }
+  )
 
   // The path goes into the address of a frame, so it is this one and nothing else the orchestrator might answer.
   if (minted.path !== `/w/${id}/`) {

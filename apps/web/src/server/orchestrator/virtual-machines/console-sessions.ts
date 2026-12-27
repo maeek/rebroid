@@ -1,14 +1,10 @@
 import { createConsoleSessionSchema } from '@rebroid/core/virtual-machines/console'
 import 'server-only'
 import { z } from 'zod'
-import { isCurrentAccountSession } from '@/server/auth/account-sessions'
-import { getCurrentSessionIdentity } from '@/server/auth/authorization'
-import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
+import { mintForBrowserSession } from '@/server/orchestrator/browser-session-mint'
 import { browserOriginSocketUrl } from '@/server/orchestrator/browser-stream-url'
-import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
-import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
@@ -21,56 +17,33 @@ const consoleSessionPath = /^\/console\/vm\/sessions\/[0-9a-f-]{36}$/
 /** What the browser chooses about its session. The capabilities are the account's, never the browser's. */
 const sessionChoiceSchema = createConsoleSessionSchema.omit({ capabilities: true })
 
-const staleConsoleGrant = () =>
-  new PublicActionError('Console authorization changed. Refresh and try again.', {
-    code: 'forbidden',
-    status: 403,
-    messageKey: 'errors.virtualMachines.consoleAuthorizationChanged'
-  })
-
-const assertRevocationComplete = (userId: string) => {
-  if (hasPendingViewerRevocation(userId, 'vm-console')) {
-    throw new PublicActionError('Console access is being updated. Try again shortly.', {
-      code: 'upstream_unavailable',
-      status: 503,
-      messageKey: 'errors.virtualMachines.consoleAccessUpdating'
-    })
-  }
-}
-
 const capabilitiesLost = (before: VmConsoleCapabilities, after: VmConsoleCapabilities) =>
   (before.control && !after.control) || (before.clipboard && !after.clipboard)
 
-/**
- * Mints a session for the browser. The account, the permission and any pending revocation are checked before the mint
- * and again after it: a change in between answers 403 without the URL and closes the session that was just minted.
- */
+/** Mints a session of a machine for the browser and returns the address it opens. */
 export const mintForBrowser = async <Session extends { path: string }>(
   { caller, abilities }: Pick<Awaited<ReturnType<typeof authorizeVirtualMachines>>, 'caller' | 'abilities'>,
   mint: () => Promise<Session>
 ): Promise<{ session: Session; url: string }> => {
-  const identity = await getCurrentSessionIdentity()
-  if (identity.userId !== caller.userId) throw staleConsoleGrant()
-  assertRevocationComplete(caller.userId)
-
-  const session = await mint()
-
-  const account = await userService.getUserById(caller.userId)
-  const current = account ? virtualMachineAbilities(account.effectivePermissions, account.isPlatformAdmin) : undefined
-  if (
-    !account ||
-    !current ||
-    account.disabled ||
-    account.passwordChangeRequired ||
-    (caller.scope === 'all') !== account.isPlatformAdmin ||
-    !current.openConsole ||
-    capabilitiesLost(abilities.console, current.console) ||
-    !isCurrentAccountSession(account, identity) ||
-    hasPendingViewerRevocation(caller.userId, 'vm-console')
-  ) {
-    await revokeViewerSessionsForUsers([caller.userId], undefined, 'vm-console').catch(() => undefined)
-    throw staleConsoleGrant()
-  }
+  const session = await mintForBrowserSession(
+    {
+      caller,
+      kind: 'vm-console',
+      stillAllowed: account => {
+        const current = virtualMachineAbilities(account.effectivePermissions, account.isPlatformAdmin)
+        return current.openConsole && !capabilitiesLost(abilities.console, current.console)
+      },
+      updating: {
+        message: 'Console access is being updated. Try again shortly.',
+        messageKey: 'errors.virtualMachines.consoleAccessUpdating'
+      },
+      stale: {
+        message: 'Console authorization changed. Refresh and try again.',
+        messageKey: 'errors.virtualMachines.consoleAuthorizationChanged'
+      }
+    },
+    mint
+  )
 
   if (!consoleSessionPath.test(session.path)) {
     throw new PublicActionError('The console session is not available.', {
