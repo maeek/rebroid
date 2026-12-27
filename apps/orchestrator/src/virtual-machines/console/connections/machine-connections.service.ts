@@ -31,6 +31,7 @@ import {
 import {
   SAVED_SIGN_INS,
   type SavedSignInsPort,
+  type SignInConnection,
 } from '../../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
@@ -75,6 +76,14 @@ type ConnectionListener = (ref: MachineRef, connectionId: string) => void;
 
 type Route = Pick<ConnectionTarget, 'protocol' | 'host' | 'port'>;
 
+/** The connection as the saved sign-ins know it. Rows from before the options have none. */
+export const signInConnectionOf = (
+  connection: StoredConnection,
+): SignInConnection => ({
+  ...connection,
+  options: connection.options ?? null,
+});
+
 /**
  * The remote desktops linked to a machine: more ways to see it beside its own
  * console. A typed address is reached from Rebroid's own server, through the
@@ -115,7 +124,10 @@ export class MachineConnectionsService {
     const foundAddresses = await this.foundAddressesOf(ref);
     signal?.throwIfAborted();
     const connections = this.metadata.connectionsOf(ref);
-    const used = await this.signIns.usedAt(caller.userId, connections);
+    const used = await this.signIns.usedAt(
+      caller.userId,
+      connections.map(signInConnectionOf),
+    );
     return {
       connections: connections.map((connection) =>
         this.viewOf(ref, connection, used),
@@ -145,11 +157,15 @@ export class MachineConnectionsService {
       }
       return [...connections, connection];
     });
-    await this.signIns.use(caller.userId, connection, signInId);
+    await this.signIns.use(
+      caller.userId,
+      signInConnectionOf(connection),
+      signInId,
+    );
     return this.viewFor(caller, ref, connection);
   }
 
-  /** Another protocol, address or port is another computer: its identity is forgotten, its sessions end, and no sign-in is used there but the one that this caller chose now. */
+  /** Another protocol, address or port is another computer: its identity is forgotten, its sessions end, and no sign-in is used there but the one that this caller chose now. Another SSH command also takes back the sign-ins of the others. */
   async change(
     caller: Caller,
     ref: MachineRef,
@@ -175,7 +191,7 @@ export class MachineConnectionsService {
     );
     if (!after || !isSameTarget(before, after)) this.letGo(ref, before);
     const saved = after ?? before;
-    await this.signIns.use(caller.userId, saved, signInId);
+    await this.signIns.use(caller.userId, signInConnectionOf(saved), signInId);
     return this.viewFor(caller, ref, saved);
   }
 
@@ -230,7 +246,9 @@ export class MachineConnectionsService {
     ref: MachineRef,
     connection: StoredConnection,
   ): Promise<MachineConnection> {
-    const used = await this.signIns.usedAt(userId, [connection]);
+    const used = await this.signIns.usedAt(userId, [
+      signInConnectionOf(connection),
+    ]);
     return this.viewOf(ref, connection, used);
   }
 

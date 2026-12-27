@@ -28,7 +28,7 @@ The user types them for each connection, or saves a **Sign-in** (added 2026-12-2
 
 **Saved ones** belong to one account and are sealed with the orchestrator keyring (ADR-0006). An account chooses one of its own for each connection, so several can share one, and a connection that several people use has a different one for each of them. Nobody else can use, see or change it, administrators included.
 
-- It is used only at the protocol, address and port that it was chosen for. Otherwise whoever may change a connection could point it at a computer of their own and collect everybody's passwords. After such a change each account chooses again.
+- It is used only at the protocol, address and port that it was chosen for, and with SSH only for the command. Otherwise whoever may change a connection could point it at a computer of their own and collect everybody's passwords, or have a command run as somebody else. After such a change each account chooses again. (Amended 2026-12-27: the command was left out.)
 - With VNC and SSH the orchestrator reads it when the computer asks, and the browser never gets it. With RDP the browser signs in, so the answer that opens the session carries it, to its owner only and never cached. Signing in to RDP from the orchestrator would mean ending its encryption there.
 - It passes through the web process when it is saved, and with RDP when it is used.
 - One that is typed while connecting is saved only after the computer accepted it, and the browser keeps it in memory until then. Where nobody can tell, it isn't saved: after an SSH server asked questions of its own, and when an RDP computer opens the session without checking the sign-in first (TLS alone, as xrdp does).

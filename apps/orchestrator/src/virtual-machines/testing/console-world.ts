@@ -27,6 +27,8 @@ import {
   SAVED_SIGN_INS,
   type OpenedSignIn,
   type SavedSignInsPort,
+  type SignInConnection,
+  signInEndpointOf,
 } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
@@ -269,28 +271,36 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       Promise.reject(new StreamRelayError('target_unreachable')),
   };
 
-  /** Which sign-in an account uses on a connection, by both ids, and what is in each. */
-  const usedSignIns = new Map<string, string>();
+  /** Which sign-in an account uses on a connection, by both ids, with what it was chosen for, and what is in each. */
+  const usedSignIns = new Map<string, { signInId: string; endpoint: string }>();
   const openedSignIns = new Map<string, OpenedSignIn>();
+  const usedSignInOf = (userId: string, connection: SignInConnection) => {
+    const used = usedSignIns.get(`${userId}/${connection.id}`);
+    return used?.endpoint === signInEndpointOf(connection)
+      ? used.signInId
+      : null;
+  };
   const signIns: SavedSignInsPort = {
-    usedAt: (userId: string, connections: readonly { id: string }[]) =>
+    usedAt: (userId, connections) =>
       Promise.resolve(
         new Map(
-          connections.flatMap(({ id }) => {
-            const signInId = usedSignIns.get(`${userId}/${id}`);
-            return signInId ? [[id, signInId] as const] : [];
+          connections.flatMap((connection) => {
+            const signInId = usedSignInOf(userId, connection);
+            return signInId ? [[connection.id, signInId] as const] : [];
           }),
         ),
       ),
     assertOwned: () => Promise.resolve(),
-    use: (userId: string, { id }: { id: string }, signInId: string | null) => {
-      if (signInId) usedSignIns.set(`${userId}/${id}`, signInId);
-      else usedSignIns.delete(`${userId}/${id}`);
+    use: (userId, connection, signInId) => {
+      const key = `${userId}/${connection.id}`;
+      const endpoint = signInEndpointOf(connection);
+      if (signInId) usedSignIns.set(key, { signInId, endpoint });
+      else usedSignIns.delete(key);
       return Promise.resolve();
     },
-    open: (userId: string, { id }: { id: string }) =>
+    open: (userId, connection) =>
       Promise.resolve(
-        openedSignIns.get(usedSignIns.get(`${userId}/${id}`) ?? '') ?? null,
+        openedSignIns.get(usedSignInOf(userId, connection) ?? '') ?? null,
       ),
     forget: (ids: readonly string[]) => {
       for (const key of usedSignIns.keys())

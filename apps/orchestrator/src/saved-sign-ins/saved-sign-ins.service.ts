@@ -8,10 +8,11 @@ import type {
 } from '@rebroid/core/contracts/saved-sign-ins';
 import { randomUUID } from 'node:crypto';
 import { readPrivateKey } from '../console-sessions/ssh/private-key';
-import type {
-  OpenedSignIn,
-  SavedSignInsPort,
-  SignInConnection,
+import {
+  type OpenedSignIn,
+  type SavedSignInsPort,
+  type SignInConnection,
+  signInEndpointOf,
 } from './contracts/saved-sign-ins.port';
 import type { SavedSignIn } from './persistence/saved-sign-in.entity';
 import { SavedSignInsRepository } from './persistence/saved-sign-ins.repository';
@@ -25,9 +26,6 @@ import { openSignInSecret, sealSignInSecret } from './sign-in-secret';
 
 /** Longer than a key that is made to take long is given. */
 const readKeyMs = 30_000;
-
-const endpointOf = ({ protocol, host, port }: SignInConnection) =>
-  JSON.stringify([protocol, host, port]);
 
 const viewOf = (row: SavedSignIn): SavedSignInView => ({
   id: row.id,
@@ -117,7 +115,7 @@ export class SavedSignInsService implements SavedSignInsPort {
   ): Promise<ReadonlyMap<string, string>> {
     if (connections.length === 0) return new Map();
     const endpoints = new Map(
-      connections.map((each) => [each.id, endpointOf(each)]),
+      connections.map((each) => [each.id, signInEndpointOf(each)]),
     );
     const uses = await this.rows.usesOf(userId, [...endpoints.keys()]);
     return new Map(
@@ -145,7 +143,7 @@ export class SavedSignInsService implements SavedSignInsPort {
       {
         userId,
         connectionId: connection.id,
-        endpoint: endpointOf(connection),
+        endpoint: signInEndpointOf(connection),
       },
       signInId,
     );
@@ -158,7 +156,7 @@ export class SavedSignInsService implements SavedSignInsPort {
     const row = await this.rows.findUsed({
       userId,
       connectionId: connection.id,
-      endpoint: endpointOf(connection),
+      endpoint: signInEndpointOf(connection),
     });
     if (!row) return null;
     const secret = openSignInSecret(row.id, row.sealedSecret);

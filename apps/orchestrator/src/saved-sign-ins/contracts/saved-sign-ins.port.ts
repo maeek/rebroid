@@ -1,4 +1,8 @@
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
+import {
+  readRemoteDesktopOptions,
+  type RemoteDesktopOptions,
+} from '@rebroid/core/contracts/remote-desktops';
 
 export const SAVED_SIGN_INS = Symbol('SAVED_SIGN_INS');
 
@@ -9,7 +13,24 @@ export interface SignInConnection {
   /** Null for the address that a machine's host finds. */
   host: string | null;
   port: number;
+  /** As stored. An SSH command runs as whoever signs in. Null when nothing is stored. */
+  options: Partial<RemoteDesktopOptions> | null;
 }
+
+/**
+ * What a sign-in is chosen for: the computer, and with SSH the command that
+ * runs there. Without a command it is what was stored before commands counted.
+ */
+export const signInEndpointOf = ({
+  protocol,
+  host,
+  port,
+  options,
+}: SignInConnection): string => {
+  const command =
+    protocol === 'ssh' ? readRemoteDesktopOptions(options).command : '';
+  return JSON.stringify([protocol, host, port, ...(command ? [command] : [])]);
+};
 
 /** A saved sign-in in plain form. Never log it or put it into an error. */
 export interface OpenedSignIn {
@@ -23,8 +44,8 @@ export interface OpenedSignIn {
 /**
  * The saved sign-ins, for the modules that open remote connections. An account
  * only ever uses its own. Which one it uses is remembered for a computer and
- * not only for the connection: once the connection leads somewhere else, no
- * sign-in is used until the account chooses one again.
+ * not only for the connection: once the connection leads somewhere else or runs
+ * another command, no sign-in is used until the account chooses one again.
  */
 export interface SavedSignInsPort {
   /** Which sign-in the account uses on each of these connections, by the connection's id. */

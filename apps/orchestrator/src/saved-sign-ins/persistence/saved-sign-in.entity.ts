@@ -44,7 +44,7 @@ export class SavedSignInUse {
   @PrimaryColumn({ type: 'varchar' })
   connectionId!: string;
 
-  /** The computer that it was chosen for. It is used on no other. */
+  /** The computer and SSH command that it was chosen for (`signInEndpointOf`). It is used for no other. */
   @Column({ type: 'varchar' })
   endpoint!: string;
 

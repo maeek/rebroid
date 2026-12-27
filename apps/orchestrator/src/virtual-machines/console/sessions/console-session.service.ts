@@ -63,7 +63,10 @@ import type { Caller } from '../../scope/caller';
 import { isSameTarget } from '../../metadata/machine-metadata.rules';
 import { ConnectionAttempts } from '../connections/connection-attempts';
 import { tooManyConnections } from '../connections/connection-errors';
-import { MachineConnectionsService } from '../connections/machine-connections.service';
+import {
+  MachineConnectionsService,
+  signInConnectionOf,
+} from '../connections/machine-connections.service';
 import { rdCleanPathErrors } from '../../../console-sessions/rdp/rdcleanpath';
 import { RdCleanPathExchange } from '../../../console-sessions/rdp/rdcleanpath-exchange';
 import { RdpAccessService } from '../rdp/rdp-access.service';
@@ -532,7 +535,7 @@ export class ConsoleSessionService
       // The browser signs in to RDP itself, so it gets the caller's own sign-in.
       const signIn =
         protocol === 'rdp' && !askSignIn
-          ? await this.signIns.open(caller.userId, asked)
+          ? await this.signIns.open(caller.userId, signInConnectionOf(asked))
           : null;
       // From here on nothing waits, so whatever changes later ends the stored session.
       if (
@@ -904,8 +907,10 @@ export class ConsoleSessionService
       return serveRdp({ ...serving, exchange: exchange.rdp, open, identity });
     }
     if (exchange.kind === 'sign-in' && connection && !session.askSignIn) {
+      // With the options that this session runs with, whatever is saved by now.
+      const { settings: options } = session;
       exchange.signIn.offer(() =>
-        this.signIns.open(session.userId, connection),
+        this.signIns.open(session.userId, { ...connection, options }),
       );
     }
     if (exchange.kind === 'sign-in' && session.protocol === 'ssh') {
