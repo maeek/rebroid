@@ -21,8 +21,8 @@ it('counts remote hosts, machine records and templates, not the local host', asy
   );
 
   await expect(state.count()).resolves.toEqual({
-    hosts: 2,
-    machines: 3,
-    templates: 1,
+    'remote virtual machine host': 2,
+    'virtual machine record': 3,
+    'virtual machine template': 1,
   });
 });

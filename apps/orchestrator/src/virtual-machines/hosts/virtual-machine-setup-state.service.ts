@@ -3,12 +3,11 @@ import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
-import type { VirtualMachineSetupStatePort } from '../contracts/virtual-machine-setup-state.port';
 import { MachineMetadataRepository } from '../persistence/machine-metadata.repository';
 import { MachineTemplateRepository } from '../persistence/machine-template.repository';
 
 @Injectable()
-export class VirtualMachineSetupStateService implements VirtualMachineSetupStatePort {
+export class VirtualMachineSetupStateService {
   constructor(
     @Inject(LIBVIRT_HOSTS)
     private readonly hosts: Pick<LibvirtHostsPort, 'list'>,
@@ -24,9 +23,12 @@ export class VirtualMachineSetupStateService implements VirtualMachineSetupState
       this.templates.count(),
     ]);
     return {
-      hosts: this.hosts.list().filter(({ kind }) => kind !== 'local').length,
-      machines,
-      templates,
+      // The local host comes from the deployment.
+      'remote virtual machine host': this.hosts
+        .list()
+        .filter(({ kind }) => kind !== 'local').length,
+      'virtual machine record': machines,
+      'virtual machine template': templates,
     };
   }
 }

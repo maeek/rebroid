@@ -8,8 +8,12 @@ import {
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
 import { SavedSignInsModule } from '../saved-sign-ins/saved-sign-ins.module';
+import {
+  SETUP_STATE,
+  type SetupState,
+} from '../setup-state/contracts/setup-state.port';
+import { SetupStateModule } from '../setup-state/setup-state.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
-import { REMOTE_DESKTOP_SETUP_STATE } from './contracts/remote-desktop-setup-state.port';
 import { RemoteDesktopAccountsController } from './controllers/remote-desktop-accounts.controller';
 import { RemoteDesktopFilesController } from './controllers/remote-desktop-files.controller';
 import { RemoteDesktopsController } from './controllers/remote-desktops.controller';
@@ -30,6 +34,7 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
     MetricsModule,
     RawRoutesModule,
     SavedSignInsModule,
+    SetupStateModule,
     StreamRelayModule,
     TypeOrmModule.forFeature([RemoteDesktop]),
   ],
@@ -40,10 +45,6 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
   ],
   providers: [
     RemoteDesktopsRepository,
-    {
-      provide: REMOTE_DESKTOP_SETUP_STATE,
-      useExisting: RemoteDesktopsRepository,
-    },
     RemoteDesktopIdentities,
     RemoteDesktopsService,
     RemoteDesktopAccessClient,
@@ -51,13 +52,15 @@ import { RemoteDesktopSessionsService } from './sessions/remote-desktop-sessions
     RemoteDesktopSessionsService,
     RemoteDesktopFeatureShutdownService,
   ],
-  exports: [REMOTE_DESKTOP_SETUP_STATE],
 })
 export class RemoteDesktopsModule {
   constructor(
     @Inject(RAW_ROUTES) routes: RawRoutes[],
+    @Inject(SETUP_STATE) setup: SetupState[],
     sessions: RemoteDesktopSessionsService,
+    desktops: RemoteDesktopsRepository,
   ) {
+    setup.push(async () => ({ 'remote desktop': await desktops.count() }));
     routes.push((fastify) => registerRemoteDesktopWebSocket(fastify, sessions));
   }
 }

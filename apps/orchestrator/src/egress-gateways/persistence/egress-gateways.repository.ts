@@ -62,6 +62,10 @@ export class EgressGatewaysRepository {
     private readonly gateways: Repository<EgressGateway>,
   ) {}
 
+  count() {
+    return this.gateways.count();
+  }
+
   list() {
     return this.gateways.find({ order: { name: 'ASC', id: 'ASC' } });
   }

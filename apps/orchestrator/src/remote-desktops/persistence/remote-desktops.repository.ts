@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, type Repository } from 'typeorm';
-import type { RemoteDesktopSetupStatePort } from '../contracts/remote-desktop-setup-state.port';
 import { type Caller, canSeeDesktop } from '../scope/caller';
 import {
   isSameEndpoint,
@@ -34,7 +33,7 @@ const endpointOf = ({ id, protocol, host, port }: EndpointOfRow) => ({
 });
 
 @Injectable()
-export class RemoteDesktopsRepository implements RemoteDesktopSetupStatePort {
+export class RemoteDesktopsRepository {
   constructor(
     @InjectRepository(RemoteDesktop)
     private readonly rows: Repository<RemoteDesktop>,

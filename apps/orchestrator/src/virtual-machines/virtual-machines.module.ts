@@ -29,7 +29,11 @@ import { MachineConnectionsService } from './console/connections/machine-connect
 import { RdpAccessService } from './console/rdp/rdp-access.service';
 import { VmConsoleService } from './console/vm-console.service';
 import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
-import { VIRTUAL_MACHINE_SETUP_STATE } from './contracts/virtual-machine-setup-state.port';
+import {
+  SETUP_STATE,
+  type SetupState,
+} from '../setup-state/contracts/setup-state.port';
+import { SetupStateModule } from '../setup-state/setup-state.module';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { registerConsoleSessionWebSocket } from './console/sessions/console-session-websocket';
@@ -97,6 +101,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
 /** Virtual machines on libvirt hosts, behind `feature.virtual-machines`. */
 @Module({
   imports: [
+    SetupStateModule,
     LibvirtModule,
     BrowserEventsModule,
     HealthContributionsModule,
@@ -184,24 +189,22 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     ConsoleAutomationService,
     { provide: VM_CONSOLE_AUTOMATION, useExisting: ConsoleAutomationService },
     VirtualMachineSetupStateService,
-    {
-      provide: VIRTUAL_MACHINE_SETUP_STATE,
-      useExisting: VirtualMachineSetupStateService,
-    },
   ],
-  exports: [VIRTUAL_MACHINE_SETUP_STATE],
 })
 export class VirtualMachinesModule {
   constructor(
     @Inject(RAW_ROUTES) routes: RawRoutes[],
     @Inject(BROWSER_FEEDS) feeds: BrowserFeed[],
+    @Inject(SETUP_STATE) setup: SetupState[],
     feed: VirtualMachineFeed,
+    state: VirtualMachineSetupStateService,
     consoles: ConsoleSessionService,
     authorization: VolumeUploadAuthorizationService,
     pools: StoragePoolLifecycleService,
     features: FeatureFlagsService,
   ) {
     feeds.push(feed);
+    setup.push(() => state.count());
     routes.push(
       (fastify) => registerConsoleSessionWebSocket(fastify, consoles),
       (fastify) =>

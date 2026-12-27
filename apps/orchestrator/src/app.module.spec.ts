@@ -30,6 +30,8 @@ const envKeys = [
   'DISPLAY_SIDECAR_INTERNAL_BASE_URL',
   'DOCKER_HOST',
   'DOCKER_SOCKET_PATH',
+  'EXTERNAL_ADB_BROKER_SECRET',
+  'EXTERNAL_ADB_BROKER_URL',
   'FIREWALL_POLICY_BOOTSTRAP',
   'ORCHESTRATOR_SHARED_SECRET',
   'REBROID_SUPERVISOR_PID',
@@ -76,6 +78,9 @@ describe('AppModule', () => {
     process.env.FIREWALL_POLICY_BOOTSTRAP = 'false';
     process.env.DOCKER_SOCKET_PATH = join(temporaryDirectory, 'docker.sock');
     delete process.env.DOCKER_HOST;
+    // A developer's .env may name a broker.
+    delete process.env.EXTERNAL_ADB_BROKER_SECRET;
+    delete process.env.EXTERNAL_ADB_BROKER_URL;
     delete process.env.REBROID_SUPERVISOR_PID;
     // Nothing listens there either.
     process.env.STREAM_RELAY_SOCKET = join(temporaryDirectory, 'relay.sock');

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRun } from '../entities/automation-run.entity';
@@ -15,7 +15,11 @@ import { automationWriteQueueProvider } from './automation-write-queue';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { WorkflowTargetsModule } from '../../workflow-targets/workflow-targets.module';
 import { WORKFLOW_HISTORY_MAINTENANCE } from '../contracts/workflow-history-maintenance.port';
-import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
+import {
+  SETUP_STATE,
+  type SetupState,
+} from '../../setup-state/contracts/setup-state.port';
+import { SetupStateModule } from '../../setup-state/setup-state.module';
 
 @Module({
   imports: [
@@ -27,6 +31,7 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
       AutomationTrigger,
     ]),
     MetricsModule,
+    SetupStateModule,
     WorkflowTargetsModule,
   ],
   providers: [
@@ -39,7 +44,6 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
       provide: WORKFLOW_HISTORY_MAINTENANCE,
       useExisting: AutomationRunsRepository,
     },
-    { provide: WORKFLOW_INVENTORY, useExisting: AutomationsRepository },
     AutomationTriggersRepository,
     WorkflowWebhooksRepository,
   ],
@@ -49,9 +53,15 @@ import { WORKFLOW_INVENTORY } from '../contracts/workflow-inventory.port';
     AutomationRunEgressRestoresRepository,
     AutomationRunsRepository,
     WORKFLOW_HISTORY_MAINTENANCE,
-    WORKFLOW_INVENTORY,
     AutomationTriggersRepository,
     WorkflowWebhooksRepository,
   ],
 })
-export class AutomationsPersistenceModule {}
+export class AutomationsPersistenceModule {
+  constructor(
+    @Inject(SETUP_STATE) setup: SetupState[],
+    workflows: AutomationsRepository,
+  ) {
+    setup.push(async () => ({ workflow: await workflows.countWorkflows() }));
+  }
+}

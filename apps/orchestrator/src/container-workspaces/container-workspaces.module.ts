@@ -29,6 +29,11 @@ import {
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
+import {
+  SETUP_STATE,
+  type SetupState,
+} from '../setup-state/contracts/setup-state.port';
+import { SetupStateModule } from '../setup-state/setup-state.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
 import { OfferedImages } from './catalog/offered-images.service';
 import { WorkspaceCatalogService } from './catalog/workspace-catalog.service';
@@ -36,7 +41,6 @@ import { ContainerWorkspaceOwnersController } from './controllers/container-work
 import { ContainerWorkspacesController } from './controllers/container-workspaces.controller';
 import { WorkspaceRegistriesController } from './controllers/workspace-registries.controller';
 import { WorkspaceTemplatesController } from './controllers/workspace-templates.controller';
-import { CONTAINER_WORKSPACE_SETUP_STATE } from './contracts/container-workspace-setup-state.port';
 import { ContainerWorkspaceFeed } from './feed/container-workspace-feed';
 import { WorkspaceFilesController } from './files/workspace-files.controller';
 import { WorkspaceFilesService } from './files/workspace-files.service';
@@ -58,7 +62,6 @@ import { WorkspaceRegistriesRepository } from './persistence/workspace-registrie
 import { WorkspaceRegistryRow } from './persistence/workspace-registry.entity';
 import { WorkspaceTemplate } from './persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from './persistence/workspace-templates.repository';
-import { ContainerWorkspaceSetupStateService } from './platform/container-workspace-setup-state.service';
 import { ContainerWorkspacesHealthContribution } from './platform/container-workspaces-health.contribution';
 import { ContainerWorkspacesSecurityAuditContribution } from './platform/container-workspaces-security-audit.contribution';
 import { WorkspaceRegistriesService } from './registries/workspace-registries.service';
@@ -92,6 +95,7 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     RawRoutesModule,
     ScheduledTaskActionsModule,
     SecurityAuditContributionsModule,
+    SetupStateModule,
     StreamRelayModule,
     TypeOrmModule.forFeature([
       ContainerWorkspace,
@@ -135,11 +139,6 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     ContainerWorkspaceFeed,
     ContainerWorkspacesHealthContribution,
     ContainerWorkspacesSecurityAuditContribution,
-    ContainerWorkspaceSetupStateService,
-    {
-      provide: CONTAINER_WORKSPACE_SETUP_STATE,
-      useExisting: ContainerWorkspaceSetupStateService,
-    },
     WorkspaceStreamMetrics,
     WorkspaceStreamAccessClient,
     WorkspaceStreamTargets,
@@ -148,7 +147,6 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     WorkspaceFilesService,
     WorkspaceScreenshotsService,
   ],
-  exports: [CONTAINER_WORKSPACE_SETUP_STATE],
 })
 export class ContainerWorkspacesModule {
   constructor(
@@ -156,8 +154,11 @@ export class ContainerWorkspacesModule {
     @Inject(MANAGED_RUNTIMES) runtimes: ManagedRuntimeOwner[],
     @Inject(NETWORK_POLICY_TARGETS) policies: NetworkPolicyTargetsPort[],
     @Inject(RAW_ROUTES) routes: RawRoutes[],
+    @Inject(SETUP_STATE) setup: SetupState[],
     feed: ContainerWorkspaceFeed,
     workspaces: ContainerWorkspacesRepository,
+    templates: WorkspaceTemplatesRepository,
+    registries: WorkspaceRegistriesRepository,
     images: WorkspaceImagesInUse,
     targets: WorkspacePolicyTargets,
     streams: WorkspaceStreamsService,
@@ -169,6 +170,11 @@ export class ContainerWorkspacesModule {
       imagesInUse: () => images.digests(),
     });
     policies.push(targets);
+    setup.push(async () => ({
+      container: await workspaces.count(),
+      'container template': await templates.count(),
+      'container image registry': registries.list().length,
+    }));
     routes.push((fastify) => registerWorkspaceStreamRoutes(fastify, streams));
   }
 }

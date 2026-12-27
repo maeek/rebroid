@@ -14,6 +14,10 @@ export class SavedSignInsRepository {
     private readonly uses: Repository<SavedSignInUse>,
   ) {}
 
+  count(): Promise<number> {
+    return this.rows.count();
+  }
+
   /** The account's own, by name. */
   list(ownerUserId: string): Promise<SavedSignIn[]> {
     return this.rows.find({

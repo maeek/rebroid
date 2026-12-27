@@ -93,6 +93,7 @@ const platformModules = [
   "raw-routes",
   "scheduled-tasks",
   "security-audit",
+  "setup-state",
   "workflow-targets",
 ];
 const importsOnly = (from, to) => ({
@@ -224,7 +225,7 @@ const standsBesideTheDomains = [
       pathNot: notFromSpecs,
     },
     to: {
-      path: "^apps/orchestrator/src/(?:browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
@@ -284,38 +285,21 @@ const sharedModuleConsumers = [
   },
   {
     // The kind registers itself, so only the application module names it.
-    // Backups ask whether an instance has any.
     name: "orchestrator-container-workspaces-only-from-app-module",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:backups|container-workspaces)/|app\\.module\\.(?:spec\\.)?ts$)",
+      path: "^apps/orchestrator/src/(?!container-workspaces/|app\\.module\\.(?:spec\\.)?ts$)",
     },
     to: { path: orchestratorDomainPath(["container-workspaces"]) },
-  },
-  {
-    name: "orchestrator-backups-use-container-workspaces-contracts",
-    severity: "error",
-    from: { path: orchestratorDomainPath(["backups"]), pathNot: notFromSpecs },
-    to: {
-      path: "^apps/orchestrator/src/container-workspaces/(?!contracts/|container-workspaces\\.module\\.ts$)",
-    },
   },
   {
     // As for container workspaces.
     name: "orchestrator-remote-desktops-only-from-app-module",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:backups|remote-desktops)/|app\\.module\\.(?:spec\\.)?ts$)",
+      path: "^apps/orchestrator/src/(?!remote-desktops/|app\\.module\\.(?:spec\\.)?ts$)",
     },
     to: { path: orchestratorDomainPath(["remote-desktops"]) },
-  },
-  {
-    name: "orchestrator-backups-use-remote-desktops-contracts",
-    severity: "error",
-    from: { path: orchestratorDomainPath(["backups"]), pathNot: notFromSpecs },
-    to: {
-      path: "^apps/orchestrator/src/remote-desktops/(?!contracts/|remote-desktops\\.module\\.ts$)",
-    },
   },
 ];
 const backendModules = [
@@ -355,6 +339,7 @@ const kindsRegisterThemselves = [
         "network-policy",
         "raw-routes",
         "security-audit",
+        "setup-state",
         "system-resources",
         "workflow-targets",
       ]),

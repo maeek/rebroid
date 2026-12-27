@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module } from '@nestjs/common';
 import { AndroidAppsCommonModule } from './common/android-apps-common.module';
 import { AndroidAppsController } from './controllers/android-apps.controller';
 import { AndroidAppsFacadeService } from './services/android-apps-facade.service';
@@ -21,6 +21,11 @@ import { AndroidSecurityAuditContribution } from './feature/android-security-aud
 import { AppConfigModule } from '../config/app-config.module';
 import { DockerModule } from '../docker/docker.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
+import {
+  SETUP_STATE,
+  type SetupState,
+} from '../setup-state/contracts/setup-state.port';
+import { SetupStateModule } from '../setup-state/setup-state.module';
 import { SettingsModule } from '../settings/settings.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
@@ -50,6 +55,7 @@ const androidAppsAutomationProvider = {
     DockerModule,
     SecurityAuditContributionsModule,
     SettingsModule,
+    SetupStateModule,
     AndroidAppsPersistenceModule,
     WorkflowTargetsModule,
   ],
@@ -78,4 +84,15 @@ const androidAppsAutomationProvider = {
     EXTERNAL_DEVICE_INVENTORY,
   ],
 })
-export class AndroidAppsModule {}
+export class AndroidAppsModule {
+  constructor(
+    @Inject(SETUP_STATE) setup: SetupState[],
+    devices: AndroidAppsBackupService,
+    external: ExternalAndroidDevicesService,
+  ) {
+    setup.push(async () => ({
+      device: (await devices.listDevices()).length,
+      'external device': (await external.listExternalDevices()).length,
+    }));
+  }
+}
