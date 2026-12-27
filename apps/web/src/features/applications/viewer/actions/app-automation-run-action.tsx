@@ -25,7 +25,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
-import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationRun, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -41,6 +41,7 @@ export const AppAutomationRunAction = ({
   onRunStarted?: (run: AutomationRun, workflowName: string | null) => void
 }) => {
   const t = useTranslations('viewer.actions.runWorkflow')
+  const tInputs = useTranslations('sharedUi.runInputs')
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
@@ -105,7 +106,7 @@ export const AppAutomationRunAction = ({
       if ('staleInputs' in result) {
         inputs.setValues({})
         retry()
-        toast({ title: t('failed'), description: staleRunInputsMessage, variant: 'danger' })
+        toast({ title: t('failed'), description: tInputs('stale'), variant: 'danger' })
         return
       }
       // A caller that opens the run already shows its status, so the toast is only for callers that stay put.

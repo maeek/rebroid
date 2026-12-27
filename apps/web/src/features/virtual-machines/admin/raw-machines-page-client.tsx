@@ -1,15 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import { AdoptMachineDialog, type AdoptDialogMode } from '@/shared/machine-actions/virtual-machine/adopt-machine-dialog'
-import { DeleteMachineDialog } from '@/shared/machine-actions/virtual-machine/delete-machine-dialog'
-import { MachineDetailsDialog } from '@/shared/machine-actions/virtual-machine/machine-details-dialog'
-import { ReleaseMachineDialog } from '@/shared/machine-actions/virtual-machine/release-machine-dialog'
-import { useMachineOwnership } from '@/shared/machine-actions/virtual-machine/use-machine-ownership'
+import { useVirtualMachineActions } from '@/shared/machine-actions/virtual-machine/use-virtual-machine-actions'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -18,7 +13,7 @@ import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-statu
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { RawMachinesGrid } from './raw-machines-grid'
-import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
 const emptyList: VirtualMachineList = { hosts: [], machines: [] }
@@ -38,12 +33,7 @@ const Content = ({
 }) => {
   const router = useRouter()
   const runner = useVirtualMachineActionRunner()
-  const ownership = useMachineOwnership(accounts)
-  const [owning, setOwning] = useState<{ machine: VirtualMachineSummary; mode: AdoptDialogMode } | null>(null)
-  const [releasing, setReleasing] = useState<VirtualMachineSummary | null>(null)
-  const [editing, setEditing] = useState<VirtualMachineSummary | null>(null)
-  // The machine stays while its dialog closes.
-  const [deletion, setDeletion] = useState<{ machine: VirtualMachineSummary; open: boolean } | null>(null)
+  const actions = useVirtualMachineActions({ runner, accounts, isAdmin: true })
   return (
     <>
       <HostReadStatusNotices hosts={list.hosts} />
@@ -56,45 +46,14 @@ const Content = ({
         initialHost={host}
         onOpen={machine => router.push(virtualMachineHref(machine.hostId, machine.uuid))}
         handlers={{
-          onAdopt: machine => setOwning({ machine, mode: 'adopt' }),
-          onChangeOwner: machine => setOwning({ machine, mode: 'transfer' }),
-          onRelease: setReleasing,
-          onEditDetails: setEditing,
-          onDelete: machine => setDeletion({ machine, open: true })
+          onAdopt: machine => actions.ask('adopt', machine),
+          onChangeOwner: machine => actions.ask('transfer', machine),
+          onRelease: machine => actions.ask('release', machine),
+          onEditDetails: machine => actions.ask('details', machine),
+          onDelete: machine => actions.ask('delete', machine)
         }}
       />
-      {owning ? (
-        <AdoptMachineDialog
-          key={`${owning.machine.hostId}/${owning.machine.uuid}/${owning.mode}`}
-          machine={owning.machine}
-          mode={owning.mode}
-          accounts={accounts}
-          ownership={ownership}
-          onClosed={() => setOwning(null)}
-        />
-      ) : null}
-      <ReleaseMachineDialog
-        machine={releasing}
-        accounts={accounts}
-        ownership={ownership}
-        onClose={() => setReleasing(null)}
-      />
-      {editing ? (
-        <MachineDetailsDialog
-          key={`${editing.hostId}/${editing.uuid}`}
-          runner={runner}
-          machine={editing}
-          onClosed={() => setEditing(null)}
-        />
-      ) : null}
-      {deletion ? (
-        <DeleteMachineDialog
-          key={`${deletion.machine.hostId}/${deletion.machine.uuid}`}
-          machine={deletion.machine}
-          open={deletion.open}
-          onOpenChange={open => setDeletion({ ...deletion, open })}
-        />
-      ) : null}
+      {actions.dialogs}
     </>
   )
 }

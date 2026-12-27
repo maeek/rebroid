@@ -366,7 +366,8 @@ describe('AiAgentToolsSection', () => {
     expect(payload.app.id).toBe(app.id)
     expect(payload.turns[0]?.prompt).toBe('Turn on dark mode')
     expect(click).toHaveBeenCalledTimes(1)
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:debug-export')
+    // Revoking it right after the click can cancel the download.
+    expect(revokeObjectURL).not.toHaveBeenCalled()
     click.mockRestore()
   })
 

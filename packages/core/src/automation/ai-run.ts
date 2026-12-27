@@ -1,4 +1,8 @@
 export const AUTOMATION_AI_RUN_MAX_TIMEOUT_MS = 900_000;
+/** Characters in one prompt or one earlier message of an AI chat. */
+export const AUTOMATION_AI_MESSAGE_MAX_LENGTH = 12_000;
+/** Earlier messages that an AI run may be given. */
+export const AUTOMATION_AI_CONVERSATION_MAX_MESSAGES = 40;
 
 export const AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER =
   "x-rebroid-ai-default-capabilities";

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFollowOutput } from '@/hooks/use-follow-output'
+import { saveBlob } from '@/lib/save-url'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -97,13 +98,7 @@ export const LogsToggleButton = ({
 )
 
 export const downloadText = (text: string, fileName: string) => {
-  if (typeof URL.createObjectURL !== 'function') return
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), fileName)
 }
 
 const allSources = 'all'

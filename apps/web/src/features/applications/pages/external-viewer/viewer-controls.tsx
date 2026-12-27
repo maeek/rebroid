@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
+import { saveUrl } from '@/lib/save-url'
 import {
   externalDeviceBffPath,
   type ExternalDeviceScreenshot,
@@ -48,10 +49,7 @@ export function ExternalViewerControls({
           signal
         )
         if (signal.aborted) return
-        const download = document.createElement('a')
-        download.href = 'data:image/png;base64,' + pngBase64
-        download.download = 'android-screenshot.png'
-        download.click()
+        saveUrl(`data:image/png;base64,${pngBase64}`, 'android-screenshot.png')
       } else {
         const response = await fetch(
           `/external-display/rebroid/display/public/sessions/${encodeURIComponent(grant.session.id)}/actions`,

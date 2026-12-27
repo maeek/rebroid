@@ -5,6 +5,7 @@ import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
 import { ExternalWorkflowRun } from './external-workflow-run'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
 
@@ -92,6 +93,24 @@ it('discards entered values on a revision change and submits new values with the
     })
   )
   expect(await screen.findByText(/Workflow inputs changed/)).toBeVisible()
+})
+
+it('says in the active language that the inputs changed', async () => {
+  vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
+  renderWithLocale(
+    <ExternalWorkflowRun
+      deviceId='phone'
+      attachmentId='attachment'
+      initialWorkflowId='workflow'
+      workflows={[
+        { id: 'workflow', name: 'Inventory', machineInputs: [{ key: 'machine', type: 'android' }], inputRevision: 4 }
+      ]}
+    />,
+    'pl',
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
+  expect(await screen.findByText(/Dane wejściowe przepływu pracy uległy zmianie/)).toBeVisible()
 })
 
 it('shows why the server refused the run', async () => {

@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { recommendAiModelForAutomation } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-model-recommendation'
 import { toast } from '@/hooks/use-toast'
+import { saveBlob } from '@/lib/save-url'
 import type { ChatTurn } from './ai-agent-chat-utils'
 import type { AiAgentTarget } from './ai-agent-target'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
@@ -64,15 +65,10 @@ export const useAiAgentConversationExport = ({
         timeoutMs: adHocTimeoutMs,
         turns
       }
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `rebroid-ai-conversation-${safeExportName(app)}-${exportedAt.replace(/[:.]/g, '-')}.json`
-      document.body.append(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      saveBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+        `rebroid-ai-conversation-${safeExportName(app)}-${exportedAt.replace(/[:.]/g, '-')}.json`
+      )
     } catch (exportError) {
       toast({
         title: t('failed'),

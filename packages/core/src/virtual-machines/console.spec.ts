@@ -57,6 +57,7 @@ test("a console session is VNC and is not opened during a workflow unless it say
     capabilities,
     protocol: "vnc",
     duringAutomation: false,
+    askSignIn: false,
   });
 });
 
@@ -130,6 +131,7 @@ test("a console answer drops what it does not know", () => {
     addresses: ["192.0.2.10"],
     storedAddress: null,
     certificate: { state: "none", pinned: null, offered: null },
+    signInId: null,
   };
   assert.deepEqual(
     machineRdpInfoSchema.parse(changed(rdp, ["certificate.chain", []])),
@@ -144,6 +146,7 @@ test("a console answer drops what it does not know", () => {
     clipboard: "unavailable",
     pointer: "relative-only",
     resizable: "unknown",
+    signIn: null,
   };
   // The same field list refuses unknown fields only when it is sent.
   assert.deepEqual(

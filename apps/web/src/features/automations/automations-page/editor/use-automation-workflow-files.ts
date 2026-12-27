@@ -5,18 +5,14 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
+import { saveBlob } from '@/lib/save-url'
 import { workflowFileName } from './automation-editor-utils'
 import { definitionToForm, type AutomationStepForm } from './builder-utils'
 import type { EditorSnapshot } from './use-automation-editor-history'
 import type { AutomationValidation } from '@/shared/contracts/automation'
 
 export const downloadWorkflowYaml = (name: string, yaml: string) => {
-  const url = URL.createObjectURL(new Blob([yaml], { type: 'text/yaml;charset=utf-8' }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `${workflowFileName(name)}.yaml`
-  anchor.click()
-  URL.revokeObjectURL(url)
+  saveBlob(new Blob([yaml], { type: 'text/yaml;charset=utf-8' }), `${workflowFileName(name)}.yaml`)
 }
 
 export const useAutomationWorkflowFiles = ({

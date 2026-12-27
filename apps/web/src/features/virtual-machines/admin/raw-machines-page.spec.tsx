@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast, toastFailure } from '@/hooks/use-toast'
+import { getBff } from '@/lib/http/bff'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
   adoptVirtualMachineAction,
@@ -14,7 +15,7 @@ import {
   shutdownVirtualMachinesAction,
   startVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { actionError, actionOk } from '@/shared/actions/action-result'
+import { actionError, ActionResultError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { filterRawMachines, noRawMachineFilters, unownedFilter } from './raw-machine-model'
@@ -38,6 +39,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
   assignVirtualMachineOwnerAction: vi.fn(),
   releaseVirtualMachineAction: vi.fn()
 }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
@@ -424,6 +426,38 @@ describe('lifecycle from the list', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Force off' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Force off' }))
     await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith('local', build.uuid))
+  })
+})
+
+describe('deleting a machine from the list', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('asks for no force off once the machine was turned off in the dialog', async () => {
+    const off = { ...build, state: 'shutoff' as const }
+    let reads = 0
+    vi.mocked(getBff).mockImplementation(async path => {
+      if (!String(path).endsWith('/removal'))
+        return { ...previewList, machines: previewList.machines.map(item => (item.uuid === build.uuid ? off : item)) }
+      reads += 1
+      if (reads > 1) return { disks: [] }
+      throw new ActionResultError({
+        message: 'Refused.',
+        messageKey: 'errors.orchestrator.host_busy',
+        code: 'upstream_unavailable',
+        requestId: 'request'
+      })
+    })
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(actionOk({ host: previewList.hosts[0], machine: off }))
+    renderPage()
+    fireEvent.contextMenu(row('build-ubuntu'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^Delete/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('checkbox', { name: /Turn it off first/ })).toBeVisible()
+
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Force off' }))
+
+    await waitFor(() => expect(within(dialog).queryByRole('checkbox', { name: /Turn it off first/ })).toBeNull())
+    expect(within(dialog).getByRole('button', { name: /^Delete/ })).toBeEnabled()
   })
 })
 

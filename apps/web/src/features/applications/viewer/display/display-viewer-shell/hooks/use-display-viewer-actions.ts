@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
+import { saveUrl } from '@/lib/save-url'
 import { captureApplicationScreenshotAction } from '@/server/orchestrator/applications/actions/runtime/screenshot-actions'
 import {
   createApplicationVirtualDisplayAction,
@@ -44,14 +45,8 @@ export const useDisplayViewerActions = ({
     startScreenshotTransition(async () => {
       try {
         const screenshot = unwrapActionResult(await captureApplicationScreenshotAction(applicationId))
-        const link = document.createElement('a')
         const timestamp = screenshot.capturedAt.replace(/[:.]/g, '-')
-
-        link.href = screenshot.dataUrl
-        link.download = `rebroid-${applicationId}-${timestamp}.png`
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
+        saveUrl(screenshot.dataUrl, `rebroid-${applicationId}-${timestamp}.png`)
       } catch (error) {
         toast({
           title: t('screenshotFailed'),

@@ -14,7 +14,7 @@ import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
-import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -32,6 +32,7 @@ export function ExternalWorkflowRun({
   workflows: RunnableAutomationOption[]
 }) {
   const t = useTranslations('applications.externalViewer.workflow')
+  const tInputs = useTranslations('sharedUi.runInputs')
   const [workflow, setWorkflow] = useState(initialWorkflowId ?? '')
   const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
@@ -60,7 +61,7 @@ export function ExternalWorkflowRun({
       )
       inputs.setValues({})
       if ('staleInputs' in result) {
-        setError(staleRunInputsMessage)
+        setError(tInputs('stale'))
         router.refresh()
         return
       }
