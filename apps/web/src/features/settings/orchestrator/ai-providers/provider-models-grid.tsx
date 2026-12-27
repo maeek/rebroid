@@ -84,8 +84,6 @@ export const ProviderModelsGrid = ({
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(selectableRows)
   const [settingsRowId, setSettingsRowId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const selectedIndexes = selectedProviderModelIndexes(modelRows, selectedIds)
   const settingsRow = findProviderModelSettingsRow(modelRows, settingsRowId)
   const setSelectedEnabled = (enabled: boolean) => {
@@ -184,22 +182,14 @@ export const ProviderModelsGrid = ({
   )
   const {
     rows: visibleRows,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    modelRows,
-    search,
-    model => ({
-      key: model.rowId,
-      title: model.label || model.id,
-      detail: [model.id, modelPurposeText(model.roles, purposeLabels)].filter(Boolean).join(' · '),
-      keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles, purposeLabels)}`
-    }),
-    () => {
-      setSearch('')
-      setSearchDraft('')
-    }
-  )
+    focusRow,
+    search
+  } = useLocalGridSearch(modelRows, model => ({
+    key: model.rowId,
+    title: model.label || model.id,
+    detail: [model.id, modelPurposeText(model.roles, purposeLabels)].filter(Boolean).join(' · '),
+    keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles, purposeLabels)}`
+  }))
 
   const unconfiguredDownloads = Object.values(modelDownloads).filter(
     download => !modelRows.some(model => model.id === download.modelId)
@@ -260,51 +250,46 @@ export const ProviderModelsGrid = ({
           </Button>
         }
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'models',
-          placeholder: t('models.search'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('models.search')
         }}
         selection={{
           count: selectedIndexes.length,
-          actions: (
-            <>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={disabled}
-                onClick={() => setSelectedEnabled(true)}
-              >
-                {t('models.enableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={disabled}
-                onClick={() => setSelectedEnabled(false)}
-              >
-                {t('models.disableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                disabled={disabled}
-                onClick={removeSelected}
-              >
-                {t('models.removeSelected')}
-              </Button>
-            </>
-          )
+          bulkActions: [
+            {
+              id: 'enable',
+              icon: IconToggleRight,
+              label: t('models.enableSelected'),
+              menuLabel: t('models.enableSelectedCount', { count: selectedIndexes.length }),
+              disabled,
+              onSelect: () => setSelectedEnabled(true)
+            },
+            {
+              id: 'disable',
+              icon: IconToggleLeft,
+              label: t('models.disableSelected'),
+              menuLabel: t('models.disableSelectedCount', { count: selectedIndexes.length }),
+              disabled,
+              onSelect: () => setSelectedEnabled(false)
+            },
+            {
+              id: 'remove',
+              icon: IconTrash,
+              label: t('models.removeSelected'),
+              menuLabel: t('models.removeSelectedCount', { count: selectedIndexes.length }),
+              tone: 'danger',
+              disabled,
+              onSelect: removeSelected
+            }
+          ]
         }}
         disabled={loading}
       >
         <DataGrid
           columns={columns}
           data={visibleRows}
-          virtualized={{ label: t('models.gridLabel'), resetKey: search }}
+          virtualized={{ label: t('models.gridLabel'), resetKey: search.applied }}
           focusRow={focusRow}
           getRowId={model => model.rowId}
           selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
@@ -319,31 +304,6 @@ export const ProviderModelsGrid = ({
           }
           rowContextMenu={row => (
             <>
-              {selectedIds.has(row.original.rowId) && selectedIndexes.length > 1 ? (
-                <>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => setSelectedEnabled(true)}
-                  >
-                    {t('models.enableSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => setSelectedEnabled(false)}
-                  >
-                    {t('models.disableSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    variant='danger'
-                    disabled={disabled}
-                    onSelect={removeSelected}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('models.removeSelectedCount', { count: selectedIndexes.length })}
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                </>
-              ) : null}
               <ContextMenuItem
                 disabled={disabled}
                 onSelect={() => setSettingsRowId(row.original.rowId)}

@@ -12,7 +12,6 @@ import {
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -69,9 +68,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
-
-const { start: StartIcon, shutdown: ShutdownIcon } = virtualMachineActionIcons
 
 const unknownStateActions: VirtualMachineLifecycleAction[] = ['start', 'shutdown', 'force-off']
 
@@ -83,39 +79,6 @@ export type RawMachineMenuHandlers = {
   onRelease: (machine: VirtualMachineSummary) => void
   onEditDetails: (machine: VirtualMachineSummary) => void
   onDelete: (machine: VirtualMachineSummary) => void
-}
-
-const sortMachines = (
-  machines: VirtualMachineSummary[],
-  sorting: SortingState,
-  hosts: readonly HostReadStatus[],
-  accounts: readonly VirtualMachineAccount[]
-) => {
-  const active = sorting.length ? sorting : [{ id: 'name', desc: false }]
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-  const text = (machine: VirtualMachineSummary, id: string) => {
-    if (id === 'host') return hostName(hosts, machine.hostId)
-    if (id === 'owner') return ownerName(accounts, machine.ownerUserId) ?? machine.ownerUserId ?? ''
-    if (id === 'displayName') return machine.displayName ?? ''
-    if (id === 'state') return rawMachineStateId(machine)
-    return machine.name
-  }
-  const number = (machine: VirtualMachineSummary, id: string) => {
-    if (id === 'vcpus') return machine.vcpus ?? -1
-    if (id === 'memory') return machine.memoryBytes ?? -1
-    if (id === 'autostart') return Number(machine.autostart)
-    return Number(machine.persistent)
-  }
-  const numeric = new Set(['vcpus', 'memory', 'autostart', 'persistent'])
-  return machines.toSorted((left, right) => {
-    for (const { id, desc } of active) {
-      const result = numeric.has(id)
-        ? number(left, id) - number(right, id)
-        : collator.compare(text(left, id), text(right, id))
-      if (result) return desc ? -result : result
-    }
-    return left.uuid.localeCompare(right.uuid)
-  })
 }
 
 const MachineStateCell = ({ state }: { state: VirtualMachineState }) => {
@@ -161,9 +124,6 @@ export const RawMachinesGrid = ({
   const tDelete = useTranslations('virtualMachines.delete')
   const actionLabel = useVirtualMachineActionLabels()
   const locale = useLocale()
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<RawMachineFilters>(() =>
     initialHost && hosts.some(host => host.hostId === initialHost)
       ? { ...noRawMachineFilters, host: initialHost }
@@ -182,30 +142,23 @@ export const RawMachinesGrid = ({
     [accounts, machines]
   )
   const filtered = useMemo(() => filterRawMachines(machines, filters), [machines, filters])
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    filtered,
-    search,
-    machine => ({
-      key: `${machine.hostId}/${machine.uuid}`,
-      title: machineTitle(machine),
-      detail: machine.name,
-      keywords: [
-        machine.name,
-        machine.displayName,
-        ownerName(accounts, machine.ownerUserId),
-        hostName(hosts, machine.hostId),
-        ...machine.tags,
-        machine.note
-      ]
-        .filter(Boolean)
-        .join(' ')
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(() => sortMachines(rows, sorting, hosts, accounts), [rows, sorting, hosts, accounts])
+  const { rows, focusRow, search } = useLocalGridSearch(filtered, machine => ({
+    key: `${machine.hostId}/${machine.uuid}`,
+    title: machineTitle(machine),
+    detail: machine.name,
+    keywords: [
+      machine.name,
+      machine.displayName,
+      ownerName(accounts, machine.ownerUserId),
+      hostName(hosts, machine.hostId),
+      ...machine.tags,
+      machine.note
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }))
+  // Rows with an equal value keep this order, so a live update of the list does not move them.
+  const ordered = useMemo(() => rows.toSorted((left, right) => left.uuid.localeCompare(right.uuid)), [rows])
 
   // Why a machine's actions cannot run now: its host is not answering, or its state is not known.
   const unavailableReason = (machine: VirtualMachineSummary) => {
@@ -217,9 +170,9 @@ export const RawMachinesGrid = ({
   const rowId = (machine: VirtualMachineSummary) => `${machine.hostId}/${machine.uuid}`
   // Select from the rows on screen: a machine hidden by search or filters leaves the selection.
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(
-    useMemo(() => sorted.map(machine => ({ id: rowId(machine) })), [sorted])
+    useMemo(() => ordered.map(machine => ({ id: rowId(machine) })), [ordered])
   )
-  const selected = sorted.filter(machine => selectedIds.has(rowId(machine)))
+  const selected = ordered.filter(machine => selectedIds.has(rowId(machine)))
   const onCurrentHost = (machine: VirtualMachineSummary) =>
     isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId))
   const startable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineOff(machine.state))
@@ -363,7 +316,7 @@ export const RawMachinesGrid = ({
       },
       {
         id: 'owner',
-        accessorFn: machine => ownerName(accounts, machine.ownerUserId) ?? '',
+        accessorFn: machine => ownerName(accounts, machine.ownerUserId) ?? machine.ownerUserId ?? '',
         header: tGrid('columns.owner'),
         size: 160,
         meta: { mobile: 'subtitle', label: tGrid('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
@@ -378,7 +331,7 @@ export const RawMachinesGrid = ({
       },
       {
         id: 'vcpus',
-        accessorFn: machine => machine.vcpus ?? 0,
+        accessorFn: machine => machine.vcpus ?? -1,
         header: tGrid('columns.vcpus'),
         size: 90,
         meta: { kind: 'number', label: tGrid('columns.vcpus'), skeleton: { kind: 'text', width: 'w-6' } },
@@ -386,7 +339,7 @@ export const RawMachinesGrid = ({
       },
       {
         id: 'memory',
-        accessorFn: machine => machine.memoryBytes ?? 0,
+        accessorFn: machine => machine.memoryBytes ?? -1,
         header: tGrid('columns.memory'),
         size: 110,
         meta: { kind: 'number', label: tGrid('columns.memory'), skeleton: { kind: 'text', width: 'w-12' } },
@@ -426,41 +379,31 @@ export const RawMachinesGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'resources',
-          placeholder: tGrid('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: tGrid('searchPlaceholder')
         }}
         disabled={loading}
         selection={{
           count: selected.length,
-          actions: (
-            <>
-              <Button
-                type='button'
-                size='sm'
-                variant='secondary'
-                disabled={bulkRunning || startable.length === 0}
-                onClick={() => void runBulk('start', startable)}
-              >
-                <StartIcon className='size-4' />
-                {tGrid('startSelected', { count: startable.length })}
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                variant='secondary'
-                disabled={bulkRunning || shutdownable.length === 0}
-                onClick={() => setConfirmingBulk(shutdownable)}
-              >
-                <ShutdownIcon className='size-4' />
-                {tGrid('shutdownSelected', { count: shutdownable.length })}
-              </Button>
-            </>
-          )
+          bulkActions: [
+            {
+              id: 'start',
+              icon: virtualMachineActionIcons.start,
+              label: tGrid('startSelected', { count: startable.length }),
+              menuLabel: tGrid('startSelected', { count: startable.length }),
+              disabled: bulkRunning || startable.length === 0,
+              onSelect: () => void runBulk('start', startable)
+            },
+            {
+              id: 'shutdown',
+              icon: virtualMachineActionIcons.shutdown,
+              label: tGrid('shutdownSelected', { count: shutdownable.length }),
+              menuLabel: tGrid('shutdownSelected', { count: shutdownable.length }),
+              disabled: bulkRunning || shutdownable.length === 0,
+              onSelect: () => setConfirmingBulk(shutdownable)
+            }
+          ]
         }}
         filter={{
           title: tGrid('filterTitle'),
@@ -531,14 +474,11 @@ export const RawMachinesGrid = ({
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sorted}
+          data={ordered}
           fillPage
           focusRow={focusRow}
           getRowId={machine => `${machine.hostId}/${machine.uuid}`}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={[{ id: 'name', desc: false }]}
           minWidth='64rem'
           rowActivation={{ getLabel: machine => tGrid('rowOpen', { name: machine.name }), onActivate: onOpen }}
           unfilteredCount={machines.length}
@@ -572,28 +512,8 @@ export const RawMachinesGrid = ({
           rowContextMenu={({ original: machine }) => {
             const reason = unavailableReason(machine)
             const actions = rawActions(machine)
-            const bulk = selectedIds.has(rowId(machine)) && selected.length > 1
             return (
               <>
-                {bulk ? (
-                  <>
-                    <ContextMenuItem
-                      disabled={bulkRunning || startable.length === 0}
-                      onSelect={() => void runBulk('start', startable)}
-                    >
-                      <StartIcon className='size-4' />
-                      {tGrid('startSelected', { count: startable.length })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      disabled={bulkRunning || shutdownable.length === 0}
-                      onSelect={() => setConfirmingBulk(shutdownable)}
-                    >
-                      <ShutdownIcon className='size-4' />
-                      {tGrid('shutdownSelected', { count: shutdownable.length })}
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
                 <VmOpenMenuItem
                   label={t('menu.openMachine')}
                   href={virtualMachineHref(machine.hostId, machine.uuid)}

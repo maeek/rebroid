@@ -1,39 +1,8 @@
 import { outboundAccessLabel, outboundEnforcement } from '@/shared/model/network/outbound-policy'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type { SortingState } from '@tanstack/react-table'
-
-const defaultSorting: SortingState = [{ id: 'name', desc: false }]
 
 export const firewallPolicyEnforcement = (application: FirewallPolicyApplication) =>
   outboundEnforcement(application.status.currentStatus, application.network.policy)
-
-const compareFirewallApplications = (
-  left: FirewallPolicyApplication,
-  right: FirewallPolicyApplication,
-  sorting: SortingState[number]
-) => {
-  if (sorting.id === 'name') return left.name.localeCompare(right.name)
-  if (sorting.id === 'runtime') return left.status.currentStatus.localeCompare(right.status.currentStatus)
-  if (sorting.id === 'enforcement') {
-    return firewallPolicyEnforcement(left).label.localeCompare(firewallPolicyEnforcement(right).label)
-  }
-  if (sorting.id === 'access') return firewallAccessLabel(left).localeCompare(firewallAccessLabel(right))
-
-  return 0
-}
-
-export const sortFirewallApplications = (applications: FirewallPolicyApplication[], sorting: SortingState) => {
-  const activeSorting = sorting.length > 0 ? sorting : defaultSorting
-
-  return [...applications].sort((left, right) => {
-    for (const item of activeSorting) {
-      const result = compareFirewallApplications(left, right, item)
-      if (result !== 0) return result * (item.desc ? -1 : 1)
-    }
-
-    return left.id.localeCompare(right.id)
-  })
-}
 
 export const firewallSearchText = (application: FirewallPolicyApplication) =>
   [

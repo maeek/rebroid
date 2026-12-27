@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  allHosts,
-  answeredHosts,
-  failedHostNames,
-  initialHostFilter,
-  poolAllocationShare,
-  sortInventory
-} from './inventory-model'
+import { allHosts, answeredHosts, failedHostNames, initialHostFilter, poolAllocationShare } from './inventory-model'
 import { previewNetworkReads } from './inventory-preview'
 
 describe('inventory model', () => {
@@ -25,18 +18,5 @@ describe('inventory model', () => {
     expect(poolAllocationShare({ capacityBytes: 200, allocationBytes: 50 })).toBe(0.25)
     expect(poolAllocationShare({ capacityBytes: 100, allocationBytes: 150 })).toBe(1)
     expect(poolAllocationShare({ capacityBytes: 0, allocationBytes: 0 })).toBeNull()
-  })
-
-  it('sorts text and numbers, descending on request', () => {
-    const rows = [
-      { name: 'b10', n: 1 },
-      { name: 'b2', n: 3 },
-      { name: 'a', n: 2 }
-    ]
-    const text = (row: (typeof rows)[number]) => row.name
-    expect(sortInventory(rows, [{ id: 'name', desc: false }], text).map(row => row.name)).toEqual(['a', 'b2', 'b10'])
-    expect(
-      sortInventory(rows, [{ id: 'n', desc: true }], text, new Set(['n']), row => row.n).map(row => row.name)
-    ).toEqual(['b2', 'a', 'b10'])
   })
 })

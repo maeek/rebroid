@@ -1,12 +1,10 @@
 'use client'
 
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { IconEdit, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import { IconEdit, IconPlayerPlayFilled, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { sortTasks } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table-utils'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -33,8 +31,6 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const { actionByType, busyTaskId, deleteTask, deleteTasks, openEditForm, runNow, setTasksEnabled, tasks } =
     useScheduledTasksControllerContext()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [featureFilter, setFeatureFilter] = useState('all')
   const [kindFilter, setKindFilter] = useState('all')
   const [enabledFilter, setEnabledFilter] = useState('all')
@@ -75,28 +71,22 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   }, [capabilityOf, enabledFilter, featureFilter, kindFilter, statusFilter, tasks])
   const {
     rows: filteredTasks,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    candidates,
-    search,
-    task => ({
-      key: task.id,
-      title: task.name,
-      detail: `${featureLabel(task)} · ${actionLabel(task)}`,
-      keywords: `${task.name} ${actionLabel(task)} ${featureLabel(task)} ${task.lastError ?? ''}`
-    }),
-    () => {
-      setSearch('')
-      setSearchDraft('')
-    }
-  )
+    focusRow,
+    search
+  } = useLocalGridSearch(candidates, task => ({
+    key: task.id,
+    title: task.name,
+    detail: `${featureLabel(task)} · ${actionLabel(task)}`,
+    keywords: `${task.name} ${actionLabel(task)} ${featureLabel(task)} ${task.lastError ?? ''}`
+  }))
+  // Sorted here and not by the grid, which would also reorder the features.
   const sortedTasks = useMemo(
     () => groupByCapability(sortTasks(filteredTasks, sorting, actionLabel), capabilityOf),
     [actionLabel, capabilityOf, filteredTasks, sorting]
   )
   const selectedTasks = sortedTasks.filter(task => selectedIds.has(task.id))
   const selectedTasksAreCustom = selectedTasks.every(task => task.kind === 'custom')
+  const busy = bulkPending || busyTaskId !== null
   const pendingRunAction = pendingRun ? destructiveRunActionFor(pendingRun) : undefined
   const statusOptions = [
     { value: 'never_run', label: tLastRun('neverRun') },
@@ -177,15 +167,20 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         className='grid gap-3'
         data-testid={loading ? 'scheduler-grid-skeleton' : undefined}
       >
+        {loading ? null : (
+          <span
+            role='status'
+            aria-atomic='true'
+            className='sr-only'
+          >
+            {bulkRunProgress ? t('runProgressStatus', bulkRunProgress) : ''}
+          </span>
+        )}
         <DataGridWorkspace
           search={{
-            value: searchDraft,
-            applied: search,
+            ...search,
             scope: 'scheduledTasks',
-            placeholder: t('searchPlaceholder'),
-            items: searchItems,
-            onChange: setSearchDraft,
-            onSubmit: setSearch
+            placeholder: t('searchPlaceholder')
           }}
           filter={{
             title: t('filterTitle'),
@@ -267,52 +262,43 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           selection={{
             count: selectedTasks.length,
             mode: bulkRunProgress !== null,
-            actions: (
-              <>
-                <MutationButton
-                  size='sm'
-                  variant='ghost'
-                  disabled={bulkPending || busyTaskId !== null}
-                  pending={bulkRunProgress !== null}
-                  pendingLabel={bulkRunProgress ? t('runProgress', bulkRunProgress) : undefined}
-                  onClick={() => void runSelected()}
-                >
-                  {t('run')}
-                </MutationButton>
-                <span
-                  role='status'
-                  aria-atomic='true'
-                  className='sr-only'
-                >
-                  {bulkRunProgress ? t('runProgressStatus', bulkRunProgress) : ''}
-                </span>
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  disabled={bulkPending || busyTaskId !== null}
-                  onClick={() => void updateSelectedEnabled(true)}
-                >
-                  {t('enable')}
-                </Button>
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  disabled={bulkPending || busyTaskId !== null}
-                  onClick={() => void updateSelectedEnabled(false)}
-                >
-                  {t('disable')}
-                </Button>
-                <Button
-                  size='sm'
-                  variant='danger-ghost'
-                  disabled={bulkPending || busyTaskId !== null || !selectedTasksAreCustom}
-                  onClick={() => setPendingDelete(selectedTasks)}
-                >
-                  <IconTrash className='size-4' />
-                  {t('delete')}
-                </Button>
-              </>
-            )
+            bulkActions: [
+              {
+                id: 'run',
+                icon: IconPlayerPlayFilled,
+                label: t('run'),
+                menuLabel: t('runSelected', { count: selectedTasks.length }),
+                disabled: busy,
+                pending: bulkRunProgress !== null,
+                pendingLabel: bulkRunProgress ? t('runProgress', bulkRunProgress) : t('run'),
+                onSelect: () => void runSelected()
+              },
+              {
+                id: 'enable',
+                icon: IconToggleRight,
+                label: t('enable'),
+                menuLabel: t('enableSelected', { count: selectedTasks.length }),
+                disabled: busy,
+                onSelect: () => void updateSelectedEnabled(true)
+              },
+              {
+                id: 'disable',
+                icon: IconToggleLeft,
+                label: t('disable'),
+                menuLabel: t('disableSelected', { count: selectedTasks.length }),
+                disabled: busy,
+                onSelect: () => void updateSelectedEnabled(false)
+              },
+              {
+                id: 'delete',
+                icon: IconTrash,
+                label: t('delete'),
+                menuLabel: t('deleteSelected', { count: selectedTasks.length }),
+                tone: 'danger',
+                disabled: busy || !selectedTasksAreCustom,
+                onSelect: () => setPendingDelete(selectedTasks)
+              }
+            ]
           }}
           disabled={loading}
         >
@@ -322,7 +308,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             virtualized={{
               fillPage: true,
               label: t('gridLabel'),
-              resetKey: JSON.stringify([search, featureFilter, kindFilter, enabledFilter, statusFilter])
+              resetKey: JSON.stringify([search.applied, featureFilter, kindFilter, enabledFilter, statusFilter])
             }}
             focusRow={focusRow}
             getRowId={task => task.id}
@@ -345,69 +331,34 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                 description={t('emptyDescription')}
               />
             }
-            rowContextMenu={row => {
-              const hasBulkSelection = selectedIds.has(row.original.id) && selectedTasks.length > 1
-              return (
-                <>
-                  {hasBulkSelection ? (
-                    <>
-                      <ContextMenuItem
-                        disabled={bulkPending || busyTaskId !== null}
-                        onSelect={() => void runSelected()}
-                      >
-                        <IconPlayerPlayFilled className='size-4' />
-                        {t('runSelected', { count: selectedTasks.length })}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        disabled={bulkPending || busyTaskId !== null}
-                        onSelect={() => void updateSelectedEnabled(true)}
-                      >
-                        {t('enableSelected', { count: selectedTasks.length })}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        disabled={bulkPending || busyTaskId !== null}
-                        onSelect={() => void updateSelectedEnabled(false)}
-                      >
-                        {t('disableSelected', { count: selectedTasks.length })}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        variant='danger'
-                        disabled={bulkPending || busyTaskId !== null || !selectedTasksAreCustom}
-                        onSelect={() => setPendingDelete(selectedTasks)}
-                      >
-                        <IconTrash className='size-4' />
-                        {t('deleteSelected', { count: selectedTasks.length })}
-                      </ContextMenuItem>
-                      <ContextMenuSeparator />
-                    </>
-                  ) : null}
-                  <ContextMenuItem onSelect={() => openEditForm(row.original)}>
-                    <IconEdit className='size-4' />
-                    {t('edit')}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={bulkPending || busyTaskId !== null}
-                    onSelect={() => requestRun(row.original)}
-                  >
-                    <IconPlayerPlayFilled className='size-4' />
-                    {t('runNow')}
-                  </ContextMenuItem>
-                  {row.original.kind === 'custom' ? (
-                    <>
-                      <ContextMenuSeparator />
-                      <ContextMenuItem
-                        variant='danger'
-                        disabled={bulkPending || busyTaskId !== null}
-                        onSelect={() => setPendingDelete([row.original])}
-                      >
-                        <IconTrash className='size-4' />
-                        {t('delete')}
-                      </ContextMenuItem>
-                    </>
-                  ) : null}
-                </>
-              )
-            }}
+            rowContextMenu={row => (
+              <>
+                <ContextMenuItem onSelect={() => openEditForm(row.original)}>
+                  <IconEdit className='size-4' />
+                  {t('edit')}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  disabled={busy}
+                  onSelect={() => requestRun(row.original)}
+                >
+                  <IconPlayerPlayFilled className='size-4' />
+                  {t('runNow')}
+                </ContextMenuItem>
+                {row.original.kind === 'custom' ? (
+                  <>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={busy}
+                      onSelect={() => setPendingDelete([row.original])}
+                    >
+                      <IconTrash className='size-4' />
+                      {t('delete')}
+                    </ContextMenuItem>
+                  </>
+                ) : null}
+              </>
+            )}
           />
         </DataGridWorkspace>
       </div>
@@ -436,7 +387,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         description={t('deleteDescription')}
         confirmLabel={t('deleteConfirm', { count: pendingDelete.length })}
         pendingLabel={t('deleting')}
-        pending={bulkPending || busyTaskId !== null}
+        pending={busy}
         onOpenChange={open => {
           if (!open) setPendingDelete([])
         }}

@@ -16,12 +16,10 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { sortInventory } from '../admin/inventory-model'
 import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
 import { CreateFromTemplateDialog, useTemplateSpec } from './template-gallery'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
 const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
   pagePath('/admin/virtual-machines/templates/[id]', { id: template.id })
@@ -54,45 +52,16 @@ export const TemplatesGrid = ({
   const tPresets = useTranslations('virtualMachines.provisioning.presets')
   const router = useRouter()
   const spec = useTemplateSpec()
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [creating, setCreating] = useState<VirtualMachineTemplate | null>(null)
   const manage = mode === 'manage'
   const hostName = (template: VirtualMachineTemplate) => hostNames[template.hostId] ?? ''
 
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    templates,
-    search,
-    template => ({
-      key: template.id,
-      title: template.name,
-      detail: tPresets(template.summary.osPreset),
-      keywords: [template.name, template.description, tPresets(template.summary.osPreset), hostName(template)].join(' ')
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(
-    () =>
-      sortInventory(
-        rows,
-        sorting,
-        (template, id) => {
-          if (id === 'system') return tPresets(template.summary.osPreset)
-          if (id === 'host') return hostNames[template.hostId] ?? ''
-          if (id === 'state') return template.enabled ? 'a' : 'b'
-          return template.name
-        },
-        new Set(['hardware', 'limit']),
-        (template, id) =>
-          id === 'limit' ? (template.maxPerUser ?? Number.MAX_SAFE_INTEGER) : template.summary.memoryMib
-      ),
-    [rows, sorting, tPresets, hostNames]
-  )
-
+  const { rows, focusRow, search } = useLocalGridSearch(templates, template => ({
+    key: template.id,
+    title: template.name,
+    detail: tPresets(template.summary.osPreset),
+    keywords: [template.name, template.description, tPresets(template.summary.osPreset), hostName(template)].join(' ')
+  }))
   const createBlocked = (template: VirtualMachineTemplate) => {
     if (!template.enabled) return t('hiddenReason')
     return usedUp(template) ? t('limitReached') : null
@@ -229,27 +198,20 @@ export const TemplatesGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'resources',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sorted}
+          data={rows}
           fillPage
           focusRow={focusRow}
           getRowId={template => template.id}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={[{ id: 'name', desc: false }]}
           minWidth='56rem'
           rowActivation={{
             getLabel: template =>

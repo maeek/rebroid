@@ -128,6 +128,12 @@ A bulk action in `web` is one Server Action that takes the list of items and cal
 
 `runBulk` works on 6 items at once; pass `concurrency: 1` where the order matters or the backend takes one change at a time. After 20 s it starts no new item and returns the results it has. In the browser, `runBulkAction` sends the rest and shows one message for all of them. Actions that can take minutes for each item, such as running maintenance tasks, stay one request per item.
 
+### Grids
+
+- **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order. `sorting` is then only the first order. A grid that the server sorts passes `onSortingChange`.
+- **Text search.** `useLocalGridSearch` holds the typed and the applied text of a grid whose rows are all in the browser. Spread its `search` into the workspace's `search`.
+- **Actions on selected rows.** Describe each once, in `selection.bulkActions` of `DataGridWorkspace`. The selection bar shows them, and so does the menu of a row that is one of several selected. `selection.actions` is for controls that are no plain actions.
+
 ### Machine menus and selection
 
 What an account can do with a machine is defined once per kind, in `apps/web/src/shared/machine-actions/<kind>`. The menus that show it are in `shared/ui/machine-actions` and know no kind, because nothing in `shared/ui` calls the server. Its hook, such as `useContainerActions`, answers the groups of the menu for one machine and the account's abilities, the action that leads the header of its page, and the dialogs. The page, the tile, the row, the sidebar and the overview all render those groups. Render `dialogs` once for a whole list and outside of the menu, because a menu unmounts when it closes. `useRecentMachineActions` brings the kinds together for the lists of recent machines.

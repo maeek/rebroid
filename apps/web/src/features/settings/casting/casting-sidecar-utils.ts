@@ -1,6 +1,5 @@
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
-import type { SortingState } from '@tanstack/react-table'
 
 export const castingErrorMessage = (error: unknown, fallback: string) =>
   (error instanceof Error ? error.message : fallback).replace(/display sidecar/gi, 'casting sidecar')
@@ -34,26 +33,6 @@ export const castingDetailKeys = [
 ] as const
 
 export type CastingDetailKey = (typeof castingDetailKeys)[number]
-
-export const sortSessions = (sessions: DisplaySidecarSession[], sorting: SortingState) => {
-  const activeSorting = sorting.length > 0 ? sorting : [{ id: 'lastActivityAt', desc: true }]
-  return [...sessions].sort((left, right) => {
-    for (const item of activeSorting) {
-      const multiplier = item.desc ? -1 : 1
-      let result = 0
-      if (item.id === 'application') result = (left.applicationId ?? '').localeCompare(right.applicationId ?? '')
-      else if (item.id === 'id') result = left.id.localeCompare(right.id)
-      else if (item.id === 'status') result = left.status.localeCompare(right.status)
-      else if (item.id === 'lastActivityAt') {
-        result = new Date(left.lastActivityAt).getTime() - new Date(right.lastActivityAt).getTime()
-      } else if (item.id === 'expiresAt') {
-        result = new Date(left.expiresAt).getTime() - new Date(right.expiresAt).getTime()
-      }
-      if (result !== 0) return result * multiplier
-    }
-    return left.id.localeCompare(right.id)
-  })
-}
 
 export type CastingApplication = Pick<AndroidApplication, 'id' | 'name' | 'ownerUserId'>
 

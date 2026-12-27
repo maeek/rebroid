@@ -108,23 +108,20 @@ export const GroupMembershipEditor = ({
   const t = useTranslations('settingsUsers.membership')
   const reorderRef = useRef<HTMLDivElement>(null)
   const { reportMove, announcement } = useReorderFeedback(reorderRef)
-  const [search, setSearch] = useState('')
-  const query = search.trim().toLowerCase()
   const groupsById = new Map(groups.map(group => [group.id, group]))
   const memberships = selectedGroupIds.map((id, index): Membership => ({
     id,
     group: groupsById.get(id),
     priority: index + 1
   }))
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
+  const { rows, focusRow, search } = useLocalGridSearch(
     memberships,
-    search,
     row => ({
       key: row.id,
       title: row.group?.name ?? row.id,
       detail: row.group?.description ?? ''
     }),
-    () => setSearch('')
+    { live: true }
   )
   const move = (id: string, offset: number) => {
     const index = selectedGroupIds.indexOf(id)
@@ -155,13 +152,10 @@ export const GroupMembershipEditor = ({
       </p>
       <DataGridWorkspace
         search={{
-          value: search,
+          ...search,
           locallyByDefault: true,
           scope: 'assignedGroups',
-          placeholder: t('search'),
-          items: searchItems,
-          onChange: setSearch,
-          onSubmit: () => undefined
+          placeholder: t('search')
         }}
         disabled={loading || disabled}
         actions={
@@ -179,7 +173,7 @@ export const GroupMembershipEditor = ({
           onMove={move}
           onRemove={id => onChange(selectedGroupIds.filter(value => value !== id))}
           data={rows}
-          virtualized={{ label: t('gridLabel'), resetKey: query }}
+          virtualized={{ label: t('gridLabel'), resetKey: search.applied }}
           focusRow={focusRow}
           getRowId={row => row.id}
           loading={loading && { rowCount: 3 }}

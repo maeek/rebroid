@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { IconArrowRight, IconBox, IconEye, IconFileText } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -40,8 +40,6 @@ export const ServicesGrid = ({
   const formatters = useFormatters()
   const detailsLabel = t('viewDetails')
   const loading = loadingRowCount !== undefined
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const columns = useMemo<DataGridColumnDef<ServiceRow>[]>(
     () => [
       {
@@ -184,7 +182,7 @@ export const ServicesGrid = ({
     ],
     [detailsLabel, formatters, t]
   )
-  const { rows: visibleRows, searchItems } = useLocalGridSearch(rows, search, service => ({
+  const { rows: visibleRows, search } = useLocalGridSearch(rows, service => ({
     key: service.id,
     title: service.title,
     detail: service.state.label + ' · ' + service.description,
@@ -195,13 +193,9 @@ export const ServicesGrid = ({
   return (
     <DataGridWorkspace
       search={{
-        value: searchDraft,
-        applied: search,
+        ...search,
         scope: 'services',
-        placeholder: t('searchPlaceholder'),
-        items: searchItems,
-        onChange: setSearchDraft,
-        onSubmit: setSearch
+        placeholder: t('searchPlaceholder')
       }}
       disabled={loading}
     >

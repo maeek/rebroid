@@ -13,7 +13,6 @@ import {
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -90,8 +89,6 @@ export const HostsGrid = ({
   const states = useTranslations('virtualMachines.hostState')
   const tActions = useTranslations('virtualMachines.hosts.actions')
   const tConfirm = useTranslations('virtualMachines.hosts.disableConfirm')
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const searchParams = useSearchParams()
   const urlFilters = hostFiltersFromParams(searchParams)
   const [filters, setFiltersState] = useState<HostFilters>(urlFilters)
@@ -252,7 +249,7 @@ export const HostsGrid = ({
   )
 
   const filtered = useMemo(() => filterHosts(hosts, filters), [filters, hosts])
-  const { rows, searchItems } = useLocalGridSearch(filtered, search, host => ({
+  const { rows, search } = useLocalGridSearch(filtered, host => ({
     key: host.id,
     title: host.name,
     detail: endpoint(host) ?? t(`kind.${host.kind}`),
@@ -287,17 +284,17 @@ export const HostsGrid = ({
   const kindOptions = hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
   const stateOptions = hostStates.map(state => ({ value: state, label: states(state) }))
 
-  const menuItem = (host: VirtualMachineHost, action: HostAction, targets: readonly VirtualMachineHost[]) => {
+  const menuItem = (host: VirtualMachineHost, action: HostAction) => {
     const Icon = actionIcons[action]
     return (
       <ContextMenuItem
         key={action}
-        disabled={actions.busy || targets.length === 0}
-        disabledReason={targets.length === 1 ? blockedReason(host, action) : null}
-        onSelect={() => runOrAsk(action, targets)}
+        disabled={actions.busy}
+        disabledReason={blockedReason(host, action)}
+        onSelect={() => runOrAsk(action, [host])}
       >
         <Icon className='size-4' />
-        {targets.length > 1 ? tActions(`${action}Selected`, { count: targets.length }) : actionLabel(host, action)}
+        {actionLabel(host, action)}
       </ContextMenuItem>
     )
   }
@@ -312,13 +309,9 @@ export const HostsGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'hosts',
-          placeholder: t('search'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('search')
         }}
         disabled={loading}
         filter={{
@@ -361,31 +354,19 @@ export const HostsGrid = ({
         }}
         selection={{
           count: selected.length,
-          actions: (
-            <>
-              {selectedActions.map(action => {
-                const Icon = actionIcons[action]
-                return (
-                  <Button
-                    key={action}
-                    type='button'
-                    size='sm'
-                    variant='ghost'
-                    disabled={actions.busy || selectedTargets[action].length === 0}
-                    title={
-                      selectedTargets[action].length < selected.length
-                        ? tActions(`${action}Selected`, { count: selectedTargets[action].length })
-                        : undefined
-                    }
-                    onClick={() => runOrAsk(action, selectedTargets[action])}
-                  >
-                    <Icon className='size-4' />
-                    {tActions(action)}
-                  </Button>
-                )
-              })}
-            </>
-          )
+          bulkActions: selectedActions.map(action => {
+            const targets = selectedTargets[action]
+            const counted = tActions(`${action}Selected`, { count: targets.length })
+            return {
+              id: action,
+              icon: actionIcons[action],
+              label: tActions(action),
+              menuLabel: counted,
+              hint: targets.length < selected.length ? counted : undefined,
+              disabled: actions.busy || targets.length === 0,
+              onSelect: () => runOrAsk(action, targets)
+            }
+          })
         }}
       >
         <DataGrid
@@ -394,7 +375,7 @@ export const HostsGrid = ({
           virtualized={{
             fillPage: true,
             label: t('gridLabel'),
-            resetKey: `${search}|${filters.kind}|${filters.state}`
+            resetKey: `${search.applied}|${filters.kind}|${filters.state}`
           }}
           getRowId={host => host.id}
           selection={{
@@ -433,48 +414,39 @@ export const HostsGrid = ({
               </RowActionButton>
             )
           }}
-          rowContextMenu={({ original: host }) => {
-            const bulk = selection.selectedIds.has(host.id) && selected.length > 1
-            return (
-              <>
-                {bulk ? (
-                  <>
-                    {selectedActions.map(action => menuItem(host, action, selectedTargets[action]))}
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
-                <VmOpenMenuItem
-                  label={t('open', { name: host.name })}
-                  href={hostHref(host)}
-                />
-                {rowActions(host).map(action => menuItem(host, action, [host]))}
-                <ContextMenuItem asChild>
-                  <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
-                    <IconSettings className='size-4' />
-                    {t('views.settings')}
-                  </Link>
-                </ContextMenuItem>
-                {isLocalHost(host) ? null : (
-                  <>
-                    {host.kind === 'ssh' ? (
-                      <ContextMenuItem onSelect={() => setDialog({ kind: 'switch', host, open: true })}>
-                        <IconTransfer className='size-4' />
-                        {t('ssh.switch')}
-                      </ContextMenuItem>
-                    ) : null}
-                    <ContextMenuSeparator />
-                    <ContextMenuItem
-                      variant='danger'
-                      onSelect={() => setDialog({ kind: 'remove', host, open: true })}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('remove.action')}
+          rowContextMenu={({ original: host }) => (
+            <>
+              <VmOpenMenuItem
+                label={t('open', { name: host.name })}
+                href={hostHref(host)}
+              />
+              {rowActions(host).map(action => menuItem(host, action))}
+              <ContextMenuItem asChild>
+                <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
+                  <IconSettings className='size-4' />
+                  {t('views.settings')}
+                </Link>
+              </ContextMenuItem>
+              {isLocalHost(host) ? null : (
+                <>
+                  {host.kind === 'ssh' ? (
+                    <ContextMenuItem onSelect={() => setDialog({ kind: 'switch', host, open: true })}>
+                      <IconTransfer className='size-4' />
+                      {t('ssh.switch')}
                     </ContextMenuItem>
-                  </>
-                )}
-              </>
-            )
-          }}
+                  ) : null}
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant='danger'
+                    onSelect={() => setDialog({ kind: 'remove', host, open: true })}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('remove.action')}
+                  </ContextMenuItem>
+                </>
+              )}
+            </>
+          )}
         />
       </DataGridWorkspace>
       {dialog?.kind === 'switch' ? (

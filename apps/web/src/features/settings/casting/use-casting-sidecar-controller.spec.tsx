@@ -77,7 +77,7 @@ describe('useCastingSidecarController', () => {
       })
     )
     act(() => result.current.setStatusFilter('released'))
-    expect(result.current.sortedSessions.map(row => row.id)).toEqual(['ended'])
+    expect(result.current.visibleSessions.map(row => row.id)).toEqual(['ended'])
     expect(result.current.activeManagedSessions).toBe(2)
   })
 

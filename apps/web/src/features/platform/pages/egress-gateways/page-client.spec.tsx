@@ -795,6 +795,24 @@ describe('EgressGatewaysPageClient', () => {
   })
 })
 
+it('orders gateways by name first, and by how much their state needs attention from the header', () => {
+  render(
+    <EgressGatewaysPageClient
+      initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+      api={fakeApi()}
+    />
+  )
+  const names = () =>
+    screen
+      .getAllByRole('row')
+      .flatMap(element => within(element).queryByText(/^(Netherlands|Surfshark|Sweden VPN)$/)?.textContent ?? [])
+  expect(names()).toEqual(['Netherlands', 'Surfshark', 'Sweden VPN'])
+  fireEvent.click(screen.getByRole('button', { name: 'State' }))
+  expect(names()).toEqual(['Surfshark', 'Netherlands', 'Sweden VPN'])
+  fireEvent.click(screen.getByRole('button', { name: 'State' }))
+  expect(names()).toEqual(['Sweden VPN', 'Netherlands', 'Surfshark'])
+})
+
 describe('EgressGatewaysPageClient bulk actions', () => {
   const germany = gateway({
     id: 'gw-de',

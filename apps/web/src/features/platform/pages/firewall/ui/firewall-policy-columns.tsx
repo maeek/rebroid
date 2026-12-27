@@ -4,12 +4,16 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { outboundAccessMode } from '@/shared/model/network/outbound-policy'
+import { outboundAccessMode, type OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { firewallPolicyEnforcement } from '../model/firewall-settings-model'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
+
+/** From the least access to the most, in every language. */
+const accessRank: Record<OutboundAccessMode, number> = { approved: 0, internet: 1, unrestricted: 2 }
+const accessRankOf = ({ network }: FirewallPolicyApplication) => accessRank[outboundAccessMode(network.policy)]
 
 const AllowlistBadges = ({ cidrs, internet }: { cidrs: string[]; internet: boolean }) => {
   const t = useTranslations('platformFirewall.destinations')
@@ -63,6 +67,7 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
       {
         id: 'access',
         accessorFn: application => t(`access.${outboundAccessMode(application.network.policy)}`),
+        sortFn: (left, right) => accessRankOf(left.original) - accessRankOf(right.original),
         header: t('columns.access'),
         size: 228,
         meta: { label: t('columns.access'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-32' } }

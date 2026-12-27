@@ -17,18 +17,17 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
-import { sortInventory } from './inventory-model'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import { DeleteVolumesDialog, useCopyVolumePath, type VolumePool, type VolumeUsers } from './volume-actions'
 import type { VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
 export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 
 const formatParam = 'format'
 const anyFormat = 'all'
 const noVolumes: readonly VolumeRow[] = []
+const nameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** The `?format=` filter, kept in the address without a navigation. */
 const useFormatParam = () => {
@@ -64,9 +63,6 @@ export const VolumesGrid = ({
   const tActions = useTranslations('virtualMachines.admin.volumes.actions')
   const locale = useLocale()
   const volumes = listed ?? noVolumes
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState(initialSearch)
-  const [search, setSearch] = useState(initialSearch)
   const [format, setFormat] = useFormatParam()
   const formats = useMemo(
     () => [...new Set(volumes.map(volume => volume.format).filter((value): value is string => value !== null))].sort(),
@@ -76,30 +72,14 @@ export const VolumesGrid = ({
     () => (format === anyFormat ? [...volumes] : volumes.filter(volume => volume.format === format)),
     [volumes, format]
   )
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
+  const { rows, focusRow, search } = useLocalGridSearch(
     filtered,
-    search,
     volume => ({ key: volume.name, title: volume.name, detail: volume.format ?? '' }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
+    { initialText: initialSearch }
   )
-  const sorted = useMemo(
-    () =>
-      sortInventory(
-        rows,
-        sorting,
-        (volume, id) => (id === 'format' ? (volume.format ?? '') : volume.name),
-        new Set(['capacity', 'allocation']),
-        (volume, id) => (id === 'capacity' ? (volume.capacityBytes ?? -1) : (volume.allocationBytes ?? -1))
-      ),
-    [rows, sorting]
-  )
-
-  const rowIds = useMemo(() => sorted.map(volume => ({ id: volume.name })), [sorted])
+  const rowIds = useMemo(() => rows.map(volume => ({ id: volume.name })), [rows])
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
-  const selected = useMemo(() => sorted.filter(volume => selectedIds.has(volume.name)), [sorted, selectedIds])
+  const selected = useMemo(() => rows.filter(volume => selectedIds.has(volume.name)), [rows, selectedIds])
   const [deleting, setDeleting] = useState<readonly string[] | null>(null)
   const copyPath = useCopyVolumePath(pool ?? { path: null })
   const canCopy = pool?.path != null
@@ -159,13 +139,9 @@ export const VolumesGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'resources',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading}
         actions={
@@ -207,16 +183,17 @@ export const VolumesGrid = ({
           manageable
             ? {
                 count: selected.length,
-                actions: (
-                  <Button
-                    type='button'
-                    variant='danger-ghost'
-                    onClick={() => setDeleting(selected.map(volume => volume.name))}
-                  >
-                    <IconTrash className='size-4' />
-                    {tActions('delete')}
-                  </Button>
-                )
+                bulkActions: [
+                  {
+                    id: 'delete',
+                    icon: IconTrash,
+                    label: tActions('delete'),
+                    menuLabel: tActions('bulkDelete', { count: String(selected.length) }),
+                    tone: 'danger',
+                    // The dialog lists these names, and the host returns its volumes in no useful order.
+                    onSelect: () => setDeleting(selected.map(volume => volume.name).toSorted(nameOrder.compare))
+                  }
+                ]
               }
             : undefined
         }
@@ -224,14 +201,11 @@ export const VolumesGrid = ({
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sorted}
+          data={rows}
           fillPage
           focusRow={focusRow}
           getRowId={volume => volume.name}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={[{ id: 'name', desc: false }]}
           minWidth='40rem'
           selection={
             manageable ? { selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds } : undefined
@@ -261,7 +235,6 @@ export const VolumesGrid = ({
           rowContextMenu={
             manageable
               ? ({ original: volume }) => {
-                  const bulk = selectedIds.has(volume.name) && selected.length > 1
                   return (
                     <>
                       {canCopy ? (
@@ -275,10 +248,10 @@ export const VolumesGrid = ({
                       ) : null}
                       <ContextMenuItem
                         variant='danger'
-                        onSelect={() => setDeleting(bulk ? selected.map(row => row.name) : [volume.name])}
+                        onSelect={() => setDeleting([volume.name])}
                       >
                         <IconTrash className='size-4' />
-                        {bulk ? tActions('bulkDelete', { count: String(selected.length) }) : tActions('delete')}
+                        {tActions('delete')}
                       </ContextMenuItem>
                     </>
                   )

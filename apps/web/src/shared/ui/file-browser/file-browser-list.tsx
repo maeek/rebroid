@@ -240,17 +240,17 @@ export const FileBrowserList = ({
           bulkSelection && onDeleteMany
             ? {
                 count: selectedEntries.length,
-                actions: (
-                  <Button
-                    type='button'
-                    variant='danger-ghost'
-                    disabled={bulkSelection.disabled}
-                    onClick={() => onDeleteMany(selectedEntries)}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('deleteSelected')}
-                  </Button>
-                )
+                bulkActions: [
+                  {
+                    id: 'delete',
+                    icon: IconTrash,
+                    label: t('deleteSelected'),
+                    menuLabel: t('deleteSelectedCount', { count: selectedEntries.length }),
+                    tone: 'danger',
+                    disabled: bulkSelection.disabled,
+                    onSelect: () => onDeleteMany(selectedEntries)
+                  }
+                ]
               }
             : undefined
         }
@@ -328,15 +328,6 @@ export const FileBrowserList = ({
               {onRename ? (
                 <ContextMenuItem onSelect={() => onRename(entry)}>
                   <IconPencil className='size-4' /> {t('rename.submit')}
-                </ContextMenuItem>
-              ) : null}
-              {onDeleteMany && bulkSelection?.selectedIds.has(entry.path) && selectedEntries.length > 1 ? (
-                <ContextMenuItem
-                  variant='danger'
-                  disabled={bulkSelection.disabled}
-                  onSelect={() => onDeleteMany(selectedEntries)}
-                >
-                  <IconTrash className='size-4' /> {t('deleteSelectedCount', { count: selectedEntries.length })}
                 </ContextMenuItem>
               ) : null}
               {onDelete ? (

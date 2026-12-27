@@ -143,6 +143,25 @@ describe('raw machines list', () => {
     expect(screen.getAllByRole('row')).toHaveLength(4)
   })
 
+  it('sorts by owner with unowned machines first, an unknown account by its id, and equal rows by UUID', () => {
+    const machines = previewList.machines.map(machine =>
+      machine.uuid === bsd.uuid ? { ...machine, ownerUserId: 'deleted-account' } : machine
+    )
+    render(
+      <RawMachinesPageClient
+        initialList={{ ...previewList, machines }}
+        accounts={previewAccounts}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Owner' }))
+    const names = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map(element => machines.find(machine => element.textContent?.includes(machine.name))?.name)
+    expect(names).toEqual(['scratch', 'broken-xml', 'build-ubuntu', 'db-debian', 'legacy-bsd', 'win11-test'])
+  })
+
   it('offers Adopt and the machine page, and no Release, for an unowned machine', async () => {
     renderPage()
     fireEvent.contextMenu(row('legacy-bsd'))

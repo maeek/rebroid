@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useAction } from '@/hooks/use-action'
@@ -106,30 +106,20 @@ export const AccountSessionsSection = ({
   const router = useRouter()
   const columns = useMemo(() => sessionColumns(t), [t])
   const [target, setTarget] = useState<SignOutTarget | null>(null)
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const { run, pending, failure, clearFailure } = useAction()
   const isAdminView = userId !== undefined
   const bulkLabel = isAdminView ? t('signOutAll') : t('signOutOthers')
   const dialogCopy = signOutCopy(t, target, isAdminView)
   const {
     rows: visibleSessions,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    sessions,
-    search,
-    session => ({
-      key: session.id,
-      title: sessionLabel(t, session),
-      detail: session.current ? t('current') : t('signedInAt', { time: formatters.dateTime(session.signedInAt) }),
-      keywords: sessionLabel(t, session)
-    }),
-    () => {
-      setSearch('')
-      setSearchDraft('')
-    }
-  )
+    focusRow,
+    search
+  } = useLocalGridSearch(sessions, session => ({
+    key: session.id,
+    title: sessionLabel(t, session),
+    detail: session.current ? t('current') : t('signedInAt', { time: formatters.dateTime(session.signedInAt) }),
+    keywords: sessionLabel(t, session)
+  }))
   // Select from the rows on screen: a session hidden by search leaves the selection and is never signed out with it.
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
   const selectedSessions = visibleSessions.filter(session => !session.current && selectedIds.has(session.id))
@@ -178,28 +168,24 @@ export const AccountSessionsSection = ({
       <DataGridWorkspace
         sectionTitle={t('title')}
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading}
         selection={{
           count: selectedSessions.length,
-          actions: (
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={pending || selectedSessions.length === 0}
-              onClick={confirmSelected}
-            >
-              {t('signOutSelected', { count: selectedSessions.length })}
-            </Button>
-          )
+          bulkActions: [
+            {
+              id: 'signOut',
+              icon: IconLogout,
+              label: t('signOutSelected', { count: selectedSessions.length }),
+              menuLabel: t('signOutSelected', { count: selectedSessions.length }),
+              disabled: pending || selectedSessions.length === 0,
+              onSelect: confirmSelected
+            }
+          ]
         }}
         actions={
           <Button
@@ -215,7 +201,7 @@ export const AccountSessionsSection = ({
         <DataGrid
           columns={columns}
           data={visibleSessions}
-          virtualized={{ label: t('gridLabel'), resetKey: search }}
+          virtualized={{ label: t('gridLabel'), resetKey: search.applied }}
           focusRow={focusRow}
           getRowId={session => session.id}
           unfilteredCount={sessions.length}
@@ -245,33 +231,17 @@ export const AccountSessionsSection = ({
               </RowActionButton>
             )
           }
-          rowContextMenu={row => {
-            if (row.original.current) return null
-            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
-            return (
-              <>
-                {hasBulkSelection ? (
-                  <>
-                    <ContextMenuItem
-                      disabled={pending}
-                      onSelect={confirmSelected}
-                    >
-                      <IconLogout className='size-4' />
-                      {t('signOutSelected', { count: selectedSessions.length })}
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
-                <ContextMenuItem
-                  disabled={pending}
-                  onSelect={() => setTarget({ kind: 'one', session: row.original })}
-                >
-                  <IconLogout className='size-4' />
-                  {t('signOutSession')}
-                </ContextMenuItem>
-              </>
+          rowContextMenu={row =>
+            row.original.current ? null : (
+              <ContextMenuItem
+                disabled={pending}
+                onSelect={() => setTarget({ kind: 'one', session: row.original })}
+              >
+                <IconLogout className='size-4' />
+                {t('signOutSession')}
+              </ContextMenuItem>
             )
-          }}
+          }
         />
       </DataGridWorkspace>
       <ConfirmMutationDialog

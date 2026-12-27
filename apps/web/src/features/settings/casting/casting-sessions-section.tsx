@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -31,24 +30,19 @@ export const CastingSessionsSection = ({
   const {
     sessions,
     search,
-    setSearch,
-    submittedSearch,
-    setSubmittedSearch,
     statusFilter,
     setStatusFilter,
     applicationFilter,
     setApplicationFilter,
     ownerFilter,
     setOwnerFilter,
-    sorting,
-    setSorting,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
     appsById,
     selectedSessions,
-    sortedSessions,
+    visibleSessions,
     busy,
     endSessions
   } = controller
@@ -69,14 +63,10 @@ export const CastingSessionsSection = ({
       <DataGridWorkspace
         sectionTitle={t('title')}
         search={{
-          value: search,
-          applied: submittedSearch,
+          ...search,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: t('searchPlaceholder'),
-          items: controller.searchItems,
-          onChange: setSearch,
-          onSubmit: value => setSubmittedSearch(value.trim())
+          placeholder: t('searchPlaceholder')
         }}
         filter={{
           content: (
@@ -141,31 +131,32 @@ export const CastingSessionsSection = ({
         }}
         selection={{
           count: selectedSessions.length,
-          actions: (
-            <Button
-              type='button'
-              variant='danger-ghost'
-              disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
-              onClick={() => setPendingEndSessions(selectedSessions)}
-            >
-              {t('endSelected', { count: selectedSessions.length })}
-            </Button>
-          )
+          bulkActions: [
+            {
+              id: 'end',
+              icon: IconPlugConnectedX,
+              label: t('endSelected', { count: selectedSessions.length }),
+              menuLabel: t('endSelectedMenu', { count: selectedSessions.length }),
+              tone: 'danger',
+              disabled: busy !== null || selectedSessions.length === 0,
+              disabledReason: canEndSelected ? null : t('serviceUnavailable'),
+              onSelect: () => setPendingEndSessions(selectedSessions)
+            }
+          ]
         }}
         disabled={loading || (!controller.health.ok && !sessions.some(session => session.provider === 'external'))}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sortedSessions}
+          data={visibleSessions}
           virtualized={{
             label: t('gridLabel'),
-            resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
+            resetKey: JSON.stringify([search.applied, statusFilter, applicationFilter, ownerFilter])
           }}
           focusRow={controller.focusRow}
           getRowId={session => session.id}
-          sorting={sorting}
-          onSortingChange={setSorting}
+          sorting={[{ id: 'lastActivityAt', desc: true }]}
           selection={{ disabled: loading, selectAllLimit: 100, selectedIds, onSelectedIdsChange: setSelectedIds }}
           minWidth='76rem'
           emptyState={
@@ -177,25 +168,10 @@ export const CastingSessionsSection = ({
           }
           rowContextMenu={row => {
             const session = row.original
-            const hasBulkSelection = selectedIds.has(session.id) && selectedSessions.length > 1
             const canEnd = activeStatuses.has(session.status)
-            if (!hasBulkSelection && !session.applicationId && !canEnd) return null
+            if (!session.applicationId && !canEnd) return null
             return (
               <>
-                {hasBulkSelection ? (
-                  <>
-                    <ContextMenuItem
-                      variant='danger'
-                      disabled={busy !== null}
-                      disabledReason={canEndSelected ? null : t('serviceUnavailable')}
-                      onSelect={() => setPendingEndSessions(selectedSessions)}
-                    >
-                      <IconPlugConnectedX className='size-4' />
-                      {t('endSelectedMenu', { count: selectedSessions.length })}
-                    </ContextMenuItem>
-                    {session.applicationId || canEnd ? <ContextMenuSeparator /> : null}
-                  </>
-                ) : null}
                 {session.applicationId ? (
                   <ContextMenuItem asChild>
                     <Link href={castingDeviceHref(session.provider, session.applicationId)}>

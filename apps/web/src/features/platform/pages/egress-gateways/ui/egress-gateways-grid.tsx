@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -18,8 +17,8 @@ import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
 import type { EgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
+/** The order of the states: what needs a person comes first. */
 const stateRank: Record<EgressGateway['state'], number> = {
   'setup-required': 0,
   failed: 1,
@@ -29,20 +28,7 @@ const stateRank: Record<EgressGateway['state'], number> = {
   connected: 5
 }
 
-const sortGateways = (gateways: EgressGateway[], sorting: SortingState) => {
-  const active = sorting.length ? sorting : [{ id: 'name', desc: false }]
-  return gateways.toSorted((left, right) => {
-    for (const { id, desc } of active) {
-      let result = 0
-      if (id === 'name') result = left.name.localeCompare(right.name)
-      if (id === 'container') result = left.containerName.localeCompare(right.containerName)
-      if (id === 'state') result = stateRank[left.state] - stateRank[right.state]
-      if (id === 'devices') result = left.deviceCount - right.deviceCount
-      if (result) return desc ? -result : result
-    }
-    return left.id.localeCompare(right.id)
-  })
-}
+const firstOrder = [{ id: 'name', desc: false }]
 
 const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: boolean }) => {
   const t = useTranslations('platformEgressGateways')
@@ -124,21 +110,13 @@ export const EgressGatewaysGrid = ({
 }) => {
   const t = useTranslations('platformEgressGateways')
   const locale = useLocale()
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    gateways,
-    search,
-    gateway => ({ key: gateway.id, title: gateway.name, detail: gateway.containerName }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(() => sortGateways(rows, sorting), [rows, sorting])
+  const { rows, focusRow, search } = useLocalGridSearch(gateways, gateway => ({
+    key: gateway.id,
+    title: gateway.name,
+    detail: gateway.containerName
+  }))
   const { selectedIds, setSelectedIds, deselect } = selection
-  const selected = sorted.filter(gateway => selectedIds.has(gateway.id))
+  const selected = rows.filter(gateway => selectedIds.has(gateway.id))
   const bulkBusy = bulk.pending !== null
   const { testingIds } = bulk
   const canTestRow = (gateway: EgressGateway) => available && !bulk.isTesting(gateway.id) && !bulk.isTouched(gateway.id)
@@ -179,6 +157,7 @@ export const EgressGatewaysGrid = ({
       {
         id: 'state',
         accessorFn: gateway => egressStatePresentation(t, gateway.state).label,
+        sortFn: (left, right) => stateRank[left.original.state] - stateRank[right.original.state],
         header: t('grid.columns.state'),
         size: 150,
         meta: {
@@ -232,67 +211,56 @@ export const EgressGatewaysGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'gateways',
-          placeholder: t('grid.searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('grid.searchPlaceholder')
         }}
         disabled={loading}
         selection={{
           count: selected.length,
-          actions: (
-            <>
-              <Button
-                type='button'
-                size='sm'
-                variant='ghost'
-                disabled={bulk.testSelectedBlocked || bulk.testable.length === 0}
-                title={testSkipped}
-                onClick={() => void bulk.testSelected()}
-              >
-                <IconPlugConnected className='size-4' />
-                {t('grid.test')}
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                variant='ghost'
-                disabled={bulkBusy || bulk.rebuildable.length === 0}
-                onClick={bulk.askRebuild}
-              >
-                <IconRefresh className='size-4' />
-                {t('grid.rebuild')}
-              </Button>
-              <Button
-                type='button'
-                size='sm'
-                variant='danger-ghost'
-                disabled={bulkBusy || bulk.deletable.length === 0}
-                title={deleteSkipped}
-                onClick={bulk.askDelete}
-              >
-                <IconTrash className='size-4' />
-                {t('grid.delete')}
-              </Button>
-            </>
-          )
+          bulkActions: [
+            {
+              id: 'test',
+              icon: IconPlugConnected,
+              label: t('grid.test'),
+              menuLabel: t('grid.testSelected', { count: bulk.testable.length }),
+              disabled: bulk.testSelectedBlocked || bulk.testable.length === 0,
+              // While the host cannot route, the state of the gateways is not why nothing can be tested.
+              disabledReason: available && bulk.testable.length === 0 ? testSkipped : undefined,
+              hint: testSkipped,
+              onSelect: () => void bulk.testSelected()
+            },
+            {
+              id: 'rebuild',
+              icon: IconRefresh,
+              label: t('grid.rebuild'),
+              menuLabel: t('grid.rebuildSelected', { count: bulk.rebuildable.length }),
+              disabled: bulkBusy || bulk.rebuildable.length === 0,
+              onSelect: bulk.askRebuild
+            },
+            {
+              id: 'delete',
+              icon: IconTrash,
+              label: t('grid.delete'),
+              menuLabel: t('grid.deleteSelected', { count: bulk.deletable.length }),
+              tone: 'danger',
+              disabled: bulkBusy || bulk.deletable.length === 0,
+              disabledReason: bulk.deletable.length === 0 ? deleteSkipped : undefined,
+              hint: deleteSkipped,
+              onSelect: bulk.askDelete
+            }
+          ]
         }}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sorted}
+          data={rows}
           fillPage
           focusRow={focusRow}
           getRowId={gateway => gateway.id}
           selection={{ disabled: loading, selectedIds, onSelectedIdsChange: setSelectedIds }}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={firstOrder}
           minWidth='60rem'
           rowActivation={{ getLabel: gateway => t('grid.rowDetails', { name: gateway.name }), onActivate: onOpen }}
           unfilteredCount={gateways.length}
@@ -316,33 +284,6 @@ export const EgressGatewaysGrid = ({
           )}
           rowContextMenu={({ original: gateway }) => (
             <>
-              {selectedIds.has(gateway.id) && selected.length > 1 ? (
-                <>
-                  <ContextMenuItem
-                    disabled={bulk.testSelectedBlocked || bulk.testable.length === 0}
-                    onSelect={() => void bulk.testSelected()}
-                  >
-                    <IconPlugConnected className='size-4' />
-                    {t('grid.testSelected', { count: bulk.testable.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={bulkBusy || bulk.rebuildable.length === 0}
-                    onSelect={bulk.askRebuild}
-                  >
-                    <IconRefresh className='size-4' />
-                    {t('grid.rebuildSelected', { count: bulk.rebuildable.length })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    variant='danger'
-                    disabled={bulkBusy || bulk.deletable.length === 0}
-                    onSelect={bulk.askDelete}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('grid.deleteSelected', { count: bulk.deletable.length })}
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                </>
-              ) : null}
               <ContextMenuItem onSelect={() => onOpen(gateway)}>
                 <IconInfoCircle className='size-4' />
                 {t('actions.viewDetails')}

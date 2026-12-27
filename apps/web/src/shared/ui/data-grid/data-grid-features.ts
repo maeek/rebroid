@@ -5,9 +5,7 @@ import {
   createSortedRowModel,
   rowPaginationFeature,
   rowSortingFeature,
-  sortFn_alphanumeric,
   sortFn_datetime,
-  sortFn_text,
   tableFeatures,
   type Cell,
   type CellContext,
@@ -21,14 +19,29 @@ import {
   type RowData
 } from '@tanstack/react-table'
 
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+
+type SortedRow = { getValue: (columnId: string) => unknown }
+
+const textOf = (row: SortedRow, columnId: string) => {
+  const value = row.getValue(columnId)
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
+}
+
+const naturalOrder = (left: SortedRow, right: SortedRow, columnId: string) =>
+  collator.compare(textOf(left, columnId), textOf(right, columnId))
+
 /**
  * The TanStack Table features every data grid uses. Grids sort, hide and resize columns and page on the server.
- * Selection is the grid's own. The sort functions are the ones `auto` sorting picks from sampled values.
+ * Selection is the grid's own.
+ *
+ * A grid that holds all its rows leaves out `onSortingChange`, and then sorts by the `accessorFn` of its columns. For text,
+ * `auto` sorting picks one of two functions from sampled values, so both names are the same natural order.
  */
 export const dataGridFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, datetime: sortFn_datetime, text: sortFn_text },
+  sortFns: { alphanumeric: naturalOrder, datetime: sortFn_datetime, text: naturalOrder },
   columnVisibilityFeature,
   columnSizingFeature,
   columnResizingFeature,

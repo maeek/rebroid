@@ -1,7 +1,6 @@
 import { pagePath } from '@/shared/navigation/path'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
-import type { SortingState } from '@tanstack/react-table'
 
 /** What one host answered for an inventory list, or `list: null` when the read itself failed. */
 export type HostRead<List extends { host: HostReadStatus }> = { hostId: string; name: string; list: List | null }
@@ -21,25 +20,6 @@ export const hostNameOf = (reads: readonly { hostId: string; name: string }[], h
 /** The host filter's value from a `?host=` link: only a host that exists is kept. */
 export const initialHostFilter = (reads: readonly { hostId: string }[], requested: string | undefined) =>
   requested && reads.some(read => read.hostId === requested) ? requested : allHosts
-
-export const sortInventory = <Row>(
-  rows: readonly Row[],
-  sorting: SortingState,
-  text: (row: Row, id: string) => string,
-  numbers: ReadonlySet<string> = new Set(),
-  number: (row: Row, id: string) => number = () => 0
-) => {
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-  return rows.toSorted((left, right) => {
-    for (const { id, desc } of sorting) {
-      const result = numbers.has(id)
-        ? number(left, id) - number(right, id)
-        : collator.compare(text(left, id), text(right, id))
-      if (result) return desc ? -result : result
-    }
-    return 0
-  })
-}
 
 const poolTones = {
   running: 'success',

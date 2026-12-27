@@ -1,11 +1,10 @@
 'use client'
 
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { IconEye, IconEyeOff, IconPencil, IconPlus, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -23,8 +22,10 @@ import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { homeOf } from './template-draft'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
 import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+import type { DataGridBulkAction } from '@/shared/ui/data-grid/data-grid-bulk-actions'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
+
+const firstOrder = [{ id: 'name', desc: false }]
 
 const editHref = ({ id }: Pick<WorkspaceTemplate, 'id'>) => pagePath('/admin/workspaces/[id]', { id })
 
@@ -97,24 +98,12 @@ export const TemplatesGrid = ({
   const tNavigation = useTranslations('shell.navigation.pages')
   const router = useRouter()
   const accessText = useAccessText(groups)
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
-
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    templates,
-    search,
-    template => ({
-      key: template.id,
-      title: template.name,
-      detail: imageText(template),
-      keywords: [template.name, template.description, imageText(template), accessText(template)].join(' ')
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
+  const { rows, focusRow, search } = useLocalGridSearch(templates, template => ({
+    key: template.id,
+    title: template.name,
+    detail: imageText(template),
+    keywords: [template.name, template.description, imageText(template), accessText(template)].join(' ')
+  }))
 
   const columns = useMemo<DataGridColumnDef<WorkspaceTemplate>[]>(() => {
     return [
@@ -215,32 +204,24 @@ export const TemplatesGrid = ({
     ]
   }, [accessText, t])
 
-  const sorted = useMemo(() => {
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-    const valueOf = new Map(
-      columns.flatMap(column => ('accessorFn' in column && column.id ? [[column.id, column.accessorFn] as const] : []))
-    )
-    return rows.toSorted((left, right) => {
-      for (const { id, desc } of sorting) {
-        const value = valueOf.get(id)
-        const result = value ? collator.compare(String(value(left, 0)), String(value(right, 0))) : 0
-        if (result !== 0) return desc ? -result : result
-      }
-      return 0
-    })
-  }, [columns, rows, sorting])
-
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sorted)
-  const selected = sorted.filter(({ id }) => selectedIds.has(id))
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const selected = rows.filter(({ id }) => selectedIds.has(id))
   const changing = offerSwitch.bulkRunning || offerSwitch.pendingId !== null
-  const bulkOffers = [
-    { enabled: true, label: 'bulk.offer', Icon: IconEye },
-    { enabled: false, label: 'bulk.withdraw', Icon: IconEyeOff }
-  ] as const
   const offerable = (enabled: boolean) =>
     selected.filter(template => template.enabled !== enabled && canOffer(template))
-  const offerSelected = (enabled: boolean) =>
-    void offerSwitch.onOfferAll(offerable(enabled), enabled).then(changed => deselect(changed))
+  const offerAction = (enabled: boolean): DataGridBulkAction => {
+    const targets = offerable(enabled)
+    const label = t(enabled ? 'bulk.offer' : 'bulk.withdraw', { count: targets.length })
+    return {
+      id: enabled ? 'offer' : 'withdraw',
+      icon: enabled ? IconEye : IconEyeOff,
+      label,
+      menuLabel: label,
+      disabled: changing || targets.length === 0,
+      onSelect: () => void offerSwitch.onOfferAll(targets, enabled).then(changed => deselect(changed))
+    }
+  }
+  const deleteLabel = t('bulk.delete', { count: selected.length })
 
   return (
     <Section
@@ -250,50 +231,32 @@ export const TemplatesGrid = ({
       <OfferSwitchContext value={offerSwitch}>
         <DataGridWorkspace
           search={{
-            value: searchDraft,
-            applied: search,
+            ...search,
             scope: 'resources',
-            placeholder: t('search'),
-            items: searchItems,
-            onChange: setSearchDraft,
-            onSubmit: setSearch
+            placeholder: t('search')
           }}
           disabled={loading}
           selection={{
             count: selected.length,
-            actions: (
-              <>
-                {bulkOffers.map(({ enabled, label, Icon }) => (
-                  <Button
-                    key={label}
-                    type='button'
-                    size='sm'
-                    variant='secondary'
-                    disabled={changing || offerable(enabled).length === 0}
-                    onClick={() => offerSelected(enabled)}
-                  >
-                    <Icon className='size-4' />
-                    {t(label, { count: offerable(enabled).length })}
-                  </Button>
-                ))}
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='danger-ghost'
-                  disabled={changing}
-                  onClick={() => onDelete(selected)}
-                >
-                  <IconTrash className='size-4' />
-                  {t('bulk.delete', { count: selected.length })}
-                </Button>
-              </>
-            )
+            bulkActions: [
+              offerAction(true),
+              offerAction(false),
+              {
+                id: 'delete',
+                icon: IconTrash,
+                label: deleteLabel,
+                menuLabel: deleteLabel,
+                tone: 'danger',
+                disabled: changing,
+                onSelect: () => onDelete(selected)
+              }
+            ]
           }}
         >
           <DataGrid
             loading={loading}
             columns={columns}
-            data={sorted}
+            data={rows}
             fillPage
             focusRow={focusRow}
             getRowId={({ id }) => id}
@@ -302,10 +265,7 @@ export const TemplatesGrid = ({
               selectedIds,
               onSelectedIdsChange: setSelectedIds
             }}
-            sorting={sorting}
-            onSortingChange={updater =>
-              setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-            }
+            sorting={firstOrder}
             minWidth='58rem'
             rowActivation={{
               getLabel: ({ name }) => t('edit', { name }),
@@ -321,29 +281,6 @@ export const TemplatesGrid = ({
             )}
             rowContextMenu={({ original: template }) => (
               <>
-                {selected.length > 1 && selectedIds.has(template.id) ? (
-                  <>
-                    {bulkOffers.map(({ enabled, label, Icon }) => (
-                      <ContextMenuItem
-                        key={label}
-                        disabled={changing || offerable(enabled).length === 0}
-                        onSelect={() => offerSelected(enabled)}
-                      >
-                        <Icon className='size-4' />
-                        {t(label, { count: offerable(enabled).length })}
-                      </ContextMenuItem>
-                    ))}
-                    <ContextMenuItem
-                      variant='danger'
-                      disabled={changing}
-                      onSelect={() => onDelete(selected)}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('bulk.delete', { count: selected.length })}
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
                 <ContextMenuItem asChild>
                   <Link href={editHref(template)}>
                     <IconPencil className='size-4' />

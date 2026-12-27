@@ -37,6 +37,20 @@ describe('DataGrid client-side sorting', () => {
     expect(firstColumn()).toEqual(['runtime-9', 'runtime-10', 'runtime-100'])
   })
 
+  it('orders text without regard to case or accents, with empty values first', () => {
+    const texts = ['żaba', 'Zebra', 'łoś', '', 'lampa', 'Miś']
+    render(
+      <DataGrid
+        columns={[{ accessorKey: 'name', header: 'Name' }]}
+        data={texts.map(name => ({ id: name, name }))}
+        getRowId={row => row.id}
+        sorting={[{ id: 'name', desc: false }]}
+      />
+    )
+
+    expect(firstColumn()).toEqual(texts.toSorted(new Intl.Collator(undefined, { sensitivity: 'base' }).compare))
+  })
+
   it('sorts numbers and dates by value and toggles from the header', () => {
     const { unmount } = render(
       <DataGrid

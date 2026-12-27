@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
@@ -52,9 +52,7 @@ export const RelatedContainersGrid = ({
     deselectItems: noop,
     refresh: router.refresh
   })
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
-  const { rows: visibleContainers, searchItems } = useLocalGridSearch(containers, search, container => ({
+  const { rows: visibleContainers, search } = useLocalGridSearch(containers, container => ({
     key: container.id,
     title: container.names[0] ?? container.shortId,
     detail: [container.image, container.applicationName].filter(Boolean).join(' · '),
@@ -164,13 +162,9 @@ export const RelatedContainersGrid = ({
   return (
     <DataGridWorkspace
       search={{
-        value: searchDraft,
-        applied: search,
+        ...search,
         scope: 'relatedContainers',
-        placeholder: t('searchPlaceholder'),
-        items: searchItems,
-        onChange: setSearchDraft,
-        onSubmit: setSearch
+        placeholder: t('searchPlaceholder')
       }}
       disabled={loading}
     >
@@ -178,7 +172,7 @@ export const RelatedContainersGrid = ({
         loading={loading}
         columns={columns}
         data={visibleContainers}
-        virtualized={{ label: t('label'), resetKey: search }}
+        virtualized={{ label: t('label'), resetKey: search.applied }}
         getRowId={container => container.id}
         minWidth='48rem'
         emptyState={

@@ -13,16 +13,9 @@ import {
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import {
-  activeStatuses,
-  castingErrorMessage,
-  filterSessions,
-  sessionSearchText,
-  sortSessions
-} from './casting-sidecar-utils'
+import { activeStatuses, castingErrorMessage, filterSessions, sessionSearchText } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
-import type { SortingState } from '@tanstack/react-table'
 
 export const useCastingSidecarController = ({
   initialHealth,
@@ -49,12 +42,9 @@ export const useCastingSidecarController = ({
   const [sessions, setSessions] = useState(initialSessions ?? [])
   const [sessionsKnown, setSessionsKnown] = useState(initialSessions !== null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
-  const [submittedSearch, setSubmittedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [applicationFilter, setApplicationFilter] = useState('all')
   const [ownerFilter, setOwnerFilter] = useState('all')
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'lastActivityAt', desc: true }])
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
   const candidates = useMemo(
@@ -68,29 +58,20 @@ export const useCastingSidecarController = ({
     [applicationFilter, appsById, ownerFilter, sessions, statusFilter]
   )
   const {
-    rows: filteredSessions,
-    searchItems,
-    focusRow
-  } = useLocalGridSearch(
-    candidates,
-    submittedSearch,
-    session => {
-      const app = session.applicationId ? appsById.get(session.applicationId) : undefined
-      return {
-        key: session.id,
-        title: session.deviceName ?? app?.name ?? session.id,
-        detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
-        keywords: sessionSearchText(session, app)
-      }
-    },
-    () => {
-      setSearch('')
-      setSubmittedSearch('')
+    rows: visibleSessions,
+    focusRow,
+    search
+  } = useLocalGridSearch(candidates, session => {
+    const app = session.applicationId ? appsById.get(session.applicationId) : undefined
+    return {
+      key: session.id,
+      title: session.deviceName ?? app?.name ?? session.id,
+      detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
+      keywords: sessionSearchText(session, app)
     }
-  )
-  const sortedSessions = useMemo(() => sortSessions(filteredSessions, sorting), [filteredSessions, sorting])
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sortedSessions)
-  const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
+  })
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
+  const selectedSessions = visibleSessions.filter(session => selectedIds.has(session.id))
 
   const listSessions = useCallback(
     () => (provider === 'external' ? listDisplaySidecarSessionsAction(provider) : listDisplaySidecarSessionsAction()),
@@ -230,25 +211,19 @@ export const useCastingSidecarController = ({
         ? sessions.filter(session => session.provider !== 'external' && activeStatuses.has(session.status)).length
         : null,
     search,
-    setSearch,
-    submittedSearch,
-    setSubmittedSearch,
     statusFilter,
     setStatusFilter,
     applicationFilter,
     setApplicationFilter,
     ownerFilter,
     setOwnerFilter,
-    sorting,
-    setSorting,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,
     setPendingEndSessions,
     appsById,
     selectedSessions,
-    sortedSessions,
-    searchItems,
+    visibleSessions,
     focusRow,
     endSessions
   }

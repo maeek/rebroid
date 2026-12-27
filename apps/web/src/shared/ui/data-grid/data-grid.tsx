@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ContextMenuSeparator } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
+import { DataGridBulkActionsContext, DataGridBulkMenuItems } from './data-grid-bulk-actions'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { getCompactSlot } from './data-grid-slots'
@@ -103,6 +105,7 @@ export type DataGridProps<TData extends RowData> = {
   selection?: DataGridSelectionState
   emptyState?: ReactNode
   minWidth?: string
+  /** The row's own actions. While it is one of several selected rows, the bulk actions of the workspace come first. */
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
@@ -155,6 +158,23 @@ export function DataGrid<TData extends RowData>({
   const t = useTranslations('sharedUi.dataGrid')
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
   const loadingState = loading === true ? {} : loading || undefined
+  const bulkActions = useContext(DataGridBulkActionsContext)
+  // A selection may hold rows that a filter hides. The bulk actions of a grid work on the rows it shows.
+  const selectedRows =
+    selection && bulkActions.length > 0 ? data.filter(row => selection.selectedIds.has(getRowId(row))).length : 0
+  const rowMenu =
+    rowContextMenu &&
+    ((row: DataGridRow<TData>) => {
+      const menu = rowContextMenu(row)
+      if (selectedRows < 2 || !selection?.selectedIds.has(row.id)) return menu
+      return (
+        <>
+          <DataGridBulkMenuItems actions={bulkActions} />
+          {menu ? <ContextMenuSeparator /> : null}
+          {menu}
+        </>
+      )
+    })
   const {
     getColumnPixelWidth,
     scrollStart,
@@ -240,7 +260,7 @@ export function DataGrid<TData extends RowData>({
         getRowId={getRowId}
         getRowGroupLabel={getRowGroupLabel}
         emptyState={emptyState}
-        rowContextMenu={rowContextMenu}
+        rowContextMenu={rowMenu}
         rowActivation={rowActivation}
         virtualized={virtualized}
         focusRow={searchFocus ?? focusRow}

@@ -12,7 +12,6 @@ import {
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -24,7 +23,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { vmGridPrimaryCell, VmNameCell, VmOpenMenuItem, vmResourceIcons, VmStateStatus } from '../grid/vm-grid-cells'
-import { allHosts, hostNameOf, sortInventory, type HostRead } from './inventory-model'
+import { allHosts, hostNameOf, type HostRead } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
   networkBulkTargets,
@@ -40,7 +39,6 @@ import { StopNetworksDialog } from './network-stop-dialog'
 import { useNetworkActions } from './use-network-actions'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
 export type NetworkRow = VirtualMachineNetworkList['networks'][number]
 
@@ -68,9 +66,6 @@ export const NetworksGrid = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
   const tDelete = useTranslations('virtualMachines.admin.networks.delete')
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [host, setHost] = useState(initialHost)
   const router = useRouter()
   const actions = useNetworkActions()
@@ -81,50 +76,24 @@ export const NetworksGrid = ({
     () => (host === allHosts ? networks : networks.filter(network => network.hostId === host)),
     [networks, host]
   )
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    filtered,
-    search,
-    network => ({
-      key: `${network.hostId}/${network.uuid}`,
-      title: network.name,
-      detail: hostNameOf(reads, network.hostId),
-      keywords: [
-        network.name,
-        hostNameOf(reads, network.hostId),
-        network.bridge,
-        network.forward,
-        ...network.ipRanges.map(networkRangeAddress)
-      ]
-        .filter(Boolean)
-        .join(' ')
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(
-    () =>
-      sortInventory(
-        rows,
-        sorting,
-        (network, id) => {
-          if (id === 'host') return hostNameOf(reads, network.hostId)
-          if (id === 'forward') return network.forward ?? ''
-          if (id === 'bridge') return network.bridge ?? ''
-          if (id === 'state') return network.state
-          return network.name
-        },
-        new Set(['autostart']),
-        network => Number(network.autostart)
-      ),
-    [rows, sorting, reads]
-  )
-
-  const selection = useRowSelection(useMemo(() => sorted.map(network => ({ id: networkKey(network) })), [sorted]))
+  const { rows, focusRow, search } = useLocalGridSearch(filtered, network => ({
+    key: `${network.hostId}/${network.uuid}`,
+    title: network.name,
+    detail: hostNameOf(reads, network.hostId),
+    keywords: [
+      network.name,
+      hostNameOf(reads, network.hostId),
+      network.bridge,
+      network.forward,
+      ...network.ipRanges.map(networkRangeAddress)
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }))
+  const selection = useRowSelection(useMemo(() => rows.map(network => ({ id: networkKey(network) })), [rows]))
   const selected = useMemo(
-    () => sorted.filter(network => selection.selectedIds.has(networkKey(network))),
-    [sorted, selection.selectedIds]
+    () => rows.filter(network => selection.selectedIds.has(networkKey(network))),
+    [rows, selection.selectedIds]
   )
   const bulk = networkBulkTargets(selected)
   const working = actions.busy.size > 0
@@ -254,45 +223,40 @@ export const NetworksGrid = ({
       >
         <DataGridWorkspace
           search={{
-            value: searchDraft,
-            applied: search,
+            ...search,
             scope: 'resources',
-            placeholder: t('searchPlaceholder'),
-            items: searchItems,
-            onChange: setSearchDraft,
-            onSubmit: setSearch
+            placeholder: t('searchPlaceholder')
           }}
           disabled={loading}
           selection={{
             count: selected.length,
-            actions: (
-              <>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  disabled={working || bulk.start.length === 0}
-                  onClick={() => start(bulk.start)}
-                >
-                  {t('startSelected')}
-                </Button>
-                <Button
-                  type='button'
-                  variant='ghost'
-                  disabled={working || bulk.stop.length === 0}
-                  onClick={() => setPendingStop(bulk.stop)}
-                >
-                  {t('stopSelected')}
-                </Button>
-                <Button
-                  type='button'
-                  variant='danger-ghost'
-                  disabled={working || bulk.delete.length === 0}
-                  onClick={() => setPendingDelete(bulk.delete)}
-                >
-                  {t('deleteSelected')}
-                </Button>
-              </>
-            )
+            bulkActions: [
+              {
+                id: 'start',
+                icon: IconPlayerPlayFilled,
+                label: t('startSelected'),
+                menuLabel: t('startSelectedCount', { count: bulk.start.length }),
+                disabled: working || bulk.start.length === 0,
+                onSelect: () => start(bulk.start)
+              },
+              {
+                id: 'stop',
+                icon: IconPlayerStopFilled,
+                label: t('stopSelected'),
+                menuLabel: t('stopSelectedCount', { count: bulk.stop.length }),
+                disabled: working || bulk.stop.length === 0,
+                onSelect: () => setPendingStop(bulk.stop)
+              },
+              {
+                id: 'delete',
+                icon: IconTrash,
+                label: t('deleteSelected'),
+                menuLabel: t('deleteSelectedCount', { count: bulk.delete.length }),
+                tone: 'danger',
+                disabled: working || bulk.delete.length === 0,
+                onSelect: () => setPendingDelete(bulk.delete)
+              }
+            ]
           }}
           filter={{
             title: t('filterTitle'),
@@ -320,14 +284,11 @@ export const NetworksGrid = ({
           <DataGrid
             loading={loading}
             columns={columns}
-            data={sorted}
+            data={rows}
             fillPage
             focusRow={focusRow}
             getRowId={network => `${network.hostId}/${network.uuid}`}
-            sorting={sorting}
-            onSortingChange={updater =>
-              setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-            }
+            sorting={[{ id: 'name', desc: false }]}
             minWidth='62rem'
             selection={{
               selectAllLimit: 100,
@@ -351,37 +312,9 @@ export const NetworksGrid = ({
               )
             }}
             rowContextMenu={({ original: network }) => {
-              const inBulk = selection.selectedIds.has(networkKey(network)) && selected.length > 1
               const stopping = networkPowerAction(network) === 'stop'
               return (
                 <>
-                  {inBulk ? (
-                    <>
-                      <ContextMenuItem
-                        disabled={working || bulk.start.length === 0}
-                        onSelect={() => start(bulk.start)}
-                      >
-                        <IconPlayerPlayFilled className='size-4' />
-                        {t('startSelectedCount', { count: bulk.start.length })}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        disabled={working || bulk.stop.length === 0}
-                        onSelect={() => setPendingStop(bulk.stop)}
-                      >
-                        <IconPlayerStopFilled className='size-4' />
-                        {t('stopSelectedCount', { count: bulk.stop.length })}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        variant='danger'
-                        disabled={working || bulk.delete.length === 0}
-                        onSelect={() => setPendingDelete(bulk.delete)}
-                      >
-                        <IconTrash className='size-4' />
-                        {t('deleteSelectedCount', { count: bulk.delete.length })}
-                      </ContextMenuItem>
-                      <ContextMenuSeparator />
-                    </>
-                  ) : null}
                   <VmOpenMenuItem
                     label={t('rowOpen', { name: network.name })}
                     href={networkHref(network)}

@@ -1,17 +1,16 @@
 'use client'
 
-import { Fragment, useMemo, useRef, useState } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { Fragment, useMemo, useRef } from 'react'
+import { IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -115,18 +114,17 @@ export function WebhooksPage({
           ?.closest('main')
           ?.querySelector<HTMLButtonElement>('[data-workspace-search-trigger], [data-slot="data-grid-toolbar"] button')
   )
-  const [search, setSearch] = useState('')
-  const [appliedSearch, setAppliedSearch] = useState('')
-  const query = appliedSearch.trim().toLowerCase()
-  const visible = useMemo(() => {
-    if (!query) return endpoints
-    return endpoints.filter(
-      endpoint =>
-        endpoint.name.toLowerCase().includes(query) ||
-        endpoint.id.toLowerCase().includes(query) ||
-        stateLabel(webhookState(endpoint, now)).toLowerCase().includes(query)
-    )
-  }, [endpoints, now, query, stateLabel])
+  const { rows: visible, search } = useLocalGridSearch(endpoints, endpoint => {
+    const state = stateLabel(webhookState(endpoint, now))
+    return {
+      key: endpoint.id,
+      title: endpoint.name,
+      detail: state,
+      keywords: `${endpoint.name} ${endpoint.id} ${state}`,
+      href: pagePath('/automations/webhooks/[id]', { id: endpoint.id })
+    }
+  })
+  const query = search.applied.trim()
   const bulk = useWebhookBulkActions(visible, enabled)
   const bulkDisabled = loading || bulk.pending !== null
 
@@ -153,56 +151,43 @@ export function WebhooksPage({
         </StandardPage>
       )}
       search={{
-        value: search,
-        applied: appliedSearch,
+        ...search,
         scope: 'webhooks',
-        placeholder: tw('list.search'),
-        items: () =>
-          endpoints.map(endpoint => ({
-            key: endpoint.id,
-            title: endpoint.name,
-            detail: stateLabel(webhookState(endpoint, now)),
-            keywords: endpoint.id,
-            href: pagePath('/automations/webhooks/[id]', { id: endpoint.id })
-          })),
-        onChange: setSearch,
-        onSubmit: setAppliedSearch
+        placeholder: tw('list.search')
       }}
       selection={{
         count: bulk.selected.length,
-        actions: (
-          <>
-            <MutationButton
-              size='sm'
-              variant='ghost'
-              disabled={bulkDisabled || !bulk.canEnable}
-              pending={bulk.pending === 'enable'}
-              pendingLabel={tw('bulk.enabling')}
-              onClick={bulk.enableSelected}
-            >
-              {tw('bulk.enable')}
-            </MutationButton>
-            <MutationButton
-              size='sm'
-              variant='ghost'
-              disabled={bulkDisabled || !bulk.canDisable}
-              pending={bulk.pending === 'disable'}
-              pendingLabel={tw('bulk.disabling')}
-              onClick={bulk.requestDisableSelected}
-            >
-              {tw('bulk.disable')}
-            </MutationButton>
-            <Button
-              size='sm'
-              variant='danger-ghost'
-              disabled={bulkDisabled}
-              onClick={bulk.requestDeleteSelected}
-            >
-              <IconTrash className='size-4' />
-              {tw('bulk.delete')}
-            </Button>
-          </>
-        )
+        bulkActions: [
+          {
+            id: 'enable',
+            icon: IconToggleRight,
+            label: tw('bulk.enable'),
+            menuLabel: tw('bulk.enableSelected', { count: bulk.selected.length }),
+            disabled: bulkDisabled || !bulk.canEnable,
+            pending: bulk.pending === 'enable',
+            pendingLabel: tw('bulk.enabling'),
+            onSelect: bulk.enableSelected
+          },
+          {
+            id: 'disable',
+            icon: IconToggleLeft,
+            label: tw('bulk.disable'),
+            menuLabel: tw('bulk.disableSelected', { count: bulk.selected.length }),
+            disabled: bulkDisabled || !bulk.canDisable,
+            pending: bulk.pending === 'disable',
+            pendingLabel: tw('bulk.disabling'),
+            onSelect: bulk.requestDisableSelected
+          },
+          {
+            id: 'delete',
+            icon: IconTrash,
+            label: tw('bulk.delete'),
+            menuLabel: tw('bulk.deleteSelected', { count: bulk.selected.length }),
+            tone: 'danger',
+            disabled: bulkDisabled,
+            onSelect: bulk.requestDeleteSelected
+          }
+        ]
       }}
       disabled={loading}
       refresh={
@@ -244,31 +229,6 @@ export function WebhooksPage({
             }}
             rowContextMenu={({ original }) => (
               <>
-                {bulk.selectedIds.has(original.id) && bulk.selected.length > 1 ? (
-                  <>
-                    <ContextMenuItem
-                      disabled={bulkDisabled || !bulk.canEnable}
-                      onSelect={bulk.enableSelected}
-                    >
-                      {tw('bulk.enableSelected', { count: bulk.selected.length })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      disabled={bulkDisabled || !bulk.canDisable}
-                      onSelect={bulk.requestDisableSelected}
-                    >
-                      {tw('bulk.disableSelected', { count: bulk.selected.length })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      disabled={bulkDisabled}
-                      variant='danger'
-                      onSelect={bulk.requestDeleteSelected}
-                    >
-                      <IconTrash className='size-4' />
-                      {tw('bulk.deleteSelected', { count: bulk.selected.length })}
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
                 <ContextMenuItem
                   onSelect={() => router.push(pagePath('/automations/webhooks/[id]', { id: original.id }))}
                 >

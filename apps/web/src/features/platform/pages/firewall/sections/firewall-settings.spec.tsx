@@ -197,6 +197,35 @@ describe('Network policies workflow', () => {
     expect(screen.queryByRole('switch')).toBeNull()
   })
 
+  it('orders the devices by name first, and by access and enforcement from the headers', () => {
+    const { status, network } = applicationPreview
+    const running = (id: string, name: string, policy: Partial<typeof network.policy>) => ({
+      ...applicationPreview,
+      id,
+      name,
+      status: { ...status, currentStatus: 'running' as const },
+      network: { ...network, policy: { ...network.policy, ...policy } }
+    })
+    render(
+      <FirewallSettings
+        initialApplications={[
+          running('b', 'Worker 10', {}),
+          running('a', 'Worker 2', {
+            enabled: false,
+            result: { status: 'skipped', code: 'policy_disabled', message: '', hint: null }
+          }),
+          running('c', 'Worker 9', { result: { status: 'applied', code: 'applied', message: '', hint: null } })
+        ]}
+      />
+    )
+    const names = () => screen.getAllByRole('link', { name: /^Worker/ }).map(link => link.textContent)
+    expect(names()).toEqual(['Worker 2', 'Worker 9', 'Worker 10'])
+    fireEvent.click(screen.getByRole('button', { name: 'Outbound access' }))
+    expect(names()).toEqual(['Worker 10', 'Worker 9', 'Worker 2'])
+    fireEvent.click(screen.getByRole('button', { name: 'Firewall enforcement' }))
+    expect(names()).toEqual(['Worker 9', 'Worker 2', 'Worker 10'])
+  })
+
   it('retains real filter controls during loading', async () => {
     render(
       <FirewallSettings

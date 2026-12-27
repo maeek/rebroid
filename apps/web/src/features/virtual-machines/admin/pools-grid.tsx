@@ -11,7 +11,6 @@ import {
 } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -30,15 +29,7 @@ import {
   VmStateStatus
 } from '../grid/vm-grid-cells'
 import { CapacityText } from './capacity-bar'
-import {
-  allHosts,
-  hostNameOf,
-  poolAllocationShare,
-  poolHref,
-  poolStateTone,
-  sortInventory,
-  type HostRead
-} from './inventory-model'
+import { allHosts, hostNameOf, poolAllocationShare, poolHref, poolStateTone, type HostRead } from './inventory-model'
 import {
   DeactivatePoolsDialog,
   poolChangeApplies,
@@ -50,7 +41,6 @@ import {
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
 
@@ -80,50 +70,21 @@ export const StoragePoolsGrid = ({
   const tRemove = useTranslations('virtualMachines.admin.pools.remove')
   const tVolumes = useTranslations('virtualMachines.admin.volumes.actions')
   const router = useRouter()
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [host, setHost] = useState(initialHost)
   const pools = useMemo(() => reads.flatMap(read => read.list?.pools ?? []), [reads])
   const filtered = useMemo(
     () => (host === allHosts ? pools : pools.filter(pool => pool.hostId === host)),
     [pools, host]
   )
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    filtered,
-    search,
-    pool => ({
-      key: `${pool.hostId}/${pool.uuid}`,
-      title: pool.name,
-      detail: hostNameOf(reads, pool.hostId),
-      keywords: [pool.name, hostNameOf(reads, pool.hostId), pool.type, pool.path].filter(Boolean).join(' ')
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(
-    () =>
-      sortInventory(
-        rows,
-        sorting,
-        (pool, id) => {
-          if (id === 'host') return hostNameOf(reads, pool.hostId)
-          if (id === 'type') return pool.type ?? ''
-          if (id === 'path') return pool.path ?? ''
-          if (id === 'state') return pool.state
-          return pool.name
-        },
-        new Set(['autostart', 'capacity']),
-        (pool, id) => (id === 'capacity' ? (poolAllocationShare(pool) ?? -1) : Number(pool.autostart))
-      ),
-    [rows, sorting, reads]
-  )
-
-  const rowIds = useMemo(() => sorted.map(pool => ({ id: poolKey(pool) })), [sorted])
+  const { rows, focusRow, search } = useLocalGridSearch(filtered, pool => ({
+    key: `${pool.hostId}/${pool.uuid}`,
+    title: pool.name,
+    detail: hostNameOf(reads, pool.hostId),
+    keywords: [pool.name, hostNameOf(reads, pool.hostId), pool.type, pool.path].filter(Boolean).join(' ')
+  }))
+  const rowIds = useMemo(() => rows.map(pool => ({ id: poolKey(pool) })), [rows])
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
-  const selected = useMemo(() => sorted.filter(pool => selectedIds.has(poolKey(pool))), [sorted, selectedIds])
+  const selected = useMemo(() => rows.filter(pool => selectedIds.has(poolKey(pool))), [rows, selectedIds])
   const { change, pending } = usePoolActions()
   const [deactivating, setDeactivating] = useState<readonly PoolRow[] | null>(null)
   const [removing, setRemoving] = useState<PoolRow | null>(null)
@@ -244,13 +205,9 @@ export const StoragePoolsGrid = ({
     >
       <DataGridWorkspace
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           scope: 'resources',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading}
         filter={{
@@ -277,43 +234,28 @@ export const StoragePoolsGrid = ({
         }}
         selection={{
           count: selected.length,
-          actions: (
-            <>
-              {changes.map(kind => {
-                const Icon = changeIcons[kind]
-                const count = applicable(selected, kind).length
-                const iconOnly = kind.startsWith('autostart')
-                return (
-                  <Button
-                    key={kind}
-                    type='button'
-                    variant='ghost'
-                    size={iconOnly ? 'icon-md' : undefined}
-                    aria-label={iconOnly ? tActions(kind) : undefined}
-                    title={iconOnly ? tActions(kind) : undefined}
-                    disabled={pending || count === 0}
-                    onClick={() => run(selected, kind)}
-                  >
-                    <Icon className='size-4' />
-                    {iconOnly ? null : tActions(kind)}
-                  </Button>
-                )
-              })}
-            </>
-          )
+          bulkActions: changes.map(kind => {
+            const count = applicable(selected, kind).length
+            return {
+              id: kind,
+              icon: changeIcons[kind],
+              label: tActions(kind),
+              menuLabel: tActions(`bulk.${kind}`, { count: String(count) }),
+              iconOnly: kind.startsWith('autostart'),
+              disabled: pending || count === 0,
+              onSelect: () => run(selected, kind)
+            }
+          })
         }}
       >
         <DataGrid
           loading={loading}
           columns={columns}
-          data={sorted}
+          data={rows}
           fillPage
           focusRow={focusRow}
           getRowId={poolKey}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={[{ id: 'name', desc: false }]}
           minWidth='64rem'
           rowActivation={{
             getLabel: pool => t('rowOpen', { name: pool.name }),
@@ -326,67 +268,45 @@ export const StoragePoolsGrid = ({
             />
           )}
           selection={{ selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds }}
-          rowContextMenu={({ original: pool }) => {
-            const bulk = selectedIds.has(poolKey(pool)) && selected.length > 1
-            return (
-              <>
-                {bulk ? (
-                  <>
-                    {changes.map(kind => {
-                      const Icon = changeIcons[kind]
-                      const count = applicable(selected, kind).length
-                      return (
-                        <ContextMenuItem
-                          key={kind}
-                          disabled={pending || count === 0}
-                          onSelect={() => run(selected, kind)}
-                        >
-                          <Icon className='size-4' />
-                          {tActions(`bulk.${kind}`, { count: String(count) })}
-                        </ContextMenuItem>
-                      )
-                    })}
-                    <ContextMenuSeparator />
-                  </>
-                ) : null}
-                <VmOpenMenuItem
-                  label={t('rowOpen', { name: pool.name })}
-                  href={poolHref(pool)}
-                />
-                {changes
-                  .filter(kind => poolChangeApplies(pool, kind))
-                  .map(kind => {
-                    const Icon = changeIcons[kind]
-                    return (
-                      <ContextMenuItem
-                        key={kind}
-                        disabled={pending}
-                        onSelect={() => run([pool], kind)}
-                      >
-                        <Icon className='size-4' />
-                        {tActions(kind)}
-                      </ContextMenuItem>
-                    )
-                  })}
-                {pool.state === 'inactive' ? null : (
-                  <ContextMenuItem onSelect={() => setUpload({ pool, open: true })}>
-                    <IconUpload className='size-4' />
-                    {tVolumes('upload')}
-                  </ContextMenuItem>
-                )}
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  variant='danger'
-                  disabled={pending}
-                  disabledReason={pool.state === 'inactive' ? null : tRemove('activeDescription')}
-                  onSelect={() => setRemoving(pool)}
-                >
-                  <IconTrash className='size-4' />
-                  {tActions('remove')}
+          rowContextMenu={({ original: pool }) => (
+            <>
+              <VmOpenMenuItem
+                label={t('rowOpen', { name: pool.name })}
+                href={poolHref(pool)}
+              />
+              {changes
+                .filter(kind => poolChangeApplies(pool, kind))
+                .map(kind => {
+                  const Icon = changeIcons[kind]
+                  return (
+                    <ContextMenuItem
+                      key={kind}
+                      disabled={pending}
+                      onSelect={() => run([pool], kind)}
+                    >
+                      <Icon className='size-4' />
+                      {tActions(kind)}
+                    </ContextMenuItem>
+                  )
+                })}
+              {pool.state === 'inactive' ? null : (
+                <ContextMenuItem onSelect={() => setUpload({ pool, open: true })}>
+                  <IconUpload className='size-4' />
+                  {tVolumes('upload')}
                 </ContextMenuItem>
-              </>
-            )
-          }}
+              )}
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                variant='danger'
+                disabled={pending}
+                disabledReason={pool.state === 'inactive' ? null : tRemove('activeDescription')}
+                onSelect={() => setRemoving(pool)}
+              >
+                <IconTrash className='size-4' />
+                {tActions('remove')}
+              </ContextMenuItem>
+            </>
+          )}
           unfilteredCount={pools.length}
           emptyState={
             <DataGridEmptyState

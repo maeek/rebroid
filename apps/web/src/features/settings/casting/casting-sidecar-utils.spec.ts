@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { castingErrorMessage, filterSessions, sortSessions } from './casting-sidecar-utils'
+import { castingErrorMessage, filterSessions } from './casting-sidecar-utils'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
 
 const sessions: DisplaySidecarSession[] = [
@@ -41,12 +41,5 @@ describe('casting sidecar utils', () => {
     const legacy = { ...sessions[1], ownerUserId: null }
     expect(filterSessions([legacy, ...sessions], appsById, { ...filters, ownerId: 'app-owner' })).toEqual([legacy])
     expect(filterSessions([legacy], appsById, { ...filters, search: 'app-owner' })).toEqual([legacy])
-  })
-
-  it('sorts sessions by requested fields', () => {
-    expect(sortSessions(sessions, [{ id: 'expiresAt', desc: false }]).map(session => session.id)).toEqual([
-      'session-b',
-      'session-a'
-    ])
   })
 })

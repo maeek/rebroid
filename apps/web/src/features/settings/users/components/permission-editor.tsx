@@ -32,7 +32,6 @@ export const PermissionEditor = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsUsers')
-  const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
   const getPermissionCategory = (permission: (typeof permissionDefinitions)[number]) =>
     t(`permissionCategory.${permission.category}`)
@@ -48,18 +47,17 @@ export const PermissionEditor = ({
   )
   const {
     rows: visible,
-    searchItems,
-    focusRow
+    focusRow,
+    search
   } = useLocalGridSearch(
     scopedPermissions,
-    search,
     permission => ({
       key: permission.id,
       title: permissionName(permission),
       detail: getPermissionCategory(permission) + ' · ' + permissionDescription(permission),
       keywords: `${permissionName(permission)} ${permission.id} ${permissionDescription(permission)} ${getPermissionCategory(permission)} ${decisions[permission.id]?.groupName ?? ''}`
     }),
-    () => setSearch('')
+    { live: true }
   )
 
   const columns = useMemo<DataGridColumnDef<(typeof permissionDefinitions)[number]>[]>(
@@ -137,13 +135,10 @@ export const PermissionEditor = ({
         </div>
         <DataGridWorkspace
           search={{
-            value: search,
+            ...search,
             locallyByDefault: true,
             scope: 'permissions',
-            placeholder: t('permissionEditor.search'),
-            items: searchItems,
-            onChange: setSearch,
-            onSubmit: () => undefined
+            placeholder: t('permissionEditor.search')
           }}
           disabled={loading || disabled}
           actions={
@@ -175,7 +170,7 @@ export const PermissionEditor = ({
               <DataGridEmptyState
                 artwork='search'
                 title={t('permissionEditor.empty')}
-                filtered={Boolean(search.trim()) || category !== 'all'}
+                filtered={Boolean(search.applied.trim()) || category !== 'all'}
                 onReset={category !== 'all' ? () => setCategory('all') : undefined}
               />
             }

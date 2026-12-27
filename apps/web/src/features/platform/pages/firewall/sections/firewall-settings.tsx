@@ -5,7 +5,7 @@ import { IconPencil, IconShieldCheck } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -32,13 +32,13 @@ import {
   firewallPolicyEnforcement,
   filterFirewallApplications,
   mergeFirewallApplications,
-  selectedFirewallApplicationsFromIds,
-  sortFirewallApplications
+  selectedFirewallApplicationsFromIds
 } from '../model/firewall-settings-model'
 import { useFirewallPolicyColumns } from '../ui/firewall-policy-columns'
 import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type { SortingState } from '@tanstack/react-table'
+
+const firstOrder = [{ id: 'name', desc: false }]
 
 const accessModes = ['approved', 'internet', 'unrestricted'] as const satisfies readonly OutboundAccessMode[]
 
@@ -76,12 +76,9 @@ export const FirewallSettings = ({
   const { run, pending: reconciling } = useAction()
   const busy = reconciling || refreshing
   const syncDisabled = busy || applications.length === 0
-  const [search, setSearch] = useState('')
-  const [submittedSearch, setSubmittedSearch] = useState('')
   const [accessFilter, setAccessFilter] = useState('all')
   const [runtimeFilter, setRuntimeFilter] = useState('all')
   const [enforcementFilter, setEnforcementFilter] = useState('all')
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   if (snapshot !== initialApplications) {
     setSnapshot(initialApplications)
     setApplications(initialApplications)
@@ -98,19 +95,16 @@ export const FirewallSettings = ({
       }),
     [applications, accessFilter, enforcementFilter, runtimeFilter]
   )
-  const { rows: filteredApplications, searchItems } = useLocalGridSearch(candidates, submittedSearch, application => ({
+  const { rows, search, clearSearch } = useLocalGridSearch(candidates, application => ({
     key: application.id,
     title: application.name,
     detail: firewallPolicyEnforcement(application).label,
     keywords: firewallSearchText(application),
     href: appResourceHref(application.id, 'network')
   }))
-  const sortedApplications = useMemo(
-    () => sortFirewallApplications(filteredApplications, sorting),
-    [filteredApplications, sorting]
-  )
-  const { selectedIds, setSelectedIds } = useRowSelection(sortedApplications)
-  const selectedApplications = selectedFirewallApplicationsFromIds(sortedApplications, selectedIds)
+  const { selectedIds, setSelectedIds } = useRowSelection(rows)
+  const selectedApplications = selectedFirewallApplicationsFromIds(rows, selectedIds)
+  const syncLabel = t('sync.selected', { count: selectedApplications.length })
 
   const refreshPage = () => startRefresh(() => router.refresh())
 
@@ -160,31 +154,24 @@ export const FirewallSettings = ({
     ) {
       setEnforcementFilter('all')
     }
-    if (filterFirewallApplications(failedUpdates, submittedSearch).length !== failedUpdates.length) {
-      setSearch('')
-      setSubmittedSearch('')
-    }
+    if (filterFirewallApplications(failedUpdates, search.applied).length !== failedUpdates.length) clearSearch()
     setApplications(current => mergeFirewallApplications(current, updated))
     setSelectedIds(new Set(targets.flatMap(({ id }) => (syncedIds.has(id) ? [] : [id]))))
     if (needsRefreshAfterBulk(results)) refreshPage()
   }
 
-  const syncRules = async (targets = selectedApplications) => {
+  const syncRules = async (sync: () => Promise<void>) => {
     if (refreshing) return
-    await run(() => (targets.length ? syncSelected(targets) : syncAll()))
+    await run(sync)
   }
 
   return (
     <DataGridWorkspace
       sectionTitle={t('grid.sectionTitle')}
       search={{
-        value: search,
-        applied: submittedSearch,
+        ...search,
         scope: 'policies',
-        placeholder: t('grid.search'),
-        items: searchItems,
-        onChange: setSearch,
-        onSubmit: value => setSubmittedSearch(value.trim())
+        placeholder: t('grid.search')
       }}
       filter={{
         content: (
@@ -238,7 +225,21 @@ export const FirewallSettings = ({
           setEnforcementFilter('all')
         }
       }}
-      selection={{ count: selectedApplications.length }}
+      selection={{
+        count: selectedApplications.length,
+        bulkActions: [
+          {
+            id: 'sync',
+            icon: IconShieldCheck,
+            label: syncLabel,
+            menuLabel: syncLabel,
+            disabled: busy,
+            pending: reconciling,
+            pendingLabel: t('sync.pending'),
+            onSelect: () => void syncRules(() => syncSelected(selectedApplications))
+          }
+        ]
+      }}
       disabled={busy}
       actions={
         <MutationButton
@@ -247,10 +248,10 @@ export const FirewallSettings = ({
           disabled={loading || syncDisabled}
           pending={reconciling}
           pendingLabel={t('sync.pending')}
-          onClick={() => void syncRules()}
+          onClick={() => void syncRules(syncAll)}
         >
           <IconShieldCheck className='size-4' />
-          {selectedApplications.length ? t('sync.selected', { count: selectedApplications.length }) : t('sync.all')}
+          {t('sync.all')}
         </MutationButton>
       }
     >
@@ -258,14 +259,13 @@ export const FirewallSettings = ({
         fillPage
         columns={columns}
         loading={loading ? { rowCount: 4, selectable: true } : false}
-        data={sortedApplications}
+        data={rows}
         virtualized={{
           label: t('grid.rowsLabel'),
-          resetKey: JSON.stringify([submittedSearch, accessFilter, runtimeFilter, enforcementFilter])
+          resetKey: JSON.stringify([search.applied, accessFilter, runtimeFilter, enforcementFilter])
         }}
         getRowId={application => application.id}
-        sorting={sorting}
-        onSortingChange={setSorting}
+        sorting={firstOrder}
         selection={{
           disabled: busy,
           selectAllLimit: 100,
@@ -275,18 +275,6 @@ export const FirewallSettings = ({
         minWidth='64rem'
         rowContextMenu={({ original: application }) => (
           <>
-            {selectedIds.has(application.id) && selectedApplications.length > 1 ? (
-              <>
-                <ContextMenuItem
-                  disabled={busy}
-                  onSelect={() => void syncRules()}
-                >
-                  <IconShieldCheck className='size-4' />
-                  {t('sync.selected', { count: selectedApplications.length })}
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-              </>
-            ) : null}
             <ContextMenuItem asChild>
               <Link href={appResourceHref(application.id, 'network')}>
                 <IconPencil className='size-4' />
@@ -295,7 +283,7 @@ export const FirewallSettings = ({
             </ContextMenuItem>
             <ContextMenuItem
               disabled={busy}
-              onSelect={() => void syncRules([application])}
+              onSelect={() => void syncRules(() => syncSelected([application]))}
             >
               <IconShieldCheck className='size-4' />
               {t('sync.one')}

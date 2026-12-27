@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { machineFilter } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -72,17 +71,17 @@ export const AutomationsTableToolbar = ({
       }}
       selection={{
         count: selectedCount,
-        actions: (
-          <Button
-            size='sm'
-            variant='danger-ghost'
-            disabled={busy || selectedCount === 0}
-            onClick={onBulkDelete}
-          >
-            <IconTrash className='size-4' />
-            {t('list.delete')}
-          </Button>
-        )
+        bulkActions: [
+          {
+            id: 'delete',
+            icon: IconTrash,
+            label: t('list.delete'),
+            menuLabel: t('list.deleteSelected', { count: selectedCount }),
+            tone: 'danger',
+            disabled: busy || selectedCount === 0,
+            onSelect: onBulkDelete
+          }
+        ]
       }}
       disabled={busy}
       refresh={

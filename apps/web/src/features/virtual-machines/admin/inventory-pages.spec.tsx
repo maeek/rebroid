@@ -146,9 +146,9 @@ describe('StoragePoolsPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Stop' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    // The pools are sent in the order of the rows.
-    expect(checkbox('empty')).not.toBeChecked()
-    expect(checkbox('fast')).toBeChecked()
+    // The pools are sent in the order the hosts list them.
+    expect(checkbox('fast')).not.toBeChecked()
+    expect(checkbox('empty')).toBeChecked()
   })
 
   it('deselects a pool once it was started', async () => {
@@ -280,6 +280,40 @@ describe('VolumesPageClient', () => {
       wrap
     )
     expect(rowNames()).toHaveLength(1)
+  })
+
+  it('sorts by name at first, and puts an unknown size below every known one', () => {
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
+    const names = () =>
+      rowNames().map(text => previewVolumes.volumes.volumes?.find(volume => text.includes(volume.name))?.name)
+    expect(names()).toEqual(['build-ubuntu.qcow2', 'ubuntu-24.04.iso', 'unreadable.img', 'win11-test.qcow2'])
+    fireEvent.click(screen.getByRole('button', { name: 'Capacity' }))
+    expect(names()).toEqual(['win11-test.qcow2', 'build-ubuntu.qcow2', 'ubuntu-24.04.iso', 'unreadable.img'])
+  })
+
+  it('offers to delete every selected volume, and the row alone, in the menu of a selected row', async () => {
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
+    fireEvent.click(within(row('win11-test.qcow2')).getByRole('checkbox'))
+    fireEvent.click(within(row('ubuntu-24.04.iso')).getByRole('checkbox'))
+    fireEvent.contextMenu(row('win11-test.qcow2'))
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeVisible()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete 2 selected' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(poolActions.removeVolumesAction).toHaveBeenCalledTimes(1))
+    // By name, as the dialog lists them, and not in the order of the host.
+    expect(poolActions.removeVolumesAction.mock.calls[0][2]).toEqual(['ubuntu-24.04.iso', 'win11-test.qcow2'])
   })
 
   it('deletes the selected volumes after a confirmation that names the machines using them', async () => {

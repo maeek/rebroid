@@ -14,6 +14,12 @@ import {
   type LocalSearchItem,
   type SearchCategory
 } from '@/shared/ui/workspace-search/search-context'
+import {
+  DataGridBulkActionsContext,
+  DataGridBulkButtons,
+  noBulkActions,
+  type DataGridBulkAction
+} from './data-grid-bulk-actions'
 import { DataGridClearSelectionContext, useClearSelectionHandle } from './data-grid-clear-selection'
 import { DataGridEmptyContext } from './data-grid-empty-state'
 import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-filter-controls'
@@ -98,6 +104,9 @@ type DataGridWorkspaceSelection = {
   count?: number
   mode?: boolean
   stickyMobile?: boolean
+  /** The actions on the selected rows. The menus of these rows offer them too. */
+  bulkActions?: readonly DataGridBulkAction[]
+  /** Controls that are no plain actions, instead of `bulkActions`. The menus of the rows do not show them. */
   actions?: ReactNode
 }
 
@@ -181,8 +190,10 @@ export const DataGridWorkspace = ({
     count: selectedCount = 0,
     mode: selectionMode = false,
     stickyMobile: stickyMobileSelection = false,
-    actions: bulkActions
+    bulkActions,
+    actions: selectionControls
   } = selection
+  const barContent = bulkActions?.length ? <DataGridBulkButtons actions={bulkActions} /> : selectionControls
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const pendingText = useRef(false)
@@ -288,7 +299,7 @@ export const DataGridWorkspace = ({
           </div>
           <div className={styles.gridSectionActions}>
             {searchActions}
-            {hasSelection && bulkActions ? bulkActions : actions}
+            {hasSelection && barContent ? barContent : actions}
             {refresh}
           </div>
         </div>
@@ -309,7 +320,7 @@ export const DataGridWorkspace = ({
       >
         <DataGridSelectionContext.Provider
           value={
-            !sectionTitle && (bulkActions || hasSelection) ? (
+            !sectionTitle && (barContent || hasSelection) ? (
               <DataGridSelectionBar
                 active={hasSelection}
                 count={selectedCount}
@@ -317,7 +328,7 @@ export const DataGridWorkspace = ({
                 floating
                 onClear={clearSelection.clear}
               >
-                {bulkActions}
+                {barContent}
               </DataGridSelectionBar>
             ) : null
           }
@@ -336,7 +347,7 @@ export const DataGridWorkspace = ({
                     <span className='sr-only'>{t('updating')}</span>
                   </div>
                 ) : null}
-                {children}
+                <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>{children}</DataGridBulkActionsContext>
               </div>
             </SearchGridContext.Provider>
           </DataGridClearSelectionContext.Provider>

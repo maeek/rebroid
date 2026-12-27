@@ -54,6 +54,27 @@ describe('remembered devices of every account', () => {
     expect(within(rowFor('Galaxy S25')).getByText('Until forgotten')).toBeInTheDocument()
   })
 
+  it('lists devices by name, and those without an end date after every date', () => {
+    render(
+      <RememberedDevicesGrid
+        devices={[...devices, device('moto', 'Moto 10', 'bob', '2027-01-02T10:00:00.000Z')]}
+        owners={owners}
+      />
+    )
+    const names = () =>
+      screen
+        .getAllByRole('row')
+        .filter(row => row.hasAttribute('data-grid-row-index'))
+        .map(row => /Pixel 9|Galaxy S25|Tab S10|Moto 10/.exec(row.textContent ?? '')?.[0])
+    expect(names()).toEqual(['Galaxy S25', 'Moto 10', 'Pixel 9', 'Tab S10'])
+
+    const until = screen.getByRole('button', { name: 'Remembered until' })
+    fireEvent.click(until)
+    expect(names()).toEqual(['Moto 10', 'Pixel 9', 'Galaxy S25', 'Tab S10'])
+    fireEvent.click(until)
+    expect(names()).toEqual(['Galaxy S25', 'Tab S10', 'Pixel 9', 'Moto 10'])
+  })
+
   it('stops remembering the selected devices after confirmation', async () => {
     forget.mockResolvedValue(actionOk(['pixel', 'galaxy']))
     render(

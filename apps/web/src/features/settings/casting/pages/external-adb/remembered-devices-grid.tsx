@@ -3,9 +3,8 @@
 import { useMemo, useState } from 'react'
 import { IconShieldOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -21,7 +20,6 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
-import type { SortingState } from '@tanstack/react-table'
 
 /** The orchestrator forgets at most this many devices in one request. */
 const maxForgottenAtOnce = 500
@@ -30,25 +28,6 @@ const transportLabel = { usb: 'USB', tcp: 'TCP' } satisfies Record<ExternalDevic
 
 const ownerName = (owners: ReadonlyMap<string, string>, device: ExternalDevice) =>
   owners.get(device.ownerUserId) ?? device.ownerUserId
-
-const sortDevices = (devices: ExternalDevice[], sorting: SortingState, owners: ReadonlyMap<string, string>) => {
-  const active = sorting.length ? sorting : [{ id: 'name', desc: false }]
-  return devices.toSorted((left, right) => {
-    for (const { id, desc } of active) {
-      let result = 0
-      if (id === 'name') result = left.name.localeCompare(right.name)
-      if (id === 'owner') result = ownerName(owners, left).localeCompare(ownerName(owners, right))
-      if (id === 'transport') result = left.transport.localeCompare(right.transport)
-      if (id === 'until')
-        result =
-          (left.rememberedUntil ? Date.parse(left.rememberedUntil) : Infinity) -
-          (right.rememberedUntil ? Date.parse(right.rememberedUntil) : Infinity)
-      if (Number.isNaN(result)) result = 0
-      if (result) return desc ? -result : result
-    }
-    return left.id.localeCompare(right.id)
-  })
-}
 
 /**
  * Remembered devices of every account. Administrators can stop remembering them one at a time or in bulk, which has
@@ -69,31 +48,22 @@ export const RememberedDevicesGrid = ({
   const failureText = useFailureText()
   const [devices, setDevices] = useState(initialDevices ?? [])
   useValueChange([initialDevices], () => setDevices(initialDevices ?? []))
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
   const [target, setTarget] = useState<ExternalDevice[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const ownerNames = useMemo(() => new Map(owners.map(owner => [owner.id, owner.name])), [owners])
-  const { rows, searchItems, focusRow } = useLocalGridSearch(
-    devices,
-    search,
-    device => ({
-      key: device.id,
-      title: device.name,
-      detail: ownerName(ownerNames, device),
-      keywords: `${device.name} ${ownerName(ownerNames, device)} ${transportLabel[device.transport]}`
-    }),
-    () => {
-      setSearchDraft('')
-      setSearch('')
-    }
-  )
-  const sorted = useMemo(() => sortDevices(rows, sorting, ownerNames), [rows, sorting, ownerNames])
+  const { rows, focusRow, search } = useLocalGridSearch(devices, device => ({
+    key: device.id,
+    title: device.name,
+    detail: ownerName(ownerNames, device),
+    keywords: `${device.name} ${ownerName(ownerNames, device)} ${transportLabel[device.transport]}`
+  }))
   // Select from the rows on screen: a device hidden by search leaves the selection and is never forgotten with it.
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sorted)
-  const selected = sorted.filter(device => selectedIds.has(device.id))
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  // By name, as the dialog lists them.
+  const selected = rows
+    .filter(device => selectedIds.has(device.id))
+    .toSorted((left, right) => left.name.localeCompare(right.name))
   const unavailable = initialDevices === null && !loading
 
   const columns = useMemo<DataGridColumnDef<ExternalDevice>[]>(
@@ -130,7 +100,10 @@ export const RememberedDevicesGrid = ({
       },
       {
         id: 'until',
-        accessorFn: device => device.rememberedUntil ?? '',
+        // Without an end date a device is remembered longest, so it sorts after every date.
+        accessorFn: device => device.rememberedUntil ?? undefined,
+        sortUndefined: 1,
+        sortDescFirst: false,
         header: t('columns.rememberedUntil'),
         size: 170,
         meta: {
@@ -227,14 +200,10 @@ export const RememberedDevicesGrid = ({
       <DataGridWorkspace
         sectionTitle={t('title')}
         search={{
-          value: searchDraft,
-          applied: search,
+          ...search,
           locallyByDefault: true,
           scope: 'rememberedDevices',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
+          placeholder: t('searchPlaceholder')
         }}
         disabled={loading || unavailable}
         notice={
@@ -248,31 +217,27 @@ export const RememberedDevicesGrid = ({
         }
         selection={{
           count: selected.length,
-          actions: (
-            <Button
-              type='button'
-              size='sm'
-              variant='danger-ghost'
-              disabled={pending || selected.length === 0}
-              onClick={() => ask(selected)}
-            >
-              <IconShieldOff className='size-4' />
-              {t('stopSelected', { count: selected.length })}
-            </Button>
-          )
+          bulkActions: [
+            {
+              id: 'stop',
+              icon: IconShieldOff,
+              label: t('stopSelected', { count: selected.length }),
+              menuLabel: t('stopSelectedMenu', { count: selected.length }),
+              tone: 'danger',
+              disabled: pending || selected.length === 0,
+              onSelect: () => ask(selected)
+            }
+          ]
         }}
       >
         <DataGrid
           loading={loading ? { rowCount: 2 } : false}
           columns={columns}
-          data={sorted}
+          data={rows}
           focusRow={focusRow}
           getRowId={device => device.id}
           unfilteredCount={devices.length}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
+          sorting={[{ id: 'name', desc: false }]}
           selection={{
             disabled: loading || pending,
             selectAllLimit: maxForgottenAtOnce,
@@ -297,29 +262,14 @@ export const RememberedDevicesGrid = ({
             </RowActionButton>
           )}
           rowContextMenu={({ original: device }) => (
-            <>
-              {selectedIds.has(device.id) && selected.length > 1 ? (
-                <>
-                  <ContextMenuItem
-                    variant='danger'
-                    disabled={pending}
-                    onSelect={() => ask(selected)}
-                  >
-                    <IconShieldOff className='size-4' />
-                    {t('stopSelectedMenu', { count: selected.length })}
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                </>
-              ) : null}
-              <ContextMenuItem
-                variant='danger'
-                disabled={pending}
-                onSelect={() => ask([device])}
-              >
-                <IconShieldOff className='size-4' />
-                {t('stop')}
-              </ContextMenuItem>
-            </>
+            <ContextMenuItem
+              variant='danger'
+              disabled={pending}
+              onSelect={() => ask([device])}
+            >
+              <IconShieldOff className='size-4' />
+              {t('stop')}
+            </ContextMenuItem>
           )}
         />
       </DataGridWorkspace>

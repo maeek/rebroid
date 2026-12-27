@@ -115,12 +115,8 @@ export function AutomationTriggersTable({
   triggers,
   triggerRuns,
   onDelete,
-  onDeleteSelected,
-  onDisableSelected,
   onEdit,
-  onEnableSelected,
   onRun,
-  onRunSelected,
   onSelectedIdsChange,
   onSortingChange,
   onToggleEnabled,
@@ -138,12 +134,8 @@ export function AutomationTriggersTable({
   triggers: AutomationTrigger[]
   triggerRuns?: ReadonlyMap<string, AutomationRun | null>
   onDelete: (trigger: AutomationTrigger) => void
-  onDeleteSelected: () => void
-  onDisableSelected: () => Promise<void>
   onEdit: (trigger: AutomationTrigger) => void
-  onEnableSelected: () => Promise<void>
   onRun?: (trigger: AutomationTrigger) => Promise<void>
-  onRunSelected?: () => Promise<void>
   onSelectedIdsChange: (ids: Set<string>) => void
   onSortingChange: OnChangeFn<SortingState>
   toggleFeedback?: { pendingId: string | null; savedId: string | null }
@@ -336,85 +328,48 @@ export function AutomationTriggersTable({
           onSelectedIdsChange
         }}
         minWidth='72rem'
-        rowContextMenu={row => {
-          const hasBulkSelection = selectedIds.has(row.original.id) && selectedIds.size > 1
-          return (
-            <>
-              {hasBulkSelection ? (
-                <>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => void onEnableSelected()}
-                  >
-                    {t('enableSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={disabled}
-                    onSelect={() => void onDisableSelected()}
-                  >
-                    {t('disableSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                  {onRunSelected ? (
-                    <ContextMenuItem
-                      disabled={disabled}
-                      onSelect={() => void onRunSelected()}
-                    >
-                      <IconPlayerPlayFilled className='size-4' />
-                      {t('runSelected', { count: selectedIds.size })}
-                    </ContextMenuItem>
-                  ) : null}
-                  <ContextMenuItem
-                    disabled={disabled}
-                    variant='danger'
-                    onSelect={onDeleteSelected}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('deleteSelected', { count: selectedIds.size })}
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                </>
-              ) : null}
+        rowContextMenu={row => (
+          <>
+            <ContextMenuItem
+              disabled={disabled}
+              onSelect={() => onEdit(row.original)}
+            >
+              <IconEdit className='size-4' />
+              {t('edit')}
+            </ContextMenuItem>
+            {onRun ? (
               <ContextMenuItem
-                disabled={disabled}
-                onSelect={() => onEdit(row.original)}
+                disabled={disabled || triggerRuns?.get(row.original.id) === null}
+                onSelect={() => void onRun(row.original)}
               >
-                <IconEdit className='size-4' />
-                {t('edit')}
+                <IconPlayerPlayFilled className='size-4' />
+                {t('runNow')}
               </ContextMenuItem>
-              {onRun ? (
-                <ContextMenuItem
-                  disabled={disabled || triggerRuns?.get(row.original.id) === null}
-                  onSelect={() => void onRun(row.original)}
-                >
-                  <IconPlayerPlayFilled className='size-4' />
-                  {t('runNow')}
-                </ContextMenuItem>
-              ) : null}
-              <ContextMenuItem
-                disabled={disabled || busyId === row.original.id}
-                onSelect={() => void onToggleEnabled(row.original, !row.original.enabled)}
-              >
-                {row.original.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
-                {t(row.original.enabled ? 'disable' : 'enable')}
-              </ContextMenuItem>
-              <ContextMenuItem asChild>
-                <Link href={pagePath('/automations/workflows/[id]', { id: row.original.automationId })}>
-                  <IconSchema className='size-4' />
-                  {t('openWorkflow')}
-                </Link>
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                disabled={disabled}
-                variant='danger'
-                onSelect={() => onDelete(row.original)}
-              >
-                <IconTrash className='size-4' />
-                {t('delete')}
-              </ContextMenuItem>
-            </>
-          )
-        }}
+            ) : null}
+            <ContextMenuItem
+              disabled={disabled || busyId === row.original.id}
+              onSelect={() => void onToggleEnabled(row.original, !row.original.enabled)}
+            >
+              {row.original.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+              {t(row.original.enabled ? 'disable' : 'enable')}
+            </ContextMenuItem>
+            <ContextMenuItem asChild>
+              <Link href={pagePath('/automations/workflows/[id]', { id: row.original.automationId })}>
+                <IconSchema className='size-4' />
+                {t('openWorkflow')}
+              </Link>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem
+              disabled={disabled}
+              variant='danger'
+              onSelect={() => onDelete(row.original)}
+            >
+              <IconTrash className='size-4' />
+              {t('delete')}
+            </ContextMenuItem>
+          </>
+        )}
       />
     </TriggerSwitchContext.Provider>
   )

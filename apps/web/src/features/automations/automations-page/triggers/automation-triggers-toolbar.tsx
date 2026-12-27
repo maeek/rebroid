@@ -1,9 +1,7 @@
 import { type ReactNode } from 'react'
-import { IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import { IconPlayerPlayFilled, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { machineFilter } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withHash } from '@/shared/navigation/path'
@@ -56,6 +54,7 @@ export const AutomationTriggersToolbar = ({
   children: ReactNode
 }) => {
   const t = useTranslations('automationTriggers.toolbar')
+  const tTable = useTranslations('automationTriggers.table')
   const tFilters = useTranslations('automationWorkflows.filters')
   return (
     <DataGridWorkspace
@@ -124,52 +123,51 @@ export const AutomationTriggersToolbar = ({
       }}
       selection={{
         count: selectedCount,
-        actions: (
-          <>
-            <MutationButton
-              size='sm'
-              variant='ghost'
-              disabled={disabled}
-              pending={pending === 'enable'}
-              pendingLabel={t('enabling')}
-              onClick={onEnable}
-            >
-              {t('enable')}
-            </MutationButton>
-            <MutationButton
-              size='sm'
-              variant='ghost'
-              disabled={disabled}
-              pending={pending === 'disable'}
-              pendingLabel={t('disabling')}
-              onClick={onDisable}
-            >
-              {t('disable')}
-            </MutationButton>
-            {onRun ? (
-              <MutationButton
-                size='sm'
-                variant='ghost'
-                disabled={disabled}
-                pending={pending === 'run'}
-                pendingLabel={t('starting')}
-                onClick={onRun}
-              >
-                <IconPlayerPlayFilled className='size-4' />
-                {t('runNow')}
-              </MutationButton>
-            ) : null}
-            <Button
-              size='sm'
-              variant='danger-ghost'
-              disabled={disabled}
-              onClick={onDelete}
-            >
-              <IconTrash className='size-4' />
-              {t('delete')}
-            </Button>
-          </>
-        )
+        bulkActions: [
+          {
+            id: 'enable',
+            icon: IconToggleRight,
+            label: t('enable'),
+            menuLabel: tTable('enableSelected', { count: selectedCount }),
+            disabled,
+            pending: pending === 'enable',
+            pendingLabel: t('enabling'),
+            onSelect: onEnable
+          },
+          {
+            id: 'disable',
+            icon: IconToggleLeft,
+            label: t('disable'),
+            menuLabel: tTable('disableSelected', { count: selectedCount }),
+            disabled,
+            pending: pending === 'disable',
+            pendingLabel: t('disabling'),
+            onSelect: onDisable
+          },
+          ...(onRun
+            ? [
+                {
+                  id: 'run',
+                  icon: IconPlayerPlayFilled,
+                  label: t('runNow'),
+                  menuLabel: tTable('runSelected', { count: selectedCount }),
+                  disabled,
+                  pending: pending === 'run',
+                  pendingLabel: t('starting'),
+                  onSelect: onRun
+                }
+              ]
+            : []),
+          {
+            id: 'delete',
+            icon: IconTrash,
+            label: t('delete'),
+            menuLabel: tTable('deleteSelected', { count: selectedCount }),
+            tone: 'danger',
+            disabled,
+            onSelect: onDelete
+          }
+        ]
       }}
       disabled={disabled}
       refresh={

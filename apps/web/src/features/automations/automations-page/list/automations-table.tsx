@@ -295,67 +295,49 @@ export function AutomationsTable({
                 onSelectedIdsChange: grid.setSelectedIds
               }}
               minWidth='60rem'
-              rowContextMenu={row => {
-                const hasBulkSelection = selectedIds.has(row.original.id) && selectedAutomations.length > 1
-                return (
-                  <>
-                    {hasBulkSelection ? (
-                      <>
-                        <ContextMenuItem
-                          variant='danger'
-                          disabled={busy}
-                          onSelect={() => setBulkDeleteOpen(true)}
-                        >
-                          <IconTrash className='size-4' />
-                          {t('deleteSelected', { count: selectedAutomations.length })}
-                        </ContextMenuItem>
-                        <ContextMenuSeparator />
-                      </>
-                    ) : null}
-                    <ContextMenuItem asChild>
-                      <Link href={pagePath('/automations/workflows/[id]', { id: row.original.id })}>
-                        <IconPencil className='size-4' />
-                        {t('open')}
-                      </Link>
-                    </ContextMenuItem>
-                    {canRun && (
-                      <ContextMenuItem
-                        disabled={busy}
-                        onSelect={() => chooseDevice(row.original)}
-                      >
-                        <IconPlayerPlay className='size-4' />
-                        {t('runOnDevice')}
-                      </ContextMenuItem>
-                    )}
+              rowContextMenu={row => (
+                <>
+                  <ContextMenuItem asChild>
+                    <Link href={pagePath('/automations/workflows/[id]', { id: row.original.id })}>
+                      <IconPencil className='size-4' />
+                      {t('open')}
+                    </Link>
+                  </ContextMenuItem>
+                  {canRun && (
                     <ContextMenuItem
                       disabled={busy}
-                      onSelect={() =>
-                        router.push(pagePath('/automations/workflows/[id]/runs', { id: row.original.id }))
-                      }
+                      onSelect={() => chooseDevice(row.original)}
                     >
-                      <IconHistory className='size-4' />
-                      {t('runHistory')}
+                      <IconPlayerPlay className='size-4' />
+                      {t('runOnDevice')}
                     </ContextMenuItem>
-                    <ContextMenuItem asChild>
-                      <Link
-                        href={withQuery(pagePath('/automations/schedules'), { create: '1', workflow: row.original.id })}
-                      >
-                        <IconCalendarPlus className='size-4' />
-                        {t('schedule')}
-                      </Link>
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                    <ContextMenuItem
-                      variant='danger'
-                      disabled={busy}
-                      onSelect={() => setPendingDelete(row.original)}
+                  )}
+                  <ContextMenuItem
+                    disabled={busy}
+                    onSelect={() => router.push(pagePath('/automations/workflows/[id]/runs', { id: row.original.id }))}
+                  >
+                    <IconHistory className='size-4' />
+                    {t('runHistory')}
+                  </ContextMenuItem>
+                  <ContextMenuItem asChild>
+                    <Link
+                      href={withQuery(pagePath('/automations/schedules'), { create: '1', workflow: row.original.id })}
                     >
-                      <IconTrash className='size-4' />
-                      {t('delete')}
-                    </ContextMenuItem>
-                  </>
-                )
-              }}
+                      <IconCalendarPlus className='size-4' />
+                      {t('schedule')}
+                    </Link>
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant='danger'
+                    disabled={busy}
+                    onSelect={() => setPendingDelete(row.original)}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('delete')}
+                  </ContextMenuItem>
+                </>
+              )}
               rowQuickAction={({ original }) =>
                 canRun ? (
                   <RowActionButton

@@ -4,8 +4,7 @@ import {
   firewallAccessLabel,
   filterFirewallApplications,
   mergeFirewallApplications,
-  selectedFirewallApplicationsFromIds,
-  sortFirewallApplications
+  selectedFirewallApplicationsFromIds
 } from './firewall-settings-model'
 import type { AndroidApplication } from '@/shared/contracts/application'
 
@@ -47,36 +46,6 @@ describe('firewall settings model', () => {
     expect(filterFirewallApplications(applications, '10.0.0.0')).toEqual([applications[0]])
     expect(filterFirewallApplications(applications, 'needs attention')).toEqual([applications[1]])
     expect(filterFirewallApplications(applications, 'stopped')).toEqual([applications[1]])
-  })
-
-  it('sorts by known firewall columns and falls back to application id', () => {
-    const applications = [
-      app('b', { name: 'Same', restricted: true }),
-      app('a', { name: 'Same', restricted: false, resultCode: 'policy_disabled', policyStatus: 'skipped' }),
-      app('c', { name: 'Same', restricted: true, resultCode: 'applied', policyStatus: 'applied' })
-    ]
-
-    expect(sortFirewallApplications(applications, [{ id: 'enforcement', desc: false }]).map(item => item.id)).toEqual([
-      'c',
-      'a',
-      'b'
-    ])
-    expect(sortFirewallApplications(applications, [{ id: 'access', desc: false }]).map(item => item.id)).toEqual([
-      'b',
-      'c',
-      'a'
-    ])
-    expect(sortFirewallApplications(applications, [{ id: 'name', desc: false }]).map(item => item.id)).toEqual([
-      'a',
-      'b',
-      'c'
-    ])
-  })
-
-  it('uses name sorting by default', () => {
-    const applications = [app('a', { name: 'Zulu' }), app('b', { name: 'Alpha' })]
-
-    expect(sortFirewallApplications(applications, []).map(item => item.id)).toEqual(['b', 'a'])
   })
 
   it('resolves the selected applications that are still visible', () => {
