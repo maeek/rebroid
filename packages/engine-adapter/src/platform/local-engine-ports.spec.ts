@@ -187,6 +187,53 @@ describe(localEnginePorts.name, () => {
     });
   });
 
+  describe('what a container uses', () => {
+    it('is measured by the engine once, then against the last sample', async () => {
+      const clock = jest.spyOn(performance, 'now').mockReturnValue(1_000);
+      const oneShot: boolean[] = [];
+      const total = [100, 300, 400];
+      const system = [500, 1_000, 2_000];
+      fake.on(/\/stats$/, (request, response) => {
+        oneShot.push(/one-shot=(true|1)/.test(request.url ?? ''));
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(
+          JSON.stringify({
+            cpu_stats: {
+              cpu_usage: { total_usage: total.shift() },
+              system_cpu_usage: system.shift(),
+            },
+            precpu_stats: { cpu_usage: {} },
+          }),
+        );
+      });
+      try {
+        const { containers } = portsOf(fake);
+        const db = ref(fakeId('db'));
+        await Promise.all([containers.stats(db), containers.stats(db)]);
+        await containers.stats(db);
+        expect(oneShot).toEqual([false]);
+
+        clock.mockReturnValue(7_000);
+        await expect(containers.stats(db)).resolves.toMatchObject({
+          cpuUsagePercent: 40,
+        });
+        // A baseline older than a minute would average over too long a window.
+        clock.mockReturnValue(70_000);
+        await containers.stats(db);
+        expect(oneShot).toEqual([false, true, false]);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it('is not kept for a name, which another container may take', async () => {
+      const { containers } = portsOf(fake);
+      await containers.stats(ref('db'));
+      await containers.stats(ref('db'));
+      expect(fake.calls).toHaveLength(2);
+    });
+  });
+
   it('keeps the text of the engine out of a failure and in its cause', async () => {
     fake.on(/^POST /, (_request, response) => {
       response.writeHead(500, { 'Content-Type': 'application/json' });

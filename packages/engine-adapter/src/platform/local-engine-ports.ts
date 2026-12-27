@@ -12,16 +12,12 @@ import type { LocalEngine } from '../engine/local-engine';
 import type { EngineInventory } from '../inventory/engine-inventory';
 import { localEngineSource } from '../inventory/local-engine-source';
 import { openEngineLogs } from '../logs/engine-logs';
-import {
-  calculateContainerCpuUsagePercent,
-  calculateContainerMemoryUsageBytes,
-  calculateContainerNetworkUsageBytes,
-} from '../mapping/container-usage';
 import { platformContainerFromInspect } from '../mapping/platform-container';
 import { platformImageFromInspect } from '../mapping/platform-image';
 import { platformNetworkFromInspect } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { logDuplex } from './container-log';
+import { ContainerUsageSampler } from './container-usage-sampler';
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
 import { ImagePulls } from './image-pulls';
@@ -91,6 +87,7 @@ export const localEnginePorts = ({
     listVolumes: () => source.volumes(),
   };
   const pulls = new ImagePulls(engine);
+  const usage = new ContainerUsageSampler(engine);
 
   const own = (hostId: string) => {
     if (hostId !== ownHostId) throw new EngineError('not-found', missingHost);
@@ -262,21 +259,9 @@ export const localEnginePorts = ({
 
       stats: ({ hostId, id }, signal) =>
         read(hostId, missingContainer, signal, async () => {
-          const stats = await engine.readStats((abortSignal) => {
-            // Dockerode forwards abortSignal but its published stats overload omits it.
-            const options = { stream: false as const, abortSignal };
-            return engine.docker.getContainer(id).stats(options);
-          });
+          const sample = await usage.read(id);
           signal?.throwIfAborted();
-          const network = calculateContainerNetworkUsageBytes(stats);
-          return {
-            cpuUsagePercent: calculateContainerCpuUsagePercent(stats),
-            memoryUsageBytes: calculateContainerMemoryUsageBytes(stats),
-            memoryLimitBytes: stats.memory_stats?.limit ?? null,
-            networkRxBytes: network.rxBytes,
-            networkTxBytes: network.txBytes,
-            collectedAt: new Date().toISOString(),
-          };
+          return sample;
         }),
 
       openLogs: ({ hostId, id }, { tail, sinceSeconds }, signal) =>
