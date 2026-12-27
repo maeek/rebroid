@@ -101,7 +101,7 @@ describe('application summary query', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Test device', kind: 'managed' }),
       undefined,
-      'admin',
+      'none',
     );
   });
 

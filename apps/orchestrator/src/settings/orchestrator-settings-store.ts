@@ -270,7 +270,7 @@ export class OrchestratorSettingsStore
     return {
       profile: isOneOf(androidContainerProfiles, profile)
         ? profile
-        : 'privileged',
+        : 'restricted',
       cgroupnsMode: isOneOf(androidCgroupnsModes, cgroupnsMode)
         ? cgroupnsMode
         : 'private',

@@ -465,13 +465,15 @@ Android containers need far-reaching access to the host. Choose how much under *
 
 | Profile    | How Android starts                                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Privileged | With `--privileged`: every capability, every host device and no AppArmor, SELinux or seccomp confinement. This is the default.         |
-| Restricted | Without `--privileged`, with the access listed below.                                                                                  |
+| Privileged | With `--privileged`: every capability, every host device and no AppArmor, SELinux or seccomp confinement.                              |
+| Restricted | Without `--privileged`, with the access listed below. This is the default.                                                             |
 | Hardened   | Like Restricted, with less access to devices, `/sys` and system calls. Not yet verified with every ReDroid image and container engine. |
 
 A change applies to a device when you stop and start it. Persistent profiles are kept. If Android does not finish booting, or stops right away with exit code 0, choose the previous profile, save, and stop and start the device again.
 
-**Administration → Security → Security audit** shows the result of your settings and what the host still exposes. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` count only until settings are first saved in the console, which happens when you choose what Rebroid runs.
+**Administration → Security → Security audit** shows the result of your settings and what the host still exposes. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` count only until settings are first saved in the console, which happens when you choose what Rebroid runs. A server that saved **Privileged** before **Restricted** became the default keeps it until you change it there.
+
+No profile makes root in Android harmless to the host: **Restricted** and **Hardened** leave it fewer ways out. Give accounts only to people you trust with the server.
 
 <details>
 <summary><b>What Restricted and Hardened allow</b></summary>

@@ -25,7 +25,8 @@ export const RuntimeFileScopeHeader = createParamDecorator(
     const value = context.switchToHttp().getRequest<{
       headers: Record<string, unknown>;
     }>().headers[headerName];
-    if (value === undefined) return 'all';
+    // A caller that does not say where the account may write gets the narrowest scope.
+    if (value === undefined) return 'shared-storage';
     const scope = runtimeFileScopes.find((candidate) => candidate === value);
     if (!scope) throw new BadRequestException('Invalid runtime file scope.');
     return scope;

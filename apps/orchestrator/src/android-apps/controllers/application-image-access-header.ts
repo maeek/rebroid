@@ -24,7 +24,8 @@ export const ImageAccess = createParamDecorator(
     const value = context.switchToHttp().getRequest<{
       headers: Record<string, unknown>;
     }>().headers[headerName];
-    if (value === undefined) return 'admin';
+    // A caller that does not say what the account may do gets nothing.
+    if (value === undefined) return 'none';
     const access = applicationImageAccessValues.find(
       (candidate) => candidate === value,
     );
