@@ -125,7 +125,14 @@ describe('RuntimeDataFilesService', () => {
   it('lists one directory level without recursively counting children', async () => {
     exec.runWithOutput.mockResolvedValue({
       stdout:
-        'directory\tPictures\t1700000000\t0\nfile\treadme.txt\t999999999999999\t12\n',
+        [
+          '81a4|12|999999999999999|/data/media/0/readme.txt',
+          '41ed|4096|1700000000|/data/media/0/Pictures',
+          '81a4|3|1700000000|/data/media/0/a|b\tc ',
+          'a1ff|7|1700000000|/data/media/0/link',
+          'c1ed|0|1700000000|/data/media/0/socket',
+          'rest of a name with a line break',
+        ].join('\n') + '\n',
       stderr: '',
       exitCode: 0,
     });
@@ -139,7 +146,9 @@ describe('RuntimeDataFilesService', () => {
         type: 'directory',
         itemCount: null,
         sizeBytes: null,
+        modifiedAt: '2023-11-14T22:13:20.000Z',
       }),
+      expect.objectContaining({ name: 'a|b\tc ', type: 'file', sizeBytes: 3 }),
       expect.objectContaining({
         name: 'readme.txt',
         modifiedAt: null,
@@ -148,7 +157,9 @@ describe('RuntimeDataFilesService', () => {
       }),
     ]);
     expect(command()).toContain('-mindepth 1 -maxdepth 1');
-    expect(command()).not.toContain('find "$entry"');
+    // One process for many entries, not one for each.
+    expect(command()).toContain('{} +');
+    expect(command()).not.toContain('while');
   });
 
   it('creates, renames, and recursively deletes entries with quoted paths', async () => {
