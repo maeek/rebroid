@@ -101,7 +101,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - A user may enter any address (ADR-0012), so the relay's refusals are the boundary. Resolve and check a name in the relay, for each connection. Tell the browser neither the address nor why the network refused.
 - A typed address goes out only from Rebroid's own host. An agent or an SSH host connects only to an address it found for that guest.
 - What a person types to sign in travels on the session's WebSocket and is never stored, logged or sent through web. A sign-in that they save goes through web to the orchestrator once and is sealed there. Only its owner uses it, and only at the address and for the SSH command it was chosen for. No answer holds it, except the owner's own RDP session, because the browser signs in to RDP. A changed certificate or host key opens nothing until a person trusts it.
-- Files are reached only through the open session of the account that asks, never over a connection of their own.
+- Files are reached only through an open session of the account that asks: that of a terminal, or one that it opened for the files alone. The drive of an RDP session is a folder in the browser's page, and never passes through Rebroid.
 
 ### Limits and access
 

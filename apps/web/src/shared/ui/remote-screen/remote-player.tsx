@@ -28,6 +28,7 @@ export const RemotePlayer = ({
   onWithdrawn,
   chooseSignIn,
   onFiles,
+  sharedFolder,
   connectAtOnce,
   connectRequest,
   machineRunning = true,
@@ -72,7 +73,7 @@ export const RemotePlayer = ({
         fullPageHref={viewerHref}
         icon={icon}
         createSession={async signal => ({ protocol, url: await signIn.open(signal), capabilities, pointer: 'tablet' })}
-        remoteDesktop={signIn.remoteDesktop}
+        remoteDesktop={signIn.remoteDesktop && { ...signIn.remoteDesktop, sharedFolder }}
         terminal={protocol === 'ssh'}
         connectRequest={connectRequest}
         onSession={session =>

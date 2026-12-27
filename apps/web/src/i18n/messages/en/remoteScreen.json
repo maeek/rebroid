@@ -151,5 +151,9 @@
     "notDownloaded": "{name} was not downloaded",
     "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB.",
     "description": "Copy files there to download them here. Files you send wait on its clipboard until you paste them."
+  },
+  "sessionFiles": {
+    "start": "Sign in to see the files",
+    "startDescription": "Rebroid opens them over the SSH connection {name}."
   }
 }

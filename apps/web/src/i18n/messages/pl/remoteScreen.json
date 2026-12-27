@@ -151,5 +151,9 @@
     "notDownloaded": "Nie pobrano {name}",
     "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB.",
     "description": "Skopiuj tam pliki, aby pobrać je tutaj. Wysłane pliki czekają w schowku komputera, aż je wkleisz."
+  },
+  "sessionFiles": {
+    "start": "Zaloguj się, aby zobaczyć pliki",
+    "startDescription": "Rebroid otworzy je przez połączenie SSH {name}."
   }
 }

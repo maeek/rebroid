@@ -1809,6 +1809,7 @@
     },
     "views": {
       "overview": "Przegląd",
+      "files": "Pliki",
       "console": "Konsola",
       "xml": "XML",
       "hardware": "Sprzęt",
@@ -2856,6 +2857,17 @@
       "otherOwner": {
         "title": "Ta maszyna należy do innego konta",
         "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+      }
+    },
+    "files": {
+      "source": "Źródło plików",
+      "home": "Folder domowy",
+      "shared": "Folder udostępniony",
+      "empty": {
+        "title": "Brak połączenia SSH",
+        "description": "Rebroid przegląda pliki tej maszyny przez SSH. Zainstaluj w niej serwer SSH, na przykład openssh-server w systemie Ubuntu, a potem dodaj połączenie.",
+        "askOwner": "Rebroid przegląda pliki tej maszyny przez SSH. Połączenie może dodać osoba, która może skonfigurować jej konsolę.",
+        "add": "Dodaj połączenie SSH"
       }
     }
   },

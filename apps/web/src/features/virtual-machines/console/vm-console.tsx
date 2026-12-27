@@ -64,6 +64,10 @@ type VmConsoleProps = {
   canSetGuestAddress?: boolean
   /** What the viewer may do with the linked connections. Omit it while they are off, or for someone who may not use them. */
   connections?: MachineConnectionAbilities
+  /** The folder that Remote Desktop shows in the guest, for a page that shows it too. */
+  sharedFolder?: string
+  /** Counts how often the page asked to connect with the chosen Remote Desktop. */
+  remoteDesktopRequest?: number
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void
   onClosure?: ConsolePlayerProps['onClosure']
@@ -87,6 +91,8 @@ export const VmConsole = ({
   canStopWorkflow = false,
   canSetGuestAddress = false,
   connections,
+  sharedFolder,
+  remoteDesktopRequest = 0,
   variant,
   onPin,
   onClosure
@@ -249,10 +255,19 @@ export const VmConsole = ({
       />
     )
   } satisfies Partial<ConsolePlayerProps>
-  const remote = { ...shared, viewerHref: fullPageHref, connectAtOnce: justChosen, openConsole }
+  const remote = {
+    ...shared,
+    viewerHref: fullPageHref,
+    connectAtOnce: justChosen || remoteDesktopRequest > 0,
+    connectRequest: remoteDesktopRequest,
+    sharedFolder,
+    openConsole
+  }
 
   // The console would open, and close again as soon as the list names the connection.
   if (remembersConnection && linked.isPending) return <ConsolePlayerSkeleton />
+  // Which saved sign-in the account uses comes with it. Without that RDP would ask for one.
+  if (choice === 'rdp' && rdp.isPending) return <ConsolePlayerSkeleton />
   if (connection) {
     return (
       <LinkedConsole

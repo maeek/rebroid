@@ -112,6 +112,7 @@ describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
     expect(machineViewsFor(admin, true, true)).toEqual([
       'overview',
+      'files',
       'hardware',
       'health',
       'snapshots',
@@ -188,6 +189,7 @@ describe('machine page frame', () => {
     const links = within(tabs).getAllByRole('link')
     expect(links.map(link => link.textContent)).toEqual([
       'Overview',
+      'Files',
       'Hardware',
       'Health',
       'Snapshots',
@@ -196,12 +198,13 @@ describe('machine page frame', () => {
       'Activity'
     ])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
-    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/hardware`)
-    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/health`)
-    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/snapshots`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/recovery`)
-    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
-    expect(links[6]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/activity`)
+    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/files`)
+    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/hardware`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/health`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/snapshots`)
+    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/recovery`)
+    expect(links[6]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
+    expect(links[7]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/activity`)
   })
 
   it('follows the address and keeps the console mounted while the section changes', () => {

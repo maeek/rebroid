@@ -211,6 +211,35 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+describe('the shared folder', () => {
+  it('is announced to the guest', async () => {
+    renderConsole({ sharedFolder: 'vm:lab-1/build' })
+    await connect()
+    expect(rdpScreen().remoteDesktop?.sharedFolder).toBe('vm:lab-1/build')
+  })
+
+  it('connects RDP when its section asks for it', async () => {
+    info = rdpInfo({ signInId: savedSignIn.id })
+    signIns = [savedSignIn]
+    window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
+    const { rerender } = renderConsole({ remoteDesktopRequest: 0 })
+    await screen.findByRole('tab', { name: 'RDP', selected: true })
+    expect(rdpMints()).toHaveLength(0)
+    rerender(
+      <VmConsole
+        hostId={hostId}
+        uuid={uuid}
+        initial={detail()}
+        abilities={admin}
+        remoteDesktopRequest={1}
+      />
+    )
+    await screen.findByTestId('rdp')
+    expect(rdpMints()).toHaveLength(1)
+    expect(credentials()).toEqual(savedAccount)
+  })
+})
+
 describe('the choice of RDP', () => {
   it('opens the console by default', async () => {
     renderConsole()
@@ -240,8 +269,7 @@ describe('the choice of RDP', () => {
   it('is remembered for the machine, and then waits for the person to sign in', async () => {
     window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
     renderConsole()
-    expect(screen.getByText('build is not connected.')).toBeInTheDocument()
-    await waitFor(() => expect(getBff).toHaveBeenCalledWith(rdpUrl, expect.anything()))
+    expect(await screen.findByText('build is not connected.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sendBff).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
@@ -252,7 +280,7 @@ describe('the choice of RDP', () => {
   it('leads back to the console', async () => {
     window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
     renderConsole()
-    fireEvent.click(screen.getByRole('button', { name: 'Open console' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open console' }))
     expect(await screen.findByTestId('vnc')).toBeInTheDocument()
     expect(window.localStorage.getItem(consoleProtocolKey(hostId, uuid))).toBe('vnc')
   })

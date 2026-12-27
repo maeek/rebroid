@@ -9,6 +9,7 @@ export const virtualMachinePagesArea = defineArea({
     },
     '/machines/new/vm/custom': { title: 'customMachine', access: forAdministrators },
     '/machines/vm/[hostId]/[uuid]': { title: 'virtualMachine' },
+    '/machines/vm/[hostId]/[uuid]/files': { title: 'files' },
     '/machines/vm/[hostId]/[uuid]/hardware': { title: 'hardware' },
     '/machines/vm/[hostId]/[uuid]/health': { title: 'machineHealth' },
     '/machines/vm/[hostId]/[uuid]/snapshots': { title: 'snapshots' },

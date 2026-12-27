@@ -9,6 +9,9 @@ import {
   credentialsCallback,
   displayControl,
   displayUpdates,
+  driveReply,
+  driveRequestCallback,
+  drives,
   gfxH264,
   init,
   keyboardLayout,
@@ -16,6 +19,7 @@ import {
   RdpFileTransferProvider
 } from '@devolutions/iron-remote-desktop-rdp'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+import { sharedDriveName, sharedFolderOf } from '@/shared/ui/shared-folder/shared-folder'
 import { watchFirstPicture } from './first-picture'
 import { createRdpAudio } from './rdp-audio'
 import { catchSessionSocket, clipboardFollows, holdClipboardReads } from './rdp-browser'
@@ -27,6 +31,7 @@ import { guestChecksSignIn } from './rdp-sign-in-check'
 import { createRdpTouchKeyboard } from './rdp-touch-keyboard'
 import type { ConsoleScreenProps } from './console-screen-props'
 import type { ConsoleClosure, ConsoleScalingMode } from './console-session'
+import type { DriveReply } from '@/shared/ui/shared-folder/shared-folder'
 import type { UserInteraction } from '@devolutions/iron-remote-desktop'
 
 /** Waits for a window that is being resized to rest before the guest changes its size. */
@@ -245,11 +250,26 @@ const RdpScreen = ({
         cleanups.push(releaseSocket, () => socket?.close())
 
         const h264 = offersH264()
-        const { keyboardLayout: layout, effects = 'standard' } = callbacks.current.remoteDesktop ?? {}
+        const { keyboardLayout: layout, effects = 'standard', sharedFolder } = callbacks.current.remoteDesktop ?? {}
+        const folder = sharedFolder === undefined ? null : sharedFolderOf(sharedFolder)
+        const answerDrive = (reply: DriveReply | null) => {
+          if (!reply || !live || ended) return
+          try {
+            interaction.invokeExtension(driveReply(reply))
+          } catch {
+            // The session has just ended, and nobody waits for the answer.
+          }
+        }
         const settings = [
           // The component has defaults of its own for both.
           ...(layout ? [keyboardLayout(layoutIds[layout])] : []),
-          ...(effects === 'standard' ? [] : [performanceFlags(effectFlags[effects])])
+          ...(effects === 'standard' ? [] : [performanceFlags(effectFlags[effects])]),
+          ...(folder
+            ? [
+                drives([{ deviceId: 1, name: sharedDriveName }]),
+                driveRequestCallback(request => void folder.answer(request).then(answerDrive))
+              ]
+            : [])
         ]
         const connection = await interaction.connect(
           settings
@@ -279,6 +299,8 @@ const RdpScreen = ({
         }
         cleanups.push(() => stop(interaction))
         client.current = interaction
+        folder?.connected()
+        if (folder) cleanups.push(folder.disconnected)
 
         const guard = createFreezeGuard({
           refresh: () => {

@@ -7,3 +7,11 @@ export const saveUrl = (url: string, fileName: string) => {
   link.click()
   link.remove()
 }
+
+/** Has the browser save what the page holds, under a name. */
+export const saveBlob = (content: Blob, fileName: string) => {
+  const url = URL.createObjectURL(content)
+  saveUrl(url, fileName)
+  // The browser reads it after the click.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

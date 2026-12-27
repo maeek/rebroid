@@ -109,12 +109,14 @@ The **Console** tab shows the machine's screen, also while it installs or starts
 A running machine whose guest has Microsoft's Remote Desktop turned on, such as Windows Pro, can be shown over RDP instead of through its own screen. It carries sound, and needs nothing installed in the guest. [RDP](deployment.md#rdp) says how to turn it on in Windows and what must be reachable. It has not been tried with a real guest yet.
 
 1. On the **Console** tab, switch from **Console** to **RDP**. This needs the permissions to control the console and to use its clipboard.
-2. Sign in with an account that exists in the guest. Rebroid does not store the sign-in and creates no accounts.
+2. Sign in with an account that exists in the guest. Rebroid creates no accounts.
 
+- **Saved sign-in.** Choose one of your [saved sign-ins](#remote-desktops) in the form, or turn on **Save this sign-in**. Rebroid then uses it each time and asks again if the guest rejects it. To stop using it, choose **Use another sign-in** and then **Forget sign-in**, or change it under **RDP** on the **Console** tab. This needs [remote desktops](#remote-desktops) turned on. After an administrator enters another address, choose it again.
 - **Address.** Rebroid uses the address the host finds. If it finds none, an administrator can enter one.
 - **Certificate.** Rebroid remembers the certificate of the first connection. If the guest shows another one later, it connects only after you compare the two and choose **Trust and connect**.
 - **Keys.** The toolbar sends Ctrl+Alt+Del and the Windows key. **Ctrl+Alt+Home** moves the keyboard from the guest to the toolbar.
 - **Clipboard.** Text is shared both ways. In Firefox and Safari, choose **Send clipboard to the guest** after you copy something.
+- **Files.** See [Files of a machine](#files-of-a-machine).
 - **Workflows.** Workflows use the machine's own screen, and Windows is expected to lock that screen while somebody is signed in over RDP. Rebroid therefore asks before it connects while a workflow runs, and closes RDP when a workflow starts to use the screen.
 
 Use the console for a machine that has no network, does not start or does not accept the sign-in.
@@ -123,11 +125,16 @@ Use the console for a machine that has no network, does not start or does not ac
 
 You can add other ways to see a virtual machine you own: SSH, a VNC server that runs inside it, or RDP on another port. They stand in the same switch on the **Console** tab, and the machine's own console always stays there. An administrator first turns on [remote desktops](#remote-desktops).
 
-An SSH connection and RDP also move [files](#remote-desktops) to and from the machine.
-
 Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port. Leave the address empty to use the one the machine's host finds, or enter one. Typing an address also needs the **Add remote desktops** permission. On a host over SSH an address is always needed.
 
 A connection belongs to the machine. Whoever may control its console and use its clipboard can use it. Whoever may also change the connections chooses a [sign-in](#remote-desktops) of their own, which nobody else sees; the others are asked each time. Connections close when the machine stops, and when a workflow starts to use its screen.
+
+### Files of a machine
+
+The **Files** tab has up to two sources. It needs the permissions to control the console and to use its clipboard.
+
+- **Home folder.** Over an SSH connection you browse the home folder of the account you sign in with, download files and upload to the open folder. No terminal or RDP session needs to be open. The guest needs an SSH server, such as the `openssh-server` package in Ubuntu. Then choose **Add SSH connection** on the tab.
+- **Shared folder.** During an RDP session the guest shows this folder as a drive named **Rebroid**. Put files in it to open them there, and copy files to the drive to download them here. Your browser holds the folder, up to 512 MB of what the guest writes, and empties it when you close or reload the page. Windows and xrdp accept such a drive. GNOME Remote Desktop, the remote desktop of Ubuntu, does not: use SSH there.
 
 ### Hardware
 
@@ -257,7 +264,8 @@ Choose **New machine → Remote desktop**, then the protocol, the address and a 
 - **More settings.** SSH can run a command instead of a shell. When you are asked to sign in, the form shows that command. VNC can be view only, or disconnect everybody else who shares the screen. RDP has the keyboard layout and the visual effects.
 - **Files.** You can move files while you are connected:
   - Over SSH the **Files** tab shows the home folder of the account you signed in with. Choose a file to download it, or **Upload** to send files to the open folder, up to 256 MiB each. A name that is taken gets a number. The server needs SFTP, which OpenSSH has turned on.
-  - Over RDP files go through the clipboard. Copy files on the computer and they appear under **Clipboard** in the toolbar. Choose **Send files**, then paste on the computer within a minute.
+  - Over RDP the **Files** tab has a folder that the computer shows as a drive named **Rebroid**, as [on a virtual machine](#files-of-a-machine).
+  - Files also go through the clipboard of RDP. Copy files on the computer and they appear under **Clipboard** in the toolbar. Choose **Send files**, then paste on the computer within a minute.
   - Over VNC you can't.
 - **Certificate or host key.** Rebroid remembers the first one it sees. If the computer shows another one later, nothing opens until you compare the two and choose **Trust and connect**.
 - **VNC.** Works with servers that ask for a VNC password or for nothing. Servers that require encryption or a user account, such as RealVNC as installed, do not work yet. Everything between the Rebroid server and the VNC server is unencrypted. The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.

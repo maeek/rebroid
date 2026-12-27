@@ -6,19 +6,10 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
 import { formatBytes } from '@/lib/format-bytes'
+import { saveBlob } from '@/lib/save-url'
 import { chooseFiles, FileInput } from '@/shared/ui/machine-files/file-input'
 import { PanelSection } from './console-panel'
 import type { CopiedFile } from './console-screen-props'
-
-const save = (content: Blob, name: string) => {
-  const url = URL.createObjectURL(content)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  // The browser reads it after the click.
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
 
 type RdpFiles = {
   /** What was last copied on the computer. */
@@ -55,7 +46,7 @@ export const useRdpFiles = ({ copied, onOffer }: RdpFiles) => {
   const download = async (file: CopiedFile) => {
     setSaving(current => [...current, file])
     try {
-      save(await file.read(), file.name)
+      saveBlob(await file.read(), file.name)
     } catch {
       toast({
         title: t('notDownloaded', { name: file.name }),

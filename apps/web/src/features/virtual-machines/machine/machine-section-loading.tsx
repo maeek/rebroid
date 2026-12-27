@@ -4,6 +4,7 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MachineWorkflowsLoading } from '@/shared/ui/automation/machine-runs/machine-workflows-loading'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
+import { MachineFilesLoading } from '@/shared/ui/machine-files/machine-files-loading'
 import { CodePanelSkeleton, LinesSkeleton, TableSkeleton, TitleSkeleton } from '../loading/vm-skeletons'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 
@@ -212,6 +213,7 @@ export const MachineViewSkeleton = ({
 }) => {
   if (view === 'hardware' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
   if (view === 'xml') return <CodePanelSkeleton />
+  if (view === 'files') return <MachineFilesLoading />
   if (view === 'health') return <HealthSkeleton />
   if (view === 'snapshots') return <SnapshotsSkeleton />
   if (view === 'workflows') return <MachineWorkflowsLoading />

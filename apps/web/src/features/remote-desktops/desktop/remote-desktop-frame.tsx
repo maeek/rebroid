@@ -231,6 +231,7 @@ export const RemoteDesktopFrame = ({
                 name={name}
                 {...calls}
                 onFiles={setFiles}
+                sharedFolder={screenId}
                 connectAtOnce={connectRequest > 0}
                 connectRequest={connectRequest}
                 icon='desktop'

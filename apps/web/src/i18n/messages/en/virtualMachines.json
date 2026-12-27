@@ -1809,6 +1809,7 @@
     },
     "views": {
       "overview": "Overview",
+      "files": "Files",
       "console": "Console",
       "xml": "XML",
       "hardware": "Hardware",
@@ -2856,6 +2857,17 @@
       "otherOwner": {
         "title": "This machine belongs to another account",
         "description": "Workflows run only on machines that belong to the owner of the workflow."
+      }
+    },
+    "files": {
+      "source": "Source of the files",
+      "home": "Home folder",
+      "shared": "Shared folder",
+      "empty": {
+        "title": "No SSH connection",
+        "description": "Rebroid browses the files in this machine over SSH. Install an SSH server in it, such as openssh-server on Ubuntu, then add a connection.",
+        "askOwner": "Rebroid browses the files of this machine over SSH. Someone who may set up its console can add a connection.",
+        "add": "Add SSH connection"
       }
     }
   },

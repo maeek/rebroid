@@ -42,6 +42,11 @@ export type RemoteScreenProps = {
   chooseSignIn?: (signInId: string | null, command: string) => Promise<unknown>
   /** Gives the files of the computer while a session that reaches them is open, and null otherwise. */
   onFiles?: (files: SessionFiles | null) => void
+  /**
+   * Remote Desktop: the computer whose shared folder shows there as a drive, as `sharedFolderOf` names it. Leave it out
+   * where the page does not show that folder, or nobody finds again what the computer puts there.
+   */
+  sharedFolder?: string
   /** Connects as soon as the screen shows. Otherwise it waits for a click, as for a choice from an earlier visit. */
   connectAtOnce?: boolean
   /** Counts how often something beside the screen asked for a connection. Another number opens one, or its question. */

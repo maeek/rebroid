@@ -40,6 +40,8 @@ const Dock = ({
   canStopWorkflow,
   canSetGuestAddress,
   connections,
+  sharedFolder,
+  remoteDesktopRequest,
   fullPageHref,
   runner
 }: VmDockedConsoleProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
@@ -64,6 +66,8 @@ const Dock = ({
         canStopWorkflow={canStopWorkflow}
         canSetGuestAddress={canSetGuestAddress}
         connections={connections}
+        sharedFolder={sharedFolder}
+        remoteDesktopRequest={remoteDesktopRequest}
         fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onPin={onPin}
@@ -81,6 +85,8 @@ const Dock = ({
       canStopWorkflow,
       canSetGuestAddress,
       connections,
+      sharedFolder,
+      remoteDesktopRequest,
       fullPageHref,
       runner
     ]

@@ -12,6 +12,7 @@ import {
   previewList
 } from '@/features/virtual-machines/admin/raw-machines-preview'
 import { machineConnectionsQuery } from '@/features/virtual-machines/console/use-machine-connections'
+import { rdpInfoQuery } from '@/features/virtual-machines/console/use-rdp-info'
 import { VmDockedConsole } from '@/features/virtual-machines/console/vm-docked-console'
 import { MachinePageClient } from '@/features/virtual-machines/machine/machine-page-client'
 import { MachinePageLoading } from '@/features/virtual-machines/machine/machine-page-loading'
@@ -20,6 +21,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { machineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { ConsolePlayerPreview, installConsolePreviewMint, type PreviewState } from './console-player-preview'
+import { installFilesPreview, previewRdpInfo } from './vm-files-preview'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 const xml = `<domain type='kvm'>
@@ -125,6 +127,11 @@ export const VmMachinePreview = ({
     const { hostId, uuid } = previewDetail.machine
     const connections = state === 'many-linked' ? manyConnections : previewConnections
     queries.setQueryData(machineConnectionsQuery(hostId, uuid).queryKey, connections)
+    if (view !== 'files') return
+    queries.setQueryData(rdpInfoQuery(hostId, uuid).queryKey, previewRdpInfo)
+    // The shell of the previews asks nothing by itself.
+    for (const key of ['session-files', 'shared-folder']) queries.setQueryDefaults([key], { enabled: true })
+    if (typeof window !== 'undefined') installFilesPreview()
   })
   if (loading) return <MachinePageLoading />
   const minimal = abilities === 'minimal'

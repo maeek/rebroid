@@ -801,5 +801,24 @@
   },
   "viewerWindow": {
     "back": "Back to the machine"
+  },
+  "sharedFolder": {
+    "name": "Shared folder",
+    "description": "On the computer, this folder is the drive named {drive}. Put files here to open them there, and copy files there to download them here. Closing or reloading this page empties it.",
+    "closed": {
+      "title": "Remote Desktop is not connected",
+      "description": "The computer sees this folder only during a Remote Desktop session.",
+      "connect": "Connect"
+    },
+    "refused": {
+      "title": "The computer did not open this folder",
+      "description": "Windows and xrdp can use a shared folder. GNOME Remote Desktop cannot, so use an SSH connection there. You can also copy files through the clipboard."
+    },
+    "errors": {
+      "taken": "This name is already used in the folder.",
+      "invalid": "The name cannot contain < > : \" / \\ | ? * or end with a dot or a space.",
+      "missing": "This file or folder is no longer here.",
+      "full": "The shared folder holds too many files."
+    }
   }
 }

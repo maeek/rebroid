@@ -26,7 +26,6 @@ type RemoteDesktopConsoleProps = Omit<
   | 'onTrust'
   | 'onWithdrawn'
   | 'chooseSignIn'
-  | 'connectRequest'
   | 'fallbackAction'
   | 'prompt'
 > &
@@ -47,6 +46,7 @@ export const RemoteDesktopConsole = ({
   savesSignIn,
   openConsole,
   connectAtOnce,
+  connectRequest = 0,
   variant,
   automation,
   onClosure,
@@ -118,7 +118,7 @@ export const RemoteDesktopConsole = ({
       protocol='rdp'
       // Another address is another screen, which can show before or after this hears of it.
       connectAtOnce={connectAtOnce || entered > 0}
-      connectRequest={entered}
+      connectRequest={connectRequest + entered}
       signInId={info?.signInId}
       createSession={createSession}
       sessionsUrl={sessionsUrl}
