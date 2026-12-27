@@ -8,9 +8,9 @@ import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { defaultServiceLogTail } from '@/shared/model/platform/service-log-tail'
 import { logEntryViewCache, toLogEntryViews, type LogEntryView, type LogEntryViewCache } from './log-services'
-import type { ServiceLogs } from '@/shared/contracts/service-logs'
 import type { EngineUnavailableReason } from '@/shared/contracts/system-resources'
 import type { ContainerLogWindow } from '@/shared/model/platform/container-log-tail'
+import type { ServiceLogs } from '@rebroid/core/contracts/logging'
 
 /** How often Live reads the logs again. Each read is a Docker log read per service container. */
 const serviceLogFollowIntervalMs = 5_000

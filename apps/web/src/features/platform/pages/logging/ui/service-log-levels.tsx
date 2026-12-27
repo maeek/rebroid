@@ -15,7 +15,7 @@ import {
   type LogServicePresence
 } from '../model/log-services'
 import { useLogLabels, type LogLabels } from './use-log-labels'
-import type { ServiceLogSource } from '@/shared/contracts/service-logs'
+import type { ServiceLogSource } from '@rebroid/core/contracts/logging'
 import type { AdjustableLogService, LogLevel } from '@rebroid/core/logging/log-level'
 
 export type LogLevelDraft = Record<AdjustableLogService, LogLevel>

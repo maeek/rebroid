@@ -7,7 +7,7 @@ import { renderWithLocale } from '@/test/i18n'
 import { LoggingPageClient } from './page-client'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { LogLevelSettings } from '@/shared/contracts/log-level'
-import type { ServiceLogs } from '@/shared/contracts/service-logs'
+import type { ServiceLogs } from '@rebroid/core/contracts/logging'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),

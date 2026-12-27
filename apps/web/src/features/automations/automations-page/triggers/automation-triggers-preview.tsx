@@ -19,6 +19,7 @@ export const previewTrigger: AutomationTrigger = {
   triggerType: 'schedule',
   triggerConfig: { cronExpression: '0 9 * * *', startPolicy: 'start-if-needed' },
   lastRunAt: null,
+  lastRunId: null,
   nextRunAt: '2026-11-08T09:00:00Z',
   lastStatus: 'never_run',
   lastError: null,

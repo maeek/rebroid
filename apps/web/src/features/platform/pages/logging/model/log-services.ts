@@ -5,13 +5,13 @@ import {
   type LogSeverity,
   type StructuredLogLine
 } from '@/shared/ui/logs/structured-log-line'
+import type { LogsConsoleLine } from '@/shared/ui/logs/log-lines'
 import type {
   ServiceLogComponent,
   ServiceLogEntry,
   ServiceLogs,
   ServiceLogSource
-} from '@/shared/contracts/service-logs'
-import type { LogsConsoleLine } from '@/shared/ui/logs/log-lines'
+} from '@rebroid/core/contracts/logging'
 import type { AdjustableLogService, LogLevel } from '@rebroid/core/logging/log-level'
 
 export type LogService =

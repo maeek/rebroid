@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { filterLogEntries, logServicePresence, logServices, toLogEntryViews } from './log-services'
-import type { ServiceLogs } from '@/shared/contracts/service-logs'
+import type { ServiceLogs } from '@rebroid/core/contracts/logging'
 
 const logs: ServiceLogs = {
   collectedAt: '2026-12-15T12:00:00.000Z',

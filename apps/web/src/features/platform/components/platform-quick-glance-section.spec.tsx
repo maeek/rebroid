@@ -13,6 +13,7 @@ const resources: SystemResources = {
   managedContainersCpuUsagePercent: 12,
   managedContainersMemoryUsageBytes: 1024,
   containerStatsCollectedAt: null,
+  containerStatsSampled: 2,
   containers: []
 }
 
@@ -21,6 +22,7 @@ describe('overview capacity without a container engine', () => {
     ...resources,
     containersTotal: 0,
     containersRunning: 0,
+    containerStatsSampled: 0,
     containersStopped: 0,
     managedContainersCpuUsagePercent: 0,
     managedContainersMemoryUsageBytes: 0

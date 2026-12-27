@@ -23,6 +23,7 @@ const unread: SystemResources = {
   managedContainersCpuUsagePercent: 0,
   managedContainersMemoryUsageBytes: 0,
   containerStatsCollectedAt: null,
+  containerStatsSampled: 0,
   containers: [],
   unavailable: 'feature_unsupported'
 }

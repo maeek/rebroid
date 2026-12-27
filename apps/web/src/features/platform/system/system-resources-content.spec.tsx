@@ -38,6 +38,7 @@ describe('a host without its container engine', () => {
     managedContainersCpuUsagePercent: 0,
     managedContainersMemoryUsageBytes: 0,
     containerStatsCollectedAt: null,
+    containerStatsSampled: 0,
     containers: [],
     unavailable: 'container_engine_unavailable'
   }
@@ -166,6 +167,7 @@ describe('resource outage scope', () => {
           managedContainersCpuUsagePercent: 0,
           managedContainersMemoryUsageBytes: 0,
           containerStatsCollectedAt: null,
+          containerStatsSampled: 2,
           containers: []
         }}
       />
@@ -189,6 +191,7 @@ describe('resource outage scope', () => {
       managedContainersCpuUsagePercent: 0,
       managedContainersMemoryUsageBytes: 0,
       containerStatsCollectedAt: null,
+      containerStatsSampled: 0,
       containers: []
     }
     render(

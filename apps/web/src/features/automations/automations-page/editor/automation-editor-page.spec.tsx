@@ -105,6 +105,7 @@ const savedWorkflow = {
   tags: [],
   ownerUserId: 'owner-1',
   lastRunAt: null,
+  lastRunId: null,
   lastStatus: 'never_run',
   lastError: null,
   yaml: savedYaml,
