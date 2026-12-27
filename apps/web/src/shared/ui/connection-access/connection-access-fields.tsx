@@ -15,6 +15,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { PlainInput } from '@/shared/ui/remote-screen/credential-inputs'
+import { signInLabel } from './sign-in-draft'
 import { SignInFields } from './sign-in-fields'
 import { defaultConnectionOptions, type ConnectionAccessForm } from './use-connection-access'
 import type { RemoteDesktopOptions } from '@/shared/contracts/remote-desktops'
@@ -164,12 +165,12 @@ export const ConnectionAccessFields = ({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='ask'>{t('choice.ask')}</SelectItem>
-            {choices?.map(({ id, name, username }) => (
+            {choices?.map(choice => (
               <SelectItem
-                key={id}
-                value={id}
+                key={choice.id}
+                value={choice.id}
               >
-                {username && name !== username && !name.startsWith(`${username} (`) ? `${name} (${username})` : name}
+                {signInLabel(choice)}
               </SelectItem>
             ))}
             {isSaved && !choices ? <SelectItem value={signIn}>{t('choice.saved')}</SelectItem> : null}

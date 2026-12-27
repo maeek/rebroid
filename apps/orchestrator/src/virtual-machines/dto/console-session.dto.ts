@@ -22,6 +22,7 @@ export const consoleSessionDto = ({
   session,
   protocol,
   info,
+  signIn,
 }: MintedConsole): ConsoleSession => ({
   sessionId: session.id,
   protocol,
@@ -31,6 +32,7 @@ export const consoleSessionDto = ({
   clipboard: info.clipboard.state,
   pointer: info.pointer,
   resizable: 'unknown',
+  signIn,
 });
 
 /** The response of a mint for a linked remote desktop, which knows nothing of the VNC console. */

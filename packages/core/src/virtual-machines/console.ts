@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { accountIdsSchema } from "../contracts/accounts";
 import {
+  askSignInField,
+  browserSignInField,
+  usedSignInField,
+} from "../contracts/remote-desktops";
+import {
   answerSide,
   named,
   request,
@@ -45,6 +50,7 @@ export const createConsoleSessionSchema = request("CreateConsoleSessionDto", {
     description:
       "Open `rdp` also while a workflow uses the machine without blocking viewers’ input. Not used for `vnc`.",
   }),
+  askSignIn: askSignInField,
 });
 export type CreateConsoleSession = z.output<typeof createConsoleSessionSchema>;
 
@@ -76,6 +82,18 @@ export const updateRdpAddressSchema = request("UpdateRdpAddressDto", {
   }),
 });
 export type UpdateRdpAddress = z.output<typeof updateRdpAddressSchema>;
+
+export const chooseRdpSignInSchema = request("ChooseRdpSignInDto", {
+  address: z.string().max(45).nullable().meta({
+    description:
+      "The entered address that the caller saw, as in `storedAddress`. The sign-in is for no other one.",
+  }),
+  signInId: z.uuid().nullable().meta({
+    description:
+      "The saved sign-in that the caller uses for RDP of this machine from now on. Null asks each time. It concerns nobody but the caller.",
+  }),
+});
+export type ChooseRdpSignIn = z.output<typeof chooseRdpSignInSchema>;
 
 // ---------- answers ----------
 
@@ -200,6 +218,7 @@ export const consoleSessionSchema = named("ConsoleSessionDto", {
   resizable: z.enum(["unknown"]).meta({
     description: "Whether the guest follows a resize; not known yet.",
   }),
+  signIn: browserSignInField,
 });
 export type ConsoleSession = z.output<typeof consoleSessionSchema>;
 
@@ -237,6 +256,7 @@ export const machineRdpInfoSchema = named("MachineRdpInfoDto", {
       "The address an administrator entered, which is used instead of `addresses`. Null when there is none.",
   }),
   certificate: machineRdpCertificateSchema,
+  signInId: usedSignInField,
 });
 export type MachineRdpInfo = z.output<typeof machineRdpInfoSchema>;
 
@@ -244,6 +264,11 @@ export const rdpAddressSchema = named("RdpAddressDto", {
   address: z.string().nullable(),
 });
 export type RdpAddress = z.output<typeof rdpAddressSchema>;
+
+export const rdpSignInSchema = named("RdpSignInDto", {
+  signInId: usedSignInField,
+});
+export type RdpSignIn = z.output<typeof rdpSignInSchema>;
 
 export const revokedConsoleSessionsSchema = named("RevokedConsoleSessionsDto", {
   revoked: z.number().meta({

@@ -75,6 +75,7 @@ describe('VmConsoleRdpController', () => {
         state: 'available',
         addresses: ['192.0.2.7'],
         storedAddress: null,
+        signInId: null,
         certificate: { state: 'none', pinned: null, offered: null },
       });
     });

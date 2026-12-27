@@ -1,17 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { sameTarget } from '@/shared/ui/connection-access/same-target'
-import { orchestratorRefusal } from '@/shared/ui/console-player/console-session'
 import { RemoteScreen, type RemoteScreenProps } from '@/shared/ui/remote-screen/remote-screen'
-import { WorkflowDialog } from './remote-desktop-dialogs'
 import { connectionsRoute, machineConnectionsQuery } from './use-machine-connections'
+import { useWorkflowQuestion } from './use-workflow-question'
 import type { RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
-import type { ConsolePlayerProps, ConsolePrompt } from '@/shared/ui/console-player/console-player'
+import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import type { ConsoleClosure } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
 import type { RemoteDesktopIdentity } from '@rebroid/core/contracts/remote-desktops'
@@ -41,9 +38,6 @@ type LinkedConsoleProps = Omit<
     openConsole: StateViewAction
   }
 
-/** The attempt ends once the question takes the screen's place, so it never answers. */
-const untilAnswered = () => new Promise<never>(() => undefined)
-
 /** A connection linked to a virtual machine, in the place of the machine's own console. Give it a `key` of its target. */
 export const LinkedConsole = ({
   hostId,
@@ -57,20 +51,13 @@ export const LinkedConsole = ({
   children,
   ...screen
 }: LinkedConsoleProps) => {
-  const t = useTranslations('virtualMachines.console.remote.workflow')
   const queryClient = useQueryClient()
   const query = machineConnectionsQuery(hostId, uuid)
   const route = `${connectionsRoute(hostId, uuid)}/${encodeURIComponent(connection.id)}`
   const sessionsUrl = `${route}/sessions`
-  /** The person agreed to connect beside a workflow. It counts for that workflow only. */
-  const duringAutomation = useRef(false)
-  const [waiting, setWaiting] = useState(false)
-  const [asking, setAsking] = useState(false)
   const { protocol, host, port } = connection
-  const automationActive = automation?.active === true
-  useEffect(() => {
-    if (!automationActive) duringAutomation.current = false
-  }, [automationActive])
+  // A dialog would cover whatever page the mini-player is on.
+  const workflow = useWorkflowQuestion({ protocol, automation, asksAtOnce: variant !== 'mini' })
 
   /** Someone may have changed or deleted the connection. The switch then goes back to the console. */
   const readList = () => queryClient.fetchQuery({ ...query, staleTime: 0 })
@@ -78,20 +65,16 @@ export const LinkedConsole = ({
 
   const createSession: RemoteScreenProps['createSession'] = async (signal, { askSignIn }) => {
     try {
-      return await sendBff<RemoteDesktopTicket>(
-        sessionsUrl,
-        { target: { protocol, host, port }, duringAutomation: duringAutomation.current, askSignIn },
-        'POST',
-        signal
+      return await workflow.mint(signal, duringAutomation =>
+        sendBff<RemoteDesktopTicket>(
+          sessionsUrl,
+          { target: { protocol, host, port }, duringAutomation, askSignIn },
+          'POST',
+          signal
+        )
       )
     } catch (error) {
       signal.throwIfAborted()
-      if (orchestratorRefusal(error) === 'rdp_workflow_active') {
-        setWaiting(true)
-        // A dialog would cover whatever page the mini-player is on.
-        setAsking(variant !== 'mini')
-        return untilAnswered()
-      }
       const failure = error instanceof ActionResultError ? error.failure : null
       if (failure?.status === 404 || failure?.messageKey === 'errors.remoteDesktops.targetChanged') checkList()
       throw error
@@ -111,7 +94,7 @@ export const LinkedConsole = ({
     const identity = await sendBff<RemoteDesktopIdentity>(`${route}/identity`, { fingerprint })
     changeKnown({ identity })
   }
-  const chooseSignIn = async (chosen: string, command: string) => {
+  const chooseSignIn = async (chosen: string | null, command: string) => {
     // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
     const { connections } = await readList()
     const target = { protocol, host, port }
@@ -123,18 +106,10 @@ export const LinkedConsole = ({
   }
 
   const handleClosure = (closure: ConsoleClosure | null) => {
-    if (closure === 'workflow') duringAutomation.current = false
+    workflow.onClosure(closure)
     if (closure) checkList()
     onClosure?.(closure)
   }
-
-  const prompt: ConsolePrompt | null = waiting
-    ? {
-        name: 'workflow',
-        title: t('waiting'),
-        actions: [{ label: t('open'), onClick: () => setAsking(true) }, openConsole]
-      }
-    : null
 
   return (
     <RemoteScreen
@@ -155,20 +130,11 @@ export const LinkedConsole = ({
       onTrust={trust}
       chooseSignIn={mayChange ? chooseSignIn : undefined}
       fallbackAction={openConsole}
-      prompt={prompt}
+      prompt={workflow.prompt && { ...workflow.prompt, actions: [...workflow.prompt.actions, openConsole] }}
       onClosure={handleClosure}
     >
       {children}
-      <WorkflowDialog
-        open={waiting && asking}
-        onOpenChange={setAsking}
-        protocol={connection.protocol}
-        onConnect={() => {
-          duringAutomation.current = true
-          setAsking(false)
-          setWaiting(false)
-        }}
-      />
+      {workflow.dialog}
     </RemoteScreen>
   )
 }

@@ -1,3 +1,4 @@
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { SavedSignInsPort } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
 import { ScheduledTaskActionsService } from '../../scheduled-tasks/services/scheduled-task-actions.service';
@@ -5,8 +6,12 @@ import type { MachineMetadataService } from './machine-metadata.service';
 import { VirtualMachinesScheduledTaskActions } from './virtual-machines-scheduled-task-actions';
 
 describe('VirtualMachinesScheduledTaskActions', () => {
-  const setup = (enabled = true, connectionIds: string[] = []) => {
-    const sweep = jest.fn().mockResolvedValue({ deleted: 3, connectionIds });
+  const setup = (
+    enabled = true,
+    connectionIds: string[] = [],
+    deleted: MachineRef[] = [],
+  ) => {
+    const sweep = jest.fn().mockResolvedValue({ deleted, connectionIds });
     const forget = jest.fn().mockResolvedValue(undefined);
     const flags = {
       isEnabled: () => enabled,
@@ -44,18 +49,24 @@ describe('VirtualMachinesScheduledTaskActions', () => {
 
     await expect(
       registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
-    ).resolves.toEqual({ deleted: 3 });
+    ).resolves.toEqual({ deleted: 0 });
 
     expect(sweep).toHaveBeenCalledTimes(1);
     expect(forget).not.toHaveBeenCalled();
   });
 
-  it('forgets the sign-ins chosen for remote desktops that went with a record', async () => {
-    const { forget, registry } = setup(true, ['desk-1', 'desk-2']);
+  it('forgets the sign-ins chosen for a machine and the remote desktops that went with its record', async () => {
+    const { forget, registry } = setup(
+      true,
+      ['desk-1', 'desk-2'],
+      [{ hostId: 'a', uuid: 'ABC' }],
+    );
 
-    await registry.run('clean_orphaned_vm_metadata', null, 'Cleanup');
+    await expect(
+      registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
+    ).resolves.toEqual({ deleted: 1 });
 
-    expect(forget).toHaveBeenCalledWith(['desk-1', 'desk-2']);
+    expect(forget).toHaveBeenCalledWith(['rdp:a/abc', 'desk-1', 'desk-2']);
   });
 
   it('is gated by the virtual machines feature', async () => {

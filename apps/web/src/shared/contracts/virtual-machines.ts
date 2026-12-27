@@ -237,6 +237,8 @@ export type VirtualMachineConsoleSession = {
   capabilities: VirtualMachineConsoleSessionMint['capabilities']
   clipboard: VirtualMachineConsoleSessionMint['clipboard']
   pointer: VirtualMachineConsoleSessionMint['pointer']
+  /** For RDP, which the browser signs in to: the sign-in that the account saved for this machine. */
+  signIn: VirtualMachineConsoleSessionMint['signIn']
 }
 
 /** A machine of the account itself, to which it may link a connection. */

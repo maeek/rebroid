@@ -21,6 +21,8 @@ export interface VmConsoleSessionData extends ConsoleSessionData {
   readonly settings: RemoteDesktopOptions | null;
   /** The person is asked, also with a saved sign-in. */
   readonly askSignIn: boolean;
+  /** An SSH session for the files of the computer, without a terminal. */
+  readonly filesOnly: boolean;
   /** The user opened it knowing that a workflow uses the machine. Not used for the machine's VNC console. */
   readonly duringAutomation: boolean;
   readonly hostId: string;

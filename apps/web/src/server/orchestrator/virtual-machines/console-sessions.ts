@@ -92,7 +92,7 @@ export const mintConsoleSession = async (
   const { caller, abilities } = authorized
   const hostId = parseRouteInput(routeResourceId, hostIdParam, 'Invalid host.')
   const uuid = parseRouteInput(z.uuid(), uuidParam, 'Invalid machine.')
-  const { protocol, duringAutomation } = parseRouteInput(
+  const { protocol, ...choice } = parseRouteInput(
     sessionChoiceSchema,
     (await readChoice()) ?? {},
     'Invalid console session.'
@@ -101,7 +101,7 @@ export const mintConsoleSession = async (
 
   const { session, url } = await mintForBrowser(authorized, () =>
     protocol === 'rdp'
-      ? createRemoteDesktopSession(caller, hostId, uuid, abilities.console, duringAutomation)
+      ? createRemoteDesktopSession(caller, hostId, uuid, { capabilities: abilities.console, ...choice })
       : client.createConsoleSession(caller, hostId, uuid, abilities.console)
   )
   return {
@@ -110,6 +110,7 @@ export const mintConsoleSession = async (
     expiresAt: session.expiresAt,
     capabilities: session.capabilities,
     clipboard: session.clipboard,
-    pointer: session.pointer
+    pointer: session.pointer,
+    signIn: session.signIn
   }
 }

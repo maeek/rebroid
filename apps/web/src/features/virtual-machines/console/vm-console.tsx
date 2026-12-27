@@ -218,18 +218,14 @@ export const VmConsole = ({
   }
 
   const reason = consoleInfo.vnc.reason
-  const player = {
+  /** What every screen of the machine shares. */
+  const shared = {
     blockActions,
     machineRunning: running,
-    clipboard: consoleInfo.clipboard,
-    onRefreshClipboard: refetchInfo,
-    capabilities: abilities.console,
     automation: { active: automationState.automation === 'active', viewerInput: automationState.viewerInput },
     automationHref: workflowsHref,
     onStopAutomation: canStopWorkflow ? stopWorkflow : undefined,
     icon: machine.icon ?? machine.osIcon ?? 'desktop',
-    keyboardLayout: consoleInfo.keyboardLayout,
-    fullPageHref,
     variant,
     onPin,
     onClosure,
@@ -253,6 +249,7 @@ export const VmConsole = ({
       />
     )
   } satisfies Partial<ConsolePlayerProps>
+  const remote = { ...shared, viewerHref: fullPageHref, connectAtOnce: justChosen, openConsole }
 
   // The console would open, and close again as soon as the list names the connection.
   if (remembersConnection && linked.isPending) return <ConsolePlayerSkeleton />
@@ -265,39 +262,30 @@ export const VmConsole = ({
         uuid={uuid}
         connection={connection}
         mayChange={connections?.manage === true}
-        connectAtOnce={justChosen}
-        openConsole={openConsole}
-        machineRunning={running}
-        blockActions={blockActions}
-        automation={player.automation}
-        automationHref={workflowsHref}
-        onStopAutomation={player.onStopAutomation}
-        icon={player.icon}
-        viewerHref={fullPageHref}
-        variant={variant}
-        onPin={onPin}
-        onClosure={onClosure}
-        switcher={player.switcher}
-      >
-        {player.children}
-      </LinkedConsole>
+        {...remote}
+      />
     )
   }
   if (choice === 'rdp') {
     return (
       <RemoteDesktopConsole
-        {...player}
         hostId={hostId}
         uuid={uuid}
-        askAtOnce={justChosen}
+        name={virtualMachineName(machine)}
         canSetAddress={canSetGuestAddress}
-        openConsole={openConsole}
+        savesSignIn={connections !== undefined}
+        {...remote}
       />
     )
   }
   return (
     <ConsolePlayer
-      {...player}
+      {...shared}
+      clipboard={consoleInfo.clipboard}
+      onRefreshClipboard={refetchInfo}
+      capabilities={abilities.console}
+      keyboardLayout={consoleInfo.keyboardLayout}
+      fullPageHref={fullPageHref}
       createSession={createSession}
       block={block}
       blockDetail={block === 'setup-required' && reason ? t(`setupReason.${reason}`) : undefined}

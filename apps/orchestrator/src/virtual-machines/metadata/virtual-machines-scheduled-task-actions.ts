@@ -7,8 +7,9 @@ import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,
 } from '../../scheduled-tasks/contracts/scheduled-task-actions.port';
-import { MachineMetadataService } from './machine-metadata.service';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { rdpSignInIdOf } from '../console/rdp/rdp-access.service';
+import { MachineMetadataService } from './machine-metadata.service';
 
 const cleanOrphanedMachineMetadataAction = 'clean_orphaned_vm_metadata';
 
@@ -30,8 +31,9 @@ export class VirtualMachinesScheduledTaskActions {
       run: async () => {
         const { deleted, connectionIds } = await metadata.sweep();
         // Which saved sign-in an account chose for them would stay for ever.
-        if (connectionIds.length > 0) await signIns.forget(connectionIds);
-        return { deleted };
+        const ids = [...deleted.map(rdpSignInIdOf), ...connectionIds];
+        if (ids.length > 0) await signIns.forget(ids);
+        return { deleted: deleted.length };
       },
       predefined: [
         {

@@ -11,6 +11,7 @@ import { consoleProtocolKey } from '@/shared/ui/console-player/console-preferenc
 import { VmConsole } from './vm-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleScreenProps } from '@/shared/ui/console-player/console-screen-props'
+import type { SavedSignIn } from '@rebroid/core/contracts/saved-sign-ins'
 import type { MachineRdpInfo } from '@rebroid/core/virtual-machines/console'
 
 const guest = vi.hoisted(() => ({ props: null as unknown }))
@@ -55,6 +56,7 @@ const rdpInfo = (overrides: Partial<MachineRdpInfo> = {}): MachineRdpInfo => ({
   addresses: ['192.0.2.10'],
   storedAddress: null,
   certificate: { state: 'pinned', pinned: 'aa'.repeat(32), offered: null },
+  signInId: null,
   ...overrides
 })
 const changed = rdpInfo({ certificate: { state: 'changed', pinned: 'aa'.repeat(32), offered: 'bb'.repeat(32) } })
@@ -82,8 +84,20 @@ const withoutClipboard = virtualMachineAbilities(
   false
 )
 
+const savedSignIn: SavedSignIn = {
+  id: '3b0c7c52-6d0b-4a0f-9a55-0c1f0d5f7a11',
+  name: 'maek',
+  username: 'maek',
+  domain: '',
+  secret: 'password',
+  createdAt: '2026-12-17T10:01:00.000Z',
+  updatedAt: '2026-12-17T10:01:00.000Z'
+}
+const savedAccount = { username: 'maek', password: 'saved test password', domain: undefined }
+
 /** What the web app answers to a read of the guest's RDP. */
 let info: MachineRdpInfo
+let signIns: SavedSignIn[]
 /** What the next mints answer, in order. An RDP session after that. */
 let refusals: Error[]
 let minted: number
@@ -128,7 +142,7 @@ const chooseRdp = async () => {
   fireEvent.click(await screen.findByRole('tab', { name: 'RDP' }))
 }
 const signIn = async () => {
-  const dialog = await screen.findByRole('dialog', { name: 'Sign in to the guest' })
+  const dialog = await screen.findByRole('dialog', { name: 'Sign in to build' })
   fireEvent.change(within(dialog).getByLabelText('User name'), { target: { value: typed.username } })
   fireEvent.change(within(dialog).getByLabelText('Password'), { target: { value: typed.password } })
   fireEvent.change(within(dialog).getByLabelText('Domain'), { target: { value: typed.domain } })
@@ -152,7 +166,12 @@ beforeEach(() => {
   minted = 0
   window.localStorage.clear()
   window.sessionStorage.clear()
-  vi.mocked(getBff).mockImplementation(async url => (url === rdpUrl ? info : undefined))
+  signIns = []
+  vi.mocked(getBff).mockImplementation(async url => {
+    if (url === rdpUrl) return info
+    if (url === '/api/bff/saved-sign-ins') return { signIns }
+    return `${machineUrl}/connections` === url ? { connections: [] } : undefined
+  })
   vi.mocked(sendBff).mockImplementation(async (url, body) => {
     if (url === `${rdpUrl}/certificate`) {
       const { fingerprint } = body as { fingerprint: string }
@@ -164,7 +183,12 @@ beforeEach(() => {
       info = rdpInfo({ storedAddress: address })
       return { address }
     }
-    const protocol = (body as { protocol?: string }).protocol ?? 'vnc'
+    if (url === `${rdpUrl}/sign-in`) {
+      const { signInId } = body as { signInId: string | null }
+      info = { ...info, signInId }
+      return { signInId }
+    }
+    const { protocol = 'vnc', askSignIn = true } = body as { protocol?: string; askSignIn?: boolean }
     const refused = protocol === 'rdp' ? refusals.shift() : undefined
     if (refused) throw refused
     minted += 1
@@ -172,7 +196,8 @@ beforeEach(() => {
       protocol,
       url: `wss://rebroid.test/console/vm/sessions/${minted}`,
       capabilities: { control: true, clipboard: true },
-      pointer: 'tablet'
+      pointer: 'tablet',
+      signIn: askSignIn || !info.signInId ? null : { ...savedAccount, domain: '' }
     }
   })
   vi.stubGlobal(
@@ -215,11 +240,11 @@ describe('the choice of RDP', () => {
   it('is remembered for the machine, and then waits for the person to sign in', async () => {
     window.localStorage.setItem(consoleProtocolKey(hostId, uuid), 'rdp')
     renderConsole()
-    expect(screen.getByText('RDP needs a sign-in to the guest.')).toBeInTheDocument()
+    expect(screen.getByText('build is not connected.')).toBeInTheDocument()
     await waitFor(() => expect(getBff).toHaveBeenCalledWith(rdpUrl, expect.anything()))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(sendBff).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
     await signIn()
     expect(await screen.findByTestId('rdp')).toBeInTheDocument()
   })
@@ -238,7 +263,7 @@ describe('the sign-in to the guest', () => {
     renderConsole()
     await connect()
     expect(credentials()).toEqual(typed)
-    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false }])
+    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false, askSignIn: true }])
 
     // Without its form, no field holds what was typed.
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
@@ -261,14 +286,14 @@ describe('the sign-in to the guest', () => {
   })
 
   it.each([
-    ['sign_in_refused', 'The guest did not accept the user name or password.'],
-    ['sign_in_not_allowed', 'The guest does not let this account use Remote Desktop.']
+    ['sign_in_refused', 'The computer rejected the sign-in.'],
+    ['sign_in_not_allowed', 'This account is not allowed to use Remote Desktop on the computer.']
   ])('is forgotten and asked for again after %s', async (reason, text) => {
     renderConsole()
     await connect()
     const asked = rdpScreen()
     close(reason)
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in to the guest' })
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in to build' })
     expect(within(dialog).getByText(text)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Password')).toHaveValue('')
     expect(asked.remoteDesktop?.credentials()).toBeNull()
@@ -282,7 +307,7 @@ describe('the sign-in to the guest', () => {
     close(reason)
     expect(asked.remoteDesktop?.credentials()).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: 'Reconnect' }))
-    expect(await screen.findByRole('dialog', { name: 'Sign in to the guest' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Sign in to build' })).toBeInTheDocument()
     expect(rdpMints()).toHaveLength(1)
   })
 
@@ -319,11 +344,11 @@ describe('a workflow on the machine', () => {
     await chooseRdp()
     await signIn()
     const dialog = await screen.findByRole('dialog', { name: 'Connect while a workflow runs?' })
-    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false }])
+    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false, askSignIn: true }])
     expect(screen.queryByTestId('rdp')).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
     await screen.findByTestId('rdp')
-    expect(rdpMints()[1]).toEqual({ protocol: 'rdp', duringAutomation: true })
+    expect(rdpMints()[1]).toEqual({ protocol: 'rdp', duringAutomation: true, askSignIn: true })
     expect(credentials()).toEqual(typed)
   })
 
@@ -337,10 +362,12 @@ describe('a workflow on the machine', () => {
     await screen.findByTestId('rdp')
     act(() => rdpScreen().onConnected())
     close('workflow')
-    expect(screen.getByText('The connection closed because a workflow uses this virtual machine.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The connection was closed because a workflow is using the virtual machine.')
+    ).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Reconnect' }))
     await waitFor(() => expect(rdpMints()).toHaveLength(3))
-    expect(rdpMints()[2]).toEqual({ protocol: 'rdp', duringAutomation: false })
+    expect(rdpMints()[2]).toEqual({ protocol: 'rdp', duringAutomation: false, askSignIn: true })
   })
 
   it('that keeps people out says so and offers the console', async () => {
@@ -348,63 +375,145 @@ describe('a workflow on the machine', () => {
     renderConsole()
     await chooseRdp()
     await signIn()
-    expect(await screen.findByText('RDP could not be opened.')).toBeInTheDocument()
+    expect(await screen.findByText('build could not be opened.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open console' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Connect while a workflow runs?' })).not.toBeInTheDocument()
   })
 })
 
 describe('a certificate that changed', () => {
-  it('shows both fingerprints and takes no session until the person trusts the new one', async () => {
-    renderConsole()
-    await chooseRdp()
-    // The guest was reached for the first time, and it offered another certificate.
+  const dialogName = { name: 'The certificate has changed' }
+  /** The guest offered another certificate, so the orchestrator closed the session before anyone signed in. */
+  const meetsAnother = async () => {
+    await connect()
     info = changed
-    await signIn()
-    const dialog = await screen.findByRole('dialog', { name: 'The certificate of the guest changed' })
+    close('identity_changed')
+  }
+
+  it('shows both fingerprints, and connects with the same sign-in once the person trusts the new one', async () => {
+    renderConsole()
+    await meetsAnother()
+    const dialog = await screen.findByRole('dialog', dialogName)
     expect(within(dialog).getByText(Array(32).fill('AA').join(':'))).toBeInTheDocument()
     expect(within(dialog).getByText(Array(32).fill('BB').join(':'))).toBeInTheDocument()
-    expect(rdpMints()).toEqual([])
+    expect(rdpMints()).toHaveLength(1)
     expect(posts(`${rdpUrl}/certificate`)).toEqual([])
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Trust and connect' }))
+    await waitFor(() => expect(rdpMints()).toHaveLength(2))
     await screen.findByTestId('rdp')
     expect(posts(`${rdpUrl}/certificate`)).toEqual([{ fingerprint: 'bb'.repeat(32) }])
-    expect(rdpMints()).toHaveLength(1)
     expect(credentials()).toEqual(typed)
   })
 
-  it('is found by the reconnect after the orchestrator refused the connection', async () => {
+  it('stays untrusted when the person closes the question', async () => {
     renderConsole()
-    await connect()
-    info = changed
-    close('upstream_failed')
-    expect(
-      await screen.findByRole('dialog', { name: 'The certificate of the guest changed' }, { timeout: 3000 })
-    ).toBeInTheDocument()
+    await meetsAnother()
+    const dialog = await screen.findByRole('dialog', dialogName)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('button', { name: 'Compare fingerprints' })).toBeInTheDocument()
+    expect(posts(`${rdpUrl}/certificate`)).toEqual([])
     expect(rdpMints()).toHaveLength(1)
   })
 
-  it('stays untrusted when the person closes the question', async () => {
-    info = changed
-    renderConsole()
-    await chooseRdp()
-    const dialog = await screen.findByRole('dialog', { name: 'The certificate of the guest changed' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(await screen.findByRole('button', { name: 'Compare certificates' })).toBeInTheDocument()
-    expect(posts(`${rdpUrl}/certificate`)).toEqual([])
-    expect(rdpMints()).toEqual([])
-  })
-
   it('keeps the question open when the trust could not be saved', async () => {
-    info = changed
     renderConsole()
-    await chooseRdp()
+    await meetsAnother()
     vi.mocked(sendBff).mockRejectedValueOnce(new Error('The server returned an invalid response.'))
     fireEvent.click(await screen.findByRole('button', { name: 'Trust and connect' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Trust and connect' })).toBeEnabled())
-    expect(screen.getByRole('dialog', { name: 'The certificate of the guest changed' })).toBeInTheDocument()
-    expect(rdpMints()).toEqual([])
+    expect(screen.getByRole('dialog', dialogName)).toBeInTheDocument()
+    expect(rdpMints()).toHaveLength(1)
+  })
+})
+
+describe('a saved sign-in', () => {
+  const abilities = { use: true, manage: false, typeAddress: false }
+  const choices = () => posts(`${rdpUrl}/sign-in`)
+  const open = async () => {
+    await chooseRdp()
+    return screen.findByRole('dialog', { name: 'Sign in to build' })
+  }
+
+  beforeEach(() => {
+    signIns = [savedSignIn]
+  })
+
+  it('is offered in the form, and used from then on', async () => {
+    renderConsole({ connections: abilities })
+    const dialog = await open()
+    expect(await within(dialog).findByRole('combobox', { name: 'Sign-in' })).toHaveTextContent('maek')
+    expect(within(dialog).queryByLabelText('Password')).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
+    await screen.findByTestId('rdp')
+    expect(choices()).toEqual([{ address: null, signInId: savedSignIn.id }])
+    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: false, askSignIn: false }])
+    expect(credentials()).toEqual(savedAccount)
+  })
+
+  it('that is in use connects without a question', async () => {
+    info = rdpInfo({ signInId: savedSignIn.id })
+    renderConsole({ connections: abilities })
+    await chooseRdp()
+    await screen.findByTestId('rdp')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(credentials()).toEqual(savedAccount)
+  })
+
+  it('that the computer rejects is asked for again, without the saved one', async () => {
+    info = rdpInfo({ signInId: savedSignIn.id })
+    renderConsole({ connections: abilities })
+    await chooseRdp()
+    await screen.findByTestId('rdp')
+    close('sign_in_refused')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in to build' })
+    expect(within(dialog).getByText('The computer rejected the sign-in.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Password')).toHaveValue('')
+    await signIn()
+    await waitFor(() => expect(rdpMints()).toHaveLength(2))
+    expect(rdpMints()[1]).toMatchObject({ askSignIn: true })
+    await screen.findByTestId('rdp')
+    expect(credentials()).toEqual(typed)
+  })
+
+  it('can be forgotten, and is not used any more then', async () => {
+    info = rdpInfo({ signInId: savedSignIn.id })
+    renderConsole({ connections: abilities })
+    await chooseRdp()
+    await screen.findByTestId('rdp')
+    act(() => rdpScreen().onConnected())
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use another sign-in' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in to build' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Forget sign-in' }))
+    await waitFor(() => expect(choices()).toEqual([{ address: null, signInId: null }]))
+    await waitFor(() =>
+      expect(within(dialog).queryByRole('button', { name: 'Forget sign-in' })).not.toBeInTheDocument()
+    )
+    expect(rdpMints()).toHaveLength(1)
+  })
+
+  it('stays in use when the person closes the form for another one', async () => {
+    info = rdpInfo({ signInId: savedSignIn.id })
+    renderConsole({ connections: abilities })
+    await chooseRdp()
+    await screen.findByTestId('rdp')
+    act(() => rdpScreen().onConnected())
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use another sign-in' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in to build' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect' }))
+    await waitFor(() => expect(rdpMints()).toHaveLength(2))
+    expect(choices()).toEqual([])
+  })
+
+  it('is not offered while remote desktops are off', async () => {
+    renderConsole()
+    const dialog = await open()
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('switch')).not.toBeInTheDocument()
+    expect(getBff).not.toHaveBeenCalledWith('/api/bff/saved-sign-ins', expect.anything())
   })
 })
 
@@ -421,7 +530,7 @@ describe('a guest without an address', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Address of the guest' })
     fireEvent.change(within(dialog).getByLabelText('IP address'), { target: { value: ' 192.0.2.20 ' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('dialog', { name: 'Sign in to the guest' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Sign in to build' })).toBeInTheDocument()
     expect(sendBff).toHaveBeenCalledWith(`${rdpUrl}/address`, { address: '192.0.2.20' }, 'PATCH')
   })
 
@@ -432,6 +541,6 @@ describe('a guest without an address', () => {
     expect(screen.queryByRole('button', { name: 'Enter address' })).not.toBeInTheDocument()
     info = rdpInfo()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument()
   })
 })

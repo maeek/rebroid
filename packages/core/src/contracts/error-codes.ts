@@ -76,6 +76,7 @@ const remoteDesktopErrorCodes = [
   "rdp_needs_full_access",
   "rdp_blocked_by_workflow",
   "rdp_workflow_active",
+  "rdp_address_changed",
   "rdp_address_unknown",
   "rdp_certificate_not_offered",
 ] as const;

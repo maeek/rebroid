@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
+import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { PATCH } from './address/route'
 import { POST } from './certificate/route'
 import { GET } from './route'
+import { PATCH as PATCH_SIGN_IN } from './sign-in/route'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -24,7 +26,8 @@ const info = {
   state: 'available',
   addresses: ['192.0.2.10'],
   storedAddress: null,
-  certificate: { state: 'none', pinned: null, offered: null }
+  certificate: { state: 'none', pinned: null, offered: null },
+  signInId: null
 }
 const fullAccess = [
   'virtual-machines:view',
@@ -60,6 +63,7 @@ const request = (method: string, body?: unknown) =>
   })
 const read = () => GET(request('GET'), context)
 const trust = (body: unknown) => POST(request('POST', body), context)
+const chooseSignIn = (body: unknown) => PATCH_SIGN_IN(request('PATCH', body), context)
 const setAddress = (body: unknown) => PATCH(request('PATCH', body), context)
 
 beforeEach(() => {
@@ -125,6 +129,30 @@ describe('Remote Desktop of a guest', () => {
     expect(recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'virtual_machine.rdp_address', details: { hostId, address: '192.0.2.20' } })
     )
+  })
+
+  it('uses a saved sign-in of the account for the address that the person saw, or none', async () => {
+    const signInId = '3b0c7c52-6d0b-4a0f-9a55-0c1f0d5f7a11'
+    orchestrator.mockImplementation(async () => Response.json({ signInId }))
+    const response = await chooseSignIn({ address: null, signInId })
+    expect(await response.json()).toMatchObject({ ok: true, data: { signInId } })
+    expect(sent()).toEqual({ path: `${rdpPath}/sign-in`, method: 'PUT', body: { address: null, signInId } })
+    expect((await chooseSignIn({ address: null, signInId: null })).status).toBe(200)
+    expect((await chooseSignIn({ signInId })).status).toBe(400)
+    expect((await chooseSignIn({ address: null, signInId: 'maek' })).status).toBe(400)
+  })
+
+  it('uses no saved sign-in without RDP or while remote desktops are off', async () => {
+    const choice = { address: null, signInId: null }
+    vi.mocked(requireFeature).mockImplementation(async feature => {
+      if (feature === 'feature.remote-desktops')
+        throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+    })
+    expect((await chooseSignIn(choice)).status).toBe(404)
+    vi.mocked(requireFeature).mockResolvedValue(undefined)
+    signIn(fullAccess.filter(id => id !== 'virtual-machines:control-console'))
+    expect((await chooseSignIn(choice)).status).toBe(403)
+    expect(orchestrator).not.toHaveBeenCalled()
   })
 
   it('goes back to the addresses the host finds', async () => {

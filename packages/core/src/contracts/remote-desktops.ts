@@ -100,14 +100,32 @@ export const remoteDesktopFields = {
   }),
 };
 
+/** Which saved sign-in the caller uses on a connection. */
+export const usedSignInField = z.string().nullable().meta({
+  description: "The saved sign-in that the caller uses here.",
+});
+
 /** What both kinds of a remote desktop answer beside the address. */
 export const remoteDesktopViewFields = {
   username: z.string(),
   options: remoteDesktopOptionsSchema,
-  signInId: z.string().nullable().meta({
-    description: "The saved sign-in that the caller uses here.",
-  }),
+  signInId: usedSignInField,
 };
+
+/**
+ * The caller's own saved sign-in, for the one protocol whose browser signs in
+ * to the computer itself. It is in no other answer.
+ */
+export const browserSignInField = named("RemoteDesktopSignInDto", {
+  username: z.string(),
+  domain: z.string(),
+  password: z.string(),
+})
+  .nullable()
+  .meta({
+    description:
+      "The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol.",
+  });
 
 export const askSignInField = z.boolean().default(false).meta({
   description:
@@ -226,16 +244,7 @@ export const remoteDesktopSessionSchema = named("RemoteDesktopSessionDto", {
   expiresAt: isoDateTimeField.meta({
     description: "The session can be opened once, until this time.",
   }),
-  signIn: named("RemoteDesktopSignInDto", {
-    username: z.string(),
-    domain: z.string(),
-    password: z.string(),
-  })
-    .nullable()
-    .meta({
-      description:
-        "The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol.",
-    }),
+  signIn: browserSignInField,
 });
 export type RemoteDesktopSession = z.output<typeof remoteDesktopSessionSchema>;
 

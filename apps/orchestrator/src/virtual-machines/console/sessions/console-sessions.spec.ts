@@ -99,6 +99,7 @@ describe('console sessions (Seam 1)', () => {
         clipboard: 'agent-connected',
         pointer: 'tablet',
         resizable: 'unknown',
+        signIn: null,
       });
       expect(JSON.stringify(session)).not.toContain('sock');
     });

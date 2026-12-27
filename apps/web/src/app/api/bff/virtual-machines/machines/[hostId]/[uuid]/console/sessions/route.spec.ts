@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -64,7 +65,8 @@ const minted = {
   capabilities: { control: true, clipboard: true },
   clipboard: 'agent-connected',
   pointer: 'tablet',
-  resizable: 'unknown'
+  resizable: 'unknown',
+  signIn: null
 } as const
 
 const mint = (params: { hostId: string; uuid: string } = { hostId, uuid }) =>
@@ -262,7 +264,8 @@ describe('POST console sessions for Remote Desktop', () => {
     expect(sent().body).toEqual({
       capabilities: { control: true, clipboard: true },
       protocol: 'rdp',
-      duringAutomation: false
+      duringAutomation: false,
+      askSignIn: false
     })
     expect(client.createConsoleSession).not.toHaveBeenCalled()
   })
@@ -270,6 +273,19 @@ describe('POST console sessions for Remote Desktop', () => {
   it('passes on that the person connects beside a workflow', async () => {
     await mintWith({ protocol: 'rdp', duringAutomation: true })
     expect(sent().body).toMatchObject({ duringAutomation: true })
+  })
+
+  it('hands the saved sign-in to its browser alone, unless the person types one', async () => {
+    const signIn = { username: 'maek', password: 'saved test password', domain: '' }
+    orchestrator.mockImplementation(async () => Response.json({ ...minted, protocol: 'rdp', signIn }))
+    const response = await mintWith({ protocol: 'rdp' })
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toMatchObject({ data: { signIn } })
+    expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(signIn.password)
+
+    orchestrator.mockClear()
+    await mintWith({ protocol: 'rdp', askSignIn: true })
+    expect(sent().body).toMatchObject({ askSignIn: true })
   })
 
   it.each(['virtual-machines:control-console', 'virtual-machines:sync-console-clipboard'])(

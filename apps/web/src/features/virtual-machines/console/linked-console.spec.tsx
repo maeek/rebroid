@@ -139,7 +139,8 @@ beforeEach(() => {
         state: rdpState,
         addresses: [],
         storedAddress: null,
-        certificate: { state: 'none', pinned: null, offered: null }
+        certificate: { state: 'none', pinned: null, offered: null },
+        signInId: null
       } satisfies MachineRdpInfo
     }
     return undefined

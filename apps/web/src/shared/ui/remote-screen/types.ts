@@ -36,10 +36,10 @@ export type RemoteScreenProps = {
   onWithdrawn?: () => void
   /**
    * Uses this saved sign-in of the account here from now on, at the computer that the screen shows and no other, and
-   * over SSH for this start command only. The person may save what they type then. Omit it for an account that may not
-   * change the connection.
+   * over SSH for this start command only. Null forgets the one in use. With it the person may choose a saved sign-in, or
+   * save what they type. Omit it for an account that may not change the connection.
    */
-  chooseSignIn?: (signInId: string, command: string) => Promise<unknown>
+  chooseSignIn?: (signInId: string | null, command: string) => Promise<unknown>
   /** Gives the files of the computer while a session that reaches them is open, and null otherwise. */
   onFiles?: (files: SessionFiles | null) => void
   /** Connects as soon as the screen shows. Otherwise it waits for a click, as for a choice from an earlier visit. */

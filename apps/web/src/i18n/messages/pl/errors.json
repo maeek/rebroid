@@ -147,6 +147,7 @@
     "rdp_needs_full_access": "Połączenie wymaga uprawnień do sterowania maszyną i korzystania z jej schowka.",
     "rdp_blocked_by_workflow": "Przepływ pracy korzysta z tej maszyny i blokuje sterowanie.",
     "rdp_workflow_active": "Przepływ pracy korzysta z tej maszyny.",
+    "rdp_address_changed": "Adres maszyny został zmieniony. Spróbuj ponownie.",
     "rdp_address_unknown": "Adres sieciowy maszyny jest nieznany.",
     "rdp_certificate_not_offered": "Maszyna nie przedstawiła ostatnio tego certyfikatu. Połącz się ponownie.",
     "workspace_needs_firewall": "Ten kontener działa tylko za usługą zapory, która jest niedostępna.",

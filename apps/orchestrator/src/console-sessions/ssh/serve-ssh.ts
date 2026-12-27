@@ -4,18 +4,29 @@ import {
   TerminalStreamError,
   type TerminalFault,
 } from '../../common/terminal/terminal-stream';
+import { abortable } from '../../common/abortable';
 import type { ConsoleCloseReason } from '../console-close-reasons';
 import type { SshFiles } from './ssh-files';
-import { openSshShell, type SshShell, type SshShellOptions } from './ssh-shell';
+import {
+  openSshFiles,
+  openSshShell,
+  type SshConnectOptions,
+  type SshFilesConnection,
+  type SshShell,
+  type SshShellOptions,
+} from './ssh-shell';
 
-export interface ServeSshOptions extends SshShellOptions {
-  socket: WebSocket;
+interface SshServing {
   /** Aborts with a `ConsoleCloseReason` to end the session. */
   signal: AbortSignal;
   onInput: () => void;
   onEstablished: () => void;
   /** The files of the computer, until the session ends. Called before the browser hears that it is ready. */
   onFiles?: (files: SshFiles) => void;
+}
+
+export interface ServeSshOptions extends SshShellOptions, SshServing {
+  socket: WebSocket;
   onBytes: (direction: 'to_browser' | 'to_guest', bytes: number) => void;
 }
 
@@ -70,5 +81,37 @@ export const serveSsh = async ({
   } finally {
     exchange.dispose();
     await shell?.close();
+  }
+};
+
+/**
+ * Signs in to an SSH server for a browser as `serveSsh` does, and opens no
+ * terminal: the socket carries the sign-in, and then only says by being open
+ * that the files can be reached.
+ */
+export const serveSshFiles = async ({
+  signal,
+  exchange,
+  onInput,
+  onEstablished,
+  onFiles,
+  open,
+  identity,
+}: SshConnectOptions & SshServing): Promise<ConsoleCloseReason> => {
+  let connection: SshFilesConnection | undefined;
+  try {
+    connection = await openSshFiles({ open, exchange, identity });
+    const { files, ended } = connection;
+    files.onUse = onInput;
+    onFiles?.(files);
+    exchange.ready(true);
+    onEstablished();
+    await abortable(ended, signal);
+    throw new Error('The SSH connection was lost.');
+  } catch (error) {
+    return exchange.reasonOf(error);
+  } finally {
+    exchange.dispose();
+    await connection?.close();
   }
 };

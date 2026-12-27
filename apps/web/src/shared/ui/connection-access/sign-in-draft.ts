@@ -79,6 +79,10 @@ export const readSignInDraft = (
   return { input, invalid }
 }
 
+/** A saved sign-in in a list to choose from: its name, and the user name where the name does not say it. */
+export const signInLabel = ({ name, username }: SavedSignIn) =>
+  username && name !== username && !name.startsWith(`${username} (`) ? `${name} (${username})` : name
+
 /** Whether a saved sign-in has what the protocol signs in with. */
 export const signInFits = ({ username, secret }: SavedSignIn, protocol: RemoteDesktopProtocol) => {
   if (protocol === 'vnc') return secret === 'password'

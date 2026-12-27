@@ -103,11 +103,6 @@ const remoteDesktopStepLimitMs = 60_000
 /** The orchestrator gives a computer 15 seconds for each step of a sign-in over the socket, and closes it itself. */
 const signInStepLimitMs = 30_000
 
-/** Closures that the console words in its own way, and Remote Desktop in another. */
-const remoteDesktopClosures = ['closed', 'upstream_failed', 'protocol_error', 'lost'] as const
-const isRemoteDesktopClosure = (closure: ConsoleClosure): closure is (typeof remoteDesktopClosures)[number] =>
-  (remoteDesktopClosures as readonly ConsoleClosure[]).includes(closure)
-
 const unavailableClosures: readonly ConsoleClosure[] = [
   'console_auth_unsupported',
   'protocol_error',
@@ -147,6 +142,8 @@ export type ConsolePlayerProps = {
   badge?: ReactNode
   /** Takes the screen's place until it is null again. The player mints nothing meanwhile and then starts over. */
   prompt?: ConsolePrompt | null
+  /** What a console that is closed offers beside another connection, such as to sign in as someone else. */
+  signInAction?: StateViewAction
   /** What else a console offers that did not open or has closed. */
   fallbackAction?: StateViewAction
   /** The choice between the machine's screens, for the toolbar. */
@@ -206,6 +203,7 @@ export const ConsolePlayer = ({
   onOpened,
   badge,
   prompt = null,
+  signInAction,
   fallbackAction,
   switcher,
   onDisconnect,
@@ -333,12 +331,11 @@ export const ConsolePlayer = ({
   const reconnectAction: StateViewAction = { label: t('actions.reconnect'), onClick: connect }
   const cancelAction: StateViewAction = { label: t('actions.cancel'), onClick: disconnect }
   const fallbackActions = fallbackAction ? [fallbackAction] : []
+  const closedActions = signInAction ? [signInAction, ...fallbackActions] : fallbackActions
   const shownBlock = block ?? (!prompt && phase.kind === 'failed' ? phase.block : null)
   const shownPrompt = shownBlock ? null : prompt
   const shownScreen = session && !shownBlock && (!shownPrompt || shownPrompt.live) ? session : null
-  const ownClosedText = (closure: ConsoleClosure) =>
-    remoteDesktop && isRemoteDesktopClosure(closure) ? t(`remote.closed.${closure}`) : t(`closed.${closure}`)
-  const closedText = (closure: ConsoleClosure) => texts.closed?.(closure) ?? ownClosedText(closure)
+  const closedText = (closure: ConsoleClosure) => texts.closed?.(closure) ?? t(`closed.${closure}`)
 
   const stateContent = () => {
     if (shownBlock) {
@@ -376,7 +373,7 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind='error'
-          title={texts.failed ?? (remoteDesktop ? t('remote.state.failed') : t('state.failed.title'))}
+          title={texts.failed ?? t('state.failed.title')}
           description={failureText.message(phase.error)}
           actions={[retryAction, ...fallbackActions]}
         />
@@ -389,7 +386,7 @@ export const ConsolePlayer = ({
           scope='grid'
           kind={unavailableClosures.includes(phase.closure) ? 'unavailable' : 'not-applicable'}
           title={closedText(phase.closure)}
-          actions={closureOffersReconnect(phase.closure) ? [reconnectAction, ...fallbackActions] : fallbackActions}
+          actions={closureOffersReconnect(phase.closure) ? [reconnectAction, ...closedActions] : fallbackActions}
         />
       )
     }
@@ -399,8 +396,8 @@ export const ConsolePlayer = ({
           mini={mini}
           scope='grid'
           kind='not-applicable'
-          title={texts.disconnected ?? (remoteDesktop ? t('remote.state.disconnected') : t('state.disconnected.title'))}
-          actions={[connectAction, ...fallbackActions]}
+          title={texts.disconnected ?? t('state.disconnected.title')}
+          actions={[connectAction, ...closedActions]}
         />
       )
     }
@@ -434,7 +431,6 @@ export const ConsolePlayer = ({
   const connectingTitle = () => {
     const own = reconnecting ? texts.reconnecting : texts.connecting
     if (own) return own
-    if (remoteDesktop) return reconnecting ? t('remote.state.reconnecting') : t('remote.state.connecting')
     return reconnecting ? t('state.reconnecting.title') : t('state.connecting.title')
   }
   const connectingContent = () => {

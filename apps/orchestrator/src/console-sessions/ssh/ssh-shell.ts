@@ -1,5 +1,5 @@
 import type { Duplex } from 'node:stream';
-import { Client, type ClientCallback, type ClientChannel } from 'ssh2';
+import { Client, type ClientChannel } from 'ssh2';
 import type { TerminalBackend } from '../../common/terminal/terminal-stream';
 import { ConsoleFailure } from '../console-failure';
 import type { ServerIdentity } from '../server-identity';
@@ -33,11 +33,22 @@ export interface SshShell extends TerminalBackend {
   close(): Promise<number | null>;
 }
 
-export interface SshShellOptions {
+/** An account of an SSH server that is signed in without a terminal. */
+export interface SshFilesConnection {
+  files: SshFiles;
+  /** Resolves once the connection is gone, whoever ended it. */
+  ended: Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface SshConnectOptions {
   /** Opens a connection. Called again when a trusted key is of another type than the server shows first. */
   open: (signal: AbortSignal) => Promise<Duplex>;
   exchange: SignInExchange;
   identity: ServerIdentity;
+}
+
+export interface SshShellOptions extends SshConnectOptions {
   /** Runs in the terminal instead of the user's shell. */
   command?: string;
 }
@@ -93,27 +104,36 @@ const guardChannels = (client: Client) => {
   };
 };
 
-interface AttemptOptions {
+/** What a connection is for: starts it once the person is signed in. */
+type Start<T> = (
+  client: Client,
+  started: (error: Error | undefined, value: T) => void,
+) => void;
+
+interface AttemptOptions<T> {
   stream: Duplex;
   families: readonly HostKeyFamily[];
   exchange: SignInExchange;
   identity: ServerIdentity;
   pinned: string | null;
+  /** The person who signs in is told what it runs. */
   command?: string;
+  start: Start<T>;
   /** The server has the trusted key. */
   onTrusted: () => void;
 }
 
-/** Signs in on a connection and opens a shell. On failure nothing of it stays open. */
-const connect = ({
+/** Signs in on a connection and starts what it is for. On failure nothing of it stays open. */
+const connect = <T>({
   stream,
   families,
   exchange,
   identity,
   pinned,
   command,
+  start,
   onTrusted,
-}: AttemptOptions): Promise<{ client: Client; channel: ClientChannel }> =>
+}: AttemptOptions<T>): Promise<{ client: Client; started: T }> =>
   new Promise((resolve, reject) => {
     const { signal } = exchange;
     const client = new Client();
@@ -160,22 +180,16 @@ const connect = ({
       }
       signIn.forget();
       exchange.failsAs = 'upstream_failed';
-      const terminal = {
-        term: 'xterm-256color',
-        ...(exchange.terminalSize ?? defaultSize),
-      };
-      const opened: ClientCallback = (error, channel) => {
-        if (error) {
-          fail(error);
-          return;
-        }
-        if (settled) return;
-        settle();
-        resolve({ client, channel });
-      };
       try {
-        if (command) client.exec(command, { pty: terminal }, opened);
-        else client.shell(terminal, opened);
+        start(client, (error, started) => {
+          if (error) {
+            fail(error);
+            return;
+          }
+          if (settled) return;
+          settle();
+          resolve({ client, started });
+        });
       } catch (error) {
         fail(error);
       }
@@ -254,22 +268,25 @@ const closeConnection = (client: Client, stream: Duplex): Promise<void> =>
     client.end();
   });
 
-// ---- the shell ----
-
 /**
- * Opens a shell on an SSH server for a browser: checks and pins the server's
- * key, then signs in with what the person types, then opens the terminal. It
+ * Connects to an SSH server for a browser: checks and pins the server's key,
+ * then signs in with what the person types, then starts what it is for. It
  * offers the server nothing: no forwarding, no agent and no files of its own.
  *
  * Fails with a `ConsoleFailure`, or with an error that `exchange.reasonOf`
  * knows the reason of. Nothing stays open then.
  */
-export const openSshShell = async ({
+const openSsh = async <T>({
   open,
   exchange,
   identity,
   command,
-}: SshShellOptions): Promise<SshShell> => {
+  start,
+}: SshConnectOptions & Pick<AttemptOptions<T>, 'command' | 'start'>): Promise<{
+  client: Client;
+  stream: Duplex;
+  started: T;
+}> => {
   const { pinned } = await identity.view();
   const known = pinned === null ? undefined : knownFamilies.get(pinned);
   let families: HostKeyFamily[] = known
@@ -282,18 +299,19 @@ export const openSshShell = async ({
       const stream = await open(exchange.signal);
       // Whoever reads it sees that it failed, and nobody may be reading yet.
       stream.on('error', () => undefined);
-      const { client, channel } = await connect({
+      const connected = await connect({
         stream,
         families,
         exchange,
         identity,
         pinned,
         command,
+        start,
         onTrusted: () => {
           isTrusted = true;
         },
       });
-      return shellOf(client, channel, stream);
+      return { ...connected, stream };
     } catch (error) {
       if (exchange.signal.aborted || isTrusted) throw error;
       if (error instanceof HostKeyMismatch) {
@@ -311,11 +329,48 @@ export const openSshShell = async ({
   }
 };
 
-const shellOf = (
-  client: Client,
-  channel: ClientChannel,
-  connection: Duplex,
-): SshShell => {
+// ---- the files alone ----
+
+/** Signs in and opens no terminal, for an account that needs its files only. */
+export const openSshFiles = async (
+  options: SshConnectOptions,
+): Promise<SshFilesConnection> => {
+  const { client, stream } = await openSsh<null>({
+    ...options,
+    start: (_client, started) => started(undefined, null),
+  });
+  return {
+    files: new SshFiles(client),
+    ended: new Promise((resolve) => {
+      if (stream.destroyed) resolve();
+      else stream.once('close', resolve);
+    }),
+    close: () => closeConnection(client, stream),
+  };
+};
+
+// ---- the shell ----
+
+/** Opens the user's shell on an SSH server, or the command in its place. */
+export const openSshShell = async (
+  options: SshShellOptions,
+): Promise<SshShell> => {
+  const { command, exchange } = options;
+  const {
+    client,
+    stream: connection,
+    started: channel,
+  } = await openSsh<ClientChannel>({
+    ...options,
+    start: (signedIn, started) => {
+      const terminal = {
+        term: 'xterm-256color',
+        ...(exchange.terminalSize ?? defaultSize),
+      };
+      if (command) signedIn.exec(command, { pty: terminal }, started);
+      else signedIn.shell(terminal, started);
+    },
+  });
   const stream = new SshShellStream(client, channel, connection);
   return {
     stream,

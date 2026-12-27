@@ -661,11 +661,13 @@ describe('MachineMetadataService', () => {
       await later(1_000);
 
       await later(29 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(web)?.unseenMs).toBeGreaterThan(28 * day);
 
       await later(2 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({
+        deleted: [expect.any(Object)],
+      });
       expect(open.store.get(web)).toBeUndefined();
       expect(await open.database.repository.list()).toEqual([]);
     });
@@ -677,9 +679,9 @@ describe('MachineMetadataService', () => {
       await later(1_000);
 
       await later(1 * day);
-      expect((await open.service.sweep()).deleted).toBe(0);
+      expect((await open.service.sweep()).deleted).toEqual([]);
       await later(2 * day);
-      expect((await open.service.sweep()).deleted).toBe(1);
+      expect((await open.service.sweep()).deleted).toHaveLength(1);
     });
 
     it('does not advance while the host is unreachable', async () => {
@@ -695,15 +697,17 @@ describe('MachineMetadataService', () => {
       open.fake.drop('a');
       await later(1_000);
       await later(60 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(web)?.unseenMs).toBeLessThan(before + 5_000);
 
       open.fake.restore('a');
       await later(1_000);
       await later(19 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       await later(2 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({
+        deleted: [expect.any(Object)],
+      });
     });
 
     it('keeps a removed host’s records for the grace period and then deletes them', async () => {
@@ -713,11 +717,13 @@ describe('MachineMetadataService', () => {
       await later(1_000);
 
       await later(29 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
 
       await later(2 * day);
-      expect(await open.service.sweep()).toMatchObject({ deleted: 1 });
+      expect(await open.service.sweep()).toMatchObject({
+        deleted: [expect.any(Object)],
+      });
       expect(open.store.get(ci)).toBeUndefined();
     });
 
@@ -733,7 +739,7 @@ describe('MachineMetadataService', () => {
       await later(1_000);
       await later(20 * day);
 
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
@@ -786,7 +792,7 @@ describe('MachineMetadataService', () => {
 
       await later(90 * day);
 
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
@@ -811,7 +817,7 @@ describe('MachineMetadataService', () => {
 
       await later(10 * day);
 
-      expect(await open.service.sweep()).toMatchObject({ deleted: 0 });
+      expect(await open.service.sweep()).toMatchObject({ deleted: [] });
       expect(open.store.get(web)?.unseenMs).toBe(0);
     });
   });

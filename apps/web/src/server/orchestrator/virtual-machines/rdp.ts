@@ -1,8 +1,11 @@
 import {
+  chooseRdpSignInSchema,
   consoleSessionSchema,
   machineRdpCertificateSchema,
   machineRdpInfoSchema,
   rdpAddressSchema,
+  rdpSignInSchema,
+  type CreateConsoleSession,
   trustRdpCertificateSchema,
   updateRdpAddressSchema
 } from '@rebroid/core/virtual-machines/console'
@@ -13,6 +16,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
+import { requireFeature } from '@/server/orchestrator/features'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { authorizeAdminChange } from './admin-change'
@@ -48,18 +52,20 @@ const authorizeRemoteDesktop = async () => {
   return caller
 }
 
-/** A single-use Remote Desktop session. The guest's sign-in stays in the browser, so none is sent here. */
+/**
+ * A single-use Remote Desktop session. It comes with the sign-in that the caller saved for the machine, so the answer
+ * must not be stored on the way. One that is typed stays in the browser, so none is sent here.
+ */
 export const createRemoteDesktopSession = (
   caller: VirtualMachineCaller,
   hostId: string,
   uuid: string,
-  capabilities: VmConsoleCapabilities,
-  duringAutomation: boolean
+  choice: Omit<CreateConsoleSession, 'protocol'>
 ) =>
   jsonRequest(
     `${consolePath({ hostId, uuid })}/sessions`,
     'POST',
-    { capabilities, protocol: 'rdp', duringAutomation },
+    { ...choice, protocol: 'rdp' },
     consoleSessionSchema,
     { headers: virtualMachineCallerHeaders(caller) }
   )
@@ -116,4 +122,15 @@ export const setRemoteDesktopAddress = async (hostId: string, uuid: string, inpu
   })
   auditMachineChange(admin, 'rdp_address', ref, { address: saved.address })
   return saved
+}
+
+/** Uses one of the caller's saved sign-ins for Remote Desktop of the machine from now on, or none. */
+export const chooseRemoteDesktopSignIn = async (hostId: string, uuid: string, input: unknown) => {
+  const caller = await authorizeRemoteDesktop()
+  await requireFeature('feature.remote-desktops', 'api')
+  const ref = machineRef(hostId, uuid)
+  const choice = parseRouteInput(chooseRdpSignInSchema, input, 'Invalid sign-in.')
+  return jsonRequest(`${consolePath(ref)}/rdp/sign-in`, 'PUT', choice, rdpSignInSchema, {
+    headers: virtualMachineCallerHeaders(caller)
+  })
 }
