@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { HostSession } from "./agent-session";
-import { MAX_JSON_VALUES, MAX_MESSAGE_BYTES } from "./limits";
+import { MAX_JSON_VALUES, MAX_MESSAGE_BYTES, MAX_STREAMS } from "./limits";
 import {
   answerHello,
   change,
@@ -14,7 +14,11 @@ import {
   startLinkWorld,
   until,
 } from "./testing/link-world";
-import { AgentLinkError, OperationFailedError } from "./types";
+import {
+  AgentLinkError,
+  type AgentSession,
+  OperationFailedError,
+} from "./types";
 
 const deadlineMs = 5_000;
 const linkError = (kind: AgentLinkError["kind"]) => (error: unknown) =>
@@ -166,25 +170,78 @@ describe("operations", () => {
     );
   });
 
-  it("counts the time in the queue towards a call's deadline", async () => {
-    let started = 0;
-    const { session } = await world.connectedHost({
-      "test.hang": read((_args, signal) => {
-        started += 1;
-        return once(signal, "abort");
-      }),
+  describe("while the agent has no place for another call", () => {
+    /** Fills every place with a read that runs until `giveUp`. */
+    const fill = async (session: AgentSession, isRunning: () => number) => {
+      const controller = new AbortController();
+      const calls = Array.from({ length: MAX_STREAMS }, () =>
+        session.call("test.hang", [], {
+          deadlineMs: 20_000,
+          signal: controller.signal,
+        }),
+      );
+      const ended = Promise.allSettled(calls);
+      await until("every place is taken", () => isRunning() === MAX_STREAMS);
+      return async () => {
+        controller.abort(new Error("the caller left"));
+        await ended;
+      };
+    };
+    const busyHost = async () => {
+      let running = 0;
+      let runs = 0;
+      const { session } = await world.connectedHost({
+        "test.hang": read((_args, signal) => {
+          running += 1;
+          return once(signal, "abort");
+        }),
+        "test.change": change(() => {
+          runs += 1;
+        }),
+      });
+      const giveUp = await fill(session, () => running);
+      return { session, giveUp, runs: () => runs };
+    };
+
+    it("counts the wait towards a call's deadline", async () => {
+      const { session, giveUp, runs } = await busyHost();
+      const waiting = Array.from({ length: 6 }, () =>
+        assert.rejects(
+          session.call("test.change", [], { deadlineMs: 100 }),
+          linkError("timeout"),
+        ),
+      );
+      await Promise.all(waiting);
+      await giveUp();
+      await session.call("test.change", [], { deadlineMs });
+      assert.equal(runs(), 1);
     });
-    const calls = Array.from({ length: 70 }, () =>
-      session.call("test.hang", [], { deadlineMs: 300 }),
-    );
-    const results = await Promise.allSettled(calls);
-    assert.ok(
-      results.every(
-        (result) =>
-          result.status === "rejected" && linkError("timeout")(result.reason),
-      ),
-    );
-    assert.equal(started, 64);
+
+    it("runs every waiting call once the others were given up", async () => {
+      const { session, giveUp, runs } = await busyHost();
+      const waiting = Array.from({ length: 3 * MAX_STREAMS }, () =>
+        session.call("test.change", [], { deadlineMs }),
+      );
+      await giveUp();
+      await Promise.all(waiting);
+      assert.equal(runs(), waiting.length);
+    });
+
+    it("never sends a waiting call whose caller left or whose link ended", async () => {
+      const { session, runs } = await busyHost();
+      const controller = new AbortController();
+      const reason = new Error("the caller left");
+      const left = session.call("test.change", [], {
+        deadlineMs,
+        signal: controller.signal,
+      });
+      const cut = session.call("test.change", [], { deadlineMs });
+      controller.abort(reason);
+      await assert.rejects(left, (error) => error === reason);
+      (session as HostSession).calls.session.destroy();
+      await assert.rejects(cut, linkError("not-connected"));
+      assert.equal(runs(), 0);
+    });
   });
 
   it("answers 200 calls at once", async () => {

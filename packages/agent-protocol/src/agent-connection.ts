@@ -28,6 +28,7 @@ import {
   readStream,
 } from "./messages";
 import { MinuteLimit } from "./minute-limit";
+import { StreamSlots } from "./stream-slots";
 import { AgentLinkError, OperationFailedError } from "./types";
 
 const OVERHEAD_CHECK_MS = 1_000;
@@ -61,10 +62,15 @@ export class HostTraffic {
   readonly overhead = new MinuteLimit(MAX_OVERHEAD_BYTES_PER_MINUTE);
 }
 
+/** When a call must be over. Its wait for a place counts as well. */
+const endOf = ({ deadlineMs = Infinity }: Limits): number =>
+  performance.now() + deadlineMs;
+
 /** Settles as `work` does, unless the deadline or the caller's abort comes first and resets the stream. */
 const bounded = <Result>(
   stream: ClientHttp2Stream,
-  { deadlineMs, signal }: Limits,
+  endsAtMs: number,
+  signal: AbortSignal | undefined,
   work: Promise<Result>,
 ): Promise<Result> =>
   new Promise((resolve, reject) => {
@@ -79,11 +85,15 @@ const bounded = <Result>(
     };
     const onAbort = () => give(signal?.reason);
     const timer =
-      deadlineMs === undefined
+      endsAtMs === Infinity
         ? undefined
-        : setTimeout(() => give(new AgentLinkError("timeout")), deadlineMs);
+        : setTimeout(
+            () => give(new AgentLinkError("timeout")),
+            endsAtMs - performance.now(),
+          );
     signal?.addEventListener("abort", onAbort, { once: true });
     work.then((result) => settle(() => resolve(result)), give);
+    if (signal?.aborted) onAbort();
   });
 
 const statusOf = (headers: IncomingHttpHeaders): number =>
@@ -123,6 +133,7 @@ const usableOrAbsent = (line: Buffer): unknown => {
 /** One HTTP/2 connection of an agent. It limits what the agent can make this process read. */
 export class AgentConnection {
   readonly session: ClientHttp2Session;
+  readonly #slots: StreamSlots;
   #unreadBytes = 0;
   /** The last reply waiting to be parsed. */
   #turn: Promise<unknown> = Promise.resolve();
@@ -142,6 +153,7 @@ export class AgentConnection {
   ) {
     this.#checkedOverhead = socket.bytesRead;
     this.session = clientSession(socket, channel);
+    this.#slots = new StreamSlots(this.session);
     const timer = setInterval(() => this.#checkOverhead(), OVERHEAD_CHECK_MS);
     timer.unref();
     this.session.once("close", () => {
@@ -167,9 +179,15 @@ export class AgentConnection {
     limits.signal?.throwIfAborted();
     const input = encodeMessage(withoutTrailingAbsent(args), MAX_MESSAGE_BYTES);
     if (!input) throw new AgentLinkError("rejected");
-    const stream = this.#open(name);
+    const endsAtMs = endOf(limits);
+    const stream = await this.#open(name, endsAtMs, limits.signal);
     stream.end(input);
-    return bounded(stream, limits, this.#reply(stream, limits.maxReplyBytes));
+    return bounded(
+      stream,
+      endsAtMs,
+      limits.signal,
+      this.#reply(stream, limits.maxReplyBytes),
+    );
   }
 
   async openDuplex(
@@ -178,10 +196,13 @@ export class AgentConnection {
     limits: Limits,
   ): Promise<Duplex> {
     limits.signal?.throwIfAborted();
-    const stream = this.#open(name, inputHeader(args));
+    const header = inputHeader(args);
+    const endsAtMs = endOf(limits);
+    const stream = await this.#open(name, endsAtMs, limits.signal, header);
     return bounded(
       stream,
-      limits,
+      endsAtMs,
+      limits.signal,
       responseOf(stream).then(async (headers) => {
         if (statusOf(headers) === 200) {
           const duplex = duplexOf(stream);
@@ -202,17 +223,21 @@ export class AgentConnection {
     limits: Limits,
   ): Promise<void> {
     limits.signal?.throwIfAborted();
-    const stream = this.#open(name, inputHeader(args));
+    const header = inputHeader(args);
+    const endsAtMs = endOf(limits);
+    let opened: ClientHttp2Stream | undefined;
     let bodyError: unknown;
     body.once("error", (error) => {
       // Otherwise the pipeline only passes on that the stream ended.
-      if (!stream.closed) bodyError = error;
+      if (!opened?.closed) bodyError = error;
     });
+    const stream = await this.#open(name, endsAtMs, limits.signal, header);
+    opened = stream;
     pipeline(body, stream).catch(() => {
       // The reply decides, and it can come before the whole body was sent.
     });
     try {
-      await bounded(stream, limits, this.#reply(stream));
+      await bounded(stream, endsAtMs, limits.signal, this.#reply(stream));
     } catch (error) {
       throw bodyError ?? error;
     } finally {
@@ -227,7 +252,8 @@ export class AgentConnection {
     let stopped = false;
     let stream: ClientHttp2Stream | undefined;
     const read = async () => {
-      stream = this.#open(name);
+      stream = await this.#open(name, Infinity);
+      if (stopped) return;
       stream.end();
       const headers = await responseOf(stream);
       if (statusOf(headers) !== 200) return;
@@ -246,7 +272,16 @@ export class AgentConnection {
     };
   }
 
-  #open(name: string, header: Record<string, string> = {}): ClientHttp2Stream {
+  /** Opens a stream once there is a place for it. */
+  async #open(
+    name: string,
+    endsAtMs: number,
+    signal?: AbortSignal,
+    header: Record<string, string> = {},
+  ): Promise<ClientHttp2Stream> {
+    if (!this.isOpen) throw new AgentLinkError("not-connected");
+    await this.#slots.take(endsAtMs, signal);
+    // It can close in between. Then the place is of no use to anyone.
     if (!this.isOpen) throw new AgentLinkError("not-connected");
     const stream = this.session.request(
       {
@@ -257,6 +292,7 @@ export class AgentConnection {
       },
       { endStream: false },
     );
+    this.#slots.freeAfter(stream);
     // `close` says the same, and that is what everything here listens to.
     stream.on("error", () => undefined);
     watchChunks(stream, (length) => {
