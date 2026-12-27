@@ -1,7 +1,7 @@
+import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { NotFoundException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
-import type { CreateAutomationTriggerDto } from '../dto/automation-trigger.dto';
 import {
   AutomationTrigger,
   AutomationTriggerType,
@@ -74,7 +74,7 @@ export const openScheduleWorld = async () => {
     get service() {
       return current.service;
     },
-    schedule: (fields: Partial<CreateAutomationTriggerDto> = {}) =>
+    schedule: (fields: Partial<CreateAutomationTrigger> = {}) =>
       current.service.create({
         ownerUserId: 'owner',
         name: 'Nightly start',

@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { ValidationPipe } from '@nestjs/common';
+import { HttpValidationPipe } from '../../../common/http-validation.pipe';
 import { DockerOperationSettingsController } from './docker-operation-settings.controller';
 import { DockerOperationSettingsService } from '../services/docker-operation-settings.service';
 
@@ -19,13 +19,7 @@ it('rejects invalid limits before applying them', async () => {
   const app = module.createNestApplication<NestFastifyApplication>(
     new FastifyAdapter(),
   );
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   try {

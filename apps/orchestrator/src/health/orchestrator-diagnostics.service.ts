@@ -1,3 +1,4 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import {
   Inject,
   Injectable,
@@ -20,7 +21,6 @@ import type {
   HealthContribution,
   HealthContributionEntries,
 } from './contracts/health-contribution';
-import type { ServiceHealthDto } from './dto/health-response.dto';
 import { HealthContributionRegistry } from './health-contribution.registry';
 import {
   ANDROID_FEATURE,
@@ -36,7 +36,7 @@ const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
 const FULL_DOCKER_DEADLINE_MS = 5_000;
 const FULL_CONTRIBUTION_DEADLINE_MS = 10_000;
 
-const notChecked = (message: string): ServiceHealthDto => ({
+const notChecked = (message: string): ServiceHealth => ({
   ok: false,
   status: 'disabled',
   message,
@@ -87,14 +87,14 @@ class SummaryProbe<T> {
 
 @Injectable()
 export class OrchestratorDiagnosticsService implements OnModuleDestroy {
-  private readonly dockerAvailability = new SummaryProbe<ServiceHealthDto>();
-  private readonly runtime = new SummaryProbe<ServiceHealthDto>(
+  private readonly dockerAvailability = new SummaryProbe<ServiceHealth>();
+  private readonly runtime = new SummaryProbe<ServiceHealth>(
     RUNTIME_PROBE_FRESHNESS_MS,
     ({ ok }) => (ok ? RUNTIME_PROBE_FRESHNESS_MS : SUMMARY_PROBE_FRESHNESS_MS),
   );
-  private readonly display = new SummaryProbe<ServiceHealthDto>();
+  private readonly display = new SummaryProbe<ServiceHealth>();
   private readonly firewall = new SummaryProbe<FirewallAgentResponse>();
-  private readonly ocr = new SummaryProbe<ServiceHealthDto>();
+  private readonly ocr = new SummaryProbe<ServiceHealth>();
   private readonly contributionProbes = new Map<
     string,
     SummaryProbe<HealthContributionEntries>
@@ -234,7 +234,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   private async runtimeHealth(
     summary: boolean,
     dockerOk: boolean,
-  ): Promise<ServiceHealthDto> {
+  ): Promise<ServiceHealth> {
     if (!dockerOk)
       return {
         ok: false,

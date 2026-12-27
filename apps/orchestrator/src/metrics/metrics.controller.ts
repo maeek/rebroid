@@ -1,7 +1,10 @@
+import {
+  dockerMetricsSnapshotSchema,
+  type DockerMetricsSnapshot,
+} from '@rebroid/core/contracts/diagnostics';
 import { Controller, Get, Res } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import type { FastifyReply } from 'fastify';
-import { DockerMetricsSnapshotDto } from './dto/docker-metrics.dto';
 import { MetricsService } from './metrics.service';
 
 @Controller('metrics')
@@ -15,8 +18,8 @@ export class MetricsController {
   }
 
   @Get('docker')
-  @ApiOkResponse({ type: DockerMetricsSnapshotDto })
-  dockerSnapshot(): DockerMetricsSnapshotDto {
+  @ApiOkResponse({ standardSchema: dockerMetricsSnapshotSchema })
+  dockerSnapshot(): DockerMetricsSnapshot {
     return this.metrics.dockerSnapshot();
   }
 }

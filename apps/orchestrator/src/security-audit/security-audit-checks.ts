@@ -1,6 +1,6 @@
+import { securityCheckIds } from '@rebroid/core/capabilities/index';
 import {
   check,
-  securityAuditCheckIds,
   type SecurityAuditCheck,
   type SecurityAuditStatus,
 } from './contracts/security-audit-check';
@@ -98,10 +98,10 @@ const statusOrder: Record<SecurityAuditStatus, number> = {
   in_place: 3,
 };
 
-/** Most urgent first; checks with the same status keep the order of `securityAuditCheckIds`. */
+/** Most urgent first; checks with the same status keep the order of `securityCheckIds`. */
 export const sortSecurityAuditChecks = (checks: SecurityAuditCheck[]) =>
   [...checks].sort(
     (a, b) =>
       statusOrder[a.status] - statusOrder[b.status] ||
-      securityAuditCheckIds.indexOf(a.id) - securityAuditCheckIds.indexOf(b.id),
+      securityCheckIds.indexOf(a.id) - securityCheckIds.indexOf(b.id),
   );

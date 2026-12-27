@@ -1,14 +1,14 @@
+import type {
+  AutomationRunEvent,
+  AutomationRunEventType,
+} from '@rebroid/core/contracts/automation-runs';
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import { AutomationRunEventBus } from './automation-run-event-bus.service';
-import type {
-  AutomationRunEventRecord,
-  AutomationRunEventType,
-} from './automation-run-events.types';
 
 const event = (
   sequence: number,
   type: AutomationRunEventType,
-): AutomationRunEventRecord => ({
+): AutomationRunEvent => ({
   id: `event-${sequence}`,
   runId: 'run-1',
   ownerUserId: 'owner-1',
@@ -75,8 +75,8 @@ describe('AutomationRunEventBus', () => {
   });
 
   it('says nothing before an event is stored, or when it is refused', async () => {
-    let store!: (event: AutomationRunEventRecord) => void;
-    const stored = new Promise<AutomationRunEventRecord>((resolve) => {
+    let store!: (event: AutomationRunEvent) => void;
+    const stored = new Promise<AutomationRunEvent>((resolve) => {
       store = resolve;
     });
     const { bus, publish } = openBus({

@@ -13,11 +13,10 @@ describe('workspace source aliases', () => {
     expect(aliases['@rebroid/rfb/keyboard']).toBe('../../packages/rfb/src/keyboard/index.ts')
   })
 
-  it('leaves blocked subpaths and packages without a source condition unaliased', () => {
+  it('leaves blocked subpaths unaliased', () => {
     const requests = Object.keys(aliases)
     expect(requests).not.toContain('@rebroid/core/android/command-line')
     expect(requests.some(request => request.endsWith('.spec'))).toBe(false)
-    expect(requests.some(request => request.startsWith('@rebroid/orchestrator-contracts'))).toBe(false)
   })
 
   it('points every exact alias at a file that exists', () => {

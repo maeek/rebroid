@@ -1,7 +1,3 @@
-import 'server-only'
-import { z } from 'zod'
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest } from '../request'
 import {
   issuedWebhookSchema,
   removedWebhookSchema,
@@ -11,7 +7,11 @@ import {
   webhookEndpointSchema,
   webhookEndpointSummarySchema,
   workflowWebhookDeliverySchema
-} from './webhook-schemas'
+} from '@rebroid/core/contracts/workflow-webhooks'
+import 'server-only'
+import { z } from 'zod'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest } from '../request'
 import type { NewWebhookListener, UpdateWebhookListener, WebhookSettings } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 

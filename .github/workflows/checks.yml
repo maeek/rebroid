@@ -459,7 +459,7 @@ jobs:
       # cached too, so nothing new is saved.
       - name: Key the web build cache
         id: web-cache
-        run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'packages/orchestrator-contracts/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
 
       # Turbopack's persistent cache for `next build`, which layer caching cannot
       # keep. Saved after the job from what the build left in its cache mount.

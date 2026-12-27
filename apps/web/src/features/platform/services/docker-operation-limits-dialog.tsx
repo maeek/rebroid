@@ -7,7 +7,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { dockerOperationLimitFields } from './docker-operation-limit-fields'
-import type { DockerOperationLimits } from '@/shared/contracts/docker-operation-limits'
+import type { DockerOperationLimits } from '@rebroid/core/contracts/settings-forms'
 
 export type OperationLimitsDraft = Record<keyof DockerOperationLimits, string>
 

@@ -1,3 +1,7 @@
+import type {
+  CreateAutomation,
+  UpdateAutomation,
+} from '@rebroid/core/contracts/automations';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   BadRequestException,
@@ -9,10 +13,6 @@ import { isDeepStrictEqual } from 'node:util';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';
-import {
-  CreateAutomationDto,
-  UpdateAutomationDto,
-} from '../dto/automation.dto';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
@@ -46,7 +46,7 @@ export class AutomationsService {
     private readonly triggerScheduler: AutomationTriggerSchedulerService,
   ) {}
 
-  async create(dto: CreateAutomationDto) {
+  async create(dto: CreateAutomation) {
     const definition = this.definitionFromDto(dto);
     const automation = this.automations.create({
       id: randomUUID(),
@@ -63,7 +63,7 @@ export class AutomationsService {
     return this.mapper.automation(await this.automations.save(automation));
   }
 
-  async update(ownerUserId: string, id: string, dto: UpdateAutomationDto) {
+  async update(ownerUserId: string, id: string, dto: UpdateAutomation) {
     const automation = await this.queries.getEntity(ownerUserId, id);
     if (dto.yaml !== undefined || dto.definition !== undefined) {
       const definition = this.definitionFromDto(dto);

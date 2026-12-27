@@ -97,3 +97,16 @@ export const firewallServiceSettingsSchema = named(
     timeoutMs,
   },
 );
+
+/** How many requests the container engine gets at once, and when one is slow or late. */
+export const dockerOperationLimitsSchema = z
+  .strictObject({
+    maxConcurrentReads: z.int().min(1).max(64),
+    maxConcurrentLongOperations: z.int().min(1).max(16),
+    slowRequestWarningMs: z.int().min(100).max(300_000),
+    longOperationTimeoutMs: z.int().min(1_000).max(3_600_000),
+  })
+  .meta({ id: "DockerOperationLimitsDto" });
+export type DockerOperationLimits = z.output<
+  typeof dockerOperationLimitsSchema
+>;

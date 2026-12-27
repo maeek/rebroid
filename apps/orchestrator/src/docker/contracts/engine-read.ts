@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
-export type EngineUnavailableReason = z.output<typeof engineUnavailableSchema>;
+type EngineUnavailableReason = z.output<typeof engineUnavailableSchema>;
 
 type EngineRead<T> =
   | { data: T; unavailable?: undefined }

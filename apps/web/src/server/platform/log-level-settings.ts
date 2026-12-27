@@ -1,3 +1,4 @@
+import { logLevelSettingsSchema, updateLogLevelsSchema } from '@rebroid/core/contracts/logging'
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
@@ -5,7 +6,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { setLogLevel } from '@/server/observability/logger'
 import { request } from '@/server/orchestrator/request'
-import { logLevelSettingsSchema, updateLogLevelsSchema, webLogLevel } from '@/shared/contracts/log-level'
+import { webLogLevel } from '@/shared/contracts/log-level'
 
 const path = '/platform/logging'
 

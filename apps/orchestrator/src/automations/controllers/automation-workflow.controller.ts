@@ -1,4 +1,24 @@
 import {
+  apiRunReceiptSchema,
+  apiRunRequestSchema,
+  automationRunHistoryRowSchema,
+  automationRunSchema,
+  automationRunsQuerySchema,
+  runAutomationSchema,
+  workflowRunHistoryPageSchema,
+  workflowRunHistoryQuerySchema,
+  type ApiRunRequest,
+  type AutomationRunsQuery,
+  type RunAutomation,
+  type WorkflowRunHistoryQuery,
+} from '@rebroid/core/contracts/automation-runs';
+import {
+  automationSchema,
+  updateAutomationSchema,
+  type UpdateAutomation,
+} from '@rebroid/core/contracts/automations';
+import { z } from 'zod';
+import {
   Body,
   Controller,
   Delete,
@@ -16,16 +36,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { ApiRunReceiptDto, ApiRunRequestDto } from '../dto/api-run.dto';
-import { AutomationDto, UpdateAutomationDto } from '../dto/automation.dto';
-import {
-  AutomationRunDto,
-  AutomationRunHistoryRowDto,
-  ListAutomationRunsQueryDto,
-  RunAutomationDto,
-  WorkflowRunHistoryPageDto,
-  WorkflowRunHistoryQueryDto,
-} from '../dto/automation-run.dto';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
 import { AutomationsQueryService } from '../services/automations-query.service';
@@ -49,60 +59,67 @@ export class AutomationWorkflowController {
 
   @Get()
   @ApiOperation(automationsOperation('get'))
-  @ApiOkResponse({ type: AutomationDto })
+  @ApiOkResponse({ standardSchema: automationSchema })
   get(@Param('id') id: string, @Query('ownerUserId') ownerUserId: string) {
     return this.queries.get(ownerUserId, id);
   }
 
   @Patch()
   @ApiOperation(automationsOperation('update'))
-  @ApiOkResponse({ type: AutomationDto })
+  @ApiOkResponse({ standardSchema: automationSchema })
   update(
     @Param('id') id: string,
     @Query('ownerUserId') ownerUserId: string,
-    @Body() dto: UpdateAutomationDto,
+    @Body({ schema: updateAutomationSchema }) dto: UpdateAutomation,
   ) {
     return this.automations.update(ownerUserId, id, dto);
   }
 
   @Delete()
   @ApiOperation(automationsOperation('remove'))
-  @ApiOkResponse({ type: AutomationDto })
+  @ApiOkResponse({ standardSchema: automationSchema })
   remove(@Param('id') id: string, @Query('ownerUserId') ownerUserId: string) {
     return this.automations.remove(ownerUserId, id);
   }
 
   @Post('api-runs')
   @ApiOperation(automationsOperation('runFromApi'))
-  @ApiCreatedResponse({ type: ApiRunReceiptDto })
-  runFromApi(@Param('id') id: string, @Body() dto: ApiRunRequestDto) {
+  @ApiCreatedResponse({ standardSchema: apiRunReceiptSchema })
+  runFromApi(
+    @Param('id') id: string,
+    @Body({ schema: apiRunRequestSchema }) dto: ApiRunRequest,
+  ) {
     return this.runRequests.runFromApi(id, dto);
   }
 
   @Post('runs')
   @ApiOperation(automationsOperation('run'))
-  @ApiCreatedResponse({ type: AutomationRunDto })
-  run(@Param('id') id: string, @Body() dto: RunAutomationDto) {
+  @ApiCreatedResponse({ standardSchema: automationRunSchema })
+  run(
+    @Param('id') id: string,
+    @Body({ schema: runAutomationSchema }) dto: RunAutomation,
+  ) {
     return this.runRequests.run(dto.ownerUserId, id, dto);
   }
 
   @Post('run-history/search')
   @HttpCode(200)
   @ApiOperation(automationsOperation('searchRunHistory'))
-  @ApiOkResponse({ type: WorkflowRunHistoryPageDto })
+  @ApiOkResponse({ standardSchema: workflowRunHistoryPageSchema })
   searchRunHistory(
     @Param('id') id: string,
-    @Body() query: WorkflowRunHistoryQueryDto,
+    @Body({ schema: workflowRunHistoryQuerySchema })
+    query: WorkflowRunHistoryQuery,
   ) {
     return this.history.searchRunHistory(id, query);
   }
 
   @Get('run-history')
   @ApiOperation(automationsOperation('listRunHistory'))
-  @ApiOkResponse({ type: AutomationRunHistoryRowDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(automationRunHistoryRowSchema) })
   listRunHistory(
     @Param('id') id: string,
-    @Query() query: ListAutomationRunsQueryDto,
+    @Query({ schema: automationRunsQuerySchema }) query: AutomationRunsQuery,
   ) {
     return this.history.listRunHistory(query.ownerUserId, id, query.limit);
   }

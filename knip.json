@@ -121,11 +121,6 @@
         "scripts/**/*.mts"
       ]
     },
-    "packages/orchestrator-contracts": {
-      "ignore": [
-        "src/schema.ts"
-      ]
-    },
     "packages/display-sidecar-contracts": {
       "ignore": [
         "src/schema.ts"

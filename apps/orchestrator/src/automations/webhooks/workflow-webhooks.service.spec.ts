@@ -1,3 +1,4 @@
+import { updateWebhookSettingsSchema } from '@rebroid/core/contracts/workflow-webhooks';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { assertTargetRuns } from '../runner/assert-target-runs';
@@ -27,7 +28,7 @@ import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.rep
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { WorkflowWebhooksService } from './workflow-webhooks.service';
-import { mapDeliveryInputs, webhookSettingsSchema } from './workflow-webhook';
+import { mapDeliveryInputs } from './workflow-webhook';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 beforeEach(() => {
@@ -478,7 +479,9 @@ it('checks allowed methods before admission and replay, and separates request fi
       { allowedMethods: ['HEAD'] },
       { allowedMethods: ['OPTIONS'] },
     ])
-      expect(webhookSettingsSchema.safeParse(settings).success).toBe(false);
+      expect(updateWebhookSettingsSchema.safeParse(settings).success).toBe(
+        false,
+      );
   } finally {
     await db.destroy();
   }

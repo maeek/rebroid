@@ -1,5 +1,4 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { ApplicationWorkflowRunPage } from '@rebroid/core/contracts/automation-runs'
 
-export type ApplicationWorkflowRun = OrchestratorApiSchemas['ApplicationWorkflowRunDto']
-export type ApplicationWorkflowRunRow = OrchestratorApiSchemas['ApplicationWorkflowRunRowDto']
-export type ApplicationWorkflowRunPage = OrchestratorApiSchemas['ApplicationWorkflowRunPageDto']
+export type { ApplicationWorkflowRun, ApplicationWorkflowRunPage } from '@rebroid/core/contracts/automation-runs'
+export type ApplicationWorkflowRunRow = ApplicationWorkflowRunPage['items'][number]

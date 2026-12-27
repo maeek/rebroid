@@ -1,4 +1,12 @@
 import {
+  displaySessionRevocationSchema,
+  displaySessionSchema,
+  revokeDisplaySessionsSchema,
+  serviceHealthSchema,
+  type RevokeDisplaySessions,
+} from '@rebroid/core/contracts/diagnostics';
+import { z } from 'zod';
+import {
   Body,
   Controller,
   Delete,
@@ -8,12 +16,6 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ServiceHealthDto } from '../../../health/dto/health-response.dto';
-import { DockerSidecarAdminSessionDto } from '../dto/docker-sidecar-response.dto';
-import {
-  DockerSidecarSessionRevocationDto,
-  RevokeDockerSidecarSessionsDto,
-} from '../dto/docker-sidecar-revocation.dto';
 import { DockerSidecarService } from '../services/docker-sidecar.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
@@ -25,14 +27,14 @@ export class DockerSidecarController {
 
   @Get('health')
   @ApiOperation({ summary: 'Read display sidecar health.' })
-  @ApiOkResponse({ type: ServiceHealthDto })
+  @ApiOkResponse({ standardSchema: serviceHealthSchema })
   health() {
     return this.sidecar.health();
   }
 
   @Post('repair')
   @ApiOperation({ summary: 'Restart or create the display sidecar.' })
-  @ApiOkResponse({ type: ServiceHealthDto })
+  @ApiOkResponse({ standardSchema: serviceHealthSchema })
   async repair() {
     await this.sidecar.repair();
     return this.sidecar.health();
@@ -42,7 +44,7 @@ export class DockerSidecarController {
   @ApiOperation({
     summary: 'List display sidecar sessions for administration.',
   })
-  @ApiOkResponse({ type: [DockerSidecarAdminSessionDto] })
+  @ApiOkResponse({ standardSchema: z.array(displaySessionSchema) })
   listSessions() {
     return this.sidecar.listDisplaySessions();
   }
@@ -54,14 +56,16 @@ export class DockerSidecarController {
   @ApiOperation({
     summary: 'Revoke display sessions for the supplied accounts.',
   })
-  @ApiOkResponse({ type: DockerSidecarSessionRevocationDto })
-  revokeSessions(@Body() dto: RevokeDockerSidecarSessionsDto) {
+  @ApiOkResponse({ standardSchema: displaySessionRevocationSchema })
+  revokeSessions(
+    @Body({ schema: revokeDisplaySessionsSchema }) dto: RevokeDisplaySessions,
+  ) {
     return this.sidecar.revokeDisplaySessions(dto.ownerUserIds);
   }
 
   @Delete('sessions/:id')
   @ApiOperation({ summary: 'Release one display sidecar session.' })
-  @ApiOkResponse({ type: DockerSidecarAdminSessionDto })
+  @ApiOkResponse({ standardSchema: displaySessionSchema })
   releaseSession(@Param('id') id: string) {
     return this.sidecar.releaseDisplaySession(id);
   }

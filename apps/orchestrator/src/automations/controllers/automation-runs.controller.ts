@@ -1,4 +1,24 @@
 import {
+  activeAutomationRunSchema,
+  applicationWorkflowRunPageSchema,
+  applicationWorkflowRunSchema,
+  applicationWorkflowRunsQuerySchema,
+  applicationWorkflowScopeSchema,
+  automationRunEventPageSchema,
+  automationRunEventSchema,
+  automationRunSchema,
+  workflowRunHistoryPageSchema,
+  workflowRunHistoryQuerySchema,
+  type ApplicationWorkflowRunsQuery,
+  type ApplicationWorkflowScope,
+  type WorkflowRunHistoryQuery,
+} from '@rebroid/core/contracts/automation-runs';
+import {
+  automationOwnerQuerySchema,
+  type AutomationOwnerQuery,
+} from '@rebroid/core/contracts/automations';
+import { z } from 'zod';
+import {
   Body,
   Controller,
   Get,
@@ -16,24 +36,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import {
-  ApplicationWorkflowRunDto,
-  ApplicationWorkflowRunPageDto,
-  ApplicationWorkflowScopeDto,
-  ListApplicationWorkflowRunsDto,
-} from '../dto/application-workflow-history.dto';
-import { AutomationOwnerDto } from '../dto/automation-request-target.dto';
-import {
-  AutomationRunEventDto,
-  AutomationRunEventPageDto,
-} from '../dto/automation-run-event.dto';
-import {
-  ActiveAutomationRunDto,
-  AutomationRunDto,
-  ListActiveAutomationRunsQueryDto,
-  WorkflowRunHistoryPageDto,
-  WorkflowRunHistoryQueryDto,
-} from '../dto/automation-run.dto';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { automationsOperation } from './automations-operation';
@@ -49,25 +51,31 @@ export class AutomationRunsController {
 
   @Get('active')
   @ApiOperation(automationsOperation('listActiveRuns'))
-  @ApiOkResponse({ type: ActiveAutomationRunDto, isArray: true })
-  listActiveRuns(@Query() query: ListActiveAutomationRunsQueryDto) {
+  @ApiOkResponse({ standardSchema: z.array(activeAutomationRunSchema) })
+  listActiveRuns(
+    @Query({ schema: automationOwnerQuerySchema }) query: AutomationOwnerQuery,
+  ) {
     return this.history.listActiveRuns(query.ownerUserId);
   }
 
   @RequiresFeature('feature.workflows')
   @Get('history')
   @ApiOperation(automationsOperation('listApplicationWorkflowRuns'))
-  @ApiOkResponse({ type: ApplicationWorkflowRunPageDto })
-  listApplicationWorkflowRuns(@Query() query: ListApplicationWorkflowRunsDto) {
+  @ApiOkResponse({ standardSchema: applicationWorkflowRunPageSchema })
+  listApplicationWorkflowRuns(
+    @Query({ schema: applicationWorkflowRunsQuerySchema })
+    query: ApplicationWorkflowRunsQuery,
+  ) {
     return this.history.listApplicationWorkflowRuns(query);
   }
 
   @RequiresFeature('feature.workflows')
   @Get('history/:runId')
   @ApiOperation(automationsOperation('getApplicationWorkflowRun'))
-  @ApiOkResponse({ type: ApplicationWorkflowRunDto })
+  @ApiOkResponse({ standardSchema: applicationWorkflowRunSchema })
   getApplicationWorkflowRun(
-    @Query() query: ApplicationWorkflowScopeDto,
+    @Query({ schema: applicationWorkflowScopeSchema })
+    query: ApplicationWorkflowScope,
     @Param('runId', ParseUUIDPipe) runId: string,
   ) {
     return this.history.getApplicationWorkflowRun(query, runId);
@@ -75,7 +83,7 @@ export class AutomationRunsController {
 
   @Get(':runId')
   @ApiOperation(automationsOperation('getRun'))
-  @ApiOkResponse({ type: AutomationRunDto })
+  @ApiOkResponse({ standardSchema: automationRunSchema })
   getRun(
     @Param('runId') runId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -91,7 +99,7 @@ export class AutomationRunsController {
   assertShortcutViewerTarget(
     @Param('runId', ParseUUIDPipe) runId: string,
     @Param('targetDeviceId', ParseUUIDPipe) targetDeviceId: string,
-    @Query() query: AutomationOwnerDto,
+    @Query({ schema: automationOwnerQuerySchema }) query: AutomationOwnerQuery,
   ) {
     return this.details.assertShortcutViewerTarget(
       query.ownerUserId,
@@ -102,7 +110,7 @@ export class AutomationRunsController {
 
   @Post(':runId/cancel')
   @ApiOperation(automationsOperation('cancelRun'))
-  @ApiOkResponse({ type: AutomationRunDto })
+  @ApiOkResponse({ standardSchema: automationRunSchema })
   cancelRun(
     @Param('runId') runId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -112,7 +120,7 @@ export class AutomationRunsController {
 
   @Get(':runId/events/conversation')
   @ApiOperation(automationsOperation('listRunConversationEvents'))
-  @ApiOkResponse({ type: AutomationRunEventDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(automationRunEventSchema) })
   listRunConversationEvents(
     @Param('runId') runId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -123,7 +131,7 @@ export class AutomationRunsController {
   @Get(':runId/events/page')
   @ApiOperation(automationsOperation('listRunEventPage'))
   @ApiQuery({ name: 'after', required: false, type: String })
-  @ApiOkResponse({ type: AutomationRunEventPageDto })
+  @ApiOkResponse({ standardSchema: automationRunEventPageSchema })
   listRunEventPage(
     @Param('runId') runId: string,
     @Query('ownerUserId') ownerUserId: string,
@@ -140,8 +148,11 @@ export class AutomationRunsController {
   @Post('history/search')
   @HttpCode(200)
   @ApiOperation(automationsOperation('searchOwnerRunHistory'))
-  @ApiOkResponse({ type: WorkflowRunHistoryPageDto })
-  searchOwnerRunHistory(@Body() query: WorkflowRunHistoryQueryDto) {
+  @ApiOkResponse({ standardSchema: workflowRunHistoryPageSchema })
+  searchOwnerRunHistory(
+    @Body({ schema: workflowRunHistoryQuerySchema })
+    query: WorkflowRunHistoryQuery,
+  ) {
     return this.history.searchRunHistory(undefined, query);
   }
 }

@@ -1,3 +1,13 @@
+import {
+  createLiveEventsTokenSchema,
+  liveEventFrameSchema,
+  liveEventsTokenSchema,
+  revokeLiveEventsSchema,
+  type CreateLiveEventsToken,
+  type LiveEventsToken,
+  type RevokeLiveEvents,
+} from '@rebroid/core/contracts/live-events';
+import { extraModelsOf } from '../common/zod-to-openapi';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -7,14 +17,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { BrowserEventStreamService } from './browser-event-stream.service';
-import {
-  BrowserEventFrameDto,
-  BrowserEventsTokenDto,
-  type CreateBrowserEventsToken,
-  createBrowserEventsTokenSchema,
-  type RevokeBrowserEvents,
-  revokeBrowserEventsSchema,
-} from './dto/browser-events.dto';
 
 /**
  * For the web service only. No feature gates it: the stream serves every page,
@@ -22,7 +24,7 @@ import {
  * raw route, so its frames are documented here.
  */
 @ApiTags('events')
-@ApiExtraModels(BrowserEventFrameDto)
+@ApiExtraModels(...extraModelsOf(liveEventFrameSchema))
 @Controller('events')
 export class BrowserEventsController {
   constructor(private readonly stream: BrowserEventStreamService) {}
@@ -33,11 +35,11 @@ export class BrowserEventsController {
     summary:
       'A single-use token that opens or renews the live stream of one browser tab for 60 seconds.',
   })
-  @ApiCreatedResponse({ type: BrowserEventsTokenDto })
+  @ApiCreatedResponse({ standardSchema: liveEventsTokenSchema })
   createToken(
-    @Body({ schema: createBrowserEventsTokenSchema })
-    dto: CreateBrowserEventsToken,
-  ): BrowserEventsTokenDto {
+    @Body({ schema: createLiveEventsTokenSchema })
+    dto: CreateLiveEventsToken,
+  ): LiveEventsToken {
     return this.stream.createToken(dto);
   }
 
@@ -49,7 +51,7 @@ export class BrowserEventsController {
   })
   @ApiNoContentResponse()
   revoke(
-    @Body({ schema: revokeBrowserEventsSchema }) dto: RevokeBrowserEvents,
+    @Body({ schema: revokeLiveEventsSchema }) dto: RevokeLiveEvents,
   ): void {
     this.stream.revoke(dto.ownerUserIds);
   }

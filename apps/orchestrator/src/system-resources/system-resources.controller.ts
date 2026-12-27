@@ -1,9 +1,11 @@
+import {
+  systemResourceCapacitySchema,
+  systemResourcesSchema,
+  type SystemResourceCapacity,
+  type SystemResources,
+} from '@rebroid/core/contracts/system-resources';
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import {
-  SystemResourceCapacityDto,
-  SystemResourcesDto,
-} from './dto/system-resources.dto';
 import { SystemResourcesService } from './system-resources.service';
 
 @ApiTags('platform-system-resources')
@@ -12,14 +14,14 @@ export class SystemResourcesController {
   constructor(private readonly resources: SystemResourcesService) {}
 
   @Get('capacity')
-  @ApiOkResponse({ type: SystemResourceCapacityDto })
-  getCapacity() {
+  @ApiOkResponse({ standardSchema: systemResourceCapacitySchema })
+  getCapacity(): Promise<SystemResourceCapacity> {
     return this.resources.getCapacity();
   }
 
   @Get()
-  @ApiOkResponse({ type: SystemResourcesDto })
-  getUsage() {
+  @ApiOkResponse({ standardSchema: systemResourcesSchema })
+  getUsage(): Promise<SystemResources> {
     return this.resources.getUsage();
   }
 }

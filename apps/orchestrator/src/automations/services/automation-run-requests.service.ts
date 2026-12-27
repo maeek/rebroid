@@ -1,3 +1,7 @@
+import type {
+  ApiRunRequest,
+  RunAutomation,
+} from '@rebroid/core/contracts/automation-runs';
 import {
   BadRequestException,
   ConflictException,
@@ -5,8 +9,6 @@ import {
 } from '@nestjs/common';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
-import type { ApiRunRequestDto } from '../dto/api-run.dto';
-import type { RunAutomationDto } from '../dto/automation-run.dto';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { AutomationStartPolicy } from '../entities/automation-trigger.entity';
 import { PriorApiRun, type ApiRunGrant } from '../persistence/api-run-receipt';
@@ -38,7 +40,7 @@ export class AutomationRunRequestsService {
     private readonly definitions: AutomationDefinitionService,
   ) {}
 
-  async runFromApi(id: string, dto: ApiRunRequestDto) {
+  async runFromApi(id: string, dto: ApiRunRequest) {
     if (
       dto.shortcutInvocation ||
       Boolean(dto.deliveryKey) !== Boolean(dto.requestDigest)
@@ -66,7 +68,7 @@ export class AutomationRunRequestsService {
   async run(
     ownerUserId: string,
     id: string,
-    dto: RunAutomationDto,
+    dto: RunAutomation,
     apiGrant?: ApiRunGrant,
   ) {
     if (dto.useCurrentProfile && (dto.profileMode || dto.profileName)) {
@@ -116,7 +118,7 @@ export class AutomationRunRequestsService {
 
   private targetOptions(
     ownerUserId: string,
-    dto: RunAutomationDto,
+    dto: RunAutomation,
     apiGrant: ApiRunGrant | undefined,
   ) {
     const target = requestedTarget(dto);
@@ -128,7 +130,7 @@ export class AutomationRunRequestsService {
   private async deviceOptions(
     ownerUserId: string,
     targetDeviceId: string | null | undefined,
-    dto: RunAutomationDto,
+    dto: RunAutomation,
     apiGrant: ApiRunGrant | undefined,
   ): Promise<AutomationRunTargetOptions> {
     const device = await this.targetApplications.assertOwnerAccess(
@@ -169,7 +171,7 @@ export class AutomationRunRequestsService {
 /** A virtual machine is found and checked by its provider when the run is queued. */
 const machineOptions = (
   target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
-  dto: RunAutomationDto,
+  dto: RunAutomation,
   apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
   const noun = target.kind === 'container' ? 'container' : 'virtual machine';

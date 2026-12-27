@@ -1,6 +1,6 @@
 import 'server-only'
 import { jsonRequestVoid } from '@/server/orchestrator/request'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { ClearMachineOwners } from '@rebroid/core/virtual-machines/metadata'
 
 const maxOwnersPerRequest = 256
 
@@ -9,7 +9,7 @@ export const clearVirtualMachineOwners = async (userIds: readonly string[], sign
   const owners = [...new Set(userIds)]
   for (let start = 0; start < owners.length; start += maxOwnersPerRequest) {
     signal?.throwIfAborted()
-    const input: OrchestratorApiSchemas['ClearMachineOwnersDto'] = {
+    const input: ClearMachineOwners = {
       ownerUserIds: owners.slice(start, start + maxOwnersPerRequest)
     }
     await jsonRequestVoid('/virtual-machines/owners/clear', 'POST', input, { signal })

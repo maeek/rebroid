@@ -246,13 +246,7 @@ export const openRemoteDesktopWorld = async () => {
       features as unknown as FeatureFlagsService,
     ),
   );
-  app.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.register(websocket, {
     options: { maxPayload: websocketMaxPayload },

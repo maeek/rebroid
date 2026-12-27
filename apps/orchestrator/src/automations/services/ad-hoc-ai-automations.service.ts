@@ -1,12 +1,12 @@
+import type {
+  RunAdHocAi,
+  SuggestAdHocAiPrompts,
+} from '@rebroid/core/contracts/automation-ai';
+import type { AutomationRunEvent } from '@rebroid/core/contracts/automation-runs';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { AutomationAiDefinitionFactory } from '../ai/automation-ai-definition.factory';
 import { AutomationAiSuggestionsService } from '../ai/automation-ai-suggestions.service';
-import {
-  RunAdHocAiAutomationDto,
-  SuggestAdHocAiPromptsDto,
-} from '../dto/automation-ai-run.dto';
-import { AutomationRunEventDto } from '../dto/automation-run-event.dto';
 import {
   AutomationRunStatus,
   AutomationRunTrigger,
@@ -36,7 +36,7 @@ export class AdHocAiAutomationsService {
     private readonly features: FeatureFlagsService,
   ) {}
 
-  async runAdHocAi(dto: RunAdHocAiAutomationDto) {
+  async runAdHocAi(dto: RunAdHocAi) {
     const device = await this.targetApplications.assertOwnerAccess(
       dto.ownerUserId,
       dto.targetDeviceId,
@@ -81,7 +81,7 @@ export class AdHocAiAutomationsService {
     return this.mapper.run(run);
   }
 
-  async suggestAdHocAiPrompts(dto: SuggestAdHocAiPromptsDto) {
+  async suggestAdHocAiPrompts(dto: SuggestAdHocAiPrompts) {
     const device = await this.targetApplications.assertOwnerAccess(
       dto.ownerUserId,
       dto.targetDeviceId,
@@ -131,7 +131,7 @@ export class AdHocAiAutomationsService {
       ownerUserId.trim(),
       runs.map((run) => run.id),
     );
-    const byRun = new Map<string, AutomationRunEventDto[]>();
+    const byRun = new Map<string, AutomationRunEvent[]>();
     for (const event of events) {
       const group = byRun.get(event.runId);
       if (group) group.push(event);

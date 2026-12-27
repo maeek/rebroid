@@ -13,13 +13,7 @@ type OpenApiDocument = {
 };
 
 const document = JSON.parse(
-  readFileSync(
-    resolve(
-      __dirname,
-      '../../../../packages/orchestrator-contracts/openapi.json',
-    ),
-    'utf8',
-  ),
+  readFileSync(resolve(__dirname, '../../openapi.json'), 'utf8'),
 ) as OpenApiDocument;
 
 const expectNoRequestBody = (path: string, method: string) => {

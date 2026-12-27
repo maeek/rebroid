@@ -3,7 +3,7 @@ import {
   type OrchestratorErrorCode,
 } from '@rebroid/core/contracts/error-codes';
 
-export { orchestratorErrorCodes, type OrchestratorErrorCode };
+export type { OrchestratorErrorCode };
 
 const knownCodes = new Set<string>(orchestratorErrorCodes);
 

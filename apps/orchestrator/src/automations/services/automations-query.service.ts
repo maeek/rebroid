@@ -1,3 +1,9 @@
+import type {
+  AutomationOption,
+  AutomationsGridPage,
+  AutomationsGridQuery,
+  RunnableAutomationOption,
+} from '@rebroid/core/contracts/automations';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
@@ -5,12 +11,6 @@ import {
   type AutomationDefinitionStep,
 } from '@rebroid/core/automation/definition';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
-import {
-  AutomationOptionDto,
-  AutomationsGridPageDto,
-  ListAutomationsGridQueryDto,
-  RunnableAutomationOptionDto,
-} from '../dto/automation.dto';
 import { gridTargets } from '../persistence/automation-grid-query';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -27,7 +27,7 @@ export class AutomationsQueryService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async listOptions(ownerUserId: string): Promise<AutomationOptionDto[]> {
+  async listOptions(ownerUserId: string): Promise<AutomationOption[]> {
     const automations = await this.automations.listByOwner(ownerUserId);
     return automations.map(
       ({
@@ -61,7 +61,7 @@ export class AutomationsQueryService {
 
   async listRunnableOptions(
     ownerUserId: string,
-  ): Promise<RunnableAutomationOptionDto[]> {
+  ): Promise<RunnableAutomationOption[]> {
     const automations = await this.automations.listRunnableByOwner(ownerUserId);
     return automations.map(
       ({ id, name, definitionJson, configuredKeysJson, inputRevision }) => {
@@ -81,9 +81,7 @@ export class AutomationsQueryService {
     );
   }
 
-  async listGrid(
-    query: ListAutomationsGridQueryDto,
-  ): Promise<AutomationsGridPageDto> {
+  async listGrid(query: AutomationsGridQuery): Promise<AutomationsGridPage> {
     const { items, targetsByAutomation, ...page } =
       await this.automations.listGrid(query);
     return {

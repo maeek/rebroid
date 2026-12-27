@@ -1,7 +1,7 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import { isRecord } from '../../common/object-record';
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { z, ZodError, toJSONSchema } from 'zod';
-import { AutomationCommandDto } from '../dto/automation-command.dto';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationCommandContext,
@@ -68,7 +68,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
-  listCommands(): AutomationCommandDto[] {
+  listCommands(): AutomationCommand[] {
     const privileged = this.redroid.privileged;
     return [...this.commands.values()]
       .map(

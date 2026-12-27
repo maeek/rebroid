@@ -26,9 +26,9 @@ const fetchSpec = async (url, specPath) => {
 const contracts = [
   {
     name: "orchestrator",
-    spec: "packages/orchestrator-contracts/openapi.json",
-    schema: "packages/orchestrator-contracts/src/schema.ts",
-    // A spec builds the document from the code, without a running server.
+    spec: "apps/orchestrator/openapi.json",
+    // A spec builds the document from the code, without a running server, and
+    // compares it otherwise. Web takes its types from the schemas themselves.
     updateSpec: () =>
       execFileSync(
         process.execPath,
@@ -67,12 +67,17 @@ if (requestedContract && selectedContracts.length === 0) {
 
 for (const contract of selectedContracts) {
   const specPath = resolve(root, contract.spec);
-  const schemaPath = resolve(root, contract.schema);
   if (fetchSpecs) await contract.updateSpec(specPath);
+  if (!contract.schema) continue;
 
   execFileSync(
     resolve(root, "node_modules/.bin/openapi-typescript"),
-    [specPath, "--output", schemaPath, ...(check ? ["--check"] : [])],
+    [
+      specPath,
+      "--output",
+      resolve(root, contract.schema),
+      ...(check ? ["--check"] : []),
+    ],
     {
       cwd: root,
       stdio: "inherit",

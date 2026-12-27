@@ -1,3 +1,4 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import {
   isDefaultAiCapability,
   isRoutedAiCapability,
@@ -5,9 +6,8 @@ import {
   type RoutedAiCapability,
 } from '@rebroid/core/automation/ai-run';
 import type { AutomationAiRunInput } from './automation-ai.types';
-import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
-export type RoutedAiCapabilities = readonly AutomationCommandDto[];
+export type RoutedAiCapabilities = readonly AutomationCommand[];
 
 const appNavigation = [
   'open',
@@ -205,7 +205,7 @@ const routingHints: Record<
 };
 
 type RoutingRequest = {
-  commands: readonly AutomationCommandDto[];
+  commands: readonly AutomationCommand[];
   goal: string;
   input: Pick<AutomationAiRunInput, 'capabilities'>;
 };

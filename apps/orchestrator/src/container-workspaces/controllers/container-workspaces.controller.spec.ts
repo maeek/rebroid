@@ -55,13 +55,7 @@ beforeEach(async () => {
   server = module.createNestApplication<NestFastifyApplication>(
     new FastifyAdapter(),
   );
-  server.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  server.useGlobalPipes(new HttpValidationPipe());
   await server.init();
   await server.getHttpAdapter().getInstance().ready();
 });

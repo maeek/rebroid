@@ -1,7 +1,8 @@
+import { logLevelSettingsSchema } from '@rebroid/core/contracts/logging'
 import 'server-only'
 import { logger, setLogLevel } from '@/server/observability/logger'
 import { request } from '@/server/orchestrator/request'
-import { logLevelSettingsSchema, webLogLevel } from '@/shared/contracts/log-level'
+import { webLogLevel } from '@/shared/contracts/log-level'
 
 const syncIntervalMs = 30_000
 const syncState = globalThis as typeof globalThis & { rebroidLogLevelSync?: NodeJS.Timeout }

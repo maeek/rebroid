@@ -1,13 +1,11 @@
+import type { AutomationRunEvent } from '@rebroid/core/contracts/automation-runs';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CHANGE_BUS,
   type ChangeBus,
 } from '../../browser-events/contracts/change-bus.port';
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
-import type {
-  AutomationRunEventInput,
-  AutomationRunEventRecord,
-} from './automation-run-events.types';
+import type { AutomationRunEventInput } from './automation-run-events.types';
 
 @Injectable()
 export class AutomationRunEventBus {
@@ -53,7 +51,7 @@ export class AutomationRunEventBus {
   }
 
   /** Has browsers read a stored event. Lists of runs show none of its steps, so they only hear of the run itself. */
-  publish({ runId, ownerUserId, type }: AutomationRunEventRecord) {
+  publish({ runId, ownerUserId, type }: AutomationRunEvent) {
     this.changes.publish(`run:${runId}`, { ownerUserId });
     if (type.startsWith('run.')) this.changes.publish('runs', { ownerUserId });
   }

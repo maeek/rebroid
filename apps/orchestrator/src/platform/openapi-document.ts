@@ -1,7 +1,7 @@
+import { orchestratorErrorResponseSchema } from '@rebroid/core/contracts/error-response';
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { OrchestratorErrorResponseDto } from '../common/errors/error-response.dto';
-import { zodToOpenApi } from '../common/zod-to-openapi';
+import { extraModelsOf, zodToOpenApi } from '../common/zod-to-openapi';
 import { secretHeaderName } from '../security/shared-secret.guard';
 
 const config = new DocumentBuilder()
@@ -43,6 +43,6 @@ const config = new DocumentBuilder()
 /** Describes the routes of the app's controllers. The app need not run. */
 export const buildOpenApiDocument = (app: INestApplication) =>
   SwaggerModule.createDocument(app, config, {
-    extraModels: [OrchestratorErrorResponseDto],
+    extraModels: extraModelsOf(orchestratorErrorResponseSchema),
     standardSchemaConverter: zodToOpenApi,
   });

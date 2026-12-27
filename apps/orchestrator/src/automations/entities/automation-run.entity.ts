@@ -1,3 +1,5 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
+
 import {
   Column,
   CreateDateColumn,
@@ -7,20 +9,24 @@ import {
   VirtualColumn,
 } from 'typeorm';
 
-export enum AutomationRunStatus {
-  Queued = 'queued',
-  Running = 'running',
-  Success = 'success',
-  Failed = 'failed',
-  Canceled = 'canceled',
-}
+export const AutomationRunStatus = {
+  Queued: 'queued',
+  Running: 'running',
+  Success: 'success',
+  Failed: 'failed',
+  Canceled: 'canceled',
+} as const;
+export type AutomationRunStatus =
+  (typeof AutomationRunStatus)[keyof typeof AutomationRunStatus];
 
-export enum AutomationRunTrigger {
-  Manual = 'manual',
-  Api = 'api',
-  Schedule = 'schedule',
-  Webhook = 'webhook',
-}
+export const AutomationRunTrigger = {
+  Manual: 'manual',
+  Api: 'api',
+  Schedule: 'schedule',
+  Webhook: 'webhook',
+} as const;
+export type AutomationRunTrigger =
+  (typeof AutomationRunTrigger)[keyof typeof AutomationRunTrigger];
 
 export type AutomationRunTargetKind =
   'managed' | 'external' | 'virtual-machine' | 'container';

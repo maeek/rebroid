@@ -1,12 +1,12 @@
+import type {
+  AutomationRunEvent,
+  AutomationRunEventPage,
+} from '@rebroid/core/contracts/automation-runs';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  AutomationRunEventDto,
-  AutomationRunEventPageDto,
-} from '../dto/automation-run-event.dto';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -90,7 +90,7 @@ export class AutomationRunDetailsService {
   async listRunConversationEvents(
     ownerUserId: string,
     runId: string,
-  ): Promise<AutomationRunEventDto[]> {
+  ): Promise<AutomationRunEvent[]> {
     await this.assertOwnedRun(ownerUserId, runId);
     return this.events.listConversationEvents(ownerUserId, [runId]);
   }
@@ -99,7 +99,7 @@ export class AutomationRunDetailsService {
     ownerUserId: string,
     runId: string,
     after: number,
-  ): Promise<AutomationRunEventPageDto> {
+  ): Promise<AutomationRunEventPage> {
     await this.assertOwnedRun(ownerUserId, runId);
     return this.events.listPage(ownerUserId, runId, after);
   }

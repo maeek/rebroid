@@ -1,5 +1,4 @@
-/** Lines the service log browser reads; the orchestrator accepts up to this many per read. */
-export const maxServiceLogTail = 10_000
+import { maxServiceLogTail } from '@rebroid/core/logging/service-log-tail'
 
 export const defaultServiceLogTail = 500
 

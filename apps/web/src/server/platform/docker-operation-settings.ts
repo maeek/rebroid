@@ -1,10 +1,10 @@
+import { dockerOperationLimitsSchema } from '@rebroid/core/contracts/settings-forms'
 import 'server-only'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
-import { dockerOperationLimitsSchema } from '@/shared/contracts/docker-operation-limits'
 
 const path = '/platform/docker/operation-limits'
 

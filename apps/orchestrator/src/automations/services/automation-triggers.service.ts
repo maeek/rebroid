@@ -1,3 +1,9 @@
+import type {
+  AutomationTriggersGridPage,
+  AutomationTriggersGridQuery,
+  CreateAutomationTrigger,
+  UpdateAutomationTrigger,
+} from '@rebroid/core/contracts/automation-triggers';
 import { writeStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { randomUUID } from 'node:crypto';
@@ -25,12 +31,6 @@ import {
 import { featureOffSkip } from '@rebroid/core/automation/schedule-skips';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
-import {
-  AutomationTriggersGridPageDto,
-  CreateAutomationTriggerDto,
-  ListAutomationTriggersGridQueryDto,
-  UpdateAutomationTriggerDto,
-} from '../dto/automation-trigger.dto';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
@@ -75,7 +75,7 @@ const stringifyTags = (value: unknown) =>
 
 const assertNoDeviceOptions = (
   kind: Exclude<WorkflowTargetRef['kind'], 'device'>,
-  { profileMode, profileName, triggerConfig }: UpdateAutomationTriggerDto,
+  { profileMode, profileName, triggerConfig }: UpdateAutomationTrigger,
 ) => {
   if (profileMode || profileName || triggerConfig?.startPolicy != null)
     throw new BadRequestException(
@@ -103,7 +103,7 @@ const runTargetOptions = (
  */
 const assertTriggerInputRevision = (
   current: AutomationTrigger,
-  dto: UpdateAutomationTriggerDto,
+  dto: UpdateAutomationTrigger,
 ) => {
   const revision = current.inputRevision ?? 0;
   const clearsWorkflowSecrets =
@@ -156,8 +156,8 @@ export class AutomationTriggersService implements OnModuleInit {
   }
 
   async listGrid(
-    query: ListAutomationTriggersGridQueryDto,
-  ): Promise<AutomationTriggersGridPageDto> {
+    query: AutomationTriggersGridQuery,
+  ): Promise<AutomationTriggersGridPage> {
     const page = await this.triggers.listGrid(query);
     return {
       ...page,
@@ -175,7 +175,7 @@ export class AutomationTriggersService implements OnModuleInit {
     return this.mapper.trigger(trigger, latestRuns.get(id));
   }
 
-  async create(dto: CreateAutomationTriggerDto) {
+  async create(dto: CreateAutomationTrigger) {
     const ownerUserId = dto.ownerUserId.trim();
     const workflow = await this.queries.getEntity(
       ownerUserId,
@@ -235,11 +235,7 @@ export class AutomationTriggersService implements OnModuleInit {
     return this.mapper.trigger(saved);
   }
 
-  async update(
-    ownerUserId: string,
-    id: string,
-    dto: UpdateAutomationTriggerDto,
-  ) {
+  async update(ownerUserId: string, id: string, dto: UpdateAutomationTrigger) {
     const existing = await this.getEntity(ownerUserId, id);
     const stored = storedTargetOf(existing);
     const target = requestedTarget(dto) ?? stored;
@@ -284,7 +280,7 @@ export class AutomationTriggersService implements OnModuleInit {
   private async workflowForUpdate(
     ownerUserId: string,
     existing: AutomationTrigger,
-    dto: UpdateAutomationTriggerDto,
+    dto: UpdateAutomationTrigger,
     device: FoundTarget | undefined,
   ) {
     if (
@@ -303,7 +299,7 @@ export class AutomationTriggersService implements OnModuleInit {
   private configurationPatch(
     current: AutomationTrigger,
     existing: AutomationTrigger,
-    dto: UpdateAutomationTriggerDto,
+    dto: UpdateAutomationTrigger,
     {
       target,
       workflow,
@@ -378,7 +374,7 @@ export class AutomationTriggersService implements OnModuleInit {
   /** Merges a partial trigger configuration over the stored one and normalizes it for the kind of target. */
   private updatedTriggerConfig(
     current: AutomationTrigger,
-    dto: UpdateAutomationTriggerDto,
+    dto: UpdateAutomationTrigger,
     targetKind: WorkflowTargetRef['kind'],
   ) {
     const triggerType = dto.triggerType ?? current.triggerType;

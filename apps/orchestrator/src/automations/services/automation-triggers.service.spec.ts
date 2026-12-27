@@ -1,10 +1,10 @@
+import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { CreateAutomationTriggerDto } from '../dto/automation-trigger.dto';
 import {
   AutomationStartPolicy,
   AutomationTrigger,
@@ -42,7 +42,7 @@ describe('trigger configuration', () => {
   const unregister = jest.fn();
   const register = jest.fn();
   const findByOwnerAndId = jest.fn();
-  const input: CreateAutomationTriggerDto = {
+  const input: CreateAutomationTrigger = {
     ownerUserId: 'owner',
     name: 'Morning check',
     automationId: 'workflow',

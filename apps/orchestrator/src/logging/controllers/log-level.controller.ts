@@ -1,6 +1,11 @@
+import {
+  logLevelSettingsSchema,
+  updateLogLevelsSchema,
+  type LogLevelSettings,
+  type UpdateLogLevels,
+} from '@rebroid/core/contracts/logging';
 import { Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { LogLevelDto, UpdateLogLevelsDto } from '../dto/log-level.dto';
 import { LogLevelService } from '../services/log-level.service';
 
 @ApiTags('logging')
@@ -9,14 +14,16 @@ export class LogLevelController {
   constructor(private readonly logLevel: LogLevelService) {}
 
   @Get()
-  @ApiOkResponse({ type: LogLevelDto })
-  read(): LogLevelDto {
+  @ApiOkResponse({ standardSchema: logLevelSettingsSchema })
+  read(): LogLevelSettings {
     return this.logLevel.snapshot();
   }
 
   @Put()
-  @ApiOkResponse({ type: LogLevelDto })
-  update(@Body() dto: UpdateLogLevelsDto): Promise<LogLevelDto> {
+  @ApiOkResponse({ standardSchema: logLevelSettingsSchema })
+  update(
+    @Body({ schema: updateLogLevelsSchema }) dto: UpdateLogLevels,
+  ): Promise<LogLevelSettings> {
     return this.logLevel.update(dto.services);
   }
 }

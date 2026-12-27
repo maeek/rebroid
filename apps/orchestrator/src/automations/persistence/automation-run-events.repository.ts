@@ -1,3 +1,7 @@
+import type {
+  AutomationRunEvent as AutomationRunEventAnswer,
+  AutomationRunEventType,
+} from '@rebroid/core/contracts/automation-runs';
 import { isRecord } from '../../common/object-record';
 import {
   assertNewApiRun,
@@ -14,11 +18,7 @@ import {
   type EntityManager,
 } from 'typeorm';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
-import type {
-  AutomationRunEventInput,
-  AutomationRunEventRecord,
-  AutomationRunEventType,
-} from '../events/automation-run-events.types';
+import type { AutomationRunEventInput } from '../events/automation-run-events.types';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -72,7 +72,7 @@ function isActiveTargetConflict(error: unknown) {
 
 type RunTransition =
   | {
-      status: AutomationRunStatus.Running;
+      status: 'running';
       shortcutRuntimeKey?: string;
       /** The attachment a run connected after it was queued while the device was offline. */
       targetAttachmentId?: string;
@@ -82,10 +82,7 @@ type RunTransition =
       error: null;
     }
   | {
-      status:
-        | AutomationRunStatus.Success
-        | AutomationRunStatus.Failed
-        | AutomationRunStatus.Canceled;
+      status: 'success' | 'failed' | 'canceled';
       completedAt: Date;
       error: string | null;
     };
@@ -493,12 +490,12 @@ export class AutomationRunEventsRepository {
   }
 }
 
-const toRecord = (event: AutomationRunEvent): AutomationRunEventRecord => ({
+const toRecord = (event: AutomationRunEvent): AutomationRunEventAnswer => ({
   id: event.id,
   runId: event.runId,
   ownerUserId: event.ownerUserId,
   sequence: event.sequence,
-  type: event.type as AutomationRunEventRecord['type'],
+  type: event.type as AutomationRunEventType,
   stepId: event.stepId,
   parentStepId: event.parentStepId,
   message: event.message,

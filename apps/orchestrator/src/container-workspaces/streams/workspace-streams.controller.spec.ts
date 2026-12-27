@@ -40,13 +40,7 @@ beforeEach(async () => {
   server.useGlobalGuards(
     new FeatureFlagsGuard(server.get(Reflector), world.workspaces.features),
   );
-  server.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  server.useGlobalPipes(new HttpValidationPipe());
   await server.init();
   await server.getHttpAdapter().getInstance().ready();
 });

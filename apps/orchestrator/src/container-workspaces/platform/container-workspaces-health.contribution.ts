@@ -1,3 +1,4 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import {
   Inject,
   Injectable,
@@ -8,7 +9,6 @@ import {
   HEALTH_CONTRIBUTIONS,
   type HealthContributionRegistryPort,
 } from '../../health/contracts/health-contribution-registry.port';
-import type { ServiceHealthDto } from '../../health/dto/health-response.dto';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { WorkspaceRuntimeService } from '../runtime/workspace-runtime.service';
@@ -45,7 +45,7 @@ export class ContainerWorkspacesHealthContribution
     this.unregister?.();
   }
 
-  private async read(): Promise<ServiceHealthDto> {
+  private async read(): Promise<ServiceHealth> {
     const running = await this.workspaces.countRunning();
     const blocked = await this.whatCannotStart();
     const ok = blocked === null;

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dockerOperationLimitsSchema } from '../src/shared/contracts/docker-operation-limits'
+import { dockerOperationLimitsSchema } from '@rebroid/core/contracts/settings-forms'
 import { defaultOrchestratorUiSettings } from '../src/shared/model/settings/orchestrator-ui-settings'
 import { filterGrid } from './filter-grid'
 

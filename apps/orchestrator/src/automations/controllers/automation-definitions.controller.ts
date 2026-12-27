@@ -1,3 +1,14 @@
+import {
+  automationOptionSchema,
+  automationSchema,
+  automationsGridPageSchema,
+  automationsGridQuerySchema,
+  createAutomationSchema,
+  runnableAutomationOptionSchema,
+  type AutomationsGridQuery,
+  type CreateAutomation,
+} from '@rebroid/core/contracts/automations';
+import { z } from 'zod';
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -6,14 +17,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import {
-  AutomationDto,
-  AutomationOptionDto,
-  AutomationsGridPageDto,
-  CreateAutomationDto,
-  ListAutomationsGridQueryDto,
-  RunnableAutomationOptionDto,
-} from '../dto/automation.dto';
 import { AutomationsQueryService } from '../services/automations-query.service';
 import { AutomationsService } from '../services/automations.service';
 import { automationsOperation } from './automations-operation';
@@ -30,29 +33,31 @@ export class AutomationDefinitionsController {
 
   @Get('grid')
   @ApiOperation(automationsOperation('listGrid'))
-  @ApiOkResponse({ type: AutomationsGridPageDto })
-  listGrid(@Query() query: ListAutomationsGridQueryDto) {
+  @ApiOkResponse({ standardSchema: automationsGridPageSchema })
+  listGrid(
+    @Query({ schema: automationsGridQuerySchema }) query: AutomationsGridQuery,
+  ) {
     return this.queries.listGrid(query);
   }
 
   @Get('options')
   @ApiOperation(automationsOperation('listOptions'))
-  @ApiOkResponse({ type: AutomationOptionDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(automationOptionSchema) })
   listOptions(@Query('ownerUserId') ownerUserId: string) {
     return this.queries.listOptions(ownerUserId);
   }
 
   @Get('runnable/options')
   @ApiOperation(automationsOperation('listRunnableOptions'))
-  @ApiOkResponse({ type: RunnableAutomationOptionDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(runnableAutomationOptionSchema) })
   listRunnableOptions(@Query('ownerUserId') ownerUserId: string) {
     return this.queries.listRunnableOptions(ownerUserId);
   }
 
   @Post()
   @ApiOperation(automationsOperation('create'))
-  @ApiCreatedResponse({ type: AutomationDto })
-  create(@Body() dto: CreateAutomationDto) {
+  @ApiCreatedResponse({ standardSchema: automationSchema })
+  create(@Body({ schema: createAutomationSchema }) dto: CreateAutomation) {
     return this.automations.create(dto);
   }
 }

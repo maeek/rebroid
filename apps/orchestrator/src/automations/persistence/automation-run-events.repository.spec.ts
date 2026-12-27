@@ -107,7 +107,9 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
   }
 });
 
-const createRunPersistence = async (status = AutomationRunStatus.Running) => {
+const createRunPersistence = async (
+  status: AutomationRunStatus = AutomationRunStatus.Running,
+) => {
   const db = await new SerializedSqliteDataSource({
     type: 'better-sqlite3',
     database: ':memory:',
@@ -661,9 +663,7 @@ it('rolls back a terminal status and sequence when event insertion fails, then p
   try {
     const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const received = jest.spyOn(bus, 'publish');
-    const finish = (
-      status: AutomationRunStatus.Success | AutomationRunStatus.Canceled,
-    ) =>
+    const finish = (status: 'success' | 'canceled') =>
       bus.transitionRun(run.id, {
         status,
         completedAt: new Date(),

@@ -9,11 +9,12 @@ import {
   assertAutomationPermission,
   assertDefinitionPermissions,
   requireRunnableWorkflow,
+  type ProfileChoice,
   type requireAutomationUser
 } from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
 import { assertMayUseKind } from './target-permissions'
-import type { RunAutomationInput, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
+import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
@@ -33,7 +34,7 @@ export const requireSchedulableWorkflow = async (
   user: AutomationUser,
   automationId: string,
   target: WorkflowTargetRef | undefined,
-  options: Pick<RunAutomationInput, 'profileMode' | 'profileName'>,
+  options: ProfileChoice,
   stored = false
 ) => {
   if (!target || target.kind === 'device') {

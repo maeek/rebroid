@@ -1,3 +1,4 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import {
   Inject,
   Injectable,
@@ -9,7 +10,6 @@ import {
   HEALTH_CONTRIBUTIONS,
   type HealthContributionRegistryPort,
 } from '../health/contracts/health-contribution-registry.port';
-import type { ServiceHealthDto } from '../health/dto/health-response.dto';
 import {
   STREAM_RELAY,
   type StreamRelayPort,
@@ -53,7 +53,7 @@ export class StreamRelayHealthContribution
     this.unregister?.();
   }
 
-  private async read(): Promise<ServiceHealthDto> {
+  private async read(): Promise<ServiceHealth> {
     const ok = (await this.relay.health()) === 'ok';
     return {
       ok,

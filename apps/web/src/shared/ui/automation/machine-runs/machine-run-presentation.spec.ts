@@ -23,6 +23,7 @@ const step = (status: 'success' | 'failed' | 'skipped', from: number, to: number
   status,
   startedAt: at(from),
   completedAt: at(to),
+  output: null,
   error: error ?? null
 })
 const run = (patch: Partial<ApplicationWorkflowRun>): ApplicationWorkflowRun =>

@@ -1,11 +1,12 @@
+import type { DisplaySession } from '@rebroid/core/contracts/diagnostics'
 import type { ExternalAdminSession } from '@rebroid/core/contracts/external-devices'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export type ServiceHealth = OrchestratorApiSchemas['ServiceHealthDto']
-export type OrchestratorHealth = OrchestratorApiSchemas['OrchestratorDiagnosticsDto']
-export type DisplaySidecarSession = OrchestratorApiSchemas['DockerSidecarAdminSessionDto'] &
-  Partial<Pick<ExternalAdminSession, 'provider' | 'deviceName'>>
-export type DockerMetricsSnapshot = OrchestratorApiSchemas['DockerMetricsSnapshotDto']
+export type {
+  DockerMetricsSnapshot,
+  OrchestratorDiagnostics as OrchestratorHealth,
+  ServiceHealth
+} from '@rebroid/core/contracts/diagnostics'
+export type DisplaySidecarSession = DisplaySession & Partial<Pick<ExternalAdminSession, 'provider' | 'deviceName'>>
 
 export type ServiceContainer = { id: string; name: string }
 export type ServiceContainers = Partial<

@@ -43,3 +43,17 @@ describe('HttpValidationPipe with a schema', () => {
     expect(message.join('').length).toBeLessThan(11_000);
   });
 });
+
+it.each([
+  ['a repeated value', ['a', 'b'], 'a,b'],
+  ['a value', 'a', 'a'],
+  ['no value', undefined, undefined],
+])('passes %s of the query on as text', async (_, value, expected) => {
+  await expect(
+    pipe.transform<unknown>(value, {
+      type: 'query',
+      data: 'ownerUserId',
+      metatype: String,
+    }),
+  ).resolves.toEqual(expected);
+});

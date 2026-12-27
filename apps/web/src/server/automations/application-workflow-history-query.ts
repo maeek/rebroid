@@ -1,11 +1,8 @@
+import { applicationWorkflowRunPageSchema, applicationWorkflowRunSchema } from '@rebroid/core/contracts/automation-runs'
 import 'server-only'
 import { z } from 'zod'
 import { routeResourceId } from '@/server/http/route-input'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
-import {
-  applicationWorkflowRunPageSchema,
-  applicationWorkflowRunSchema
-} from '@/server/orchestrator/automations/schemas'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { emptyRequest } from '@/server/orchestrator/request'
 import { authorizeVirtualMachines } from '@/server/orchestrator/virtual-machines/caller'

@@ -1,13 +1,10 @@
+import { liveEventsTokenSchema } from '@rebroid/core/contracts/live-events'
 import 'server-only'
-import { z } from 'zod'
 import { jsonRequest } from '../request'
-import { contractObject } from '../response-schema'
-import type { LiveEventsGrant, LiveEventsToken } from '@/shared/contracts/live-events'
-
-const tokenSchema = contractObject<LiveEventsToken>()({ token: z.string(), expiresAt: z.string() })
+import type { LiveEventsGrant } from '@/shared/contracts/live-events'
 
 export const orchestratorLiveEventsClient = {
   createToken(grant: LiveEventsGrant, signal?: AbortSignal) {
-    return jsonRequest('/events/token', 'POST', grant, tokenSchema, { signal })
+    return jsonRequest('/events/token', 'POST', grant, liveEventsTokenSchema, { signal })
   }
 }

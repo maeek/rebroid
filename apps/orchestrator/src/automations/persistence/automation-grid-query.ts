@@ -1,6 +1,6 @@
+import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { Repository } from 'typeorm';
-import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import {
   Automation,
   AutomationLastStatus,
@@ -75,7 +75,7 @@ export const gridTargets = (rows: readonly GridTargetRow[]) => ({
 export const readAutomationGridPage = async <T extends GridResource>(
   repository: Repository<T>,
   kind: GridKind,
-  input: ListAutomationsGridQueryDto & { enabled?: string },
+  input: AutomationsGridQuery & { enabled?: string },
 ) => {
   const ownerUserId = input.ownerUserId.trim();
   const page = Math.max(Math.trunc(input.page ?? 1), 1);

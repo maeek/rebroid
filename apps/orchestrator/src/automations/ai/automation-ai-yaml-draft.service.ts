@@ -1,3 +1,4 @@
+import type { DraftAutomationYaml } from '@rebroid/core/contracts/automations';
 import {
   BadRequestException,
   HttpException,
@@ -17,7 +18,6 @@ import {
   AUTOMATION_DRAFT_TIMEOUT_MS,
   type AutomationYamlDraftStreamEvent,
 } from '@rebroid/core/automation/yaml-draft';
-import { DraftAutomationYamlDto } from '../dto/automation.dto';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
@@ -48,7 +48,7 @@ export class AutomationAiYamlDraftService {
   ) {}
 
   async *draftEvents(
-    dto: DraftAutomationYamlDto,
+    dto: DraftAutomationYaml,
     options: { abortSignal?: AbortSignal } = {},
   ): AsyncGenerator<AutomationYamlDraftStreamEvent> {
     try {
@@ -66,7 +66,7 @@ export class AutomationAiYamlDraftService {
   }
 
   private async *runDraftEvents(
-    dto: DraftAutomationYamlDto,
+    dto: DraftAutomationYaml,
     { abortSignal }: { abortSignal?: AbortSignal },
   ): AsyncGenerator<AutomationYamlDraftStreamEvent> {
     yield {

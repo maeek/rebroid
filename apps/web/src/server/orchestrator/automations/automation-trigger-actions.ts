@@ -13,12 +13,12 @@ import { orchestratorAutomationsClient } from './client'
 import { machineRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
-import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
+import type { SaveAutomationTriggerInput, UpdateAutomationTriggerInput } from '@/shared/contracts/automation'
 
 const triggerTarget = z.object({ id: automationId })
 
 /** The form adds the revision it was opened with. */
-const isPause = ({ enabled, inputRevision: _, ...rest }: Partial<SaveAutomationTriggerInput>) =>
+const isPause = ({ enabled, inputRevision: _, ...rest }: UpdateAutomationTriggerInput) =>
   enabled === false && Object.keys(rest).length === 0
 
 export const createAutomationTriggerAction = async (request: SaveAutomationTriggerInput) =>
@@ -43,7 +43,7 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
     { fallbackMessage: 'Could not create the trigger.', logLabel: 'createAutomationTriggerAction' }
   )
 
-export const updateAutomationTriggerAction = async (triggerId: string, request: Partial<SaveAutomationTriggerInput>) =>
+export const updateAutomationTriggerAction = async (triggerId: string, request: UpdateAutomationTriggerInput) =>
   runSafeAction(
     async () => {
       const { id } = parseActionInput(triggerTarget, { id: triggerId })

@@ -1,3 +1,5 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
+
 import {
   Column,
   CreateDateColumn,
@@ -6,14 +8,18 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum AutomationTriggerType {
-  Schedule = 'schedule',
-}
+export const AutomationTriggerType = {
+  Schedule: 'schedule',
+} as const;
+export type AutomationTriggerType =
+  (typeof AutomationTriggerType)[keyof typeof AutomationTriggerType];
 
-export enum AutomationStartPolicy {
-  RequireRunning = 'require-running',
-  StartIfNeeded = 'start-if-needed',
-}
+export const AutomationStartPolicy = {
+  RequireRunning: 'require-running',
+  StartIfNeeded: 'start-if-needed',
+} as const;
+export type AutomationStartPolicy =
+  (typeof AutomationStartPolicy)[keyof typeof AutomationStartPolicy];
 
 @Entity({ name: 'automation_triggers' })
 export class AutomationTrigger {

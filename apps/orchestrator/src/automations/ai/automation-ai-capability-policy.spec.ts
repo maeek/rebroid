@@ -1,3 +1,4 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import {
   aiCapabilities,
   aiCapabilityEffect,
@@ -11,12 +12,11 @@ import {
   withheldCapabilities,
   withheldPrompt,
 } from './automation-ai-capability-policy';
-import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
 const command = (
   uses: string,
-  overrides: Partial<AutomationCommandDto> = {},
-): AutomationCommandDto => ({
+  overrides: Partial<AutomationCommand> = {},
+): AutomationCommand => ({
   uses,
   label: uses,
   description: '',

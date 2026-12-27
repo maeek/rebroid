@@ -1,3 +1,4 @@
+import type { RunAutomationStep } from '@rebroid/core/contracts/automation-runs';
 import {
   BadRequestException,
   ConflictException,
@@ -10,7 +11,6 @@ import {
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import { RunAutomationStepDto } from '../dto/automation-step-run.dto';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import {
   AutomationRunStartPolicy,
@@ -31,7 +31,7 @@ const machineTypeOfTarget = {
 
 /** The provider checks the machine and its owner when the run is admitted. */
 const machineOptions = (
-  { attachmentId }: RunAutomationStepDto,
+  { attachmentId }: RunAutomationStep,
   target: VirtualMachineTargetRef,
 ) => {
   if (attachmentId !== undefined)
@@ -49,7 +49,7 @@ export class AdHocStepRunsService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async run(dto: RunAutomationStepDto) {
+  async run(dto: RunAutomationStep) {
     const target = requestedTarget(dto);
     if (!target) throw new BadRequestException('Choose a machine.');
     if (target.kind === 'container')
@@ -65,7 +65,7 @@ export class AdHocStepRunsService {
   }
 
   private async deviceOptions(
-    { ownerUserId, attachmentId }: RunAutomationStepDto,
+    { ownerUserId, attachmentId }: RunAutomationStep,
     targetDeviceId: string,
   ): Promise<AutomationRunTargetOptions> {
     const device = await this.targetApplications.assertOwnerAccess(
@@ -86,7 +86,7 @@ export class AdHocStepRunsService {
   }
 
   /** The same validation as a saved step: command, fields and timeout. */
-  private definitionOf(dto: RunAutomationStepDto, type: WorkflowMachineType) {
+  private definitionOf(dto: RunAutomationStep, type: WorkflowMachineType) {
     return this.definitions.normalize({
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,

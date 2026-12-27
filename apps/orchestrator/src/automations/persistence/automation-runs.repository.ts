@@ -1,5 +1,5 @@
+import type { WorkflowRunHistoryQuery } from '@rebroid/core/contracts/automation-runs';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
-import type { WorkflowRunHistoryQueryDto } from '../dto/automation-run.dto';
 import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -139,7 +139,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   async searchHistory(
     automationId: string | undefined,
-    input: WorkflowRunHistoryQueryDto,
+    input: WorkflowRunHistoryQuery,
     cursor?: RunHistoryCursor,
   ) {
     // Every page reads the snapshot the first one saw, so runs that start meanwhile cannot shift the offset.

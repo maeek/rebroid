@@ -1,3 +1,4 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import {
   Inject,
   Injectable,
@@ -8,14 +9,13 @@ import {
   HEALTH_CONTRIBUTIONS,
   type HealthContributionRegistryPort,
 } from '../health/contracts/health-contribution-registry.port';
-import type { ServiceHealthDto } from '../health/dto/health-response.dto';
 import { diskLevel, diskSpaceInGb, type DiskSpace } from './host-disk-space';
 import { HostDiskService } from './host-disk.service';
 
 const HEALTH_KEY = 'host-disk';
 const UNREADABLE = 'The free disk space of the server could not be read.';
 
-const diskHealth = (disk: DiskSpace | null): ServiceHealthDto => {
+const diskHealth = (disk: DiskSpace | null): ServiceHealth => {
   if (!disk) return { ok: false, status: 'disabled', message: UNREADABLE };
   const level = diskLevel(disk);
   const { freeGb, minimumGb } = diskSpaceInGb(disk);

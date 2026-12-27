@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, type KeyboardEvent } from 'react'
+import { maxServiceLogTail } from '@rebroid/core/logging/service-log-tail'
 import { useFormatter, useTranslations } from 'next-intl'
 import { NumberInput } from '@/components/ui/number-input'
-import { maxServiceLogTail, readServiceLogTail } from '@/shared/model/platform/service-log-tail'
+import { readServiceLogTail } from '@/shared/model/platform/service-log-tail'
 
 /** How many lines to read, typed. The count applies on Enter or when the field loses focus. */
 export const LineLimitField = ({

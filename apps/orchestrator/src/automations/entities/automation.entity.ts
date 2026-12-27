@@ -1,3 +1,5 @@
+/* oxlint-disable no-redeclare -- a type may share the name of its values */
+
 import {
   Column,
   CreateDateColumn,
@@ -6,13 +8,15 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-export enum AutomationLastStatus {
-  NeverRun = 'never_run',
-  Success = 'success',
-  Failed = 'failed',
-  Canceled = 'canceled',
-  Running = 'running',
-}
+export const AutomationLastStatus = {
+  NeverRun: 'never_run',
+  Success: 'success',
+  Failed: 'failed',
+  Canceled: 'canceled',
+  Running: 'running',
+} as const;
+export type AutomationLastStatus =
+  (typeof AutomationLastStatus)[keyof typeof AutomationLastStatus];
 
 @Entity({ name: 'automations' })
 export class Automation {

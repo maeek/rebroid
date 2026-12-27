@@ -1,3 +1,8 @@
+import { maxServiceLogTail } from '@rebroid/core/logging/service-log-tail';
+import {
+  type ServiceLogEntry,
+  type ServiceLogs,
+} from '@rebroid/core/contracts/logging';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { hostname } from 'node:os';
 import {
@@ -11,11 +16,6 @@ import {
 import { readEngine } from '../../docker/contracts/engine-read';
 import type { ContainerLogEntry } from '../../docker/docker.types';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import {
-  maxServiceLogTail,
-  type ServiceLogEntryDto,
-  type ServiceLogsDto,
-} from '../dto/service-logs.dto';
 import { resolveServiceLogSources } from '../utils/service-log-sources';
 
 const defaultServiceLogTail = 500;
@@ -33,9 +33,9 @@ type SourceRead = {
 export const mergeNewest = (
   reads: readonly SourceRead[],
   limit: number,
-): ServiceLogEntryDto[] => {
+): ServiceLogEntry[] => {
   const cursors = reads.map((read) => read.entries.length - 1);
-  const merged: ServiceLogEntryDto[] = [];
+  const merged: ServiceLogEntry[] = [];
   while (merged.length < limit) {
     let pick = -1;
     let newest = '';
@@ -86,7 +86,7 @@ export class ServiceLogsService {
   async read(
     tail = defaultServiceLogTail,
     sinceSeconds?: number,
-  ): Promise<ServiceLogsDto> {
+  ): Promise<ServiceLogs> {
     const lines = Math.min(tail, maxServiceLogTail);
     const { data, unavailable } = await readEngine(this.features, () =>
       Promise.all([

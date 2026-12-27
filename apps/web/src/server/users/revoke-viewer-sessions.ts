@@ -2,8 +2,10 @@ import 'server-only'
 import { jsonRequestVoid } from '@/server/orchestrator/request'
 import type { ViewerRevocationKind } from '@/server/persistence/web-maintenance-repository'
 import type { RevokeWorkspaceStreams } from '@rebroid/core/contracts/container-workspace-streams'
+import type { RevokeDisplaySessions } from '@rebroid/core/contracts/diagnostics'
+import type { RevokeLiveEvents } from '@rebroid/core/contracts/live-events'
 import type { RevokeRemoteDesktopSessions } from '@rebroid/core/contracts/remote-desktops'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { RevokeConsoleSessions } from '@rebroid/core/virtual-machines/console'
 
 const maxOwnersPerRequest = 256
 
@@ -25,7 +27,9 @@ export const revokeViewerSessionsForUsers = async (
   for (let start = 0; start < owners.length; start += maxOwnersPerRequest) {
     signal?.throwIfAborted()
     const input:
-      | OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto' | 'RevokeConsoleSessionsDto' | 'RevokeBrowserEventsDto']
+      | RevokeDisplaySessions
+      | RevokeConsoleSessions
+      | RevokeLiveEvents
       | RevokeWorkspaceStreams
       | RevokeRemoteDesktopSessions = {
       ownerUserIds: owners.slice(start, start + maxOwnersPerRequest)

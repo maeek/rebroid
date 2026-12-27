@@ -12,16 +12,14 @@ import { MODULE_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { z } from 'zod';
 import { AppModule } from '../app.module';
 import { buildOpenApiDocument } from './openapi-document';
 
 type OpenApiDocument = ReturnType<typeof buildOpenApiDocument>;
 type ModuleImport = NonNullable<DynamicModule['imports']>[number];
 
-const contractPath = resolve(
-  __dirname,
-  '../../../../packages/orchestrator-contracts/openapi.json',
-);
+const contractPath = resolve(__dirname, '../../openapi.json');
 
 /** `scripts/openapi-generate.mjs --fetch` sets it to write the document instead of comparing it. */
 const writes = process.env.REBROID_WRITE_OPENAPI === '1';
@@ -154,41 +152,22 @@ it('matches the committed OpenAPI contract', async () => {
   });
 }, 60_000);
 
-/** What a parameter without a class has at runtime. Nest validates none of them. */
-const typesNothingValidates = new Set<unknown>([
-  undefined,
-  Object,
-  Array,
-  String,
-  Number,
-  Boolean,
-]);
-
-/** The methods that take a whole body or query which no schema or DTO class checks. */
+/** The methods that take a whole body or query which no schema checks. */
 const unvalidated = (controller: Type) => {
   const { prototype } = controller as { prototype: object };
   return Object.getOwnPropertyNames(prototype).filter((method) => {
-    const types = (Reflect.getMetadata(
-      'design:paramtypes',
-      prototype,
-      method,
-    ) ?? []) as unknown[];
     const parameters = (Reflect.getMetadata(
       ROUTE_ARGS_METADATA,
       controller,
       method,
-    ) ?? {}) as Record<
-      string,
-      { index: number; data?: unknown; schema?: unknown }
-    >;
+    ) ?? {}) as Record<string, { data?: unknown; schema?: unknown }>;
     return Object.entries(parameters).some(
-      ([key, { index, data, schema }]) =>
+      ([key, { data, schema }]) =>
         [RouteParamtypes.BODY, RouteParamtypes.QUERY].includes(
           Number(key.split(':')[0]),
         ) &&
         data === undefined &&
-        !schema &&
-        typesNothingValidates.has(types[index]),
+        !schema,
     );
   });
 };
@@ -210,16 +189,6 @@ const checkedInTheHandler: Record<string, string[]> = {
   ],
   ExternalDeviceViewerController: ['open'],
   ExternalViewerAdministrationController: ['revoke'],
-  // `deliver` takes whatever the sender of a webhook posts.
-  WorkflowWebhooksController: [
-    'create',
-    'rename',
-    'updateSettings',
-    'enable',
-    'addListener',
-    'updateListener',
-    'deliver',
-  ],
 };
 
 (writes ? it.skip : it)(
@@ -238,6 +207,7 @@ const checkedInTheHandler: Record<string, string[]> = {
 it('notices a body or query that nothing validates', () => {
   class ProbeDto {}
   type Caller = { userId: string };
+  const schema = z.strictObject({ userId: z.string() });
   @Controller()
   class ProbeController {
     @Post() typeOnlyBody(@Body() _body: Caller) {}
@@ -245,6 +215,7 @@ it('notices a body or query that nothing validates', () => {
     @Post() listBody(@Body() _body: ProbeDto[]) {}
     @Post() classBody(@Body() _body: ProbeDto) {}
     @Post() ownPipe(@Body({ transform: String }) _body: Caller) {}
+    @Post() withSchema(@Body({ schema }) _body: Caller) {}
     @Post() oneField(@Query('name') _name: string) {}
   }
 
@@ -252,6 +223,7 @@ it('notices a body or query that nothing validates', () => {
     'typeOnlyBody',
     'typeOnlyQuery',
     'listBody',
+    'classBody',
     'ownPipe',
   ]);
 });

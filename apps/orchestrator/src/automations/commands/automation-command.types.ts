@@ -101,6 +101,3 @@ export const defineAutomationCommand = <
   ...definition,
   execute: definition.execute as AutomationCommandDefinition['execute'],
 });
-
-export type { AutomationCommandEditorMetadata };
-export type { AutomationCommandOutputMetadata };

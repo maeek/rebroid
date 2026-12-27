@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { WorkflowWebhooksController } from './workflow-webhooks.controller';
 
@@ -34,15 +33,15 @@ const listener = {
   targetDeviceId: 'device-1',
   startPolicy: 'require-running',
   mappings: { marker: '/body/marker' },
-};
+} as const;
 
 describe('WorkflowWebhooksController', () => {
   describe('endpoint changes', () => {
-    it('creates an endpoint with a trimmed name and its settings', async () => {
+    it('creates an endpoint with its name and settings', async () => {
       const { repo, controller } = createController();
 
       await controller.create(owner, {
-        name: '  Deploy hook ',
+        name: 'Deploy hook',
         allowedMethods: ['POST', 'PUT'],
         expiresAt: null,
       });
@@ -53,23 +52,10 @@ describe('WorkflowWebhooksController', () => {
       });
     });
 
-    it.each([
-      ['an empty name', { name: '   ' }],
-      ['a long name', { name: 'x'.repeat(121) }],
-      ['unknown fields', { name: 'Hook', secret: 'x' }],
-      ['duplicate methods', { name: 'Hook', allowedMethods: ['GET', 'GET'] }],
-      ['a non-object body', 'Hook'],
-    ])('rejects creation with %s', (_case, body) => {
-      const { repo, controller } = createController();
-
-      expect(() => controller.create(owner, body)).toThrow(BadRequestException);
-      expect(repo.create).not.toHaveBeenCalled();
-    });
-
     it('renames an endpoint', async () => {
       const { repo, controller } = createController();
 
-      await controller.rename(owner, endpointId, { name: ' Renamed ' });
+      await controller.rename(owner, endpointId, { name: 'Renamed' });
 
       expect(repo.rename).toHaveBeenCalledWith(
         'owner-1',
@@ -78,7 +64,7 @@ describe('WorkflowWebhooksController', () => {
       );
     });
 
-    it('updates settings and rejects an empty settings change', async () => {
+    it('updates settings', async () => {
       const { repo, controller } = createController();
 
       await controller.updateSettings(owner, endpointId, {
@@ -87,11 +73,6 @@ describe('WorkflowWebhooksController', () => {
       expect(repo.updateSettings).toHaveBeenCalledWith('owner-1', endpointId, {
         allowedMethods: ['GET'],
       });
-
-      expect(() => controller.updateSettings(owner, endpointId, {})).toThrow(
-        BadRequestException,
-      );
-      expect(repo.updateSettings).toHaveBeenCalledTimes(1);
     });
 
     it('requires the workflows feature only to enable an endpoint', async () => {
@@ -125,24 +106,15 @@ describe('WorkflowWebhooksController', () => {
       ).toThrow('disabled');
       expect(repo.setEnabled).not.toHaveBeenCalled();
     });
-
-    it('rejects a non-boolean enabled value', () => {
-      const { repo, controller } = createController();
-
-      expect(() =>
-        controller.enable(owner, endpointId, { enabled: 'true' }),
-      ).toThrow(BadRequestException);
-      expect(repo.setEnabled).not.toHaveBeenCalled();
-    });
   });
 
   describe('listeners', () => {
-    it('adds a parsed listener through the service', async () => {
+    it('adds a listener through the service', async () => {
       const { service, controller } = createController();
 
       await controller.addListener(owner, endpointId, {
         ...listener,
-        profileName: ' work ',
+        profileName: 'work',
       });
 
       expect(service.addListener).toHaveBeenCalledWith('owner-1', endpointId, {
@@ -151,21 +123,7 @@ describe('WorkflowWebhooksController', () => {
       });
     });
 
-    it.each([
-      ['a missing workflow revision', { ...listener, workflowRevision: -1 }],
-      ['an invalid mapping pointer', { ...listener, mappings: { a: 'x' } }],
-      ['an unknown start policy', { ...listener, startPolicy: 'always' }],
-      ['unknown fields', { ...listener, extra: true }],
-    ])('rejects a listener with %s', (_case, body) => {
-      const { service, controller } = createController();
-
-      expect(() => controller.addListener(owner, endpointId, body)).toThrow(
-        BadRequestException,
-      );
-      expect(service.addListener).not.toHaveBeenCalled();
-    });
-
-    it('updates a listener with the parsed patch', async () => {
+    it('updates a listener with the patch', async () => {
       const { service, controller } = createController();
       const patch = {
         workflowRevision: 3,
@@ -181,18 +139,6 @@ describe('WorkflowWebhooksController', () => {
         listenerId,
         patch,
       );
-    });
-
-    it('rejects a listener patch without a positive revision', () => {
-      const { service, controller } = createController();
-
-      expect(() =>
-        controller.updateListener(owner, endpointId, listenerId, {
-          workflowRevision: 3,
-          revision: 0,
-        }),
-      ).toThrow(BadRequestException);
-      expect(service.updateListener).not.toHaveBeenCalled();
     });
   });
 
@@ -221,47 +167,6 @@ describe('WorkflowWebhooksController', () => {
         'request-1',
         'PUT',
       );
-    });
-
-    it('accepts a raw body of exactly 64 KiB', async () => {
-      const { service, controller } = createController();
-
-      await controller.deliver({ capability, raw: 'x'.repeat(65536) }, request);
-
-      expect(service.deliver).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ['a short capability', { capability: 'a'.repeat(42), raw: '' }],
-      [
-        'a capability with invalid characters',
-        { capability: `${'a'.repeat(42)}+`, raw: '' },
-      ],
-      ['a missing raw body', { capability }],
-      ['a raw body over 64 KiB', { capability, raw: 'x'.repeat(65537) }],
-      [
-        'a multi-byte raw body over 64 KiB',
-        { capability, raw: 'é'.repeat(32769) },
-      ],
-      ['an unknown method', { capability, raw: '', method: 'TRACE' }],
-      ['a lowercase method', { capability, raw: '', method: 'post' }],
-      [
-        'an idempotency key with spaces',
-        { capability, raw: '', idempotencyKey: 'has space' },
-      ],
-      ['an empty idempotency key', { capability, raw: '', idempotencyKey: '' }],
-      [
-        'an idempotency key over 128 characters',
-        { capability, raw: '', idempotencyKey: 'k'.repeat(129) },
-      ],
-      ['unknown fields', { capability, raw: '', headers: {} }],
-    ])('rejects a delivery with %s', (_case, body) => {
-      const { service, controller } = createController();
-
-      expect(() => controller.deliver(body, request)).toThrow(
-        BadRequestException,
-      );
-      expect(service.deliver).not.toHaveBeenCalled();
     });
   });
 });

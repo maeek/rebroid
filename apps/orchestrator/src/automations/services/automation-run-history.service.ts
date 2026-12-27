@@ -1,3 +1,11 @@
+import type {
+  ActiveAutomationRun,
+  ApplicationWorkflowRun,
+  ApplicationWorkflowRunPage,
+  ApplicationWorkflowRunsQuery,
+  ApplicationWorkflowScope,
+  WorkflowRunHistoryQuery,
+} from '@rebroid/core/contracts/automation-runs';
 import {
   BadRequestException,
   Inject,
@@ -10,16 +18,6 @@ import {
   WORKFLOW_TARGETS,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
-import type {
-  ApplicationWorkflowRunDto,
-  ApplicationWorkflowRunPageDto,
-  ApplicationWorkflowScopeDto,
-  ListApplicationWorkflowRunsDto,
-} from '../dto/application-workflow-history.dto';
-import type {
-  ActiveAutomationRunDto,
-  WorkflowRunHistoryQueryDto,
-} from '../dto/automation-run.dto';
 import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
@@ -74,7 +72,7 @@ export class AutomationRunHistoryService {
 
   async searchRunHistory(
     id: string | undefined,
-    input: WorkflowRunHistoryQueryDto,
+    input: WorkflowRunHistoryQuery,
   ) {
     const cursor =
       input.cursor === undefined
@@ -92,7 +90,7 @@ export class AutomationRunHistoryService {
     };
   }
 
-  async listActiveRuns(ownerUserId: string): Promise<ActiveAutomationRunDto[]> {
+  async listActiveRuns(ownerUserId: string): Promise<ActiveAutomationRun[]> {
     const rows = await this.runs.listActive(ownerUserId);
     const showNames = this.features.isEnabled('feature.workflows');
     return rows.flatMap(({ run, workflowName }) => {
@@ -121,7 +119,7 @@ export class AutomationRunHistoryService {
     ownerUserId,
     targetDeviceId,
     targetHostId,
-  }: ApplicationWorkflowScopeDto) {
+  }: ApplicationWorkflowScope) {
     const target = historyTarget(targetDeviceId, targetHostId);
     const provider = this.targets.providerOf(target.kind);
     if (!provider.find)
@@ -136,7 +134,7 @@ export class AutomationRunHistoryService {
     q = '',
     automationId,
     ...scope
-  }: ListApplicationWorkflowRunsDto): Promise<ApplicationWorkflowRunPageDto> {
+  }: ApplicationWorkflowRunsQuery): Promise<ApplicationWorkflowRunPage> {
     const { items, total } = await this.runs.listApplicationWorkflows(
       scope.ownerUserId,
       await this.ownedTarget(scope),
@@ -163,9 +161,9 @@ export class AutomationRunHistoryService {
   }
 
   async getApplicationWorkflowRun(
-    scope: ApplicationWorkflowScopeDto,
+    scope: ApplicationWorkflowScope,
     runId: string,
-  ): Promise<ApplicationWorkflowRunDto> {
+  ): Promise<ApplicationWorkflowRun> {
     const record = await this.runs.findApplicationWorkflow(
       scope.ownerUserId,
       await this.ownedTarget(scope),

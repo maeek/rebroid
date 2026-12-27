@@ -1,3 +1,9 @@
+import {
+  updateWebhookListenerSchema,
+  createWebhookListenerSchema,
+  type UpdateWebhookListener,
+  type CreateWebhookListener,
+} from '@rebroid/core/contracts/workflow-webhooks';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
@@ -17,13 +23,7 @@ import {
   step,
 } from '../testing/virtual-machine-run-world';
 import { WorkflowWebhooksService } from './workflow-webhooks.service';
-import {
-  listenerPatchSchema,
-  requestFingerprint,
-  webhookListenerSchema,
-  type ListenerPatch,
-  type NewListener,
-} from './workflow-webhook';
+import { requestFingerprint } from './workflow-webhook';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 const onOtherHost = { ...machine, hostId: 'host-b' };
@@ -65,16 +65,18 @@ const open = async () => {
   });
   Object.assign(workflow, await db.getRepository(Automation).save(workflow));
   const { endpoint, capability } = await repo.create('owner', 'Release');
-  const listener = (fields: Partial<NewListener> = {}): NewListener => ({
+  const listener = (
+    fields: Partial<CreateWebhookListener> = {},
+  ): CreateWebhookListener => ({
     workflowRevision: workflow.inputRevision!,
     workflowId: workflow.id,
     target: machine,
     mappings: { tag: '/tag' },
     ...fields,
   });
-  const listen = (fields: Partial<NewListener> = {}) =>
+  const listen = (fields: Partial<CreateWebhookListener> = {}) =>
     service.addListener('owner', endpoint.id, listener(fields));
-  const update = (listenerId: string, fields: Partial<ListenerPatch>) =>
+  const update = (listenerId: string, fields: Partial<UpdateWebhookListener>) =>
     service.updateListener('owner', endpoint.id, listenerId, {
       workflowRevision: workflow.inputRevision!,
       revision: 1,
@@ -385,11 +387,11 @@ describe('the machine in a listener request', () => {
     { target: container },
   ])('accepts %j', (fields) => {
     expect(
-      webhookListenerSchema.safeParse({ ...request, ...fields }).success,
+      createWebhookListenerSchema.safeParse({ ...request, ...fields }).success,
     ).toBe(true);
-    expect(listenerPatchSchema.safeParse({ ...patch, ...fields }).success).toBe(
-      true,
-    );
+    expect(
+      updateWebhookListenerSchema.safeParse({ ...patch, ...fields }).success,
+    ).toBe(true);
   });
 
   it.each([
@@ -405,16 +407,16 @@ describe('the machine in a listener request', () => {
     { profileName: 'till' },
   ])('refuses %j', (fields) => {
     expect(
-      webhookListenerSchema.safeParse({ ...request, ...fields }).success,
+      createWebhookListenerSchema.safeParse({ ...request, ...fields }).success,
     ).toBe(false);
-    expect(listenerPatchSchema.safeParse({ ...patch, ...fields }).success).toBe(
-      false,
-    );
+    expect(
+      updateWebhookListenerSchema.safeParse({ ...patch, ...fields }).success,
+    ).toBe(false);
   });
 
   it('needs a machine for a new listener only', () => {
-    expect(webhookListenerSchema.safeParse(request).success).toBe(false);
-    expect(listenerPatchSchema.safeParse(patch).success).toBe(true);
+    expect(createWebhookListenerSchema.safeParse(request).success).toBe(false);
+    expect(updateWebhookListenerSchema.safeParse(patch).success).toBe(true);
   });
 });
 

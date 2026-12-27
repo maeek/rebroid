@@ -1,7 +1,7 @@
+import type { AutomationTriggersGridQuery } from '@rebroid/core/contracts/automation-triggers';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
-import type { ListAutomationTriggersGridQueryDto } from '../dto/automation-trigger.dto';
 import {
   AutomationTrigger,
   AutomationTriggerType,
@@ -105,7 +105,7 @@ export class AutomationTriggersRepository {
     });
   }
 
-  listGrid(query: ListAutomationTriggersGridQueryDto) {
+  listGrid(query: AutomationTriggersGridQuery) {
     return this.triggers.manager.transaction((manager) =>
       readAutomationGridPage(
         manager.getRepository(AutomationTrigger),

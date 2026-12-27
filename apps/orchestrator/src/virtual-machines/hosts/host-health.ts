@@ -1,13 +1,13 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import type {
   HostConsoleStatus,
   HostSummary,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { HealthContributionEntries } from '../../health/contracts/health-contribution';
-import type { ServiceHealthDto } from '../../health/dto/health-response.dto';
 
 const ready = (
   host: HostSummary,
-): Pick<ServiceHealthDto, 'ok' | 'status' | 'message'> => {
+): Pick<ServiceHealth, 'ok' | 'status' | 'message'> => {
   const { state } = host;
   switch (state.state) {
     case 'connected':
@@ -57,7 +57,7 @@ const ready = (
 export const hostHealth = (
   host: HostSummary,
   console: HostConsoleStatus,
-): ServiceHealthDto => {
+): ServiceHealth => {
   const { state } = host;
   return {
     ...ready(host),

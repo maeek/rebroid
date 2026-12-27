@@ -1,3 +1,7 @@
+import {
+  webhookOutcomeSchema,
+  type WebhookOutcome,
+} from '@rebroid/core/contracts/workflow-webhooks';
 import { z } from 'zod';
 import {
   webhookMethods,
@@ -6,14 +10,9 @@ import {
 import {
   type StoredListener,
   type ListenerConfig,
-  type WebhookOutcome,
   listenerConfigSchema,
-  webhookOutcomeStatuses,
 } from '../webhooks/workflow-webhook';
-import {
-  workflowTargetSchema,
-  type WorkflowTargetRef,
-} from '@rebroid/core/automation/targets';
+import { type WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { storedTargetOf, type StoredTarget } from '../services/stored-target';
 
 /** Row shapes and stored-JSON readers for the workflow webhook tables. */
@@ -59,17 +58,7 @@ export const allowedMethodsSchema: z.ZodType<WebhookMethod[]> = z.array(
   z.enum(webhookMethods),
 );
 export const namesSchema = z.array(z.string());
-export const outcomesSchema: z.ZodType<WebhookOutcome[]> = z.array(
-  z.looseObject({
-    targetDeviceId: z.string().optional(),
-    target: workflowTargetSchema.optional(),
-    reason: z.string().optional(),
-    listenerId: z.string(),
-    workflowId: z.string(),
-    status: z.enum(webhookOutcomeStatuses),
-    runId: z.string().optional(),
-  }),
-);
+export const outcomesSchema = z.array(webhookOutcomeSchema);
 
 /** Parses JSON stored in a webhook column, failing loudly when it is malformed. */
 export function readStored<T>(

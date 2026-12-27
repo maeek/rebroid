@@ -196,10 +196,13 @@ export const assertTargetApplication = async (targetDeviceId: string) => {
   }
 }
 
-export const assertRunProfilePermission = (
-  user: CurrentAutomationUser,
-  input: Pick<RunAutomationInput, 'profileMode' | 'profileName'>
-) => {
+/** The profile that a request, or a stored schedule, picks for its device. */
+export interface ProfileChoice {
+  profileMode?: string | null
+  profileName?: string | null
+}
+
+export const assertRunProfilePermission = (user: CurrentAutomationUser, input: ProfileChoice) => {
   if (
     (input.profileMode || input.profileName?.trim()) &&
     !hasPermission(user.permissions, 'applications:switch-profile')
@@ -220,7 +223,7 @@ const isLostTarget = (error: unknown) =>
 export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
-  target: RunAutomationInput,
+  target: Pick<RunAutomationInput, 'targetDeviceId' | 'startPolicy' | 'attachmentId'> & ProfileChoice,
   options?: {
     manualRun?: true
     unattended?: true

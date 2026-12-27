@@ -3,10 +3,7 @@ import { resolve, sep } from "node:path";
 import ts from "typescript";
 
 const root = resolve(import.meta.dirname, "..");
-const generatedContracts = new Set([
-  "@rebroid/display-sidecar-contracts",
-  "@rebroid/orchestrator-contracts",
-]);
+const generatedContracts = new Set(["@rebroid/display-sidecar-contracts"]);
 // Packages that exist for a protocol rather than for sharing. Each lists every
 // workspace that may consume it.
 const standaloneProtocolPackages = new Map([

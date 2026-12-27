@@ -32,8 +32,8 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 
 ### Packages
 
-- Runtime integrations belong in the owning app. App code imports from the owning file. Generated API contracts are type-only.
-- Requests, answers and live events are zod schemas in `@rebroid/core/contracts`, used by both apps, not DTO classes; those of virtual machines and libvirt hosts are in `@rebroid/core/virtual-machines`. Only automations and answers that just report, such as logs and metrics, still use DTO classes. See [API contracts](CONTRIBUTING.md#api-contracts).
+- Runtime integrations belong in the owning app. App code imports from the owning file. The generated display sidecar contract is type-only.
+- Requests, answers and live events are zod schemas in `@rebroid/core/contracts`, used by both apps, not DTO classes; those of virtual machines and libvirt hosts are in `@rebroid/core/virtual-machines`. See [API contracts](CONTRIBUTING.md#api-contracts).
 - The features, audit checks and services of a capability are data in `@rebroid/core/capabilities`. [Adding a capability](CONTRIBUTING.md#adding-a-capability) lists every place.
 - Code shared by two apps lives in `@rebroid/core`, exposed through subpaths such as `@rebroid/core/android/<module>`. Each domain needs two runtime app consumers.
 - Two kinds of code get their own package under `packages/` (see [Shared code](CONTRIBUTING.md#shared-code)):

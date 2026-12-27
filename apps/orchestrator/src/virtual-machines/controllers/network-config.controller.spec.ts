@@ -2,7 +2,7 @@ import { updateNetworkConfigSchema } from '@rebroid/core/virtual-machines/networ
 import type { NetworkConfigService } from '../networks/network-config.service';
 import type { Caller } from '../scope/caller';
 import { natNetwork } from '../testing/fake-network-config';
-import { requestValidation } from '../testing/request-validation';
+import { validateRequest } from '../../common/testing/validate-request';
 import { NetworkConfigController } from './network-config.controller';
 
 const caller: Caller = { userId: 'admin', scope: 'all' };
@@ -39,10 +39,7 @@ const passedOn = async (body: unknown) => {
   await controller.update(
     caller,
     natNetwork,
-    await requestValidation().transform(body, {
-      type: 'body',
-      schema: updateNetworkConfigSchema,
-    }),
+    await validateRequest(updateNetworkConfigSchema, body),
   );
   expect(update).toHaveBeenCalledWith(caller, natNetwork, expect.anything());
   return (update.mock.calls as unknown[][])[0][2];

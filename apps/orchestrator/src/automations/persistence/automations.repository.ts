@@ -1,7 +1,7 @@
+import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { ListAutomationsGridQueryDto } from '../dto/automation.dto';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { Automation } from '../entities/automation.entity';
 import {
@@ -87,7 +87,7 @@ export class AutomationsRepository {
       }>();
   }
 
-  listGrid(query: ListAutomationsGridQueryDto) {
+  listGrid(query: AutomationsGridQuery) {
     return this.automations.manager.transaction(async (manager) => {
       const page = await readAutomationGridPage(
         manager.getRepository(Automation),

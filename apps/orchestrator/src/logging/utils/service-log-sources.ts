@@ -1,13 +1,6 @@
+import type { ServiceLogComponent } from '@rebroid/core/contracts/logging';
 import { serviceNames } from '@rebroid/core/capabilities/index';
 import type { PlatformContainer } from '../../docker/docker.types';
-
-/**
- * The containers Rebroid's services write their logs in: `rebroid` holds the orchestrator, the web
- * console and the HTTPS entry point; the others hold one service each.
- */
-export const serviceLogComponents = ['rebroid', ...serviceNames] as const;
-
-export type ServiceLogComponent = (typeof serviceLogComponents)[number];
 
 export type ServiceLogSource = {
   component: ServiceLogComponent;

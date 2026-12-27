@@ -1,41 +1,42 @@
 import { AUTOMATION_DRAFT_TIMEOUT_MS } from '@rebroid/core/automation/yaml-draft'
-import { z } from 'zod'
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, requestVoid, responseRequest } from '../request'
-import { withoutStepImages } from './run-step-images'
+import { aiPromptSuggestionsSchema, clearedAdHocAiRunsSchema } from '@rebroid/core/contracts/automation-ai'
 import {
   activeAutomationRunSchema,
   adHocAiRunHistorySchema,
-  aiPromptSuggestionsSchema,
-  automationCommandSchema,
-  automationOptionSchema,
   automationRunEventPageSchema,
   automationRunEventSchema,
   automationRunHistoryRowSchema,
   automationRunSchema,
+  workflowRunHistoryPageSchema,
+  type WorkflowRunHistoryQuery as HistoryQuery
+} from '@rebroid/core/contracts/automation-runs'
+import { automationTriggerSchema, automationTriggersGridPageSchema } from '@rebroid/core/contracts/automation-triggers'
+import {
+  automationCommandSchema,
+  automationOptionSchema,
   automationSchema,
   automationsGridPageSchema,
-  automationTriggerSchema,
-  automationTriggersGridPageSchema,
   automationValidationSchema,
-  clearedAdHocAiRunsSchema,
-  runnableAutomationOptionSchema,
-  workflowRunHistoryPageSchema
-} from './schemas'
+  runnableAutomationOptionSchema
+} from '@rebroid/core/contracts/automations'
+import { z } from 'zod'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest, requestVoid, responseRequest } from '../request'
+import { withoutStepImages } from './run-step-images'
 import type {
   AutomationsGridQuery,
   AutomationTriggersGridQuery,
-  WorkflowRunHistoryQuery,
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
-  RunOnMachineInput,
   RunAutomationStepInput,
+  RunOnMachineInput,
   SaveAutomationInput,
   SaveAutomationTriggerInput,
-  SuggestAdHocAiPromptsInput
+  SuggestAdHocAiPromptsInput,
+  UpdateAutomationTriggerInput,
+  WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 const ownerQuery = (ownerUserId: string, filters: AutomationsGridQuery | AutomationTriggersGridQuery = {}) => {
   const query = new URLSearchParams({ ownerUserId })
@@ -123,10 +124,7 @@ export const orchestratorAutomationsClient = {
     ownerUserId: string,
     id: string | undefined,
     input: WorkflowRunHistoryQuery,
-    matching: Pick<
-      OrchestratorApiSchemas['WorkflowRunHistoryQueryDto'],
-      'matchingTargetIds' | 'matchingVirtualMachines'
-    >
+    matching: Pick<HistoryQuery, 'matchingTargetIds' | 'matchingVirtualMachines'>
   ) {
     const path =
       id === undefined ? '/automations/runs/history/search' : `/automations/${encodePathSegment(id)}/run-history/search`
@@ -222,7 +220,7 @@ export const orchestratorAutomationsClient = {
     return jsonRequest('/automations/triggers', 'POST', { ...input, ownerUserId }, automationTriggerSchema)
   },
 
-  updateTrigger(ownerUserId: string, id: string, input: Partial<SaveAutomationTriggerInput>) {
+  updateTrigger(ownerUserId: string, id: string, input: UpdateAutomationTriggerInput) {
     return jsonRequest(
       `/automations/triggers/${encodePathSegment(id)}?${ownerQuery(ownerUserId)}`,
       'PATCH',

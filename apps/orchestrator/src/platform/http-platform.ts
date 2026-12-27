@@ -121,11 +121,5 @@ export const configureFastifyPlatform = async (app: NestFastifyApplication) => {
   }
 
   app.useGlobalFilters(new HttpErrorEnvelopeFilter());
-  app.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
 };

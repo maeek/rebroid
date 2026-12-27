@@ -1,3 +1,4 @@
+import { type UpdateWebhookSettings } from '@rebroid/core/contracts/workflow-webhooks';
 import {
   BadRequestException,
   ConflictException,
@@ -18,7 +19,6 @@ import { webhookMethods } from '@rebroid/core/automation/webhook';
 import {
   hashWebhookValue,
   workflowReviewConflict,
-  type WebhookSettings,
   listenerConfig,
   type StoredListener,
 } from '../webhooks/workflow-webhook';
@@ -219,7 +219,7 @@ export class WorkflowWebhooksRepository {
     );
   }
 
-  create(owner: string, name: string, settings: WebhookSettings = {}) {
+  create(owner: string, name: string, settings: UpdateWebhookSettings = {}) {
     return this.transaction(async (db) => {
       const [{ count }]: { count: number }[] = await db.query(
         'SELECT count(*) AS count FROM workflow_webhooks WHERE ownerUserId=?',
@@ -309,7 +309,7 @@ export class WorkflowWebhooksRepository {
     });
   }
 
-  updateSettings(owner: string, id: string, settings: WebhookSettings) {
+  updateSettings(owner: string, id: string, settings: UpdateWebhookSettings) {
     return this.transaction(async (db) => {
       const row = await this.owned(db, owner, id);
       const methods = settings.allowedMethods;

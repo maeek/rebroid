@@ -1,3 +1,13 @@
+import {
+  automationCommandSchema,
+  automationValidationSchema,
+  draftAutomationYamlSchema,
+  validateAutomationYamlSchema,
+  type AutomationCommand,
+  type DraftAutomationYaml,
+  type ValidateAutomationYaml,
+} from '@rebroid/core/contracts/automations';
+import { z } from 'zod';
 import { once } from 'node:events';
 import { Body, Controller, Get, Post, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -6,12 +16,6 @@ import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { AutomationAiYamlDraftService } from '../ai/automation-ai-yaml-draft.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import { AutomationCommandDto } from '../dto/automation-command.dto';
-import {
-  AutomationValidationDto,
-  DraftAutomationYamlDto,
-  ValidateAutomationYamlDto,
-} from '../dto/automation.dto';
 import { automationsOperation } from './automations-operation';
 
 /** Workflow authoring aids: the command catalog, YAML validation and AI drafting. */
@@ -26,16 +30,18 @@ export class AutomationAuthoringController {
 
   @Get('commands')
   @ApiOperation(automationsOperation('listCommands'))
-  @ApiOkResponse({ type: AutomationCommandDto, isArray: true })
-  listCommands(): AutomationCommandDto[] {
+  @ApiOkResponse({ standardSchema: z.array(automationCommandSchema) })
+  listCommands(): AutomationCommand[] {
     return this.registry.listCommands();
   }
 
   @RequiresFeature('feature.workflows')
   @Post('validate-yaml')
   @ApiOperation(automationsOperation('validateYaml'))
-  @ApiOkResponse({ type: AutomationValidationDto })
-  validateYaml(@Body() dto: ValidateAutomationYamlDto) {
+  @ApiOkResponse({ standardSchema: automationValidationSchema })
+  validateYaml(
+    @Body({ schema: validateAutomationYamlSchema }) dto: ValidateAutomationYaml,
+  ) {
     return this.definitions.validateYaml(dto.yaml);
   }
 
@@ -46,7 +52,7 @@ export class AutomationAuthoringController {
     description: 'Server-sent draft generation events.',
   })
   async draftYamlStream(
-    @Body() dto: DraftAutomationYamlDto,
+    @Body({ schema: draftAutomationYamlSchema }) dto: DraftAutomationYaml,
     @Res() reply: FastifyReply,
   ) {
     const abortController = new AbortController();

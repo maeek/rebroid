@@ -1,11 +1,9 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import type { OperationDeadline } from '../../common/operation-deadline';
-import type { ServiceHealthDto } from '../dto/health-response.dto';
 
 /** Entries a contribution reports under its key, such as one per host, by entry id. */
-export type HealthContributionEntries = Readonly<
-  Record<string, ServiceHealthDto>
->;
+export type HealthContributionEntries = Readonly<Record<string, ServiceHealth>>;
 
 interface HealthContributionProbeContext {
   /** Summary reads are cached and bounded tighter than full diagnostics. */

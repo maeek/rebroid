@@ -16,6 +16,8 @@ export const runId = '596f2516-d545-4083-aeb6-75ddbb9520a4'
 export const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'a0000000-0000-4000-8000-000000000001' } as const
 
 export const definitionFor = (type: WorkflowMachineType) => ({
+  apiVersion: 'rebroid.io/automation/v3',
+  kind: 'Workflow',
   metadata: { name: 'Nightly' },
   spec: {
     inputs: [{ key: 'machine', type, required: true }],
@@ -53,6 +55,7 @@ export const schedule = {
   triggerType: 'schedule',
   triggerConfig: { cronExpression: '0 2 * * *' },
   lastRunAt: null,
+  lastRunId: null,
   nextRunAt: null,
   lastStatus: 'never_run',
   lastError: null,

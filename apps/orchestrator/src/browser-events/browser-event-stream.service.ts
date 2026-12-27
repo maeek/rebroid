@@ -1,3 +1,4 @@
+import type { LiveEventsToken } from '@rebroid/core/contracts/live-events';
 import {
   Inject,
   Injectable,
@@ -24,10 +25,13 @@ import {
   type ChangeReach,
   type ChangeTopic,
 } from './contracts/change-bus.port';
-import type {
-  BrowserEventFrameDto,
-  BrowserEventsTokenDto,
-} from './dto/browser-events.dto';
+
+/** `liveEventFrameSchema`, with the topics as the change bus names them. */
+type LiveEventFrame =
+  | { type: 'ready' }
+  | { type: 'changed'; topic: ChangeTopic }
+  | { type: 'event'; event: object }
+  | { type: 'heartbeat'; at: string };
 
 interface Authorization {
   grant: BrowserGrant;
@@ -37,7 +41,7 @@ interface Authorization {
 interface OpenStream {
   readonly grant: BrowserGrant;
   end(code: number, reason: string): void;
-  send(frame: BrowserEventFrameDto): void;
+  send(frame: LiveEventFrame): void;
   /** Opens the granted feeds whose feature is on and closes the others. */
   updateFeeds(): void;
 }
@@ -123,7 +127,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
     }
   }
 
-  createToken({ userId, scope, feeds }: BrowserGrant): BrowserEventsTokenDto {
+  createToken({ userId, scope, feeds }: BrowserGrant): LiveEventsToken {
     const now = Date.now();
     this.purgeExpiredTokens(now);
     this.dropTokenOverLimit(userId);
@@ -193,7 +197,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
       cleanup();
       socket.close(code, reason);
     };
-    const send = (frame: BrowserEventFrameDto) => {
+    const send = (frame: LiveEventFrame) => {
       if (ended || socket.readyState !== 1) return;
       if (socket.bufferedAmount > maxPendingSocketBytes) {
         end(1013, 'The live events consumer is too slow.');

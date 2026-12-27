@@ -1,12 +1,12 @@
+import type { ServiceHealth } from '@rebroid/core/contracts/diagnostics';
 import { Injectable } from '@nestjs/common';
 import { OcrSidecarService } from '../ocr-sidecar/ocr-sidecar.service';
-import type { ServiceHealthDto } from './dto/health-response.dto';
 
 @Injectable()
 export class OcrSidecarHealthService {
   constructor(private readonly sidecar: OcrSidecarService) {}
 
-  async health(): Promise<ServiceHealthDto> {
+  async health(): Promise<ServiceHealth> {
     const result = await this.sidecar.readiness();
     if (result.status === 'disabled') {
       return {

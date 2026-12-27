@@ -7,12 +7,12 @@ import {
   machineInputs,
   valueInputs,
 } from '@rebroid/core/automation/workflow-inputs';
-import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
-import {
-  AutomationRunDto,
-  AutomationRunHistoryRowDto,
-} from '../dto/automation-run.dto';
-import { AutomationTriggerDto } from '../dto/automation-trigger.dto';
+import type { Automation as AutomationAnswer } from '@rebroid/core/contracts/automations';
+import type {
+  AutomationRun as AutomationRunAnswer,
+  AutomationRunHistoryRow,
+} from '@rebroid/core/contracts/automation-runs';
+import type { AutomationTrigger as AutomationTriggerAnswer } from '@rebroid/core/contracts/automation-triggers';
 import {
   Automation,
   AutomationLastStatus,
@@ -31,7 +31,10 @@ import { storedTargetOf } from './stored-target';
 export class AutomationsDtoMapper {
   constructor(private readonly definitions: AutomationDefinitionService) {}
 
-  automation(automation: Automation, latestRun?: AutomationRun): AutomationDto {
+  automation(
+    automation: Automation,
+    latestRun?: AutomationRun,
+  ): AutomationAnswer {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
     );
@@ -52,7 +55,7 @@ export class AutomationsDtoMapper {
     automation: Automation,
     { metadata, spec }: AutomationDefinition,
     latestRun?: AutomationRun,
-  ): AutomationSummaryDto {
+  ) {
     return {
       id: automation.id,
       ownerUserId: automation.ownerUserId,
@@ -66,7 +69,7 @@ export class AutomationsDtoMapper {
     };
   }
 
-  run(run: AutomationRun): AutomationRunDto {
+  run(run: AutomationRun): AutomationRunAnswer {
     return {
       ...this.runFields(run),
       automationTriggerId: run.automationTriggerId,
@@ -84,10 +87,10 @@ export class AutomationsDtoMapper {
   runHistoryRow(
     run: AutomationRunSummaryFields,
     counts: Pick<
-      AutomationRunHistoryRowDto,
+      AutomationRunHistoryRow,
       'stepCount' | 'completedSteps' | 'failedSteps'
     >,
-  ): AutomationRunHistoryRowDto {
+  ): AutomationRunHistoryRow {
     return { ...this.runFields(run), ...counts };
   }
 
@@ -115,7 +118,7 @@ export class AutomationsDtoMapper {
   trigger(
     trigger: AutomationTrigger,
     latestRun?: AutomationRun,
-  ): AutomationTriggerDto {
+  ): AutomationTriggerAnswer {
     return {
       id: trigger.id,
       inputRevision: trigger.inputRevision ?? 0,

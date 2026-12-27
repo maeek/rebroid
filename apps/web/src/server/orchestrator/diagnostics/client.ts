@@ -1,14 +1,13 @@
+import {
+  dockerMetricsSnapshotSchema,
+  orchestratorDiagnosticsSchema,
+  serviceHealthSchema
+} from '@rebroid/core/contracts/diagnostics'
+import { systemResourceCapacitySchema, systemResourcesSchema } from '@rebroid/core/contracts/system-resources'
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, request } from '../request'
-import {
-  displaySidecarSessionSchema,
-  dockerMetricsSnapshotSchema,
-  orchestratorHealthSchema,
-  serviceHealthSchema,
-  systemResourceCapacitySchema,
-  systemResourcesSchema
-} from './schemas'
+import { displaySidecarSessionSchema } from './schemas'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 
 const externalViewerSessions = '/devices/external/viewer-sessions'
@@ -22,7 +21,7 @@ const withoutEmbeddedLogs = (health: ServiceHealth): ServiceHealth => {
 
 export const orchestratorDiagnosticsClient = {
   healthSummary(signal?: AbortSignal) {
-    return emptyRequest('/diagnostics/summary', orchestratorHealthSchema, { signal })
+    return emptyRequest('/diagnostics/summary', orchestratorDiagnosticsSchema, { signal })
   },
 
   dockerMetrics(signal?: AbortSignal) {

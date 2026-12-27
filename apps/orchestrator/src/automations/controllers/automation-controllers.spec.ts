@@ -11,6 +11,7 @@ import {
   type OpenAPIObject,
 } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
+import { zodToOpenApi } from '../../common/zod-to-openapi';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import {
@@ -32,13 +33,7 @@ import { automationControllers } from './automation-controllers';
 
 const committedContract = () =>
   JSON.parse(
-    readFileSync(
-      resolve(
-        __dirname,
-        '../../../../../packages/orchestrator-contracts/openapi.json',
-      ),
-      'utf8',
-    ),
+    readFileSync(resolve(__dirname, '../../../openapi.json'), 'utf8'),
   ) as OpenAPIObject;
 
 const fixture = async () => {
@@ -108,6 +103,7 @@ it('publishes the committed automation contract in its committed order', async (
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().build(),
+      { standardSchemaConverter: zodToOpenApi },
     );
     const committed = committedContract();
     const automationPaths = (paths: OpenAPIObject['paths']) =>

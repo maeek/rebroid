@@ -1,9 +1,9 @@
-import { ValidationPipe } from '@nestjs/common';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunsController } from './automation-runs.controller';
@@ -26,13 +26,7 @@ it('validates the app workflow history and run detail routes', async () => {
     new FastifyAdapter(),
   );
   app.setGlobalPrefix('api/v1');
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
   await app.init();
   try {
     const path = '/api/v1/automations/runs/history';

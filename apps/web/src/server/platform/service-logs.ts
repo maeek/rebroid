@@ -1,44 +1,13 @@
-import { serviceNames } from '@rebroid/core/capabilities/index'
-import { engineUnavailableSchema } from '@rebroid/core/contracts/shared-answers'
+import { serviceLogsQuerySchema, serviceLogsSchema } from '@rebroid/core/contracts/logging'
 import 'server-only'
-import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
-import { contractObject } from '@/server/orchestrator/response-schema'
-import { maxServiceLogTail } from '@/shared/model/platform/service-log-tail'
-import type { ServiceLogEntry, ServiceLogs, ServiceLogSource } from '@/shared/contracts/service-logs'
 
-const sourceSchema = contractObject<ServiceLogSource>()({
-  component: z.enum(['rebroid', ...serviceNames]),
-  containerId: z.string(),
-  containerName: z.string(),
-  state: z.string(),
-  available: z.boolean()
-})
-
-const entrySchema = contractObject<ServiceLogEntry>()({
-  containerId: z.string(),
-  stream: z.enum(['stdout', 'stderr']),
-  timestamp: z.string().nullable(),
-  text: z.string()
-})
-
-const serviceLogsSchema = contractObject<ServiceLogs>()({
-  unavailable: engineUnavailableSchema.optional(),
-  collectedAt: z.string(),
-  sources: z.array(sourceSchema),
-  entries: z.array(entrySchema)
-})
-
-const serviceLogsQuery = z.object({
-  tail: z.int().min(1).max(maxServiceLogTail),
-  sinceSeconds: z
-    .int()
-    .min(1)
-    .max(30 * 24 * 60 * 60)
-    .nullable()
-})
+/** As the page sends it, with null for no time window. */
+const serviceLogsQuery = serviceLogsQuerySchema
+  .required()
+  .extend({ sinceSeconds: serviceLogsQuerySchema.shape.sinceSeconds.unwrap().nullable() })
 
 /** The newest lines of Rebroid's service containers, for an administrator. */
 export const readServiceLogs = async (input: unknown, signal?: AbortSignal) => {

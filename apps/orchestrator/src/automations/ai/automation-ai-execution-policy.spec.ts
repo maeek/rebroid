@@ -1,3 +1,4 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import {
   resolveActionCommand,
   expectsScreenChange,
@@ -11,9 +12,8 @@ import {
   assertTargetSession,
   createTargetSession,
 } from './automation-device-target-session';
-import type { AutomationCommandDto } from '../dto/automation-command.dto';
 
-const command = (uses: string): AutomationCommandDto => ({
+const command = (uses: string): AutomationCommand => ({
   uses,
   label: uses,
   description: '',

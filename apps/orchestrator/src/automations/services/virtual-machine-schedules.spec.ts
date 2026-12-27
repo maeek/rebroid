@@ -1,5 +1,5 @@
+import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { NotFoundException } from '@nestjs/common';
-import type { CreateAutomationTriggerDto } from '../dto/automation-trigger.dto';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { openScheduleWorld } from '../testing/schedule-world';
@@ -86,7 +86,7 @@ describe('schedules on virtual machines', () => {
       });
   });
 
-  it.each<[string, Partial<CreateAutomationTriggerDto>, string]>([
+  it.each<[string, Partial<CreateAutomationTrigger>, string]>([
     ['a profile', { profileName: 'work' }, 'takes no profile or startup'],
     [
       'a start policy',

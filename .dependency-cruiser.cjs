@@ -741,14 +741,6 @@ module.exports = {
       from: { path: "^apps/web/src/server/" },
       to: { path: "^apps/web/src/(components|features|shared/ui)/" },
     },
-    {
-      name: "generated-orchestrator-contracts-only-through-web-boundaries",
-      severity: "error",
-      from: {
-        path: "^apps/web/src/(?!server/orchestrator/|shared/contracts/)",
-      },
-      to: { path: "^packages/orchestrator-contracts/" },
-    },
   ],
   options: {
     tsConfig: { fileName: ".dependency-cruiser.tsconfig.json" },

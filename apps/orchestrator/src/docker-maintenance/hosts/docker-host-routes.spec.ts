@@ -116,13 +116,7 @@ const openRoutes = async () => {
     { logger: false },
   );
   app.useGlobalFilters(new HttpErrorEnvelopeFilter());
-  app.useGlobalPipes(
-    new HttpValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(new HttpValidationPipe());
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   const send = async (method: 'GET' | 'POST' | 'DELETE', path: string) => {

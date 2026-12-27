@@ -1,3 +1,4 @@
+import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import type { ChatMessage } from '../../ai-provider/ai-provider-request';
 import { parseArguments } from './core/arguments';
 import {
@@ -12,7 +13,6 @@ import {
 } from '@rebroid/core/automation/machine-types';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
-import { AutomationCommandDto } from '../dto/automation-command.dto';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';
 
@@ -53,7 +53,7 @@ export const buildYamlDraftMessages = ({
 }: {
   prompt: string;
   machineType: WorkflowMachineType;
-  commands: AutomationCommandDto[];
+  commands: AutomationCommand[];
   modelSystemPrompt?: string | null;
   clarifications?: DraftClarification[];
 }): ChatMessage[] => [
@@ -153,7 +153,7 @@ export const yamlRepairMessage = (lastError: string): ChatMessage => ({
 export const assertDraftFits = (
   definition: AutomationDefinition,
   machineType: WorkflowMachineType,
-  commands: AutomationCommandDto[],
+  commands: AutomationCommand[],
 ) => {
   if (machineTypeOf(definition) !== machineType)
     throw new Error(`The machine input must have the type ${machineType}.`);
@@ -227,7 +227,7 @@ const clarificationText = (clarifications?: DraftClarification[]) => {
     : ['Clarifications already answered:', ...items].join('\n');
 };
 
-const commandCatalog = (commands: AutomationCommandDto[]) =>
+const commandCatalog = (commands: AutomationCommand[]) =>
   commands.map((command) => ({
     uses: command.uses,
     label: command.label,

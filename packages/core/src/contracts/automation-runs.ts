@@ -1,0 +1,394 @@
+import { z } from "zod";
+import { workflowTargetSchema } from "../automation/targets";
+import {
+  automationGridFilterFields,
+  automationIdField,
+  automationOwnerIdField,
+  inputRevisionField,
+  workflowInputValuesField,
+} from "./automations";
+import { isoDateTimeField, queryInt } from "./fields";
+import { named, request } from "./schema";
+
+/** The requests and answers of workflow runs, their events and their history. */
+
+export const automationRunStatuses = [
+  "queued",
+  "running",
+  "success",
+  "failed",
+  "canceled",
+] as const;
+export type AutomationRunStatus = (typeof automationRunStatuses)[number];
+
+export const automationRunTriggers = [
+  "manual",
+  "api",
+  "schedule",
+  "webhook",
+] as const;
+export type AutomationRunTrigger = (typeof automationRunTriggers)[number];
+
+export const automationStartPolicies = [
+  "require-running",
+  "start-if-needed",
+] as const;
+export type AutomationStartPolicy = (typeof automationStartPolicies)[number];
+
+export const automationRunEventTypes = [
+  "run.queued",
+  "run.preparing",
+  "run.started",
+  "run.completed",
+  "run.failed",
+  "run.canceled",
+  "step.started",
+  "step.completed",
+  "step.failed",
+  "step.progress",
+  "vision.ocr.exchange",
+  "ai.model.started",
+  "ai.model.completed",
+  "ai.plan.proposed",
+  "ai.plan.updated",
+  "ai.action.decided",
+  "ai.perception.observed",
+  "ai.perception.summary",
+  "ai.user.message",
+  "ai.message.completed",
+  "ai.tool.started",
+  "ai.tool.arguments",
+  "ai.tool.completed",
+  "ai.tool.failed",
+  "ai.guardrail.triggered",
+  "heartbeat",
+] as const;
+export type AutomationRunEventType = (typeof automationRunEventTypes)[number];
+
+// Fields that requests for a device share
+
+export const profileTargetFields = {
+  profileMode: z.enum(["persistent", "temporary"]).nullable().optional(),
+  profileName: z
+    .string()
+    .min(1)
+    .max(64)
+    .nullable()
+    .optional()
+    .meta({ example: "default" }),
+};
+
+export const startPolicyField = z.enum(automationStartPolicies);
+
+/** The verified connection of an external device. */
+export const attachmentIdField = z.uuid();
+
+// Answers
+
+const targetFields = {
+  targetDeviceId: z.string(),
+  targetKind: z.enum(["managed", "external", "virtual-machine", "container"]),
+  targetHostId: z.string().optional().meta({
+    description:
+      "The libvirt host of a virtual machine, whose UUID is in targetDeviceId.",
+  }),
+  targetContainerId: z.string().optional().meta({
+    description:
+      "The id of the container the run is bound to, whose name is in targetDeviceId.",
+  }),
+};
+
+export const activeAutomationRunSchema = named("ActiveAutomationRunDto", {
+  id: z.string(),
+  automationId: z.string(),
+  ...targetFields,
+  status: z.enum(["queued", "running"]),
+  createdAt: isoDateTimeField,
+  workflowName: z.string().nullable(),
+});
+export type ActiveAutomationRun = z.output<typeof activeAutomationRunSchema>;
+
+const stepResultSchema = named("AutomationStepResultDto", {
+  stepId: z.string().meta({ example: "wake-device" }),
+  uses: z.string().meta({ example: "android.viewerCommand" }),
+  parentStepId: z.string().nullable().optional(),
+  path: z.string().optional().meta({ example: "steps[0].then[0]" }),
+  status: z.enum(["success", "failed", "skipped"]),
+  startedAt: isoDateTimeField,
+  completedAt: isoDateTimeField,
+  // Stored results of earlier releases may lack these two.
+  output: z.record(z.string(), z.unknown()).nullable().default(null),
+  error: z.string().nullable().default(null),
+});
+export type AutomationStepResult = z.output<typeof stepResultSchema>;
+
+/** What a run shows in a list. */
+const runRowFields = {
+  id: z.string(),
+  automationId: z.string(),
+  trigger: z.enum(automationRunTriggers),
+  draft: z.boolean().optional().meta({
+    description:
+      "True when the run tested unsaved editor changes instead of the saved workflow.",
+  }),
+  status: z.enum(automationRunStatuses),
+  startedAt: isoDateTimeField.nullable(),
+  completedAt: isoDateTimeField.nullable(),
+  createdAt: isoDateTimeField,
+};
+
+const historyFields = {
+  ...runRowFields,
+  ...targetFields,
+  targetProfileMode: z.string().nullable(),
+  targetProfileName: z.string().nullable(),
+  error: z.string().nullable(),
+};
+
+const runFields = {
+  ...historyFields,
+  webhookEndpointId: z.string().optional(),
+  automationTriggerId: z.string().nullable(),
+  ownerUserId: z.string(),
+  targetAttachmentId: z.string().nullable().optional(),
+  stepResults: z.array(stepResultSchema),
+  failureRequestId: z.string().optional().meta({
+    description: "Request ID recorded for a failed service request.",
+  }),
+  failureCode: z
+    .string()
+    .optional()
+    .meta({ description: "Code recorded for a failed run." }),
+  updatedAt: isoDateTimeField,
+};
+
+export const automationRunSchema = named("AutomationRunDto", runFields);
+export type AutomationRun = z.output<typeof automationRunSchema>;
+
+export const automationRunHistoryRowSchema = named(
+  "AutomationRunHistoryRowDto",
+  {
+    ...historyFields,
+    stepCount: z.number(),
+    completedSteps: z.number(),
+    failedSteps: z.number(),
+  },
+);
+export type AutomationRunHistoryRow = z.output<
+  typeof automationRunHistoryRowSchema
+>;
+
+export const workflowRunHistoryPageSchema = named("WorkflowRunHistoryPageDto", {
+  items: z.array(automationRunHistoryRowSchema),
+  total: z.number(),
+  page: z.number(),
+  pageSize: z.number(),
+  nextCursor: z.string().nullable().meta({
+    description: "Pass as cursor to read the next page; null on the last page.",
+  }),
+});
+export type WorkflowRunHistoryPage = z.output<
+  typeof workflowRunHistoryPageSchema
+>;
+
+export const applicationWorkflowRunPageSchema = named(
+  "ApplicationWorkflowRunPageDto",
+  {
+    items: z.array(
+      named("ApplicationWorkflowRunRowDto", {
+        ...runRowFields,
+        automationName: z.string().nullable(),
+      }),
+    ),
+    total: z.number(),
+    pageSize: z.number(),
+  },
+);
+export type ApplicationWorkflowRunPage = z.output<
+  typeof applicationWorkflowRunPageSchema
+>;
+
+export const applicationWorkflowRunSchema = named("ApplicationWorkflowRunDto", {
+  ...runFields,
+  automationName: z.string().nullable(),
+});
+export type ApplicationWorkflowRun = z.output<
+  typeof applicationWorkflowRunSchema
+>;
+
+export const automationRunEventSchema = named("AutomationRunEventDto", {
+  id: z.string(),
+  runId: z.string(),
+  ownerUserId: z.string(),
+  sequence: z.number(),
+  type: z.enum(automationRunEventTypes),
+  stepId: z.string().nullable(),
+  parentStepId: z.string().nullable(),
+  message: z.string(),
+  data: z.record(z.string(), z.unknown()),
+  createdAt: isoDateTimeField,
+});
+export type AutomationRunEvent = z.output<typeof automationRunEventSchema>;
+
+export const automationRunEventPageSchema = named("AutomationRunEventPageDto", {
+  events: z.array(automationRunEventSchema),
+  nextAfter: z.number().nullable(),
+});
+export type AutomationRunEventPage = z.output<
+  typeof automationRunEventPageSchema
+>;
+
+export const adHocAiRunHistorySchema = named("AutomationAiRunHistoryDto", {
+  run: automationRunSchema,
+  events: z.array(automationRunEventSchema),
+});
+export type AdHocAiRunHistory = z.output<typeof adHocAiRunHistorySchema>;
+
+export const apiRunReceiptSchema = named("ApiRunReceiptDto", {
+  id: z.string().meta({ format: "uuid" }),
+});
+export type ApiRunReceipt = z.output<typeof apiRunReceiptSchema>;
+
+// Requests
+
+export const shortcutInvocationSchema = request("ShortcutInvocationDto", {
+  shortcutId: z.uuid(),
+  shortcutRevision: z.int().min(1),
+  invocationKey: z.uuid(),
+});
+export type ShortcutInvocation = z.output<typeof shortcutInvocationSchema>;
+
+export const runAutomationSchema = request("RunAutomationDto", {
+  ownerUserId: automationOwnerIdField,
+  ...profileTargetFields,
+  startPolicy: startPolicyField
+    .optional()
+    .meta({ description: "Left out, the device must be running." }),
+  inputRevision: inputRevisionField.optional(),
+  inputs: workflowInputValuesField.optional().meta({ writeOnly: true }),
+  useCurrentProfile: z.boolean().optional().meta({
+    description:
+      "Preserve the current managed profile when starting or attaching.",
+  }),
+  shortcutInvocation: shortcutInvocationSchema.optional(),
+  targetDeviceId: automationIdField
+    .nullable()
+    .optional()
+    .meta({ example: "98a530d6-a45d-466a-9cb4-c023067c4971" }),
+  target: workflowTargetSchema.optional().meta({
+    description:
+      "The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only.",
+  }),
+  attachmentId: attachmentIdField.optional(),
+  draftYaml: z.string().max(1_000_000).optional().meta({
+    description:
+      "Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change.",
+  }),
+});
+export type RunAutomation = z.output<typeof runAutomationSchema>;
+
+const sha256Field = z.string().regex(/^[0-9a-f]{64}$/);
+
+export const apiRunRequestSchema = request("ApiRunRequestDto", {
+  ...runAutomationSchema.shape,
+  apiTokenId: z.uuid(),
+  deliveryKey: sha256Field.optional(),
+  requestDigest: sha256Field.optional(),
+});
+export type ApiRunRequest = z.output<typeof apiRunRequestSchema>;
+
+/** One workflow step tried on a machine, without a stored workflow. */
+export const runAutomationStepSchema = request("RunAutomationStepDto", {
+  ownerUserId: automationOwnerIdField,
+  targetDeviceId: automationIdField
+    .optional()
+    .meta({ example: "98a530d6-a45d-466a-9cb4-c023067c4971" }),
+  target: workflowTargetSchema.optional().meta({
+    description:
+      "The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only.",
+  }),
+  attachmentId: attachmentIdField.optional(),
+  uses: z
+    .string()
+    .max(120)
+    .regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/i)
+    .meta({ example: "android.tap" }),
+  with: z
+    .record(z.string(), z.unknown())
+    .meta({ example: { x: "5%", y: "5%" } }),
+  timeoutMs: z.int().min(1000).max(300_000).optional(),
+});
+export type RunAutomationStep = z.output<typeof runAutomationStepSchema>;
+
+export const automationRunsQuerySchema = z.strictObject({
+  ownerUserId: automationOwnerIdField,
+  limit: queryInt(1, 100).optional().meta({ example: 50 }),
+});
+export type AutomationRunsQuery = z.output<typeof automationRunsQuerySchema>;
+
+export const applicationWorkflowScopeSchema = z.strictObject({
+  ownerUserId: automationOwnerIdField,
+  targetDeviceId: z.string().min(1).max(128),
+  targetHostId: z.string().min(1).max(64).optional().meta({
+    description:
+      "The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device.",
+  }),
+});
+export type ApplicationWorkflowScope = z.output<
+  typeof applicationWorkflowScopeSchema
+>;
+
+export const applicationWorkflowRunsQuerySchema = z.strictObject({
+  ...applicationWorkflowScopeSchema.shape,
+  page: queryInt(0, 100_000).optional(),
+  pageSize: queryInt(1, 100).optional(),
+  q: z.string().max(200).optional(),
+  automationId: z
+    .string()
+    .max(120)
+    .optional()
+    .meta({ description: "Only runs of this workflow." }),
+});
+export type ApplicationWorkflowRunsQuery = z.output<
+  typeof applicationWorkflowRunsQuerySchema
+>;
+
+/** A search of run history, which is a body because the matching machines can be many. */
+export const workflowRunHistoryQuerySchema = request(
+  "WorkflowRunHistoryQueryDto",
+  {
+    ownerUserId: automationOwnerIdField,
+    page: z.int().min(1).optional(),
+    pageSize: z.int().min(1).max(100).optional(),
+    ...automationGridFilterFields,
+    status: z.enum(automationRunStatuses).optional(),
+    trigger: z.enum(automationRunTriggers).optional(),
+    matchingTargetIds: z.array(z.string().max(128)).optional().meta({
+      description: "Visible devices whose display names match the search.",
+    }),
+    matchingVirtualMachines: z
+      .array(
+        request("VirtualMachineMatchDto", {
+          hostId: z.string().max(128),
+          uuid: z.string().max(128),
+        }),
+      )
+      .optional()
+      .meta({
+        description:
+          "Visible virtual machines whose display names match the search.",
+      }),
+    cursor: z
+      .string()
+      .max(128)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional()
+      .meta({
+        description:
+          "The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored.",
+      }),
+  },
+);
+export type WorkflowRunHistoryQuery = z.output<
+  typeof workflowRunHistoryQuerySchema
+>;

@@ -90,7 +90,7 @@ describe('saved sign-ins', () => {
         features as unknown as FeatureFlagsService,
       ),
     );
-    app.useGlobalPipes(new HttpValidationPipe({ transform: true }));
+    app.useGlobalPipes(new HttpValidationPipe());
     await app.getHttpAdapter().getInstance().register(websocket);
     await app.init();
     service = module.get(SavedSignInsService);

@@ -1,3 +1,8 @@
+import {
+  type UpdateWebhookListener,
+  type CreateWebhookListener,
+  type WebhookOutcome,
+} from '@rebroid/core/contracts/workflow-webhooks';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   BadRequestException,
@@ -74,9 +79,6 @@ import {
   type ListenerConfig,
   type ListenerDraft,
   type StoredListener,
-  type ListenerPatch,
-  type NewListener,
-  type WebhookOutcome,
 } from './workflow-webhook';
 import { isRequestRejection } from '../../common/errors/request-rejected.error';
 
@@ -197,7 +199,7 @@ export class WorkflowWebhooksService {
     };
   }
 
-  async addListener(owner: string, id: string, input: NewListener) {
+  async addListener(owner: string, id: string, input: CreateWebhookListener) {
     const machine = listenerMachine(input);
     if (!machine) throw new BadRequestException('Choose a machine.');
     const { workflowRevision, workflowId, mappings, values, secretChanges } =
@@ -222,7 +224,7 @@ export class WorkflowWebhooksService {
     owner: string,
     id: string,
     listenerId: string,
-    patch: ListenerPatch,
+    patch: UpdateWebhookListener,
   ) {
     const previous = await this.repo.getListener(owner, id, listenerId);
     if (previous.revision !== patch.revision)

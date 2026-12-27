@@ -5,7 +5,12 @@ import { machineTarget } from '@/shared/model/workflows/workflow-machine'
 import { appProfileMode, appProfileName, getScheduleCron, getStartPolicy } from './automation-trigger-utils'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
-import type { AutomationOption, AutomationTrigger, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
+import type {
+  AutomationOption,
+  AutomationTrigger,
+  SaveAutomationTriggerInput,
+  UpdateAutomationTriggerInput
+} from '@/shared/contracts/automation'
 
 /** The proposed name of a new schedule, in the active language. */
 export type ScheduleNaming = {
@@ -158,7 +163,7 @@ export const triggerFormSavePayload = (form: TriggerFormState) => {
 export const triggerFormUpdatePayload = (
   form: TriggerFormState,
   baseline: TriggerFormState
-): Partial<SaveAutomationTriggerInput> => {
+): UpdateAutomationTriggerInput => {
   const next = triggerFormSavePayload(form)
   const previous = triggerFormSavePayload(baseline)
   const { cronExpression, startPolicy } = next.triggerConfig

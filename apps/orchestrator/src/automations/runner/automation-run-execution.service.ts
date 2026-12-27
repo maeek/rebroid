@@ -299,7 +299,7 @@ export class AutomationRunExecutionService {
 
   private async finishRun(
     runId: string,
-    status: AutomationRunStatus.Success | AutomationRunStatus.Failed,
+    status: 'success' | 'failed',
     error: string | null,
     data?: Record<string, unknown>,
   ) {
