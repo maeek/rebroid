@@ -103,7 +103,7 @@ const Dock = ({
         readIdentity={() => calls.current.readIdentity()}
         onTrust={fingerprint => calls.current.onTrust(fingerprint)}
         onWithdrawn={() => calls.current.onWithdrawn?.()}
-        chooseSignIn={savesSignIn ? async chosen => calls.current.chooseSignIn?.(chosen) : undefined}
+        chooseSignIn={savesSignIn ? async (...args) => calls.current.chooseSignIn?.(...args) : undefined}
         onFiles={files => calls.current.onFiles?.(files)}
         connectAtOnce={connectAtOnce}
         connectRequest={connectRequest}

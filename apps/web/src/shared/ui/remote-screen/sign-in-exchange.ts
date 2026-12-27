@@ -17,8 +17,15 @@ export type SignInPrompts = Omit<Extract<RemoteDesktopServerMessage, { type: 'pr
 type SignInProblem = 'refused' | RemoteDesktopKeyProblem
 
 export type SignInHandlers = {
-  /** The computer wants a sign-in. `problem` says what was wrong with the one this connection sent before. */
-  onSignInNeeded: (problem: SignInProblem | null, answer: (credentials: SocketCredentials) => void) => void
+  /**
+   * The computer wants a sign-in. `problem` says what was wrong with the one this connection sent before, and `command`
+   * what an SSH connection runs with it. It is empty for a shell, and always for VNC.
+   */
+  onSignInNeeded: (
+    problem: SignInProblem | null,
+    answer: (credentials: SocketCredentials) => void,
+    command: string
+  ) => void
   onPrompts: (prompts: SignInPrompts, answer: (answers: string[]) => void) => void
   /** The next message is the first of the screen or terminal. */
   onReady: (encrypted: boolean) => void
@@ -44,9 +51,12 @@ const parsed = (data: unknown): unknown => {
 export const signInMessage = (data: unknown): Exclude<RemoteDesktopServerMessage, { type: 'exit' }> | null => {
   const message = parsed(data)
   if (!isRecord(message)) return null
-  const { type, fields, problem, encrypted, name, instructions, prompts } = message
-  if (type === 'sign-in-needed' && (fields === 'password' || fields === 'username-password'))
-    return { type, fields, problem: remoteDesktopKeyProblems.find(known => known === problem) }
+  const { type, fields, problem, command, encrypted, name, instructions, prompts } = message
+  if (type === 'sign-in-needed' && (fields === 'password' || fields === 'username-password')) {
+    // Nobody signs in for a command that cannot be shown.
+    if (command !== undefined && typeof command !== 'string') return null
+    return { type, fields, problem: remoteDesktopKeyProblems.find(known => known === problem), command }
+  }
   if (type === 'ready' && typeof encrypted === 'boolean') return { type, encrypted }
   if (type !== 'prompts' || typeof name !== 'string' || typeof instructions !== 'string') return null
   if (!Array.isArray(prompts) || prompts.length > remoteDesktopLimits.prompts || !prompts.every(isPrompt)) return null
@@ -89,10 +99,11 @@ export const signInExchange =
       }
       if (message.type === 'sign-in-needed') {
         const problem = signedIn ? (message.problem ?? 'refused') : null
-        handlers.onSignInNeeded(problem, credentials => {
+        const answer = (credentials: SocketCredentials) => {
           signedIn = true
           send({ type: 'sign-in', ...credentials })
-        })
+        }
+        handlers.onSignInNeeded(problem, answer, message.command ?? '')
         return
       }
       const answer = (answers: string[]) => send({ type: 'answers', answers })

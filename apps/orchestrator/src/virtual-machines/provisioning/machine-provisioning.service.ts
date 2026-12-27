@@ -22,7 +22,10 @@ import {
   type LibvirtMachineLifecyclePort,
   LIBVIRT_MACHINE_PROVISIONING,
   type BlueprintVolumeRef,
+  type DiskSource,
   type LibvirtMachineProvisioningPort,
+  LIBVIRT_MACHINE_STORAGE,
+  type LibvirtMachineStoragePort,
   type ProvisioningCapabilities,
   type RemovalDisk,
   type RemovalReport,
@@ -68,7 +71,7 @@ import { osPresets, type OsPreset } from './os-presets';
 
 /** A disk of a machine about to be deleted, and whether its volume may go with it. */
 export interface RemovalPlanDisk extends RemovalDisk {
-  /** Other machines on the host that use the same volume; a shared volume is never deleted. */
+  /** Other machines on the host that use the same volume, as far as the caller sees them. A shared volume is never deleted. */
   sharedWith: string[];
   /** Whether the caller may delete the volume with the machine. */
   deletable: boolean;
@@ -186,6 +189,8 @@ export class MachineProvisioningService
     private readonly provisioning: LibvirtMachineProvisioningPort,
     @Inject(LIBVIRT_MACHINE_LIFECYCLE)
     private readonly power: LibvirtMachineLifecyclePort,
+    @Inject(LIBVIRT_MACHINE_STORAGE)
+    private readonly storage: Pick<LibvirtMachineStoragePort, 'listDisks'>,
     private readonly model: InventoryReadModel,
     private readonly store: MachineMetadataStore,
     private readonly claims: MachineClaims,
@@ -351,25 +356,23 @@ export class MachineProvisioningService
       .machines.filter((machine) => machine.uuid !== ref.uuid);
     return disks.map((disk) => {
       const key = sourceKey(disk);
-      const sharedWith = key
-        ? others
-            .filter((machine) =>
-              machine.disks.some((other) => {
-                const source = other.source;
-                if (!source) return false;
-                if (source.kind === 'volume') {
-                  return (
-                    disk.volume !== null &&
-                    source.pool === disk.volume.poolName &&
-                    source.volume === disk.volume.name
-                  );
-                }
-                return 'path' in source && source.path === key;
-              }),
-            )
-            .map((machine) => machine.name)
+      const users = key
+        ? others.filter((machine) =>
+            machine.disks.some((other) => {
+              const source = other.source;
+              if (!source) return false;
+              if (source.kind === 'volume') {
+                return (
+                  disk.volume !== null &&
+                  source.pool === disk.volume.poolName &&
+                  source.volume === disk.volume.name
+                );
+              }
+              return 'path' in source && source.path === key;
+            }),
+          )
         : [];
-      const unshared = disk.volume !== null && sharedWith.length === 0;
+      const unshared = disk.volume !== null && users.length === 0;
       // What a template is made of belongs to every machine made from it later.
       const ownDisk =
         disk.volume !== null &&
@@ -381,7 +384,9 @@ export class MachineProvisioningService
         });
       return {
         ...disk,
-        sharedWith,
+        sharedWith: users
+          .filter((machine) => this.isVisible(caller, ref.hostId, machine))
+          .map((machine) => machine.name),
         deletable: caller.scope === 'all' ? unshared : ownDisk,
         suggested: ownDisk,
       };
@@ -499,28 +504,14 @@ export class MachineProvisioningService
    * torn; a linked clone of a disk any machine may write to breaks once that
    * machine changes it. Both are refused.
    */
-  private assertCloneSource(hostId: HostId, recipe: MachineRecipe) {
+  private assertCloneSource(
+    caller: Caller,
+    hostId: HostId,
+    recipe: MachineRecipe,
+  ) {
     const disk = recipe.disk;
     if (disk?.kind !== 'clone') return;
-    const pool = this.model
-      .listStoragePools(systemCaller, hostId)
-      .pools.find((candidate) => candidate.uuid === disk.from.poolUuid);
-    const path = pool?.path
-      ? `${pool.path.replace(/\/+$/, '')}/${disk.from.volume}`
-      : null;
-    const users = this.model
-      .listMachineHardware(systemCaller, hostId)
-      .machines.filter((machine) =>
-        machine.disks.some(({ source }) => {
-          if (!source) return false;
-          if (source.kind === 'volume') {
-            return (
-              source.pool === pool?.name && source.volume === disk.from.volume
-            );
-          }
-          return path !== null && 'path' in source && source.path === path;
-        }),
-      );
+    const { users } = this.usersOf(hostId, disk.from);
     const states = new Map(
       this.model
         .snapshotAll()
@@ -532,15 +523,90 @@ export class MachineProvisioningService
         ? users
         : users.filter((machine) => states.get(machine.uuid) !== 'shutoff');
     if (blocking.length > 0) {
+      const name = this.isVisible(caller, hostId, blocking[0])
+        ? blocking[0].name
+        : 'another machine';
       throw new ConflictException(
         errorBody(
           'clone_source_in_use',
           disk.mode === 'linked'
-            ? `A linked clone needs a base image no machine uses; ${blocking[0].name} uses this one.`
-            : `Turn off ${blocking[0].name} before copying its disk.`,
+            ? `A linked clone needs a base image no machine uses; ${name} uses this one.`
+            : `Turn off ${name} before copying its disk.`,
         ),
       );
     }
+  }
+
+  /**
+   * libvirt takes the format of a volume from its content, and a guest writes
+   * all of the content of a raw disk. So the disk of a machine can pose as an
+   * image that reads the disks of others. A disk that its machine uses as raw
+   * is refused when libvirt would now read it in another format.
+   */
+  private async assertImageFormat(
+    hostId: HostId,
+    recipe: MachineRecipe,
+    signal?: AbortSignal,
+  ) {
+    const disk = recipe.disk;
+    if (!disk || disk.kind === 'new') return;
+    const volume = disk.kind === 'clone' ? disk.from : disk;
+    const { users, isVolume } = this.usersOf(hostId, volume);
+    if (users.length === 0) return;
+    const { volumes } = await this.model.listVolumes(
+      systemCaller,
+      hostId,
+      volume.poolUuid,
+      signal,
+    );
+    const format = volumes.find(({ name }) => name === volume.volume)?.format;
+    if (!format || format === 'raw' || format === 'iso') return;
+    for (const { uuid } of users) {
+      const disks = await this.storage.listDisks({ hostId, uuid }, signal);
+      const isRaw = disks.some(
+        (used) =>
+          isVolume(used.source) &&
+          (used.format === null || used.format === 'raw'),
+      );
+      if (isRaw) {
+        throw new LibvirtAdapterError(
+          'Unsupported',
+          'The machine of this disk uses it in another format.',
+          'disk_image_unsafe',
+        );
+      }
+    }
+  }
+
+  /** The machines on the host with a disk on the volume, and what tells that disk from their others. */
+  private usersOf(hostId: HostId, volume: BlueprintVolumeRef) {
+    const pool = this.model
+      .listStoragePools(systemCaller, hostId)
+      .pools.find((candidate) => candidate.uuid === volume.poolUuid);
+    const path = pool?.path
+      ? `${pool.path.replace(/\/+$/, '')}/${volume.volume}`
+      : null;
+    const isVolume = (source: DiskSource | null): boolean => {
+      if (!source) return false;
+      if (source.kind === 'volume') {
+        return source.pool === pool?.name && source.volume === volume.volume;
+      }
+      return path !== null && 'path' in source && source.path === path;
+    };
+    const users = this.model
+      .listMachineHardware(systemCaller, hostId)
+      .machines.filter(({ disks }) =>
+        disks.some(({ source }) => isVolume(source)),
+      );
+    return { users, isVolume };
+  }
+
+  private isVisible(
+    caller: Caller,
+    hostId: HostId,
+    { uuid }: { uuid: string },
+  ): boolean {
+    return this.model.isVisible(caller, { hostId, uuid });
   }
 
   /**
@@ -605,7 +671,8 @@ export class MachineProvisioningService
       start: boolean;
     },
   ): Promise<MachineCreateResult> {
-    this.assertCloneSource(plan.hostId, plan.recipe);
+    this.assertCloneSource(context.caller, plan.hostId, plan.recipe);
+    await this.assertImageFormat(plan.hostId, plan.recipe, context.signal);
     const uuid = randomUUID();
     const ref: MachineRef = { hostId: plan.hostId, uuid };
     const recipe = withFixedMac(plan.recipe);

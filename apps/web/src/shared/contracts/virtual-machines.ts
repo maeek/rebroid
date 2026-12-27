@@ -261,7 +261,11 @@ export type VirtualMachineTemplate = MachineTemplate
 export type VirtualMachineTemplateList = MachineTemplateList
 export type VirtualMachineTemplateInput = SaveMachineTemplate & { recipe: VirtualMachineRecipe }
 /** A machine's disks, the volumes behind them, and which of those the caller may delete with it. */
-export type VirtualMachineRemovalPlan = RemovalPlan
-export type VirtualMachineRemovalDisk = VirtualMachineRemovalPlan['disks'][number]
+export type VirtualMachineRemovalPlan = { disks: VirtualMachineRemovalDisk[] }
+type RemovalPlanDisk = RemovalPlan['disks'][number]
+/** The browser never gets the path of a volume. */
+export type VirtualMachineRemovalDisk = Omit<RemovalPlanDisk, 'volume'> & {
+  volume: Omit<NonNullable<RemovalPlanDisk['volume']>, 'path'> | null
+}
 export type VirtualMachineDeleteInput = DeleteMachine
 export type VirtualMachineDeleteResult = DeleteMachineResponse

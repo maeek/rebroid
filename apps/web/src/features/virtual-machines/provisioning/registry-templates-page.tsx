@@ -21,7 +21,13 @@ const RegistryTemplatesFrame = ({ children }: { children: ReactNode }) => {
 }
 
 /** The registry's machine templates: what the account may create, to browse and create from. */
-export const RegistryTemplatesPage = ({ initial }: { initial: VirtualMachineTemplateList }) => {
+export const RegistryTemplatesPage = ({
+  initial,
+  mayStart
+}: {
+  initial: VirtualMachineTemplateList
+  mayStart: boolean
+}) => {
   const query = useMachineTemplates(initial)
   // Hidden templates stay out of the registry, administrators included: it lists what people can use.
   const templates = (query.data?.templates ?? []).filter(template => template.enabled)
@@ -29,6 +35,7 @@ export const RegistryTemplatesPage = ({ initial }: { initial: VirtualMachineTemp
     <RegistryTemplatesFrame>
       <TemplatesGrid
         mode='browse'
+        mayStart={mayStart}
         templates={templates}
       />
     </RegistryTemplatesFrame>

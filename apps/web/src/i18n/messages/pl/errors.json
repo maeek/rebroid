@@ -123,6 +123,7 @@
     "pending_reserved_hardware": "Tylko administrator może odrzucić te oczekujące zmiany.",
     "definition_conflict": "Maszyna zmieniła się od czasu wczytania. Wczytaj jej sprzęt ponownie i zastosuj zmiany jeszcze raz.",
     "disk_chain_changed": "Obrazy dysku zmieniły się od czasu wczytania. Wybierz je ponownie.",
+    "disk_image_unsafe": "Tego obrazu dysku nie można bezpiecznie użyć. Może odwoływać się do innych plików hosta albo jego maszyna używa go w innym formacie.",
     "snapshot_exists": "Maszyna ma już migawkę o tej nazwie. Wybierz inną nazwę.",
     "snapshot_reserved_hardware": "Migawka zawiera ustawienia sprzętu, które może przywrócić tylko administrator.",
     "console_session_limit": "Maszyna osiągnęła limit otwartych konsol.",
@@ -202,7 +203,7 @@
   "remoteDesktops": {
     "accessUpdating": "Dostęp do pulpitów zdalnych jest aktualizowany. Spróbuj ponownie za chwilę.",
     "sessionUnavailable": "Sesja pulpitu zdalnego jest niedostępna.",
-    "targetChanged": "Zmieniono adres lub protokół tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
+    "targetChanged": "Zmieniono adres, protokół lub polecenie startowe tego pulpitu zdalnego. Odśwież stronę, aby się połączyć."
   },
   "containerWorkspaces": {
     "streamNeedsHttps": "Ekrany kontenerów wymagają HTTPS, a ten adres go nie używa.",

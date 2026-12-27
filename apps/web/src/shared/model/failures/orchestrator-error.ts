@@ -125,6 +125,8 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   invalid_recipe: passthrough,
   invalid_template: passthrough,
   clone_source_in_use: passthrough,
+  disk_image_unsafe:
+    'This disk image cannot be used safely. It may refer to other files of its host, or its machine uses it in another format.',
   invalid_state: 'The machine is not in a state that allows that.',
   unsupported: 'The host or machine does not support that.',
   connection_lost: 'The connection to the host was lost.',

@@ -44485,6 +44485,7 @@
               "invalid_template",
               "template_limit_reached",
               "clone_source_in_use",
+              "disk_image_unsafe",
               "volume_not_deletable",
               "rdp_needs_full_access",
               "rdp_blocked_by_workflow",

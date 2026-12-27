@@ -133,7 +133,7 @@ const connect = ({
       reject(error as Error);
     };
     const onAbort = () => fail(signal.reason);
-    const signIn = new SshSignIn(exchange, fail);
+    const signIn = new SshSignIn(exchange, fail, command);
 
     // It stays for good: ssh2 may still report the end of a connection that nobody waits for.
     client.on('error', (error: Error & { level?: string }) => {

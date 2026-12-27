@@ -2,7 +2,6 @@ import type { WebSocket } from '@fastify/websocket';
 import type { z } from 'zod';
 import type {
   RemoteDesktopClientMessage,
-  RemoteDesktopKeyProblem,
   RemoteDesktopServerMessage,
 } from '@rebroid/core/contracts/remote-desktop-values';
 import { remoteDesktopClientMessageSchema } from '@rebroid/core/contracts/remote-desktops';
@@ -35,10 +34,11 @@ type Prompts = Omit<
   Extract<RemoteDesktopServerMessage, { type: 'prompts' }>,
   'type'
 >;
-type SignInFields = Extract<
+type SignInNeeded = Extract<
   RemoteDesktopServerMessage,
   { type: 'sign-in-needed' }
->['fields'];
+>;
+type SignInFields = SignInNeeded['fields'];
 
 /** A sign-in that is known already, or null when the person has to be asked after all. */
 export type KnownSignIn = () => Promise<SignIn | null>;
@@ -104,10 +104,10 @@ export class SignInExchange {
     this.known = known;
   }
 
-  /** Asks for the sign-in, unless the browser sent it already or it is known. `problem` says why it is asked for again. */
+  /** Asks for the sign-in, unless the browser sent it already or it is known. `problem` says why it is asked for again, and `command` what it will run. */
   async askSignIn(
     fields: SignInFields,
-    problem?: RemoteDesktopKeyProblem,
+    { problem, command }: Pick<SignInNeeded, 'problem' | 'command'> = {},
   ): Promise<SignIn> {
     this.signal.throwIfAborted();
     const { early, known } = this;
@@ -116,7 +116,10 @@ export class SignInExchange {
     if (early) return early;
     const signIn = known && (await abortable(known(), this.signal));
     if (signIn && answers(signIn, fields)) return signIn;
-    return this.ask({ type: 'sign-in-needed', fields, problem }, 'sign-in');
+    return this.ask(
+      { type: 'sign-in-needed', fields, problem, command },
+      'sign-in',
+    );
   }
 
   /** Asks the server's own questions. The answers are in their order. */

@@ -2,7 +2,9 @@ import { BadRequestException } from '@nestjs/common';
 import {
   LibvirtAdapterError,
   type LibvirtMachineProvisioningPort,
+  type MachineBlueprint,
   type MachineRef,
+  type MachineStorageDisk,
   type RemovalDisk,
 } from '@rebroid/libvirt-adapter/contracts';
 import {
@@ -99,6 +101,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
         create: (...args: Parameters<typeof define>) => define(...args),
       } as unknown as LibvirtMachineProvisioningPort,
       fake.lifecyclePort,
+      { listDisks: () => Promise.resolve([]) },
       world.model,
       world.store,
       world.claims,
@@ -364,6 +367,8 @@ describe('MachineProvisioningService on machines that exist', () => {
   let removed: { ref: MachineRef; forceOff: boolean }[];
   let service: MachineProvisioningService;
   let disks: RemovalDisk[];
+  let used: MachineStorageDisk[];
+  let templates: MachineTemplatesService;
 
   const poolUuid = 'aaaaaaaa-1111-1111-1111-111111111111';
   const templateRecipe = {
@@ -388,7 +393,8 @@ describe('MachineProvisioningService on machines that exist', () => {
     world = await openLifecycleWorld(fake);
     removed = [];
     disks = [];
-    const templates = new MachineTemplatesService(
+    used = [];
+    templates = new MachineTemplatesService(
       {
         list: () =>
           Promise.resolve([
@@ -402,12 +408,17 @@ describe('MachineProvisioningService on machines that exist', () => {
       world.changes,
       {
         removalDisks: () => Promise.resolve(disks),
+        create: (hostId: string, { name, uuid }: MachineBlueprint) => {
+          fake.defineMachine(hostId, { name, uuid });
+          return Promise.resolve({ uuid });
+        },
         remove: (ref: MachineRef, options: { forceOff: boolean }) => {
           removed.push({ ref, forceOff: options.forceOff });
           return Promise.resolve({ deleted: [], failed: [] });
         },
       } as unknown as LibvirtMachineProvisioningPort,
       fake.lifecyclePort,
+      { listDisks: () => Promise.resolve(used) },
       world.model,
       world.store,
       world.claims,
@@ -536,6 +547,118 @@ describe('MachineProvisioningService on machines that exist', () => {
 
     expect(fake.callCount('forceOff')).toBe(0);
     expect(removed).toEqual([]);
+  });
+
+  it('names a machine that shares the disk only to who may see it', async () => {
+    const [web, db, scratch] = seedA.machines;
+    const shared = { ...web.disks[0], file: '/images/shared.qcow2' };
+    await open([
+      {
+        id: 'a',
+        seed: {
+          ...seedA,
+          machines: [
+            { ...web, disks: [shared] },
+            db,
+            { ...scratch, disks: [shared] },
+          ],
+        },
+      },
+      both[1],
+    ]);
+    disks = [diskOf('shared.qcow2')];
+
+    const planOf = async ({ caller }: typeof alice) =>
+      (await service.removalPlan(caller, lifecycleMachines.web))[0];
+    expect(await planOf(alice)).toMatchObject({
+      sharedWith: [],
+      deletable: false,
+    });
+    expect(await planOf(context)).toMatchObject({
+      sharedWith: [scratch.name],
+      deletable: false,
+    });
+  });
+
+  describe('a disk that a machine uses', () => {
+    const pool = seedA.pools[0];
+    const [web, db, scratch] = seedA.machines;
+    const source = { kind: 'file', path: `${pool.path}/a-web.qcow2` } as const;
+    const from = { poolUuid: pool.uuid, volume: 'a-web.qcow2' };
+    const copy = {
+      kind: 'clone',
+      poolUuid: pool.uuid,
+      from,
+      mode: 'copy',
+      sizeBytes: null,
+    };
+    const openWith = (state: 'running' | 'shutoff') =>
+      open([
+        {
+          id: 'a',
+          seed: {
+            ...seedA,
+            machines: [
+              web,
+              db,
+              {
+                ...scratch,
+                state,
+                disks: [{ ...web.disks[0], file: source.path }],
+              },
+            ],
+          },
+        },
+        both[1],
+      ]);
+    const create = (disk: object) =>
+      service.createFromRecipe(context, input({ disk, network: null }));
+
+    // The pool says qcow2.
+    it.each([
+      ['copied', copy],
+      ['reused', { kind: 'existing', ...from }],
+    ])(
+      'is not %s in another format than the machine reads it in',
+      async (_name, disk) => {
+        await openWith('shutoff');
+        used = [{ source, format: 'raw' } as MachineStorageDisk];
+        await expect(create(disk)).rejects.toMatchObject({
+          reason: 'disk_image_unsafe',
+        });
+
+        used = [{ source, format: 'qcow2' } as MachineStorageDisk];
+        await expect(create(disk)).resolves.toMatchObject({ incomplete: [] });
+      },
+    );
+
+    it('is refused without the name of a machine the caller cannot see', async () => {
+      await openWith('running');
+      jest.spyOn(templates, 'usable').mockReturnValue({
+        id: 't',
+        name: 'Lab',
+        hostId: 'a',
+        maxPerUser: null,
+        recipe: JSON.stringify(input({ disk: copy, network: null }).recipe),
+      } as never);
+      const refusal = async (create: Promise<unknown>) =>
+        (
+          (await create.catch((error: unknown) => error)) as {
+            response: { code: string; message: string };
+          }
+        ).response;
+
+      const forOwner = await refusal(
+        service.createFromTemplate(alice, {
+          templateId: 't',
+          displayName: null,
+          start: false,
+        }),
+      );
+      expect(forOwner.code).toBe('clone_source_in_use');
+      expect(forOwner.message).not.toContain(scratch.name);
+      expect((await refusal(create(copy))).message).toContain(scratch.name);
+    });
   });
 
   it('refuses to copy the disk of a running machine, whatever another host says of the same UUID', async () => {

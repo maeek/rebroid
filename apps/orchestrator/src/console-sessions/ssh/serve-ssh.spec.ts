@@ -106,10 +106,15 @@ describe('serveSsh', () => {
     for (const session of sessions.splice(0)) session.abort('closed');
   });
 
-  it('starts a command in the terminal instead of the shell', async () => {
+  it('starts a command in the terminal instead of the shell, and names it before the sign-in', async () => {
     const server = new FakeSshServer([hostKey], passwordOnly('secret'));
     const s = start(server, null, undefined, 'tmux new -A');
-    await s.signIn({ password: 'secret' });
+    expect(await s.next('sign-in-needed')).toEqual({
+      type: 'sign-in-needed',
+      fields: 'username-password',
+      command: 'tmux new -A',
+    });
+    s.say({ type: 'sign-in', username: 'ada', password: 'secret' });
     await s.next('ready');
     expect(server.command).toBe('tmux new -A');
     expect(server.terminal).toMatchObject({ cols: 80, rows: 24 });

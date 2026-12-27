@@ -52,6 +52,7 @@ const openDaemon = async (libVersion: number) => {
     changes,
     machineProvisioning,
     machineLifecycle,
+    {} as never,
     model,
     { update: () => Promise.resolve() } as never,
     claims,

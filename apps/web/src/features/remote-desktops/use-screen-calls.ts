@@ -70,9 +70,9 @@ export const useScreenCalls = (
       onWithdrawn: onOutdated,
       chooseSignIn:
         onChanged &&
-        (async (chosen: string) => {
+        (async (chosen: string, command: string) => {
           // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
-          const current = sameTarget(target, await getBff<RemoteDesktop>(url))
+          const current = sameTarget({ ...target, command }, await getBff<RemoteDesktop>(url))
           const { name, color, username: filledIn, options: settings } = current
           const input = { protocol, host, port, name, color, username: filledIn, options: settings, signInId: chosen }
           await onChanged(unwrapActionResult(await updateRemoteDesktopAction(id, input)))

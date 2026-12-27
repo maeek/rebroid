@@ -53,7 +53,7 @@ const host: BlueprintHost = {
   machineType: 'pc-q35-9.0',
   virtType: 'kvm',
   poolNames: new Map([[pool, 'default']]),
-  volumeFormats: new Map([[`${pool}/ubuntu.iso`, 'iso']]),
+  volumeFormats: new Map(),
 };
 
 const domain = (xml: string) => parseXml(xml, 'domain').root;

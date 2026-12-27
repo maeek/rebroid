@@ -89,8 +89,8 @@ An administrator first turns on **Virtual machines** under **Administration → 
 
 **Create one.** Choose **New machine → Virtual machine**.
 
-- With the **Create virtual machines from templates** permission, pick a template and give the machine a name. **Registry → Machine templates** lists the same templates. Each one can limit how many machines you have from it.
-- Administrators can also choose **From scratch** and set the system, size, disk, installation image and network themselves. **Save as template** keeps the choices for others; templates are managed under **Administration → Virtual machines → Templates**.
+- With the **Create virtual machines from templates** permission, pick a template and give the machine a name. **Registry → Machine templates** lists the same templates. Each one can limit how many machines you have from it. Starting the machine right away also needs the **Start virtual machines** permission.
+- Administrators can also choose **From scratch** and set the system, size, disk, installation image and network themselves. A disk image that may read other files of the host is refused, such as a VMDK or one whose backing file is outside the storage pools. **Save as template** keeps the choices for others; templates are managed under **Administration → Virtual machines → Templates**.
 
 **Delete** in the machine's menu removes the machine with its snapshots, and the disks you select. This cannot be undone. Owners need the **Delete virtual machines** permission.
 
@@ -253,8 +253,8 @@ A remote desktop is a computer that Rebroid does not manage, such as your PC or 
 Choose **New machine → Remote desktop**, then the protocol, the address and a name. It appears on **Machines** for you and for administrators. **Connect** on its page opens it.
 
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network. Some are always refused, such as the server itself and its containers.
-- **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one. You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it. Answers to further questions, such as a one-time code, are never saved. SSH takes a password or a private key, also one with a passphrase. You can use a saved sign-in for several computers, and change or delete it under **Account → Security**. It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it. After the protocol, the address or the port changes, choose it again.
-- **More settings.** SSH can run a command instead of a shell. VNC can be view only, or disconnect everybody else who shares the screen. RDP has the keyboard layout and the visual effects.
+- **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one. You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it. Answers to further questions, such as a one-time code, are never saved. SSH takes a password or a private key, also one with a passphrase. You can use a saved sign-in for several computers, and change or delete it under **Account → Security**. It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it. After the protocol, the address, the port or the SSH command changes, choose it again.
+- **More settings.** SSH can run a command instead of a shell. When you are asked to sign in, the form shows that command. VNC can be view only, or disconnect everybody else who shares the screen. RDP has the keyboard layout and the visual effects.
 - **Files.** You can move files while you are connected:
   - Over SSH the **Files** tab shows the home folder of the account you signed in with. Choose a file to download it, or **Upload** to send files to the open folder, up to 256 MiB each. A name that is taken gets a number. The server needs SFTP, which OpenSSH has turned on.
   - Over RDP files go through the clipboard. Copy files on the computer and they appear under **Clipboard** in the toolbar. Choose **Send files**, then paste on the computer within a minute.

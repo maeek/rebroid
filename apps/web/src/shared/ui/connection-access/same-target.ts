@@ -1,11 +1,23 @@
 import { ActionResultError } from '@/shared/actions/action-result'
-import type { RemoteDesktopTarget } from '@/shared/contracts/remote-desktops'
+import type { RemoteDesktopOptions, RemoteDesktopTarget } from '@/shared/contracts/remote-desktops'
 
-/** The connection as it is now, or a failure when it leads to another computer than the one a sign-in was typed for. */
-export const sameTarget = <T extends RemoteDesktopTarget>(meant: RemoteDesktopTarget, current: T | undefined): T => {
-  if (current?.protocol === meant.protocol && current.host === meant.host && current.port === meant.port) return current
+/**
+ * The connection as it is now, or a failure when a sign-in was typed for another one: for another computer, or for
+ * another start command of an SSH connection.
+ */
+export const sameTarget = <T extends RemoteDesktopTarget & { options: RemoteDesktopOptions }>(
+  meant: RemoteDesktopTarget & { command: string },
+  current: T | undefined
+): T => {
+  if (
+    current?.protocol === meant.protocol &&
+    current.host === meant.host &&
+    current.port === meant.port &&
+    (meant.protocol !== 'ssh' || current.options.command === meant.command)
+  )
+    return current
   throw new ActionResultError({
-    message: 'The remote desktop leads to another address or uses another protocol now.',
+    message: 'The remote desktop has another address, protocol or start command now.',
     messageKey: 'errors.remoteDesktops.targetChanged',
     code: 'conflict',
     status: 409,

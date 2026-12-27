@@ -36,7 +36,9 @@ describe('SignInExchange', () => {
     ).resolves.toMatchObject({ password: 'saved' });
     expect(told()).toEqual([]);
 
-    const again = exchange.askSignIn('username-password', 'key');
+    const again = exchange.askSignIn('username-password', {
+      problem: 'key',
+    });
     say({ type: 'sign-in', username: 'ada', password: 'typed' });
     await expect(again).resolves.toMatchObject({ password: 'typed' });
     expect(known).toHaveBeenCalledTimes(1);

@@ -362,7 +362,9 @@ describe('sessions of linked remote desktops', () => {
       const changed = await send('PUT', `/${id}`, { ...shell, options }, alice);
       expect(changed.statusCode).toBe(200);
       const viewer = await connect(id, {}, admin);
-      await expect(viewer.told('sign-in-needed')).resolves.toBeDefined();
+      await expect(viewer.told('sign-in-needed')).resolves.toMatchObject(
+        options,
+      );
       expect(ssh.command).toBe('tmux');
     });
 

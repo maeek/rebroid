@@ -111,15 +111,15 @@ export const LinkedConsole = ({
     const identity = await sendBff<RemoteDesktopIdentity>(`${route}/identity`, { fingerprint })
     changeKnown({ identity })
   }
-  const chooseSignIn = async (chosen: string) => {
+  const chooseSignIn = async (chosen: string, command: string) => {
     // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
     const { connections } = await readList()
     const target = { protocol, host, port }
     const current = connections.find(({ id }) => id === connection.id)
-    const { name, username, options } = sameTarget(target, current)
+    const { name, username, options } = sameTarget({ ...target, command }, current)
     const draft: SaveMachineConnection = { ...target, name, username, options, signInId: chosen }
-    const { signInId } = await sendBff<MachineConnection>(route, draft, 'PATCH')
-    changeKnown({ signInId })
+    const saved = await sendBff<MachineConnection>(route, draft, 'PATCH')
+    changeKnown({ options: saved.options, signInId: saved.signInId })
   }
 
   const handleClosure = (closure: ConsoleClosure | null) => {

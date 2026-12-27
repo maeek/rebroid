@@ -45,6 +45,7 @@ const reason = schemaOf<LibvirtErrorReason>()(
     'volume_exists',
     'machine_exists',
     'machine_running',
+    'disk_image_unsafe',
   ]),
 );
 

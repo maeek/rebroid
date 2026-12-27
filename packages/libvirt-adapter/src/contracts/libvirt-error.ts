@@ -31,6 +31,8 @@ const reasonMessages: Partial<Record<LibvirtErrorReason, string>> = {
   guest_rdp_unreachable: 'The machine does not answer on the RDP port.',
   guest_unreachable: 'The machine does not answer on this port.',
   agent_outdated: 'The agent of the host has to be updated for this.',
+  disk_image_unsafe:
+    'The disk image refers to a file outside the storage pools of its host.',
 };
 
 /** What every libvirt operation of the adapter throws. The message is safe to show. */
@@ -62,6 +64,8 @@ export class LibvirtAdapterError extends Error {
  * (`InvalidState`): the pool already has a volume of that name.
  * `machine_exists` (`InvalidState`): the host already has a machine of that
  * name. `machine_running` (`InvalidState`): the machine must be shut off.
+ * `disk_image_unsafe` (`Unsupported`): the image names a file outside the
+ * host's storage pools, which a machine that uses it would read.
  */
 export type LibvirtErrorReason =
   | 'host_busy'
@@ -74,7 +78,8 @@ export type LibvirtErrorReason =
   | 'insufficient_space'
   | 'volume_exists'
   | 'machine_exists'
-  | 'machine_running';
+  | 'machine_running'
+  | 'disk_image_unsafe';
 
 /**
  * Whether a change that failed with `error` may have run on the host: the

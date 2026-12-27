@@ -5,6 +5,7 @@ import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-valu
 import { useTranslations } from 'next-intl'
 import { FileUploadField } from '@/components/ui/file-upload-field'
 import { FormField } from '@/components/ui/form-field'
+import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { readPrivateKeyFile } from '@/shared/ui/connection-access/private-key-file'
 import { signInMethods, type SignInMethod } from '@/shared/ui/connection-access/sign-in-draft'
@@ -23,18 +24,42 @@ export type KeyProblem = { number: number } & (
 
 type SshSignInProps = KnownUsername & {
   keyProblem: KeyProblem | null
+  /** Runs with the sign-in instead of the user's shell. Empty for the shell. */
+  command: string
+  /** It is not the one that the person knew, or that their last sign-in was for. */
+  commandChanged: boolean
   onSignIn: (credentials: SocketCredentials) => void
 }
 
-/** Asks for a user of an SSH server, with a password or a private key. The key is for this one connection, or saved. */
+/** Shows characters that would hide or reorder a part of the command by their number. */
+const visibleCommand = (command: string) =>
+  command.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, hidden => `\\u{${hidden.codePointAt(0)?.toString(16)}}`)
+
+const StartCommand = ({ command, label }: { command: string; label: string }) => (
+  <dl className='grid gap-1'>
+    <dt className='text-sm font-medium'>{label}</dt>
+    <dd
+      dir='ltr'
+      className='rounded-control bg-surface-band p-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap'
+    >
+      {visibleCommand(command)}
+    </dd>
+  </dl>
+)
+
+/**
+ * Asks for a user of an SSH server, with a password or a private key. The key is for this one connection, or saved.
+ * Someone else may have set the start command, which runs as that user, so the form shows it.
+ */
 export const SshSignInDialog = ({ open, onOpenChange, ...form }: SignInProps & SshSignInProps) => (
   <QuestionDialog
     open={open}
     onOpenChange={onOpenChange}
   >
     <SshForm
-      // The dialog may still be closing when the answer comes, and starts over with what comes back.
-      key={form.keyProblem?.number}
+      // The dialog may still be closing when the answer comes, and starts over with what comes back. What was typed
+      // for one command is not sent for another.
+      key={`${form.keyProblem?.number ?? 0} ${form.command}`}
       {...form}
     />
   </QuestionDialog>
@@ -42,6 +67,8 @@ export const SshSignInDialog = ({ open, onOpenChange, ...form }: SignInProps & S
 
 const SshForm = ({
   keyProblem,
+  command,
+  commandChanged,
   username: knownUsername,
   onSignIn,
   ...form
@@ -95,6 +122,18 @@ const SshForm = ({
       {...form}
       onSubmit={submit}
     >
+      {commandChanged ? (
+        <Notice
+          tone='warning'
+          description={t(command ? 'commandChanged' : 'commandRemoved')}
+        />
+      ) : null}
+      {command ? (
+        <StartCommand
+          command={command}
+          label={t('command')}
+        />
+      ) : null}
       <FormField
         layout='vertical'
         label={t('username')}
