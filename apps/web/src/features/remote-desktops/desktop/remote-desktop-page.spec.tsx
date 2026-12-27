@@ -124,7 +124,7 @@ describe('the screen', () => {
         signInId: 'one'
       })
     )
-    expect(lastScreen()).toMatchObject({ name: 'Renamed', signInId: 'one' })
+    await waitFor(() => expect(lastScreen()).toMatchObject({ name: 'Renamed', signInId: 'one' }))
     expect(screen.getByTestId('screen')).toHaveTextContent('screen 1')
   })
 
