@@ -248,7 +248,7 @@ Most often the kernel has no binder support: run the [host checks](docs/deployme
 </details>
 
 <details>
-<summary><b>Why does it need root and privileged containers?</b></summary>
+<summary><b>Why does it need root and such far-reaching rights?</b></summary>
 
 <br>
 
