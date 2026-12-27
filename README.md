@@ -4,20 +4,70 @@
 
 # Rebroid
 
-**Android devices, virtual machines and Linux desktops on your own server, controlled from your browser.**
+**All your machines in one browser tab: Android devices, virtual machines, Linux desktops and remote PCs, on your own servers.**
 
 [![Latest release](https://img.shields.io/github/v/release/maeek/rebroid?include_prereleases&sort=semver)](https://github.com/maeek/rebroid/releases)
 [![Release images](https://img.shields.io/github/actions/workflow/status/maeek/rebroid/publish-images.yml?label=images)](https://github.com/maeek/rebroid/actions/workflows/publish-images.yml)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-[Quick start](#quick-start) · [Features](#features) · [Next steps](#next-steps) · [FAQ](#faq) · [Documentation](#documentation)
+[What you can open](#what-you-can-open) · [Features](#features) · [Quick start](#quick-start) · [Add a server](#add-another-server) · [FAQ](#faq) · [Documentation](#documentation)
 
-<img src="docs/images/overview.webp" alt="Rebroid overview with live thumbnails of Android devices, recent activity, workflow runs and host capacity">
+<img src="docs/images/machines.webp" alt="The Machines page with Android devices, virtual machines and containers, and previews of their screens">
 
 </div>
 
+Rebroid is a self-hosted console for machines of every kind. Start an Android phone, a Windows VM or a throwaway Firefox on your server, use it from any browser, also on your phone, and automate it with workflows or AI. It also manages your libvirt and Docker hosts and connects your real phones. Rebroid is free and open source.
+
+## Why Rebroid?
+
+It began with one annoyance: everything wants its own app on your phone. Rebroid ran those apps in Android containers on a server and streamed them to the browser, so the phone could stay clean.
+
+Then the same window turned out to be useful for everything else. If you can tap through an Android app on the go, why not open the console of a VM that won't boot, start a desktop you left at home, or run the workflow you would otherwise need a laptop for? So Rebroid grew into one door to your own infrastructure that works as well from a phone as from a desk, without a cloud account in between.
+
+## What you can open
+
+| Machine             | What it is                                                                                                                  | How you see it                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Android device**  | A virtual phone or tablet with Android 13 to 16, in a [ReDroid](https://github.com/remote-android/redroid-doc) container    | WebRTC or WebSocket, with touch and sound                                          |
+| **External device** | Your own phone over USB or Wi-Fi, or an Android VM. Samsung DeX and second displays work too                                | WebRTC or WebSocket, with touch and sound                                          |
+| **Virtual machine** | Windows, Linux or anything else QEMU/KVM runs, on this server or others, through libvirt                                    | Built-in console (VNC), RDP or SSH                                                 |
+| **App or desktop**  | Firefox, LibreOffice, GIMP, VS Code, Ubuntu and [30 more](docs/user-guide.md#workspaces), or your own image, in a container | [Selkies](https://github.com/selkies-project/selkies) stream, with sound and files |
+| **Remote desktop**  | A PC or server you already have. Nothing is installed on it                                                                 | RDP, VNC or SSH                                                                    |
+
+Android, virtual machines and Docker are separate: turn on what you need and leave out the rest.
+
+## Features
+
+- **One console for all of it.** Previews of your desktops, a mini-player that follows you between pages, clipboard, sound, files and your own keyboard layout. It installs as an app on your phone.
+- **Workflows.** Automate Android devices, virtual machines and Docker containers in a visual or YAML editor: tap, type, read text on the screen, take snapshots, run commands. Start them by hand, on a schedule, from a webhook or through the API.
+- **AI, if you want it.** Describe a task and an agent does it on an Android device, or let it draft a workflow for you to review. Works with OpenAI, Ollama and any OpenAI-compatible server. Off by default.
+- **Virtual machine management.** Templates, hardware, snapshots, disk backups, networks and storage of as many libvirt hosts as you connect.
+- **Docker management.** Containers, images, networks and volumes of this server and others.
+- **Made to be shared.** Users, groups and permissions, MFA, an audit log, limits per account, and backups of the whole installation.
+- **Network control.** An outbound firewall for each device and container, and [VPN gateways](docs/egress-gateways.md) to send its traffic through.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/vm-console.webp" alt="The console of a Linux virtual machine in the browser, with its toolbar"></td>
+    <td width="50%"><img src="docs/images/workflow-editor.webp" alt="Visual workflow editor with a step sequence and the settings of the selected step"></td>
+  </tr>
+  <tr>
+    <td align="center">The console of a virtual machine</td>
+    <td align="center">A workflow, step by step or as YAML</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/android-device.webp" alt="The live screen of an Android device with its controls"></td>
+    <td width="50%"><img src="docs/images/new-container.webp" alt="The apps and desktops an account can start in a container"></td>
+  </tr>
+  <tr>
+    <td align="center">An Android device, live</td>
+    <td align="center">Apps and desktops, one click away</td>
+  </tr>
+</table>
+
 ## Quick start
 
-You need Linux on x86-64, [Docker Engine](https://docs.docker.com/engine/install/) running as root, and Docker Compose 2.30 or later. Android devices also need binder support in the kernel: [check your host](docs/deployment.md#redroid-host-checks). Docker Desktop and rootless Docker do not work.
+You need Linux on x86-64, [Docker Engine](https://docs.docker.com/engine/install/) running as root, and Docker Compose 2.30 or later. Android also needs binder support in the kernel: [check your host](docs/deployment.md#redroid-host-checks). Virtual machines need libvirt 8.0 and QEMU 6.2 or later. Docker Desktop and rootless Docker do not work.
 
 **1.** Save this as `compose.yaml` in a new folder named `rebroid`:
 
@@ -28,18 +78,57 @@ services:
     restart: unless-stopped
     env_file: [{ path: .env, required: false }]
     sysctls: [net.ipv4.ip_forward=0]
+    environment:
+      FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
+      STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
+      # Virtual machines of this server: uncomment this and the two mounts below
+      # LIBVIRT_LOCAL_HOST_ENABLED: "true"
     ports:
       - "3443:3443"
     volumes:
+      # Docker, Android and containers (remove it to manage only virtual machines)
       - /var/run/docker.sock:/var/run/docker.sock
+      # Local libvirt socket, and the consoles of its machines
+      # - /var/run/libvirt:/var/run/libvirt
+      # - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      # Accounts, machines, workflows and settings
       - orchestrator-data:/app/data
       - orchestrator-keys:/app/workflow-secrets
       - orchestrator-uploads:/app/uploads
       - web-data:/app/web-data
       - shared-secrets:/app/secrets
       - backups:/app/backups
+      # Shared with the two services below
+      - firewall-agent-secrets:/app/firewall-agent-secrets
+      - firewall-agent-run:/run/rebroid-firewall
+      - stream-relay-secrets:/app/stream-relay-secrets
+      - stream-relay-run:/run/rebroid-stream
 
-  # Shows the screens of Android devices.
+  # Limits what Android devices and containers can reach
+  firewall-agent:
+    image: ghcr.io/maeek/rebroid/app:latest
+    command: [firewall-agent]
+    restart: unless-stopped
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - firewall-agent-secrets:/app/secrets:ro
+      - firewall-agent-run:/run/rebroid-firewall
+
+  # Screens of containers and remote desktops, and RDP to machines of this server
+  stream-relay:
+    image: ghcr.io/maeek/rebroid/app:latest
+    command: [stream-relay]
+    restart: unless-stopped
+    network_mode: host
+    user: "10001:10001"
+    cap_drop: [ALL]
+    volumes:
+      - stream-relay-secrets:/app/secrets:ro
+      - stream-relay-run:/run/rebroid-stream
+
+  # Screens of Android devices
   display-sidecar:
     image: ghcr.io/maeek/rebroid/display-sidecar:latest
     container_name: rebroid-display-sidecar
@@ -59,6 +148,10 @@ volumes:
   web-data:
   shared-secrets:
   backups:
+  firewall-agent-secrets:
+  firewall-agent-run:
+  stream-relay-secrets:
+  stream-relay-run:
 ```
 
 **2.** Start it, wait until `rebroid` is healthy, and print the password it generated:
@@ -68,181 +161,53 @@ docker compose up -d --wait
 docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
-**3.** Open [https://localhost:3443](https://localhost:3443), accept the self-signed certificate and sign in as `admin`. To open Rebroid from another computer, first add the address of the server to a file named `.env` next to `compose.yaml`, run `docker compose up -d` again and open `https://<that address>:3443`:
+**3.** Open [https://localhost:3443](https://localhost:3443), accept the self-signed certificate and sign in as `admin`. To open Rebroid from another computer or your phone, first add the address of the server to a file named `.env` next to `compose.yaml`, run `docker compose up -d` again and open `https://<that address>:3443`:
 
 ```bash
 REBROID_TLS_HOSTS=192.168.1.10
 ```
 
-**4.** Choose what you want to use, then create your first device with **New machine → Android device** in the sidebar.
+**4.** Choose what you want to use, then add your first machine with **New machine** in the sidebar. **Containers** and **Remote desktops** are off at first: turn them on under **Administration → System → Features**. For containers, also [add a workspace](docs/user-guide.md#workspaces) that people can start.
 
 > [!IMPORTANT]
-> Rebroid controls Docker on this machine, so a Rebroid administrator can do anything root can. This small setup has no [firewall service](docs/deployment.md#components): Android devices can reach the internet and your local network.
+> Rebroid controls Docker and libvirt on this server, so a Rebroid administrator can do anything root can. Change the first password, and read [Reverse proxy](docs/deployment.md#reverse-proxy) before you open it to the internet.
 
-### Other setups
+To connect real phones or read text on screens in workflows, use the complete stack, [`deploy/compose.yaml`](deploy/compose.yaml). It adds two services and keeps your data when you put it in the same folder. [Components](docs/deployment.md#components) says what each service does and how to leave one out.
 
-Each file replaces the one above, in the same folder, and keeps your data. Apply it with `docker compose up -d --remove-orphans`. The first two leave out Android: if you already have Android devices, use **Everything** instead.
+## Add another server
 
-<details>
-<summary><b>Virtual machines</b>: manage the KVM machines of this server</summary>
+Rebroid can manage the virtual machines and Docker of other servers. A small agent runs there and connects to Rebroid, so the server opens no port and can be behind NAT.
 
-<br>
+1. Open **Administration → Virtual machines → Hosts** and choose **Add host**.
+2. Enter the address where that server reaches Rebroid, and select **Docker** if you want to manage its containers too.
+3. Copy the command or the Compose file that Rebroid shows, and run it on the server within an hour.
 
-Needs a Rebroid release newer than v0.8.0, and libvirt 8.0 and QEMU 6.2 or later on the server.
+The Compose file looks like this. The token is made for one server and works once:
 
 ```yaml
 services:
-  rebroid:
-    image: ghcr.io/maeek/rebroid/app:latest
+  rebroid-host-agent:
+    image: ghcr.io/maeek/rebroid/host-agent:latest
+    container_name: rebroid-host-agent
     restart: unless-stopped
-    env_file: [{ path: .env, required: false }]
-    sysctls: [net.ipv4.ip_forward=0]
+    network_mode: host
     environment:
-      LIBVIRT_LOCAL_HOST_ENABLED: "true"
-    ports:
-      - "3443:3443"
+      # From "Add host" in Rebroid
+      REBROID_AGENT_TOKEN: <token>
     volumes:
+      # The key of this agent
+      - rebroid-host-agent:/var/lib/rebroid-agent
+      # Local libvirt socket, and the consoles of its machines
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-      - orchestrator-data:/app/data
-      - orchestrator-keys:/app/workflow-secrets
-      - orchestrator-uploads:/app/uploads
-      - web-data:/app/web-data
-      - shared-secrets:/app/secrets
-      - backups:/app/backups
+      # Docker of this server (optional)
+      # - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
-  orchestrator-data:
-  orchestrator-keys:
-  orchestrator-uploads:
-  web-data:
-  shared-secrets:
-  backups:
+  rebroid-host-agent:
 ```
 
-Choose **Virtual machines** when you first sign in, or turn it on later under **Administration → System → Features**.
-
-This file does not give Rebroid the Docker socket, so Docker and Android are unavailable. To use them too, choose **Everything**.
-
-- **Machines on other servers** need no entry here: remove `environment` and the two `libvirt` lines, and [add each server](docs/deployment.md#virtual-machine-hosts) in the console.
-- **[RDP](docs/deployment.md#rdp)** to machines on this server and **[remote desktops](docs/deployment.md#remote-desktops)** need one more service. Use **Everything** for it.
-
-</details>
-
-<details>
-<summary><b>Containers</b>: a browser or a Linux desktop in a container</summary>
-
-<br>
-
-Needs a Rebroid release newer than v0.8.0.
-
-```yaml
-services:
-  rebroid:
-    image: ghcr.io/maeek/rebroid/app:latest
-    restart: unless-stopped
-    env_file: [{ path: .env, required: false }]
-    sysctls: [net.ipv4.ip_forward=0]
-    environment:
-      FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
-      STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
-    ports:
-      - "3443:3443"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - orchestrator-data:/app/data
-      - orchestrator-keys:/app/workflow-secrets
-      - orchestrator-uploads:/app/uploads
-      - web-data:/app/web-data
-      - shared-secrets:/app/secrets
-      - backups:/app/backups
-      - firewall-agent-secrets:/app/firewall-agent-secrets
-      - firewall-agent-run:/run/rebroid-firewall
-      - stream-relay-secrets:/app/stream-relay-secrets
-      - stream-relay-run:/run/rebroid-stream
-
-  # Keeps containers away from this server and your local network.
-  firewall-agent:
-    image: ghcr.io/maeek/rebroid/app:latest
-    command: [firewall-agent]
-    restart: unless-stopped
-    network_mode: host
-    cap_drop: [ALL]
-    cap_add: [NET_ADMIN, NET_RAW]
-    volumes:
-      - firewall-agent-secrets:/app/secrets:ro
-      - firewall-agent-run:/run/rebroid-firewall
-
-  # Shows the screens of containers.
-  stream-relay:
-    image: ghcr.io/maeek/rebroid/app:latest
-    command: [stream-relay]
-    restart: unless-stopped
-    network_mode: host
-    user: "10001:10001"
-    cap_drop: [ALL]
-    volumes:
-      - stream-relay-secrets:/app/secrets:ro
-      - stream-relay-run:/run/rebroid-stream
-
-volumes:
-  orchestrator-data:
-  orchestrator-keys:
-  orchestrator-uploads:
-  web-data:
-  shared-secrets:
-  backups:
-  firewall-agent-secrets:
-  firewall-agent-run:
-  stream-relay-secrets:
-  stream-relay-run:
-```
-
-Choose **Docker** when you first sign in, then turn on **Containers** under **Administration → System → Features**. See [Containers](docs/deployment.md#containers).
-
-</details>
-
-<details>
-<summary><b>Everything</b>: Android, containers, real phones, firewall and text recognition</summary>
-
-<br>
-
-Needs a Rebroid release newer than v0.8.0. For v0.8.0, [use its own Compose file](docs/deployment.md#run-a-tagged-release). The complete stack is [`deploy/compose.yaml`](deploy/compose.yaml):
-
-```bash
-curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/main/deploy/compose.yaml
-docker compose up -d --no-build --remove-orphans
-```
-
-To add the virtual machines of this server, see [Use the libvirt of the Rebroid host](docs/deployment.md#use-the-libvirt-of-the-rebroid-host). To leave a service out, see [Components](docs/deployment.md#components).
-
-</details>
-
-## Features
-
-| Area                 | What you can do                                                                                                |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Android devices**  | Create virtual phones and tablets, install APKs, keep their data between starts, copy files in and out         |
-| **Your own phones**  | Connect real phones over USB or Wi-Fi, and Android VMs over the network                                        |
-| **Virtual machines** | Create and control KVM machines on this server and others, with snapshots, templates and RDP                   |
-| **Remote desktops**  | Open your PC or a server over RDP, VNC or SSH in the browser                                                   |
-| **Containers**       | Open a browser or a Linux desktop that runs on your server                                                     |
-| **Live screen**      | Touch, your own keyboard layout, clipboard and sound, in a page, a window or a mini-player                     |
-| **Workflows**        | Automate machines in a visual or YAML editor, and run them on demand, on a schedule or from a webhook          |
-| **AI (optional)**    | Let an agent operate an Android device from a text prompt, or draft a workflow                                 |
-| **Docker**           | Manage containers, images, networks and volumes of this server and others                                      |
-| **Administration**   | Users, groups and permissions, MFA, audit log, firewall and VPN gateways for devices, backups, scheduled tasks |
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/live-screen.webp" alt="Device page with the file browser next to the device’s live screen"></td>
-    <td width="50%"><img src="docs/images/workflow-editor.webp" alt="Visual workflow editor with a step sequence and the settings of the selected step"></td>
-  </tr>
-  <tr>
-    <td align="center">Browse a device's files next to its live screen</td>
-    <td align="center">Build a workflow step by step, or as YAML</td>
-  </tr>
-</table>
+The server appears in Rebroid when its agent connects. An agent has root access to its server through libvirt and Docker, so treat its key like a root password. See [Add a host with an agent](docs/deployment.md#add-a-host-with-an-agent) for SELinux, Podman and servers without internet, and [Operations](docs/operations.md#virtual-machine-hosts) for updating agents.
 
 ## Next steps
 
@@ -251,11 +216,16 @@ To add the virtual machines of this server, see [Use the libvirt of the Rebroid 
 | Open Rebroid from another computer        | [LAN access](docs/deployment.md#lan-access)                                                    |
 | Put it on the internet                    | [Reverse proxy](docs/deployment.md#reverse-proxy)                                              |
 | Stay on one release instead of the newest | [Image tags](docs/compatibility.md#image-tags)                                                 |
-| Add another server                        | [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts)                              |
 | Use my own phone                          | [External devices](docs/deployment.md#external-android-devices)                                |
 | Install apps from Google Play             | [Google Play images](docs/operations.md#google-play-images)                                    |
+| Open Windows over RDP                     | [RDP](docs/deployment.md#rdp)                                                                  |
+| Offer apps and desktops to others         | [Workspaces](docs/user-guide.md#workspaces)                                                    |
 | Start workflows from CI or other tools    | [Webhooks](docs/user-guide.md#incoming-webhooks) · [API tokens](docs/user-guide.md#api-tokens) |
 | Back up or update                         | [Backups](docs/operations.md#backups) · [Updates](docs/deployment.md#updates)                  |
+
+## Project status
+
+Android devices and their workflows are the oldest and most used part. Virtual machines, containers, remote desktops and Docker on other hosts are new, and the guides say where something has had little testing on real machines yet. Reports about what works for you and what does not are very welcome.
 
 ## FAQ
 

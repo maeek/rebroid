@@ -1295,7 +1295,13 @@ for (const line of [
   const samples = [
     ...readme.matchAll(/^```yaml\n(services:\n[\s\S]*?)^```$/gm),
   ];
-  assert.equal(samples.length, 3, "Compose files in README.md");
+  assert.equal(samples.length, 2, "Compose files in README.md");
+  const [[, quickStart], [, agentSample]] = samples;
+  // The comments that turn an option on: `# NAME: value` and `# - /host:/path`.
+  const withOptions = (sample) =>
+    sample.replace(/^( +)# (?=[A-Z_]+: "|- \/)/gm, "$1");
+  assert.notEqual(withOptions(quickStart), quickStart);
+  assert.notEqual(withOptions(agentSample), agentSample);
   const mountsOf = ({ volumes = [] }) =>
     volumes.map(({ type, source, target, read_only: readOnly = false }) =>
       [type, source, target, readOnly].join(" "),
@@ -1305,7 +1311,7 @@ for (const line of [
     "bind /var/run/libvirt /var/run/libvirt false",
     "bind /var/lib/libvirt/qemu /var/lib/libvirt/qemu true",
   ];
-  for (const [, sample] of samples) {
+  for (const sample of [quickStart, withOptions(quickStart)]) {
     const { services } = loadCompose(["-"], {}, sample);
     for (const [name, service] of Object.entries(services)) {
       const full = production.services[name];
@@ -1370,6 +1376,28 @@ for (const line of [
       rebroid.environment?.LIBVIRT_LOCAL_HOST_ENABLED === "true",
       mountsOf(rebroid).includes(libvirtMounts[0]),
     );
+  }
+
+  // The agent of another server, as "Add host" shows it (enrolment-command.ts).
+  for (const [sample, docker] of [
+    [agentSample, false],
+    [withOptions(agentSample), true],
+  ]) {
+    const { services } = loadCompose(["-"], {}, sample);
+    assert.deepEqual(Object.keys(services), ["rebroid-host-agent"]);
+    const agent = services["rebroid-host-agent"];
+    assert.equal(agent.image, "ghcr.io/maeek/rebroid/host-agent:latest");
+    assert.equal(agent.container_name, "rebroid-host-agent");
+    assert.equal(agent.restart, "unless-stopped");
+    assert.equal(agent.network_mode, "host");
+    assert.deepEqual(Object.keys(agent.environment), ["REBROID_AGENT_TOKEN"]);
+    assert.deepEqual(mountsOf(agent), [
+      "volume rebroid-host-agent /var/lib/rebroid-agent false",
+      ...libvirtMounts,
+      ...(docker
+        ? ["bind /var/run/docker.sock /var/run/docker.sock false"]
+        : []),
+    ]);
   }
 }
 console.log("Compose wiring checks passed.");

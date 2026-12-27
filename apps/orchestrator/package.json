@@ -1,7 +1,7 @@
 {
   "name": "rebroid-orchestrator",
   "version": "0.1.0",
-  "description": "NestJS API for provisioning and managing isolated redroid application containers.",
+  "description": "NestJS API that runs Android devices, virtual machines, containers, remote desktops and workflows.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "scripts": {

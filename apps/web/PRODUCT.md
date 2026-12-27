@@ -8,21 +8,21 @@ web
 
 ## Users
 
-The primary user is a technical person who runs Rebroid on their own Linux server for themselves: a developer, tester or self-hoster. They run virtual Android devices, virtual machines or both, and reach them from any browser.
+The primary user is a technical person who runs Rebroid on their own Linux server for themselves: a developer, tester or self-hoster. They run any mix of virtual Android devices, virtual machines and containers, and reach them and their other computers from any browser.
 
-Android, Docker and virtual machines are separate features, and an installation can turn on any of them. Never assume that Android, or the container engine, is there.
+Android, Docker, containers, virtual machines and remote desktops are separate features, and an installation can turn on any of them. Never assume that Android, or the container engine, is there.
 
 Team features (users, groups, permissions, MFA, audit log) exist for shared installations but are secondary. Design for the single operator first, and keep administration correct without letting it dominate everyday screens.
 
 ## Product Purpose
 
-Rebroid runs and controls machines on the user's own hosts from a browser, including on a phone: virtual Android devices, connected phones and libvirt virtual machines, with the Docker resources behind them. It also automates repetitive work on Android devices with workflows that tap, type and check the screen.
+Rebroid runs and controls machines on the user's own hosts from a browser, including on a phone: virtual Android devices, connected phones, libvirt virtual machines and apps or desktops in containers, with the Docker resources behind them. It also opens computers it does not manage over RDP, VNC or SSH, and automates repetitive work on Android devices, virtual machines and Docker containers with workflows.
 
 Success means the user can open a machine and act on it within seconds, and can trust that workflows run, stop and report exactly as configured.
 
 ## Positioning
 
-Machines that live on the user's own servers, with no apps or data handed to a cloud service. It combines virtual Android devices, the user's real phones over USB or Wi-Fi, virtual machines and workflow automation in one self-hosted console.
+Machines that live on the user's own servers, with no apps or data handed to a cloud service. It combines virtual Android devices, the user's real phones over USB or Wi-Fi, virtual machines, containers, remote desktops and workflow automation in one self-hosted console. It is free and open source.
 
 ## Operating Context
 
@@ -38,8 +38,10 @@ Machines that live on the user's own servers, with no apps or data handed to a c
 - Android devices: create virtual Android devices, install APKs at first boot, persistent profiles, file transfer.
 - External devices: real phones over USB or Wi-Fi and Android VMs over the network.
 - Virtual machines: create from templates, console, hardware, snapshots and recovery, on the local libvirt host or on other hosts through the Rebroid agent. SSH hosts work but are not recommended.
-- Docker: containers, images, networks and volumes, for administrators.
-- Workflows, for Android devices and virtual machines: visual and YAML editors, triggers, run timeline, import and export.
+- Containers: apps and Linux desktops that administrators offer as workspaces, streamed to the browser. New.
+- Remote desktops: computers Rebroid does not manage, over RDP, VNC or SSH. New.
+- Docker: containers, images, networks and volumes of this host and others, for administrators.
+- Workflows, for Android devices, virtual machines and Docker containers: visual and YAML editors, triggers, run timeline, import and export.
 - AI (optional): an agent that operates a device from a text prompt, and AI-drafted workflows that the user reviews before saving.
 - Security: users, groups and permissions, MFA, audit log, per-device outbound firewall, APK review.
 - Backups: administrators back up and restore the whole instance from the console or the command line.
@@ -53,7 +55,7 @@ Machines that live on the user's own servers, with no apps or data handed to a c
 
 ## Evidence on Hand
 
-- Product screenshots in `docs/images/`. None shows virtual machines yet.
+- Product screenshots in `docs/images/`. Those in the README show the real console with made-up machines and screens.
 - No customer testimonials, usage figures or benchmarks exist. Do not invent any.
 
 ## Product Principles

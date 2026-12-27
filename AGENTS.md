@@ -125,7 +125,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
 - Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`. Record a decision that is hard to reverse in `docs/adr/`.
 - Keep research, proposals and review notes in `docs/research/` only while the work is open. When it is built or dropped, move lasting facts to `CONTRIBUTING.md` or an ADR and delete the file. Nothing else links to a research file.
-- `README.md` holds the smallest Compose files that work. `pnpm test:compose` checks them against `deploy/compose.yaml`; change both together.
+- `README.md` holds two Compose files: the quick start and the agent of another server. Comments in them turn options on. `pnpm test:compose` checks both, with and without the options, against `deploy/compose.yaml`; change them together.
 - When a change makes a rule here, in `CONTRIBUTING.md` or in `DESIGN.md` untrue, update it in the same change.
 
 ## Agent skills

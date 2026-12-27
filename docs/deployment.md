@@ -15,22 +15,21 @@ Rebroid controls the container engine. Treat administrator access to Rebroid as 
 
 There are three ways:
 
-- **[Quick start](../README.md#quick-start)**: copy a small Compose file from the README. It runs only what you need for Android devices, virtual machines or containers.
+- **[Quick start](../README.md#quick-start)**: copy the Compose file from the README. It covers Android devices, virtual machines, containers and remote desktops, but not connected phones and text recognition.
 - **[The full stack](#run-a-tagged-release)**: every service, from published images. The rest of this guide describes this one.
 - **[From source](#build-from-source)**: the full stack, built on your machine.
 
 Nothing needs configuring. On the first start Rebroid creates its secrets, a self-signed certificate and an administrator password, and keeps them in Docker volumes.
 
-Virtual machines and containers need a release newer than v0.8.0.
-
 ### Run a tagged release
 
-Download the Compose file of the [latest release](https://github.com/maeek/rebroid/releases/latest) into a folder and set `REBROID_IMAGE_TAG` to the same release. For v0.8.0:
+Download the Compose file of the [latest release](https://github.com/maeek/rebroid/releases/latest) into a folder and set `REBROID_IMAGE_TAG` to the same release. Put that release in place of `vX.Y.Z`:
 
 ```bash
+RELEASE=vX.Y.Z
 mkdir -p rebroid && cd rebroid
-curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/v0.8.0/deploy/compose.yaml
-echo REBROID_IMAGE_TAG=v0.8.0 >> .env
+curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/$RELEASE/deploy/compose.yaml
+echo REBROID_IMAGE_TAG=$RELEASE >> .env
 docker compose pull
 docker compose up -d --no-build
 ```
@@ -66,7 +65,7 @@ docker compose exec rebroid cat /app/web-data/initial-admin-password
 
 Open `https://localhost:3443` and sign in as `admin`. From another computer, set up [LAN access](#lan-access) first. Set a new password or choose **Skip password change**. Once `admin` has a new password, Rebroid deletes the file with the first one. To move an instance from another host, choose **Restore from backup** here. See [Restore a backup](operations.md#restore-a-backup).
 
-Then choose what Rebroid runs (releases newer than v0.8.0). You can select more than one:
+Then choose what Rebroid runs. You can select more than one:
 
 - **Android**: virtual Android devices and connected phones. It selects Docker too, which it needs.
 - **Docker**: the containers, images, networks and volumes of this host. [Containers](#containers) and the Docker of [other hosts](#virtual-machine-hosts) need it too.
@@ -215,18 +214,18 @@ Updates work from v0.7.0 or later. For earlier versions, install fresh and set u
 
 You cannot go back to an older release: it refuses to start on the databases of a newer one. To undo an update, go back to the old Compose file and images, and restore the backup you made with them.
 
-**Quick start.** Its images follow the newest release. If the upgrade notes mention `deploy/compose.yaml`, compare your file with the README first:
+**Quick start.** Its images follow the newest release. Compare your file with the one in the README first: a release may add a service or a volume to it.
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-**Tagged release.** Download the new Compose file, and change `REBROID_IMAGE_TAG` in `.env` to the same release. For v0.8.0:
+**Tagged release.** Download the new Compose file, and change `REBROID_IMAGE_TAG` in `.env` to the same release. Put it in place of `vX.Y.Z` here too:
 
 ```bash
-curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/v0.8.0/deploy/compose.yaml
-# set REBROID_IMAGE_TAG=v0.8.0 in .env
+curl -fLo compose.yaml https://raw.githubusercontent.com/maeek/rebroid/vX.Y.Z/deploy/compose.yaml
+# set REBROID_IMAGE_TAG=vX.Y.Z in .env
 docker compose pull
 docker compose up -d --no-build
 ```
@@ -326,7 +325,7 @@ Each way gives Rebroid full control of the host's libvirt, which is the same as 
 
 ### Use the libvirt of the Rebroid host
 
-The quick start for virtual machines already does this. For the full stack, add it to `deploy/compose.override.yaml` and run `docker compose up -d`:
+The Compose file of the quick start has these lines as comments: remove the `#`. For the full stack, add them to `deploy/compose.override.yaml`. Then run `docker compose up -d`:
 
 ```yaml
 services:
