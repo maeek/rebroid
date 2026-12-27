@@ -140,6 +140,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   rdp_needs_full_access: 'Connecting needs permission to control the machine and use its clipboard.',
   rdp_blocked_by_workflow: 'A workflow is using this machine and blocks input.',
   rdp_workflow_active: 'A workflow is using this machine.',
+  rdp_address_changed: 'The address of the machine was changed. Try again.',
   rdp_address_unknown: 'The network address of the machine is not known.',
   rdp_certificate_not_offered: 'The machine has not offered this certificate recently. Connect again.',
   workspace_needs_firewall: 'This container only runs behind the firewall service, which is not available.',

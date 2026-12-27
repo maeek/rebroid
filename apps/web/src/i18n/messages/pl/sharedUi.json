@@ -801,5 +801,24 @@
   },
   "viewerWindow": {
     "back": "Wróć do maszyny"
+  },
+  "sharedFolder": {
+    "name": "Folder udostępniony",
+    "description": "Na komputerze ten folder jest dyskiem o nazwie {drive}. Dodaj pliki tutaj, aby otworzyć je tam, a pliki skopiowane tam pobierz tutaj. Zamknięcie lub ponowne wczytanie tej strony opróżnia folder.",
+    "closed": {
+      "title": "Pulpit zdalny nie jest połączony",
+      "description": "Komputer widzi ten folder tylko podczas sesji pulpitu zdalnego.",
+      "connect": "Połącz"
+    },
+    "refused": {
+      "title": "Komputer nie otworzył tego folderu",
+      "description": "Folder udostępniony działa w systemie Windows i w xrdp. Pulpit zdalny GNOME go nie obsługuje, więc użyj tam połączenia SSH. Pliki można też kopiować przez schowek."
+    },
+    "errors": {
+      "taken": "Ta nazwa jest już zajęta w tym folderze.",
+      "invalid": "Nazwa nie może zawierać znaków < > : \" / \\ | ? * ani kończyć się kropką lub spacją.",
+      "missing": "Tego pliku lub folderu już tu nie ma.",
+      "full": "W folderze udostępnionym jest zbyt wiele plików."
+    }
   }
 }

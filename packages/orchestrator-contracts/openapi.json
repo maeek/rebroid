@@ -13212,7 +13212,7 @@
             }
           }
         },
-        "summary": "Reads whether Remote Desktop of the machine’s guest can open: its addresses and the trusted certificate. It does not connect to the guest. Not found when the machine is outside the caller’s scope.",
+        "summary": "Reads whether Remote Desktop of the machine’s guest can open: its addresses, the trusted certificate and which saved sign-in the caller uses there. It does not connect to the guest. Not found when the machine is outside the caller’s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -13354,7 +13354,78 @@
             }
           }
         },
-        "summary": "Sets the IP address of the machine’s guest, or with null uses the addresses its host finds. For `all` only; the trusted certificate stays. 400 for a name or an address that cannot be a guest’s.",
+        "summary": "Sets the IP address of the machine’s guest, or with null uses the addresses its host finds. For `all` only; the trusted certificate stays. Another address ends the RDP sessions, and no saved sign-in is used there until its owner chooses one again. 400 for a name or an address that cannot be a guest’s.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/rdp/sign-in": {
+      "put": {
+        "operationId": "VmConsoleRdpController_chooseSignIn",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseRdpSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RdpSignInDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Uses one of the caller’s saved sign-ins for RDP of the machine from now on, or with null asks each time. It is used only at the address that it was chosen for. 409 `rdp_address_changed` when the machine has another one by now, and `saved_sign_in_missing` for one that is not the caller’s; not found outside the caller’s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -15873,7 +15944,7 @@
             }
           }
         },
-        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. `rdp` works without the VNC console: 403 `rdp_needs_full_access` without both capabilities; 409 `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses the machine, `rdp_address_unknown` without an address of the guest; 422 when Rebroid cannot reach the host’s guests.",
+        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. `rdp` works without the VNC console: 403 `rdp_needs_full_access` without both capabilities; 409 `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses the machine, `rdp_address_unknown` without an address of the guest; 422 when Rebroid cannot reach the host’s guests. For `rdp` the answer has the sign-in that the caller saved for it, unless `askSignIn` is set.",
         "tags": [
           "virtual-machines"
         ]
@@ -34199,13 +34270,19 @@
           },
           "certificate": {
             "$ref": "#/components/schemas/MachineRdpCertificateDto"
+          },
+          "signInId": {
+            "nullable": true,
+            "description": "The saved sign-in that the caller uses here.",
+            "type": "string"
           }
         },
         "required": [
           "state",
           "addresses",
           "storedAddress",
-          "certificate"
+          "certificate",
+          "signInId"
         ]
       },
       "MachineRdpCertificateDto": {
@@ -34277,6 +34354,42 @@
         },
         "required": [
           "address"
+        ]
+      },
+      "ChooseRdpSignInDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "nullable": true,
+            "description": "The entered address that the caller saw, as in `storedAddress`. The sign-in is for no other one.",
+            "type": "string",
+            "maxLength": 45
+          },
+          "signInId": {
+            "nullable": true,
+            "description": "The saved sign-in that the caller uses for RDP of this machine from now on. Null asks each time. It concerns nobody but the caller.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "address",
+          "signInId"
+        ],
+        "additionalProperties": false
+      },
+      "RdpSignInDto": {
+        "type": "object",
+        "properties": {
+          "signInId": {
+            "nullable": true,
+            "description": "The saved sign-in that the caller uses here.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "signInId"
         ]
       },
       "MachineFolderQueryDto": {
@@ -34678,6 +34791,11 @@
           "askSignIn": {
             "default": false,
             "description": "Ask for the sign-in also when the caller uses a saved one here, as after it was refused.",
+            "type": "boolean"
+          },
+          "filesOnly": {
+            "default": false,
+            "description": "SSH: signs in for the files of the computer alone. No terminal opens and the start command does not run.",
             "type": "boolean"
           }
         },
@@ -38145,6 +38263,11 @@
             "default": false,
             "description": "Open `rdp` also while a workflow uses the machine without blocking viewers’ input. Not used for `vnc`.",
             "type": "boolean"
+          },
+          "askSignIn": {
+            "default": false,
+            "description": "Ask for the sign-in also when the caller uses a saved one here, as after it was refused.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -38225,6 +38348,15 @@
               "unknown"
             ],
             "description": "Whether the guest follows a resize; not known yet."
+          },
+          "signIn": {
+            "nullable": true,
+            "description": "The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoteDesktopSignInDto"
+              }
+            ]
           }
         },
         "required": [
@@ -38235,7 +38367,8 @@
           "capabilities",
           "clipboard",
           "pointer",
-          "resizable"
+          "resizable",
+          "signIn"
         ]
       },
       "ConsoleCapabilitiesDto": {
@@ -44490,6 +44623,7 @@
               "rdp_needs_full_access",
               "rdp_blocked_by_workflow",
               "rdp_workflow_active",
+              "rdp_address_changed",
               "rdp_address_unknown",
               "rdp_certificate_not_offered",
               "invalid_state",

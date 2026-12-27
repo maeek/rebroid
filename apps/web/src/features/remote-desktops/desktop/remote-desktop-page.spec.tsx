@@ -48,10 +48,10 @@ vi.mock('@/shared/ui/remote-screen/remote-screen', async () => {
 })
 
 const administrator = remoteDesktopAbilities({}, true)
-type Shown = { abilities?: typeof administrator; available?: boolean; owner?: { name: string | null } }
+type Shown = Partial<Pick<ComponentProps<typeof RemoteDesktopPage>, 'abilities' | 'available' | 'owner' | 'view'>>
 const page = (
   changes: Partial<RemoteDesktop> = {},
-  { abilities = administrator, available = true, owner }: Shown = {}
+  { abilities = administrator, available = true, owner, view }: Shown = {}
 ) => (
   <TooltipProvider>
     <RemoteDesktopPage
@@ -59,6 +59,7 @@ const page = (
       available={available}
       abilities={abilities}
       owner={owner}
+      view={view}
     />
   </TooltipProvider>
 )
@@ -280,14 +281,30 @@ describe('on a phone', () => {
 })
 
 describe('its files', () => {
-  it('have a page of their own over SSH only', () => {
-    const view = show()
+  it('have a page of their own over SSH and RDP', () => {
+    const view = show({ protocol: 'vnc' })
     expect(screen.queryByRole('link', { name: 'Files' })).toBeNull()
     view.unmount()
-    show({ protocol: 'ssh' })
-    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute(
-      'href',
-      `/machines/remote/${previewRemoteDesktop.id}/files`
-    )
+    for (const protocol of ['ssh', 'rdp'] as const) {
+      const { unmount } = show({ protocol })
+      expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute(
+        'href',
+        `/machines/remote/${previewRemoteDesktop.id}/files`
+      )
+      unmount()
+    }
+  })
+
+  it('are a folder that RDP shares with the computer, and connecting for it opens the screen', () => {
+    show({ protocol: 'rdp' }, { view: 'files' })
+    expect(lastScreen()).toMatchObject({ connectAtOnce: false, sharedFolder: expect.any(String) })
+    expect(screen.getByRole('button', { name: 'New folder' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    expect(lastScreen()).toMatchObject({ connectAtOnce: true, connectRequest: 1 })
+  })
+
+  it('are those of the open session over SSH', () => {
+    show({ protocol: 'ssh' }, { view: 'files' })
+    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull()
   })
 })

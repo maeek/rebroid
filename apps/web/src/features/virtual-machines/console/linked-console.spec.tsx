@@ -139,7 +139,8 @@ beforeEach(() => {
         state: rdpState,
         addresses: [],
         storedAddress: null,
-        certificate: { state: 'none', pinned: null, offered: null }
+        certificate: { state: 'none', pinned: null, offered: null },
+        signInId: null
       } satisfies MachineRdpInfo
     }
     return undefined
@@ -264,7 +265,7 @@ describe('opening a connection', () => {
     expect(await mint()).toEqual({ url: 'wss://rebroid.test/console/vm/sessions/1' })
     expect(sendBff).toHaveBeenCalledWith(
       `${listUrl}/one/sessions`,
-      { target, duringAutomation: false, askSignIn: false },
+      { target, duringAutomation: false, askSignIn: false, filesOnly: false },
       'POST',
       expect.any(AbortSignal)
     )
@@ -282,10 +283,20 @@ describe('opening a connection', () => {
 
     vi.mocked(sendBff).mockResolvedValue({ url: 'wss://rebroid.test/console/vm/sessions/1' })
     await mint()
-    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: true, askSignIn: false })
+    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({
+      target,
+      duringAutomation: true,
+      askSignIn: false,
+      filesOnly: false
+    })
     act(() => remoteScreen().onClosure?.('workflow'))
     await mint()
-    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({ target, duringAutomation: false, askSignIn: false })
+    expect(vi.mocked(sendBff).mock.lastCall?.[1]).toEqual({
+      target,
+      duringAutomation: false,
+      askSignIn: false,
+      filesOnly: false
+    })
   })
 
   it('offers the console instead of waiting for the workflow', async () => {

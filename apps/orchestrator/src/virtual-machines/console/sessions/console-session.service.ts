@@ -74,7 +74,10 @@ import { serveRdp } from '../../../console-sessions/rdp/serve-rdp';
 import { SignInExchange } from '../../../console-sessions/sign-in-exchange';
 import { remoteSessionNotOpen } from '../../../console-sessions/ssh/ssh-file-errors';
 import type { SshFiles } from '../../../console-sessions/ssh/ssh-files';
-import { serveSsh } from '../../../console-sessions/ssh/serve-ssh';
+import {
+  serveSsh,
+  serveSshFiles,
+} from '../../../console-sessions/ssh/serve-ssh';
 import { serveVnc } from '../../../console-sessions/vnc/serve-vnc';
 import {
   ConsoleAuthorizationClient,
@@ -127,6 +130,8 @@ export interface MintedConsole {
   session: VmConsoleSession;
   protocol: ConsoleProtocol;
   info: MachineConsoleInfo;
+  /** The caller's own, for RDP, where the browser signs in itself. */
+  signIn: RemoteDesktopSession['signIn'];
 }
 
 /** A minted session of a linked remote desktop, with the caller's saved sign-in where the browser signs in itself. */
@@ -297,7 +302,7 @@ export class ConsoleSessionService
    * the owner the machine had then. They end on the same events.
    */
   private readonly watches = new Map<ConsoleRunWatch, string | null>();
-  /** The files of every terminal that is open. */
+  /** The files of every SSH session that is open. */
   private readonly files = new Map<VmConsoleSession, SshFiles>();
   /** The protocol of the mint that the sessions check and store now, which takes no turn of the event loop. */
   private mintedProtocol: RemoteDesktopProtocol = 'vnc';
@@ -351,6 +356,16 @@ export class ConsoleSessionService
         this.sessions.closeWhere(
           (session) =>
             session.connection?.id === connectionId &&
+            session.hostId === hostId &&
+            session.uuid === uuid.toLowerCase(),
+          'revoked',
+        );
+      }),
+      this.rdp.subscribe(({ hostId, uuid }) => {
+        this.sessions.closeWhere(
+          (session) =>
+            session.protocol === 'rdp' &&
+            session.connection === null &&
             session.hostId === hostId &&
             session.uuid === uuid.toLowerCase(),
           'revoked',
@@ -456,7 +471,12 @@ export class ConsoleSessionService
   private async mintChecked(
     caller: Caller,
     ref: MachineRef,
-    { capabilities, protocol, duringAutomation }: CreateConsoleSession,
+    {
+      capabilities,
+      protocol,
+      duringAutomation,
+      askSignIn,
+    }: CreateConsoleSession,
     attempt: ConsoleMintAttempt<VmConsoleSessionData>,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
@@ -481,6 +501,15 @@ export class ConsoleSessionService
     ) {
       this.refuseUnknownAddress(protocol);
     }
+    const address = this.rdp.storedAddressOf(ref);
+    const signIn =
+      protocol === 'rdp' && !askSignIn
+        ? await this.rdp.openSignIn(caller, ref)
+        : null;
+    // From here on nothing waits, so an address that changes later ends the stored session.
+    if (signIn && this.rdp.storedAddressOf(ref) !== address) {
+      throw new LibvirtAdapterError('InvalidState');
+    }
     this.mintedProtocol = protocol;
     // A revocation answers before the host's refusal of forwarding does.
     attempt.assertAllowed();
@@ -499,10 +528,11 @@ export class ConsoleSessionService
       protocol,
       connection: null,
       settings: null,
-      askSignIn: false,
+      askSignIn,
+      filesOnly: false,
       duringAutomation,
     });
-    return { session, protocol, info };
+    return { session, protocol, info, signIn: browserSignInOf(signIn) };
   }
 
   /**
@@ -515,15 +545,15 @@ export class ConsoleSessionService
     caller: Caller,
     ref: MachineRef,
     connectionId: string,
-    {
-      duringAutomation,
-      askSignIn,
-    }: Pick<CreateMachineConnectionSession, 'askSignIn' | 'duringAutomation'>,
+    { duringAutomation, askSignIn, filesOnly }: CreateMachineConnectionSession,
     signal?: AbortSignal,
   ): Promise<MintedConnection> {
     return this.sessions.mint(caller.userId, async (attempt) => {
       const asked = this.connections.get(caller, ref, connectionId);
       const { protocol, host, port } = asked;
+      if (filesOnly && protocol !== 'ssh') {
+        throw new LibvirtAdapterError('Unsupported');
+      }
       const { runId } = await this.requireRun(ref, protocol, signal);
       await this.connections.assertReachable(ref, asked, signal);
       if (
@@ -564,6 +594,7 @@ export class ConsoleSessionService
         connection: { id: connectionId, protocol, host, port },
         settings: readRemoteDesktopOptions(asked.options),
         askSignIn,
+        filesOnly,
         duringAutomation,
       });
       return { session, signIn: browserSignInOf(signIn) };
@@ -915,7 +946,8 @@ export class ConsoleSessionService
     }
     if (exchange.kind === 'sign-in' && session.protocol === 'ssh') {
       const { onDrained: _, ...terminal } = serving;
-      return serveSsh({
+      const serve = session.filesOnly ? serveSshFiles : serveSsh;
+      return serve({
         ...terminal,
         command: session.settings?.command,
         exchange: exchange.signIn,
@@ -975,7 +1007,7 @@ export class ConsoleSessionService
     }
   }
 
-  /** The files behind an open terminal of the caller, on a remote desktop linked to a machine. */
+  /** The files behind an open SSH session of the caller, on a remote desktop linked to a machine. */
   filesOf(
     caller: Caller,
     ref: MachineRef,

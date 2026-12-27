@@ -291,7 +291,11 @@ describe('opening a connection', () => {
       signIn: null
     })
     expect(sent()).toEqual([
-      { path: `${listPath}/${id}/sessions`, method: 'POST', body: { duringAutomation: true, askSignIn: false } },
+      {
+        path: `${listPath}/${id}/sessions`,
+        method: 'POST',
+        body: { duringAutomation: true, askSignIn: false, filesOnly: false }
+      },
       { path: listPath, method: 'GET' }
     ])
   })
@@ -299,7 +303,7 @@ describe('opening a connection', () => {
   it('asks before it opens beside a workflow, and takes no sign-in', async () => {
     orchestrator.mockImplementation(answers())
     await mint({ target })
-    expect(sent()[0]?.body).toEqual({ duringAutomation: false, askSignIn: false })
+    expect(sent()[0]?.body).toEqual({ duringAutomation: false, askSignIn: false, filesOnly: false })
     expect((await mint({ target, password: 'secret' })).status).toBe(400)
   })
 

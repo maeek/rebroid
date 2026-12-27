@@ -61,6 +61,10 @@ export const createMachineConnectionSessionSchema = request(
         "Open it also while a workflow uses the machine without blocking viewers’ input.",
     }),
     askSignIn: askSignInField,
+    filesOnly: z.boolean().default(false).meta({
+      description:
+        "SSH: signs in for the files of the computer alone. No terminal opens and the start command does not run.",
+    }),
   },
 );
 export type CreateMachineConnectionSession = z.output<

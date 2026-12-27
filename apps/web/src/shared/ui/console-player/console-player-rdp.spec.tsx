@@ -223,7 +223,7 @@ describe('ConsolePlayer with RDP', () => {
 
   it.each([
     ['workflow', 'The connection closed because a workflow uses this virtual machine.'],
-    ['protocol_error', 'RDP ended after a protocol error.'],
+    ['protocol_error', 'The console connection ended after a protocol error.'],
     ['guest_ended', 'The guest ended the session.']
   ])('stays closed after %s, says why and offers the console', async (reason, text) => {
     const openConsole = vi.fn()
@@ -245,7 +245,7 @@ describe('ConsolePlayer with RDP', () => {
     await screen.findByTestId('rdp')
     act(() => shown().props.onConnected())
     close('upstream_failed')
-    expect(screen.getByText('RDP of the guest could not be reached.')).toBeInTheDocument()
+    expect(screen.getByText('The console of the virtual machine could not be reached.')).toBeInTheDocument()
     await waitFor(() => expect(createSession).toHaveBeenCalledTimes(2), { timeout: 3000 })
   })
 
@@ -256,6 +256,6 @@ describe('ConsolePlayer with RDP', () => {
     act(() => shown().props.onConnected())
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
     expect(onDisconnect).toHaveBeenCalledOnce()
-    expect(screen.getByText('RDP is disconnected.')).toBeInTheDocument()
+    expect(screen.getByText('The console is disconnected.')).toBeInTheDocument()
   })
 })

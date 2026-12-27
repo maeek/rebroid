@@ -7,6 +7,7 @@ export const virtualMachineHref = (hostId: string, uuid: string) =>
 /** The sections of a machine's page, in tab order. Activity is for administrators. */
 export const virtualMachineViews = [
   'overview',
+  'files',
   'hardware',
   'health',
   'snapshots',

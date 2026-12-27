@@ -22,7 +22,7 @@ import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
 import { ConnectionsSection } from '../console/connections-section'
 import { ConsoleCapabilities } from '../console/console-capabilities'
-import { RdpAddressSection } from '../console/rdp-address-section'
+import { RdpSection } from '../console/rdp-section'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
 import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
 import { MachineOverviewFacts } from './machine-platform-sections'
@@ -311,11 +311,13 @@ export const MachineConsoleSection = ({
           </SettingsField>
         </SettingsSection>
       ) : null}
-      {isAdmin ? (
-        <RdpAddressSection
+      {isAdmin || connections ? (
+        <RdpSection
           hostId={machine.hostId}
           uuid={machine.uuid}
           current={current}
+          canSetAddress={isAdmin}
+          savesSignIn={connections !== undefined}
         />
       ) : null}
       {connections ? (

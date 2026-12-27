@@ -121,19 +121,23 @@ const SshForm = ({
     <SignInForm
       {...form}
       onSubmit={submit}
+      notice={
+        <>
+          {commandChanged ? (
+            <Notice
+              tone='warning'
+              description={t(command ? 'commandChanged' : 'commandRemoved')}
+            />
+          ) : null}
+          {command ? (
+            <StartCommand
+              command={command}
+              label={t('command')}
+            />
+          ) : null}
+        </>
+      }
     >
-      {commandChanged ? (
-        <Notice
-          tone='warning'
-          description={t(command ? 'commandChanged' : 'commandRemoved')}
-        />
-      ) : null}
-      {command ? (
-        <StartCommand
-          command={command}
-          label={t('command')}
-        />
-      ) : null}
       <FormField
         layout='vertical'
         label={t('username')}

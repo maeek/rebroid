@@ -31,6 +31,7 @@ type DockedScreenProps = Pick<
   | 'onWithdrawn'
   | 'chooseSignIn'
   | 'onFiles'
+  | 'sharedFolder'
   | 'connectAtOnce'
   | 'connectRequest'
   | 'icon'
@@ -71,6 +72,7 @@ const Dock = ({
   onWithdrawn,
   chooseSignIn,
   onFiles,
+  sharedFolder,
   connectAtOnce,
   connectRequest,
   icon,
@@ -105,6 +107,7 @@ const Dock = ({
         onWithdrawn={() => calls.current.onWithdrawn?.()}
         chooseSignIn={savesSignIn ? async (...args) => calls.current.chooseSignIn?.(...args) : undefined}
         onFiles={files => calls.current.onFiles?.(files)}
+        sharedFolder={sharedFolder}
         connectAtOnce={connectAtOnce}
         connectRequest={connectRequest}
         icon={icon}
@@ -122,6 +125,7 @@ const Dock = ({
       options,
       savesSignIn,
       sessionsUrl,
+      sharedFolder,
       connectAtOnce,
       connectRequest,
       icon,

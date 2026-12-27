@@ -385,10 +385,10 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
    * but are not live are left alone. Rows of hosts that no longer exist are
    * deleted once the grace period has passed since their last count: the clock
    * stops advancing when the host stops being live, so that is the time since
-   * the removal. Returns the number of rows deleted, and the ids of the remote
-   * desktops that went with them.
+   * the removal. Returns the machines whose rows were deleted, and the ids of
+   * the remote desktops that went with them.
    */
-  async sweep(): Promise<{ deleted: number; connectionIds: string[] }> {
+  async sweep(): Promise<{ deleted: MachineRef[]; connectionIds: string[] }> {
     const now = new Date();
     const grace = this.graceMs();
     const present = new Map<HostId, ReadonlySet<string>>();
@@ -418,7 +418,7 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
         return null;
       },
     );
-    return { deleted: deleted.length, connectionIds };
+    return { deleted, connectionIds };
   }
 
   // ---- observing the read model ----

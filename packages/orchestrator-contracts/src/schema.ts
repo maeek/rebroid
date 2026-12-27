@@ -3045,7 +3045,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reads whether Remote Desktop of the machine’s guest can open: its addresses and the trusted certificate. It does not connect to the guest. Not found when the machine is outside the caller’s scope. */
+        /** Reads whether Remote Desktop of the machine’s guest can open: its addresses, the trusted certificate and which saved sign-in the caller uses there. It does not connect to the guest. Not found when the machine is outside the caller’s scope. */
         get: operations["VmConsoleRdpController_info"];
         put?: never;
         post?: never;
@@ -3080,8 +3080,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Sets the IP address of the machine’s guest, or with null uses the addresses its host finds. For `all` only; the trusted certificate stays. 400 for a name or an address that cannot be a guest’s. */
+        /** Sets the IP address of the machine’s guest, or with null uses the addresses its host finds. For `all` only; the trusted certificate stays. Another address ends the RDP sessions, and no saved sign-in is used there until its owner chooses one again. 400 for a name or an address that cannot be a guest’s. */
         put: operations["VmConsoleRdpController_putAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/rdp/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Uses one of the caller’s saved sign-ins for RDP of the machine from now on, or with null asks each time. It is used only at the address that it was chosen for. 409 `rdp_address_changed` when the machine has another one by now, and `saved_sign_in_missing` for one that is not the caller’s; not found outside the caller’s scope. */
+        put: operations["VmConsoleRdpController_chooseSignIn"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3566,7 +3583,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. `rdp` works without the VNC console: 403 `rdp_needs_full_access` without both capabilities; 409 `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses the machine, `rdp_address_unknown` without an address of the guest; 422 when Rebroid cannot reach the host’s guests. */
+        /** Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. `rdp` works without the VNC console: 403 `rdp_needs_full_access` without both capabilities; 409 `rdp_blocked_by_workflow` or `rdp_workflow_active` while a workflow uses the machine, `rdp_address_unknown` without an address of the guest; 422 when Rebroid cannot reach the host’s guests. For `rdp` the answer has the sign-in that the caller saved for it, unless `askSignIn` is set. */
         post: operations["VmConsoleSessionsController_create"];
         delete?: never;
         options?: never;
@@ -8683,6 +8700,8 @@ export interface components {
             /** @description The address an administrator entered, which is used instead of `addresses`. Null when there is none. */
             storedAddress: string | null;
             certificate: components["schemas"]["MachineRdpCertificateDto"];
+            /** @description The saved sign-in that the caller uses here. */
+            signInId: string | null;
         };
         MachineRdpCertificateDto: {
             /**
@@ -8705,6 +8724,19 @@ export interface components {
         };
         RdpAddressDto: {
             address: string | null;
+        };
+        ChooseRdpSignInDto: {
+            /** @description The entered address that the caller saw, as in `storedAddress`. The sign-in is for no other one. */
+            address: string | null;
+            /**
+             * Format: uuid
+             * @description The saved sign-in that the caller uses for RDP of this machine from now on. Null asks each time. It concerns nobody but the caller.
+             */
+            signInId: string | null;
+        };
+        RdpSignInDto: {
+            /** @description The saved sign-in that the caller uses here. */
+            signInId: string | null;
         };
         MachineFolderQueryDto: {
             /**
@@ -8860,6 +8892,11 @@ export interface components {
              * @default false
              */
             askSignIn: boolean;
+            /**
+             * @description SSH: signs in for the files of the computer alone. No terminal opens and the start command does not run.
+             * @default false
+             */
+            filesOnly: boolean;
         };
         RemoteDesktopSessionDto: {
             sessionId: string;
@@ -9683,6 +9720,11 @@ export interface components {
              * @default false
              */
             duringAutomation: boolean;
+            /**
+             * @description Ask for the sign-in also when the caller uses a saved one here, as after it was refused.
+             * @default false
+             */
+            askSignIn: boolean;
         };
         ConsoleCapabilitiesInputDto: {
             /** @description Send keyboard and pointer input. */
@@ -9722,6 +9764,8 @@ export interface components {
              * @enum {string}
              */
             resizable: "unknown";
+            /** @description The caller's saved sign-in, for RDP only: there the browser signs in to the computer itself. Null when it has to be asked for, and for every other protocol. */
+            signIn: components["schemas"]["RemoteDesktopSignInDto"] | null;
         };
         ConsoleCapabilitiesDto: {
             /** @description Send keyboard and pointer input. */
@@ -11466,7 +11510,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "disk_image_unsafe" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "workspace_registry_unavailable" | "workspace_registry_invalid" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "remote_session_not_open" | "remote_files_unsupported" | "remote_file_not_found" | "remote_file_refused" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "host_disk_low" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "ai_key_unavailable" | "workflow_inputs_changed" | "workflow_machine_busy" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "disk_image_unsafe" | "volume_not_deletable" | "rdp_needs_full_access" | "rdp_blocked_by_workflow" | "rdp_workflow_active" | "rdp_address_changed" | "rdp_address_unknown" | "rdp_certificate_not_offered" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable" | "agent_outdated" | "workspace_needs_firewall" | "workspace_relay_unavailable" | "workspace_not_running" | "workspace_session_limit" | "workspace_count_reached" | "workspace_limit_reached" | "workspace_host_memory" | "workspace_network_unavailable" | "workspace_template_unavailable" | "workspace_template_unfit" | "workspace_key_unavailable" | "workspace_image_unsupported" | "workspace_registry_unavailable" | "workspace_registry_invalid" | "egress_gateway_down" | "remote_target_not_allowed" | "remote_target_unreachable" | "remote_desktop_limit_reached" | "remote_desktop_session_limit" | "remote_desktop_unavailable" | "remote_identity_not_offered" | "remote_session_not_open" | "remote_files_unsupported" | "remote_file_not_found" | "remote_file_refused" | "saved_sign_in_limit_reached" | "saved_sign_in_missing" | "saved_sign_in_key_invalid" | "saved_sign_in_key_passphrase" | "saved_sign_in_unavailable" | "machine_connection_limit_reached" | "machine_connection_duplicate";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -17856,6 +17900,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RdpAddressDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRdpController_chooseSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseRdpSignInDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RdpSignInDto"];
                 };
             };
         };

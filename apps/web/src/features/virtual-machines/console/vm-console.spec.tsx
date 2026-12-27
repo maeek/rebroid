@@ -68,7 +68,8 @@ const noRemoteDesktop: MachineRdpInfo = {
   state: 'unsupported',
   addresses: [],
   storedAddress: null,
-  certificate: { state: 'none', pinned: null, offered: null }
+  certificate: { state: 'none', pinned: null, offered: null },
+  signInId: null
 }
 
 const admin = virtualMachineAbilities({}, true)

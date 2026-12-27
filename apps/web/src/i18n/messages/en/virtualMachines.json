@@ -1704,24 +1704,10 @@
         "textOnClick": "This browser sends its clipboard only when you ask it to.",
         "textFollows": "Text you copy here or on the computer is on both clipboards."
       },
-      "state": {
-        "connecting": "Connecting over RDP",
-        "reconnecting": "Reconnecting over RDP",
-        "failed": "RDP could not be opened.",
-        "disconnected": "RDP is disconnected."
-      },
-      "closed": {
-        "closed": "RDP was closed.",
-        "upstream_failed": "RDP of the guest could not be reached.",
-        "protocol_error": "RDP ended after a protocol error.",
-        "lost": "The RDP connection was lost."
-      },
       "signIn": {
-        "waiting": "RDP needs a sign-in to the guest.",
-        "open": "Sign in",
-        "title": "Sign in to the guest",
-        "description": "Uses an account that exists in the guest. Rebroid does not store the sign-in.",
-        "domainHint": "Empty for an account of the guest itself."
+        "ask": "Rebroid asks when you connect. Save a sign-in there, or in your account settings.",
+        "saved": "Used when you connect. Rebroid asks again if the computer rejects it.",
+        "failed": "The sign-in was not changed"
       },
       "workflow": {
         "waiting": "A workflow uses this virtual machine.",
@@ -1730,11 +1716,6 @@
         "description": "A workflow uses this virtual machine's own screen. In Windows, an RDP sign-in locks that screen, which can make the workflow fail.",
         "sharedDescription": "A workflow uses this virtual machine. Changes made over this connection can make the workflow fail.",
         "connect": "Connect"
-      },
-      "certificate": {
-        "title": "The certificate of the guest changed",
-        "open": "Compare certificates",
-        "description": "The guest presents another certificate than the one Rebroid remembers. A guest that was installed again or renewed its certificate does this, and so does another machine that answers at its address."
       },
       "address": {
         "missing": "The address of the guest is not known.",
@@ -1745,12 +1726,12 @@
         "label": "IP address",
         "useFound": "Use what the host finds",
         "save": "Save",
-        "sectionDescription": "Where the guest answers RDP.",
         "stored": "{address}, entered by an administrator.",
         "found": "{address}, found by the host.",
         "none": "The host reports no address.",
         "change": "Change"
-      }
+      },
+      "sectionDescription": "How Rebroid connects to the RDP server of this virtual machine."
     },
     "connections": {
       "title": "Connections",
@@ -1828,6 +1809,7 @@
     },
     "views": {
       "overview": "Overview",
+      "files": "Files",
       "console": "Console",
       "xml": "XML",
       "hardware": "Hardware",
@@ -2875,6 +2857,17 @@
       "otherOwner": {
         "title": "This machine belongs to another account",
         "description": "Workflows run only on machines that belong to the owner of the workflow."
+      }
+    },
+    "files": {
+      "source": "Source of the files",
+      "home": "Home folder",
+      "shared": "Shared folder",
+      "empty": {
+        "title": "No SSH connection",
+        "description": "Rebroid browses the files in this machine over SSH. Install an SSH server in it, such as openssh-server on Ubuntu, then add a connection.",
+        "askOwner": "Rebroid browses the files of this machine over SSH. Someone who may set up its console can add a connection.",
+        "add": "Add SSH connection"
       }
     }
   },

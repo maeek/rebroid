@@ -80,13 +80,16 @@ it('lets the screen say itself what is missing when the list could not be read',
   expect(await open()).toMatchObject({ type: RemoteDesktopPageFailure })
 })
 
-it('has a files page only over SSH, and only for an account that may open it', async () => {
+it('has a files page over SSH and RDP, and only for an account that may open it', async () => {
   const files = () => remoteDesktopSectionPage('files')({ params })
   expect(await remoteDesktopSectionPage('overview')({ params })).toMatchObject({ props: { view: 'overview' } })
+  vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol: 'vnc' })
   await expect(files()).rejects.toThrow('not found')
 
-  vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol: 'ssh' })
-  expect(await files()).toMatchObject({ type: RemoteDesktopSection, props: { view: 'files' } })
+  for (const protocol of ['rdp', 'ssh'] as const) {
+    vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol })
+    expect(await files()).toMatchObject({ type: RemoteDesktopSection, props: { view: 'files' } })
+  }
   account(false)
   await expect(files()).rejects.toThrow('not found')
 })

@@ -1,13 +1,15 @@
 'use client'
 
-import { useRef, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { PlainInput, SecretInput } from './credential-inputs'
 import { QuestionDialog, QuestionHeading, type QuestionProps } from './question-dialog'
 import { SaveSignInField, type SaveChoice } from './save-sign-in-field'
+import { newSignIn, SavedSignInField, type SavedChoice } from './saved-sign-in-field'
 import type { RdpCredentials } from '@/shared/ui/console-player/console-screen-props'
 
 export type SignInProps = QuestionProps & {
@@ -17,34 +19,57 @@ export type SignInProps = QuestionProps & {
   refusal: string | null
   /** Omit it where the sign-in cannot be saved. */
   save?: SaveChoice
+  /** Omit it where no saved sign-in can be used. */
+  saved?: SavedChoice
 }
 
 /** The user name that is filled in, unless the last attempt had another. */
 export type KnownUsername = { username?: string }
 
 /**
- * The form of every sign-in. Its fields have no names and hold no state, so nothing keeps what was typed, and it is
- * empty again once it is sent.
+ * The form of every sign-in: a choice of the saved ones that fit, or fields to type one. The fields have no names and
+ * hold no state, so nothing keeps what was typed, and they are empty again once it is sent.
  */
 export const SignInForm = ({
   title,
   description,
   refusal,
   save,
+  saved,
+  notice,
   onSubmit,
   children
 }: Omit<SignInProps, keyof QuestionProps> & {
+  /** What the person has to know before they sign in, in whatever way. */
+  notice?: ReactNode
   /** Reads the fields, and returns what to do with them, or null while something is missing. */
   onSubmit: () => (() => void) | null
   children: ReactNode
 }) => {
   const t = useTranslations('remoteScreen.signIn')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [pending, setPending] = useState<'use' | 'forget' | null>(null)
+  const wanted = picked ?? saved?.first
+  const chosen = saved?.signIns.find(({ id }) => id === wanted)?.id ?? null
+  const apply = async (signInId: string | null) => {
+    setPending(signInId === null ? 'forget' : 'use')
+    await saved?.onUse(signInId)
+    setPending(null)
+    setPicked(null)
+  }
   return (
     <form
       className='grid gap-4'
       autoComplete='off'
+      // The list of saved ones can still arrive, and must not take the fields away from someone who types.
+      onInput={() => setPicked(current => current ?? newSignIn)}
       onSubmit={event => {
         event.preventDefault()
+        if (pending) return
+        if (chosen !== null) {
+          void apply(chosen)
+          return
+        }
         const send = onSubmit()
         if (!send) return
         // The dialog stays in the document while it closes.
@@ -62,9 +87,39 @@ export const SignInForm = ({
           description={refusal}
         />
       ) : null}
-      {children}
-      {save ? <SaveSignInField {...save} /> : null}
-      <DialogActions submitLabel={t('connect')} />
+      {notice}
+      {saved?.signIns.length ? (
+        <SavedSignInField
+          signIns={saved.signIns}
+          value={chosen ?? newSignIn}
+          disabled={pending !== null}
+          onValueChange={setPicked}
+        />
+      ) : null}
+      {chosen === null ? (
+        <>
+          {children}
+          {save ? <SaveSignInField {...save} /> : null}
+        </>
+      ) : null}
+      <DialogActions
+        submitLabel={t('connect')}
+        pending={pending === 'use'}
+        disabled={pending !== null}
+        leading={
+          saved && saved.used !== null ? (
+            <Button
+              type='button'
+              variant='ghost'
+              className='sm:mr-auto'
+              disabled={pending !== null}
+              onClick={() => void apply(null)}
+            >
+              {t('forget')}
+            </Button>
+          ) : null
+        }
+      />
     </form>
   )
 }

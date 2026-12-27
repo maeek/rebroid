@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type {
+  ChooseRdpSignIn,
   MachineRdpCertificate,
   MachineRdpInfo,
 } from '@rebroid/core/virtual-machines/console';
@@ -15,6 +16,14 @@ import {
   OfferedIdentities,
   ServerIdentity,
 } from '../../../console-sessions/server-identity';
+import type { FeatureFlagKey } from '../../../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import {
+  type OpenedSignIn,
+  SAVED_SIGN_INS,
+  type SavedSignInsPort,
+  type SignInConnection,
+} from '../../../saved-sign-ins/contracts/saved-sign-ins.port';
 import {
   STREAM_RELAY,
   type StreamRelayPort,
@@ -24,14 +33,27 @@ import { MachineMetadataService } from '../../metadata/machine-metadata.service'
 import type { Caller } from '../../scope/caller';
 import { consoleTargetKeyOf } from '../sessions/console-session';
 
+/** Saved sign-ins belong to this feature. RDP of a machine works without it, and asks for the sign-in then. */
+const signInsFeature = 'feature.remote-desktops' satisfies FeatureFlagKey;
+
+const rdpPort = 3389;
+
+/** What the saved sign-ins call RDP of a machine. No linked remote desktop has such an id. */
+export const rdpSignInIdOf = ({ hostId, uuid }: MachineRef) =>
+  `rdp:${hostId}/${uuid.toLowerCase()}`;
+
+type AddressListener = (ref: MachineRef) => void;
+
 /**
- * Whether Remote Desktop of a machine's guest can be reached, and which
- * certificate its server is trusted with.
+ * Whether Remote Desktop of a machine's guest can be reached, which
+ * certificate its server is trusted with, and which saved sign-in each account
+ * uses there.
  */
 @Injectable()
 export class RdpAccessService {
   /** The certificates that were refused, by machine. */
   private readonly offers = new OfferedIdentities();
+  private readonly addressListeners = new Set<AddressListener>();
 
   constructor(
     private readonly model: InventoryReadModel,
@@ -39,7 +61,15 @@ export class RdpAccessService {
     @Inject(LIBVIRT_MACHINE_INSIGHTS)
     private readonly insights: LibvirtMachineInsightsPort,
     @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
+    @Inject(SAVED_SIGN_INS) private readonly signIns: SavedSignInsPort,
+    private readonly features: FeatureFlagsService,
   ) {}
+
+  /** Calls the listener when RDP of a machine leads somewhere else. Returns the way to stop. */
+  subscribe(listener: AddressListener): () => void {
+    this.addressListeners.add(listener);
+    return () => this.addressListeners.delete(listener);
+  }
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
   async info(caller: Caller, ref: MachineRef): Promise<MachineRdpInfo> {
@@ -47,6 +77,7 @@ export class RdpAccessService {
     const known = {
       storedAddress: this.storedAddressOf(ref),
       certificate: await this.certificateOf(ref),
+      signInId: await this.signInIdOf(caller, ref),
     };
     if (!this.reachesGuestsOf(ref)) {
       return { ...known, state: 'unsupported', addresses: [] };
@@ -99,13 +130,72 @@ export class RdpAccessService {
     return this.metadata.rdpOf(ref).address;
   }
 
-  /** Sets that address. For `all` only. */
-  setAddress(
+  /** Sets that address. For `all` only. Another one can be another computer: no sign-in that was chosen before is used there, and its sessions end. */
+  async setAddress(
     caller: Caller,
     ref: MachineRef,
     address: string | null,
   ): Promise<string | null> {
-    return this.metadata.setRdpAddress(caller, ref, address);
+    const before = this.storedAddressOf(ref);
+    const saved = await this.metadata.setRdpAddress(caller, ref, address);
+    if (saved !== before)
+      for (const listener of this.addressListeners) listener(ref);
+    return saved;
+  }
+
+  // ---- the caller's sign-in ----
+
+  /** The saved sign-in that the caller uses here. Null without one, and while they are turned off. */
+  async openSignIn(
+    { userId }: Caller,
+    ref: MachineRef,
+  ): Promise<OpenedSignIn | null> {
+    return this.features.isEnabled(signInsFeature)
+      ? this.signIns.open(userId, this.signInConnectionOf(ref))
+      : null;
+  }
+
+  /** Uses this saved sign-in here from now on, or none. It has to be one of the caller's. */
+  async chooseSignIn(
+    caller: Caller,
+    ref: MachineRef,
+    { address, signInId }: ChooseRdpSignIn,
+  ): Promise<string | null> {
+    this.assertVisible(caller, ref);
+    const connection = this.signInConnectionOf(ref);
+    // Somebody entered another address since the caller looked.
+    if (connection.host !== address) {
+      throw new ConflictException(
+        errorBody(
+          'rdp_address_changed',
+          'The address of the machine has changed.',
+          { statusCode: 409 },
+        ),
+      );
+    }
+    await this.signIns.use(caller.userId, connection, signInId);
+    return signInId;
+  }
+
+  private async signInIdOf(
+    { userId }: Caller,
+    ref: MachineRef,
+  ): Promise<string | null> {
+    if (!this.features.isEnabled(signInsFeature)) return null;
+    const used = await this.signIns.usedAt(userId, [
+      this.signInConnectionOf(ref),
+    ]);
+    return used.get(rdpSignInIdOf(ref)) ?? null;
+  }
+
+  private signInConnectionOf(ref: MachineRef): SignInConnection {
+    return {
+      id: rdpSignInIdOf(ref),
+      protocol: 'rdp',
+      host: this.storedAddressOf(ref),
+      port: rdpPort,
+      options: null,
+    };
   }
 
   // ---- the guest's certificate ----

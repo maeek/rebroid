@@ -422,6 +422,55 @@ describe('sessions of linked remote desktops', () => {
       expect(await ask()).toEqual(notOpen);
     });
 
+    it('signs in for the files alone, and starts neither a shell nor the command', async () => {
+      ssh.files = new FakeSftpFiles({
+        '/home/ada/a.txt': Buffer.from('hello'),
+      });
+      const id = await create({
+        ...shell,
+        options: { command: 'tmux new -A' },
+      });
+      const { sessionId } = (
+        await mint(id, { filesOnly: true })
+      ).json<RemoteDesktopSession>();
+      const files = async () => {
+        const url = `/${id}/sessions/${sessionId}/files`;
+        const answer = await send('GET', url);
+        return [answer.statusCode, answer.body];
+      };
+
+      const viewer = await w.connect(sessionId);
+      expect(await viewer.told('sign-in-needed')).not.toHaveProperty('command');
+      viewer.say({ type: 'sign-in', username, password });
+      await viewer.told('ready');
+
+      expect(await files()).toEqual([200, expect.stringContaining('"a.txt"')]);
+      expect(ssh.requests).toEqual(['sftp']);
+      expect([ssh.shell, ssh.command, ssh.terminal]).toEqual([
+        null,
+        null,
+        null,
+      ]);
+
+      ssh.connections[0].destroy();
+      expect(await closing(viewer)).toMatchObject({
+        reason: 'upstream_failed',
+      });
+      expect(await files()).toEqual([
+        409,
+        expect.stringContaining('remote_session_not_open'),
+      ]);
+    });
+
+    it('has files of their own only for SSH', async () => {
+      const id = await create(screen);
+
+      expect(await code(mint(id, { filesOnly: true }))).toEqual([
+        422,
+        'unsupported',
+      ]);
+    });
+
     it('signs in to a screen at the address that the host finds', async () => {
       await openVnc(await create(screen));
 

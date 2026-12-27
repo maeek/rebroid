@@ -38,6 +38,11 @@
     "waiting": "Zaloguj się, aby używać {name}.",
     "open": "Zaloguj się",
     "title": "Logowanie do {name}",
+    "another": "Użyj innego logowania",
+    "savedHint": "Odtąd używane w tym połączeniu.",
+    "forget": "Zapomnij logowanie",
+    "notChosen": "Nie wybrano logowania",
+    "notForgotten": "Nie zapomniano logowania",
     "rdpDescription": "Użyj konta na tym komputerze. Rebroid nie zapisuje wpisanych tu danych.",
     "vncDescription": "Połączenie między Rebroid a komputerem nie jest szyfrowane. Rebroid nie zapisuje wpisanego tu hasła.",
     "sshDescription": "Użyj konta na tym komputerze. Rebroid nie zapisuje wpisanych tu danych.",
@@ -146,5 +151,9 @@
     "notDownloaded": "Nie pobrano {name}",
     "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB.",
     "description": "Skopiuj tam pliki, aby pobrać je tutaj. Wysłane pliki czekają w schowku komputera, aż je wkleisz."
+  },
+  "sessionFiles": {
+    "start": "Zaloguj się, aby zobaczyć pliki",
+    "startDescription": "Rebroid otworzy je przez połączenie SSH {name}."
   }
 }

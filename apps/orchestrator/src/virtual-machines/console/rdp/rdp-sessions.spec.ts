@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import {
   LibvirtAdapterError,
@@ -238,6 +239,95 @@ describe('RDP sessions (Seam 1)', () => {
           (await w.mintRdp(machines.ci, consoleCallers.bob)).statusCode,
         ).toBe(201);
       });
+    });
+  });
+
+  describe('with a saved sign-in', () => {
+    const signInId = randomUUID();
+    const { alice, admin } = consoleCallers;
+    const saved = { username: 'ada', domain: 'OFFICE', password: 'secret' };
+
+    const rdp = (
+      method: 'GET' | 'PUT',
+      path = '',
+      payload?: object,
+      caller: Record<string, string> = alice,
+    ) =>
+      w.app.inject({
+        method,
+        url: `${w.machineUrl(web)}/console/rdp${path}`,
+        headers: caller,
+        payload,
+      });
+    const choose = (
+      id: string | null,
+      caller?: Record<string, string>,
+      address: string | null = null,
+    ) => rdp('PUT', '/sign-in', { address, signInId: id }, caller);
+    const signInOf = async (
+      changes?: object,
+      caller?: Record<string, string>,
+    ) => {
+      const response = await w.mintRdp(web, caller, changes);
+      return response.json<{ signIn: unknown }>().signIn;
+    };
+    const usedBy = async (caller?: Record<string, string>) =>
+      (await rdp('GET', '', undefined, caller)).json<{
+        signInId: string | null;
+      }>().signInId;
+
+    beforeEach(() => {
+      w.openedSignIns.set(signInId, saved);
+    });
+
+    it('gives it to the browser of the account that chose it, unless that asks for another', async () => {
+      Object.assign(w.settings, { maxPerMachine: 20, maxPerUser: 20 });
+      expect(await signInOf()).toBeNull();
+      expect((await choose(signInId)).json()).toEqual({ signInId });
+
+      expect(await usedBy()).toBe(signInId);
+      expect(await usedBy(admin)).toBeNull();
+      expect(await signInOf()).toEqual(saved);
+      expect(await signInOf({ askSignIn: true })).toBeNull();
+      expect(await signInOf({}, admin)).toBeNull();
+      expect((await w.mint(web)).json<{ signIn: unknown }>().signIn).toBeNull();
+
+      await choose(null);
+      expect(await usedBy()).toBeNull();
+      expect(await signInOf()).toBeNull();
+    });
+
+    it('is for the address that it was chosen for, and another address ends the sessions', async () => {
+      await choose(signInId);
+      const { viewer } = await useRdp();
+
+      await rdp('PUT', '/address', { address: '192.0.2.50' }, admin);
+
+      expect(await closing(viewer)).toMatchObject({ reason: 'revoked' });
+      expect(await usedBy()).toBeNull();
+      expect(await signInOf()).toBeNull();
+      const late = await choose(signInId);
+      expect([late.statusCode, late.json<{ code: string }>().code]).toEqual([
+        409,
+        'rdp_address_changed',
+      ]);
+      expect(await usedBy()).toBeNull();
+      await choose(signInId, alice, '192.0.2.50');
+      expect(await signInOf()).toEqual(saved);
+    });
+
+    it('is not opened while remote desktops are off, and RDP still is', async () => {
+      await choose(signInId);
+      w.features.turnOffRemoteDesktops();
+
+      expect(await usedBy()).toBeNull();
+      expect(await signInOf()).toBeNull();
+      expect((await choose(signInId)).statusCode).not.toBe(200);
+      expect((await w.mintRdp()).statusCode).toBe(201);
+    });
+
+    it('cannot be chosen for a machine outside the caller’s scope', async () => {
+      expect((await choose(signInId, consoleCallers.bob)).statusCode).toBe(404);
     });
   });
 

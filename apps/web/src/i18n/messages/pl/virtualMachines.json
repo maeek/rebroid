@@ -1704,24 +1704,10 @@
         "textOnClick": "Ta przeglądarka wysyła schowek tylko na żądanie.",
         "textFollows": "Tekst skopiowany tutaj lub na komputerze trafia do obu schowków."
       },
-      "state": {
-        "connecting": "Łączenie przez RDP",
-        "reconnecting": "Ponowne łączenie przez RDP",
-        "failed": "Nie udało się otworzyć RDP.",
-        "disconnected": "RDP jest rozłączone."
-      },
-      "closed": {
-        "closed": "RDP zostało zamknięte.",
-        "upstream_failed": "Nie udało się połączyć z RDP gościa.",
-        "protocol_error": "RDP zakończyło się błędem protokołu.",
-        "lost": "Połączenie RDP zostało utracone."
-      },
       "signIn": {
-        "waiting": "RDP wymaga zalogowania się do gościa.",
-        "open": "Zaloguj się",
-        "title": "Logowanie do gościa",
-        "description": "Używa konta, które istnieje w gościu. Rebroid nie zapisuje danych logowania.",
-        "domainHint": "Puste dla konta samego gościa."
+        "ask": "Rebroid pyta podczas łączenia. Możesz zapisać logowanie wtedy lub w ustawieniach konta.",
+        "saved": "Używane podczas łączenia. Rebroid zapyta ponownie, jeśli komputer je odrzuci.",
+        "failed": "Nie zmieniono logowania"
       },
       "workflow": {
         "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
@@ -1730,11 +1716,6 @@
         "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez RDP blokuje ten ekran, co może przerwać przepływ pracy.",
         "sharedDescription": "Przepływ pracy używa tej maszyny wirtualnej. Zmiany wprowadzone przez to połączenie mogą przerwać przepływ pracy.",
         "connect": "Połącz"
-      },
-      "certificate": {
-        "title": "Certyfikat gościa się zmienił",
-        "open": "Porównaj certyfikaty",
-        "description": "Gość przedstawia inny certyfikat niż ten, który Rebroid zapamiętał. Dzieje się tak po ponownej instalacji gościa lub odnowieniu certyfikatu, a także wtedy, gdy pod jego adresem odpowiada inna maszyna."
       },
       "address": {
         "missing": "Adres gościa jest nieznany.",
@@ -1745,12 +1726,12 @@
         "label": "Adres IP",
         "useFound": "Użyj adresu znalezionego przez host",
         "save": "Zapisz",
-        "sectionDescription": "Adres, pod którym gość odpowiada na połączenia RDP.",
         "stored": "{address}, wpisany przez administratora.",
         "found": "{address}, znaleziony przez host.",
         "none": "Host nie podaje adresu.",
         "change": "Zmień"
-      }
+      },
+      "sectionDescription": "Jak Rebroid łączy się z serwerem RDP tej maszyny wirtualnej."
     },
     "connections": {
       "title": "Połączenia",
@@ -1828,6 +1809,7 @@
     },
     "views": {
       "overview": "Przegląd",
+      "files": "Pliki",
       "console": "Konsola",
       "xml": "XML",
       "hardware": "Sprzęt",
@@ -2875,6 +2857,17 @@
       "otherOwner": {
         "title": "Ta maszyna należy do innego konta",
         "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+      }
+    },
+    "files": {
+      "source": "Źródło plików",
+      "home": "Folder domowy",
+      "shared": "Folder udostępniony",
+      "empty": {
+        "title": "Brak połączenia SSH",
+        "description": "Rebroid przegląda pliki tej maszyny przez SSH. Zainstaluj w niej serwer SSH, na przykład openssh-server w systemie Ubuntu, a potem dodaj połączenie.",
+        "askOwner": "Rebroid przegląda pliki tej maszyny przez SSH. Połączenie może dodać osoba, która może skonfigurować jej konsolę.",
+        "add": "Dodaj połączenie SSH"
       }
     }
   },

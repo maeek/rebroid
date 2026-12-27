@@ -34,6 +34,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { ScreenOnceShown } from '@/shared/ui/device-page/screen-once-shown'
+import { ShowMachineScreen } from '@/shared/ui/device-page/show-machine-screen'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
 import { hostNoticeKind, HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -44,6 +45,8 @@ import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actio
 import { VmDockedConsole } from '../console/vm-docked-console'
 import { MachineDevicesSection } from './devices/machine-devices-section'
 import { domainFacts } from './domain-facts'
+import { MachineFilesSection } from './files/machine-files-section'
+import { machineSharedFolder, useMachineFiles, type MachineFilesState } from './files/use-machine-files'
 import { MachineHealthSection } from './health/machine-health-section'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
@@ -55,7 +58,7 @@ import {
   MachineXmlSection,
   MachineRecoverySection
 } from './machine-sections'
-import { isOwnMachine, machineWorkflowsHref } from './machine-views'
+import { isOwnMachine, machineWorkflowsHref, mayReachFiles } from './machine-views'
 import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
 import { useHostReturn } from './use-host-return'
 import { useLiveMachine } from './use-live-machine'
@@ -84,6 +87,9 @@ type MachineFrameState = {
   runner: VirtualMachineActionRunner
   abilities: VirtualMachineAbilities
   connections?: MachineConnectionAbilities
+  files: MachineFilesState
+  /** Connects the screen of the page over Remote Desktop. Left out where that cannot open. */
+  openRemoteDesktop?: () => void
   isAdmin: boolean
   /** The machine is the account's own. */
   mine: boolean
@@ -196,6 +202,28 @@ export const MachineFrame = ({
     )
   }
 
+  const startAction: StateViewAction | undefined = virtualMachinePowerActions(machine.state, abilities).includes(
+    'start'
+  )
+    ? {
+        label: tConsole('actions.start'),
+        variant: 'primary',
+        pending: runner.pending(machine) === 'start',
+        onClick: () => void runner.run(machine, 'start')
+      }
+    : undefined
+  const { session: filesSession, ...files } = useMachineFiles({
+    machine,
+    console: detail.console,
+    shown: view === 'files',
+    connections,
+    mayConnect: mayReachFiles(abilities),
+    mine,
+    startAction
+  })
+  const [remoteDesktopRequest, setRemoteDesktopRequest] = useState(0)
+  const { showRemoteDesktop } = files
+
   const consoleShown = Boolean(viewer) || (abilities.openConsole && consoleOpen)
   // Why there is no console to show. Phones say it in the console's own pane. On desktop the page starts with its
   // heading, which already names a stopped machine and starts it; the other reasons are a notice under the tabs.
@@ -203,17 +231,7 @@ export const MachineFrame = ({
   if (!consoleShown && !abilities.openConsole) {
     missing = { title: t('noConsole.title'), description: t('noConsole.description') }
   } else if (!consoleShown && isVirtualMachineInactive(machine.state)) {
-    missing = {
-      title: tConsole('state.stopped.title'),
-      action: virtualMachinePowerActions(machine.state, abilities).includes('start')
-        ? {
-            label: tConsole('actions.start'),
-            variant: 'primary',
-            pending: runner.pending(machine) === 'start',
-            onClick: () => void runner.run(machine, 'start')
-          }
-        : undefined
-    }
+    missing = { title: tConsole('state.stopped.title'), action: startAction }
   } else if (!consoleShown) {
     missing = {
       title: t('consoleClosed.title'),
@@ -244,6 +262,8 @@ export const MachineFrame = ({
           canStopWorkflow={isAdmin}
           canSetGuestAddress={isAdmin}
           connections={connections}
+          sharedFolder={machineSharedFolder(machine.hostId, machine.uuid)}
+          remoteDesktopRequest={remoteDesktopRequest}
           runner={runner}
         />
       </ScreenOnceShown>
@@ -261,6 +281,14 @@ export const MachineFrame = ({
     runner,
     abilities,
     connections,
+    files,
+    openRemoteDesktop: showRemoteDesktop
+      ? () => {
+          showRemoteDesktop()
+          setConsoleOpen(true)
+          setRemoteDesktopRequest(count => count + 1)
+        }
+      : undefined,
     isAdmin,
     mine,
     accounts,
@@ -341,6 +369,7 @@ export const MachineFrame = ({
         ) : null}
         {children}
       </MachineLayout>
+      {filesSession}
       {actions.dialogs}
     </MachineFrameContext>
   )
@@ -386,7 +415,10 @@ export const MachineSections = ({
   technical,
   workflows
 }: MachineSectionsProps) => {
-  const { detail, machine, host, runner, abilities, connections, isAdmin, mine, accounts, ask } = useMachineFrame()
+  const { detail, machine, host, runner, abilities, connections, isAdmin, mine, accounts, ask, ...frame } =
+    useMachineFrame()
+  const { files, openRemoteDesktop } = frame
+  const showScreen = useContext(ShowMachineScreen)
   // Libvirt keeps no definition for a transient machine, so there is nothing to edit.
   const editable = abilities.editDetails && abilities.viewBackendDetails && machine.persistent
   const facts = useMemo(() => (isAdmin && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [isAdmin, xml])
@@ -412,6 +444,23 @@ export const MachineSections = ({
           />
           {isAdmin ? technical : null}
         </>
+      ) : null}
+      {view === 'files' ? (
+        <MachineFilesSection
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          hostKind={host.kind}
+          files={files}
+          connections={connections}
+          onConnect={
+            openRemoteDesktop &&
+            (() => {
+              openRemoteDesktop()
+              // The screen asks for the sign-in and says how far it is, so the person goes there.
+              showScreen()
+            })
+          }
+        />
       ) : null}
       {view === 'console' ? (
         <MachineConsoleSection

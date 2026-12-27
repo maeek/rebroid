@@ -77,6 +77,8 @@ export type RemoteDesktopOptions = {
   /** The keyboard layout to ask the computer for. Without one it takes its own. */
   keyboardLayout?: VirtualMachineKeyboardLayout | null
   effects?: RemoteDesktopEffects
+  /** The computer whose shared folder shows there as a drive, as `sharedFolderOf` names it. Without one, none does. */
+  sharedFolder?: string
 }
 
 export type ConsoleScreenProps = {
