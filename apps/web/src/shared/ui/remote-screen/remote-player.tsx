@@ -36,10 +36,10 @@ type Question =
   | { name: 'identity' }
 
 /**
- * A sign-in to save once the computer accepted it, and the saved one that it replaces. `typed` is null once nobody can
- * tell any more whether the computer accepted that.
+ * A sign-in to save once the computer accepted it, the start command it was typed for, and the saved one that it
+ * replaces. `typed` is null once nobody can tell any more whether the computer accepted that.
  */
-type SignInToSave = { typed: TypedSignIn | null; replaces: string | null }
+type SignInToSave = { typed: TypedSignIn | null; command: string; replaces: string | null }
 
 type Refusal = Extract<ConsoleClosure, 'sign_in_refused' | 'sign_in_not_allowed'>
 
@@ -138,6 +138,16 @@ export const RemotePlayer = ({
   /** The browser signs in to Remote Desktop itself, so a sign-in that has to be typed comes before the connection. */
   const asksFirst = protocol === 'rdp' && asksPerson
 
+  const pageCommand = protocol === 'ssh' ? (options?.command ?? '') : ''
+  /** What the last connection said that it runs. Someone may have changed it since the page read the options. */
+  const [saidCommand, setSaidCommand] = useState<string | null>(null)
+  const command = saidCommand ?? pageCommand
+  const [commandChanged, setCommandChanged] = useState(false)
+  /** The command that the person saw when they typed the sign-in in use, which is for no other one. */
+  const typedFor = useRef('')
+  /** A saved sign-in is for one command as well, so for another one a new sign-in is saved. */
+  const replacedSignIn = command === pageCommand ? usedSignIn : null
+
   /** The person's choice in the form. It stays when the computer rejects the sign-in, for the next try. */
   const [saves, setSaves] = useState(false)
   /** Kept for as long as the typed sign-in that it belongs to, and never longer than until the screen opens. */
@@ -180,8 +190,13 @@ export const RemotePlayer = ({
   }
 
   const handlers: SignInHandlers = {
-    onSignInNeeded: (problem, answer) => {
+    onSignInNeeded: (problem, answer, nextCommand) => {
       setSigningIn(true)
+      if (nextCommand !== (credentials.current ? typedFor.current : command)) {
+        setCommandChanged(true)
+        forgetSignIn()
+      }
+      setSaidCommand(nextCommand)
       if (problem) {
         const { username: typedUsername = '', privateKey = '' } = credentials.current ?? {}
         forgetSignIn()
@@ -215,6 +230,7 @@ export const RemotePlayer = ({
       setSigningIn(false)
       setQuestion(null)
       setRefusal(null)
+      setCommandChanged(false)
       setKeyProblem(null)
       setUnencrypted(!encrypted)
     },
@@ -326,8 +342,10 @@ export const RemotePlayer = ({
     // Nothing opened with this one yet.
     opened.current = false
     typed.current = true
-    toSave.current = chooseSignIn && saves ? { typed: account, replaces: usedSignIn } : null
+    typedFor.current = command
+    toSave.current = chooseSignIn && saves ? { typed: account, command, replaces: replacedSignIn } : null
     setRefusal(null)
+    setCommandChanged(false)
     goOn()
   }
   const signInRdp = (account: RdpCredentials) => {
@@ -355,7 +373,7 @@ export const RemotePlayer = ({
         protocol,
         connection: name,
         replaces: accepted.replaces,
-        choose: chooseSignIn
+        choose: chosen => chooseSignIn(chosen, accepted.command)
       })
       setChoice(current => ({ ...current, used }))
       setFailedSignIn(null)
@@ -413,7 +431,7 @@ export const RemotePlayer = ({
     ...dialog('sign-in'),
     title: t('signIn.title', { name }),
     refusal: refusal && texts.closed(refusal),
-    save: chooseSignIn && { checked: saves, onCheckedChange: setSaves, replaces: usedSignIn !== null }
+    save: chooseSignIn && { checked: saves, onCheckedChange: setSaves, replaces: replacedSignIn !== null }
   }
   const identityDialog = dialog('identity')
 
@@ -451,6 +469,7 @@ export const RemotePlayer = ({
           forgetSignIn()
           setSaves(false)
           setRefusal(null)
+          setCommandChanged(false)
           setUnencrypted(false)
           setAsking(false)
           setQuestion(asksFirst ? { name: 'sign-in' } : null)
@@ -479,6 +498,8 @@ export const RemotePlayer = ({
               {...signInDialog}
               description={t(chooseSignIn ? 'saveSignIn.account' : 'signIn.sshDescription')}
               keyProblem={keyProblem}
+              command={command}
+              commandChanged={commandChanged}
               username={username}
               onSignIn={signInOverSocket}
             />

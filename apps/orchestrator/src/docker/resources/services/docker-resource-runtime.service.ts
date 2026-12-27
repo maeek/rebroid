@@ -1,10 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  calculateContainerCpuUsagePercent,
-  calculateContainerMemoryUsageBytes,
-  calculateContainerNetworkUsageBytes,
-  type ContainerCpuSample,
-} from '@rebroid/engine-adapter';
+import { ContainerUsageSampler } from '@rebroid/engine-adapter';
 import { waitForOperation } from '../../../common/wait-for-operation';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
@@ -22,12 +17,8 @@ import {
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 
-const STATS_FRESHNESS_MS = 5_000;
-const MAX_CACHED_STATS = 256;
 const STATS_SWEEP_CONCURRENCY = 4;
 const STATS_SWEEP_TIMEOUT_MS = 7_000;
-/** An older baseline would report an average over a long window, so it is primed again. */
-const CPU_BASELINE_MAX_AGE_MS = 60_000;
 
 type HostCapacity = Awaited<
   ReturnType<DockerResourceRuntimePort['hostCapacity']>
@@ -35,19 +26,7 @@ type HostCapacity = Awaited<
 
 @Injectable()
 export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
-  private readonly pendingStats = new Map<
-    string,
-    Promise<ContainerResourceUsage>
-  >();
-  private readonly stats = new Map<
-    string,
-    { expiresAt: number; value: ContainerResourceUsage }
-  >();
-  /** The last raw CPU counters per full container ID, the baseline for one-shot samples. */
-  private readonly cpuBaselines = new Map<
-    string,
-    { sample: ContainerCpuSample; takenAt: number }
-  >();
+  private readonly usage: ContainerUsageSampler;
   private readonly lastSweepAttempt = new Map<string, number>();
   private sweepAttempt = 0;
   private capacityRequest?: Promise<HostCapacity>;
@@ -55,7 +34,9 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   constructor(
     private readonly engine: DockerEngineService,
     private readonly inventory: DockerInventoryService,
-  ) {}
+  ) {
+    this.usage = new ContainerUsageSampler(engine);
+  }
 
   get inventoryRevision() {
     return this.engine.currentInventoryRevision;
@@ -187,73 +168,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   getContainerResourceUsage(
     containerId: string,
   ): Promise<ContainerResourceUsage> {
-    // A name or short ID may resolve to a different container on the next read.
-    if (!/^[a-f0-9]{64}$/.test(containerId))
-      return this.collectStats(containerId);
-    const cached = this.stats.get(containerId);
-    if (cached && cached.expiresAt > performance.now())
-      return Promise.resolve(cached.value);
-    this.stats.delete(containerId);
-
-    const pending = this.pendingStats.get(containerId);
-    if (pending) return pending;
-    const request = this.collectStats(containerId)
-      .then((value) => {
-        if (this.stats.size >= MAX_CACHED_STATS) {
-          const oldest = this.stats.keys().next();
-          if (!oldest.done) this.stats.delete(oldest.value);
-        }
-        this.stats.set(containerId, {
-          expiresAt: performance.now() + STATS_FRESHNESS_MS,
-          value,
-        });
-        return value;
-      })
-      .finally(() => this.pendingStats.delete(containerId));
-    this.pendingStats.set(containerId, request);
-    return request;
-  }
-
-  private async collectStats(
-    containerId: string,
-  ): Promise<ContainerResourceUsage> {
-    const recorded = this.cpuBaselines.get(containerId);
-    const baseline =
-      recorded && performance.now() - recorded.takenAt < CPU_BASELINE_MAX_AGE_MS
-        ? recorded.sample
-        : undefined;
-    const stats = await this.engine.readStats((abortSignal) => {
-      // Without one-shot, Docker primes two collection cycles (about 1-2 s) per
-      // call. Only the first sample of a container pays that to seed a CPU baseline.
-      // Dockerode forwards abortSignal but its published stats overload omits it.
-      const options = {
-        stream: false as const,
-        ...(baseline ? { 'one-shot': true } : {}),
-        abortSignal,
-      };
-      return this.engine.docker.getContainer(containerId).stats(options);
-    });
-    const networkUsage = calculateContainerNetworkUsageBytes(stats);
-    if (/^[a-f0-9]{64}$/.test(containerId)) {
-      this.cpuBaselines.delete(containerId);
-      if (this.cpuBaselines.size >= MAX_CACHED_STATS) {
-        const oldest = this.cpuBaselines.keys().next();
-        if (!oldest.done) this.cpuBaselines.delete(oldest.value);
-      }
-      this.cpuBaselines.set(containerId, {
-        sample: { cpu_stats: stats.cpu_stats },
-        takenAt: performance.now(),
-      });
-    }
-
-    return {
-      cpuUsagePercent: calculateContainerCpuUsagePercent(stats, baseline),
-      memoryUsageBytes: calculateContainerMemoryUsageBytes(stats),
-      memoryLimitBytes: stats.memory_stats?.limit ?? null,
-      networkRxBytes: networkUsage.rxBytes,
-      networkTxBytes: networkUsage.txBytes,
-      collectedAt: new Date().toISOString(),
-    };
+    return this.usage.read(containerId);
   }
 
   /**
@@ -277,14 +192,13 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
         totals.collectedAt = sample.collectedAt;
       }
     };
-    const now = performance.now();
     const remaining: ManagedContainerSummary[] = [];
     const runningIds = new Set<string>();
     for (const container of containers) {
       if (container.state !== 'running') continue;
       runningIds.add(container.id);
-      const cached = this.stats.get(container.id);
-      if (cached && cached.expiresAt > now) addSample(cached.value);
+      const fresh = this.usage.fresh(container.id);
+      if (fresh) addSample(fresh);
       else remaining.push(container);
     }
     for (const id of this.lastSweepAttempt.keys()) {

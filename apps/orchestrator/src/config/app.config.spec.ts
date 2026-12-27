@@ -473,7 +473,7 @@ describe('appConfig', () => {
     };
 
     it.each([
-      [{}, 'privileged', true],
+      [{}, 'restricted', true],
       [{ REDROID_CONTAINER_PROFILE: 'restricted' }, 'restricted', true],
       [{ REDROID_CONTAINER_PROFILE: 'Privileged' }, 'privileged', true],
       [{ REDROID_PRIVILEGED: 'true' }, 'privileged', true],

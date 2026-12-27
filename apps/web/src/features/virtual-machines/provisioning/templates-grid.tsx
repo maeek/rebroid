@@ -36,6 +36,7 @@ const usedUp = (template: VirtualMachineTemplate) =>
 export const TemplatesGrid = ({
   templates,
   mode,
+  mayStart = false,
   hostNames = {},
   loading = false,
   onDelete
@@ -43,6 +44,8 @@ export const TemplatesGrid = ({
   templates: VirtualMachineTemplate[]
   /** `manage` for administrators, `browse` for the registry. */
   mode: 'manage' | 'browse'
+  /** Whether the account may start the machine it creates. Administrators always may. */
+  mayStart?: boolean
   hostNames?: Record<string, string>
   loading?: boolean
   onDelete?: (template: VirtualMachineTemplate) => void
@@ -314,6 +317,7 @@ export const TemplatesGrid = ({
       </DataGridWorkspace>
       <CreateFromTemplateDialog
         template={creating}
+        mayStart={manage || mayStart}
         onOpenChange={next => {
           if (!next) setCreating(null)
         }}

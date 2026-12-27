@@ -6,6 +6,7 @@ import { readMachineTemplates } from '@/server/orchestrator/virtual-machines/pro
 import { machineKinds } from '@/shared/model/machines/machine-kinds'
 import { pageMetadata } from '@/shared/navigation/page-metadata'
 import { pagePath } from '@/shared/navigation/path'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 export const generateMetadata = pageMetadata('/machines/new/vm')
 
@@ -17,6 +18,7 @@ export default async function NewVirtualMachinePage() {
     <TemplateGallery
       initial={await readMachineTemplates()}
       isAdmin={user.isPlatformAdmin}
+      mayStart={virtualMachineAbilities(user.permissions, user.isPlatformAdmin).start}
     />
   )
 }

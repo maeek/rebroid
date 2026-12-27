@@ -33,12 +33,6 @@ export {
   readNewestLogs,
   type EngineLogOptions,
 } from './logs/engine-logs';
-export {
-  calculateContainerCpuUsagePercent,
-  calculateContainerMemoryUsageBytes,
-  calculateContainerNetworkUsageBytes,
-  type ContainerCpuSample,
-} from './mapping/container-usage';
 export { managedImageTag } from './mapping/docker-names';
 export { volumeSizeHelperComponent } from './mapping/platform-volume';
 export { engineOperations } from './operations/engine-operations';
@@ -49,6 +43,7 @@ export {
   wireNameOf,
   type PortMethod,
 } from './operations/port-methods';
+export { ContainerUsageSampler } from './platform/container-usage-sampler';
 export type { EngineGuard } from './platform/engine-guard';
 export {
   localEnginePorts,

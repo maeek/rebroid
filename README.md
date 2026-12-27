@@ -252,7 +252,7 @@ Most often the kernel has no binder support: run the [host checks](docs/deployme
 
 <br>
 
-Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which start with `--privileged` by default. The [restricted and hardened profiles](docs/deployment.md#android-container-profiles) start them with fewer rights, which still include `SYS_ADMIN`.
+Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers. By default they start without `--privileged`, but with far-reaching rights that still include `SYS_ADMIN`. The [container profile](docs/deployment.md#android-container-profiles) decides which.
 
 </details>
 

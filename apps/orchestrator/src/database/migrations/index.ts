@@ -25,6 +25,7 @@ import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add
 import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
 import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
 import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
+import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -58,6 +59,7 @@ export const orchestratorMigrations = [
   AddSavedSignIns1800000033000,
   AddWorkspaceRegistries1800000034000,
   AddMachineColors1800000035000,
+  AddWorkflowRunHistoryIndex1800000036000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

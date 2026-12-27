@@ -19,6 +19,7 @@ import { AddContainerWorkspaceDownloads1800000032000 } from './1800000032000-add
 import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins';
 import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
 import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
+import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1209,6 +1210,36 @@ describe('orchestrator migrations', () => {
         ]);
         await migrated.query(`UPDATE ${table} SET color = 'blue'`);
       }
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('indexes the workflow runs that are there, and drops the index on the way back', async () => {
+    const migration = AddWorkflowRunHistoryIndex1800000036000;
+    const file = join(directory, 'run-history-index.sqlite');
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO automation_runs (id, automationId, ownerUserId, targetDeviceId, trigger)
+       VALUES ('run', 'workflow', 'owner', 'device', 'manual')`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          `SELECT id FROM automation_runs
+           INDEXED BY automation_runs_owner_kind_started_idx
+           WHERE ownerUserId = 'owner' AND (automationId LIKE 'ephemeral-%') = 0`,
+        ),
+      ).toEqual([{ id: 'run' }]);
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

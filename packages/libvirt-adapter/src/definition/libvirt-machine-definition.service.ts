@@ -12,6 +12,7 @@ import {
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
 
+import { libvirtErrorKind } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
@@ -28,6 +29,7 @@ import {
   xmlReader,
 } from '../inventory/read-calls';
 import { subjectOf, uuidBytes } from '../inventory/uuid';
+import { assertImageStaysInPools } from '../storage/disk-image';
 import {
   definitionRevision,
   editDefinitionXml,
@@ -78,6 +80,29 @@ const definitionOf = (
     throw new LibvirtAdapterError('Failed');
   }
 };
+
+/** A disk that uses a volume of a pool. Without a format libvirt reads it as raw. */
+interface VolumeDisk {
+  pool: string;
+  volume: string;
+  format: string;
+}
+
+const volumeDisks = (xml: string): VolumeDisk[] =>
+  readDefinitionXml(xml).devices.flatMap(({ kind, fields }) =>
+    kind === 'disk' && fields.sourceType === 'volume'
+      ? [
+          {
+            pool: String(fields.pool),
+            volume: String(fields.volume),
+            format: String(fields.format ?? 'raw'),
+          },
+        ]
+      : [],
+  );
+
+const volumeDiskKey = ({ pool, volume, format }: VolumeDisk) =>
+  JSON.stringify([pool, volume, format]);
 
 /**
  * `LibvirtMachineDefinitionPort` on the host's lanes. A read is one call on
@@ -256,6 +281,14 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
         if (edit.errors.length > 0) {
           return { status: 'invalid', errors: edit.errors };
         }
+        // The XML that an administrator writes names its images and their formats itself.
+        if (edit.xml !== null && change.domainXml === undefined) {
+          await this.assertNewDisksStayInPools(
+            client,
+            { before: xml, after: edit.xml },
+            callSignal,
+          );
+        }
         if (edit.xml === null) {
           return {
             status: 'applied',
@@ -385,6 +418,32 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
         };
       },
     );
+  }
+
+  /** Checks the image of every pool volume that a disk did not have before, in the format chosen for it. */
+  private async assertNewDisksStayInPools(
+    client: LibvirtClient,
+    { before, after }: { before: string; after: string },
+    signal: AbortSignal,
+  ) {
+    const known = new Set(volumeDisks(before).map(volumeDiskKey));
+    for (const disk of volumeDisks(after)) {
+      if (known.has(volumeDiskKey(disk))) continue;
+      try {
+        const { pool } = await client.storagePoolLookupByName(
+          { name: disk.pool },
+          { signal },
+        );
+        const { vol } = await client.storageVolLookupByName(
+          { pool, name: disk.volume },
+          { signal },
+        );
+        await assertImageStaysInPools(client, vol, disk.format, signal);
+      } catch (error) {
+        // libvirt keeps a disk whose volume is missing and refuses to start the machine.
+        if (libvirtErrorKind(error) !== 'NotFound') throw error;
+      }
+    }
   }
 
   /** The domain and the XML the editor works on: the stored definition, or the live one of a transient machine. */

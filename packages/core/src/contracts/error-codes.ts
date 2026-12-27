@@ -67,6 +67,7 @@ const machineErrorCodes = [
   "invalid_template",
   "template_limit_reached",
   "clone_source_in_use",
+  "disk_image_unsafe",
   "volume_not_deletable",
 ] as const;
 

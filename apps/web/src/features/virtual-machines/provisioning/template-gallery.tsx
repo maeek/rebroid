@@ -76,9 +76,12 @@ const Body = ({ children }: { children: React.ReactNode }) => {
 
 export const CreateFromTemplateDialog = ({
   template,
+  mayStart,
   onOpenChange
 }: {
   template: VirtualMachineTemplate | null
+  /** Whether the account may start machines. Without it the new machine stays off. */
+  mayStart: boolean
   onOpenChange: (open: boolean) => void
 }) => {
   const t = useTranslations('virtualMachines')
@@ -88,7 +91,8 @@ export const CreateFromTemplateDialog = ({
   const spec = useTemplateSpec()
   const [name, setName] = useState('')
   const [color, setColor] = useState<MachineColorKey | null>(null)
-  const [start, setStart] = useState(true)
+  const [startChosen, setStartChosen] = useState(true)
+  const start = mayStart && startChosen
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [shown, setShown] = useState(template)
@@ -132,7 +136,7 @@ export const CreateFromTemplateDialog = ({
         if (next) return
         setName('')
         setColor(null)
-        setStart(true)
+        setStartChosen(true)
         setFailure(null)
       }}
     >
@@ -187,13 +191,15 @@ export const CreateFromTemplateDialog = ({
               disabled={pending}
               onChange={setColor}
             />
-            <label className='flex items-center justify-between gap-3 text-sm'>
-              {t('newMachine.dialog.start')}
-              <Switch
-                checked={start}
-                onCheckedChange={setStart}
-              />
-            </label>
+            {mayStart ? (
+              <label className='flex items-center justify-between gap-3 text-sm'>
+                {t('newMachine.dialog.start')}
+                <Switch
+                  checked={start}
+                  onCheckedChange={setStartChosen}
+                />
+              </label>
+            ) : null}
             {failure ? (
               <Notice
                 tone='danger'
@@ -272,7 +278,15 @@ const TemplateCard = ({
  * Where a new virtual machine starts: the templates the account may use, and for administrators also a machine
  * from scratch and the way to the templates themselves.
  */
-export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineTemplateList; isAdmin: boolean }) => {
+export const TemplateGallery = ({
+  initial,
+  isAdmin,
+  mayStart
+}: {
+  initial: VirtualMachineTemplateList
+  isAdmin: boolean
+  mayStart: boolean
+}) => {
   const t = useTranslations('virtualMachines')
   const query = useMachineTemplates(initial)
   const [chosen, setChosen] = useState<VirtualMachineTemplate | null>(null)
@@ -340,6 +354,7 @@ export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineT
         )}
         <CreateFromTemplateDialog
           template={chosen}
+          mayStart={mayStart}
           onOpenChange={open => {
             if (!open) setChosen(null)
           }}

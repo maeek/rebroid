@@ -34,6 +34,8 @@ export async function openTcpAttachmentRelay(
     downstream = socket;
     upstream = createConnection({ host, port });
     for (const connection of [downstream, upstream]) {
+      // ADB waits for the answer to each small packet, so none may be held back.
+      connection.setNoDelay(true);
       connection.once("error", retire);
       connection.once("close", retire);
     }

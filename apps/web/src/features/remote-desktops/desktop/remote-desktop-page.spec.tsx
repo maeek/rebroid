@@ -112,7 +112,7 @@ describe('the screen', () => {
     const renamed = { ...previewRemoteDesktop, name: 'Renamed' }
     vi.mocked(getBff).mockResolvedValue(renamed)
     vi.mocked(updateRemoteDesktopAction).mockResolvedValue(actionOk({ ...renamed, signInId: 'one' }))
-    await act(async () => void (await lastScreen().chooseSignIn?.('one')))
+    await act(async () => void (await lastScreen().chooseSignIn?.('one', '')))
     expect(updateRemoteDesktopAction).toHaveBeenCalledExactlyOnceWith(
       previewRemoteDesktop.id,
       expect.objectContaining({
@@ -131,7 +131,7 @@ describe('the screen', () => {
   it('uses no saved sign-in at another address, and offers none without the permission to change the entry', async () => {
     const view = show()
     vi.mocked(getBff).mockResolvedValue({ ...previewRemoteDesktop, host: 'other.example.com' })
-    await expect(lastScreen().chooseSignIn?.('one')).rejects.toThrow('another address')
+    await expect(lastScreen().chooseSignIn?.('one', '')).rejects.toThrow('has another address')
     expect(updateRemoteDesktopAction).not.toHaveBeenCalled()
     view.unmount()
     show({}, { abilities: { view: true, create: false, open: true } })

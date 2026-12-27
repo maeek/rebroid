@@ -5,6 +5,7 @@ import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
 import { authorizeVirtualMachines } from './caller'
 import { machineProvisioningClient as client } from './provisioning-client'
 import { recipeInput } from './recipe-input'
+import type { VirtualMachineRemovalPlan } from '@/shared/contracts/virtual-machines'
 
 const hostId = (value: string) => parseRouteInput(routeResourceId, value, 'Invalid host.')
 const machineUuid = (value: string) => parseRouteInput(z.uuid(), value, 'Invalid machine.')
@@ -34,8 +35,26 @@ export const readMachineTemplate = async (id: string) => {
   return client.getTemplate(caller, parseRouteInput(z.uuid(), id, 'Invalid template.'))
 }
 
-/** The machine's disks and which of them the account may delete with it. */
-export const readMachineRemovalPlan = async (hostIdParam: string, uuidParam: string) => {
-  const { caller } = await authorizeVirtualMachines('delete')
-  return client.getRemovalPlan(caller, hostId(hostIdParam), machineUuid(uuidParam))
+/**
+ * The machine's disks and which of them the account may delete with it. Where they are on the host is part of the
+ * answer only for accounts that may view backend details.
+ */
+export const readMachineRemovalPlan = async (
+  hostIdParam: string,
+  uuidParam: string
+): Promise<VirtualMachineRemovalPlan> => {
+  const { caller, abilities } = await authorizeVirtualMachines('delete')
+  const { disks } = await client.getRemovalPlan(caller, hostId(hostIdParam), machineUuid(uuidParam))
+  return {
+    disks: disks.map(({ volume, source, ...disk }) => ({
+      ...disk,
+      volume: volume && {
+        poolUuid: volume.poolUuid,
+        poolName: volume.poolName,
+        name: volume.name,
+        capacityBytes: volume.capacityBytes
+      },
+      source: abilities.viewBackendDetails ? source : null
+    }))
+  }
 }

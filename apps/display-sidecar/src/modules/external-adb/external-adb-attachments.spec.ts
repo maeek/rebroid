@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
-import { createConnection, createServer, type Socket } from "node:net";
+import { createConnection, createServer, Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -244,6 +244,37 @@ test("a stale TCP reconnect cannot create a second upstream connection", async (
     const stale = createConnection({ port, host: "127.0.0.1" });
     await once(stale, "close");
     assert.equal(accepted, 1);
+  } finally {
+    relay.close();
+    await new Promise<void>((resolve) => peer.close(() => resolve()));
+  }
+});
+
+test("the TCP relay sends small packets to both sides at once", async (t) => {
+  const noDelay = t.mock.method(Socket.prototype, "setNoDelay");
+  const peer = createServer((socket) => socket.pipe(socket)).listen(
+    0,
+    "127.0.0.1",
+  );
+  await once(peer, "listening");
+  const address = peer.address();
+  assert.ok(address && typeof address !== "string");
+  const relay = await openTcpAttachmentRelay(
+    "127.0.0.1",
+    address.port,
+    new Set(),
+    () => undefined,
+  );
+  const port = Number(relay.endpoint.split(":")[1]);
+  try {
+    const client = createConnection({ port, host: "127.0.0.1" });
+    client.write("ping");
+    const [echo] = await once(client, "data");
+    assert.equal(String(echo), "ping");
+    assert.deepEqual(
+      noDelay.mock.calls.map((call) => call.arguments),
+      [[true], [true]],
+    );
   } finally {
     relay.close();
     await new Promise<void>((resolve) => peer.close(() => resolve()));

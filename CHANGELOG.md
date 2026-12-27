@@ -6,6 +6,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Upgrade notes
 
+- Android containers start with the **Restricted** security profile by default, without `--privileged`. A server that already saved a profile keeps it: choose **Restricted** under **Administration → Android → Defaults → Container security**, then stop and start each device. If Android does not boot with it, choose **Privileged** there. See [Android container profiles](docs/deployment.md#android-container-profiles).
 - The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
 - Workflows have a new format, `rebroid.io/automation/v3`. Saved workflows, schedules, webhooks, shortcuts and API clients that send v2 keep working. The API now returns v3: `kind` is `Workflow`, a required input names the machine type, and some steps have new names, such as `flow.wait` for `android.wait` and `screen.tap` for `android.tapNormalized`. Check scripts that read workflows from the API. Earlier releases cannot import v3 files.
 - Rebroid no longer starts while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set in `deploy/.env`. The keyring is read only from a file. If you set the variable, stop the stack and write its keys to the default file from `deploy/`:

@@ -66,11 +66,11 @@ const recipe = {
 }
 const template = { name: 'Lab', description: '', hostId: 'lab-1', recipe, maxPerUser: null, enabled: true }
 const fetchMock = vi.fn()
-const signIn = (isPlatformAdmin: boolean) =>
+const signIn = (isPlatformAdmin: boolean, permissions = fullPermissions) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
     ownerUserId: 'user-1',
     isPlatformAdmin,
-    permissions: fullPermissions,
+    permissions,
     quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
   })
 const sentBody = () => {
@@ -95,6 +95,24 @@ describe('create a machine from a template', () => {
     })
     const [url] = fetchMock.mock.calls[0] as [string]
     expect(new URL(url).pathname).toBe(`/api/v1/virtual-machines/templates/${templateId}/machines`)
+  })
+})
+
+describe('create a machine from a template without the permission to start machines', () => {
+  beforeEach(() => signIn(false, { ...fullPermissions, 'virtual-machines:start': false }))
+
+  it('refuses to start it', async () => {
+    expect(await createVirtualMachineFromTemplateAction(templateId, { start: true })).toMatchObject({
+      ok: false,
+      error: { code: 'forbidden' }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('creates it off', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ host, machine, incomplete: [] }, { status: 201 }))
+    expect(await createVirtualMachineFromTemplateAction(templateId, { start: false })).toMatchObject({ ok: true })
+    expect(sentBody()).toMatchObject({ start: false })
   })
 })
 

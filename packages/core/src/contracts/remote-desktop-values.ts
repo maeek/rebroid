@@ -80,11 +80,16 @@ export type RemoteDesktopKeyProblem = (typeof remoteDesktopKeyProblems)[number];
 
 /** What the orchestrator sends as JSON text; everything binary is the protocol or the terminal's output. */
 export type RemoteDesktopServerMessage =
-  /** The server wants a sign-in. VNC takes a password only. With `problem` it is asked for again. */
+  /**
+   * The server wants a sign-in. VNC takes a password only. With `problem` it
+   * is asked for again. `command` runs with that sign-in instead of a shell,
+   * so the person sees it before they sign in.
+   */
   | {
       type: "sign-in-needed";
       fields: "password" | "username-password";
       problem?: RemoteDesktopKeyProblem;
+      command?: string;
     }
   /** Questions of an SSH server, such as a one-time code. */
   | {

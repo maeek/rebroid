@@ -9,6 +9,7 @@ import {
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
+import { forbiddenError } from '@/server/auth/permission-errors'
 import { routeResourceId } from '@/server/http/route-input'
 import { authorizeVirtualMachines } from '../caller'
 import { machineProvisioningClient as client } from '../provisioning-client'
@@ -42,15 +43,18 @@ export const createVirtualMachineAction = async (hostId: string, machine: Virtua
     { fallbackMessage: 'Could not create the virtual machine.' }
   )
 
-/** Creates a machine the account owns from a template. */
+/** Creates a machine the account owns from a template. Starting it right away takes the permission to start machines. */
 export const createVirtualMachineFromTemplateAction = async (
   templateId: string,
   machine: VirtualMachineCreateFromTemplateInput
 ) =>
   runSafeAction<VirtualMachineCreateResponse>(
     async () => {
-      const { caller, maxOpenMachines } = await authorizeVirtualMachines('create')
+      const { caller, abilities, maxOpenMachines } = await authorizeVirtualMachines('create')
       const input = parseActionInput(fromTemplateInput, { templateId, machine })
+      if (input.machine.start && !abilities.start) {
+        throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
+      }
       return client.createFromTemplate(caller, input.templateId, input.machine, maxOpenMachines)
     },
     { fallbackMessage: 'Could not create the virtual machine.' }

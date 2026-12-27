@@ -61,6 +61,15 @@ const requireNewUploadTarget = [
 const requireReplaceableTarget =
   '[ ! -L "$target" ] && { [ ! -e "$target" ] || [ -f "$target" ]; } || exit 43';
 
+/** `stat`'s mode in hexadecimal, size, modification time and path, of which only the name counts. */
+const statLine = /^([\da-f]+)\|(\d+)\|(-?\d+)\|.*\/([^/]+)$/;
+const fileTypeMask = 0xf000;
+/** What the listing shows. Links, sockets and devices are left out. */
+const fileTypes = new Map([
+  [0x4000, 'directory' as const],
+  [0x8000, 'file' as const],
+]);
+
 type UploadStaging = { directory: string; stagingName: string; root: string };
 
 const previewRuntimeKey = (app: AndroidApplication) =>
@@ -97,33 +106,27 @@ export class RuntimeDataFilesService {
       `candidate=${shellQuote(directory)}`,
       ...resolveDataPath('dir'),
       '[ -d "$dir" ] || exit 44',
-      'find "$dir" -mindepth 1 -maxdepth 1 -print 2>/dev/null | while IFS= read -r entry; do',
-      'name=${entry##*/}',
-      'modified=$(stat -c %Y "$entry" 2>/dev/null || echo 0)',
-      'if [ -d "$entry" ] && [ ! -L "$entry" ]; then',
-      '  printf "directory\\t%s\\t%s\\t0\\n" "$name" "$modified"',
-      'elif [ -f "$entry" ] && [ ! -L "$entry" ]; then',
-      '  size=$(stat -c %s "$entry" 2>/dev/null || wc -c < "$entry" 2>/dev/null || echo 0)',
-      '  printf "file\\t%s\\t%s\\t%s\\n" "$name" "$modified" "$size"',
-      'fi',
-      'done',
+      // One stat reads many entries: a process for each makes a large folder take seconds.
+      // An entry that is deleted meanwhile fails stat, but not the listing.
+      `find "$dir" -mindepth 1 -maxdepth 1 -exec stat -c '%f|%s|%Y|%n' {} + 2>/dev/null || true`,
     ]);
 
     return stdout
       .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [type, name = '', modified = '', value = '0'] = line.split('\t');
-        return runtimeFileEntry(
-          name,
-          posix.join(directory, name),
-          type === 'directory' ? 'directory' : 'file',
-          Number(value) || 0,
-          Number(modified),
-        );
+      .flatMap((line) => {
+        const [, mode, size, modified, name] = statLine.exec(line) ?? [];
+        const type = name && fileTypes.get(parseInt(mode, 16) & fileTypeMask);
+        if (!type) return [];
+        return [
+          runtimeFileEntry(
+            name,
+            posix.join(directory, name),
+            type,
+            Number(size),
+            Number(modified),
+          ),
+        ];
       })
-      .filter((entry) => entry.name.length > 0)
       .sort((left, right) => {
         if (left.type !== right.type) {
           return left.type === 'directory' ? -1 : 1;

@@ -35,10 +35,11 @@ export class SshSignIn {
   private readonly tried = new Set<Method>();
   private questions = 0;
 
-  /** `fail` ends the connection. */
+  /** `fail` ends the connection. The person who signs in is told the `command` that it runs. */
   constructor(
     private readonly exchange: SignInExchange,
     private readonly fail: (error: unknown) => void,
+    private readonly command?: string,
   ) {}
 
   /** The next step, from the methods the server still takes. Null before the first one. */
@@ -74,7 +75,10 @@ export class SshSignIn {
     let problem: RemoteDesktopKeyProblem | undefined;
     for (let keys = 0; keys < maxKeys; keys += 1) {
       const { username, password, privateKey, passphrase } =
-        await this.exchange.askSignIn('username-password', problem);
+        await this.exchange.askSignIn('username-password', {
+          problem,
+          command: this.command,
+        });
       if (!username) throw refused();
       const key = privateKey
         ? await readPrivateKey(privateKey, passphrase, { signal })

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { compareAppNames } from '@/shared/model/applications/app-sort'
 import type { SearchArtwork } from '@/shared/contracts/workspace-search'
 import type { Route } from 'next'
 
@@ -184,7 +185,6 @@ export const sortInventory = <Device extends Pick<InventoryDevice, 'id' | 'name'
       const difference = Number(isRunning(b)) - Number(isRunning(a))
       if (difference) return difference
     }
-    const comparison =
-      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id)
+    const comparison = compareAppNames(a, b)
     return sort === 'descending' ? -comparison : comparison
   })

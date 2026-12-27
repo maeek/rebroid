@@ -43,6 +43,11 @@ import { readDomainXml } from '../inventory/domain-xml';
 import { READ_CONCURRENCY, findMachine } from '../inventory/read-calls';
 import { formatUuid, subjectOf, uuidBytes } from '../inventory/uuid';
 import {
+  assertImageStaysInPools,
+  isRawFormat,
+  volumeFacts,
+} from '../storage/disk-image';
+import {
   attribute,
   childElements,
   firstChild,
@@ -53,7 +58,7 @@ import {
   XmlParseError,
   type XmlDocument,
 } from '../xml/xml-document';
-import { bytesOf, integerOf } from '../xml/xml-quantities';
+import { integerOf } from '../xml/xml-quantities';
 import {
   blueprintDomainXml,
   indentXml,
@@ -134,23 +139,6 @@ const assertBlueprint = (blueprint: MachineBlueprint) => {
   if (new Set(names).size !== names.length) {
     throw unsupported('Two new disks have the same volume name.');
   }
-};
-
-interface VolumeFacts {
-  path: string | null;
-  format: string | null;
-  capacityBytes: number | null;
-}
-
-const volumeFacts = (xml: string): VolumeFacts => {
-  const { root } = parseXml(xml, 'volume');
-  const target = firstChild(root, 'target');
-  const format = target ? firstChild(target, 'format') : null;
-  return {
-    path: target ? textOf(firstChild(target, 'path')) : null,
-    format: format ? attribute(format, 'type') : null,
-    capacityBytes: bytesOf(firstChild(root, 'capacity'), 'bytes'),
-  };
 };
 
 const hostArch = (capabilitiesXml: string): string => {
@@ -504,24 +492,28 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
       );
       poolNames.set(uuid, name);
     }
-    const volumeFormats = new Map<string, BlueprintDiskFormat | 'iso'>();
-    const used = [
-      ...blueprint.disks.filter((disk) => disk.kind === 'existing'),
-      ...(blueprint.cdrom ? [blueprint.cdrom] : []),
-    ];
-    for (const ref of used) {
-      const { xml } = await slow(async (on, slowSignal) => {
-        const vol = await this.volume(on, ref, slowSignal);
-        return on.storageVolGetXmlDesc(
+    const volumeFormats = new Map<string, BlueprintDiskFormat>();
+    for (const disk of blueprint.disks) {
+      if (disk.kind !== 'existing') continue;
+      const format = await slow(async (on, slowSignal) => {
+        const vol = await this.volume(on, disk, slowSignal);
+        const { xml } = await on.storageVolGetXmlDesc(
           { vol, flags: 0 },
           { signal: slowSignal },
         );
+        const facts = volumeFacts(xml);
+        await assertImageStaysInPools(on, vol, facts.format, slowSignal);
+        return facts.format;
       });
-      const format = volumeFacts(xml).format;
       volumeFormats.set(
-        `${ref.poolUuid}/${ref.volume}`,
-        format === 'raw' || format === 'iso' ? format : 'qcow2',
+        `${disk.poolUuid}/${disk.volume}`,
+        isRawFormat(format) ? 'raw' : 'qcow2',
       );
+    }
+    if (blueprint.cdrom) {
+      const { cdrom } = blueprint;
+      // A CD drive reads its image as raw. The lookup only finds out whether it is there.
+      await slow((on, slowSignal) => this.volume(on, cdrom, slowSignal));
     }
     return {
       arch: capabilities.arch,
@@ -574,6 +566,7 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
       (await client.storageVolGetXmlDesc({ vol: source, flags: 0 }, options))
         .xml,
     );
+    await assertImageStaysInPools(client, source, facts.format, signal);
     const size = Math.max(disk.sizeBytes ?? 0, facts.capacityBytes ?? 0);
     if (size < 1) throw unsupported('The source volume has no size.');
     if (disk.mode === 'linked') {
@@ -583,7 +576,7 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
           pool,
           xml: linkedVolumeXml(disk.volume, size, {
             path: facts.path,
-            format: facts.format ?? 'raw',
+            format: facts.format,
           }),
           flags: 0,
         },

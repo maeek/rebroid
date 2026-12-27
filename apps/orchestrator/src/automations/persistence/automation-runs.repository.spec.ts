@@ -225,6 +225,55 @@ describe('AutomationRunsRepository', () => {
     expect(await runs.findByOwnerAndId('other', newer.id)).toBeNull();
   });
 
+  it('sorts the run history by when a run started or by its steps, with the step counts of each run', async () => {
+    const queued = await saveRun({ createdAt: second(3) });
+    const late = await saveRun({ createdAt: second(1), startedAt: second(4) });
+    const early = await saveRun({ createdAt: second(2) });
+    await saveRun({ automationId: 'ephemeral-step-trial' });
+    await saveStepResult(early.id, 1, 'success');
+    await saveStepResult(early.id, 2, 'failed');
+    await saveStepResult(queued.id, 1, 'skipped');
+
+    const listed = async (sort?: string) =>
+      (
+        await runs.searchHistory(undefined, { ownerUserId: 'owner', sort })
+      ).items.map(({ run, ...counts }) => [run.id, ...Object.values(counts)]);
+
+    const rows = {
+      late: [late.id, 0, 0, 0],
+      queued: [queued.id, 1, 0, 0],
+      early: [early.id, 2, 1, 1],
+    };
+    expect(await listed()).toEqual([rows.late, rows.queued, rows.early]);
+    expect(await listed('steps:desc')).toEqual([
+      rows.early,
+      rows.queued,
+      rows.late,
+    ]);
+  });
+
+  it('reads the newest runs from their index instead of sorting the whole history', async () => {
+    await saveRun();
+    const connection = (
+      db.driver as unknown as {
+        databaseConnection: { prepare: (sql: string) => unknown };
+      }
+    ).databaseConnection;
+    const prepare = jest.spyOn(connection, 'prepare');
+    await runs.searchHistory(undefined, { ownerUserId: 'owner' });
+    const page = prepare.mock.calls
+      .map(([sql]) => sql)
+      .find((sql) => sql.includes('ORDER BY'));
+    prepare.mockRestore();
+
+    const plan = await db.query<{ detail: string }[]>(
+      `EXPLAIN QUERY PLAN ${page!.replaceAll('?', "''")}`,
+    );
+    expect(plan.map(({ detail }) => detail)).toEqual([
+      expect.stringContaining('automation_runs_owner_kind_started_idx'),
+    ]);
+  });
+
   it('lists ad hoc AI runs for one target and optionally one attachment', async () => {
     const adHoc = `${adHocAiAutomationIdPrefix}chat`;
     const first = await saveRun({

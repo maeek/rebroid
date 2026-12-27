@@ -19,8 +19,8 @@ export interface BlueprintHost {
   virtType: 'kvm' | 'qemu';
   /** The name of each pool the blueprint names, by UUID. */
   poolNames: ReadonlyMap<string, string>;
-  /** The format of each volume the blueprint uses as it is, by `poolUuid/volume`. */
-  volumeFormats: ReadonlyMap<string, BlueprintDiskFormat | 'iso'>;
+  /** The format of each disk the blueprint uses as it is, by `poolUuid/volume`. */
+  volumeFormats: ReadonlyMap<string, BlueprintDiskFormat>;
 }
 
 const LIBOSINFO_NAMESPACE = 'http://libosinfo.org/xmlns/libvirt/domain/1.0';
@@ -67,8 +67,9 @@ const diskFormat = (
 ): BlueprintDiskFormat => {
   if (source.kind === 'new') return source.format;
   if (source.kind === 'clone') return 'qcow2';
-  const format = host.volumeFormats.get(`${source.poolUuid}/${source.volume}`);
-  return format === 'raw' || format === 'iso' ? 'raw' : 'qcow2';
+  return (
+    host.volumeFormats.get(`${source.poolUuid}/${source.volume}`) ?? 'qcow2'
+  );
 };
 
 const isX86 = (arch: string) => arch === 'x86_64' || arch === 'i686';
