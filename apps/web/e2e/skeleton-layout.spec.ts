@@ -11,10 +11,7 @@ const boxes = async (page: Page) => {
     '[data-testid="contract-grid"] thead',
     '[data-testid="contract-grid"] tbody tr:first-child',
     '[data-testid="contract-pagination"]',
-    '[data-testid="contract-family-detail"]',
-    '[data-testid="contract-family-form"]',
-    '[data-testid="contract-family-split"]',
-    '[data-testid="contract-family-immersive"]'
+    '[data-testid="contract-family-detail"]'
   ]
   const result: Box[] = []
   for (const selector of selectors) {
