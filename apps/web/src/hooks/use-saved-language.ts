@@ -1,19 +1,18 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useLocale, useTranslations } from 'next-intl'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
-import { useValueChange } from '@/hooks/use-value-change'
+import { useTranslations } from 'next-intl'
 import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { useFailureText } from './use-failure-text'
+import { toast } from './use-toast'
+import { useValueChange } from './use-value-change'
 import type { Locale, LocaleSource } from '@/i18n/locales'
 
 /** Saves the language as soon as it is picked, then refreshes so the shell renders in it. */
-export const useAccountLanguage = (localeSource: LocaleSource = 'default') => {
+export const useSavedLanguage = (savedLocale: Locale, localeSource: LocaleSource = 'default') => {
   const router = useRouter()
-  const t = useTranslations('shell.account')
+  const t = useTranslations('sharedUi.accountLanguage')
   const failureText = useFailureText()
-  const savedLocale: Locale = useLocale()
   const [locale, setLocale] = useState(savedLocale)
   const [saving, setSaving] = useState(false)
   useValueChange([savedLocale], () => setLocale(savedLocale))
@@ -30,11 +29,11 @@ export const useAccountLanguage = (localeSource: LocaleSource = 'default') => {
       router.refresh()
     } catch (error) {
       setLocale(previousLocale)
-      toast({ title: t('languageSaveFailed'), ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }
   }
 
-  return { locale, changeLocale }
+  return { locale, saving, changeLocale }
 }

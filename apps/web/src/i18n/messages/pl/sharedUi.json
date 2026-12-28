@@ -820,5 +820,8 @@
       "missing": "Tego pliku lub folderu już tu nie ma.",
       "full": "W folderze udostępnionym jest zbyt wiele plików."
     }
+  },
+  "accountLanguage": {
+    "saveFailed": "Nie udało się zapisać języka"
   }
 }

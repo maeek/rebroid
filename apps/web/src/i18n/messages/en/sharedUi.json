@@ -820,5 +820,8 @@
       "missing": "This file or folder is no longer here.",
       "full": "The shared folder holds too many files."
     }
+  },
+  "accountLanguage": {
+    "saveFailed": "Could not save the language"
   }
 }

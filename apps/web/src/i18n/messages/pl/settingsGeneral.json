@@ -1,7 +1,6 @@
 {
   "language": {
-    "description": "Menu, etykiety, daty i liczby są wyświetlane w tym języku. Ustawienie jest zapisywane na Twoim koncie.",
-    "saveFailed": "Nie udało się zapisać języka"
+    "description": "Menu, etykiety, daty i liczby są wyświetlane w tym języku. Ustawienie jest zapisywane na Twoim koncie."
   },
   "page": {
     "description": "Dostosuj wygląd, układ podglądu i zdjęcie profilowe."

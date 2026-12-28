@@ -1,12 +1,11 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useSavedLanguage } from '@/hooks/use-saved-language'
 import { toast } from '@/hooks/use-toast'
-import { useValueChange } from '@/hooks/use-value-change'
-import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useAccentColorPreference } from '@/shared/model/theme/use-accent-color'
@@ -26,36 +25,6 @@ type PersonalSettings = {
   canEditAvatar: boolean
 }
 
-/** Saves the language as soon as it is chosen, then refreshes so the whole page renders in it. */
-const useLanguagePreference = (savedLocale: Locale, localeSource: LocaleSource) => {
-  const router = useRouter()
-  const t = useTranslations('settingsGeneral')
-  const failureText = useFailureText()
-  const [locale, setLocale] = useState(savedLocale)
-  const [saving, setSaving] = useState(false)
-  useValueChange([savedLocale], () => setLocale(savedLocale))
-
-  const changeLocale = async (nextLocale: Locale) => {
-    const sameLocale = nextLocale === locale
-    // Keeping the current language still settles the browser suggestion until the user has chosen one.
-    if (saving || (sameLocale && localeSource === 'user')) return
-    const previousLocale = locale
-    setLocale(nextLocale)
-    setSaving(true)
-    try {
-      unwrapActionResult(sameLocale ? await keepCurrentLocaleAction() : await updateCurrentLocaleAction(nextLocale))
-      router.refresh()
-    } catch (error) {
-      setLocale(previousLocale)
-      toast({ title: t('language.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return { locale, saving, changeLocale }
-}
-
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
   const t = useTranslations('settingsGeneral')
   const failureText = useFailureText()
@@ -73,7 +42,7 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
         variant: 'danger'
       })
   })
-  const language = useLanguagePreference(user.locale, user.localeSource)
+  const language = useSavedLanguage(user.locale, user.localeSource)
 
   return (
     <GeneralSettingsContent

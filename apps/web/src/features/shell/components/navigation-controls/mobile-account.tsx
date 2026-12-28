@@ -4,9 +4,10 @@ import { useId, type ReactNode } from 'react'
 import { IconCheck, IconChevronRight, IconLogout } from '@tabler/icons-react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { focusRingClassName } from '@/components/ui/surface'
+import { useSavedLanguage } from '@/hooks/use-saved-language'
 import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -15,7 +16,6 @@ import { areaNavigation } from '@/shared/navigation/navigation'
 import { variantStyles } from '../protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from '../shell-navigation-handler'
 import { AccountAvatar } from './account-details'
-import { useAccountLanguage } from './account-language'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
@@ -79,7 +79,7 @@ export const MobileAccount = ({
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
-  const language = useAccountLanguage(user.localeSource)
+  const language = useSavedLanguage(useLocale(), user.localeSource)
 
   return (
     <section
