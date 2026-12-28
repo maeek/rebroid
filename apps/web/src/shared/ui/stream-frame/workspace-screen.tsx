@@ -1,12 +1,10 @@
 'use client'
 
-import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
-import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
+import { ConsoleDock } from '@/shared/ui/console-player/console-dock'
 import { usePinnedConsole, type DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
-import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
-import { StateView } from '@/shared/ui/state-view'
 import { StreamPlayer } from './stream-player'
 import { streamEndingOf } from './workspace-stream'
 import type { WorkspaceScreenProps } from './types'
@@ -39,11 +37,6 @@ const Dock = ({
   onEnded
 }: WorkspaceScreenProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
   const t = useTranslations('containerScreen')
-  const { registerConsole, unregisterConsole, restore, pinnedId } = pinnedConsole
-  const id = `container-workspace:${workspaceId}`
-  const [element, setElement] = useState<HTMLDivElement | null>(null)
-  const [registration] = useState(() => Symbol('workspace dock'))
-  const topBar = useContext(ViewerTopBar)
   /** Read when the stream ends, so a caller's new function does not register the screen again. */
   const ended = useRef(onEnded)
   useLayoutEffect(() => {
@@ -68,36 +61,17 @@ const Dock = ({
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`ended.${streamEndingOf(closure)}`), [t])
 
-  useLayoutEffect(() => {
-    if (!element) return
-    registerConsole(registration, {
-      id,
-      name,
-      viewerHref: containerWorkspaceHref(workspaceId),
-      canExpand: canControl,
-      element,
-      topBar,
-      closedLabel,
-      render
-    })
-  }, [element, topBar, registerConsole, registration, id, name, workspaceId, canControl, closedLabel, render])
-  useLayoutEffect(() => () => unregisterConsole(registration), [unregisterConsole, registration])
-
   return (
-    <div
-      ref={setElement}
-      className={topBar ? 'h-full' : undefined}
-    >
-      {/* The provider can only fill this place in the browser, so the server's page keeps it open. */}
-      {element ? null : <ConsolePlayerSkeleton />}
-      {element && pinnedId === id ? (
-        <StateView
-          scope='grid'
-          kind='not-applicable'
-          title={t('pinned.title')}
-          actions={[{ label: t('pinned.action'), onClick: () => restore(id) }]}
-        />
-      ) : null}
-    </div>
+    <ConsoleDock
+      pinnedConsole={pinnedConsole}
+      pinnedTitle={t('pinned.title')}
+      restoreLabel={t('pinned.action')}
+      id={`container-workspace:${workspaceId}`}
+      name={name}
+      viewerHref={containerWorkspaceHref(workspaceId)}
+      canExpand={canControl}
+      closedLabel={closedLabel}
+      render={render}
+    />
   )
 }
