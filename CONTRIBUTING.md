@@ -631,19 +631,20 @@ When you rename an environment variable, read the old name as a fallback for the
 
 ### Release checklist
 
-1. On `main`, make sure Checks pass, including the release image build, the stack test and the upgrade test.
-2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
-3. Generate and commit the release's [database fixtures](#database-changes).
-4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
-5. Tag the commit and push the tag:
+1. For a large release, or one that adds an image, first tag a pre-release such as `v1.0.0-rc.1` on the branch, before it is merged. That publishes its images without moving `latest`. Make the package of a new image [public](#publish-workflow), or nobody can pull it, and do step 8 with the pre-release.
+2. Merge to `main` through a pull request, which also starts the [browser tests](#checks), and make sure Checks pass on `main`, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: finish the steps below without a break.
+3. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first, after a short summary if the release is large: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
+4. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
+5. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
+6. Tag the commit and push the tag:
 
    ```bash
    git tag -a v1.0.0 -m 'Rebroid v1.0.0'
    git push origin refs/tags/v1.0.0
    ```
 
-6. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
-7. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
+7. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows. Then put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/` and `deploy/`, and leave sentences about what an older release did.
+8. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
 
 ### Publish workflow
 

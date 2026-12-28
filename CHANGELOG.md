@@ -1,8 +1,20 @@
 # Changelog
 
-Changes that matter to people running Rebroid. Each release lists its upgrade notes first. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
+Changes that matter to people running Rebroid. Each release starts with its upgrade notes, after a short summary when there is much to read. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
 
 ## Unreleased
+
+Rebroid now runs and opens more than Android:
+
+- **Virtual machines** on this server and others, with their console in the browser, templates, snapshots and disk backups.
+- **Containers** with apps and Linux desktops, started with a click from the workspaces an administrator sets up.
+- **Remote desktops**: your own PCs and servers over RDP, VNC or SSH.
+- **Workflows** for virtual machines and Docker containers, besides Android devices.
+- **Docker of other servers**, through the same agent that connects their virtual machines.
+
+Virtual machines, containers and remote desktops are off until you turn them on. RDP, remote desktops and Docker of other servers have not been tried on real machines yet.
+
+Read the upgrade notes before you update: the default container security of Android, many addresses in the console and some API answers change.
 
 ### Upgrade notes
 
@@ -25,7 +37,12 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Added
 
-- Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to the address of the console, also through reverse proxies, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
+- **Virtual machines** on libvirt hosts. Turn them on under **Administration → System → Features**. See [Virtual machines](docs/user-guide.md#virtual-machines).
+  - Users create machines from templates that administrators prepare. Administrators can also create one from scratch, or adopt a machine that was made outside Rebroid. Each machine has an owner, and starting, stopping, the console, snapshots and deleting have permissions of their own.
+  - The **Console** shows the machine's own screen, also while it installs or does not start, with the clipboard, special keys and the mini-player.
+  - **Hardware** changes processors, memory, disks, network interfaces and other devices, and administrators can tune processors, memory and limits. **Health** lists what needs attention, **Snapshots** takes and reverts snapshots, and **Recovery** copies the disks of a running machine to a folder on its host.
+  - Administrators manage the networks and storage of each host, with uploads of disk and installation images.
+- Hosts for virtual machines. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to the address of the console, also through reverse proxies, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
 - The `host-agent` image, which runs on those hosts.
 - **RDP** for virtual machines whose guest has Remote Desktop turned on, such as Windows, next to **Console**. Rebroid connects from the machine's host to port 3389 of the guest, and remembers the guest's certificate. A user can save the sign-in, encrypted and for that user only. Virtual machines on Rebroid's own host need the `stream-relay` service. Not tried on a real host yet. See [RDP](docs/deployment.md#rdp).
 - **Containers**: apps and Linux desktops in containers, opened from **Machines** with their screen, sound, clipboard and files: uploads to their Downloads folder and downloads from it. Administrators set up **Workspaces** from a searchable catalogue of 36 images from linuxserver.io, such as Firefox, LibreOffice, GIMP, VS Code and Ubuntu, or from an image of their own. Each has its size, network, home folder, start-up and the groups that may use it. Users open **New machine → App or desktop** and start one with a click. By default the home folder is kept, and can be left out of one start or deleted. A container nobody watches stops after an hour, which an account with the permission can change for a container or turn off, and containers reach the internet, but not Rebroid, its host or your LAN, and start only while the firewall service is available. The feature is off at first and its permissions are granted to no group. So far tried only with Chromium and Debian Xfce, in Firefox. See [Containers](docs/deployment.md#containers).

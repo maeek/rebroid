@@ -10,6 +10,7 @@ A tour of the Rebroid console. What you see depends on what is turned on and on 
 | [External device](#external-android-devices) | An Android phone or VM you already have                      |
 | [Virtual machine](#virtual-machines)         | A full system, such as Linux or Windows, on a libvirt host   |
 | [Container](#containers)                     | An app or a Linux desktop on the server, used in the browser |
+| [Remote desktop](#remote-desktops)           | A PC or server you already have, over RDP, VNC or SSH        |
 
 To add one, choose **New machine** next to **Machines** in the sidebar or on the page, then the kind. With only one kind available, you go straight to it.
 
