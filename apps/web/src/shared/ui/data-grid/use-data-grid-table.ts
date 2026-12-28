@@ -14,8 +14,6 @@ import { loadingSelectionColumn, rowMenuColumn, selectionColumn, spacerColumn } 
 import { dataGridFeatures, type DataGridColumnDef, type DataGridRow } from './data-grid-features'
 import type { DataGridLoadingState, DataGridSelectionState } from './data-grid'
 
-const allColumns: ColumnVisibilityState = {}
-
 type UseDataGridTableInput<TData extends RowData> = {
   columns: DataGridColumnDef<TData>[]
   data: TData[]
@@ -25,8 +23,6 @@ type UseDataGridTableInput<TData extends RowData> = {
   getRowId: (row: TData) => string
   sorting: SortingState
   onSortingChange?: OnChangeFn<SortingState>
-  columnVisibility?: ColumnVisibilityState
-  onColumnVisibilityChange?: OnChangeFn<ColumnVisibilityState>
   selection?: DataGridSelectionState
   selectAllLabel?: string
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
@@ -43,8 +39,6 @@ export const useDataGridTable = <TData extends RowData>({
   getRowId,
   sorting,
   onSortingChange,
-  columnVisibility,
-  onColumnVisibilityChange,
   selection,
   selectAllLabel,
   rowContextMenu,
@@ -54,17 +48,12 @@ export const useDataGridTable = <TData extends RowData>({
   const lastSelectedIdRef = useRef<string | null>(null)
   const tableContainerRef = useRef<HTMLDivElement | null>(null)
   const [internalSorting, setInternalSorting] = useState<SortingState>(sorting)
-  const [internalColumnVisibility, setInternalColumnVisibility] = useState<ColumnVisibilityState>(
-    columnVisibility ?? {}
-  )
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
   const [chosenSizing, setChosenSizing] = useState<ColumnSizingState>({})
   const [containerWidth, setContainerWidth] = useState(0)
   const [scrollStart, setScrollStart] = useState(false)
   const [scrollEnd, setScrollEnd] = useState(false)
   const resolvedSorting = onSortingChange ? sorting : internalSorting
-  const resolvedColumnVisibility = onColumnVisibilityChange
-    ? (columnVisibility ?? allColumns)
-    : internalColumnVisibility
   const hasSelection = Boolean(selection)
   const resolvedColumns = useMemo(
     () => [
@@ -84,9 +73,9 @@ export const useDataGridTable = <TData extends RowData>({
   const columnSizing = useMemo(
     () =>
       containerWidth > 0
-        ? growColumns(resolvedColumns, resolvedColumnVisibility, chosenSizing, containerWidth - spacerMinWidth)
+        ? growColumns(resolvedColumns, columnVisibility, chosenSizing, containerWidth - spacerMinWidth)
         : chosenSizing,
-    [resolvedColumns, resolvedColumnVisibility, chosenSizing, containerWidth, spacerMinWidth]
+    [resolvedColumns, columnVisibility, chosenSizing, containerWidth, spacerMinWidth]
   )
 
   useEffect(() => {
@@ -118,10 +107,6 @@ export const useDataGridTable = <TData extends RowData>({
     if (onSortingChange) onSortingChange(updater)
     else setInternalSorting(updater)
   }
-  const handleColumnVisibilityChange: OnChangeFn<ColumnVisibilityState> = updater => {
-    if (onColumnVisibilityChange) onColumnVisibilityChange(updater)
-    else setInternalColumnVisibility(current => functionalUpdate(updater, current))
-  }
 
   const table = useTable({
     features: dataGridFeatures,
@@ -143,11 +128,11 @@ export const useDataGridTable = <TData extends RowData>({
     state: {
       pagination: { pageIndex, pageSize },
       sorting: resolvedSorting,
-      columnVisibility: resolvedColumnVisibility,
+      columnVisibility,
       columnSizing
     },
     onSortingChange: handleSortingChange,
-    onColumnVisibilityChange: handleColumnVisibilityChange,
+    onColumnVisibilityChange: setColumnVisibility,
     // The first resize also keeps the width that the other columns have, so they stay put under the pointer.
     onColumnSizingChange: updater => setChosenSizing(functionalUpdate(updater, columnSizing))
   })

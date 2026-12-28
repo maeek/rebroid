@@ -3,7 +3,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import pageStyles from './page/page-toolbar.module.css'
 import { useListVirtualizer } from './use-list-virtualizer'
 
 export const virtualCardGridThreshold = 32
@@ -16,8 +15,6 @@ export const VirtualCardGrid = <TData extends { id: string }>({
   rowClassName,
   rowGapClassName,
   estimatedRowHeight,
-  fillPage = false,
-  keepMountedIds,
   resetKey
 }: {
   items: TData[]
@@ -27,8 +24,6 @@ export const VirtualCardGrid = <TData extends { id: string }>({
   rowClassName?: string
   rowGapClassName?: string
   estimatedRowHeight: number
-  fillPage?: boolean
-  keepMountedIds?: ReadonlySet<string>
   resetKey?: string
 }) => {
   'use no memo'
@@ -55,11 +50,9 @@ export const VirtualCardGrid = <TData extends { id: string }>({
   const estimateSize = useCallback(() => estimatedRowHeight, [estimatedRowHeight])
   const getItemKey = useCallback((index: number) => `${columns}:${items[index * columns].id}`, [columns, items])
   const pinnedIndices = useMemo(() => {
-    if (!focusedId && !keepMountedIds?.size) return []
-    return items.flatMap((item, index) =>
-      item.id === focusedId || keepMountedIds?.has(item.id) ? [Math.floor(index / columns)] : []
-    )
-  }, [columns, focusedId, items, keepMountedIds])
+    const index = items.findIndex(item => item.id === focusedId)
+    return index === -1 ? [] : [Math.floor(index / columns)]
+  }, [columns, focusedId, items])
   const virtualRows = useListVirtualizer<HTMLDivElement>({
     scrollRef,
     count: Math.ceil(items.length / columns),
@@ -97,11 +90,7 @@ export const VirtualCardGrid = <TData extends { id: string }>({
       role={windowed ? 'region' : undefined}
       aria-label={windowed ? t('scrollArea', { label }) : undefined}
       tabIndex={windowed ? 0 : undefined}
-      className={cn(
-        className,
-        windowed && fillPage && pageStyles.listViewport,
-        windowed && 'max-h-[min(70dvh,48rem)] overflow-auto [overflow-anchor:none]'
-      )}
+      className={cn(className, windowed && 'max-h-[min(70dvh,48rem)] overflow-auto [overflow-anchor:none]')}
     >
       <div
         role='list'

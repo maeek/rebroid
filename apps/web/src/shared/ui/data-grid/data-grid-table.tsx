@@ -35,7 +35,7 @@ import { getCompactSlot } from './data-grid-slots'
 import { DataGridTableHeader } from './data-grid-table-header'
 import styles from './data-grid-table.module.css'
 import { DataGridTouchSelection } from './data-grid-touch-selection'
-import { useGridDensity, type DataGridDensity } from './use-grid-density'
+import { useGridDensity } from './use-grid-density'
 import { useGridLoadMore } from './use-grid-load-more'
 import type {
   DataGridLoadingState,
@@ -49,7 +49,6 @@ import type { RowData } from '@tanstack/react-table'
 
 type DataGridTableProps<TData extends RowData> = {
   fillPage?: boolean
-  density?: DataGridDensity
   unfilteredCount?: number
   loadMore?: DataGridLoadMore
   table: ReactTable<TData>
@@ -97,7 +96,6 @@ export const DataGridTable = <TData extends RowData>({
   loading,
   loadMore,
   fillPage,
-  density: densityOverride,
   unfilteredCount
 }: DataGridTableProps<TData>) => {
   'use no memo'
@@ -111,8 +109,7 @@ export const DataGridTable = <TData extends RowData>({
   const contained = fillPage && !isEmpty
   // One or two rows need no height set aside for them, so the page just flows around them.
   const limitedToScreen = contained && (loading ? (loading.rowCount ?? 6) : rows.length) > 2
-  const preferredDensity = useGridDensity()
-  const density = densityOverride ?? preferredDensity
+  const density = useGridDensity()
   // Group headers and rows share one flat list, so grouped grids can be windowed like flat ones.
   const entries = useMemo(() => flattenRowGroups(rows, getRowGroupLabel), [rows, getRowGroupLabel])
   const windowed = Boolean(virtualized && !loading && entries.list.length > 32)

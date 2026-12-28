@@ -31,13 +31,11 @@ export type UnregisteredPage = {
 }
 
 type PageHeaderProps = {
-  secondaryActions?: ReactNode
   actions?: ReactNode
   breadcrumbTools?: ReactNode
   breadcrumbRefresh?: ReactNode
   className?: string
   description?: ReactNode
-  desktopOnlyBreadcrumbRow?: boolean
   leading?: ReactNode
   subtitle?: ReactNode
   titleBadge?: ReactNode
@@ -45,19 +43,12 @@ type PageHeaderProps = {
   meta?: ReactNode
 }
 
-const toolbarRowMode = (showBreadcrumbRow: boolean, desktopOnly: boolean) => {
-  if (!showBreadcrumbRow) return undefined
-  return desktopOnly ? 'desktop' : 'always'
-}
-
 export const PageHeader = ({
   actions,
-  secondaryActions,
   breadcrumbTools,
   breadcrumbRefresh,
   className,
   description,
-  desktopOnlyBreadcrumbRow = false,
   leading,
   subtitle,
   page,
@@ -81,7 +72,6 @@ export const PageHeader = ({
   const showCompactTitle =
     compact ??
     (showBreadcrumbs &&
-      !desktopOnlyBreadcrumbRow &&
       typeof title === 'string' &&
       title === currentLabel &&
       !leading &&
@@ -131,7 +121,7 @@ export const PageHeader = ({
 
   return (
     <header
-      data-toolbar-row={toolbarRowMode(showBreadcrumbRow, desktopOnlyBreadcrumbRow)}
+      data-toolbar-row={showBreadcrumbRow ? 'always' : undefined}
       className={cn(
         'shrink-0 px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-4',
         showCompactTitle && styles.compactHeader,
@@ -139,21 +129,9 @@ export const PageHeader = ({
         className
       )}
     >
-      <div
-        className={cn(
-          'grid grid-cols-[minmax(0,1fr)] gap-3',
-          styles.headerLayout,
-          secondaryActions && '@container/heading'
-        )}
-      >
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', styles.headerLayout)}>
         {showBreadcrumbRow ? (
-          <PageBreadcrumbRow
-            className={cn(
-              desktopOnlyBreadcrumbRow && 'max-lg:hidden',
-              styles.breadcrumbRow,
-              breadcrumbTools && styles.listBreadcrumbRow
-            )}
-          >
+          <PageBreadcrumbRow className={cn(styles.breadcrumbRow, breadcrumbTools && styles.listBreadcrumbRow)}>
             {showBreadcrumbs && page ? (
               <PageTrail
                 className='min-w-0 flex-1'
@@ -183,22 +161,17 @@ export const PageHeader = ({
           </PageBreadcrumbRow>
         ) : null}
         <div
-          className={cn(
-            'grid grid-cols-[minmax(0,1fr)] gap-2',
-            showBreadcrumbRow && (desktopOnlyBreadcrumbRow ? 'lg:pt-4' : 'sm:pt-4'),
-            styles.headerDetails
-          )}
+          className={cn('grid grid-cols-[minmax(0,1fr)] gap-2', showBreadcrumbRow && 'sm:pt-4', styles.headerDetails)}
         >
           <PageHeadingRow
-            secondaryActions={secondaryActions}
             actions={
-              !showBreadcrumbRow || desktopOnlyBreadcrumbRow ? (
+              showBreadcrumbRow ? (
+                actions
+              ) : (
                 <>
                   {actions}
-                  <WorkspaceSearchSlot className={desktopOnlyBreadcrumbRow ? 'shrink-0 lg:hidden' : 'shrink-0'} />
+                  <WorkspaceSearchSlot className='shrink-0' />
                 </>
-              ) : (
-                actions
               )
             }
           >
@@ -243,7 +216,7 @@ export const PageHeader = ({
 }
 
 export const CompactPageHeader = (
-  props: Omit<PageHeaderProps, 'desktopOnlyBreadcrumbRow' | 'titleBadge'> &
+  props: Omit<PageHeaderProps, 'titleBadge'> &
     RegisteredPage & {
       inlineActions?: boolean
     }

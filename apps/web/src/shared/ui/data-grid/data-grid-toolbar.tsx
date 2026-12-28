@@ -1,14 +1,12 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
 type DataGridToolbarProps = {
   filterControl?: ReactNode
   searchActions?: ReactNode
-  selectedCount?: number
   actions?: ReactNode
   refresh?: ReactNode
   disabled?: boolean
@@ -18,13 +16,11 @@ type DataGridToolbarProps = {
 export function DataGridToolbar({
   filterControl,
   searchActions,
-  selectedCount = 0,
   actions,
   refresh,
   disabled = false,
   layout = 'spread'
 }: DataGridToolbarProps) {
-  const t = useTranslations('sharedUi.dataGrid')
   return (
     <div
       aria-busy={disabled || undefined}
@@ -50,9 +46,6 @@ export function DataGridToolbar({
               'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end sm:gap-3'
             )}
           >
-            {selectedCount > 0 ? (
-              <span className='text-sm text-foreground-muted'>{t('selected', { count: selectedCount })}</span>
-            ) : null}
             {actions}
           </div>
         </div>

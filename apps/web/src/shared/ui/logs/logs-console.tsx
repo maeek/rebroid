@@ -155,12 +155,8 @@ const virtualizeFromLines = 300
 /** One unwrapped line: 1.3125rem. */
 const estimatedLineHeight = 21
 
-const lineGrid = (lineNumbers: boolean, timestamps: boolean) => {
-  if (lineNumbers && timestamps) return 'grid-cols-[3.25rem_auto_minmax(0,1fr)]'
-  if (lineNumbers) return 'grid-cols-[3.25rem_minmax(0,1fr)]'
-  if (timestamps) return 'grid-cols-[auto_minmax(0,1fr)]'
-  return 'grid-cols-[minmax(0,1fr)]'
-}
+const lineGrid = (timestamps: boolean) =>
+  timestamps ? 'grid-cols-[3.25rem_auto_minmax(0,1fr)]' : 'grid-cols-[3.25rem_minmax(0,1fr)]'
 
 /** The Refresh button and its confirmation. */
 export type LogsConsoleRefresh = {
@@ -177,7 +173,6 @@ export type LogsConsoleOutput = {
   className?: string
   defaultWrap?: boolean
   follow?: boolean
-  lineNumbers?: boolean
   /** File name for the Download button. */
   downloadName?: string
 }
@@ -191,8 +186,6 @@ export type LogsConsoleStatusBar = {
   /** Text at the end of the status bar. Defaults to when the log was collected. */
   detail?: ReactNode
   showCollectedAt?: boolean
-  collectedAtPrefix?: string
-  formatCollectedAt?: (value: string) => string
 }
 
 export const LogsConsole = ({
@@ -233,10 +226,9 @@ export const LogsConsole = ({
     label: outputLabel = t('output'),
     className: outputClassName,
     follow: followOutput = false,
-    lineNumbers = true,
     downloadName = 'logs.txt'
   } = output
-  const { live = false, status, detail, showCollectedAt = true, collectedAtPrefix, formatCollectedAt } = statusBar
+  const { live = false, status, detail, showCollectedAt = true } = statusBar
   const lines = useMemo(() => toConsoleLines(log), [log])
   const hasStreams = Boolean(log?.entries?.length)
   const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
@@ -352,8 +344,7 @@ export const LogsConsole = ({
       : t('visibleLines', { visible: format.number(visible.length), count: lines.length })
   let endDetail = detail
   if (endDetail === undefined && log?.collectedAt && showCollectedAt) {
-    const collected = formatCollectedAt ? formatCollectedAt(log.collectedAt) : format.dateTime(log.collectedAt)
-    endDetail = collectedAtPrefix ? `${collectedAtPrefix} ${collected}` : t('collectedAt', { time: collected })
+    endDetail = t('collectedAt', { time: format.dateTime(log.collectedAt) })
   }
 
   const renderLine = (line: ConsoleLine, index: number, item?: VirtualItem) => {
@@ -371,13 +362,12 @@ export const LogsConsole = ({
         data-index={item?.index}
         data-stream={line.stream}
         data-severity={line.severity}
-        data-line={lineNumbers ? line.number : undefined}
+        data-line={line.number}
         className={cn(
           'grid min-h-[1.3125rem] gap-x-3 px-4',
           // Numbers come from an attribute so they stay out of copied text and the accessible name.
-          lineNumbers &&
-            'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
-          lineGrid(lineNumbers, timestamps),
+          'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
+          lineGrid(timestamps),
           wrap ? 'w-full' : 'w-max min-w-full',
           (stderr || failed) && 'bg-terminal-danger-row'
         )}

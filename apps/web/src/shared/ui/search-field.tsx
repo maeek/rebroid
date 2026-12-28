@@ -17,20 +17,18 @@ type SearchFieldProps = {
   placeholder: string
   onValueChange: (value: string) => void
   onSearch?: (value: string) => void | Promise<void>
-  debounceMs?: number
-  pending?: boolean
   disabled?: boolean
   className?: string
   ariaLabel?: string
 }
+
+const searchDelayMs = 300
 
 export const SearchField = ({
   value,
   placeholder,
   onValueChange,
   onSearch,
-  debounceMs = 300,
-  pending = false,
   disabled = false,
   className,
   ariaLabel,
@@ -39,10 +37,9 @@ export const SearchField = ({
   'aria-invalid': invalid
 }: SearchFieldProps) => {
   const t = useTranslations('sharedUi.searchField')
-  const [isSearching, startSearch] = useTransition()
+  const [busy, startSearch] = useTransition()
   const [showPending, setShowPending] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const busy = pending || isSearching
   useValueChange([busy], () => {
     if (!busy) setShowPending(false)
   })
@@ -62,13 +59,13 @@ export const SearchField = ({
       lastCommittedValue.current = value
       pendingTimeout.current = null
       startSearch(() => onSearch(value))
-    }, debounceMs)
+    }, searchDelayMs)
 
     return () => {
       if (pendingTimeout.current !== null) window.clearTimeout(pendingTimeout.current)
       pendingTimeout.current = null
     }
-  }, [debounceMs, onSearch, value])
+  }, [onSearch, value])
 
   const commit = (nextValue: string) => {
     if (pendingTimeout.current !== null) window.clearTimeout(pendingTimeout.current)
