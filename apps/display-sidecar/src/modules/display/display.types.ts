@@ -1,83 +1,33 @@
 import type { DisplaySessionStatus } from "@rebroid/core/android/display-session-status";
+import type { DisplaySession as PublicDisplaySession } from "@rebroid/core/contracts/android-runtime";
 import type {
   KeyboardControlPayload,
   ScrollControlPayload,
   TouchControlPayload,
 } from "../shared/display-control.types";
 
-export interface DisplaySession<Timestamp = number> {
+export interface DisplaySession {
   id: string;
   appId?: string;
   runtimeId?: string;
   udid: string;
   ownerUserId?: string;
   surfaceId: string;
-  surfaceKind: DisplaySurfaceKind;
+  surfaceKind: "main" | "virtual";
   displayName: string;
   displayId?: number;
   newDisplay?: DisplayNewDisplayConfig;
   status: DisplaySessionStatus;
   createdAt: string;
-  lastActivityAt: Timestamp;
-  expiresAt: Timestamp;
-  maxExpiresAt: Timestamp;
+  lastActivityAt: number;
+  expiresAt: number;
+  maxExpiresAt: number;
   capabilities: string[];
 }
 
-type DisplaySurfaceKind = "main" | "virtual";
-
-export interface DisplayNewDisplayConfig {
-  width: number;
-  height: number;
-  dpi: number;
-}
-
-export interface DisplaySurface {
-  id: string;
-  sessionId: string;
-  kind: DisplaySurfaceKind;
-  name: string;
-  status: DisplaySessionStatus;
-  createdAt: string;
-  lastActivityAt: string;
-  streamPath: string;
-  viewerPath: string;
-  webrtcOfferPath: string;
-  displayId?: number;
-  newDisplay?: DisplayNewDisplayConfig;
-}
-
-export interface PublicDisplaySession extends Omit<
-  DisplaySession<string>,
-  "udid" | "ownerUserId" | "runtimeId"
-> {
-  surface: DisplaySurface;
-  surfaces: DisplaySurface[];
-  streamPath: string;
-  viewerPath: string;
-  webrtcOfferPath: string;
-}
-
-export interface CreateDisplaySessionBody {
-  appId?: string;
-  runtimeId?: string;
-  udid: string;
-  ownerUserId?: string;
-  ttlSeconds?: number;
-  capabilities?: string[];
-  surfaceId?: string;
-  surfaceKind?: DisplaySurfaceKind;
-  displayName?: string;
-  displayId?: number;
-  newDisplay?: DisplayNewDisplayConfig;
-}
-
-export interface CreateDisplaySurfaceBody {
-  name?: string;
-  width?: number;
-  height?: number;
-  dpi?: number;
-}
+export type DisplayNewDisplayConfig = NonNullable<
+  PublicDisplaySession["newDisplay"]
+>;
 
 export type DisplayControlRequest =
   | { id?: string; type: "action"; command?: string }

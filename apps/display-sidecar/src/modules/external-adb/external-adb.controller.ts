@@ -10,39 +10,25 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBody, ApiOkResponse, ApiSecurity, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiSecurity, ApiTags } from "@nestjs/swagger";
 import { isExternalWirelessPairing } from "@rebroid/core/android/android-device";
-import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { ExternalAdbAttachments } from "./external-adb-attachments";
 import {
-  WirelessPairingDto,
-  WirelessPairingResultDto,
-  ExternalAdbCandidateDto,
-  ExternalAdbConnectionDto,
-  ExternalAdbDetachedDto,
-  ExternalAdbInstructionsDto,
-  ExternalAdbSelectorDto,
-  ExternalAdbTcpCheckDto,
-  ExternalAdbTrustDto,
-  ExternalAdbUntrustDto,
-} from "./external-adb.dto";
-
-const connectSchema = z.discriminatedUnion("transport", [
-  z.strictObject({
-    transport: z.literal("usb"),
-    selector: z.string().regex(/^[a-f0-9]{64}$/),
-  }),
-  z.strictObject({ transport: z.literal("tcp"), selector: z.string().max(21) }),
-]);
-const proofs = [
-  "physical",
-  "challenge",
-  "android_prompt",
-  "phone_code",
-  "trusted",
-] as const;
-const tcpCheckSchema = z.strictObject({ endpoint: z.string().max(21) });
+  externalAdbCandidatesSchema,
+  externalAdbConnectionSchema,
+  externalAdbDetachedSchema,
+  externalAdbInstructionsSchema,
+  externalAdbSelectorSchema,
+  externalAdbTcpCheckSchema,
+  externalAdbTrustSchema,
+  externalAdbUntrustSchema,
+  wirelessPairingSchema,
+  wirelessPairingResultSchema,
+  connectSchema,
+  tcpCheckSchema,
+  verifySchema,
+} from "./external-adb.schemas";
 
 @ApiTags("external-adb")
 @ApiSecurity("sidecar-secret")
@@ -52,22 +38,21 @@ export class ExternalAdbController {
   constructor(private readonly attachments: ExternalAdbAttachments) {}
 
   @Get("candidates")
-  @ApiOkResponse({ type: ExternalAdbCandidateDto, isArray: true })
+  @ApiOkResponse({ standardSchema: externalAdbCandidatesSchema })
   candidates() {
     return this.attachments.listCandidates();
   }
 
   @Get("candidates/:id")
-  @ApiOkResponse({ type: ExternalAdbSelectorDto })
+  @ApiOkResponse({ standardSchema: externalAdbSelectorSchema })
   candidate(@Param("id", ParseUUIDPipe) id: string) {
     return this.attachments.resolveCandidate(id);
   }
 
   @Post("wireless-pair")
   @HttpCode(200)
-  @ApiBody({ type: WirelessPairingDto })
-  @ApiOkResponse({ type: WirelessPairingResultDto })
-  pairWireless(@Body() body: unknown) {
+  @ApiOkResponse({ standardSchema: wirelessPairingResultSchema })
+  pairWireless(@Body({ schema: wirelessPairingSchema }) body: unknown) {
     if (!isExternalWirelessPairing(body))
       throw new BadRequestException("Invalid wireless pairing request.");
     return this.attachments.pairWireless(body);
@@ -75,15 +60,8 @@ export class ExternalAdbController {
 
   @Post("tcp-check")
   @HttpCode(200)
-  @ApiBody({
-    schema: {
-      type: "object",
-      required: ["endpoint"],
-      properties: { endpoint: { type: "string" } },
-    },
-  })
-  @ApiOkResponse({ type: ExternalAdbTcpCheckDto })
-  checkTcp(@Body() body: unknown) {
+  @ApiOkResponse({ standardSchema: externalAdbTcpCheckSchema })
+  checkTcp(@Body({ schema: tcpCheckSchema }) body: unknown) {
     const input = tcpCheckSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid connection target.");
@@ -92,21 +70,11 @@ export class ExternalAdbController {
 
   @Post("devices/:id/attempts/:attemptId")
   @HttpCode(200)
-  @ApiBody({
-    schema: {
-      type: "object",
-      required: ["transport", "selector"],
-      properties: {
-        transport: { type: "string", enum: ["usb", "tcp"] },
-        selector: { type: "string" },
-      },
-    },
-  })
-  @ApiOkResponse({ type: ExternalAdbConnectionDto })
+  @ApiOkResponse({ standardSchema: externalAdbConnectionSchema })
   connect(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
-    @Body() body: unknown,
+    @Body({ schema: connectSchema }) body: unknown,
   ) {
     const input = connectSchema.safeParse(body);
     if (!input.success)
@@ -120,7 +88,7 @@ export class ExternalAdbController {
   }
 
   @Get("devices/:id/attempts/:attemptId")
-  @ApiOkResponse({ type: ExternalAdbConnectionDto })
+  @ApiOkResponse({ standardSchema: externalAdbConnectionSchema })
   inspect(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
@@ -129,7 +97,7 @@ export class ExternalAdbController {
   }
 
   @Get("devices/:id/attempts/:attemptId/instructions")
-  @ApiOkResponse({ type: ExternalAdbInstructionsDto })
+  @ApiOkResponse({ standardSchema: externalAdbInstructionsSchema })
   instructions(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
@@ -139,43 +107,13 @@ export class ExternalAdbController {
 
   @Post("devices/:id/attempts/:attemptId/verify")
   @HttpCode(200)
-  @ApiBody({
-    schema: {
-      type: "object",
-      required: ["proof"],
-      properties: {
-        proof: { type: "string", enum: [...proofs] },
-        code: { type: "string", pattern: "^[0-9]{6}$", writeOnly: true },
-        trustDigest: {
-          type: "string",
-          pattern: "^[a-f0-9]{64}$",
-          writeOnly: true,
-          description:
-            "Stored digest of the device-held secret for trusted proof.",
-        },
-      },
-    },
-  })
-  @ApiOkResponse({ type: ExternalAdbConnectionDto })
+  @ApiOkResponse({ standardSchema: externalAdbConnectionSchema })
   verify(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
-    @Body() body: unknown,
+    @Body({ schema: verifySchema }) body: unknown,
   ) {
-    const input = z
-      .strictObject({
-        proof: z.enum(proofs),
-        code: z
-          .string()
-          .regex(/^[0-9]{6}$/)
-          .optional(),
-        trustDigest: z
-          .string()
-          .regex(/^[a-f0-9]{64}$/)
-          .optional(),
-      })
-      .refine((value) => (value.proof === "trusted") === !!value.trustDigest)
-      .safeParse(body);
+    const input = verifySchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid verification proof.");
     return this.attachments.verify(
@@ -189,7 +127,7 @@ export class ExternalAdbController {
 
   @Post("devices/:id/attempts/:attemptId/trust")
   @HttpCode(200)
-  @ApiOkResponse({ type: ExternalAdbTrustDto })
+  @ApiOkResponse({ standardSchema: externalAdbTrustSchema })
   trust(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
@@ -198,7 +136,7 @@ export class ExternalAdbController {
   }
 
   @Delete("devices/:id/attempts/:attemptId/trust")
-  @ApiOkResponse({ type: ExternalAdbUntrustDto })
+  @ApiOkResponse({ standardSchema: externalAdbUntrustSchema })
   untrust(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,
@@ -207,7 +145,7 @@ export class ExternalAdbController {
   }
 
   @Delete("devices/:id/attempts/:attemptId")
-  @ApiOkResponse({ type: ExternalAdbDetachedDto })
+  @ApiOkResponse({ standardSchema: externalAdbDetachedSchema })
   detach(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attemptId", ParseUUIDPipe) attemptId: string,

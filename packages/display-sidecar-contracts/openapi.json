@@ -215,14 +215,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "properties": {
+                  "endpoint": {
+                    "type": "string",
+                    "maxLength": 21
+                  }
+                },
                 "required": [
                   "endpoint"
                 ],
-                "properties": {
-                  "endpoint": {
-                    "type": "string"
-                  }
-                }
+                "additionalProperties": false
               }
             }
           }
@@ -275,23 +277,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "transport",
-                  "selector"
-                ],
-                "properties": {
-                  "transport": {
-                    "type": "string",
-                    "enum": [
-                      "usb",
-                      "tcp"
-                    ]
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "transport": {
+                        "type": "string",
+                        "enum": [
+                          "usb"
+                        ]
+                      },
+                      "selector": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "transport",
+                      "selector"
+                    ],
+                    "additionalProperties": false
                   },
-                  "selector": {
-                    "type": "string"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "transport": {
+                        "type": "string",
+                        "enum": [
+                          "tcp"
+                        ]
+                      },
+                      "selector": {
+                        "type": "string",
+                        "maxLength": 21
+                      }
+                    },
+                    "required": [
+                      "transport",
+                      "selector"
+                    ],
+                    "additionalProperties": false
                   }
-                }
+                ]
               }
             }
           }
@@ -470,9 +497,6 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "proof"
-                ],
                 "properties": {
                   "proof": {
                     "type": "string",
@@ -485,17 +509,21 @@
                     ]
                   },
                   "code": {
+                    "writeOnly": true,
                     "type": "string",
-                    "pattern": "^[0-9]{6}$",
-                    "writeOnly": true
+                    "pattern": "^[0-9]{6}$"
                   },
                   "trustDigest": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$",
                     "writeOnly": true,
-                    "description": "Stored digest of the device-held secret for trusted proof."
+                    "description": "Stored digest of the device-held secret for trusted proof.",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   }
-                }
+                },
+                "required": [
+                  "proof"
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1093,6 +1121,54 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "copy"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "write",
+                          "paste"
+                        ]
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 65536
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -2275,12 +2351,41 @@
       }
     },
     "schemas": {
+      "HealthDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "service": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "auth": {
+            "$ref": "#/components/schemas/HealthAuthDto"
+          },
+          "externalAdb": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalAdbReadinessDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "service",
+          "port",
+          "auth"
+        ]
+      },
       "HealthAuthDto": {
         "type": "object",
         "properties": {
           "sharedSecretConfigured": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         },
         "required": [
@@ -2311,33 +2416,39 @@
           "usb"
         ]
       },
-      "HealthDto": {
+      "DisplayFeatureSnapshotDto": {
         "type": "object",
         "properties": {
-          "ok": {
-            "type": "boolean",
-            "example": true
-          },
-          "service": {
-            "type": "string",
-            "example": "rebroid-display-sidecar"
-          },
-          "port": {
+          "revision": {
             "type": "number",
-            "example": 8000
+            "minimum": 0
           },
-          "auth": {
-            "$ref": "#/components/schemas/HealthAuthDto"
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayFeatureStateDto"
+            }
           },
-          "externalAdb": {
-            "$ref": "#/components/schemas/ExternalAdbReadinessDto"
+          "tcpPolicy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalTcpPolicyDto"
+              }
+            ]
+          },
+          "logLevel": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug"
+            ]
           }
         },
         "required": [
-          "ok",
-          "service",
-          "port",
-          "auth"
+          "revision",
+          "features"
         ]
       },
       "DisplayFeatureStateDto": {
@@ -2368,11 +2479,11 @@
             "minimum": 1
           },
           "endpoints": {
-            "description": "IPv4 CIDR ranges and individual IPv4 address:port entries.",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "IPv4 CIDR ranges and individual IPv4 address:port entries."
           }
         },
         "required": [
@@ -2380,43 +2491,13 @@
           "endpoints"
         ]
       },
-      "DisplayFeatureSnapshotDto": {
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "number",
-            "minimum": 0
-          },
-          "features": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DisplayFeatureStateDto"
-            }
-          },
-          "tcpPolicy": {
-            "$ref": "#/components/schemas/ExternalTcpPolicyDto"
-          },
-          "logLevel": {
-            "type": "string",
-            "enum": [
-              "error",
-              "warn",
-              "info",
-              "debug"
-            ]
-          }
-        },
-        "required": [
-          "revision",
-          "features"
-        ]
-      },
       "ExternalAdbCandidateDto": {
         "type": "object",
         "properties": {
           "candidateId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "label": {
             "type": "string"
@@ -2457,12 +2538,12 @@
             "writeOnly": true
           },
           "endpoint": {
-            "type": "string",
-            "description": "Pairing IP address and port for code pairing."
+            "description": "Pairing IP address and port for code pairing.",
+            "type": "string"
           },
           "service": {
-            "type": "string",
-            "description": "Random service instance in the QR code."
+            "description": "Random service instance in the QR code.",
+            "type": "string"
           }
         },
         "required": [
@@ -2515,6 +2596,77 @@
           "status"
         ]
       },
+      "ExternalAdbConnectionDto": {
+        "type": "object",
+        "properties": {
+          "displaySize": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalDisplaySizeDto"
+              }
+            ]
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExternalDeviceProfileDto"
+              }
+            ]
+          },
+          "desktopMode": {
+            "type": "string",
+            "enum": [
+              "samsung-dex"
+            ]
+          },
+          "virtualDisplays": {
+            "description": "The device can show a second display (Android 10 or later).",
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "disconnected",
+              "connecting",
+              "awaiting_android_approval",
+              "awaiting_usb_replug",
+              "awaiting_verification",
+              "ready",
+              "offline"
+            ]
+          },
+          "failure": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "transport_unavailable",
+              "verification_required",
+              "attempt_expired",
+              "broker_unavailable"
+            ]
+          },
+          "attemptId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "attachmentId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "observedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "failure",
+          "attemptId",
+          "attachmentId",
+          "observedAt"
+        ]
+      },
       "ExternalDisplaySizeDto": {
         "type": "object",
         "properties": {
@@ -2538,26 +2690,21 @@
         "type": "object",
         "properties": {
           "manufacturer": {
-            "type": "string",
-            "example": "samsung"
+            "type": "string"
           },
           "model": {
-            "type": "string",
-            "example": "SM-S931B"
+            "type": "string"
           },
           "androidRelease": {
-            "type": "string",
-            "example": "16"
+            "type": "string"
           },
           "sdk": {
             "type": "string",
-            "example": "36",
             "description": "Android API level."
           },
           "oneUi": {
-            "type": "string",
-            "example": "80500",
-            "description": "Samsung's One UI version code."
+            "description": "Samsung's One UI version code.",
+            "type": "string"
           },
           "extraDisplay": {
             "type": "string",
@@ -2574,74 +2721,6 @@
           "sdk"
         ]
       },
-      "ExternalAdbConnectionDto": {
-        "type": "object",
-        "properties": {
-          "displaySize": {
-            "$ref": "#/components/schemas/ExternalDisplaySizeDto"
-          },
-          "profile": {
-            "description": "What the device reported when it was last verified.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExternalDeviceProfileDto"
-              }
-            ]
-          },
-          "desktopMode": {
-            "type": "string",
-            "enum": [
-              "samsung-dex"
-            ]
-          },
-          "virtualDisplays": {
-            "type": "boolean",
-            "description": "The device can show a second display (Android 10 or later)."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "disconnected",
-              "connecting",
-              "awaiting_android_approval",
-              "awaiting_usb_replug",
-              "awaiting_verification",
-              "ready",
-              "offline"
-            ]
-          },
-          "failure": {
-            "type": "string",
-            "enum": [
-              "transport_unavailable",
-              "verification_required",
-              "attempt_expired",
-              "broker_unavailable"
-            ],
-            "nullable": true
-          },
-          "attemptId": {
-            "type": "string",
-            "nullable": true
-          },
-          "attachmentId": {
-            "type": "string",
-            "nullable": true
-          },
-          "observedAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "state",
-          "failure",
-          "attemptId",
-          "attachmentId",
-          "observedAt"
-        ]
-      },
       "ExternalAdbInstructionsDto": {
         "type": "object",
         "properties": {
@@ -2649,12 +2728,12 @@
             "type": "boolean"
           },
           "challenge": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "fingerprint": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -2701,12 +2780,10 @@
         "type": "object",
         "properties": {
           "ok": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "service": {
-            "type": "string",
-            "example": "rebroid-display"
+            "type": "string"
           }
         },
         "required": [
@@ -2714,20 +2791,90 @@
           "service"
         ]
       },
+      "CreateDisplaySessionDto": {
+        "type": "object",
+        "properties": {
+          "appId": {
+            "description": "Caller-owned application identifier for session reuse.",
+            "type": "string"
+          },
+          "udid": {
+            "type": "string",
+            "description": "ADB serial or host:port target reachable from the sidecar."
+          },
+          "ownerUserId": {
+            "description": "Caller-owned user identifier for session reuse.",
+            "type": "string"
+          },
+          "runtimeId": {
+            "description": "Docker container ID for the viewer grant.",
+            "type": "string"
+          },
+          "ttlSeconds": {
+            "description": "Session TTL in seconds. Defaults to DISPLAY_SESSION_TTL_SECONDS.",
+            "type": "number"
+          },
+          "capabilities": {
+            "description": "Capabilities assigned to the session.",
+            "example": [
+              "video",
+              "audio",
+              "control",
+              "clipboard",
+              "screenshot"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "surfaceId": {
+            "description": "Stable caller-visible surface id.",
+            "type": "string"
+          },
+          "surfaceKind": {
+            "type": "string",
+            "enum": [
+              "main",
+              "virtual"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": "number"
+          },
+          "newDisplay": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplayNewDisplayDto"
+              }
+            ]
+          },
+          "prewarm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplayPrewarmDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "udid"
+        ]
+      },
       "DisplayNewDisplayDto": {
         "type": "object",
         "properties": {
           "width": {
-            "type": "number",
-            "example": 1280
+            "type": "integer"
           },
           "height": {
-            "type": "number",
-            "example": 720
+            "type": "integer"
           },
           "dpi": {
-            "type": "number",
-            "example": 160
+            "type": "integer"
           }
         },
         "required": [
@@ -2740,211 +2887,57 @@
         "type": "object",
         "properties": {
           "bitrate": {
-            "type": "number",
-            "example": 16000000,
-            "description": "Encoder bitrate the viewer will request, in bits per second."
+            "description": "Encoder bitrate the viewer will request, in bits per second.",
+            "type": "number"
           },
           "audio": {
-            "type": "boolean",
-            "example": true,
-            "description": "Whether the viewer will request audio."
+            "description": "Whether the viewer will request audio.",
+            "type": "boolean"
           }
         }
       },
-      "CreateDisplaySessionDto": {
+      "DisplaySessionResponseDto": {
         "type": "object",
         "properties": {
-          "appId": {
-            "type": "string",
-            "example": "app_123",
-            "description": "Caller-owned application identifier for session reuse."
-          },
-          "udid": {
-            "type": "string",
-            "example": "redroid-13:5555",
-            "description": "ADB serial or host:port target reachable from the sidecar."
-          },
-          "ownerUserId": {
-            "type": "string",
-            "example": "user_123",
-            "description": "Caller-owned user identifier for session reuse."
-          },
-          "runtimeId": {
-            "type": "string",
-            "description": "Docker container ID for the viewer grant."
-          },
-          "ttlSeconds": {
-            "type": "number",
-            "example": 900,
-            "description": "Session TTL in seconds. Defaults to DISPLAY_SESSION_TTL_SECONDS."
-          },
-          "capabilities": {
-            "example": [
-              "video",
-              "audio",
-              "control",
-              "clipboard",
-              "screenshot"
-            ],
-            "description": "Capabilities assigned to the session.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "surfaceId": {
-            "type": "string",
-            "example": "main",
-            "description": "Stable caller-visible surface id."
-          },
-          "surfaceKind": {
-            "type": "string",
-            "enum": [
-              "main",
-              "virtual"
-            ],
-            "example": "main"
-          },
-          "displayName": {
-            "type": "string",
-            "example": "Main display"
-          },
-          "displayId": {
-            "type": "number",
-            "example": 0
-          },
-          "newDisplay": {
-            "example": {
-              "width": 1280,
-              "height": 720,
-              "dpi": 160
-            },
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DisplayNewDisplayDto"
-              }
-            ]
-          },
-          "prewarm": {
-            "description": "Starts the session's capture with the viewer's stream settings before the viewer connects, so its first frame is ready sooner. Ignored for external devices.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DisplayPrewarmDto"
-              }
-            ]
+          "session": {
+            "$ref": "#/components/schemas/DisplaySessionDto"
           }
         },
         "required": [
-          "udid"
-        ]
-      },
-      "DisplaySurfaceDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "main"
-          },
-          "sessionId": {
-            "type": "string",
-            "example": "7c7270d5-bd2d-4ac2-81f6-1f77be3596b5"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "main",
-              "virtual"
-            ],
-            "example": "main"
-          },
-          "name": {
-            "type": "string",
-            "example": "Main display"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "created",
-              "active",
-              "released",
-              "expired"
-            ],
-            "example": "created"
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
-          },
-          "lastActivityAt": {
-            "type": "string",
-            "example": "2026-05-25T20:30:10.000Z"
-          },
-          "streamPath": {
-            "type": "string",
-            "example": "/rebroid/display/stream?sessionId=..."
-          },
-          "viewerPath": {
-            "type": "string",
-            "example": "/viewer/display?sessionId=..."
-          },
-          "webrtcOfferPath": {
-            "type": "string",
-            "example": "/rebroid/display/public/sessions/.../webrtc/offer"
-          },
-          "displayId": {
-            "type": "number",
-            "example": 0
-          },
-          "newDisplay": {
-            "$ref": "#/components/schemas/DisplayNewDisplayDto"
-          }
-        },
-        "required": [
-          "id",
-          "sessionId",
-          "kind",
-          "name",
-          "status",
-          "createdAt",
-          "lastActivityAt",
-          "streamPath",
-          "viewerPath",
-          "webrtcOfferPath"
+          "session"
         ]
       },
       "DisplaySessionDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "example": "7c7270d5-bd2d-4ac2-81f6-1f77be3596b5"
+            "type": "string"
           },
           "appId": {
-            "type": "string",
-            "example": "app_123"
+            "type": "string"
           },
           "surfaceId": {
-            "type": "string",
-            "example": "main"
+            "type": "string"
           },
           "surfaceKind": {
             "type": "string",
             "enum": [
               "main",
               "virtual"
-            ],
-            "example": "main"
+            ]
           },
           "displayName": {
-            "type": "string",
-            "example": "Main display"
+            "type": "string"
           },
           "displayId": {
-            "type": "number",
-            "example": 0
+            "type": "integer"
           },
           "newDisplay": {
-            "$ref": "#/components/schemas/DisplayNewDisplayDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplayNewDisplayDto"
+              }
+            ]
           },
           "status": {
             "type": "string",
@@ -2953,33 +2946,25 @@
               "active",
               "released",
               "expired"
-            ],
-            "example": "created"
+            ]
           },
           "createdAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
+            "format": "date-time"
           },
           "lastActivityAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:10.000Z"
+            "format": "date-time"
           },
           "expiresAt": {
             "type": "string",
-            "example": "2026-05-25T20:45:10.000Z"
+            "format": "date-time"
           },
           "maxExpiresAt": {
             "type": "string",
-            "example": "2026-05-25T21:30:10.000Z"
+            "format": "date-time"
           },
           "capabilities": {
-            "example": [
-              "video",
-              "audio",
-              "control",
-              "clipboard",
-              "screenshot"
-            ],
             "type": "array",
             "items": {
               "type": "string"
@@ -2995,16 +2980,13 @@
             }
           },
           "streamPath": {
-            "type": "string",
-            "example": "/rebroid/display/stream?sessionId=..."
+            "type": "string"
           },
           "viewerPath": {
-            "type": "string",
-            "example": "/viewer/display?sessionId=..."
+            "type": "string"
           },
           "webrtcOfferPath": {
-            "type": "string",
-            "example": "/rebroid/display/public/sessions/.../webrtc/offer"
+            "type": "string"
           }
         },
         "required": [
@@ -3025,27 +3007,24 @@
           "webrtcOfferPath"
         ]
       },
-      "DisplaySessionResponseDto": {
-        "type": "object",
-        "properties": {
-          "session": {
-            "$ref": "#/components/schemas/DisplaySessionDto"
-          }
-        },
-        "required": [
-          "session"
-        ]
-      },
-      "DisplaySessionInventoryItemDto": {
+      "DisplaySurfaceDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "example": "7c7270d5-bd2d-4ac2-81f6-1f77be3596b5"
+            "type": "string"
           },
-          "appId": {
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
             "type": "string",
-            "example": "app_123"
+            "enum": [
+              "main",
+              "virtual"
+            ]
+          },
+          "name": {
+            "type": "string"
           },
           "status": {
             "type": "string",
@@ -3054,46 +3033,47 @@
               "active",
               "released",
               "expired"
-            ],
-            "example": "created"
+            ]
           },
           "createdAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
+            "format": "date-time"
           },
           "lastActivityAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:10.000Z"
+            "format": "date-time"
           },
-          "expiresAt": {
-            "type": "string",
-            "example": "2026-05-25T20:45:10.000Z"
+          "streamPath": {
+            "type": "string"
           },
-          "capabilities": {
-            "example": [
-              "video",
-              "audio",
-              "control",
-              "clipboard",
-              "screenshot"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "viewerPath": {
+            "type": "string"
           },
-          "ownerUserId": {
-            "type": "string",
-            "example": "user_123"
+          "webrtcOfferPath": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": "integer"
+          },
+          "newDisplay": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplayNewDisplayDto"
+              }
+            ]
           }
         },
         "required": [
           "id",
+          "sessionId",
+          "kind",
+          "name",
           "status",
           "createdAt",
           "lastActivityAt",
-          "expiresAt",
-          "capabilities"
+          "streamPath",
+          "viewerPath",
+          "webrtcOfferPath"
         ]
       },
       "DisplaySessionInventoryDto": {
@@ -3110,13 +3090,62 @@
           "items"
         ]
       },
+      "DisplaySessionInventoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "appId": {
+            "type": "string"
+          },
+          "ownerUserId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "active",
+              "released",
+              "expired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "lastActivityAt",
+          "expiresAt",
+          "capabilities"
+        ]
+      },
       "RevokeDisplaySessionsDto": {
         "type": "object",
         "properties": {
           "ownerUserIds": {
-            "type": "array",
             "minItems": 1,
             "maxItems": 256,
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
@@ -3126,7 +3155,8 @@
         },
         "required": [
           "ownerUserIds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DisplaySessionRevocationDto": {
         "type": "object",
@@ -3144,20 +3174,16 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "example": "Virtual display"
+            "type": "string"
           },
           "width": {
-            "type": "number",
-            "example": 1280
+            "type": "number"
           },
           "height": {
-            "type": "number",
-            "example": 720
+            "type": "number"
           },
           "dpi": {
-            "type": "number",
-            "example": 160
+            "type": "number"
           }
         }
       },
@@ -3179,8 +3205,7 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "example": "Text copied from the host."
+            "type": "string"
           }
         }
       },
@@ -3188,19 +3213,20 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "example": "Text copied from the host."
+            "type": "string"
           },
           "supported": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "session": {
-            "$ref": "#/components/schemas/DisplaySessionDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplaySessionDto"
+              }
+            ]
           },
           "transport": {
-            "type": "string",
-            "example": "stream-control"
+            "type": "string"
           }
         },
         "required": [
@@ -3212,7 +3238,6 @@
         "type": "object",
         "properties": {
           "command": {
-            "type": "string",
             "enum": [
               "back",
               "home",
@@ -3227,7 +3252,7 @@
               "expand-settings",
               "collapse-panels"
             ],
-            "example": "home"
+            "type": "string"
           }
         }
       },
@@ -3255,8 +3280,7 @@
               "rotate",
               "expand-settings",
               "collapse-panels"
-            ],
-            "example": "home"
+            ]
           },
           "executed": {
             "type": "boolean",
@@ -3283,14 +3307,16 @@
         "type": "object",
         "properties": {
           "ok": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "session": {
-            "$ref": "#/components/schemas/DisplaySessionDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplaySessionDto"
+              }
+            ]
           },
           "command": {
-            "type": "string",
             "enum": [
               "back",
               "home",
@@ -3305,27 +3331,22 @@
               "expand-settings",
               "collapse-panels"
             ],
-            "example": "home"
+            "type": "string"
           },
           "executed": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           },
           "transport": {
-            "type": "string",
-            "example": "stream-control"
+            "type": "string"
           },
           "stdout": {
-            "type": "string",
-            "example": ""
+            "type": "string"
           },
           "stderr": {
-            "type": "string",
-            "example": ""
+            "type": "string"
           },
           "message": {
-            "type": "string",
-            "example": "Unsupported display action command: foo"
+            "type": "string"
           }
         },
         "required": [
@@ -3336,30 +3357,24 @@
         "type": "object",
         "properties": {
           "sdp": {
-            "type": "string",
-            "example": "v=0\r\n..."
+            "type": "string"
           },
           "bitrate": {
-            "type": "number",
-            "example": 16000000
+            "type": "number"
           },
           "maxFps": {
-            "type": "number",
-            "example": 60
+            "type": "number"
           },
           "maxSize": {
-            "type": "number",
-            "example": 0,
-            "description": "0 keeps native resolution"
+            "description": "0 keeps native resolution",
+            "type": "number"
           },
           "iFrameInterval": {
-            "type": "number",
-            "example": 1
+            "type": "number"
           },
           "audio": {
-            "type": "boolean",
-            "example": false,
-            "default": false
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
@@ -3371,18 +3386,20 @@
         "properties": {
           "transport": {
             "type": "string",
-            "example": "webrtc"
+            "enum": [
+              "webrtc"
+            ]
           },
           "codec": {
             "type": "string",
-            "example": "h264"
+            "enum": [
+              "h264"
+            ]
           },
           "sdp": {
-            "type": "string",
-            "example": "v=0\r\n..."
+            "type": "string"
           },
           "iceServers": {
-            "example": [],
             "type": "array",
             "items": {
               "type": "string"
@@ -3409,36 +3426,30 @@
             "enum": [
               "keydown",
               "keyup"
-            ],
-            "example": "keydown"
+            ]
           },
           "key": {
             "type": "string",
-            "example": "Enter"
+            "maxLength": 256
           },
           "code": {
             "type": "string",
-            "example": "Enter"
+            "maxLength": 128
           },
           "repeat": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "altKey": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "ctrlKey": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "metaKey": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "shiftKey": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           }
         }
       },
@@ -3451,8 +3462,7 @@
               "tap",
               "swipe",
               "pointer"
-            ],
-            "example": "pointer"
+            ]
           },
           "eventType": {
             "type": "string",
@@ -3461,44 +3471,81 @@
               "move",
               "up",
               "cancel"
-            ],
-            "example": "move"
+            ]
+          },
+          "pointerId": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "pointerType": {
+            "description": "A live mouse pointer. A move with no buttons pressed is a hover.",
+            "type": "string",
+            "enum": [
+              "mouse"
+            ]
+          },
+          "buttons": {
+            "description": "Pressed buttons as an Android mask: 1 primary, 2 secondary, 4 tertiary.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "actionButton": {
+            "description": "The button a down or up event presses or releases, as the same mask.",
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              4
+            ]
           },
           "x": {
             "type": "number",
-            "example": 320
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "y": {
             "type": "number",
-            "example": 640
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "x1": {
             "type": "number",
-            "example": 120
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "y1": {
             "type": "number",
-            "example": 800
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "x2": {
             "type": "number",
-            "example": 540
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "y2": {
             "type": "number",
-            "example": 800
+            "minimum": -1000000,
+            "maximum": 1000000
           },
           "videoWidth": {
-            "type": "number",
-            "example": 1080
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 16384
           },
           "videoHeight": {
-            "type": "number",
-            "example": 1920
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 16384
           },
           "durationMs": {
-            "type": "number",
-            "example": 250
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60000
           }
         }
       },
@@ -3518,11 +3565,10 @@
         "properties": {
           "collectedAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
+            "format": "date-time"
           },
           "output": {
-            "type": "string",
-            "example": "05-25 20:30:00.000 ..."
+            "type": "string"
           }
         },
         "required": [
@@ -3538,59 +3584,54 @@
             "format": "date-time"
           },
           "manufacturer": {
-            "type": "string",
-            "example": "samsung"
+            "type": "string"
           },
           "model": {
-            "type": "string",
-            "example": "SM-S931B"
+            "type": "string"
           },
           "androidRelease": {
-            "type": "string",
-            "example": "16"
+            "type": "string"
           },
           "sdk": {
-            "type": "string",
-            "example": "36"
+            "type": "string"
           },
           "oneUi": {
             "type": "string",
-            "example": "80000",
             "description": "Empty when the device does not report it."
           },
           "dexPackages": {
-            "description": "DeX components the device lists. Reported only.",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "DeX components the device lists. Reported only."
           },
           "virtualDisplays": {
             "type": "boolean",
             "description": "Whether the device can show a second display."
           },
           "desktopMode": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "samsung-dex"
-            ],
-            "nullable": true
+            ]
           },
           "attachmentDesktopMode": {
+            "nullable": true,
+            "description": "The desktop mode recorded when this attachment was verified.",
             "type": "string",
             "enum": [
               "samsung-dex"
-            ],
-            "nullable": true,
-            "description": "The desktop mode recorded when this attachment was verified."
+            ]
           },
           "attachmentVirtualDisplays": {
             "type": "boolean",
             "description": "Whether this attachment recorded second display support when it was verified."
           },
           "reason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -3612,12 +3653,10 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "example": "Clipboard text"
+            "type": "string"
           },
           "supported": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         },
         "required": [
@@ -3629,8 +3668,7 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "example": "Text copied from the host."
+            "type": "string"
           }
         }
       },
@@ -3639,15 +3677,16 @@
         "properties": {
           "source": {
             "type": "string",
-            "example": "adb"
+            "enum": [
+              "adb"
+            ]
           },
           "collectedAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
+            "format": "date-time"
           },
           "output": {
-            "type": "string",
-            "example": "05-25 20:30:00.000 ..."
+            "type": "string"
           }
         },
         "required": [
@@ -3661,7 +3700,9 @@
         "properties": {
           "mimeType": {
             "type": "string",
-            "example": "image/png"
+            "enum": [
+              "image/png"
+            ]
           },
           "dataUrl": {
             "type": "string",
@@ -3669,7 +3710,7 @@
           },
           "capturedAt": {
             "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
+            "format": "date-time"
           }
         },
         "required": [
@@ -3682,12 +3723,10 @@
         "type": "object",
         "properties": {
           "x": {
-            "type": "number",
-            "example": 120
+            "type": "number"
           },
           "y": {
-            "type": "number",
-            "example": 640
+            "type": "number"
           }
         },
         "required": [
@@ -3699,24 +3738,19 @@
         "type": "object",
         "properties": {
           "x1": {
-            "type": "number",
-            "example": 120
+            "type": "number"
           },
           "y1": {
-            "type": "number",
-            "example": 900
+            "type": "number"
           },
           "x2": {
-            "type": "number",
-            "example": 120
+            "type": "number"
           },
           "y2": {
-            "type": "number",
-            "example": 200
+            "type": "number"
           },
           "durationMs": {
-            "type": "number",
-            "example": 300
+            "type": "number"
           }
         },
         "required": [
@@ -3730,8 +3764,7 @@
         "type": "object",
         "properties": {
           "text": {
-            "type": "string",
-            "example": "example text"
+            "type": "string"
           }
         },
         "required": [
@@ -3760,8 +3793,7 @@
               "landscape",
               "reverse-portrait",
               "reverse-landscape"
-            ],
-            "example": "landscape"
+            ]
           }
         },
         "required": [
@@ -3776,8 +3808,7 @@
             "example": "pm list packages"
           },
           "timeoutMs": {
-            "type": "number",
-            "example": 15000
+            "type": "number"
           }
         },
         "required": [
@@ -3788,16 +3819,13 @@
         "type": "object",
         "properties": {
           "stdout": {
-            "type": "string",
-            "example": ""
+            "type": "string"
           },
           "stderr": {
-            "type": "string",
-            "example": ""
+            "type": "string"
           },
           "exitCode": {
-            "type": "number",
-            "example": 0
+            "type": "number"
           }
         },
         "required": [
@@ -3806,41 +3834,72 @@
           "exitCode"
         ]
       },
+      "AdbUiDumpDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "failed"
+            ]
+          },
+          "xml": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdbUiDumpDiagnosticsDto"
+              }
+            ]
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdbUiDumpDiagnosticsDto"
+            }
+          },
+          "dumpedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "dumpedAt"
+        ]
+      },
       "AdbUiDumpDiagnosticsDto": {
         "type": "object",
         "properties": {
           "command": {
-            "type": "string",
-            "example": "uiautomator dump /data/local/tmp/window.xml"
+            "type": "string"
           },
           "compressed": {
-            "type": "boolean",
-            "example": false
+            "type": "boolean"
           },
           "durationMs": {
-            "type": "number",
-            "example": 138
+            "type": "number"
           },
           "exitCode": {
-            "type": "number",
             "nullable": true,
-            "example": 0
+            "type": "number"
           },
           "stdout": {
-            "type": "string",
-            "example": "UI hierarchy dumped to: /data/local/tmp/window.xml"
+            "type": "string"
           },
           "stderr": {
-            "type": "string",
-            "example": ""
+            "type": "string"
           },
           "xmlBytes": {
-            "type": "number",
-            "example": 12543
+            "type": "number"
           },
           "rawNodeCount": {
-            "type": "number",
-            "example": 42
+            "type": "number"
           }
         },
         "required": [
@@ -3854,54 +3913,12 @@
           "rawNodeCount"
         ]
       },
-      "AdbUiDumpDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "failed"
-            ],
-            "example": "available"
-          },
-          "xml": {
-            "type": "string",
-            "example": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>"
-          },
-          "error": {
-            "type": "string",
-            "example": "UI hierarchy dump failed."
-          },
-          "diagnostics": {
-            "$ref": "#/components/schemas/AdbUiDumpDiagnosticsDto"
-          },
-          "attempts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdbUiDumpDiagnosticsDto"
-            }
-          },
-          "dumpedAt": {
-            "type": "string",
-            "example": "2026-05-25T20:30:00.000Z"
-          }
-        },
-        "required": [
-          "status",
-          "dumpedAt"
-        ]
-      },
       "AdbUiTextDto": {
         "type": "object",
         "properties": {
-          "operationId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "text": {
             "type": "string",
-            "example": "Żappka",
+            "minLength": 1,
             "maxLength": 500
           },
           "match": {
@@ -3919,16 +3936,19 @@
             ]
           },
           "timeoutMs": {
-            "type": "number",
-            "example": 10000,
+            "type": "integer",
             "minimum": 1,
             "maximum": 120000
           },
           "intervalMs": {
-            "type": "number",
-            "example": 500,
+            "type": "integer",
             "minimum": 250,
             "maximum": 10000
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -3937,7 +3957,8 @@
           "operation",
           "timeoutMs",
           "intervalMs"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdbUiTextResultDto": {
         "type": "object",
@@ -3970,8 +3991,7 @@
             "example": "/sdcard/Download/example.txt"
           },
           "contentBase64": {
-            "type": "string",
-            "example": "SGVsbG8="
+            "type": "string"
           }
         },
         "required": [
@@ -3987,12 +4007,10 @@
             "example": "/sdcard/Download/example.txt"
           },
           "contentBase64": {
-            "type": "string",
-            "example": "SGVsbG8="
+            "type": "string"
           },
           "sizeBytes": {
-            "type": "number",
-            "example": 5
+            "type": "number"
           }
         },
         "required": [
@@ -4017,8 +4035,7 @@
         "type": "object",
         "properties": {
           "exists": {
-            "type": "boolean",
-            "example": true
+            "type": "boolean"
           }
         },
         "required": [

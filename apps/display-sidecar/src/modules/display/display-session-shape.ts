@@ -1,11 +1,10 @@
+import type { DisplaySession as PublicDisplaySession } from "@rebroid/core/contracts/android-runtime";
 import { z } from "zod";
+import type { DisplayNewDisplayConfig, DisplaySession } from "./display.types";
 import type {
-  CreateDisplaySessionBody,
-  CreateDisplaySurfaceBody,
-  DisplayNewDisplayConfig,
-  DisplaySession,
-  DisplaySurface,
-} from "./display.types";
+  CreateDisplaySession,
+  CreateDisplaySurface,
+} from "./display.schemas";
 
 export const MAIN_SURFACE_ID = "main";
 const DEFAULT_VIRTUAL_DISPLAY: DisplayNewDisplayConfig = {
@@ -45,7 +44,7 @@ export function deadlineMs(now: number, seconds: number): number {
 }
 
 /** Whether a create request names a verified external device's main or desktop surface. */
-export function isValidExternalCreate(body: CreateDisplaySessionBody) {
+export function isValidExternalCreate(body: CreateDisplaySession) {
   return (
     !!body.appId &&
     z.uuid().safeParse(body.appId).success &&
@@ -63,7 +62,7 @@ export function isValidExternalCreate(body: CreateDisplaySessionBody) {
   );
 }
 
-function validExternalSurface(body: CreateDisplaySessionBody) {
+function validExternalSurface(body: CreateDisplaySession) {
   if (body.surfaceId === EXTERNAL_DESKTOP_SURFACE_ID) {
     return externalDesktopDisplay.safeParse(body.newDisplay).success;
   }
@@ -92,7 +91,7 @@ export function sameCapabilities(left: string[], right: string[]) {
 /** Whether a live session can serve a create request instead of a new one. */
 export function isReusableFor(
   session: DisplaySession,
-  body: CreateDisplaySessionBody,
+  body: CreateDisplaySession,
   capabilities: string[],
   now: number,
 ) {
@@ -150,7 +149,7 @@ export function activeSurfacesOf(
 export function toSurface(
   session: DisplaySession,
   external: boolean,
-): DisplaySurface {
+): PublicDisplaySession["surface"] {
   const prefix = external ? "/external-display" : "";
   return {
     id: session.surfaceId,
@@ -168,7 +167,7 @@ export function toSurface(
   };
 }
 
-export function normalizeNewDisplay(body: CreateDisplaySurfaceBody) {
+export function normalizeNewDisplay(body: CreateDisplaySurface) {
   const width = dimension(body.width, DEFAULT_VIRTUAL_DISPLAY.width);
   const height = dimension(body.height, DEFAULT_VIRTUAL_DISPLAY.height);
   const dpi = dimension(body.dpi, DEFAULT_VIRTUAL_DISPLAY.dpi);

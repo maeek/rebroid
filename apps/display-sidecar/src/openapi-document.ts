@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { sidecarSecretHeader } from "@rebroid/core/access/headers";
+import { zodToOpenApi } from "@rebroid/core/contracts/openapi";
 
 export const buildOpenApiDocument = (app: INestApplication) =>
   SwaggerModule.createDocument(
@@ -20,4 +21,5 @@ export const buildOpenApiDocument = (app: INestApplication) =>
         "sidecar-secret",
       )
       .build(),
+    { standardSchemaConverter: zodToOpenApi },
   );

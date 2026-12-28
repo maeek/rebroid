@@ -13,7 +13,7 @@ import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { VIEWER_CONTROL_COMMANDS } from "../scrcpy/scrcpy-control-codec";
 import { ScrcpyControlDispatchError } from "../scrcpy/scrcpy-control-dispatch-error";
 import { DisplaySessionService } from "./display-session.service";
-import type { DisplayActionAcknowledgmentDto } from "./display.dto";
+import type { DisplayActionAcknowledgment } from "./display.schemas";
 import { validateDisplayControl } from "./display-control-validation";
 import type { DisplayControlRequest, DisplaySession } from "./display.types";
 
@@ -29,7 +29,7 @@ export class DisplayControlService {
   async executeAction(
     sessionId: string,
     command: string | undefined,
-  ): Promise<DisplayActionAcknowledgmentDto> {
+  ): Promise<DisplayActionAcknowledgment> {
     const result = await this.execute(sessionId, { type: "action", command });
     if (!result.command) {
       throw new InternalServerErrorException(

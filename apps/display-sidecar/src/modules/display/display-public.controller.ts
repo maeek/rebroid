@@ -11,32 +11,29 @@ import {
 import type { FastifyReply } from "fastify";
 import type { IncomingHttpHeaders } from "node:http";
 import {
-  ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
 } from "@nestjs/swagger";
 import {
-  DisplayCommandResultDto,
-  DisplayActionDto,
-  DisplayKeyboardDto,
-  DisplayTouchDto,
-  DisplayWebrtcAnswerDto,
-  DisplayWebrtcOfferDto,
-} from "./display.dto";
+  displayActionSchema,
+  displayCommandResultSchema,
+  displayKeyboardSchema,
+  displayTouchSchema,
+  displayWebrtcAnswerSchema,
+  displayWebrtcOfferSchema,
+  type DisplayAction,
+  type DisplayWebrtcOffer,
+  clipboardRequestSchema,
+} from "./display.schemas";
+import type {
+  KeyboardControlPayload,
+  TouchControlPayload,
+} from "../shared/display-control.types";
 import { DisplayControlService } from "./display-control.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
-import { z } from "zod";
-
-const clipboardRequest = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.enum(["read", "copy"]) }),
-  z.strictObject({
-    action: z.enum(["write", "paste"]),
-    text: z.string().max(64 * 1024),
-  }),
-]);
 
 @ApiTags("display-public")
 @Controller("rebroid/display/public/sessions/:id")
@@ -52,11 +49,10 @@ export class DisplayPublicController {
     summary: "Execute an action for the signed-in owner of a display session.",
   })
   @ApiParam({ name: "id", description: "Display session id." })
-  @ApiBody({ type: DisplayActionDto })
-  @ApiOkResponse({ type: DisplayCommandResultDto })
+  @ApiOkResponse({ standardSchema: displayCommandResultSchema })
   async action(
     @Param("id") id: string,
-    @Body() body: DisplayActionDto,
+    @Body({ schema: displayActionSchema }) body: DisplayAction,
     @Req() request: { headers: IncomingHttpHeaders },
   ) {
     await this.access.admit(id, request.headers);
@@ -74,14 +70,14 @@ export class DisplayPublicController {
   @ApiOperation({
     summary: "Read or write clipboard text on the authorized live display.",
   })
-  @ApiOkResponse({ type: DisplayCommandResultDto })
+  @ApiOkResponse({ standardSchema: displayCommandResultSchema })
   async clipboard(
     @Param("id") id: string,
-    @Body() body: unknown,
+    @Body({ schema: clipboardRequestSchema }) body: unknown,
     @Req() request: { headers: IncomingHttpHeaders },
   ) {
     await this.access.admit(id, request.headers);
-    const input = clipboardRequest.safeParse(body);
+    const input = clipboardRequestSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException("Invalid clipboard request.");
     if (!("text" in input.data)) {
@@ -104,11 +100,10 @@ export class DisplayPublicController {
       "Create a WebRTC answer for the signed-in owner of a display session.",
   })
   @ApiParam({ name: "id", description: "Display session id." })
-  @ApiBody({ type: DisplayWebrtcOfferDto })
-  @ApiOkResponse({ type: DisplayWebrtcAnswerDto })
+  @ApiOkResponse({ standardSchema: displayWebrtcAnswerSchema })
   async publicWebrtcOffer(
     @Param("id") id: string,
-    @Body() body: DisplayWebrtcOfferDto,
+    @Body({ schema: displayWebrtcOfferSchema }) body: DisplayWebrtcOffer,
     @Req() request: { headers: IncomingHttpHeaders },
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
@@ -150,11 +145,10 @@ export class DisplayPublicController {
       "Send a keyboard event for the signed-in owner of a display session.",
   })
   @ApiParam({ name: "id", description: "Display session id." })
-  @ApiBody({ type: DisplayKeyboardDto })
-  @ApiOkResponse({ type: DisplayCommandResultDto })
+  @ApiOkResponse({ standardSchema: displayCommandResultSchema })
   async keyboard(
     @Param("id") id: string,
-    @Body() body: DisplayKeyboardDto,
+    @Body({ schema: displayKeyboardSchema }) body: KeyboardControlPayload,
     @Req() request: { headers: IncomingHttpHeaders },
   ) {
     await this.access.admit(id, request.headers);
@@ -169,11 +163,10 @@ export class DisplayPublicController {
     summary: "Send a touch event for the signed-in owner of a display session.",
   })
   @ApiParam({ name: "id", description: "Display session id." })
-  @ApiBody({ type: DisplayTouchDto })
-  @ApiOkResponse({ type: DisplayCommandResultDto })
+  @ApiOkResponse({ standardSchema: displayCommandResultSchema })
   async touch(
     @Param("id") id: string,
-    @Body() body: DisplayTouchDto,
+    @Body({ schema: displayTouchSchema }) body: TouchControlPayload,
     @Req() request: { headers: IncomingHttpHeaders },
   ) {
     await this.access.admit(id, request.headers);

@@ -6,7 +6,7 @@ import {
   virtualDisplayQuerySchema,
 } from '@rebroid/core/contracts/android-runtime';
 import { validateRequest } from '../../../common/testing/validate-request';
-import { zodToOpenApi } from '../../../common/zod-to-openapi';
+import { zodToOpenApi } from '@rebroid/core/contracts/openapi';
 import { AndroidAppsViewerController } from './android-apps-viewer.controller';
 import { AndroidAppsViewerService } from '../services/android-apps-viewer.service';
 

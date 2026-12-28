@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DisplayController } from "./display.controller";
-import type { CreateDisplaySessionDto } from "./display.dto";
+import type { CreateDisplaySession } from "./display.schemas";
 
 test("external session audio requires Android 12 or newer", async () => {
   const request = { udid: "attachment", capabilities: ["video", "audio"] };
@@ -13,7 +13,7 @@ test("external session audio requires Android 12 or newer", async () => {
   ] as const) {
     let probed = false;
     const controller = new DisplayController(
-      { create: (body: CreateDisplaySessionDto) => body } as never,
+      { create: (body: CreateDisplaySession) => body } as never,
       {
         ensureViewerConnected: async () => undefined,
         shell: async (id: string, args: string[]) => {

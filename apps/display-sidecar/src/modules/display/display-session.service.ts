@@ -1,3 +1,4 @@
+import type { DisplaySession as PublicDisplaySession } from "@rebroid/core/contracts/android-runtime";
 import {
   BadRequestException,
   ConflictException,
@@ -24,12 +25,11 @@ import {
   validDisplayId,
 } from "./display-session-shape";
 import { DisplaySessionStore } from "./display-session-store";
-import {
-  CreateDisplaySessionBody,
-  CreateDisplaySurfaceBody,
-  DisplaySession,
-  PublicDisplaySession,
-} from "./display.types";
+import type { DisplaySession } from "./display.types";
+import type {
+  CreateDisplaySession,
+  CreateDisplaySurface,
+} from "./display.schemas";
 
 const VIRTUAL_SURFACE_LIMIT = 1;
 /** How long a session may outlive the last time its access was confirmed. */
@@ -45,7 +45,7 @@ export class DisplaySessionService {
     @Optional() private readonly attachments?: ExternalAdbAttachments,
   ) {}
 
-  create(body: CreateDisplaySessionBody): PublicDisplaySession {
+  create(body: CreateDisplaySession): PublicDisplaySession {
     if (!body.udid?.trim()) {
       throw new BadRequestException("udid is required.");
     }
@@ -74,7 +74,7 @@ export class DisplaySessionService {
     return this.toPublic(session);
   }
 
-  private assertExternalTarget(body: CreateDisplaySessionBody) {
+  private assertExternalTarget(body: CreateDisplaySession) {
     if (!isValidExternalCreate(body)) {
       throw new BadRequestException(
         "A verified external main display target is required.",
@@ -89,7 +89,7 @@ export class DisplaySessionService {
     }
   }
 
-  private newSession(body: CreateDisplaySessionBody): DisplaySession {
+  private newSession(body: CreateDisplaySession): DisplaySession {
     const now = Date.now();
     const ttlSeconds = body.ttlSeconds ?? this.config.sessionTtlSeconds;
     return {
@@ -119,7 +119,7 @@ export class DisplaySessionService {
 
   createVirtualSurface(
     parentSessionId: string,
-    body: CreateDisplaySurfaceBody = {},
+    body: CreateDisplaySurface = {},
   ): PublicDisplaySession {
     if (this.config.externalAdbEnabled) {
       throw new ConflictException("External devices support the main display.");
@@ -358,7 +358,7 @@ export class DisplaySessionService {
     };
   }
 
-  private findReusable(body: CreateDisplaySessionBody) {
+  private findReusable(body: CreateDisplaySession) {
     const now = Date.now();
     const capabilities = normalizeCapabilities(body.capabilities);
     return this.sessions

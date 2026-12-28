@@ -7,10 +7,10 @@ import { Controller, Get } from '@nestjs/common';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { z } from 'zod';
-import { extraModelsOf, zodToOpenApi } from './zod-to-openapi';
+import { zodToOpenApi } from '@rebroid/core/contracts/openapi';
+import { extraModelsOf } from './zod-to-openapi';
 
-const convert = (schema: unknown) =>
-  zodToOpenApi(schema, { schemaType: 'input' });
+const convert = (schema: unknown) => zodToOpenApi(schema);
 
 describe('zodToOpenApi', () => {
   it('describes what is sent, with only the limits a schema sets itself', () => {

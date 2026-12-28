@@ -7,7 +7,7 @@ import {
 } from "@nestjs/swagger";
 import { ExternalAdbDaemon } from "../external-adb/external-adb-daemon";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
-import { HealthDto } from "./health.dto";
+import { healthSchema } from "./health.schemas";
 
 @Controller()
 @ApiTags("health")
@@ -19,7 +19,7 @@ export class HealthController {
 
   @Get("health/live")
   @ApiOperation({ summary: "Read sidecar process health." })
-  @ApiOkResponse({ type: HealthDto })
+  @ApiOkResponse({ standardSchema: healthSchema })
   health() {
     return {
       ok: true,
@@ -33,8 +33,8 @@ export class HealthController {
 
   @Get("health/ready")
   @ApiOperation({ summary: "Read sidecar readiness." })
-  @ApiOkResponse({ type: HealthDto })
-  @ApiServiceUnavailableResponse({ type: HealthDto })
+  @ApiOkResponse({ standardSchema: healthSchema })
+  @ApiServiceUnavailableResponse({ standardSchema: healthSchema })
   async ready() {
     const health = this.health();
     if (!this.config.externalAdbEnabled || !health.auth.sharedSecretConfigured)

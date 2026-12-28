@@ -14,7 +14,6 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import {
-  ApiBody,
   ApiHeader,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -30,40 +29,37 @@ import { z } from "zod";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { AdbService } from "./adb.service";
 import {
-  AdbClipboardDto,
-  AdbClipboardResultDto,
-  AdbFileDto,
-  AdbFileExistsResultDto,
-  AdbInputTextDto,
-  AdbKeyDto,
-  AdbListFilesResultDto,
-  AdbLogcatDto,
-  AdbPullFileResultDto,
-  AdbPushFileDto,
-  AdbRotateDisplayDto,
-  AdbScreenshotDto,
-  AdbShellDto,
-  AdbShellResultDto,
-  AdbSwipeDto,
-  AdbTapDto,
-  AdbUiDumpDto,
-  AdbUiTextDto,
-  AdbUiTextResultDto,
-} from "./adb.dto";
+  adbClipboardSchema,
+  adbClipboardResultSchema,
+  adbFileSchema,
+  adbFileExistsResultSchema,
+  adbInputTextSchema,
+  adbKeySchema,
+  adbListFilesResultSchema,
+  adbLogcatSchema,
+  adbPullFileResultSchema,
+  adbPushFileSchema,
+  adbRotateDisplaySchema,
+  adbScreenshotSchema,
+  adbShellSchema,
+  adbShellResultSchema,
+  adbSwipeSchema,
+  adbTapSchema,
+  adbUiDumpSchema,
+  adbUiTextSchema,
+  adbUiTextResultSchema,
+  type AdbClipboard,
+  type AdbFile,
+  type AdbInputText,
+  type AdbKey,
+  type AdbPushFile,
+  type AdbRotateDisplay,
+  type AdbShell,
+  type AdbSwipe,
+  type AdbTap,
+  type AdbUiTextResult,
+} from "./adb.schemas";
 import { AdbTextService } from "./adb-text.service";
-
-const uiTextSchema = z.strictObject({
-  text: z
-    .string()
-    .min(1)
-    .max(500)
-    .refine((text) => text.trim().length > 0),
-  match: z.enum(["exact", "contains"]),
-  operation: z.enum(["wait", "tap"]),
-  timeoutMs: z.number().int().min(1).max(120_000),
-  intervalMs: z.number().int().min(250).max(10_000),
-  operationId: z.uuid().optional(),
-});
 
 const userStoragePath = (path: unknown) => {
   if (typeof path !== "string")
@@ -117,23 +113,25 @@ export class AdbController {
 
   @Get("clipboard")
   @ApiOperation({ summary: "Read Android clipboard text through ADB." })
-  @ApiOkResponse({ type: AdbClipboardResultDto })
+  @ApiOkResponse({ standardSchema: adbClipboardResultSchema })
   getClipboard(@Param("udid") udid: string) {
     return this.adb.getClipboard(udid);
   }
 
   @Put("clipboard")
   @ApiOperation({ summary: "Set Android clipboard text through ADB." })
-  @ApiBody({ type: AdbClipboardDto })
-  @ApiOkResponse({ type: AdbClipboardResultDto })
-  setClipboard(@Param("udid") udid: string, @Body() body: AdbClipboardDto) {
+  @ApiOkResponse({ standardSchema: adbClipboardResultSchema })
+  setClipboard(
+    @Param("udid") udid: string,
+    @Body({ schema: adbClipboardSchema }) body: AdbClipboard,
+  ) {
     return this.adb.setClipboard(udid, body.text ?? "");
   }
 
   @Get("logcat")
   @ApiOperation({ summary: "Read recent Android logcat output through ADB." })
   @ApiQuery({ name: "tail", required: false, example: 300 })
-  @ApiOkResponse({ type: AdbLogcatDto })
+  @ApiOkResponse({ standardSchema: adbLogcatSchema })
   async logcat(
     @Param("udid") udid: string,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -162,7 +160,7 @@ export class AdbController {
 
   @Get("screenshot")
   @ApiOperation({ summary: "Capture a PNG screenshot through ADB." })
-  @ApiOkResponse({ type: AdbScreenshotDto })
+  @ApiOkResponse({ standardSchema: adbScreenshotSchema })
   async screenshot(@Param("udid") udid: string) {
     const image = await this.adb.screencapPng(udid);
     return {
@@ -173,27 +171,30 @@ export class AdbController {
   }
 
   @Post("tap")
-  @ApiBody({ type: AdbTapDto })
   @ApiOkResponse({ type: Object })
-  async tap(@Param("udid") udid: string, @Body() body: AdbTapDto) {
+  async tap(
+    @Param("udid") udid: string,
+    @Body({ schema: adbTapSchema }) body: AdbTap,
+  ) {
     await this.adb.tap(udid, Number(body.x), Number(body.y));
     return { executed: true };
   }
 
   @Post("swipe")
-  @ApiBody({ type: AdbSwipeDto })
   @ApiOkResponse({ type: Object })
-  async swipe(@Param("udid") udid: string, @Body() body: AdbSwipeDto) {
+  async swipe(
+    @Param("udid") udid: string,
+    @Body({ schema: adbSwipeSchema }) body: AdbSwipe,
+  ) {
     await this.adb.swipe(udid, body);
     return { executed: true };
   }
 
   @Post("input-text")
-  @ApiBody({ type: AdbInputTextDto })
   @ApiOkResponse({ type: Object })
   async inputText(
     @Param("udid") udid: string,
-    @Body() body: AdbInputTextDto,
+    @Body({ schema: adbInputTextSchema }) body: AdbInputText,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     await whileClientConnected(reply, (signal) =>
@@ -203,28 +204,31 @@ export class AdbController {
   }
 
   @Post("key")
-  @ApiBody({ type: AdbKeyDto })
   @ApiOkResponse({ type: Object })
-  async key(@Param("udid") udid: string, @Body() body: AdbKeyDto) {
+  async key(
+    @Param("udid") udid: string,
+    @Body({ schema: adbKeySchema }) body: AdbKey,
+  ) {
     await this.adb.keyEvent(udid, body.key ?? "");
     return { executed: true };
   }
 
   @Post("rotate-display")
-  @ApiBody({ type: AdbRotateDisplayDto })
   @ApiOkResponse({ type: Object })
   async rotateDisplay(
     @Param("udid") udid: string,
-    @Body() body: AdbRotateDisplayDto,
+    @Body({ schema: adbRotateDisplaySchema }) body: AdbRotateDisplay,
   ) {
     await this.adb.rotateDisplayTo(udid, body.orientation);
     return { executed: true };
   }
 
   @Post("shell")
-  @ApiBody({ type: AdbShellDto })
-  @ApiOkResponse({ type: AdbShellResultDto })
-  shell(@Param("udid") udid: string, @Body() body: AdbShellDto) {
+  @ApiOkResponse({ standardSchema: adbShellResultSchema })
+  shell(
+    @Param("udid") udid: string,
+    @Body({ schema: adbShellSchema }) body: AdbShell,
+  ) {
     return this.adb.shellCommand(
       udid,
       body.command ?? "",
@@ -233,7 +237,7 @@ export class AdbController {
   }
 
   @Get("ui-dump")
-  @ApiOkResponse({ type: AdbUiDumpDto })
+  @ApiOkResponse({ standardSchema: adbUiDumpSchema })
   async uiDump(@Param("udid") udid: string) {
     return {
       ...(await this.adb.dumpUi(udid)),
@@ -243,14 +247,13 @@ export class AdbController {
 
   @Post("ui-text")
   @HttpCode(200)
-  @ApiBody({ type: AdbUiTextDto })
-  @ApiOkResponse({ type: AdbUiTextResultDto })
+  @ApiOkResponse({ standardSchema: adbUiTextResultSchema })
   async uiText(
     @Param("udid") udid: string,
-    @Body() body: unknown,
+    @Body({ schema: adbUiTextSchema }) body: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<AdbUiTextResultDto> {
-    const result = uiTextSchema.safeParse(body);
+  ): Promise<AdbUiTextResult> {
+    const result = adbUiTextSchema.safeParse(body);
     if (!result.success)
       throw new BadRequestException("Invalid UI text request.");
     return whileClientConnected(reply, (signal) =>
@@ -273,9 +276,11 @@ export class AdbController {
   }
 
   @Put("files")
-  @ApiBody({ type: AdbPushFileDto })
   @ApiOkResponse({ type: Object })
-  async pushFile(@Param("udid") udid: string, @Body() body: AdbPushFileDto) {
+  async pushFile(
+    @Param("udid") udid: string,
+    @Body({ schema: adbPushFileSchema }) body: AdbPushFile,
+  ) {
     await this.adb.pushFileContent(
       udid,
       userStoragePath(body.path),
@@ -286,29 +291,31 @@ export class AdbController {
 
   @Get("files")
   @ApiQuery({ name: "path", required: true })
-  @ApiOkResponse({ type: AdbPullFileResultDto })
+  @ApiOkResponse({ standardSchema: adbPullFileResultSchema })
   pullFile(@Param("udid") udid: string, @Query("path") path: string) {
     return this.adb.pullFileContent(udid, userStoragePath(path));
   }
 
   @Delete("files")
-  @ApiBody({ type: AdbFileDto })
   @ApiOkResponse({ type: Object })
-  async deleteFile(@Param("udid") udid: string, @Body() body: AdbFileDto) {
+  async deleteFile(
+    @Param("udid") udid: string,
+    @Body({ schema: adbFileSchema }) body: AdbFile,
+  ) {
     await this.adb.deleteFile(udid, userStoragePath(body.path));
     return { deleted: true };
   }
 
   @Get("files/exists")
   @ApiQuery({ name: "path", required: true })
-  @ApiOkResponse({ type: AdbFileExistsResultDto })
+  @ApiOkResponse({ standardSchema: adbFileExistsResultSchema })
   async fileExists(@Param("udid") udid: string, @Query("path") path: string) {
     return { exists: await this.adb.fileExists(udid, userStoragePath(path)) };
   }
 
   @Get("files/list")
   @ApiQuery({ name: "path", required: true })
-  @ApiOkResponse({ type: AdbListFilesResultDto })
+  @ApiOkResponse({ standardSchema: adbListFilesResultSchema })
   async listFiles(@Param("udid") udid: string, @Query("path") path: string) {
     return { files: await this.adb.listFiles(udid, userStoragePath(path)) };
   }

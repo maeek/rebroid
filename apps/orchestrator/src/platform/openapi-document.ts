@@ -1,7 +1,8 @@
 import { orchestratorErrorResponseSchema } from '@rebroid/core/contracts/error-response';
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { extraModelsOf, zodToOpenApi } from '../common/zod-to-openapi';
+import { zodToOpenApi } from '@rebroid/core/contracts/openapi';
+import { extraModelsOf } from '../common/zod-to-openapi';
 import { secretHeaderName } from '../security/shared-secret.guard';
 
 const config = new DocumentBuilder()

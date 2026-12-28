@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Put, UseGuards } from "@nestjs/common";
-import { ApiBody, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { SidecarAuthGuard } from "./sidecar-auth.guard";
-import { DisplayFeatureSnapshotDto } from "./sidecar-feature.dto";
+import { displayFeatureSnapshotSchema } from "./sidecar-feature.schemas";
 import {
   SidecarFeatureService,
   type SidecarFeatureSnapshot,
@@ -14,15 +14,17 @@ export class SidecarFeatureController {
   constructor(private readonly features: SidecarFeatureService) {}
 
   @Get()
-  @ApiOkResponse({ type: DisplayFeatureSnapshotDto })
+  @ApiOkResponse({ standardSchema: displayFeatureSnapshotSchema })
   getState() {
     return this.features.state();
   }
 
   @Put()
-  @ApiBody({ type: DisplayFeatureSnapshotDto })
-  @ApiOkResponse({ type: DisplayFeatureSnapshotDto })
-  update(@Body() snapshot: SidecarFeatureSnapshot) {
+  @ApiOkResponse({ standardSchema: displayFeatureSnapshotSchema })
+  update(
+    @Body({ schema: displayFeatureSnapshotSchema })
+    snapshot: SidecarFeatureSnapshot,
+  ) {
     return this.features.apply(snapshot);
   }
 }

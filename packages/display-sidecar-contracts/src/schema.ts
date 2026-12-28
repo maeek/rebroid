@@ -750,8 +750,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        HealthDto: {
+            ok: boolean;
+            service: string;
+            port: number;
+            auth: components["schemas"]["HealthAuthDto"];
+            externalAdb?: components["schemas"]["ExternalAdbReadinessDto"];
+        };
         HealthAuthDto: {
-            /** @example true */
             sharedSecretConfigured: boolean;
         };
         ExternalAdbReadinessDto: {
@@ -760,15 +766,12 @@ export interface components {
             /** @enum {string} */
             usb: "not_configured" | "configured" | "unavailable";
         };
-        HealthDto: {
-            /** @example true */
-            ok: boolean;
-            /** @example rebroid-display-sidecar */
-            service: string;
-            /** @example 8000 */
-            port: number;
-            auth: components["schemas"]["HealthAuthDto"];
-            externalAdb?: components["schemas"]["ExternalAdbReadinessDto"];
+        DisplayFeatureSnapshotDto: {
+            revision: number;
+            features: components["schemas"]["DisplayFeatureStateDto"][];
+            tcpPolicy?: components["schemas"]["ExternalTcpPolicyDto"];
+            /** @enum {string} */
+            logLevel?: "error" | "warn" | "info" | "debug";
         };
         DisplayFeatureStateDto: {
             /** @enum {string} */
@@ -779,13 +782,6 @@ export interface components {
             revision: number;
             /** @description IPv4 CIDR ranges and individual IPv4 address:port entries. */
             endpoints: string[];
-        };
-        DisplayFeatureSnapshotDto: {
-            revision: number;
-            features: components["schemas"]["DisplayFeatureStateDto"][];
-            tcpPolicy?: components["schemas"]["ExternalTcpPolicyDto"];
-            /** @enum {string} */
-            logLevel?: "error" | "warn" | "info" | "debug";
         };
         ExternalAdbCandidateDto: {
             /** Format: uuid */
@@ -815,33 +811,8 @@ export interface components {
             /** @enum {string} */
             status: "reachable" | "not_allowed" | "network_blocked" | "refused" | "timed_out" | "unreachable";
         };
-        ExternalDisplaySizeDto: {
-            width: number;
-            height: number;
-        };
-        ExternalDeviceProfileDto: {
-            /** @example samsung */
-            manufacturer: string;
-            /** @example SM-S931B */
-            model: string;
-            /** @example 16 */
-            androidRelease: string;
-            /**
-             * @description Android API level.
-             * @example 36
-             */
-            sdk: string;
-            /**
-             * @description Samsung's One UI version code.
-             * @example 80500
-             */
-            oneUi?: string;
-            /** @enum {string} */
-            extraDisplay?: "samsung-dex" | "second";
-        };
         ExternalAdbConnectionDto: {
             displaySize?: components["schemas"]["ExternalDisplaySizeDto"];
-            /** @description What the device reported when it was last verified. */
             profile?: components["schemas"]["ExternalDeviceProfileDto"];
             /** @enum {string} */
             desktopMode?: "samsung-dex";
@@ -855,6 +826,21 @@ export interface components {
             attachmentId: string | null;
             /** Format: date-time */
             observedAt: string | null;
+        };
+        ExternalDisplaySizeDto: {
+            width: number;
+            height: number;
+        };
+        ExternalDeviceProfileDto: {
+            manufacturer: string;
+            model: string;
+            androidRelease: string;
+            /** @description Android API level. */
+            sdk: string;
+            /** @description Samsung's One UI version code. */
+            oneUi?: string;
+            /** @enum {string} */
+            extraDisplay?: "samsung-dex" | "second";
         };
         ExternalAdbInstructionsDto: {
             androidPromptObserved: boolean;
@@ -871,53 +857,19 @@ export interface components {
             detached: boolean;
         };
         DisplayHealthDto: {
-            /** @example true */
             ok: boolean;
-            /** @example rebroid-display */
             service: string;
         };
-        DisplayNewDisplayDto: {
-            /** @example 1280 */
-            width: number;
-            /** @example 720 */
-            height: number;
-            /** @example 160 */
-            dpi: number;
-        };
-        DisplayPrewarmDto: {
-            /**
-             * @description Encoder bitrate the viewer will request, in bits per second.
-             * @example 16000000
-             */
-            bitrate?: number;
-            /**
-             * @description Whether the viewer will request audio.
-             * @example true
-             */
-            audio?: boolean;
-        };
         CreateDisplaySessionDto: {
-            /**
-             * @description Caller-owned application identifier for session reuse.
-             * @example app_123
-             */
+            /** @description Caller-owned application identifier for session reuse. */
             appId?: string;
-            /**
-             * @description ADB serial or host:port target reachable from the sidecar.
-             * @example redroid-13:5555
-             */
+            /** @description ADB serial or host:port target reachable from the sidecar. */
             udid: string;
-            /**
-             * @description Caller-owned user identifier for session reuse.
-             * @example user_123
-             */
+            /** @description Caller-owned user identifier for session reuse. */
             ownerUserId?: string;
             /** @description Docker container ID for the viewer grant. */
             runtimeId?: string;
-            /**
-             * @description Session TTL in seconds. Defaults to DISPLAY_SESSION_TTL_SECONDS.
-             * @example 900
-             */
+            /** @description Session TTL in seconds. Defaults to DISPLAY_SESSION_TTL_SECONDS. */
             ttlSeconds?: number;
             /**
              * @description Capabilities assigned to the session.
@@ -930,145 +882,89 @@ export interface components {
              *     ]
              */
             capabilities?: string[];
-            /**
-             * @description Stable caller-visible surface id.
-             * @example main
-             */
+            /** @description Stable caller-visible surface id. */
             surfaceId?: string;
-            /**
-             * @example main
-             * @enum {string}
-             */
+            /** @enum {string} */
             surfaceKind?: "main" | "virtual";
-            /** @example Main display */
             displayName?: string;
-            /** @example 0 */
             displayId?: number;
-            /**
-             * @example {
-             *       "width": 1280,
-             *       "height": 720,
-             *       "dpi": 160
-             *     }
-             */
             newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
-            /** @description Starts the session's capture with the viewer's stream settings before the viewer connects, so its first frame is ready sooner. Ignored for external devices. */
             prewarm?: components["schemas"]["DisplayPrewarmDto"];
         };
-        DisplaySurfaceDto: {
-            /** @example main */
-            id: string;
-            /** @example 7c7270d5-bd2d-4ac2-81f6-1f77be3596b5 */
-            sessionId: string;
-            /**
-             * @example main
-             * @enum {string}
-             */
-            kind: "main" | "virtual";
-            /** @example Main display */
-            name: string;
-            /**
-             * @example created
-             * @enum {string}
-             */
-            status: "created" | "active" | "released" | "expired";
-            /** @example 2026-05-25T20:30:00.000Z */
-            createdAt: string;
-            /** @example 2026-05-25T20:30:10.000Z */
-            lastActivityAt: string;
-            /** @example /rebroid/display/stream?sessionId=... */
-            streamPath: string;
-            /** @example /viewer/display?sessionId=... */
-            viewerPath: string;
-            /** @example /rebroid/display/public/sessions/.../webrtc/offer */
-            webrtcOfferPath: string;
-            /** @example 0 */
-            displayId?: number;
-            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
+        DisplayNewDisplayDto: {
+            width: number;
+            height: number;
+            dpi: number;
         };
-        DisplaySessionDto: {
-            /** @example 7c7270d5-bd2d-4ac2-81f6-1f77be3596b5 */
-            id: string;
-            /** @example app_123 */
-            appId?: string;
-            /** @example main */
-            surfaceId: string;
-            /**
-             * @example main
-             * @enum {string}
-             */
-            surfaceKind: "main" | "virtual";
-            /** @example Main display */
-            displayName: string;
-            /** @example 0 */
-            displayId?: number;
-            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
-            /**
-             * @example created
-             * @enum {string}
-             */
-            status: "created" | "active" | "released" | "expired";
-            /** @example 2026-05-25T20:30:00.000Z */
-            createdAt: string;
-            /** @example 2026-05-25T20:30:10.000Z */
-            lastActivityAt: string;
-            /** @example 2026-05-25T20:45:10.000Z */
-            expiresAt: string;
-            /** @example 2026-05-25T21:30:10.000Z */
-            maxExpiresAt: string;
-            /**
-             * @example [
-             *       "video",
-             *       "audio",
-             *       "control",
-             *       "clipboard",
-             *       "screenshot"
-             *     ]
-             */
-            capabilities: string[];
-            surface: components["schemas"]["DisplaySurfaceDto"];
-            surfaces: components["schemas"]["DisplaySurfaceDto"][];
-            /** @example /rebroid/display/stream?sessionId=... */
-            streamPath: string;
-            /** @example /viewer/display?sessionId=... */
-            viewerPath: string;
-            /** @example /rebroid/display/public/sessions/.../webrtc/offer */
-            webrtcOfferPath: string;
+        DisplayPrewarmDto: {
+            /** @description Encoder bitrate the viewer will request, in bits per second. */
+            bitrate?: number;
+            /** @description Whether the viewer will request audio. */
+            audio?: boolean;
         };
         DisplaySessionResponseDto: {
             session: components["schemas"]["DisplaySessionDto"];
         };
-        DisplaySessionInventoryItemDto: {
-            /** @example 7c7270d5-bd2d-4ac2-81f6-1f77be3596b5 */
+        DisplaySessionDto: {
             id: string;
-            /** @example app_123 */
             appId?: string;
-            /**
-             * @example created
-             * @enum {string}
-             */
+            surfaceId: string;
+            /** @enum {string} */
+            surfaceKind: "main" | "virtual";
+            displayName: string;
+            displayId?: number;
+            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
+            /** @enum {string} */
             status: "created" | "active" | "released" | "expired";
-            /** @example 2026-05-25T20:30:00.000Z */
+            /** Format: date-time */
             createdAt: string;
-            /** @example 2026-05-25T20:30:10.000Z */
+            /** Format: date-time */
             lastActivityAt: string;
-            /** @example 2026-05-25T20:45:10.000Z */
+            /** Format: date-time */
             expiresAt: string;
-            /**
-             * @example [
-             *       "video",
-             *       "audio",
-             *       "control",
-             *       "clipboard",
-             *       "screenshot"
-             *     ]
-             */
+            /** Format: date-time */
+            maxExpiresAt: string;
             capabilities: string[];
-            /** @example user_123 */
-            ownerUserId?: string;
+            surface: components["schemas"]["DisplaySurfaceDto"];
+            surfaces: components["schemas"]["DisplaySurfaceDto"][];
+            streamPath: string;
+            viewerPath: string;
+            webrtcOfferPath: string;
+        };
+        DisplaySurfaceDto: {
+            id: string;
+            sessionId: string;
+            /** @enum {string} */
+            kind: "main" | "virtual";
+            name: string;
+            /** @enum {string} */
+            status: "created" | "active" | "released" | "expired";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastActivityAt: string;
+            streamPath: string;
+            viewerPath: string;
+            webrtcOfferPath: string;
+            displayId?: number;
+            newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
         };
         DisplaySessionInventoryDto: {
             items: components["schemas"]["DisplaySessionInventoryItemDto"][];
+        };
+        DisplaySessionInventoryItemDto: {
+            id: string;
+            appId?: string;
+            ownerUserId?: string;
+            /** @enum {string} */
+            status: "created" | "active" | "released" | "expired";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastActivityAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            capabilities: string[];
         };
         RevokeDisplaySessionsDto: {
             ownerUserIds: string[];
@@ -1077,45 +973,31 @@ export interface components {
             released: number;
         };
         CreateDisplaySurfaceDto: {
-            /** @example Virtual display */
             name?: string;
-            /** @example 1280 */
             width?: number;
-            /** @example 720 */
             height?: number;
-            /** @example 160 */
             dpi?: number;
         };
         DisplaySessionListResponseDto: {
             items: components["schemas"]["DisplaySessionDto"][];
         };
         DisplayClipboardDto: {
-            /** @example Text copied from the host. */
             text?: string;
         };
         DisplayClipboardResultDto: {
-            /** @example Text copied from the host. */
             text: string;
-            /** @example true */
             supported: boolean;
             session?: components["schemas"]["DisplaySessionDto"];
-            /** @example stream-control */
             transport?: string;
         };
         DisplayActionDto: {
-            /**
-             * @example home
-             * @enum {string}
-             */
+            /** @enum {string} */
             command?: "back" | "home" | "recents" | "power" | "wake" | "sleep" | "volume-up" | "volume-down" | "mute" | "rotate" | "expand-settings" | "collapse-panels";
         };
         DisplayActionAcknowledgmentDto: {
             /** @enum {boolean} */
             ok: true;
-            /**
-             * @example home
-             * @enum {string}
-             */
+            /** @enum {string} */
             command: "back" | "home" | "recents" | "power" | "wake" | "sleep" | "volume-up" | "volume-down" | "mute" | "rotate" | "expand-settings" | "collapse-panels";
             /** @enum {boolean} */
             executed: true;
@@ -1123,138 +1005,91 @@ export interface components {
             transport: "stream-control" | "adb";
         };
         DisplayCommandResultDto: {
-            /** @example true */
             ok: boolean;
             session?: components["schemas"]["DisplaySessionDto"];
-            /**
-             * @example home
-             * @enum {string}
-             */
+            /** @enum {string} */
             command?: "back" | "home" | "recents" | "power" | "wake" | "sleep" | "volume-up" | "volume-down" | "mute" | "rotate" | "expand-settings" | "collapse-panels";
-            /** @example true */
             executed?: boolean;
-            /** @example stream-control */
             transport?: string;
-            /** @example  */
             stdout?: string;
-            /** @example  */
             stderr?: string;
-            /** @example Unsupported display action command: foo */
             message?: string;
         };
         DisplayWebrtcOfferDto: {
-            /**
-             * @example v=0
-             *     ...
-             */
             sdp: string;
-            /** @example 16000000 */
             bitrate?: number;
-            /** @example 60 */
             maxFps?: number;
-            /**
-             * @description 0 keeps native resolution
-             * @example 0
-             */
+            /** @description 0 keeps native resolution */
             maxSize?: number;
-            /** @example 1 */
             iFrameInterval?: number;
-            /**
-             * @default false
-             * @example false
-             */
+            /** @default false */
             audio: boolean;
         };
         DisplayWebrtcAnswerDto: {
-            /** @example webrtc */
-            transport: string;
-            /** @example h264 */
-            codec: string;
-            /**
-             * @example v=0
-             *     ...
-             */
+            /** @enum {string} */
+            transport: "webrtc";
+            /** @enum {string} */
+            codec: "h264";
             sdp: string;
-            /** @example [] */
             iceServers: string[];
             /** @example 42e033 */
             profileLevelId: string;
         };
         DisplayKeyboardDto: {
-            /**
-             * @example keydown
-             * @enum {string}
-             */
+            /** @enum {string} */
             eventType?: "keydown" | "keyup";
-            /** @example Enter */
             key?: string;
-            /** @example Enter */
             code?: string;
-            /** @example false */
             repeat?: boolean;
-            /** @example false */
             altKey?: boolean;
-            /** @example false */
             ctrlKey?: boolean;
-            /** @example false */
             metaKey?: boolean;
-            /** @example false */
             shiftKey?: boolean;
         };
         DisplayTouchDto: {
-            /**
-             * @example pointer
-             * @enum {string}
-             */
+            /** @enum {string} */
             action?: "tap" | "swipe" | "pointer";
+            /** @enum {string} */
+            eventType?: "down" | "move" | "up" | "cancel";
+            pointerId?: number;
             /**
-             * @example move
+             * @description A live mouse pointer. A move with no buttons pressed is a hover.
              * @enum {string}
              */
-            eventType?: "down" | "move" | "up" | "cancel";
-            /** @example 320 */
+            pointerType?: "mouse";
+            /** @description Pressed buttons as an Android mask: 1 primary, 2 secondary, 4 tertiary. */
+            buttons?: number;
+            /**
+             * @description The button a down or up event presses or releases, as the same mask.
+             * @enum {number}
+             */
+            actionButton?: 1 | 2 | 4;
             x?: number;
-            /** @example 640 */
             y?: number;
-            /** @example 120 */
             x1?: number;
-            /** @example 800 */
             y1?: number;
-            /** @example 540 */
             x2?: number;
-            /** @example 800 */
             y2?: number;
-            /** @example 1080 */
             videoWidth?: number;
-            /** @example 1920 */
             videoHeight?: number;
-            /** @example 250 */
             durationMs?: number;
         };
         ExternalScreenshotDto: {
             pngBase64: string;
         };
         DisplayLogcatDto: {
-            /** @example 2026-05-25T20:30:00.000Z */
+            /** Format: date-time */
             collectedAt: string;
-            /** @example 05-25 20:30:00.000 ... */
             output: string;
         };
         ExternalDesktopModeDto: {
             /** Format: date-time */
             checkedAt: string;
-            /** @example samsung */
             manufacturer: string;
-            /** @example SM-S931B */
             model: string;
-            /** @example 16 */
             androidRelease: string;
-            /** @example 36 */
             sdk: string;
-            /**
-             * @description Empty when the device does not report it.
-             * @example 80000
-             */
+            /** @description Empty when the device does not report it. */
             oneUi: string;
             /** @description DeX components the device lists. Reported only. */
             dexPackages: string[];
@@ -1272,51 +1107,39 @@ export interface components {
             reason: string | null;
         };
         AdbClipboardResultDto: {
-            /** @example Clipboard text */
             text: string;
-            /** @example true */
             supported: boolean;
         };
         AdbClipboardDto: {
-            /** @example Text copied from the host. */
             text?: string;
         };
         AdbLogcatDto: {
-            /** @example adb */
-            source: string;
-            /** @example 2026-05-25T20:30:00.000Z */
+            /** @enum {string} */
+            source: "adb";
+            /** Format: date-time */
             collectedAt: string;
-            /** @example 05-25 20:30:00.000 ... */
             output: string;
         };
         AdbScreenshotDto: {
-            /** @example image/png */
-            mimeType: string;
+            /** @enum {string} */
+            mimeType: "image/png";
             /** @example data:image/png;base64,iVBORw0KGgo... */
             dataUrl: string;
-            /** @example 2026-05-25T20:30:00.000Z */
+            /** Format: date-time */
             capturedAt: string;
         };
         AdbTapDto: {
-            /** @example 120 */
             x: number;
-            /** @example 640 */
             y: number;
         };
         AdbSwipeDto: {
-            /** @example 120 */
             x1: number;
-            /** @example 900 */
             y1: number;
-            /** @example 120 */
             x2: number;
-            /** @example 200 */
             y2: number;
-            /** @example 300 */
             durationMs?: number;
         };
         AdbInputTextDto: {
-            /** @example example text */
             text: string;
         };
         AdbKeyDto: {
@@ -1324,72 +1147,49 @@ export interface components {
             key: string;
         };
         AdbRotateDisplayDto: {
-            /**
-             * @example landscape
-             * @enum {string}
-             */
+            /** @enum {string} */
             orientation: "portrait" | "landscape" | "reverse-portrait" | "reverse-landscape";
         };
         AdbShellDto: {
             /** @example pm list packages */
             command: string;
-            /** @example 15000 */
             timeoutMs?: number;
         };
         AdbShellResultDto: {
-            /** @example  */
             stdout: string;
-            /** @example  */
             stderr: string;
-            /** @example 0 */
             exitCode: number;
         };
-        AdbUiDumpDiagnosticsDto: {
-            /** @example uiautomator dump /data/local/tmp/window.xml */
-            command: string;
-            /** @example false */
-            compressed: boolean;
-            /** @example 138 */
-            durationMs: number;
-            /** @example 0 */
-            exitCode: number | null;
-            /** @example UI hierarchy dumped to: /data/local/tmp/window.xml */
-            stdout: string;
-            /** @example  */
-            stderr: string;
-            /** @example 12543 */
-            xmlBytes: number;
-            /** @example 42 */
-            rawNodeCount: number;
-        };
         AdbUiDumpDto: {
-            /**
-             * @example available
-             * @enum {string}
-             */
+            /** @enum {string} */
             status: "available" | "failed";
-            /** @example <?xml version='1.0' encoding='UTF-8' standalone='yes' ?> */
             xml?: string;
-            /** @example UI hierarchy dump failed. */
             error?: string;
             diagnostics?: components["schemas"]["AdbUiDumpDiagnosticsDto"];
             attempts?: components["schemas"]["AdbUiDumpDiagnosticsDto"][];
-            /** @example 2026-05-25T20:30:00.000Z */
+            /** Format: date-time */
             dumpedAt: string;
         };
+        AdbUiDumpDiagnosticsDto: {
+            command: string;
+            compressed: boolean;
+            durationMs: number;
+            exitCode: number | null;
+            stdout: string;
+            stderr: string;
+            xmlBytes: number;
+            rawNodeCount: number;
+        };
         AdbUiTextDto: {
-            /** Format: uuid */
-            operationId?: string;
-            /** @example Żappka */
             text: string;
             /** @enum {string} */
             match: "exact" | "contains";
             /** @enum {string} */
             operation: "wait" | "tap";
-            /** @example 10000 */
             timeoutMs: number;
-            /** @example 500 */
             intervalMs: number;
+            /** Format: uuid */
+            operationId?: string;
         };
         AdbUiTextResultDto: {
             /** @enum {string} */
@@ -1400,15 +1200,12 @@ export interface components {
         AdbPushFileDto: {
             /** @example /sdcard/Download/example.txt */
             path: string;
-            /** @example SGVsbG8= */
             contentBase64: string;
         };
         AdbPullFileResultDto: {
             /** @example /sdcard/Download/example.txt */
             path: string;
-            /** @example SGVsbG8= */
             contentBase64: string;
-            /** @example 5 */
             sizeBytes: number;
         };
         AdbFileDto: {
@@ -1416,7 +1213,6 @@ export interface components {
             path: string;
         };
         AdbFileExistsResultDto: {
-            /** @example true */
             exists: boolean;
         };
         AdbListFilesResultDto: {
@@ -1643,7 +1439,11 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    transport: "usb" | "tcp";
+                    transport: "usb";
+                    selector: string;
+                } | {
+                    /** @enum {string} */
+                    transport: "tcp";
                     selector: string;
                 };
             };
@@ -2067,7 +1867,18 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "read" | "copy";
+                } | {
+                    /** @enum {string} */
+                    action: "write" | "paste";
+                    text: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {

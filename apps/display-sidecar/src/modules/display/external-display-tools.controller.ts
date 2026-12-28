@@ -8,16 +8,7 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
-import {
-  ApiOkResponse,
-  ApiProperty,
-  ApiSecurity,
-  ApiTags,
-} from "@nestjs/swagger";
-import {
-  externalDesktopModes,
-  type ExternalDesktopMode,
-} from "@rebroid/core/android/android-device";
+import { ApiOkResponse, ApiSecurity, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
 import { AdbService } from "../adb/adb.service";
 import { runAttachmentRequest } from "../external-adb/attachment-request-signal";
@@ -28,52 +19,12 @@ import {
 import { ExternalAdbAttachments } from "../external-adb/external-adb-attachments";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
-import { DisplayLogcatDto } from "./display.dto";
-
-class ExternalScreenshotDto {
-  @ApiProperty()
-  pngBase64!: string;
-}
-
-class ExternalDesktopModeDto {
-  @ApiProperty({ format: "date-time" })
-  checkedAt!: string;
-  @ApiProperty({ example: "samsung" })
-  manufacturer!: string;
-  @ApiProperty({ example: "SM-S931B" })
-  model!: string;
-  @ApiProperty({ example: "16" })
-  androidRelease!: string;
-  @ApiProperty({ example: "36" })
-  sdk!: string;
-  @ApiProperty({
-    example: "80000",
-    description: "Empty when the device does not report it.",
-  })
-  oneUi!: string;
-  @ApiProperty({
-    type: [String],
-    description: "DeX components the device lists. Reported only.",
-  })
-  dexPackages!: string[];
-  @ApiProperty({ description: "Whether the device can show a second display." })
-  virtualDisplays!: boolean;
-  @ApiProperty({ enum: externalDesktopModes, nullable: true })
-  desktopMode!: ExternalDesktopMode | null;
-  @ApiProperty({
-    enum: externalDesktopModes,
-    nullable: true,
-    description: "The desktop mode recorded when this attachment was verified.",
-  })
-  attachmentDesktopMode!: ExternalDesktopMode | null;
-  @ApiProperty({
-    description:
-      "Whether this attachment recorded second display support when it was verified.",
-  })
-  attachmentVirtualDisplays!: boolean;
-  @ApiProperty({ type: String, nullable: true })
-  reason!: string | null;
-}
+import {
+  displayLogcatSchema,
+  externalScreenshotSchema,
+  externalDesktopModeSchema,
+  type ExternalDesktopModeReport,
+} from "./display.schemas";
 
 @ApiTags("external-adb")
 @ApiSecurity("sidecar-secret")
@@ -87,7 +38,7 @@ export class ExternalDisplayToolsController {
   ) {}
 
   @Get("screenshot")
-  @ApiOkResponse({ type: ExternalScreenshotDto })
+  @ApiOkResponse({ standardSchema: externalScreenshotSchema })
   async screenshot(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attachmentId", ParseUUIDPipe) attachmentId: string,
@@ -107,7 +58,7 @@ export class ExternalDisplayToolsController {
   }
 
   @Get("logcat")
-  @ApiOkResponse({ type: DisplayLogcatDto })
+  @ApiOkResponse({ standardSchema: displayLogcatSchema })
   async logcat(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attachmentId", ParseUUIDPipe) attachmentId: string,
@@ -123,11 +74,11 @@ export class ExternalDisplayToolsController {
   }
 
   @Get("desktop-mode")
-  @ApiOkResponse({ type: ExternalDesktopModeDto })
+  @ApiOkResponse({ standardSchema: externalDesktopModeSchema })
   async desktopMode(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("attachmentId", ParseUUIDPipe) attachmentId: string,
-  ): Promise<ExternalDesktopModeDto> {
+  ): Promise<ExternalDesktopModeReport> {
     const target = this.requireAttachment(id, attachmentId);
     const { stdout } = await this.adb.shellCommand(
       attachmentId,

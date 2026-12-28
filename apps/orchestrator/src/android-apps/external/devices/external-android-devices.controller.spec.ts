@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
-import { zodToOpenApi } from '../../../common/zod-to-openapi';
+import { zodToOpenApi } from '@rebroid/core/contracts/openapi';
 import { ExternalAndroidDevicesController } from './external-android-devices.controller';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
