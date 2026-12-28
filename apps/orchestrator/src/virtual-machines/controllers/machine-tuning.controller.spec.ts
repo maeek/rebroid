@@ -1,10 +1,5 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { requestValidation } from '../testing/request-validation';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineTuningService } from '../tuning/machine-tuning.service';
 import { MachineTuningController } from './machine-tuning.controller';
 
@@ -22,22 +17,10 @@ describe('machine tuning routes', () => {
 
   beforeEach(async () => {
     update.mockReset().mockResolvedValue({});
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [MachineTuningController],
-      providers: [
-        { provide: MachineTuningService, useValue: { update } },
-        {
-          provide: FeatureFlagsService,
-          useValue: { assertEnabled: () => undefined },
-        },
-      ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      providers: [{ provide: MachineTuningService, useValue: { update } }],
+    });
   });
 
   afterEach(() => server.close());

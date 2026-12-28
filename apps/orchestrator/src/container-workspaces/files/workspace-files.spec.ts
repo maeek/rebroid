@@ -1,12 +1,8 @@
 import { HttpException, Logger } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import { masterTokenOf } from '../runtime/workspace-container-spec';
@@ -53,25 +49,23 @@ beforeEach(async () => {
   w = await openStreamWorld();
   files = new WorkspaceFilesService(w.targets, w.relay);
   screenshots = new WorkspaceScreenshotsService(w.targets, w.relay);
-  const module = await Test.createTestingModule({
+  server = await serveControllers({
     controllers: [WorkspaceFilesController],
     providers: [
       { provide: WorkspaceFilesService, useValue: files },
       { provide: WorkspaceScreenshotsService, useValue: screenshots },
       { provide: FeatureFlagsService, useValue: w.workspaces.features },
     ],
-  }).compile();
-  server = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  server.useGlobalPipes(new HttpValidationPipe());
-  server
-    .getHttpAdapter()
-    .getInstance()
-    .addContentTypeParser(/^multipart\/form-data/, (_request, payload, done) =>
-      done(null, payload),
-    );
-  await server.init();
+    beforeInit: (server) => {
+      server
+        .getHttpAdapter()
+        .getInstance()
+        .addContentTypeParser(
+          /^multipart\/form-data/,
+          (_request, payload, done) => done(null, payload),
+        );
+    },
+  });
 });
 
 afterEach(async () => {

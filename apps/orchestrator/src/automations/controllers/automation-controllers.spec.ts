@@ -1,15 +1,6 @@
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { AutomationAiYamlDraftService } from '../ai/automation-ai-yaml-draft.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -46,7 +37,7 @@ const fixture = async () => {
     details: { getRun: jest.fn().mockResolvedValue({ id: 'run' }) },
     triggers: { list: jest.fn().mockResolvedValue([]) },
   };
-  const module = await Test.createTestingModule({
+  const app = await serveControllers({
     controllers: automationControllers,
     providers: [
       {
@@ -63,24 +54,14 @@ const fixture = async () => {
       { provide: AutomationRunHistoryService, useValue: {} },
       { provide: AutomationRunRequestsService, useValue: {} },
       { provide: AutomationTriggersService, useValue: services.triggers },
-      {
-        provide: FeatureFlagsService,
-        useValue: {
-          assertEnabled: (key: FeatureFlagKey) => {
-            if (disabled.has(key)) throw new FeatureDisabledException(key);
-          },
-        },
-      },
     ],
-  }).compile();
-  const app = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  app.setGlobalPrefix('api/v1');
-  app.useGlobalGuards(
-    new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-  );
-  await app.init();
+    prefix: 'api/v1',
+    features: {
+      assertEnabled: (key: FeatureFlagKey) => {
+        if (disabled.has(key)) throw new FeatureDisabledException(key);
+      },
+    },
+  });
   return { app, disabled, services };
 };
 

@@ -1,15 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
@@ -22,7 +14,6 @@ import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { NetworkActionsService } from '../lifecycle/network-actions.service';
 import { NetworkActionsController } from './network-actions.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
-import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const active = seedA.networks[0];
@@ -59,7 +50,7 @@ describe('virtual machine network routes', () => {
     );
     model.onModuleInit();
     await new Promise((resolve) => setImmediate(resolve));
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [NetworkActionsController],
       providers: [
         NetworkActionsService,
@@ -70,27 +61,15 @@ describe('virtual machine network routes', () => {
           provide: LIBVIRT_NETWORK_LIFECYCLE,
           useValue: fake.networkLifecyclePort,
         },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: () => {
-              if (!featureEnabled) {
-                throw new FeatureDisabledException('feature.virtual-machines');
-              }
-            },
-          },
-        },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: {
+        assertEnabled: () => {
+          if (!featureEnabled) {
+            throw new FeatureDisabledException('feature.virtual-machines');
+          }
+        },
+      },
+    });
   });
 
   afterEach(async () => {

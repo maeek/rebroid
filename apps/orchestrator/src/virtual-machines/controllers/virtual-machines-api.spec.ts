@@ -1,19 +1,11 @@
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { Logger, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
   LibvirtAdapterError,
   LIBVIRT_INVENTORY_EVENTS,
@@ -32,7 +24,6 @@ import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
-import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -110,7 +101,7 @@ describe('virtual machines read API', () => {
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
     ]);
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [
         HostsController,
         MachineOwnersController,
@@ -131,32 +122,20 @@ describe('virtual machines read API', () => {
           useValue: { openMachines: () => [] },
         },
         { provide: ConfigService, useValue: { get: () => 30 } },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: () => {
-              if (!featureEnabled) {
-                throw new FeatureDisabledException('feature.virtual-machines');
-              }
-            },
-            isEnabled: () => featureEnabled,
-            subscribe: () => () => undefined,
-          },
-        },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
-    await module.get(MachineMetadataStore).onModuleInit();
-    module.get(MachineMetadataService).onModuleInit();
-    module.get(InventoryReadModel).onModuleInit();
+      features: {
+        assertEnabled: () => {
+          if (!featureEnabled) {
+            throw new FeatureDisabledException('feature.virtual-machines');
+          }
+        },
+        isEnabled: () => featureEnabled,
+        subscribe: () => () => true,
+      },
+    });
+    await server.get(MachineMetadataStore).onModuleInit();
+    server.get(MachineMetadataService).onModuleInit();
+    server.get(InventoryReadModel).onModuleInit();
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 

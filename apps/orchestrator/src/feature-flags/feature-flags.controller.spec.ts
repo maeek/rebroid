@@ -1,9 +1,5 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../common/http-validation.pipe';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from './testing/serve-controllers';
 import { featureFlagKeys } from './feature-flag.registry';
 import { FeatureFlagsController } from './feature-flags.controller';
 import { FeatureFlagsService } from './feature-flags.service';
@@ -22,16 +18,10 @@ describe('feature routes', () => {
   beforeEach(async () => {
     for (const method of Object.values(features))
       method.mockReset().mockResolvedValue({});
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [FeatureFlagsController],
       providers: [{ provide: FeatureFlagsService, useValue: features }],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+    });
   });
 
   afterEach(() => server.close());

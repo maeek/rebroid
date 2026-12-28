@@ -1,9 +1,4 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunsController } from './automation-runs.controller';
@@ -15,19 +10,14 @@ it('validates the app workflow history and run detail routes', async () => {
       .mockResolvedValue({ items: [], total: 0, pageSize: 10 }),
     getApplicationWorkflowRun: jest.fn().mockResolvedValue({ id: 'run' }),
   };
-  const fixture = await Test.createTestingModule({
+  const app = await serveControllers({
     controllers: [AutomationRunsController],
     providers: [
       { provide: AutomationRunHistoryService, useValue: service },
       { provide: AutomationRunDetailsService, useValue: {} },
     ],
-  }).compile();
-  const app = fixture.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  app.setGlobalPrefix('api/v1');
-  app.useGlobalPipes(new HttpValidationPipe());
-  await app.init();
+    prefix: 'api/v1',
+  });
   try {
     const path = '/api/v1/automations/runs/history';
     const scope = 'ownerUserId=owner&targetDeviceId=app';

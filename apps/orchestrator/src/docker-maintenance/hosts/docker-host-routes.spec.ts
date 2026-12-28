@@ -1,11 +1,6 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
 import { EngineError } from '@rebroid/engine-adapter/contracts';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidAppsFacadeService } from '../../android-apps/services/android-apps-facade.service';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { DOCKER_HOSTS } from '../../docker/contracts/docker-hosts.port';
 import {
   DOCKER_PLATFORM_CONTAINERS,
@@ -85,7 +80,7 @@ const openRoutes = async () => {
         change(),
     ),
   };
-  const module = await Test.createTestingModule({
+  const app = await serveControllers({
     controllers: [
       DockerHostsController,
       DockerMaintenanceContainersController,
@@ -110,15 +105,11 @@ const openRoutes = async () => {
       { provide: DockerMaintenanceImageQueryService, useValue: imageQueries },
       { provide: DockerMaintenanceVolumeQueryService, useValue: volumeQueries },
     ],
-  }).compile();
-  const app = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-    { logger: false },
-  );
-  app.useGlobalFilters(new HttpErrorEnvelopeFilter());
-  app.useGlobalPipes(new HttpValidationPipe());
-  await app.init();
-  await app.getHttpAdapter().getInstance().ready();
+    logger: false,
+    beforeInit: (app) => {
+      app.useGlobalFilters(new HttpErrorEnvelopeFilter());
+    },
+  });
   const send = async (method: 'GET' | 'POST' | 'DELETE', path: string) => {
     const { statusCode, body } = await app.inject({
       method,

@@ -1,10 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import {
   externalDeviceActor,
   externalDeviceUser,
@@ -83,7 +80,7 @@ describe('external device controllers', () => {
   const viewer = { target: jest.fn(async () => ({})) };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    app = await serveControllers({
       controllers: [
         ExternalAndroidDevicesController,
         ExternalDeviceViewerController,
@@ -92,15 +89,7 @@ describe('external device controllers', () => {
         { provide: ExternalAndroidDevicesService, useValue: devices },
         { provide: ExternalDeviceViewerService, useValue: viewer },
       ],
-    }).compile();
-    app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    await app.init();
-    await (app as NestFastifyApplication)
-      .getHttpAdapter()
-      .getInstance()
-      .ready();
+    });
   });
 
   afterAll(() => app.close());

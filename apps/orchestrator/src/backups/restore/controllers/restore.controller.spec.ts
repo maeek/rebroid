@@ -1,9 +1,5 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../../common/http-validation.pipe';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { BACKUP_SETUP_ELIGIBILITY } from '../../contracts/backup-setup-eligibility.port';
 import { RestorePreflightService } from '../preflight/restore-preflight.service';
 import { RestoreService } from '../restore.service';
@@ -27,20 +23,14 @@ describe('RestoreController', () => {
     jest.clearAllMocks();
     start.mockResolvedValue({ id: preflightId, status: 'running', fileName });
     request.mockResolvedValue({ state: 'quiescing' });
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [RestoreController],
       providers: [
         { provide: RestorePreflightService, useValue: { start } },
         { provide: RestoreService, useValue: { request } },
         { provide: BACKUP_SETUP_ELIGIBILITY, useValue: {} },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+    });
   });
 
   afterEach(() => server.close());

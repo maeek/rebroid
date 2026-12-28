@@ -1,9 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import type { ApplicationImageAccess } from '../lifecycle/utils/application-image-access';
 import { RuntimeFileScopeHeader } from '../runtime/controllers/runtime-file-scope-header';
 import type { RuntimeFileScope } from '../runtime/utils/runtime-file-path';
@@ -26,11 +23,9 @@ describe('the access that web grants in headers', () => {
     app.inject({ url: '/access', headers });
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    app = await serveControllers({
       controllers: [AccessController],
-    }).compile();
-    app = module.createNestApplication(new FastifyAdapter());
-    await app.init();
+    });
   });
 
   afterAll(() => app.close());

@@ -1,9 +1,6 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { externalAdminSessionSchema } from '@rebroid/core/contracts/external-devices';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import { ExternalViewerAdministrationController } from './external-viewer-administration.controller';
@@ -34,7 +31,7 @@ describe('ExternalViewerAdministrationController', () => {
   };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    app = await serveControllers({
       controllers: [ExternalViewerAdministrationController],
       providers: [
         { provide: ExternalAdbBrokerClient, useValue: broker },
@@ -43,12 +40,7 @@ describe('ExternalViewerAdministrationController', () => {
           useValue: { list: async () => [{ id: deviceId, name: 'Pixel' }] },
         },
       ],
-    }).compile();
-    app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    });
   });
   afterAll(() => app.close());
   beforeEach(() => {

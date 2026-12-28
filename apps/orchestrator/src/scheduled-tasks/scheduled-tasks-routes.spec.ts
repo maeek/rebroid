@@ -1,9 +1,5 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../common/http-validation.pipe';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../feature-flags/testing/serve-controllers';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { withRetention } from './contracts/scheduled-task-retention-payload';
 import type { ScheduledTask } from './entities/scheduled-task.entity';
@@ -38,7 +34,7 @@ describe('ScheduledTasksController', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [ScheduledTasksController],
       providers: [
         ScheduledTasksService,
@@ -55,20 +51,16 @@ describe('ScheduledTasksController', () => {
         },
         { provide: ScheduledTaskRunnerService, useValue: {} },
       ],
-    }).compile();
-    module.get(ScheduledTaskActionsService).register({
-      type: 'clean_runtime_logs',
-      label: 'Clean runtime logs',
-      description: 'Remove old logs.',
-      capability: 'feature.android',
-      ...withRetention(30, jest.fn()),
+      beforeInit: (server) => {
+        server.get(ScheduledTaskActionsService).register({
+          type: 'clean_runtime_logs',
+          label: 'Clean runtime logs',
+          description: 'Remove old logs.',
+          capability: 'feature.android',
+          ...withRetention(30, jest.fn()),
+        });
+      },
     });
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
   });
 
   afterEach(() => server.close());

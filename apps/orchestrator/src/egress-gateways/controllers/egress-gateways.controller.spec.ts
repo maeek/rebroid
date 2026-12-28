@@ -1,16 +1,7 @@
 import { ConflictException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
   EGRESS_GATEWAYS,
   type EgressGatewaysPort,
@@ -58,33 +49,21 @@ describe('EgressGatewaysController', () => {
   beforeEach(async () => {
     featureEnabled = true;
     for (const method of Object.values(gateways)) method.mockReset();
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [EgressGatewaysController],
       providers: [
         {
           provide: EGRESS_GATEWAYS,
           useValue: gateways as Partial<EgressGatewaysPort>,
         },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: () => {
-              if (!featureEnabled)
-                throw new FeatureDisabledException('feature.egress-gateways');
-            },
-          },
-        },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: {
+        assertEnabled: () => {
+          if (!featureEnabled)
+            throw new FeatureDisabledException('feature.egress-gateways');
+        },
+      },
+    });
   });
 
   afterEach(() => server.close());

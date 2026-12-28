@@ -1,17 +1,13 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   LibvirtAdapterError,
   type HostSummary,
   LIBVIRT_INVENTORY,
 } from '@rebroid/libvirt-adapter/contracts';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import { HostsController } from './hosts.controller';
-import { requestValidation } from '../testing/request-validation';
 
 const since = new Date('2026-12-16T10:00:00.000Z');
 const host: HostSummary = {
@@ -80,19 +76,13 @@ describe('HostsController', () => {
   beforeEach(async () => {
     for (const method of Object.values(hosts)) method.mockReset();
     inventory.readHostResources.mockReset();
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [HostsController],
       providers: [
         { provide: LIBVIRT_HOSTS, useValue: hosts },
         { provide: LIBVIRT_INVENTORY, useValue: inventory },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+    });
   });
 
   afterEach(() => server.close());

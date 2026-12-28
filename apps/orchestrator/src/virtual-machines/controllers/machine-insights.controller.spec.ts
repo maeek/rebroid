@@ -1,13 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineInsightsService } from '../insights/machine-insights.service';
 import {
   lifecycleMachines as machines,
@@ -41,27 +35,16 @@ describe('machine insight routes', () => {
     world = await openLifecycleWorld(fake, {
       begin: () => ({ finish: () => undefined }),
     });
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [MachineInsightsController],
       providers: [
         {
           provide: MachineInsightsService,
           useValue: new MachineInsightsService(fake.insightsPort, world.model),
         },
-        {
-          provide: FeatureFlagsService,
-          useValue: { assertEnabled: () => undefined },
-        },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: { assertEnabled: () => undefined },
+    });
   });
 
   afterEach(async () => {

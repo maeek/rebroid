@@ -1,24 +1,15 @@
 import websocket from '@fastify/websocket';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import type {
   SavedSignIn as SavedSignInView,
   SavedSignIns,
 } from '@rebroid/core/contracts/saved-sign-ins';
 import type { DataSource } from 'typeorm';
-import { HttpValidationPipe } from '../common/http-validation.pipe';
+import { serveControllers } from '../feature-flags/testing/serve-controllers';
 import { generatePrivateKey } from '../console-sessions/ssh/testing/generate-private-key';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
-import { FeatureFlagsGuard } from '../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../feature-flags/feature-flags.service';
+import { FeatureDisabledException } from '../feature-flags/feature-flags.service';
 import type { SignInConnection } from './contracts/saved-sign-ins.port';
 import {
   SavedSignIn,
@@ -59,7 +50,7 @@ describe('saved sign-ins', () => {
   beforeEach(async () => {
     features.enabled = true;
     db = await openTestDatabase([SavedSignIn, SavedSignInUse]);
-    const module = await Test.createTestingModule({
+    app = await serveControllers({
       controllers: [SavedSignInsController],
       providers: [
         SavedSignInsRepository,
@@ -73,20 +64,11 @@ describe('saved sign-ins', () => {
           useValue: db.getRepository(SavedSignInUse),
         },
       ],
-    }).compile();
-    app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    app.useGlobalGuards(
-      new FeatureFlagsGuard(
-        new Reflector(),
-        features as unknown as FeatureFlagsService,
-      ),
-    );
-    app.useGlobalPipes(new HttpValidationPipe());
-    await app.getHttpAdapter().getInstance().register(websocket);
-    await app.init();
-    service = module.get(SavedSignInsService);
+      features,
+      beforeInit: (server) =>
+        server.getHttpAdapter().getInstance().register(websocket),
+    });
+    service = app.get(SavedSignInsService);
   });
   afterEach(async () => {
     await app.close();

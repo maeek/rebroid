@@ -1,9 +1,5 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../../common/http-validation.pipe';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { DEFAULT_BACKUP_OPTIONS } from '../../archive/backup-options';
 import type { BackupJobsRepository } from '../persistence/backup-jobs.repository';
 import { BackupJobService } from '../services/backup-job.service';
@@ -54,7 +50,7 @@ describe('BackupJobsController', () => {
       { assertOpen: () => undefined } as never,
       { assertRoom: async () => undefined },
     );
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [BackupJobsController],
       providers: [
         {
@@ -66,13 +62,7 @@ describe('BackupJobsController', () => {
           },
         },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+    });
   });
 
   afterEach(async () => {

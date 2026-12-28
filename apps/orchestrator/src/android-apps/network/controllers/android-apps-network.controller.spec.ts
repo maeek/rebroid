@@ -1,15 +1,6 @@
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../../common/http-validation.pipe';
-import { FeatureFlagsGuard } from '../../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../../feature-flags/feature-flags.service';
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
+import { FeatureDisabledException } from '../../../feature-flags/feature-flags.service';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsController } from '../../controllers/android-apps.controller';
@@ -53,7 +44,7 @@ describe('application network policy', () => {
     });
     reconcilePolicy.mockReset().mockResolvedValue(undefined);
     reapplyRunningPolicy.mockReset().mockResolvedValue(undefined);
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [AndroidAppsNetworkController, AndroidAppsController],
       providers: [
         AndroidAppsNetworkPolicyService,
@@ -78,15 +69,7 @@ describe('application network policy', () => {
           ),
         },
         { provide: AndroidAppsLifecycleService, useValue: {} },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: (feature: string) => {
-              if (feature === 'feature.firewall' && !firewallEnabled)
-                throw new FeatureDisabledException('feature.firewall');
-            },
-          },
-        },
+
         {
           provide: AndroidAppsRuntimeNetworkService,
           useValue: { reconcilePolicy, reapplyRunningPolicy },
@@ -105,16 +88,13 @@ describe('application network policy', () => {
           useValue: { setEgressRoute },
         },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: {
+        assertEnabled: (feature: string) => {
+          if (feature === 'feature.firewall' && !firewallEnabled)
+            throw new FeatureDisabledException('feature.firewall');
+        },
+      },
+    });
   });
 
   afterEach(() => server.close());

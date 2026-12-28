@@ -1,14 +1,7 @@
 import { Logger } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Reflector } from '@nestjs/core';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { workspaceStreamSchema } from '@rebroid/core/contracts/container-workspace-streams';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import {
   accountSessionId,
   openStreamWorld,
@@ -24,25 +17,14 @@ let server: NestFastifyApplication;
 beforeAll(() => Logger.overrideLogger(false));
 beforeEach(async () => {
   world = await openStreamWorld();
-  const module = await Test.createTestingModule({
+  server = await serveControllers({
     controllers: [
       WorkspaceStreamsController,
       WorkspaceStreamRevocationController,
     ],
-    providers: [
-      { provide: WorkspaceStreamsService, useValue: world.streams },
-      { provide: FeatureFlagsService, useValue: world.workspaces.features },
-    ],
-  }).compile();
-  server = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  server.useGlobalGuards(
-    new FeatureFlagsGuard(server.get(Reflector), world.workspaces.features),
-  );
-  server.useGlobalPipes(new HttpValidationPipe());
-  await server.init();
-  await server.getHttpAdapter().getInstance().ready();
+    providers: [{ provide: WorkspaceStreamsService, useValue: world.streams }],
+    features: world.workspaces.features,
+  });
 });
 afterEach(async () => {
   await server.close();

@@ -1,8 +1,4 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   diskTargetPattern,
   isHostPath,
@@ -15,9 +11,8 @@ import {
   MACHINE_NAME_PATTERN,
   STORAGE_POOL_NAME_PATTERN,
 } from '@rebroid/libvirt-adapter/contracts';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineStorageService } from '../storage/machine-storage.service';
-import { requestValidation } from '../testing/request-validation';
 import { MachineStorageController } from './machine-storage.controller';
 
 const url =
@@ -44,22 +39,10 @@ describe('machine storage routes', () => {
     storage.startBlockJob.mockResolvedValue(null);
     storage.createCheckpoint.mockResolvedValue({});
     storage.freezeFilesystems.mockResolvedValue(2);
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [MachineStorageController],
-      providers: [
-        { provide: MachineStorageService, useValue: storage },
-        {
-          provide: FeatureFlagsService,
-          useValue: { assertEnabled: () => undefined },
-        },
-      ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      providers: [{ provide: MachineStorageService, useValue: storage }],
+    });
   });
 
   afterEach(() => server.close());

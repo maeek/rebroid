@@ -1,10 +1,6 @@
 import { workspaceImageIds } from '@rebroid/core/contracts/container-workspace-values';
 import { Logger } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   containerWorkspaceSchema,
   containerWorkspacesSchema,
@@ -12,7 +8,7 @@ import {
   workspaceTemplateSchema,
   workspaceTemplatesSchema,
 } from '@rebroid/core/contracts/container-workspaces';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { WorkspaceCatalogService } from '../catalog/workspace-catalog.service';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
@@ -38,7 +34,7 @@ beforeAll(() => {
 });
 beforeEach(async () => {
   world = await openWorkspaceWorld();
-  const module = await Test.createTestingModule({
+  server = await serveControllers({
     controllers: [
       WorkspaceTemplatesController,
       ContainerWorkspacesController,
@@ -51,13 +47,7 @@ beforeEach(async () => {
       { provide: WorkspaceCatalogService, useValue: world.catalog },
       { provide: FeatureFlagsService, useValue: world.features },
     ],
-  }).compile();
-  server = module.createNestApplication<NestFastifyApplication>(
-    new FastifyAdapter(),
-  );
-  server.useGlobalPipes(new HttpValidationPipe());
-  await server.init();
-  await server.getHttpAdapter().getInstance().ready();
+  });
 });
 afterEach(async () => {
   await server.close();

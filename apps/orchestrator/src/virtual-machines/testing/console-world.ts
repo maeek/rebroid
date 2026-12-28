@@ -9,6 +9,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import type { Socket } from 'node:net';
 import { type Duplex, PassThrough } from 'node:stream';
+import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { browserCredentials } from '../../browser-access/browser-credentials';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
 import { registerSessionWebSocket } from '../../console-sessions/session-websocket';
@@ -68,7 +69,6 @@ import {
   VIRTUAL_MACHINES_FEATURE,
 } from '../../feature-flags/feature-flag.registry';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
-import { requestValidation } from './request-validation';
 
 /** The machines the console specs use: `lifecycleMachines`, plus a paused transient one nobody owns. */
 export const consoleMachines = {
@@ -363,7 +363,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       features as unknown as FeatureFlagsService,
     ),
   );
-  app.useGlobalPipes(requestValidation());
+  app.useGlobalPipes(new HttpValidationPipe());
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.register(websocket, {
     options: { maxPayload: websocketMaxPayload },

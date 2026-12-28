@@ -1,14 +1,8 @@
 import { Logger } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import type {
   MachineActionJournal,
@@ -19,7 +13,6 @@ import {
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
 import { MachineDefinitionController } from './machine-definition.controller';
-import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -58,25 +51,11 @@ describe('machine definition routes', () => {
       world.model,
       fake.insightsPort,
     );
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [MachineDefinitionController],
-      providers: [
-        { provide: MachineDefinitionService, useValue: service },
-        {
-          provide: FeatureFlagsService,
-          useValue: { assertEnabled: () => undefined },
-        },
-      ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      providers: [{ provide: MachineDefinitionService, useValue: service }],
+      features: { assertEnabled: () => undefined },
+    });
   });
 
   afterEach(async () => {

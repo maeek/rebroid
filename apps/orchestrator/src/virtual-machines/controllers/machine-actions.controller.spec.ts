@@ -1,17 +1,9 @@
 import { Logger, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -22,7 +14,6 @@ import {
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
 import { MachineActionsController } from './machine-actions.controller';
-import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -54,32 +45,20 @@ describe('virtual machine action routes', () => {
         { id: 'b', seed: seedB },
       ]),
     );
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [MachineActionsController],
       providers: [
         { provide: InventoryReadModel, useValue: world.model },
         { provide: VirtualMachineLifecycleService, useValue: world.lifecycle },
-        {
-          provide: FeatureFlagsService,
-          useValue: {
-            assertEnabled: () => {
-              if (!featureEnabled) {
-                throw new FeatureDisabledException('feature.virtual-machines');
-              }
-            },
-          },
-        },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      features: {
+        assertEnabled: () => {
+          if (!featureEnabled) {
+            throw new FeatureDisabledException('feature.virtual-machines');
+          }
+        },
+      },
+    });
   });
 
   afterEach(async () => {

@@ -1,9 +1,5 @@
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { HttpValidationPipe } from '../../common/http-validation.pipe';
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -43,7 +39,7 @@ describe('application summary query', () => {
   let server: NestFastifyApplication;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [AndroidAppsController],
       providers: [
         { provide: AndroidAppsLifecycleService, useValue: { create, remove } },
@@ -63,12 +59,7 @@ describe('application summary query', () => {
         },
         { provide: AndroidAppsRuntimeStateReconciler, useValue: {} },
       ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(new HttpValidationPipe());
-    await server.init();
+    });
   });
 
   afterAll(() => server.close());

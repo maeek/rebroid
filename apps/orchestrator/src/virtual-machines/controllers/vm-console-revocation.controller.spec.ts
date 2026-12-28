@@ -1,11 +1,7 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { VmConsoleRevocationController } from './vm-console-revocation.controller';
-import { requestValidation } from '../testing/request-validation';
 
 const url = '/virtual-machines/console/sessions/revoke';
 
@@ -15,16 +11,10 @@ describe('VmConsoleRevocationController', () => {
 
   beforeEach(async () => {
     sessions.revokeForUsers.mockReset().mockReturnValue(3);
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [VmConsoleRevocationController],
       providers: [{ provide: ConsoleSessionService, useValue: sessions }],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+    });
   });
 
   afterEach(() => server.close());

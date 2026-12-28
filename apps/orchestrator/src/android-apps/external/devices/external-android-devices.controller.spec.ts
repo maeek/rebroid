@@ -1,9 +1,6 @@
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { Test } from '@nestjs/testing';
+import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { zodToOpenApi } from '../../../common/zod-to-openapi';
 import { ExternalAndroidDevicesController } from './external-android-devices.controller';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
@@ -65,17 +62,12 @@ describe('ExternalAndroidDevicesController', () => {
   };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    app = await serveControllers({
       controllers: [ExternalAndroidDevicesController],
       providers: [
         { provide: ExternalAndroidDevicesService, useValue: devices },
       ],
-    }).compile();
-    app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    });
   });
   afterAll(() => app.close());
   beforeEach(() => {

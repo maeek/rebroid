@@ -1,17 +1,10 @@
 import { Logger } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import { openLifecycleWorld } from '../testing/lifecycle-world';
 import { StoragePoolCreateController } from './storage-pool-create.controller';
-import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -47,25 +40,11 @@ describe('storage pool create route', () => {
       fake.storagePoolLifecyclePort,
       world.model,
     );
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [StoragePoolCreateController],
-      providers: [
-        { provide: StoragePoolLifecycleService, useValue: pools },
-        {
-          provide: FeatureFlagsService,
-          useValue: { assertEnabled: () => undefined },
-        },
-      ],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
-    server.useGlobalGuards(
-      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
-    );
-    server.useGlobalPipes(requestValidation());
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      providers: [{ provide: StoragePoolLifecycleService, useValue: pools }],
+      features: { assertEnabled: () => undefined },
+    });
   });
 
   afterEach(async () => {

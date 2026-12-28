@@ -1,10 +1,7 @@
 import { Controller, Post } from '@nestjs/common';
-import {
-  FastifyAdapter,
-  type NestFastifyApplication,
-} from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota';
+import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { OpenMachineQuota } from './open-machine-quota.decorator';
 
 @Controller()
@@ -19,15 +16,10 @@ describe('open-machine limit header', () => {
   let server: NestFastifyApplication;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
+    server = await serveControllers({
       controllers: [StartController],
-    }).compile();
-    server = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-      { logger: false },
-    );
-    await server.init();
-    await server.getHttpAdapter().getInstance().ready();
+      logger: false,
+    });
   });
 
   afterAll(() => server.close());
