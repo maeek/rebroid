@@ -8,10 +8,5 @@ export const tapNormalizedAction: AutomationActionDefinition = {
   defaultInput: () => ({ x: 0.5, y: 0.5 }),
   normalizeInput: screenPoint,
   summary: (input, t) => t('tapNormalized.summary', pointPercent(screenPoint(input))),
-  renderEditor: ({ input, patchInput }) => (
-    <ScreenPointFields
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: ScreenPointFields
 }

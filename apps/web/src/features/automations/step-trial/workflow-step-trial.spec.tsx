@@ -91,6 +91,25 @@ describe('WorkflowStepTrial', () => {
     ])
   })
 
+  it('switches to a network range step and back', async () => {
+    const commands = ['screen.tap', 'android.network.allowCidr'].map(uses => ({ ...tapCommand, uses }))
+    vi.mocked(getBff).mockResolvedValue({ ownerUserId: 'owner-1', commands })
+    renderTrial()
+    expect(await screen.findByRole('spinbutton', { name: 'Across' })).toBeVisible()
+    const step = screen.getByRole('combobox')
+    for (const [name, role, field] of [
+      [/^Allow IPv4 address or range/, 'textbox', 'IPv4 address or range'],
+      [/^Tap relative position/, 'spinbutton', 'Across']
+    ] as const) {
+      await act(async () => step.focus())
+      fireEvent.keyDown(step, { key: 'ArrowDown' })
+      const option = await screen.findByRole('option', { name })
+      fireEvent.pointerDown(option, { pointerType: 'mouse' })
+      fireEvent.click(option)
+      expect(await screen.findByRole(role, { name: field })).toBeVisible()
+    }
+  })
+
   it('runs one step on the device, shows how it went, and opens the kept steps as a new workflow', async () => {
     vi.mocked(runAutomationStepAction).mockResolvedValue(actionOk(run('running')))
     renderTrial()

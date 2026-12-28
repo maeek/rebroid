@@ -7,7 +7,7 @@ import { workflowInputKey } from '../../steps/value-ref/workflow-input-key'
 import { TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { normalizeStringInput, stringInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
 /** An example value, the same in every language. */
 const destinationPathExample = '/sdcard/Download/example.txt…'
@@ -21,10 +21,10 @@ export const pushFileAction: AutomationActionDefinition = {
     ...normalizeStringInput(input, 'contentBase64')
   }),
   summary: (input, t) => stringInputValue(input, 'path') || t('files.pushSummaryEmpty'),
-  renderEditor: props => <PushFileFields {...props} />
+  Editor: PushFileFields
 }
 
-function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefinition['renderEditor']>[0]) {
+function PushFileFields({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
   const t = useTranslations('automationActions')
   const [file, setFile] = useState<{ name: string; size: number; content: string }>()
   const [error, setError] = useState<string>()

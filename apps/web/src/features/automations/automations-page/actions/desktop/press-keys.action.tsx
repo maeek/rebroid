@@ -98,12 +98,5 @@ export const pressKeysAction: AutomationActionDefinition = {
     const times = numberInputValue(input, 'times', 1)
     return times === 1 ? keys : `${keys} · ${t('pressKeys.timesSummary', { count: times })}`
   },
-  renderEditor: ({ input, uiState, patchInput, patchUiState }) => (
-    <PressKeysEditor
-      input={input}
-      uiState={uiState}
-      patchInput={patchInput}
-      patchUiState={patchUiState}
-    />
-  )
+  Editor: PressKeysEditor
 }

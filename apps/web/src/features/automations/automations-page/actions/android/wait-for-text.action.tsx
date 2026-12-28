@@ -1,22 +1,10 @@
-import { numberInputValue, stringInputValue } from '../shared/input-values'
-import { defaultUiTextInput, normalizeUiTextInput, UiTextActionFields } from './ui-text-action-fields'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import { createFieldsAction } from '../shared/fields-action'
+import { uiTextFields } from './ui-text-fields'
 
-export const waitForTextAction: AutomationActionDefinition = {
+export const waitForTextAction = createFieldsAction({
   uses: 'android.waitForText',
   iconKey: 'text',
-  defaultInput: defaultUiTextInput,
-  normalizeInput: normalizeUiTextInput,
-  summary: (input, t) => {
-    const text = stringInputValue(input, 'text')
-    return text
-      ? t('uiText.waitSummary', { text, seconds: numberInputValue(input, 'timeoutMs', 10000) / 1000 })
-      : t('uiText.waitSummaryEmpty')
-  },
-  renderEditor: ({ input, patchInput }) => (
-    <UiTextActionFields
-      input={input}
-      patchInput={patchInput}
-    />
-  )
-}
+  fields: uiTextFields,
+  summary: ({ text, timeoutMs }, t) =>
+    text ? t('uiText.waitSummary', { text, seconds: timeoutMs / 1000 }) : t('uiText.waitSummaryEmpty')
+})

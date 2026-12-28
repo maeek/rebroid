@@ -36,10 +36,5 @@ export const visionObserveAction: AutomationActionDefinition = {
     maxDetections: Math.min(100, Math.max(1, numberInputValue(input, 'maxDetections', 40)))
   }),
   summary: (_input, t) => t('vision.observeSummary'),
-  renderEditor: ({ input, patchInput }) => (
-    <ObserveEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: ObserveEditor
 }

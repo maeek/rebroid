@@ -1,44 +1,18 @@
-import { useTranslations } from 'next-intl'
-import { SelectField } from '../shared/action-fields'
-import { normalizeStringInput, stringInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
+import { createFieldsAction } from '../shared/fields-action'
+import type { ScreenOrientation } from '@rebroid/core/android/screen-orientation'
 
-const displayOrientations = {
-  portrait: 'portrait',
-  landscape: 'landscape',
-  'reverse-portrait': 'reversePortrait',
-  'reverse-landscape': 'reverseLandscape'
-} as const
+const orientations = {
+  portrait: 'rotate.portrait',
+  landscape: 'rotate.landscape',
+  'reverse-portrait': 'rotate.reversePortrait',
+  'reverse-landscape': 'rotate.reverseLandscape'
+} as const satisfies Record<ScreenOrientation, string>
 
-const orientationKey = (value: string) =>
-  Object.hasOwn(displayOrientations, value) ? displayOrientations[value as keyof typeof displayOrientations] : null
+const isOrientation = (value: string): value is ScreenOrientation => Object.hasOwn(orientations, value)
 
-function RotateDisplayEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
-  const t = useTranslations('automationActions.rotate')
-  return (
-    <SelectField
-      field='orientation'
-      label={t('label')}
-      value={stringInputValue(input, 'orientation', 'landscape')}
-      options={Object.entries(displayOrientations).map(([value, key]) => ({ value, label: t(key) }))}
-      onChange={value => patchInput({ orientation: value })}
-    />
-  )
-}
-
-export const rotateDisplayAction: AutomationActionDefinition = {
+export const rotateDisplayAction = createFieldsAction({
   uses: 'android.rotateDisplay',
   iconKey: 'rotate',
-  defaultInput: () => ({ orientation: 'landscape' }),
-  normalizeInput: input => normalizeStringInput(input, 'orientation', 'landscape'),
-  summary: (input, t) => {
-    const key = orientationKey(stringInputValue(input, 'orientation', 'landscape'))
-    return key ? t(`rotate.${key}`) : t('rotate.summaryEmpty')
-  },
-  renderEditor: ({ input, patchInput }) => (
-    <RotateDisplayEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
-}
+  fields: [{ kind: 'select', name: 'orientation', label: 'rotate.label', default: 'landscape', options: orientations }],
+  summary: ({ orientation }, t) => t(isOrientation(orientation) ? orientations[orientation] : 'rotate.summaryEmpty')
+})

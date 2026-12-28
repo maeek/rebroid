@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { MessageKeys, Messages, NestedKeyOf, useTranslations } from 'next-intl'
 
@@ -64,5 +64,5 @@ export interface AutomationActionDefinition {
   summary: (input: Record<string, unknown>, t: AutomationActionTranslator) => string
   /** The summary says every setting in words, so a card with one does not list the settings under it. */
   summaryIsComplete?: boolean
-  renderEditor: (props: AutomationActionEditorProps) => ReactNode
+  Editor: ComponentType<AutomationActionEditorProps>
 }

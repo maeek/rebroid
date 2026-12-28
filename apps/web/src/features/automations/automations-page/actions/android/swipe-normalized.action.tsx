@@ -140,12 +140,5 @@ export const swipeNormalizedAction: AutomationActionDefinition = {
     const duration = numberInputValue(input, 'durationMs', 300)
     return t('swipeNormalized.summary', { direction: direction?.id ?? 'custom', duration })
   },
-  renderEditor: ({ input, patchInput, patchUiState, uiState }) => (
-    <SwipeNormalizedEditor
-      input={input}
-      patchInput={patchInput}
-      patchUiState={patchUiState}
-      uiState={uiState}
-    />
-  )
+  Editor: SwipeNormalizedEditor
 }

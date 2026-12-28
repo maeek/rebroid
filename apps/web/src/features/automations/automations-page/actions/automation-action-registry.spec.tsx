@@ -153,6 +153,14 @@ describe('automation action registry', () => {
     expect(summarizeActionInput(englishActionTranslator(), 'container.exec', input)).toBe("sh -c 'ls | wc -l'")
   })
 
+  it('completes a setting to read with the namespace that its editor shows', () => {
+    expect(normalizeActionInput('android.getSetting', { key: 'screen_brightness' })).toEqual({
+      namespace: 'system',
+      key: 'screen_brightness',
+      timeoutMs: 10_000
+    })
+  })
+
   it('normalizes imported swipe inputs to backend fields', () => {
     expect(normalizeActionInput('android.swipe', { x1: 'bad', y1: 10 })).toEqual({
       x1: 100,

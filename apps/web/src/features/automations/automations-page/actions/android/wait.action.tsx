@@ -1,32 +1,18 @@
-import { useTranslations } from 'next-intl'
-import { DurationField } from '../shared/duration-field'
-import { numberInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
+import { createFieldsAction } from '../shared/fields-action'
 
-function WaitEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
-  const t = useTranslations('automationActions.fields')
-  return (
-    <DurationField
-      input={input}
-      label={t('duration')}
-      fallback={1000}
-      min={1}
-      presets={[0.5, 1, 2, 5]}
-      patchInput={patchInput}
-    />
-  )
-}
-
-export const waitAction: AutomationActionDefinition = {
+export const waitAction = createFieldsAction({
   uses: 'flow.wait',
   iconKey: 'clock',
-  defaultInput: () => ({ durationMs: 1000 }),
-  normalizeInput: input => ({ durationMs: numberInputValue(input, 'durationMs', 1000) }),
-  summary: (input, t) => t('wait.summary', { seconds: numberInputValue(input, 'durationMs', 1000) / 1000 }),
-  renderEditor: ({ input, patchInput }) => (
-    <WaitEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
-}
+  fields: [
+    {
+      kind: 'duration',
+      name: 'durationMs',
+      label: 'fields.duration',
+      default: 1000,
+      min: 1,
+      max: 120_000,
+      presets: [0.5, 1, 2, 5]
+    }
+  ],
+  summary: ({ durationMs }, t) => t('wait.summary', { seconds: durationMs / 1000 })
+})

@@ -78,10 +78,5 @@ export const mouseScrollAction: AutomationActionDefinition = {
     ]
       .filter(Boolean)
       .join(' · '),
-  renderEditor: ({ input, patchInput }) => (
-    <MouseScrollEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: MouseScrollEditor
 }

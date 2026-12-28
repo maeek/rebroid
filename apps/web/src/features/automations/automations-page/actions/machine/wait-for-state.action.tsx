@@ -64,10 +64,5 @@ export const waitForMachineStateAction: AutomationActionDefinition = {
       seconds: numberInputValue(input, 'timeoutMs', defaultTimeoutMs) / 1000
     })
   },
-  renderEditor: ({ input, patchInput }) => (
-    <WaitForStateEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: WaitForStateEditor
 }

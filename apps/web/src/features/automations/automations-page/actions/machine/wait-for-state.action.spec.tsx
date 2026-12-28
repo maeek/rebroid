@@ -5,15 +5,18 @@ import { waitForMachineStateAction } from './wait-for-state.action'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const showStates = async (type: WorkflowMachineType, state = 'running') => {
-  const editor = waitForMachineStateAction.renderEditor({
-    commands: [],
-    input: { state },
-    uiState: {},
-    patchInput: vi.fn(),
-    replaceInput: vi.fn(),
-    patchUiState: vi.fn()
-  })
-  render(<WorkflowMachineTypeContext.Provider value={type}>{editor}</WorkflowMachineTypeContext.Provider>)
+  render(
+    <WorkflowMachineTypeContext.Provider value={type}>
+      <waitForMachineStateAction.Editor
+        commands={[]}
+        input={{ state }}
+        uiState={{}}
+        patchInput={vi.fn()}
+        replaceInput={vi.fn()}
+        patchUiState={vi.fn()}
+      />
+    </WorkflowMachineTypeContext.Provider>
+  )
   const field = screen.getByRole('combobox', { name: /^Wait until/ })
   fireEvent.click(field)
   return { field, states: (await screen.findAllByRole('option')).map(option => option.textContent) }

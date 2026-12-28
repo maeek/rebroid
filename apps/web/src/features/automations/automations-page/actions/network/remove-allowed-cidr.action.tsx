@@ -8,5 +8,5 @@ export const removeAllowedCidrAction = {
     field: 'cidr',
     fieldLabel: 'network.cidrLabel'
   }),
-  renderEditor: CidrActionFields
+  Editor: CidrActionFields
 }

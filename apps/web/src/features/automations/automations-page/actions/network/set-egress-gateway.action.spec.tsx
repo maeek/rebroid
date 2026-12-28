@@ -21,14 +21,16 @@ const gateways: EgressGatewayOption[] = [
 const renderEditor = (initial: Record<string, unknown>) => {
   const Editor = () => {
     const [input, setInput] = useState(initial)
-    return setEgressGatewayAction.renderEditor({
-      commands: [],
-      input,
-      uiState: {},
-      patchInput: patch => setInput(current => ({ ...current, ...patch })),
-      replaceInput: setInput,
-      patchUiState: vi.fn()
-    })
+    return (
+      <setEgressGatewayAction.Editor
+        commands={[]}
+        input={input}
+        uiState={{}}
+        patchInput={patch => setInput(current => ({ ...current, ...patch }))}
+        replaceInput={setInput}
+        patchUiState={vi.fn()}
+      />
+    )
   }
   return render(<Editor />)
 }

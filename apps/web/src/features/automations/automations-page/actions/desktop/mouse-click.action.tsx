@@ -64,10 +64,5 @@ export const mouseClickAction: AutomationActionDefinition = {
       .filter(Boolean)
       .join(' · ')
   },
-  renderEditor: ({ input, patchInput }) => (
-    <MouseClickEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: MouseClickEditor
 }

@@ -383,15 +383,15 @@ function StepTrial(machine: WorkflowStepToolsTarget) {
             key={selectedUses}
             value={{ command, input: draft.input, stepOptions: [], patchInput }}
           >
-            {definition.renderEditor({
-              command,
-              commands,
-              input: draft.input,
-              uiState: draft.ui,
-              patchInput,
-              replaceInput: input => setDraft({ input, ui: draft.ui }),
-              patchUiState: patch => setDraft({ input: draft.input, ui: { ...draft.ui, ...patch } })
-            })}
+            <definition.Editor
+              command={command}
+              commands={commands}
+              input={draft.input}
+              uiState={draft.ui}
+              patchInput={patchInput}
+              replaceInput={input => setDraft({ input, ui: draft.ui })}
+              patchUiState={patch => setDraft({ input: draft.input, ui: { ...draft.ui, ...patch } })}
+            />
           </AutomationInputContext.Provider>
         ) : null}
         <div className='flex flex-wrap items-center gap-2'>

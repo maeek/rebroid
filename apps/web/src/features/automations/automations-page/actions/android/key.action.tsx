@@ -55,10 +55,5 @@ export const keyAction: AutomationActionDefinition = {
   defaultInput: () => ({ key: 'ENTER' }),
   normalizeInput: input => normalizeStringInput(input, 'key', 'ENTER'),
   summary: input => stringInputValue(input, 'key', 'ENTER'),
-  renderEditor: ({ input, patchInput }) => (
-    <KeyEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: KeyEditor
 }

@@ -5,20 +5,20 @@ import { NumberField } from './action-fields'
 
 export function DurationField({
   input,
-  field = 'durationMs',
+  field,
   label,
   fallback,
   min,
-  max = 120000,
+  max,
   presets,
   patchInput
 }: {
   input: Record<string, unknown>
-  field?: string
+  field: string
   label: string
   fallback: number
   min: number
-  max?: number
+  max: number
   presets?: number[]
   patchInput: (patch: Record<string, unknown>) => void
 }) {

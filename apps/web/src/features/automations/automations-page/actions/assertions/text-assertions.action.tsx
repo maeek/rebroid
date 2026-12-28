@@ -54,11 +54,10 @@ const createTextAssertion = (uses: string, iconKey: 'check' | 'x'): AutomationAc
   iconKey,
   defaultInput: () => ({ text: '' }),
   summary: (input, t) => stringInputValue(input, 'text') || t('assertions.summaryEmpty'),
-  renderEditor: ({ input, patchInput }) => (
+  Editor: props => (
     <TextAssertionEditor
+      {...props}
       expectMissing={iconKey === 'x'}
-      input={input}
-      patchInput={patchInput}
     />
   )
 })

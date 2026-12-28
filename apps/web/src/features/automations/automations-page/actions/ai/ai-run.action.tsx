@@ -22,7 +22,7 @@ import {
   stringValue,
   summarizeAiRunInput
 } from './ai-run.model'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 import type { AiModelRole } from '@/shared/model/ai-model-catalog'
 
 export const aiRunAction: AutomationActionDefinition = {
@@ -30,10 +30,10 @@ export const aiRunAction: AutomationActionDefinition = {
   iconKey: 'sparkles',
   defaultInput: defaultAiRunInput,
   summary: summarizeAiRunInput,
-  renderEditor: props => <AiRunEditor {...props} />
+  Editor: AiRunEditor
 }
 
-const AiRunEditor = ({ commands, input, patchInput }: Parameters<AutomationActionDefinition['renderEditor']>[0]) => {
+function AiRunEditor({ commands, input, patchInput }: AutomationActionEditorProps) {
   const t = useTranslations('automationActions.aiRun')
   const tFields = useTranslations('automationActions.fields')
   const catalogLabel = useCatalogLabel()

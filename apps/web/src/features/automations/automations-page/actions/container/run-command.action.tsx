@@ -124,11 +124,5 @@ export const runContainerCommandAction: AutomationActionDefinition = {
   }),
   fromBackendInput: input => ({ commandLine: formatCommandLine(commandOf(input)) }),
   summary: (input, t) => formatCommandLine(commandOf(input)) || t('runCommand.summaryEmpty'),
-  renderEditor: ({ input, uiState, patchInput }) => (
-    <RunCommandEditor
-      input={input}
-      uiState={uiState}
-      patchInput={patchInput}
-    />
-  )
+  Editor: RunCommandEditor
 }

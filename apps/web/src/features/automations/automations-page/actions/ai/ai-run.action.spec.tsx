@@ -43,14 +43,14 @@ describe('AI run capability overrides', () => {
 
   it('groups the tools by what they do to the device', async () => {
     render(
-      aiRunAction.renderEditor({
-        commands: ['clipboard.read', 'screen.tap', 'android.deleteFile', 'android.network.resetPolicy'].map(command),
-        input: { capabilities: [] },
-        uiState: {},
-        patchInput: vi.fn(),
-        replaceInput: vi.fn(),
-        patchUiState: vi.fn()
-      })
+      <aiRunAction.Editor
+        commands={['clipboard.read', 'screen.tap', 'android.deleteFile', 'android.network.resetPolicy'].map(command)}
+        input={{ capabilities: [] }}
+        uiState={{}}
+        patchInput={vi.fn()}
+        replaceInput={vi.fn()}
+        patchUiState={vi.fn()}
+      />
     )
     fireEvent.click(screen.getByRole('combobox', { name: 'Allowed capabilities' }))
     await screen.findByRole('group', { name: 'Look' })
@@ -68,14 +68,16 @@ describe('AI run capability overrides', () => {
   it('offers reset for an explicit empty override and returns focus to Customize capabilities', () => {
     const Editor = () => {
       const [input, setInput] = useState<Record<string, unknown>>({ capabilities: [] })
-      return aiRunAction.renderEditor({
-        commands: [],
-        input,
-        uiState: {},
-        patchInput: patch => setInput(current => ({ ...current, ...patch })),
-        replaceInput: setInput,
-        patchUiState: vi.fn()
-      })
+      return (
+        <aiRunAction.Editor
+          commands={[]}
+          input={input}
+          uiState={{}}
+          patchInput={patch => setInput(current => ({ ...current, ...patch }))}
+          replaceInput={setInput}
+          patchUiState={vi.fn()}
+        />
+      )
     }
 
     render(<Editor />)

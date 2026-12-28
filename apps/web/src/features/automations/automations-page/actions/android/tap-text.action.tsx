@@ -1,22 +1,12 @@
-import { stringInputValue } from '../shared/input-values'
-import { defaultUiTextInput, normalizeUiTextInput, UiTextActionFields } from './ui-text-action-fields'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import { createFieldsAction } from '../shared/fields-action'
+import { uiTextFields } from './ui-text-fields'
 
-export const tapTextAction: AutomationActionDefinition = {
+export const tapTextAction = createFieldsAction({
   uses: 'android.tapText',
   iconKey: 'click',
-  defaultInput: defaultUiTextInput,
-  normalizeInput: normalizeUiTextInput,
-  summary: (input, t) => {
-    const text = stringInputValue(input, 'text')
-    return text
-      ? t('uiText.tapSummary', { text, match: input.match === 'contains' ? 'contains' : 'exact' })
+  fields: uiTextFields,
+  summary: ({ text, match }, t) =>
+    text
+      ? t('uiText.tapSummary', { text, match: match === 'contains' ? 'contains' : 'exact' })
       : t('uiText.tapSummaryEmpty')
-  },
-  renderEditor: ({ input, patchInput }) => (
-    <UiTextActionFields
-      input={input}
-      patchInput={patchInput}
-    />
-  )
-}
+})

@@ -78,12 +78,7 @@ export const createSnapshotAction: AutomationActionDefinition = {
   defaultInput: () => ({ name: '' }),
   normalizeInput: input => normalizeStringInput(input, 'name'),
   summary: (input, t) => stringInputValue(input, 'name') || t('snapshot.summaryEmpty'),
-  renderEditor: ({ input, patchInput }) => (
-    <CreateSnapshotEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: CreateSnapshotEditor
 }
 
 export const revertSnapshotAction: AutomationActionDefinition = {
@@ -95,10 +90,5 @@ export const revertSnapshotAction: AutomationActionDefinition = {
     const name = stringInputValue(input, 'name')
     return name ? t('snapshot.revertSummary', { name }) : t('snapshot.summaryEmpty')
   },
-  renderEditor: ({ input, patchInput }) => (
-    <RevertSnapshotEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: RevertSnapshotEditor
 }

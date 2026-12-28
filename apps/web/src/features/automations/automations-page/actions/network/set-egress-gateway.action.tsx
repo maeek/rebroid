@@ -152,5 +152,5 @@ export const setEgressGatewayAction: AutomationActionDefinition = {
       ? t('egressGateway.summaryWait', { gateway })
       : t('egressGateway.summaryRoute', { gateway })
   },
-  renderEditor: props => <SetEgressGatewayEditor {...props} />
+  Editor: SetEgressGatewayEditor
 }

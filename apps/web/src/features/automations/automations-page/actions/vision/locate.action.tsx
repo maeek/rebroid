@@ -95,10 +95,5 @@ export const visionLocateAction: AutomationActionDefinition = {
     maxResults: Math.min(50, Math.max(1, numberInputValue(input, 'maxResults', 5)))
   }),
   summary: (input, t) => stringInputValue(input, 'query') || t('vision.queryEmpty'),
-  renderEditor: ({ input, patchInput }) => (
-    <LocateEditor
-      input={input}
-      patchInput={patchInput}
-    />
-  )
+  Editor: LocateEditor
 }

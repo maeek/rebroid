@@ -149,7 +149,7 @@ const createFallbackDefinition = (uses: string, command?: AutomationCommand): Au
         .map(([key, value]) => `${key}: ${String(value)}`)
         .join(', ')
     },
-    renderEditor: props => <SchemaActionFields {...props} />
+    Editor: SchemaActionFields
   }
 }
 

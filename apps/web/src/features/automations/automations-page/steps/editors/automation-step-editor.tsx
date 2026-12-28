@@ -69,7 +69,7 @@ export function AutomationStepEditor({
         key={`${step.clientKey}:${step.uses}`}
         value={{ command, input, stepOptions, patchInput }}
       >
-        {definition.renderEditor(editorProps)}
+        <definition.Editor {...editorProps} />
       </AutomationInputContext.Provider>
     </Section>
   )
