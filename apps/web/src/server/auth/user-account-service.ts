@@ -223,8 +223,6 @@ export const userAccountService = {
   deleteUser,
   deleteUsers,
   setUsersDisabled,
-  setUserDisabled: (id: string, disabled: boolean, administrator: DirectoryMutation) =>
-    updateUser(id, { disabled }, administrator),
   updateUser,
   updateOwnProfile: async (
     id: string,

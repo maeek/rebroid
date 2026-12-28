@@ -6,14 +6,6 @@
  */
 export const definitionErrorKey = (deviceId: string | null, field: string | null) => `${deviceId ?? ''}/${field ?? ''}`
 
-/** The device id and field a `fieldErrors` key of a hardware change names. */
-export const parseDefinitionErrorKey = (key: string): { deviceId: string | null; field: string | null } => {
-  const split = key.lastIndexOf('/')
-  const deviceId = key.slice(0, Math.max(split, 0))
-  const field = key.slice(split + 1)
-  return { deviceId: deviceId === '' ? null : deviceId, field: field === '' ? null : field }
-}
-
 /** Groups refusals by their key, keeping each code once. */
 export const groupDefinitionErrors = (
   errors: readonly { deviceId: string | null; field: string | null; code: string }[]

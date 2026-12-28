@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { egressGatewayStatePresentation, exitCountryName } from './egress-gateway-state'
+import { egressGatewayStatePresentation } from './egress-gateway-state'
 
 describe('egress gateway state presentation', () => {
   it('names each state the way the operator guide does and flags the ones without internet', () => {
@@ -19,12 +19,5 @@ describe('egress gateway state presentation', () => {
       ['Failing', 'danger', false]
     ])
     expect(egressGatewayStatePresentation('tunnel-down').description).toMatch(/no internet/)
-  })
-
-  it('names the country of an exit IP check when it reported a region code', () => {
-    expect(exitCountryName('SE')).toBe('Sweden')
-    expect(exitCountryName('se')).toBe('Sweden')
-    expect(exitCountryName('Atlantis')).toBe('Atlantis')
-    expect(exitCountryName(null)).toBeNull()
   })
 })

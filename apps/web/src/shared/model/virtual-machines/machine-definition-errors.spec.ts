@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { definitionErrorKey, groupDefinitionErrors, parseDefinitionErrorKey } from './machine-definition-errors'
+import { definitionErrorKey, groupDefinitionErrors } from './machine-definition-errors'
 
 describe('machine definition error keys', () => {
   it.each([
-    ['disk:vda', 'bus'],
-    ['interface:52:54:00:aa:bb:cc', null],
-    [null, 'vcpus'],
-    [null, null]
-  ])('round-trips %s and %s', (deviceId, field) => {
-    expect(parseDefinitionErrorKey(definitionErrorKey(deviceId, field))).toEqual({ deviceId, field })
+    ['disk:vda', 'bus', 'disk:vda/bus'],
+    ['interface:52:54:00:aa:bb:cc', null, 'interface:52:54:00:aa:bb:cc/'],
+    [null, 'vcpus', '/vcpus'],
+    [null, null, '/']
+  ])('names %s and %s as %s', (deviceId, field, key) => {
+    expect(definitionErrorKey(deviceId, field)).toBe(key)
   })
 
   it('groups codes once per key', () => {

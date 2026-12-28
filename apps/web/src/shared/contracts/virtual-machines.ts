@@ -163,22 +163,6 @@ export type VirtualMachinePulse = Omit<PulsesResponse['hosts'][number], 'hostId'
 export type VirtualMachineDefinitionDevice = MachineDefinition['devices'][number]
 /** @public */
 export type VirtualMachineDefinitionOperation = UpdateMachineDefinition['devices'][number]
-/**
- * Why a part of a definition change was refused.
- * @public
- */
-export type VirtualMachineDefinitionErrorCode =
-  | 'required'
-  | 'invalid'
-  | 'duplicate'
-  | 'immutable'
-  | 'unsupported'
-  | 'not_found'
-  | 'limit'
-  | 'xml_invalid'
-  | 'kind_changed'
-  | 'id_changed'
-  | 'rejected'
 
 export type VirtualMachinePendingChange = MachinePendingChanges['changes'][number]
 export type VirtualMachineSupportStatus = MachineCompatibility['checks'][number]['status']

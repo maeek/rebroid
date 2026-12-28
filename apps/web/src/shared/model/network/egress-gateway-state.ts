@@ -57,14 +57,3 @@ const presentations: Record<EgressGatewayState, EgressGatewayStatePresentation> 
  * `label` and `description` are English: show them through `useEgressRouteLabels()` (`@/shared/ui/network`).
  */
 export const egressGatewayStatePresentation = (state: EgressGatewayState) => presentations[state]
-
-let regionNames: Intl.DisplayNames | undefined
-
-/** The English name of the country an exit IP check reported, or the reported value when it is not a region code. */
-export const exitCountryName = (country: string | null) => {
-  const value = country?.trim()
-  if (!value) return null
-  if (!/^[A-Za-z]{2}$/.test(value)) return value
-  regionNames ??= new Intl.DisplayNames(['en'], { type: 'region', fallback: 'code' })
-  return regionNames.of(value.toUpperCase()) ?? value
-}

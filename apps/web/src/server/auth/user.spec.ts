@@ -296,7 +296,7 @@ describe('userService.changeOwnPassword', () => {
     await expect(userService.updateUser('admin', { groupIds: ['users'] }, await administrator())).rejects.toThrow(
       expected
     )
-    await expect(userService.setUserDisabled('admin', true, await administrator())).rejects.toThrow(expected)
+    await expect(userService.updateUser('admin', { disabled: true }, await administrator())).rejects.toThrow(expected)
     await expect(userService.deleteUser('admin', await administrator())).rejects.toThrow(expected)
     await expect(userService.deleteGroup('admins', await administrator())).rejects.toThrow(
       'Built-in groups cannot be deleted.'
