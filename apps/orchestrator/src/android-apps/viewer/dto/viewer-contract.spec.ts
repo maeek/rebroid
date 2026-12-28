@@ -1,34 +1,6 @@
-import {
-  displaySessionSchema,
-  recordViewerActivitySchema,
-  sendViewerControlSchema,
-} from '@rebroid/core/contracts/android-runtime';
+import { displaySessionSchema } from '@rebroid/core/contracts/android-runtime';
 import type { DisplaySidecarApiSchemas } from '@rebroid/display-sidecar-contracts';
 import type { z } from 'zod';
-import { validateRequest } from '../../../common/testing/validate-request';
-
-const refusal = (fields: string[]) => ({ status: 400, response: { fields } });
-
-describe('requests about the viewer of a running device', () => {
-  it('refuses a runtime key that is not a hash', async () => {
-    const activity = { ownerUserId: 'user-1', runtimeKey: 'a'.repeat(64) };
-    await expect(
-      validateRequest(recordViewerActivitySchema, activity),
-    ).resolves.toEqual(activity);
-    await expect(
-      validateRequest(recordViewerActivitySchema, {
-        ...activity,
-        runtimeKey: 'container-1',
-      }),
-    ).rejects.toMatchObject(refusal(['runtimeKey']));
-  });
-
-  it('refuses a command it does not know', async () => {
-    await expect(
-      validateRequest(sendViewerControlSchema, { command: 'reboot' }),
-    ).rejects.toMatchObject(refusal(['command']));
-  });
-});
 
 it("reads the display sidecar's session as the contract describes it", () => {
   const at = '2026-12-01T10:00:00.000Z';

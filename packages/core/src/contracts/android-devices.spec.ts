@@ -158,6 +158,7 @@ test("an egress route names a gateway or null", () => {
     {},
     { gatewayId: "" },
     { gatewayId: "gateway nl" },
+    { gatewayId: "gateway.nl" },
     { gatewayId: text(65) },
   ]);
 });
@@ -241,6 +242,7 @@ test("the list queries take one id or several", () => {
     { applicationIds: ["1", "2", "3", "4", "5", "6"] },
     { applicationIds: text(129) },
     { includeRunning: "false" },
+    { owner: "user-1" },
   ]);
   accepts(listAndroidDevicesQuerySchema, [{}, { ownerUserId: "user-1" }]);
   refuses(listAndroidDevicesQuerySchema, [{ includeRunning: "true" }]);

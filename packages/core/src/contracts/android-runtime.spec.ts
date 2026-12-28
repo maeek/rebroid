@@ -106,6 +106,7 @@ test("an upload says as text whether it replaces a file", () => {
     { overwrite: "yes" },
     { overwrite: "TRUE" },
     { overwrite: "" },
+    { scope: "all" },
   ]);
 });
 
