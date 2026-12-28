@@ -12,14 +12,15 @@
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createAuthority } from '@rebroid/agent-protocol';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { SignInSecret } from '@rebroid/core/contracts/saved-sign-ins';
 import { DataSource } from 'typeorm';
 import { sealEnvironment } from '../../../src/container-workspaces/templates/template-environment';
 import { orchestratorMigrations } from '../../../src/database/migrations';
-import { sealSecret } from '../../../src/database/secret-envelope';
 import { setWorkflowKeyring } from '../../../src/database/workflow-keyring';
+import { AgentAuthorityService } from '../../../src/host-agents/agent-authority.service';
+import { HostAgentsRepository } from '../../../src/host-agents/persistence/host-agents.repository';
+import { HostAgent } from '../../../src/host-agents/persistence/host-agent.entity';
 import { HostPrivateKeys } from '../../../src/libvirt/hosts/host-private-keys';
 import {
   type SignInConnection,
@@ -832,13 +833,12 @@ const seedHosts = async (
     });
   }
 
-  const authority = createAuthority(new Date('2026-12-01T10:01:00.000Z'));
+  const authority = await new AgentAuthorityService(
+    new HostAgentsRepository(db.getRepository(HostAgent)),
+  ).make();
   await insert(db, 'agent_authority', {
     id: 1,
-    certificate: authority.certificate,
-    sealedPrivateKey: JSON.stringify(
-      sealSecret(['agent-authority', 'private-key'], authority.privateKeyPem),
-    ),
+    ...authority.sealed,
     createdAt: at(1),
   });
   await insert(db, 'host_agents', {
@@ -1290,6 +1290,7 @@ const main = async () => {
   const db = await new DataSource({
     type: 'better-sqlite3',
     database: output,
+    entities: [HostAgent],
     migrations: orchestratorMigrations,
     migrationsRun: true,
   }).initialize();

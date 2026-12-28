@@ -72,7 +72,9 @@ describe('workflows of a release database', () => {
     const versions = (await readdir(releases, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map(({ name }) => name);
-    expect(versions).toEqual(expect.arrayContaining(['v0.7.0', 'v0.8.0']));
+    expect(versions).toEqual(
+      expect.arrayContaining(['v0.7.0', 'v0.8.0', 'v1.0.0']),
+    );
 
     for (const version of versions) {
       const database = join(directory, `${version}.sqlite`);

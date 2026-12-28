@@ -4,6 +4,8 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 
 ## Unreleased
 
+## v1.0.0 - 2026-12-28
+
 Rebroid now runs and opens more than Android:
 
 - **Virtual machines** on this server and others, with their console in the browser, templates, snapshots and disk backups.
@@ -18,6 +20,8 @@ Read the upgrade notes before you update: the default container security of Andr
 
 ### Upgrade notes
 
+- Upgrade from v0.7.0 or later. Earlier versions cannot be upgraded: install this release fresh and set up your devices and workflows again.
+- Take a backup before upgrading. A newer database cannot be opened by an older version, so going back means restoring that backup.
 - Android containers start with the **Restricted** security profile by default, without `--privileged`. A server that already saved a profile keeps it: choose **Restricted** under **Administration → Android → Defaults → Container security**, then stop and start each device. If Android does not boot with it, choose **Privileged** there. See [Android container profiles](docs/deployment.md#android-container-profiles).
 - The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
 - Workflows have a new format, `rebroid.io/automation/v3`. Saved workflows, schedules, webhooks, shortcuts and API clients that send v2 keep working. The API now returns v3: `kind` is `Workflow`, a required input names the machine type, and some steps have new names, such as `flow.wait` for `android.wait` and `screen.tap` for `android.tapNormalized`. Check scripts that read workflows from the API. Earlier releases cannot import v3 files.

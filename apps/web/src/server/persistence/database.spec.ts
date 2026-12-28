@@ -142,7 +142,7 @@ describe('fresh web database', () => {
   })
 
   it('keeps the fixture databases of the releases since v0.7.0', () => {
-    expect(releaseFixtures).toEqual(expect.arrayContaining(['v0.7.0', 'v0.8.0']))
+    expect(releaseFixtures).toEqual(expect.arrayContaining(['v0.7.0', 'v0.8.0', 'v1.0.0']))
   })
 
   it.each(releaseFixtures)('migrates the %s release database to the current schema', async release => {
