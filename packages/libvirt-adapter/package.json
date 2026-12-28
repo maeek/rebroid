@@ -60,7 +60,7 @@
     "oxlint": "catalog:",
     "prettier": "catalog:",
     "ssh2": "catalog:",
-    "ts-jest": "^29.4.15",
+    "ts-jest": "^29.4.16",
     "ts-node": "catalog:",
     "typescript": "catalog:"
   }

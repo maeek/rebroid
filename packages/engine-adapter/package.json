@@ -40,7 +40,7 @@
     "jest": "^30.5.2",
     "oxlint": "catalog:",
     "prettier": "catalog:",
-    "ts-jest": "^29.4.15",
+    "ts-jest": "^29.4.16",
     "ts-node": "catalog:",
     "typescript": "catalog:"
   }

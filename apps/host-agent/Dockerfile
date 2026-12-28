@@ -3,7 +3,7 @@
 # The agent that runs on a host, next to its libvirt daemon and container engine, and dials Rebroid.
 # Build from the repository root: docker build -f apps/host-agent/Dockerfile .
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /workspace
 # Node.js 25 and later no longer bundle Corepack.
 RUN npm install --global corepack@0.37.0 && corepack enable
@@ -34,7 +34,7 @@ COPY apps/host-agent/src /workspace/apps/host-agent/src
 WORKDIR /workspace/apps/host-agent
 RUN pnpm build
 
-FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runner
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 ENV NODE_ENV=production
 RUN apk add --no-cache tini
 WORKDIR /opt/rebroid-agent
