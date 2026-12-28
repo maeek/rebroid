@@ -290,7 +290,6 @@ function InspectorTabs({
     >
       <TabsList
         ariaLabel={t('tabs.label')}
-        variant='resource'
         className='w-fit max-w-full'
       >
         <TabsTrigger

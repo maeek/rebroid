@@ -68,7 +68,6 @@ export function TestWorkflowOnDevice({
   disabled,
   open: controlledOpen,
   onOpenChange,
-  label,
   onRunStarted
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
@@ -81,7 +80,6 @@ export function TestWorkflowOnDevice({
   disabled?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  label?: string
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
   const t = useTranslations('automationWorkflows.testRun')
@@ -105,7 +103,7 @@ export function TestWorkflowOnDevice({
             aria-hidden
             className='size-4'
           />
-          {label ?? (unsaved ? t('testDraft') : t('runOnDevice'))}
+          {unsaved ? t('testDraft') : t('runOnDevice')}
         </Button>
       </ResponsiveDialogTrigger>
       {open ? (

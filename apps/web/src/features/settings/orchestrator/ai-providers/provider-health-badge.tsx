@@ -91,13 +91,11 @@ const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: str
 export const ProviderHealthBadge = ({
   provider,
   modelId,
-  compact,
   disabled = false,
   autoCheck = false
 }: {
   provider: AutomationAiProvider
   modelId?: string
-  compact?: boolean
   disabled?: boolean
   autoCheck?: boolean
 }) => {
@@ -109,44 +107,40 @@ export const ProviderHealthBadge = ({
   const t = useTranslations('settingsOrchestrator.ai.health')
 
   return (
-    <div className={cn('flex min-w-0 items-center gap-2', compact && 'text-xs')}>
+    <div className='flex min-w-0 items-center gap-2'>
       <AiHealthBadge
         health={health}
         isChecking={isChecking && !health}
       />
-      {compact ? null : (
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-md'
-          className={cn('size-7 shrink-0', styles.settingsIconAction)}
-          disabled={disabled || isManualChecking}
-          aria-label={t('check')}
-          onClick={checkHealth}
-        >
-          <IconRefresh
-            className={cn('size-4', isManualChecking && 'animate-spin')}
-            data-testid='provider-health-refresh-icon'
-          />
-        </Button>
-      )}
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon-md'
+        className={cn('size-7 shrink-0', styles.settingsIconAction)}
+        disabled={disabled || isManualChecking}
+        aria-label={t('check')}
+        onClick={checkHealth}
+      >
+        <IconRefresh
+          className={cn('size-4', isManualChecking && 'animate-spin')}
+          data-testid='provider-health-refresh-icon'
+        />
+      </Button>
     </div>
   )
 }
 
 export const ProviderHealthBanner = ({
   provider,
-  disabled = false,
-  autoCheck = false
+  disabled = false
 }: {
   provider: AutomationAiProvider
   disabled?: boolean
-  autoCheck?: boolean
 }) => {
   const selectedModelId =
     provider.models.find(model => model.enabled && model.defaultFor.length > 0)?.id ??
     provider.models.find(model => model.enabled)?.id
-  const { checkHealth, health, isChecking, isManualChecking } = useProviderHealth(provider, selectedModelId, autoCheck)
+  const { checkHealth, health, isChecking, isManualChecking } = useProviderHealth(provider, selectedModelId)
 
   return (
     <ProviderHealthBannerContent

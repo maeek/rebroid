@@ -42,25 +42,9 @@ import type { Route } from 'next'
 
 const deviceWorkflowsHref = { managed: appResourceHref, external: externalDeviceHref }
 
-export function RunWorkflowOnDevice({
-  workflow,
-  disabled,
-  open: controlledOpen,
-  onOpenChange,
-  label,
-  onNavigate
-}: {
-  workflow: { id: string; name: string }
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  label?: string
-  disabled?: boolean
-  onNavigate?: (href: Route) => void
-}) {
+export function RunWorkflowOnDevice({ workflow }: { workflow: { id: string; name: string } }) {
   const t = useTranslations('automationWorkflows.runOnDevice')
-  const [localOpen, setLocalOpen] = useState(false)
-  const open = controlledOpen ?? localOpen
-  const setOpen = onOpenChange ?? setLocalOpen
+  const [open, setOpen] = useState(false)
   return (
     <ResponsiveDialog
       open={open}
@@ -72,19 +56,17 @@ export function RunWorkflowOnDevice({
           variant='secondary'
           className='max-lg:min-h-11'
           data-workflow-run-on-device=''
-          disabled={disabled}
         >
           <IconPlayerPlay
             aria-hidden
             className='size-4'
           />
-          {label ?? t('button')}
+          {t('button')}
         </Button>
       </ResponsiveDialogTrigger>
       <WorkflowDevicePicker
         workflow={workflow}
         close={() => setOpen(false)}
-        onNavigate={onNavigate}
       />
     </ResponsiveDialog>
   )
@@ -92,12 +74,10 @@ export function RunWorkflowOnDevice({
 
 export function WorkflowDevicePicker({
   workflow,
-  close,
-  onNavigate
+  close
 }: {
   workflow: { id: string; name: string }
   close: () => void
-  onNavigate?: (href: Route) => void
 }) {
   const t = useTranslations('automationWorkflows.runOnDevice')
   return (
@@ -110,22 +90,13 @@ export function WorkflowDevicePicker({
         <WorkflowMachineChoices
           workflowId={workflow.id}
           close={close}
-          onNavigate={onNavigate}
         />
       </ResponsiveDialogBody>
     </ResponsiveDialogContent>
   )
 }
 
-function WorkflowMachineChoices({
-  workflowId,
-  close,
-  onNavigate
-}: {
-  workflowId: string
-  close: () => void
-  onNavigate?: (href: Route) => void
-}) {
+function WorkflowMachineChoices({ workflowId, close }: { workflowId: string; close: () => void }) {
   const t = useTranslations('automationWorkflows')
   const router = useRouter()
   const [choice, setChoice] = useState('')
@@ -140,7 +111,7 @@ function WorkflowMachineChoices({
   const ready = target && workflow && !options.isFetching && !options.error
   const navigate = (href: Route) => {
     close()
-    afterClosingBackEntry(() => (onNavigate ?? router.push)(href))
+    afterClosingBackEntry(() => router.push(href))
   }
   const run = (machine: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) =>
     start(() => runOnMachineAction(workflowId, { target: machineTarget(machine), ...inputs.payload }), {

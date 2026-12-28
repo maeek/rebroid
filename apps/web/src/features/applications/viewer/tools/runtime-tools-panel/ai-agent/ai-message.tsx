@@ -90,18 +90,10 @@ const markdownComponents: Components = {
   ul: ({ children }) => <ul className='my-1 list-disc space-y-1 pl-5'>{children}</ul>
 }
 
-export const AiAssistantMarkdownText = ({
-  text,
-  muted,
-  cursor
-}: {
-  text: string
-  muted?: boolean
-  cursor?: ReactNode
-}) => {
+export const AiAssistantMarkdownText = ({ text }: { text: string }) => {
   const planLabel = useTranslations('viewer.ai.planLabels')
   return (
-    <div className={cn('min-w-0 wrap-anywhere text-sm leading-6', muted ? 'text-foreground-muted' : 'text-foreground')}>
+    <div className='min-w-0 wrap-anywhere text-sm leading-6 text-foreground'>
       <Markdown
         skipHtml
         remarkPlugins={[remarkGfm]}
@@ -109,7 +101,6 @@ export const AiAssistantMarkdownText = ({
       >
         {normalizePublicAiText(text, undefined, id => planLabel(id))}
       </Markdown>
-      {cursor}
     </div>
   )
 }

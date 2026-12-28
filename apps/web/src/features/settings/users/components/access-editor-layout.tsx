@@ -38,10 +38,7 @@ export const AccessEditorLayout = ({
       }}
       className={cn('grid min-w-0 gap-6', selectedTab && motion.revealPanel)}
     >
-      <TabsList
-        ariaLabel={access ? t('userTabs') : t('groupTabs')}
-        variant='resource'
-      >
+      <TabsList ariaLabel={access ? t('userTabs') : t('groupTabs')}>
         <TabsTrigger
           value='account'
           icon={<IdentityIcon className='size-3.5' />}

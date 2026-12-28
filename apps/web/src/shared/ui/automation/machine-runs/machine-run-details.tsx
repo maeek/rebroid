@@ -28,7 +28,6 @@ export function MachineRunDetails({
   endpoint,
   runId,
   canViewFullTrace,
-  canEditWorkflow = canViewFullTrace,
   href,
   onOpenRun,
   onRunAgain
@@ -36,7 +35,6 @@ export function MachineRunDetails({
   endpoint: string
   runId: string
   canViewFullTrace: boolean
-  canEditWorkflow?: boolean
   href: (runId: string) => Route
   onOpenRun: (runId: string) => void
   /** Opens the run dialog for the same workflow; omitted where this tab cannot start runs. */
@@ -96,7 +94,7 @@ export function MachineRunDetails({
               {t('details.runAgain')}
             </Button>
           ) : null}
-          {run.automationName && canEditWorkflow ? (
+          {run.automationName && canViewFullTrace ? (
             <Button
               variant='secondary'
               size='sm'
@@ -144,7 +142,6 @@ export function MachineRunDetails({
       >
         <TabsList
           ariaLabel={t('details.label')}
-          variant='resource'
           className='w-fit max-w-full'
         >
           <TabsTrigger

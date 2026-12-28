@@ -84,7 +84,6 @@ export function AutomationRunTrace({
     >
       <TabsList
         ariaLabel={t('tabsLabel')}
-        variant='resource'
         actions={
           active ? (
             <MutationButton

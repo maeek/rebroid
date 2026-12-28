@@ -11,7 +11,6 @@ export const PlatformRouteUnavailable = ({
   backAction = 'home',
   requestId,
   engineUnavailable = false,
-  before,
   failureTitle,
   failureDescription,
   ...page
@@ -23,8 +22,6 @@ export const PlatformRouteUnavailable = ({
   requestId?: string
   /** Names the container engine as what did not answer, instead of the orchestrator. */
   engineUnavailable?: boolean
-  /** Rendered above the failure, inside the page content. */
-  before?: ReactNode
   failureTitle?: string
   failureDescription?: string
 } & (RegisteredPage | UnregisteredPage)) => {
@@ -37,7 +34,6 @@ export const PlatformRouteUnavailable = ({
         description={description}
       />
       <PageContent>
-        {before}
         <PageLoadFailure
           requestId={requestId}
           title={failureTitle ?? t(engineUnavailable ? 'engineTitle' : 'title')}

@@ -65,13 +65,7 @@ function CreateWebhookForm({ onIssued }: { onIssued: (issued: Issued) => void })
   )
 }
 
-export function CreateWebhookDialog({
-  disabled = false,
-  onCreated
-}: {
-  disabled?: boolean
-  onCreated?: (endpoint: WebhookEndpoint) => void
-}) {
+export function CreateWebhookDialog({ disabled = false }: { disabled?: boolean }) {
   const t = useTranslations('automationPages.webhooks')
   const router = useRouter()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -84,16 +78,15 @@ export function CreateWebhookDialog({
         type='button'
         aria-haspopup='dialog'
         disabled={disabled}
-        variant={onCreated ? 'secondary' : 'primary'}
         onClick={() => setOpen(true)}
       >
-        {onCreated ? t('create.newAction') : t('create.action')}
+        {t('create.action')}
       </Button>
       <FormDialog
         open={open}
         onOpenChange={setOpen}
         title={t('create.title')}
-        description={onCreated ? t('create.descriptionInline') : t('create.description')}
+        description={t('create.description')}
         // The dialog with the new URL opens over this one and keeps the focus.
         finalFocus={() => (issued ? false : trigger.current)}
       >
@@ -105,11 +98,9 @@ export function CreateWebhookDialog({
         />
       </FormDialog>
       <WebhookUrlDialog
-        continueLabel={onCreated ? t('create.continue') : undefined}
         url={issued ? webhookUrl(issued.capability) : ''}
         onClose={() => {
-          if (issued && onCreated) onCreated(issued.endpoint)
-          else if (issued) router.push(pagePath('/automations/webhooks/[id]', { id: issued.endpoint.id }))
+          if (issued) router.push(pagePath('/automations/webhooks/[id]', { id: issued.endpoint.id }))
           setIssued(null)
           router.refresh()
         }}

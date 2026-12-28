@@ -26,12 +26,10 @@ export type Issued = { endpoint: WebhookEndpoint; capability: string }
 export type FinalFocus = ComponentProps<typeof ResponsiveDialogContent>['finalFocus']
 export function WebhookUrlDialog({
   url,
-  continueLabel,
   onClose,
   finalFocus
 }: {
   url: string
-  continueLabel?: string
   onClose: () => void
   finalFocus?: FinalFocus
 }) {
@@ -55,7 +53,7 @@ export function WebhookUrlDialog({
               value={url}
               label={t('copy')}
             />
-            <Button onClick={onClose}>{continueLabel ?? t('done')}</Button>
+            <Button onClick={onClose}>{t('done')}</Button>
           </DialogFooter>
         </ResponsiveDialogBody>
       </ResponsiveDialogContent>

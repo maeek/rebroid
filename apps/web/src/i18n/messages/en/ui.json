@@ -21,8 +21,7 @@
     "uploading": "Uploading…",
     "choose": "Choose file",
     "chooseNamed": "Choose {name}",
-    "empty": "No file selected",
-    "progress": "File upload progress"
+    "empty": "No file selected"
   },
   "field": {
     "unsaved": "Unsaved change",

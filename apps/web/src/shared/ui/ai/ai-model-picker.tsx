@@ -23,7 +23,6 @@ export const AiModelPicker = ({
   health,
   isCheckingHealth = false,
   defaultOpen,
-  trigger,
   advanced,
   onSelectModel,
   onVisionProviderChange,
@@ -39,7 +38,6 @@ export const AiModelPicker = ({
   health?: AutomationAiProviderHealth | null
   isCheckingHealth?: boolean
   defaultOpen?: boolean
-  trigger?: ReactNode
   advanced?: ReactNode
   onSelectModel: (providerId: string, modelId: string) => void
   onVisionProviderChange?: (providerId: string) => void
@@ -56,7 +54,6 @@ export const AiModelPicker = ({
   }
   const hasVisionPicker = Boolean(onVisionProviderChange && onVisionModelChange)
   const showReadOnlyPlannerChip =
-    !trigger &&
     !hasVisionPicker &&
     !advanced &&
     !onRecheckHealth &&
@@ -79,17 +76,13 @@ export const AiModelPicker = ({
       open={open}
       onOpenChange={changeOpen}
     >
-      {trigger ? (
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      ) : (
-        <PopoverTrigger asChild>
-          <AiModelPickerTrigger
-            selectedModel={selectedModel}
-            health={health}
-            isCheckingHealth={isCheckingHealth}
-          />
-        </PopoverTrigger>
-      )}
+      <PopoverTrigger asChild>
+        <AiModelPickerTrigger
+          selectedModel={selectedModel}
+          health={health}
+          isCheckingHealth={isCheckingHealth}
+        />
+      </PopoverTrigger>
       <PopoverContent
         side='top'
         align='end'

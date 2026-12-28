@@ -56,10 +56,7 @@ export const ResourceNavigationPreview = () => {
             onValueChange={setTab}
             className='grid gap-4'
           >
-            <TabsList
-              variant='resource'
-              ariaLabel='Preview tabs'
-            >
+            <TabsList ariaLabel='Preview tabs'>
               {sections.map(({ id, label, Icon }) => (
                 <TabsTrigger
                   key={id}

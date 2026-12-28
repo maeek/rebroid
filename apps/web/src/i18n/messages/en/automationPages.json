@@ -104,13 +104,10 @@
     },
     "create": {
       "action": "Create webhook",
-      "newAction": "Create new webhook",
       "title": "Create webhook",
       "description": "Give the event source a name. You can add workflows as listeners after creation.",
-      "descriptionInline": "Name the endpoint to get a URL for your sender.",
       "name": "Name",
-      "creating": "Creating…",
-      "continue": "Continue setup"
+      "creating": "Creating…"
     },
     "rename": {
       "title": "Rename webhook",
@@ -192,7 +189,6 @@
       "reviewBindings": "Review bindings",
       "workflow": "Workflow",
       "chooseWorkflow": "Choose a workflow",
-      "summary": "When {endpoint} receives a request, run {workflow} on {machine}.",
       "saving": "Saving…",
       "save": "Save listener",
       "pointerIssue": "Fix the request body pointer for “{key}”.",

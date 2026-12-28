@@ -11,7 +11,6 @@ import type { AppPath } from '@/shared/navigation/pages'
 export const ServiceDetailLayout = ({
   page,
   refresh,
-  actions,
   children,
   health,
   healthNotice,
@@ -20,7 +19,6 @@ export const ServiceDetailLayout = ({
 }: {
   page: AppPath
   refresh: ReactNode
-  actions?: ReactNode
   children: ReactNode
   health?: DisplayServiceHealth
   healthNotice?: Omit<ComponentProps<typeof ServiceHealthNotice>, 'health'>
@@ -55,7 +53,6 @@ export const ServiceDetailLayout = ({
         compact={false}
         titleBadge={titleBadge}
         breadcrumbRefresh={refresh}
-        actions={actions}
       />
       <PageContent>
         {!loading && !healthy ? (

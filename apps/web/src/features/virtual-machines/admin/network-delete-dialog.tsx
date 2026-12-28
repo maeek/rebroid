@@ -49,7 +49,6 @@ const useAttachedMachines = (networks: readonly VirtualMachineNetwork[] | null, 
 export const DeleteNetworksDialog = ({
   networks,
   pending,
-  error,
   typedConfirmation = false,
   knownAttached,
   onConfirm,
@@ -58,7 +57,6 @@ export const DeleteNetworksDialog = ({
   /** The networks to delete; null while the dialog is closed. */
   networks: readonly VirtualMachineNetwork[] | null
   pending: boolean
-  error?: string
   /** Asks for the network's name before the confirm button works. Only for a single network. */
   typedConfirmation?: boolean
   /** The attached machines when the page already read them; `null` when that read failed. */
@@ -89,7 +87,6 @@ export const DeleteNetworksDialog = ({
       confirmationText={typedConfirmation && single ? single.name : undefined}
       confirmDisabled={!loaded}
       pending={pending}
-      error={error}
       onConfirm={onConfirm}
       onOpenChange={onOpenChange}
     >

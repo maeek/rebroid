@@ -29,18 +29,15 @@ const useTabsContext = () => {
 export const TabsRoot = ({
   children,
   className,
-  idPrefix,
   value,
   onValueChange
 }: {
   children: ReactNode
   className?: string
-  idPrefix?: string
   value: string
   onValueChange: (value: string) => void
 }) => {
-  const generatedId = useId()
-  const baseId = idPrefix ?? generatedId
+  const baseId = useId()
 
   return (
     <TabsContext.Provider value={{ baseId, value, onValueChange }}>
@@ -49,56 +46,37 @@ export const TabsRoot = ({
   )
 }
 
-const TabsListVariantContext = createContext<'segmented' | 'scrollable' | 'immersive' | 'resource'>('segmented')
-
 export const TabsList = ({
   actions,
   ariaLabel,
   children,
-  className,
-  variant = 'segmented'
+  className
 }: {
   actions?: ReactNode
   ariaLabel: string
   children: ReactNode
   className?: string
-  variant?: 'segmented' | 'scrollable' | 'immersive' | 'resource'
 }) => {
   const { value } = useTabsContext()
-  const { containerRef, indicatorRef } = useResourceNavigationIndicator<HTMLDivElement>(
-    value,
-    ariaLabel,
-    variant === 'resource'
-  )
+  const { containerRef, indicatorRef } = useResourceNavigationIndicator<HTMLDivElement>(value, ariaLabel)
   return (
-    <TabsListVariantContext.Provider value={variant}>
-      <div className={cn('flex min-w-0 items-center gap-2', className)}>
-        <div
-          ref={containerRef}
-          role='tablist'
-          aria-label={ariaLabel}
-          data-variant={variant}
-          className={cn('min-w-0 flex-1', {
-            [resourceNavigationListClassName]: variant === 'resource',
-            'flex rounded-control border border-surface-border/70 bg-surface-band/35 p-1': variant === 'segmented',
-            'scrollbar-thin flex gap-1 overflow-x-auto transform-gpu rounded-panel border border-surface-border/60 bg-surface-band/28 p-1.5':
-              variant === 'scrollable',
-            'scrollbar-thin flex gap-1 overflow-x-auto transform-gpu': variant === 'immersive'
-          })}
-        >
-          {children}
-          {variant === 'resource' ? (
-            <span
-              ref={indicatorRef}
-              aria-hidden
-              className={motion.indicator}
-              data-slot='resource-navigation-indicator'
-            />
-          ) : null}
-        </div>
-        {actions ? <div className='shrink-0'>{actions}</div> : null}
+    <div className={cn('flex min-w-0 items-center gap-2', className)}>
+      <div
+        ref={containerRef}
+        role='tablist'
+        aria-label={ariaLabel}
+        className={cn('min-w-0 flex-1', resourceNavigationListClassName)}
+      >
+        {children}
+        <span
+          ref={indicatorRef}
+          aria-hidden
+          className={motion.indicator}
+          data-slot='resource-navigation-indicator'
+        />
       </div>
-    </TabsListVariantContext.Provider>
+      {actions ? <div className='shrink-0'>{actions}</div> : null}
+    </div>
   )
 }
 
@@ -133,7 +111,6 @@ export const TabsTrigger = ({
 }) => {
   const context = useTabsContext()
   const active = context.value === value
-  const resource = useContext(TabsListVariantContext) === 'resource'
 
   return (
     <button
@@ -142,22 +119,15 @@ export const TabsTrigger = ({
       id={`${context.baseId}-tab-${value}`}
       aria-controls={`${context.baseId}-panel-${value}`}
       aria-selected={active}
-      data-resource-item={resource ? value : undefined}
+      data-resource-item={value}
       tabIndex={active ? 0 : -1}
       disabled={disabled}
       className={cn(
         focusRingClassName,
-        resource
-          ? cn(
-              resourceNavigationItemClassName,
-              resourceNavigationInteractiveClassName,
-              'inline-flex items-center gap-1.5',
-              active && resourceNavigationActiveClassName
-            )
-          : cn(
-              'flex min-h-8 flex-1 touch:min-h-[var(--touch-target-size)] items-center justify-center gap-2 rounded-control border border-transparent px-3 text-sm font-medium whitespace-nowrap text-foreground-muted transition-[color,background-color,border-color,box-shadow] hover:bg-control/50 hover:text-foreground',
-              active && 'border-surface-border/65 bg-control text-foreground shadow-control'
-            ),
+        resourceNavigationItemClassName,
+        resourceNavigationInteractiveClassName,
+        'inline-flex items-center gap-1.5',
+        active && resourceNavigationActiveClassName,
         'disabled:pointer-events-none disabled:opacity-50',
         className
       )}

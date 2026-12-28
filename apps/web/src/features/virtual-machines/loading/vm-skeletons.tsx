@@ -69,17 +69,15 @@ export const CodePanelSkeleton = () => (
 )
 
 /** A table on the page: its search row and rows of cells. */
-export const TableSkeleton = ({ rows = 8, toolbar = true }: { rows?: number; toolbar?: boolean }) => (
+export const TableSkeleton = ({ rows = 8 }: { rows?: number }) => (
   <div
     aria-hidden='true'
     className='grid gap-3'
   >
-    {toolbar ? (
-      <div className='flex gap-2'>
-        <Skeleton className='h-9 w-64 max-w-full' />
-        <Skeleton className='h-9 w-24' />
-      </div>
-    ) : null}
+    <div className='flex gap-2'>
+      <Skeleton className='h-9 w-64 max-w-full' />
+      <Skeleton className='h-9 w-24' />
+    </div>
     <div className='grid gap-px overflow-hidden rounded-panel'>
       {Array.from({ length: rows }, (_, index) => (
         <div

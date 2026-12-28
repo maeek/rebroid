@@ -22,7 +22,6 @@ type ApplicationProfileSelectProps = {
   onModeChange?: (mode: ApplicationProfileMode) => void
   onNameChange: (name: string) => void
   disabled?: boolean
-  allowCustomName?: boolean
   selectedProfile?: { mode: ApplicationProfileMode; name: string }
   canDeleteProfiles?: boolean
   onDeleteProfile?: (name: string) => Promise<void> | void
@@ -46,7 +45,6 @@ export const ApplicationProfileSelect = ({
   onModeChange,
   onNameChange,
   disabled,
-  allowCustomName = true,
   selectedProfile,
   canDeleteProfiles,
   onDeleteProfile
@@ -194,28 +192,26 @@ export const ApplicationProfileSelect = ({
                 </SelectItem>
               )
             })}
-            <Visible when={allowCustomName}>
-              <SelectItem
-                value={newProfileValue}
-                label={t('new')}
-                className={profileOptionItemClassName}
-              >
-                <span className='flex w-full min-w-0 items-center gap-3'>
-                  <span className='grid size-7 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
-                    <IconDatabasePlus className='size-4' />
-                  </span>
-                  <span className='min-w-0 flex-1'>
-                    <span className='block truncate font-medium'>{t('new')}</span>
-                    <span className='block truncate text-xs text-foreground-muted'>{t('newHint')}</span>
-                  </span>
+            <SelectItem
+              value={newProfileValue}
+              label={t('new')}
+              className={profileOptionItemClassName}
+            >
+              <span className='flex w-full min-w-0 items-center gap-3'>
+                <span className='grid size-7 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
+                  <IconDatabasePlus className='size-4' />
                 </span>
-              </SelectItem>
-            </Visible>
+                <span className='min-w-0 flex-1'>
+                  <span className='block truncate font-medium'>{t('new')}</span>
+                  <span className='block truncate text-xs text-foreground-muted'>{t('newHint')}</span>
+                </span>
+              </span>
+            </SelectItem>
           </SelectContent>
         </Select>
       </FormField>
 
-      <Visible when={allowCustomName && editNewProfileName}>
+      <Visible when={editNewProfileName}>
         <FormField
           label={t('newName')}
           modified={modified}

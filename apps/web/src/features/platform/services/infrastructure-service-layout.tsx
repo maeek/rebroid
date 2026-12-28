@@ -14,7 +14,6 @@ export const InfrastructureServiceLayout = ({
   actions,
   health,
   healthNotice,
-  limits,
   diagnostics,
   apiUrl,
   container,
@@ -25,7 +24,6 @@ export const InfrastructureServiceLayout = ({
   actions: ReactNode
   health?: ComponentProps<typeof ServiceDetailLayout>['health']
   healthNotice?: ComponentProps<typeof ServiceDetailLayout>['healthNotice']
-  limits?: ReactNode
   diagnostics?: ReactNode
   apiUrl?: string
   container?: ServiceContainer
@@ -54,7 +52,7 @@ export const InfrastructureServiceLayout = ({
       loading={loading}
     >
       {serviceId === 'docker' ? (
-        (diagnostics ?? limits)
+        diagnostics
       ) : (
         <SettingsSections>
           <ServiceSummarySection

@@ -12,7 +12,6 @@ type DialogActionsProps = {
   leading?: ReactNode
   cancelLabel?: ReactNode
   cancelVariant?: 'secondary' | 'ghost' | 'outline'
-  cancelClassName?: string
   cancelRef?: Ref<HTMLButtonElement>
   /** Defaults to `pending`. */
   cancelDisabled?: boolean
@@ -20,16 +19,12 @@ type DialogActionsProps = {
   onCancel?: () => void
   /** Without a label the footer shows only the cancel button and `leading`. */
   submitLabel?: ReactNode
-  /** Defaults to `button` when `onSubmit` is given, otherwise `submit`. */
-  submitType?: 'submit' | 'button'
   submitVariant?: 'primary' | 'danger'
-  submitClassName?: string
-  /** Submits a form outside the footer. */
-  form?: string
   disabled?: boolean
   /** Without a pending state the submit action is a plain button rather than a MutationButton. */
   pending?: boolean
   pendingLabel?: ReactNode
+  /** Without a handler the submit button submits the form around the footer. */
   onSubmit?: () => void
 }
 
@@ -39,15 +34,11 @@ export const DialogActions = ({
   leading,
   cancelLabel,
   cancelVariant = 'secondary',
-  cancelClassName,
   cancelRef,
   cancelDisabled,
   onCancel,
   submitLabel,
-  submitType,
   submitVariant,
-  submitClassName,
-  form,
   disabled,
   pending,
   pendingLabel,
@@ -59,7 +50,6 @@ export const DialogActions = ({
       ref={cancelRef}
       type='button'
       variant={cancelVariant}
-      className={cancelClassName}
       disabled={cancelDisabled ?? pending}
       onClick={onCancel}
     >
@@ -67,10 +57,8 @@ export const DialogActions = ({
     </Button>
   )
   const submitProps = {
-    type: submitType ?? (onSubmit ? 'button' : 'submit'),
-    form,
+    type: onSubmit ? 'button' : 'submit',
     variant: submitVariant,
-    className: submitClassName,
     disabled,
     onClick: onSubmit
   } as const

@@ -10,16 +10,14 @@ type ConnectionLink = { href: Route; label: string; ariaLabel?: string; prefetch
 export const ServiceConnectionLinks = ({
   containerId,
   showContainerLink = true,
-  serviceName,
-  relatedLinks = []
+  serviceName
 }: {
   containerId?: string
   showContainerLink?: boolean
   serviceName?: string
-  relatedLinks?: ConnectionLink[]
 }) => {
   const t = useTranslations('sharedUi.serviceLinks')
-  const links = [...relatedLinks]
+  const links: ConnectionLink[] = []
   if (containerId) {
     if (showContainerLink) {
       links.push({

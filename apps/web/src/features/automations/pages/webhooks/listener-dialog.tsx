@@ -32,13 +32,11 @@ export const WebhookListenerDialog = ({
   machines,
   listener,
   fixedWorkflow,
-  endpointName,
   openInitially = false,
   review = false
 }: {
   openInitially?: boolean
   fixedWorkflow?: AutomationOption
-  endpointName?: string
   review?: boolean
   listener?: WebhookListener
   endpointId: string
@@ -152,11 +150,6 @@ export const WebhookListenerDialog = ({
                 draft={form.bindings}
                 onChange={form.setBindings}
               />
-            )}
-            {!listener && workflow && target.machine && endpointName && (
-              <p className='text-sm'>
-                {t('summary', { endpoint: endpointName, workflow: workflow.name, machine: target.machine.name })}
-              </p>
             )}
             {error && (
               <Notice
