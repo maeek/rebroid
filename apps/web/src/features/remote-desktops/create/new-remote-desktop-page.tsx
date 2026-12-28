@@ -7,7 +7,6 @@ import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { remoteDesktopHref } from '@/shared/model/machines/remote-desktop'
@@ -67,7 +66,6 @@ export const NewRemoteDesktopPage = ({
 }) => {
   const t = useTranslations('remoteDesktops.new')
   const router = useRouter()
-  const failureText = useFailureText()
   const form = useRemoteDesktopForm({
     save: createRemoteDesktopAction,
     onSaved: ({ id, name }) => {
@@ -97,7 +95,7 @@ export const NewRemoteDesktopPage = ({
           <Notice
             tone='danger'
             title={t('failed')}
-            description={failureText.message(form.failure)}
+            description={form.failure.message}
           />
         ) : null}
         {/* Under the form, so that nothing moves when the page follows its skeleton, which knows of no machine. */}

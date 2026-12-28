@@ -3,18 +3,9 @@
 import { useState } from 'react'
 import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
-import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useAction } from '@/hooks/use-action'
 import { setContainerWorkspaceIdleLimitAction } from '@/server/orchestrator/container-workspaces/actions'
@@ -58,7 +49,13 @@ const IdleLimitForm = ({
   const inherited =
     idleLimit.inheritedMinutes === null ? t('inheritedNever') : t('inherited', { minutes: idleLimit.inheritedMinutes })
   return (
-    <>
+    <DialogForm
+      submitLabel={t('save')}
+      pendingLabel={t('saving')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void save()}
+    >
       <div className='grid gap-3'>
         <SegmentedControl
           aria-label={t('label')}
@@ -80,7 +77,6 @@ const IdleLimitForm = ({
               step={1}
               buttonStep={15}
               unit={t('unit')}
-              disabled={pending}
               onChange={event => setMinutes(event.target.value)}
             />
           </FormField>
@@ -88,20 +84,7 @@ const IdleLimitForm = ({
           <p className='text-sm text-foreground-muted'>{stop === 'never' ? t('never') : inherited}</p>
         )}
       </div>
-      {failure ? (
-        <Notice
-          tone='danger'
-          title={failure.message}
-          requestId={failure.requestId}
-        />
-      ) : null}
-      <DialogActions
-        submitLabel={t('save')}
-        pending={pending}
-        pendingLabel={t('saving')}
-        onSubmit={() => void save()}
-      />
-    </>
+    </DialogForm>
   )
 }
 
@@ -119,28 +102,20 @@ export const IdleLimitDialog = ({
 }) => {
   const t = useTranslations('containerWorkspaces.idleLimit')
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
+      size='md'
+      title={t('title')}
+      description={t('description')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-md'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <ResponsiveDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          <IdleLimitForm
-            workspace={workspace}
-            onSaved={saved => {
-              onSaved(saved)
-              onOpenChange(false)
-            }}
-          />
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      <IdleLimitForm
+        workspace={workspace}
+        onSaved={saved => {
+          onSaved(saved)
+          onOpenChange(false)
+        }}
+      />
+    </FormDialog>
   )
 }

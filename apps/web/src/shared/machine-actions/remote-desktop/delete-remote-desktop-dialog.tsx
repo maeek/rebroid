@@ -1,35 +1,20 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useAction } from '@/hooks/use-action'
 import { deleteRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
 
-/** Deletes the entry. The computer itself is not touched. */
-export const DeleteRemoteDesktopDialog = ({
-  desktop,
-  open,
-  onOpenChange,
-  onDeleted
-}: {
+type DeleteRemoteDesktopProps = {
   desktop: Pick<RemoteDesktop, 'id' | 'name'>
-  open: boolean
-  onOpenChange: (open: boolean) => void
   onDeleted: () => void
-}) => {
+}
+
+const DeleteForm = ({ desktop, onDeleted }: DeleteRemoteDesktopProps) => {
   const t = useTranslations('remoteDesktops.delete')
-  const { run, pending, failure, clearFailure } = useAction()
+  const { run, pending, failure } = useAction()
 
   const remove = () =>
     run(async () => {
@@ -38,40 +23,33 @@ export const DeleteRemoteDesktopDialog = ({
     })
 
   return (
-    <ResponsiveDialog
+    <DialogForm
+      submitLabel={t('confirm')}
+      submitVariant='danger'
+      pendingLabel={t('pending')}
+      pending={pending}
+      failure={failure}
+      failureTitle={t('failed')}
+      onSubmit={() => void remove()}
+    />
+  )
+}
+
+/** Deletes the entry. The computer itself is not touched. */
+export const DeleteRemoteDesktopDialog = ({
+  open,
+  onOpenChange,
+  ...form
+}: DeleteRemoteDesktopProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const t = useTranslations('remoteDesktops.delete')
+  return (
+    <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!pending) onOpenChange(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (!next) clearFailure()
-      }}
+      onOpenChange={onOpenChange}
+      title={t('title', { name: form.desktop.name })}
+      description={t('description')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-lg'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <ResponsiveDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('title', { name: desktop.name })}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          {failure ? (
-            <Notice
-              tone='danger'
-              title={t('failed')}
-              description={failure.message}
-            />
-          ) : null}
-          <DialogActions
-            submitLabel={t('confirm')}
-            submitVariant='danger'
-            pending={pending}
-            pendingLabel={t('pending')}
-            onSubmit={() => void remove()}
-          />
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      <DeleteForm {...form} />
+    </FormDialog>
   )
 }

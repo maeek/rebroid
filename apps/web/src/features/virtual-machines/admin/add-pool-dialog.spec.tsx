@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewPoolReads } from './inventory-preview'
@@ -108,14 +108,16 @@ describe('AddPoolDialog', () => {
         code: 'upstream_error',
         status: 502,
         message: 'The host could not complete the operation.',
-        requestId: 'r'
+        requestId: 'req-7'
       }
     })
-    await open()
+    const dialog = await open()
     fill('images', '/var/lib/images')
     fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
 
-    expect(await screen.findByText('The host could not complete the operation.')).toBeTruthy()
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /The host could not complete the operation\..*req-7/
+    )
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })

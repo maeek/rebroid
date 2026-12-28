@@ -92,7 +92,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
 
   const closeForm = (open: boolean) => {
     setIsFormOpen(open)
-    if (!open && !isSaving) resetForm()
+    if (!open) resetForm()
   }
 
   const replaceTask = (task: ScheduledTask) => {

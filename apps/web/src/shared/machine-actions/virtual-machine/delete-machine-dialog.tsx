@@ -5,17 +5,9 @@ import { IconDisc } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -30,6 +22,7 @@ import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrato
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { ignoreEnter } from '../ignore-enter'
 import type {
   VirtualMachineRemovalDisk,
   VirtualMachineRemovalPlan,
@@ -37,11 +30,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 type Machine = Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'name' | 'displayName' | 'state'>
-
-const Body = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
 
 const keyOf = (disk: VirtualMachineRemovalDisk) => (disk.volume ? `${disk.volume.poolUuid}/${disk.volume.name}` : null)
 
@@ -77,6 +65,7 @@ const DiskRow = ({
           checked={checked}
           disabled={disabled}
           onCheckedChange={next => onCheckedChange(next === true)}
+          onKeyDown={ignoreEnter}
           className='mt-0.5'
         />
         <span className='grid min-w-0 flex-1 gap-0.5'>
@@ -107,22 +96,13 @@ const DiskRow = ({
   )
 }
 
-/**
- * Deletes a machine: its definition, snapshot metadata and saved state, then the disks ticked here. Disks only this
- * machine uses start ticked; installation images and disks other machines use do not.
- */
-export const DeleteMachineDialog = ({
-  machine,
-  open,
-  onOpenChange,
-  onDeleted
-}: {
+type DeleteMachineProps = {
   machine: Machine
-  open: boolean
-  onOpenChange: (open: boolean) => void
   /** The machine is gone. A page about it has to be left. */
   onDeleted?: () => void
-}) => {
+}
+
+const DeleteMachineForm = ({ machine, onDeleted, close }: DeleteMachineProps & { close: () => void }) => {
   const t = useTranslations('virtualMachines.delete')
   const tForceOff = useTranslations('virtualMachines.confirm.force-off')
   const queryClient = useQueryClient()
@@ -130,7 +110,7 @@ export const DeleteMachineDialog = ({
   const [selected, setSelected] = useState<Set<string> | null>(null)
   const [forceOff, setForceOff] = useState(false)
   const forceOffId = useId()
-  const { run, pendingKey, failure, clearFailure } = useAction<'remove' | 'force-off'>()
+  const { run, pendingKey, failure } = useAction<'remove' | 'force-off'>()
   const pending = pendingKey === 'remove'
   const plan = useQuery({
     queryKey: ['virtual-machines', 'removal', machine.hostId, machine.uuid],
@@ -139,7 +119,6 @@ export const DeleteMachineDialog = ({
         `/api/bff/virtual-machines/machines/${encodeURIComponent(machine.hostId)}/${encodeURIComponent(machine.uuid)}/removal`,
         signal
       ),
-    enabled: open,
     retry: false,
     staleTime: 0
   })
@@ -177,7 +156,7 @@ export const DeleteMachineDialog = ({
             variant: 'warning'
           })
         } else toast({ title: t('done', { name: label }), variant: 'success' })
-        onOpenChange(false)
+        close()
         onDeleted?.()
       },
       { key: 'remove' }
@@ -195,133 +174,130 @@ export const DeleteMachineDialog = ({
     )
 
   return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={next => {
-        if (!pending) onOpenChange(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (next) return
-        setSelected(null)
-        setForceOff(false)
-        clearFailure()
-      }}
+    <DialogForm
+      submitLabel={t('confirm')}
+      submitVariant='danger'
+      pendingLabel={t('pending')}
+      pending={pending}
+      submitDisabled={!plan.data || (running && !forceOff)}
+      failure={failure}
+      onSubmit={() => void remove()}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-lg'
-        drawerClassName='max-h-[92dvh]'
+      <section
+        aria-labelledby='delete-machine-disks'
+        className='grid gap-2'
       >
-        <Body>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('title', { name: label })}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          <section
-            aria-labelledby='delete-machine-disks'
+        <div className='grid gap-0.5'>
+          <h3
+            id='delete-machine-disks'
+            className='text-sm font-medium'
+          >
+            {t('disks')}
+          </h3>
+          <p className='text-xs text-foreground-muted'>{t('disksDescription')}</p>
+        </div>
+        {plan.isPending ? (
+          <div
+            aria-label={t('loading')}
             className='grid gap-2'
           >
-            <div className='grid gap-0.5'>
-              <h3
-                id='delete-machine-disks'
-                className='text-sm font-medium'
-              >
-                {t('disks')}
-              </h3>
-              <p className='text-xs text-foreground-muted'>{t('disksDescription')}</p>
-            </div>
-            {plan.isPending ? (
-              <div
-                aria-label={t('loading')}
-                className='grid gap-2'
-              >
-                <Skeleton className='h-12 rounded-control' />
-                <Skeleton className='h-12 rounded-control' />
-              </div>
-            ) : null}
-            {plan.isError ? (
-              <Notice
-                tone='danger'
-                title={failureText.message(plan.error)}
-                description={isBlocked ? t('forceOffDescription') : undefined}
-                actions={
-                  isBlocked ? (
-                    <MutationButton
-                      type='button'
-                      size='sm'
-                      variant='secondary'
-                      pending={pendingKey === 'force-off'}
-                      pendingLabel={t('forceOffPending')}
-                      onClick={() => void forceOffNow()}
-                    >
-                      {tForceOff('confirm')}
-                    </MutationButton>
-                  ) : undefined
-                }
-                retry={{ onRetry: () => void plan.refetch() }}
-              />
-            ) : null}
-            {plan.data && disks.length === 0 ? <p className='text-sm text-foreground-muted'>{t('noDisks')}</p> : null}
-            {disks.length > 0 ? (
-              <ul className='-mx-3 grid'>
-                {disks.map(disk => {
-                  const key = keyOf(disk)
-                  return (
-                    <DiskRow
-                      key={disk.target}
-                      disk={disk}
-                      checked={key !== null && chosen.has(key)}
-                      onCheckedChange={checked => {
-                        if (!key) return
-                        const next = new Set(chosen)
-                        if (checked) next.add(key)
-                        else next.delete(key)
-                        setSelected(next)
-                      }}
-                    />
-                  )
-                })}
-              </ul>
-            ) : null}
-          </section>
-          {running ? (
-            <Notice
-              tone='warning'
-              title={t('running')}
-            >
-              <label
-                htmlFor={forceOffId}
-                className='mt-2 flex cursor-pointer items-start gap-3'
-              >
-                <Checkbox
-                  id={forceOffId}
-                  checked={forceOff}
-                  onCheckedChange={next => setForceOff(next === true)}
-                  className='mt-0.5'
-                />
-                <span className='grid gap-0.5'>
-                  <span className='text-sm font-medium'>{t('forceOff')}</span>
-                  <span className='text-xs text-foreground-muted'>{t('forceOffDescription')}</span>
-                </span>
-              </label>
-            </Notice>
-          ) : null}
-          {failure ? (
-            <Notice
-              tone='danger'
-              title={failure.message}
-              requestId={failure.requestId}
-            />
-          ) : null}
-          <DialogActions
-            submitLabel={t('confirm')}
-            submitVariant='danger'
-            pending={pending}
-            pendingLabel={t('pending')}
-            disabled={!plan.data || (running && !forceOff)}
-            onSubmit={() => void remove()}
+            <Skeleton className='h-12 rounded-control' />
+            <Skeleton className='h-12 rounded-control' />
+          </div>
+        ) : null}
+        {plan.isError ? (
+          <Notice
+            tone='danger'
+            title={failureText.message(plan.error)}
+            description={isBlocked ? t('forceOffDescription') : undefined}
+            actions={
+              isBlocked ? (
+                <MutationButton
+                  type='button'
+                  size='sm'
+                  variant='secondary'
+                  pending={pendingKey === 'force-off'}
+                  pendingLabel={t('forceOffPending')}
+                  onClick={() => void forceOffNow()}
+                >
+                  {tForceOff('confirm')}
+                </MutationButton>
+              ) : undefined
+            }
+            retry={{ onRetry: () => void plan.refetch() }}
           />
-        </Body>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+        ) : null}
+        {plan.data && disks.length === 0 ? <p className='text-sm text-foreground-muted'>{t('noDisks')}</p> : null}
+        {disks.length > 0 ? (
+          <ul className='-mx-3 grid'>
+            {disks.map(disk => {
+              const key = keyOf(disk)
+              return (
+                <DiskRow
+                  key={disk.target}
+                  disk={disk}
+                  checked={key !== null && chosen.has(key)}
+                  onCheckedChange={checked => {
+                    if (!key) return
+                    const next = new Set(chosen)
+                    if (checked) next.add(key)
+                    else next.delete(key)
+                    setSelected(next)
+                  }}
+                />
+              )
+            })}
+          </ul>
+        ) : null}
+      </section>
+      {running ? (
+        <Notice
+          tone='warning'
+          title={t('running')}
+        >
+          <label
+            htmlFor={forceOffId}
+            className='mt-2 flex cursor-pointer items-start gap-3'
+          >
+            <Checkbox
+              id={forceOffId}
+              checked={forceOff}
+              onCheckedChange={next => setForceOff(next === true)}
+              onKeyDown={ignoreEnter}
+              className='mt-0.5'
+            />
+            <span className='grid gap-0.5'>
+              <span className='text-sm font-medium'>{t('forceOff')}</span>
+              <span className='text-xs text-foreground-muted'>{t('forceOffDescription')}</span>
+            </span>
+          </label>
+        </Notice>
+      ) : null}
+    </DialogForm>
+  )
+}
+
+/**
+ * Deletes a machine: its definition, snapshot metadata and saved state, then the disks ticked here. Disks only this
+ * machine uses start ticked; installation images and disks other machines use do not.
+ */
+export const DeleteMachineDialog = ({
+  open,
+  onOpenChange,
+  ...form
+}: DeleteMachineProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const t = useTranslations('virtualMachines.delete')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title', { name: virtualMachineName(form.machine) })}
+      description={t('description')}
+    >
+      <DeleteMachineForm
+        {...form}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }

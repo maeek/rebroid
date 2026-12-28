@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { dockerOperationLimitsSchema, type DockerOperationLimits } from '@rebroid/core/contracts/settings-forms'
 import { IconPencil } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
@@ -36,6 +35,7 @@ export const DockerOperationLimitsSection = ({
       enabled: !loading
     }
   )
+  const editRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<OperationLimitsDraft | null>(null)
   const { run, pending, failure, clearFailure } = useAction()
@@ -75,60 +75,58 @@ export const DockerOperationLimitsSection = ({
       value={Object.fromEntries(dockerOperationLimitFields.map(({ key }) => [key, Number(draft?.[key])]))}
       baseline={data}
     >
-      <Dialog
-        open={open}
-        onOpenChange={setDialogOpen}
-      >
-        <ServiceSummarySection
-          title={t('title')}
-          description={t('description')}
-          headerActions={
-            <DialogTrigger asChild>
-              <SettingsActionButton
-                label={t('edit')}
-                desktopIcon={IconPencil}
-                disabled={!data || loading || isLoading}
-              />
-            </DialogTrigger>
-          }
-          loading={loading || isLoading}
-          facts={
-            !loading && error && !data
-              ? []
-              : dockerOperationLimitFields.map(field => {
-                  let value: string | null = null
-                  if (data) {
-                    const quantity = data[field.key]
-                    if (field.kind === 'duration') value = formatOperationLimitDuration(quantity, t)
-                    else value = t(`fields.${field.key}.count`, { count: quantity })
-                  }
-                  return { label: t(`fields.${field.key}.label`), value }
-                })
-          }
-        >
-          {!loading && error && !data ? (
-            <SettingsBlock>
-              <Notice
-                tone='danger'
-                title={t('unavailableTitle')}
-                description={t('unavailableDescription')}
-                retry={{ pending: isValidating, onRetry: () => void mutate() }}
-              />
-            </SettingsBlock>
-          ) : null}
-        </ServiceSummarySection>
-        {draft ? (
-          <DockerOperationLimitsDialog
-            draft={draft}
-            pending={pending}
-            canSave={Boolean(changed && parsed.success)}
-            error={failure?.message ?? null}
-            onChange={(key, value) => setDraft(current => (current ? { ...current, [key]: value } : current))}
-            onSave={() => void save()}
-            onCancel={() => setDialogOpen(false)}
+      <ServiceSummarySection
+        title={t('title')}
+        description={t('description')}
+        headerActions={
+          <SettingsActionButton
+            ref={editRef}
+            aria-haspopup='dialog'
+            label={t('edit')}
+            desktopIcon={IconPencil}
+            disabled={!data || loading || isLoading}
+            onClick={() => setDialogOpen(true)}
           />
+        }
+        loading={loading || isLoading}
+        facts={
+          !loading && error && !data
+            ? []
+            : dockerOperationLimitFields.map(field => {
+                let value: string | null = null
+                if (data) {
+                  const quantity = data[field.key]
+                  if (field.kind === 'duration') value = formatOperationLimitDuration(quantity, t)
+                  else value = t(`fields.${field.key}.count`, { count: quantity })
+                }
+                return { label: t(`fields.${field.key}.label`), value }
+              })
+        }
+      >
+        {!loading && error && !data ? (
+          <SettingsBlock>
+            <Notice
+              tone='danger'
+              title={t('unavailableTitle')}
+              description={t('unavailableDescription')}
+              retry={{ pending: isValidating, onRetry: () => void mutate() }}
+            />
+          </SettingsBlock>
         ) : null}
-      </Dialog>
+      </ServiceSummarySection>
+      {draft ? (
+        <DockerOperationLimitsDialog
+          open={open}
+          draft={draft}
+          pending={pending}
+          canSave={Boolean(changed && parsed.success)}
+          failure={failure}
+          finalFocus={editRef}
+          onChange={(key, value) => setDraft(current => (current ? { ...current, [key]: value } : current))}
+          onSave={() => void save()}
+          onOpenChange={setDialogOpen}
+        />
+      ) : null}
     </FieldChangesProvider>
   )
 }

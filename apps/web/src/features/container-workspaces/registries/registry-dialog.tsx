@@ -3,18 +3,10 @@
 import { useState } from 'react'
 import { isWorkspaceRegistryUrl, workspaceRegistryLimits } from '@rebroid/core/contracts/container-workspace-values'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
 import { useAction } from '@/hooks/use-action'
 import { saveWorkspaceRegistryAction } from '@/server/orchestrator/container-workspaces/registry-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -50,7 +42,13 @@ const RegistryForm = ({
     return checked && invalid ? t('invalid') : undefined
   }
   return (
-    <>
+    <DialogForm
+      submitLabel={registry ? t('save') : t('add')}
+      pendingLabel={t('reading')}
+      pending={pending}
+      failed={failure !== null}
+      onSubmit={() => void save()}
+    >
       <FormField
         layout='vertical'
         required
@@ -63,7 +61,6 @@ const RegistryForm = ({
           value={url}
           maxLength={workspaceRegistryLimits.url}
           required
-          disabled={pending}
           autoCapitalize='none'
           autoComplete='off'
           spellCheck={false}
@@ -78,18 +75,11 @@ const RegistryForm = ({
         <Notice
           tone='danger'
           title={failure.message}
-          requestId={failure.requestId}
         >
           {fieldErrors?.file?.[0]}
         </Notice>
       ) : null}
-      <DialogActions
-        submitLabel={registry ? t('save') : t('add')}
-        pending={pending}
-        pendingLabel={t('reading')}
-        onSubmit={() => void save()}
-      />
-    </>
+    </DialogForm>
   )
 }
 
@@ -108,27 +98,16 @@ export const RegistryDialog = ({
 }) => {
   const t = useTranslations('workspaceTemplates.registries.dialog')
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
+      title={registry ? t('editTitle', { name: registry.name }) : t('addTitle')}
+      description={t('description')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-lg'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <ResponsiveDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>
-              {registry ? t('editTitle', { name: registry.name }) : t('addTitle')}
-            </ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          <RegistryForm
-            registry={registry}
-            onSaved={onSaved}
-          />
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      <RegistryForm
+        registry={registry}
+        onSaved={onSaved}
+      />
+    </FormDialog>
   )
 }

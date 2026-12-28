@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { diskJobMaxSpeedMiBs, isHostFilePath, isHostWritePath } from '@rebroid/core/virtual-machines/limits'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
@@ -18,7 +19,6 @@ import {
   resizeVirtualMachineDiskAction,
   startVirtualMachineBlockJobAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
-import { StorageDialog } from './storage-dialog'
 import {
   addressableBackings,
   bytesFromGiB,
@@ -39,48 +39,34 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 type Machine = Pick<VirtualMachineSummary, 'hostId' | 'uuid'>
-type DialogProps = { machine: Machine; mutation: StorageMutation; open: boolean; onOpenChange: (open: boolean) => void }
+type ActionProps = { machine: Machine; mutation: StorageMutation }
+type DialogProps = ActionProps & { open: boolean; onOpenChange: (open: boolean) => void }
+type FormProps = ActionProps & { close: () => void }
 
-/** Grows a disk while the machine runs. The guest still has to grow its partition and filesystem. */
-export const ResizeDiskDialog = ({
-  machine,
-  mutation,
-  open,
-  onOpenChange,
-  disk
-}: DialogProps & { disk: VirtualMachineStorageDisk | null }) => {
+const ResizeDiskForm = ({ machine, mutation, close, disk }: FormProps & { disk: VirtualMachineStorageDisk }) => {
   const t = useTranslations('virtualMachines.machine.storage.resize')
   const [text, setText] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const capacity = disk?.capacityBytes ?? null
+  const capacity = disk.capacityBytes
   const shown = text ?? (capacity === null ? '' : gibText(capacity))
   const bytes = bytesFromGiB(shown)
   const problem = resizeProblem(bytes, capacity)
   const submit = async () => {
     setSubmitted(true)
-    if (!disk || problem || bytes === null) return
+    if (problem || bytes === null) return
     const ok = await mutation.run(
       () => resizeVirtualMachineDiskAction(machine.hostId, machine.uuid, disk.target, bytes),
       () => t('done', { disk: disk.target, size: formatBytes(bytes) }),
       t('failed')
     )
-    if (ok) onOpenChange(false)
+    if (ok) close()
   }
   return (
-    <StorageDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      onClosed={() => {
-        setText(null)
-        setSubmitted(false)
-        mutation.clearFailure()
-      }}
-      title={t('title', { disk: disk?.target ?? '' })}
-      description={t('description')}
+    <DialogForm
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure?.message}
+      failure={mutation.failure}
       onSubmit={() => void submit()}
     >
       <FormField
@@ -96,7 +82,31 @@ export const ResizeDiskDialog = ({
           onChange={event => setText(event.target.value)}
         />
       </FormField>
-    </StorageDialog>
+    </DialogForm>
+  )
+}
+
+/** Grows a disk while the machine runs. The guest still has to grow its partition and filesystem. */
+export const ResizeDiskDialog = ({
+  open,
+  onOpenChange,
+  disk,
+  ...action
+}: DialogProps & { disk: VirtualMachineStorageDisk }) => {
+  const t = useTranslations('virtualMachines.machine.storage.resize')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title', { disk: disk.target })}
+      description={t('description')}
+    >
+      <ResizeDiskForm
+        {...action}
+        disk={disk}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }
 
@@ -105,22 +115,18 @@ const jobKinds: JobKind[] = ['flatten', 'commit', 'copy']
 /** The select value for "the whole chain", "the active image" and "the image directly below". */
 const NONE = 'none'
 
-/**
- * Starts a disk job: flatten pulls backing images into the active one, commit merges images down into a backing
- * image, copy mirrors the disk to a new file. Commit of the active image and copy wait for a switch-over.
- */
-export const BlockJobDialog = ({
+const BlockJobForm = ({
   machine,
   mutation,
-  open,
-  onOpenChange,
-  disk
-}: DialogProps & { disk: VirtualMachineStorageDisk | null }) => {
+  close,
+  disk,
+  kind,
+  onKindChange
+}: FormProps & { disk: VirtualMachineStorageDisk; kind: JobKind; onKindChange: (kind: JobKind) => void }) => {
   const t = useTranslations('virtualMachines.machine.storage.job')
   const tStorage = useTranslations('virtualMachines.machine.storage')
   const errors = useTranslations('errors.orchestrator')
-  const backings = disk ? addressableBackings(disk) : []
-  const [kind, setKind] = useState<JobKind>(backings.length ? 'flatten' : 'copy')
+  const backings = addressableBackings(disk)
   const [base, setBase] = useState(NONE)
   const [top, setTop] = useState(NONE)
   const [path, setPath] = useState('')
@@ -133,12 +139,12 @@ export const BlockJobDialog = ({
   const [chosenFrom, setChosenFrom] = useState<string | null>(null)
   const [chainChanged, setChainChanged] = useState(false)
   const topIndex = top === NONE ? null : Number(top)
-  const bases = disk ? commitBases(disk, topIndex) : null
-  const into = base === NONE ? bases?.next : bases?.images.find(image => `${image.index}` === base)?.index
+  const bases = commitBases(disk, topIndex)
+  const into = base === NONE ? bases.next : bases.images.find(image => `${image.index}` === base)?.index
   const chooseImages = (chosen: { top?: string; base?: string }) => {
     setTop(chosen.top ?? NONE)
     setBase(chosen.base ?? NONE)
-    setChosenFrom(disk?.chainRevision ?? null)
+    setChosenFrom(disk.chainRevision)
     setChainChanged(false)
   }
   const pathProblem = kind === 'copy' && !isHostFilePath(path.trim())
@@ -171,7 +177,6 @@ export const BlockJobDialog = ({
   }
   const submit = async () => {
     setSubmitted(true)
-    if (!disk) return
     if (kind !== 'copy' && chosenFrom !== null && chosenFrom !== disk.chainRevision) {
       chooseImages({})
       setChainChanged(true)
@@ -184,38 +189,18 @@ export const BlockJobDialog = ({
       () => t('done', { disk: disk.target }),
       t('failed')
     )
-    if (ok) onOpenChange(false)
+    if (ok) close()
   }
   const imageLabel = (image: { index: number; text: string | null }) =>
     image.text ?? t('backing', { index: image.index })
-  const failed = mutation.failure?.message
   let intoError: string | undefined
-  if (commitProblem) intoError = bases?.images.length ? t('chooseBase') : t('noBase')
+  if (commitProblem) intoError = bases.images.length ? t('chooseBase') : t('noBase')
   return (
-    <StorageDialog
-      wide
-      open={open}
-      onOpenChange={onOpenChange}
-      onClosed={() => {
-        setKind(backings.length ? 'flatten' : 'copy')
-        setBase(NONE)
-        setTop(NONE)
-        setChosenFrom(null)
-        setChainChanged(false)
-        setPath('')
-        setFormat('qcow2')
-        setShallow(false)
-        setReuse(false)
-        setSpeed(typedNumber())
-        setSubmitted(false)
-        mutation.clearFailure()
-      }}
-      title={t('title', { disk: disk?.target ?? '' })}
-      description={t(`kinds.${kind}.description`)}
+    <DialogForm
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={chainChanged ? errors('disk_chain_changed') : failed}
+      failure={chainChanged ? { message: errors('disk_chain_changed') } : mutation.failure}
       onSubmit={() => void submit()}
     >
       <SegmentedControl
@@ -227,7 +212,7 @@ export const BlockJobDialog = ({
           disabled: value !== 'copy' && backings.length === 0
         }))}
         onValueChange={value => {
-          setKind(value)
+          onKindChange(value)
           chooseImages({})
         }}
       />
@@ -298,7 +283,7 @@ export const BlockJobDialog = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {bases?.images.map(image => (
+                {bases.images.map(image => (
                   <SelectItem
                     key={image.index}
                     value={image.index === bases.next ? NONE : `${image.index}`}
@@ -380,7 +365,41 @@ export const BlockJobDialog = ({
           onInput={event => setSpeed(typedNumberIn(event.currentTarget))}
         />
       </FormField>
-    </StorageDialog>
+    </DialogForm>
+  )
+}
+
+/**
+ * Starts a disk job: flatten pulls backing images into the active one, commit merges images down into a backing
+ * image, copy mirrors the disk to a new file. Commit of the active image and copy wait for a switch-over.
+ */
+export const BlockJobDialog = ({
+  open,
+  onOpenChange,
+  disk,
+  ...action
+}: DialogProps & { disk: VirtualMachineStorageDisk }) => {
+  const t = useTranslations('virtualMachines.machine.storage.job')
+  const firstKind = addressableBackings(disk).length ? 'flatten' : 'copy'
+  /** Kept here because the description of the dialog follows it. */
+  const [kind, setKind] = useState<JobKind>(firstKind)
+  return (
+    <FormDialog
+      size='2xl'
+      open={open}
+      onOpenChange={onOpenChange}
+      onClosed={() => setKind(firstKind)}
+      title={t('title', { disk: disk.target })}
+      description={t(`kinds.${kind}.description`)}
+    >
+      <BlockJobForm
+        {...action}
+        disk={disk}
+        kind={kind}
+        onKindChange={setKind}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }
 
@@ -423,18 +442,11 @@ const DiskChoices = ({
   </fieldset>
 )
 
-/** Marks this point in time on chosen disks, so a later backup copies only what changed after it. */
-export const CheckpointDialog = ({
-  machine,
-  mutation,
-  open,
-  onOpenChange,
-  disks,
-  taken,
-  running
-}: DialogProps & { disks: VirtualMachineStorageDisk[]; taken: ReadonlySet<string>; running: boolean }) => {
+type CheckpointChoices = { disks: VirtualMachineStorageDisk[]; taken: ReadonlySet<string>; running: boolean }
+
+const CheckpointForm = ({ machine, mutation, close, disks, taken, running }: FormProps & CheckpointChoices) => {
   const t = useTranslations('virtualMachines.machine.storage.checkpoints.create')
-  const [suggestedAt, setSuggestedAt] = useState(() => new Date())
+  const [suggestedAt] = useState(() => new Date())
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
@@ -457,27 +469,14 @@ export const CheckpointDialog = ({
       checkpoint => t('done', { name: checkpoint.name }),
       t('failed')
     )
-    if (ok) onOpenChange(false)
+    if (ok) close()
   }
   return (
-    <StorageDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      onClosed={() => {
-        setSuggestedAt(new Date())
-        setName(null)
-        setDescription('')
-        setExcluded(new Set())
-        setQuiesce(false)
-        setSubmitted(false)
-        mutation.clearFailure()
-      }}
-      title={t('title')}
-      description={t('description')}
+    <DialogForm
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure?.message}
+      failure={mutation.failure}
       onSubmit={() => void submit()}
     >
       <FormField
@@ -525,30 +524,46 @@ export const CheckpointDialog = ({
           </span>
         </label>
       ) : null}
-    </StorageDialog>
+    </DialogForm>
+  )
+}
+
+/** Marks this point in time on chosen disks, so a later backup copies only what changed after it. */
+export const CheckpointDialog = ({ open, onOpenChange, ...form }: DialogProps & CheckpointChoices) => {
+  const t = useTranslations('virtualMachines.machine.storage.checkpoints.create')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title')}
+      description={t('description')}
+    >
+      <CheckpointForm
+        {...form}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }
 
 const FULL = 'full'
 
-/**
- * Copies the chosen disks of the running machine into a directory on its host, as `<disk>.qcow2`. An incremental
- * backup copies only what changed since a checkpoint; a new checkpoint can be taken with it for the next one.
- */
-export const BackupDialog = ({
+type BackupChoices = { disks: VirtualMachineStorageDisk[]; checkpoints: string[] }
+
+const BackupForm = ({
   machine,
   mutation,
-  open,
-  onOpenChange,
+  close,
   disks,
-  checkpoints
-}: DialogProps & { disks: VirtualMachineStorageDisk[]; checkpoints: string[] }) => {
+  checkpoints,
+  directory,
+  onDirectoryChange
+}: FormProps & BackupChoices & { directory: string; onDirectoryChange: (directory: string) => void }) => {
   const t = useTranslations('virtualMachines.machine.storage.backup.create')
-  const [directory, setDirectory] = useState('')
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [from, setFrom] = useState(FULL)
   const [mark, setMark] = useState(true)
-  const [suggestedAt, setSuggestedAt] = useState(() => new Date())
+  const [suggestedAt] = useState(() => new Date())
   const taken = new Set(checkpoints)
   const checkpointName = suggestedCheckpointName(suggestedAt, taken, 'backup')
   const [submitted, setSubmitted] = useState(false)
@@ -568,27 +583,14 @@ export const BackupDialog = ({
       () => t('started'),
       t('failed')
     )
-    if (ok) onOpenChange(false)
+    if (ok) close()
   }
   return (
-    <StorageDialog
-      wide
-      open={open}
-      onOpenChange={onOpenChange}
-      onClosed={() => {
-        setExcluded(new Set())
-        setFrom(FULL)
-        setMark(true)
-        setSuggestedAt(new Date())
-        setSubmitted(false)
-        mutation.clearFailure()
-      }}
-      title={t('title')}
-      description={t('description')}
+    <DialogForm
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure?.message}
+      failure={mutation.failure}
       onSubmit={() => void submit()}
     >
       <FormField
@@ -604,7 +606,7 @@ export const BackupDialog = ({
           spellCheck={false}
           placeholder={t('directoryPlaceholder')}
           value={directory}
-          onChange={event => setDirectory(event.target.value)}
+          onChange={event => onDirectoryChange(event.target.value)}
         />
       </FormField>
       <DiskChoices
@@ -649,6 +651,32 @@ export const BackupDialog = ({
           <span className='text-xs text-foreground-muted'>{t('markHint', { name: checkpointName })}</span>
         </span>
       </label>
-    </StorageDialog>
+    </DialogForm>
+  )
+}
+
+/**
+ * Copies the chosen disks of the running machine into a directory on its host, as `<disk>.qcow2`. An incremental
+ * backup copies only what changed since a checkpoint; a new checkpoint can be taken with it for the next one.
+ */
+export const BackupDialog = ({ open, onOpenChange, ...form }: DialogProps & BackupChoices) => {
+  const t = useTranslations('virtualMachines.machine.storage.backup.create')
+  /** Kept between openings, as the next backup mostly goes to the same place. */
+  const [directory, setDirectory] = useState('')
+  return (
+    <FormDialog
+      size='2xl'
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title')}
+      description={t('description')}
+    >
+      <BackupForm
+        {...form}
+        directory={directory}
+        onDirectoryChange={setDirectory}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }

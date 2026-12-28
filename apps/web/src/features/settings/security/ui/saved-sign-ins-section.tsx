@@ -1,20 +1,12 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteSignIn, savedSignInsQuery, saveSignIn } from '@/shared/ui/connection-access/saved-sign-ins-query'
@@ -30,8 +22,7 @@ const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => vo
   const { run, pending, failure, clearFailure } = useAction()
   const { input, invalid } = readSignInDraft(draft, { saved })
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  const submit = async () => {
     setSubmitted(true)
     clearFailure()
     if (invalid.length > 0) return
@@ -41,16 +32,14 @@ const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => vo
     })
   }
   return (
-    <form
-      noValidate
-      autoComplete='off'
-      className='grid gap-4'
-      onSubmit={event => void submit(event)}
+    <DialogForm
+      submitLabel={t('save')}
+      pendingLabel={t('saving')}
+      pending={pending}
+      failure={failure}
+      failureTitle={t('failed')}
+      onSubmit={() => void submit()}
     >
-      <DialogHeader>
-        <ResponsiveDialogTitle>{saved ? t('editTitle', { name: saved.name }) : t('addTitle')}</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>{t(saved ? 'editDescription' : 'addDescription')}</ResponsiveDialogDescription>
-      </DialogHeader>
       <SignInFields
         draft={draft}
         onChange={part => setDraft(current => ({ ...current, ...part }))}
@@ -58,19 +47,7 @@ const SignInForm = ({ saved, onSaved }: { saved?: SavedSignIn; onSaved: () => vo
         saved={saved}
         disabled={pending}
       />
-      {failure ? (
-        <Notice
-          tone='danger'
-          title={t('failed')}
-          description={failure.message}
-        />
-      ) : null}
-      <DialogActions
-        submitLabel={t('save')}
-        pending={pending}
-        pendingLabel={t('saving')}
-      />
-    </form>
+    </DialogForm>
   )
 }
 
@@ -159,27 +136,23 @@ export const SavedSignInsSection = () => {
         </SettingsItem>
       ))}
       {editing ? (
-        <ResponsiveDialog
+        <FormDialog
           open={editing.open}
           onOpenChange={open => {
             if (!open) close()
           }}
-          onOpenChangeComplete={open => {
-            if (!open) setEditing(null)
-          }}
+          onClosed={() => setEditing(null)}
+          title={editing.signIn ? t('editTitle', { name: editing.signIn.name }) : t('addTitle')}
+          description={t(editing.signIn ? 'editDescription' : 'addDescription')}
         >
-          <ResponsiveDialogContent dialogClassName='max-w-md'>
-            <ResponsiveDialogBody>
-              <SignInForm
-                saved={editing.signIn}
-                onSaved={() => {
-                  close()
-                  void reload()
-                }}
-              />
-            </ResponsiveDialogBody>
-          </ResponsiveDialogContent>
-        </ResponsiveDialog>
+          <SignInForm
+            saved={editing.signIn}
+            onSaved={() => {
+              close()
+              void reload()
+            }}
+          />
+        </FormDialog>
       ) : null}
       <ConfirmMutationDialog
         open={deleting !== null}

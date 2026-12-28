@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
@@ -27,7 +28,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
-import { AgentAddressField, AgentDockerField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
 import type {
@@ -404,7 +405,7 @@ export const AddHostDialog = ({
         dialogClassName='sm:max-w-2xl'
         drawerClassName='max-h-[92dvh]'
       >
-        <HostDialogBody>{content}</HostDialogBody>
+        <ResponsiveDialogBody>{content}</ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

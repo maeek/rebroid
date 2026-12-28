@@ -1,22 +1,14 @@
 'use client'
 
-import { type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DialogFooter } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { useResponsiveDialogMode } from '@/components/ui/responsive-dialog'
-import { cn } from '@/lib/utils'
 import { enrolledAgentConnected, HostEnrolment, type useHostEnrolment } from './host-enrolment'
 import type { AgentCommandFormat } from './agent-command'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
-
-export const HostDialogBody = ({ children }: { children: ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
 
 /** Where the agent reaches this instance. */
 export const AgentAddressField = ({

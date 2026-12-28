@@ -8,18 +8,10 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
 import { RowActionButton, RowActions } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -56,37 +48,19 @@ const kindVariant = {
   disks: 'info'
 } as const satisfies Record<SnapshotKind, 'success' | 'neutral' | 'info'>
 
-const DialogBody = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
+type CreateSnapshotProps = { machine: Machine; taken: ReadonlySet<string> }
 
-/**
- * Takes a snapshot. It suggests a name from the time, checks it against the machine's other snapshots, and says
- * whether the guest's memory is saved too.
- */
-const CreateSnapshotDialog = ({
-  machine,
-  taken,
-  open,
-  onOpenChange
-}: {
-  machine: Machine
-  taken: ReadonlySet<string>
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) => {
+const CreateSnapshotForm = ({ machine, taken, close }: CreateSnapshotProps & { close: () => void }) => {
   const t = useTranslations('virtualMachines.machine.recovery.snapshots.create')
   const queryClient = useQueryClient()
   const [name, setName] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const { run, pending, failure, clearFailure } = useAction()
-  // The suggestion follows the time the dialog last closed, so it stays put while the dialog is open.
-  const [suggestedAt, setSuggestedAt] = useState(() => new Date())
+  const { run, pending, failure } = useAction()
+  // Kept, so that the suggestion stays put while the dialog is open.
+  const [suggestedAt] = useState(() => new Date())
   const shownName = name ?? suggestedSnapshotName(suggestedAt, taken)
   const problem = snapshotNameProblem(shownName.trim(), taken)
-  const running = !isVirtualMachineOff(machine.state)
 
   const submit = async () => {
     setSubmitted(true)
@@ -100,7 +74,7 @@ const CreateSnapshotDialog = ({
           })
         )
         await queryClient.invalidateQueries({ queryKey: machineSnapshotsQueryKey(machine.hostId, machine.uuid) })
-        onOpenChange(false)
+        close()
         toast({ title: t('created', { name: created.name }), variant: 'success' })
       },
       { fallback: t('failed') }
@@ -108,87 +82,71 @@ const CreateSnapshotDialog = ({
   }
 
   return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={next => {
-        if (!pending) onOpenChange(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (next) return
-        setSuggestedAt(new Date())
-        setName(null)
-        setDescription('')
-        setSubmitted(false)
-        clearFailure()
-      }}
+    <DialogForm
+      submitLabel={t('submit')}
+      pendingLabel={t('pending')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void submit()}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-lg'
-        drawerClassName='max-h-[92dvh]'
+      <FormField
+        layout='vertical'
+        label={t('name')}
+        description={t('nameDescription')}
+        required
+        error={problem && (submitted || problem !== 'required') ? t(`problems.${problem}`) : undefined}
       >
-        <DialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>
-              {running ? t('descriptionRunning') : t('descriptionOff')}
-            </ResponsiveDialogDescription>
-          </DialogHeader>
-          <form
-            noValidate
-            className='grid min-w-0 gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              void submit()
-            }}
-          >
-            <fieldset
-              disabled={pending}
-              className='grid min-w-0 gap-4'
-            >
-              <FormField
-                layout='vertical'
-                label={t('name')}
-                description={t('nameDescription')}
-                required
-                error={problem && (submitted || problem !== 'required') ? t(`problems.${problem}`) : undefined}
-              >
-                <Input
-                  name='name'
-                  maxLength={snapshotNameMaxLength}
-                  autoComplete='off'
-                  autoCapitalize='none'
-                  spellCheck={false}
-                  className='font-mono'
-                  value={shownName}
-                  onChange={event => setName(event.target.value)}
-                />
-              </FormField>
-              <FormField
-                layout='vertical'
-                label={t('description')}
-              >
-                <Textarea
-                  name='description'
-                  rows={3}
-                  maxLength={snapshotDescriptionMaxLength}
-                  placeholder={t('descriptionPlaceholder')}
-                  value={description}
-                  onChange={event => setDescription(event.target.value)}
-                />
-              </FormField>
-              <p className='text-xs text-foreground-muted'>{t('requirements')}</p>
-              {failure ? <Notice tone='danger'>{failure.message}</Notice> : null}
-              <DialogActions
-                onCancel={() => onOpenChange(false)}
-                submitLabel={t('submit')}
-                pending={pending}
-                pendingLabel={t('pending')}
-              />
-            </fieldset>
-          </form>
-        </DialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+        <Input
+          name='name'
+          maxLength={snapshotNameMaxLength}
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          className='font-mono'
+          value={shownName}
+          onChange={event => setName(event.target.value)}
+        />
+      </FormField>
+      <FormField
+        layout='vertical'
+        label={t('description')}
+      >
+        <Textarea
+          name='description'
+          rows={3}
+          maxLength={snapshotDescriptionMaxLength}
+          placeholder={t('descriptionPlaceholder')}
+          value={description}
+          onChange={event => setDescription(event.target.value)}
+        />
+      </FormField>
+      <p className='text-xs text-foreground-muted'>{t('requirements')}</p>
+    </DialogForm>
+  )
+}
+
+/**
+ * Takes a snapshot. It suggests a name from the time, checks it against the machine's other snapshots, and says
+ * whether the guest's memory is saved too.
+ */
+const CreateSnapshotDialog = ({
+  open,
+  onOpenChange,
+  ...form
+}: CreateSnapshotProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const t = useTranslations('virtualMachines.machine.recovery.snapshots.create')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title')}
+      description={isVirtualMachineOff(form.machine.state) ? t('descriptionOff') : t('descriptionRunning')}
+    >
+      <CreateSnapshotForm
+        {...form}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }
 

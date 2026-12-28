@@ -2,9 +2,8 @@
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
@@ -42,25 +41,28 @@ export const ScheduledTaskFormDialog = () => {
       value={form}
       baseline={form.id ? baselineForm : undefined}
     >
-      <Dialog
+      <FormDialog
         open={isFormOpen}
         onOpenChange={closeForm}
+        size='2xl'
+        editor
+        title={isEditing ? t('editTitle') : t('newTitle')}
+        description={isEditing ? t('editDescription') : t('newDescription')}
       >
-        <DialogContent
-          data-editor-dialog=''
-          className='sm:max-w-2xl'
+        <DialogForm
+          browserValidation
+          submitLabel={
+            <>
+              {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
+              {isEditing ? t('save') : t('create')}
+            </>
+          }
+          pendingLabel={isEditing ? t('saving') : t('creating')}
+          submitDisabled={form.name.trim().length < 2 || (needsMachine && !machine)}
+          pending={isSaving}
+          onSubmit={() => void submitForm()}
         >
-          <DialogHeader>
-            <DialogTitle>{isEditing ? t('editTitle') : t('newTitle')}</DialogTitle>
-            <DialogDescription>{isEditing ? t('editDescription') : t('newDescription')}</DialogDescription>
-          </DialogHeader>
-          <form
-            className='grid gap-6'
-            onSubmit={event => {
-              event.preventDefault()
-              void submitForm()
-            }}
-          >
+          <div className='grid gap-6'>
             <Section
               title={t('detailsTitle')}
               surface='plain'
@@ -173,21 +175,9 @@ export const ScheduledTaskFormDialog = () => {
                 />
               </FormField>
             ) : null}
-            <DialogActions
-              onCancel={() => closeForm(false)}
-              disabled={form.name.trim().length < 2 || (needsMachine && !machine)}
-              pending={isSaving}
-              pendingLabel={isEditing ? t('saving') : t('creating')}
-              submitLabel={
-                <>
-                  {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                  {isEditing ? t('save') : t('create')}
-                </>
-              }
-            />
-          </form>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </DialogForm>
+      </FormDialog>
     </FieldChangesProvider>
   )
 }

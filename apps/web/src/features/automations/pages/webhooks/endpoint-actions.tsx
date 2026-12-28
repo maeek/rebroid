@@ -5,20 +5,10 @@ import { IconCopy, IconDotsVertical, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  ResponsiveDialogTrigger
-} from '@/components/ui/responsive-dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useAction } from '@/hooks/use-action'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
@@ -30,6 +20,50 @@ import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-ac
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
+function CreateWebhookForm({ onIssued }: { onIssued: (issued: Issued) => void }) {
+  const t = useTranslations('automationPages.webhooks')
+  const [name, setName] = useState('')
+  const [expiresAt, setExpiresAt] = useState<string | null>(null)
+  const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
+  const { run, pending, failure } = useAction()
+  return (
+    <DialogForm
+      browserValidation
+      submitLabel={t('create.action')}
+      pendingLabel={t('create.creating')}
+      submitDisabled={!name.trim() || !methods.length}
+      pending={pending}
+      failure={failure}
+      onSubmit={() =>
+        void run(async () => onIssued(unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))))
+      }
+    >
+      <FormField
+        layout='vertical'
+        label={t('create.name')}
+        required
+      >
+        <Input
+          value={name}
+          onChange={event => setName(event.target.value)}
+          name='name'
+          maxLength={100}
+          required
+          autoComplete='off'
+        />
+      </FormField>
+      <WebhookMethodField
+        value={methods}
+        onChange={setMethods}
+      />
+      <WebhookExpiryField
+        value={expiresAt}
+        onChange={setExpiresAt}
+      />
+    </DialogForm>
+  )
+}
+
 export function CreateWebhookDialog({
   disabled = false,
   onCreated
@@ -39,95 +73,36 @@ export function CreateWebhookDialog({
 }) {
   const t = useTranslations('automationPages.webhooks')
   const router = useRouter()
+  const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [expiresAt, setExpiresAt] = useState<string | null>(null)
-  const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
-  const { run, pending, failure, clearFailure } = useAction()
   const [issued, setIssued] = useState<Issued | null>(null)
-  const submit = () =>
-    run(async () => {
-      const result = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
-      setIssued(result)
-      setOpen(false)
-    })
   return (
     <>
-      <ResponsiveDialog
-        open={open}
-        onOpenChange={next => {
-          if (!pending) {
-            setName('')
-            setMethods(['POST'])
-            setExpiresAt(null)
-            clearFailure()
-            setOpen(next)
-          }
-        }}
+      <Button
+        ref={trigger}
+        type='button'
+        aria-haspopup='dialog'
+        disabled={disabled}
+        variant={onCreated ? 'secondary' : 'primary'}
+        onClick={() => setOpen(true)}
       >
-        <ResponsiveDialogTrigger asChild>
-          <Button
-            disabled={disabled}
-            variant={onCreated ? 'secondary' : 'primary'}
-          >
-            {onCreated ? t('create.newAction') : t('create.action')}
-          </Button>
-        </ResponsiveDialogTrigger>
-        <ResponsiveDialogContent drawerClassName='max-h-[92dvh]'>
-          <ResponsiveDialogBody>
-            <DialogHeader>
-              <ResponsiveDialogTitle>{t('create.title')}</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>
-                {onCreated ? t('create.descriptionInline') : t('create.description')}
-              </ResponsiveDialogDescription>
-            </DialogHeader>
-            <form
-              className='grid gap-4'
-              onSubmit={event => {
-                event.preventDefault()
-                void submit()
-              }}
-            >
-              <FormField
-                layout='vertical'
-                label={t('create.name')}
-                required
-              >
-                <Input
-                  value={name}
-                  onChange={event => setName(event.target.value)}
-                  name='name'
-                  maxLength={100}
-                  required
-                  autoComplete='off'
-                />
-              </FormField>
-              <WebhookMethodField
-                disabled={pending}
-                value={methods}
-                onChange={setMethods}
-              />
-              <WebhookExpiryField
-                value={expiresAt}
-                onChange={setExpiresAt}
-              />
-              {failure && (
-                <Notice
-                  tone='danger'
-                  title={failure.message}
-                />
-              )}
-              <DialogActions
-                onCancel={() => setOpen(false)}
-                disabled={!name.trim() || !methods.length}
-                pending={pending}
-                pendingLabel={t('create.creating')}
-                submitLabel={t('create.action')}
-              />
-            </form>
-          </ResponsiveDialogBody>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
+        {onCreated ? t('create.newAction') : t('create.action')}
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('create.title')}
+        description={onCreated ? t('create.descriptionInline') : t('create.description')}
+        // The dialog with the new URL opens over this one and keeps the focus.
+        finalFocus={() => (issued ? false : trigger.current)}
+      >
+        <CreateWebhookForm
+          onIssued={result => {
+            setIssued(result)
+            setOpen(false)
+          }}
+        />
+      </FormDialog>
       <WebhookUrlDialog
         continueLabel={onCreated ? t('create.continue') : undefined}
         url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}

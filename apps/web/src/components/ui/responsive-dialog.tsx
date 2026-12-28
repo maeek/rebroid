@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useState } from 'react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
@@ -24,17 +24,26 @@ type ResponsiveDialogProps = {
 
 /**
  * A modal that is a dialog on desktop and a bottom drawer on mobile, split at the same `lg` breakpoint as the
- * shell's navigation. Use it for any modal that has no reason to differ from that rule.
+ * shell's navigation. Use it for any modal that has no reason to differ from that rule. It stays what it opened as
+ * until it has closed: changing over mounts the content again, and turning a tablet must not clear a form.
  */
 export const ResponsiveDialog = ({ open, onOpenChange, onOpenChangeComplete, children }: ResponsiveDialogProps) => {
   // Unknown until hydrated: a phone must never flash the dialog, so the drawer is the safe default.
-  const mode: ResponsiveDialogMode = useDesktopViewport() === true ? 'dialog' : 'drawer'
+  const isDesktop = useDesktopViewport()
+  const fitting: ResponsiveDialogMode = isDesktop === true ? 'dialog' : 'drawer'
+  const [openedAs, setOpenedAs] = useState<ResponsiveDialogMode | null>(null)
+  if (open && openedAs === null && isDesktop !== null) setOpenedAs(fitting)
+  const mode = openedAs ?? fitting
+  const completeOpenChange = (next: boolean) => {
+    if (!next) setOpenedAs(null)
+    onOpenChangeComplete?.(next)
+  }
   const root =
     mode === 'dialog' ? (
       <Dialog
         open={open}
         onOpenChange={next => onOpenChange(next)}
-        onOpenChangeComplete={onOpenChangeComplete}
+        onOpenChangeComplete={completeOpenChange}
       >
         {children}
       </Dialog>
@@ -42,7 +51,7 @@ export const ResponsiveDialog = ({ open, onOpenChange, onOpenChangeComplete, chi
       <Drawer
         open={open}
         onOpenChange={next => onOpenChange(next)}
-        onOpenChangeComplete={onOpenChangeComplete}
+        onOpenChangeComplete={completeOpenChange}
       >
         {children}
       </Drawer>

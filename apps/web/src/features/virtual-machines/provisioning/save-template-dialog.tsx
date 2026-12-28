@@ -3,120 +3,83 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
 import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { emptyTemplateDetails, TemplateDetailsFields, type TemplateDetails } from './template-details-fields'
 import { machineTemplatesQueryKey } from './use-machine-templates'
 import type { VirtualMachineRecipe } from '@/shared/contracts/virtual-machines'
 
-const Body = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
+type SaveTemplateProps = {
+  hostId: string
+  recipe: VirtualMachineRecipe
+  suggestedName: string
+}
+
+const SaveTemplateForm = ({ hostId, recipe, suggestedName, close }: SaveTemplateProps & { close: () => void }) => {
+  const t = useTranslations('virtualMachines')
+  const queryClient = useQueryClient()
+  const [details, setDetails] = useState<TemplateDetails>(() => emptyTemplateDetails(suggestedName))
+  const [submitted, setSubmitted] = useState(false)
+  const { run, pending, failure } = useAction()
+
+  const save = async () => {
+    setSubmitted(true)
+    if (!details.name.trim()) return
+    await run(async () => {
+      const template = unwrapActionResult(
+        await saveVirtualMachineTemplateAction(null, {
+          name: details.name.trim(),
+          description: details.description.trim(),
+          hostId,
+          recipe,
+          maxPerUser: details.maxPerUser,
+          enabled: details.enabled
+        })
+      )
+      await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
+      close()
+      toast({ title: t('templates.form.saved', { name: template.name }), variant: 'success' })
+    })
+  }
+
+  return (
+    <DialogForm
+      submitLabel={t('templates.form.save')}
+      pendingLabel={t('templates.form.saving')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void save()}
+    >
+      <TemplateDetailsFields
+        stacked
+        details={details}
+        showErrors={submitted}
+        onChange={setDetails}
+      />
+    </DialogForm>
+  )
 }
 
 /** Keeps the form's machine as a template people can create from. */
 export const SaveTemplateDialog = ({
   open,
   onOpenChange,
-  hostId,
-  recipe,
-  suggestedName
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  hostId: string
-  recipe: VirtualMachineRecipe
-  suggestedName: string
-}) => {
+  ...form
+}: SaveTemplateProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
   const t = useTranslations('virtualMachines')
-  const queryClient = useQueryClient()
-  const [details, setDetails] = useState<TemplateDetails | null>(null)
-  const [submitted, setSubmitted] = useState(false)
-  const { run, pending, failure, clearFailure } = useAction()
-  const shown = details ?? emptyTemplateDetails(suggestedName)
-
-  const save = async () => {
-    setSubmitted(true)
-    if (!shown.name.trim()) return
-    await run(async () => {
-      const template = unwrapActionResult(
-        await saveVirtualMachineTemplateAction(null, {
-          name: shown.name.trim(),
-          description: shown.description.trim(),
-          hostId,
-          recipe,
-          maxPerUser: shown.maxPerUser,
-          enabled: shown.enabled
-        })
-      )
-      await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
-      onOpenChange(false)
-      toast({ title: t('templates.form.saved', { name: template.name }), variant: 'success' })
-    })
-  }
-
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!pending) onOpenChange(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (next) return
-        setDetails(null)
-        setSubmitted(false)
-        clearFailure()
-      }}
+      onOpenChange={onOpenChange}
+      title={t('provisioning.summary.saveTemplate')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-lg'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <Body>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('provisioning.summary.saveTemplate')}</ResponsiveDialogTitle>
-          </DialogHeader>
-          <form
-            noValidate
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              void save()
-            }}
-          >
-            <TemplateDetailsFields
-              stacked
-              details={shown}
-              showErrors={submitted}
-              onChange={setDetails}
-            />
-            {failure ? (
-              <Notice
-                tone='danger'
-                title={failure.message}
-                requestId={failure.requestId}
-              />
-            ) : null}
-            <DialogActions
-              submitLabel={t('templates.form.save')}
-              pending={pending}
-              pendingLabel={t('templates.form.saving')}
-            />
-          </form>
-        </Body>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      <SaveTemplateForm
+        {...form}
+        close={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }

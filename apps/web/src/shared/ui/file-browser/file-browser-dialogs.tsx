@@ -3,104 +3,82 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { useValueChange } from '@/hooks/use-value-change'
+import { useAction } from '@/hooks/use-action'
 import { fileNameError } from './file-browser-model'
 import type { FileEntry } from './file-source'
 
-const FileNameDialog = ({
-  description,
-  initialName,
-  label,
-  onOpenChange,
-  onClosed,
-  onSubmit,
-  open,
-  submitLabel,
-  title
-}: {
-  description: string
+type FileNameProps = {
   initialName: string
   label: string
-  onOpenChange: (open: boolean) => void
-  onClosed?: () => void
-  onSubmit: (name: string) => Promise<boolean>
-  open: boolean
   submitLabel: string
-  title: string
-}) => {
+  onSubmit: (name: string) => Promise<boolean>
+}
+
+const FileNameForm = ({ initialName, label, submitLabel, onSubmit, close }: FileNameProps & { close: () => void }) => {
   const t = useTranslations('sharedUi.fileBrowser')
   const [name, setName] = useState(initialName)
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   const nameError = fileNameError(t, name)
 
-  useValueChange([initialName, open], () => {
-    if (open) setName(initialName)
-  })
-
-  const submit = async () => {
-    const normalized = name.trim()
-    if (nameError) return
-    setPending(true)
-    const succeeded = await onSubmit(normalized)
-    setPending(false)
-    if (succeeded) onOpenChange(false)
-  }
-
   return (
-    <Dialog
-      modal
-      open={open}
-      onOpenChangeComplete={nextOpen => {
-        if (!nextOpen) onClosed?.()
-      }}
-      onOpenChange={nextOpen => {
-        if (!pending) onOpenChange(nextOpen)
-      }}
+    <DialogForm
+      submitLabel={submitLabel}
+      pendingLabel={t('saving')}
+      pending={pending}
+      submitDisabled={Boolean(nameError)}
+      onSubmit={() =>
+        void run(async () => {
+          if (await onSubmit(name.trim())) close()
+        })
+      }
     >
-      <DialogContent
-        className='sm:max-w-md'
-        showCloseButton={!pending}
+      <FormField
+        layout='vertical'
+        label={label}
+        required
+        error={nameError}
       >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <FormField
-          layout='vertical'
-          label={label}
-          required
-          error={nameError}
-        >
-          <Input
-            value={name}
-            maxLength={255}
-            disabled={pending}
-            onChange={event => setName(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                void submit()
-              }
-            }}
-          />
-        </FormField>
-        <DialogActions
-          cancelClassName='max-sm:min-h-11'
-          submitClassName='max-sm:min-h-11'
-          pending={pending}
-          pendingLabel={t('saving')}
-          disabled={Boolean(nameError)}
-          onSubmit={() => void submit()}
-          submitLabel={submitLabel}
+        <Input
+          value={name}
+          maxLength={255}
+          onChange={event => setName(event.target.value)}
         />
-      </DialogContent>
-    </Dialog>
+      </FormField>
+    </DialogForm>
   )
 }
+
+const FileNameDialog = ({
+  open,
+  onOpenChange,
+  onClosed,
+  title,
+  description,
+  ...form
+}: FileNameProps & {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onClosed?: () => void
+  title: string
+  description: string
+}) => (
+  <FormDialog
+    open={open}
+    onOpenChange={onOpenChange}
+    onClosed={onClosed}
+    size='md'
+    title={title}
+    description={description}
+  >
+    <FileNameForm
+      {...form}
+      close={() => onOpenChange(false)}
+    />
+  </FormDialog>
+)
 
 export const FileBrowserDialogs = ({
   bulkDeleteEntries,

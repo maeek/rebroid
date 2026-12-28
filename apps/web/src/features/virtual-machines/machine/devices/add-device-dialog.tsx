@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { deviceKinds } from '@rebroid/core/virtual-machines/limits'
 import {
   IconDatabase,
@@ -17,12 +17,11 @@ import { DialogHeader } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
+  ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { cn } from '@/lib/utils'
 import { deviceCategories } from '../domain-facts'
 import { categories, kindOf, type DeviceChoice } from './device-catalog'
 
@@ -37,11 +36,6 @@ const icons = {
   system: IconCpu
 }
 const choices: DeviceChoice[] = [...deviceKinds, 'pci', 'mdev']
-
-const Body = ({ children }: { children: ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
 
 /** Picks the kind of device an administrator adds. A dialog on desktop and a bottom drawer on phones. */
 export const AddDeviceDialog = ({
@@ -69,7 +63,7 @@ export const AddDeviceDialog = ({
         dialogClassName='sm:max-w-2xl'
         drawerClassName='max-h-[88dvh]'
       >
-        <Body>
+        <ResponsiveDialogBody>
           <DialogHeader>
             <ResponsiveDialogTitle className='pe-8'>{t('addDialog.title')}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>{t('addDialog.description')}</ResponsiveDialogDescription>
@@ -121,7 +115,7 @@ export const AddDeviceDialog = ({
               )
             })}
           </div>
-        </Body>
+        </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

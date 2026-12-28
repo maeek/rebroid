@@ -2,8 +2,7 @@
 
 import { IconPlayerPlayFilled } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 
@@ -25,20 +24,25 @@ export const StartProfileDialog = () => {
   } = useRuntimePowerActionContext()
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!isRunningAction) onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
+      size='md'
+      editor
+      title={t('startApp')}
     >
-      <DialogContent
-        data-editor-dialog=''
-        className='sm:max-w-md'
-        showCloseButton={!isRunningAction}
+      <DialogForm
+        submitLabel={
+          <>
+            <IconPlayerPlayFilled className='size-4' />
+            {t('startApp')}
+          </>
+        }
+        pendingLabel={t('phase.starting')}
+        submitDisabled={!app}
+        pending={isRunningAction}
+        onSubmit={onStart}
       >
-        <DialogHeader>
-          <DialogTitle>{t('startApp')}</DialogTitle>
-        </DialogHeader>
         <ApplicationProfileSelect
           mode={profileMode}
           name={profileName}
@@ -50,20 +54,7 @@ export const StartProfileDialog = () => {
           onModeChange={onModeChange}
           onNameChange={onNameChange}
         />
-        <DialogActions
-          onCancel={() => onOpenChange(false)}
-          disabled={!app}
-          pending={isRunningAction}
-          pendingLabel={t('phase.starting')}
-          onSubmit={onStart}
-          submitLabel={
-            <>
-              <IconPlayerPlayFilled className='size-4' />
-              {t('startApp')}
-            </>
-          }
-        />
-      </DialogContent>
-    </Dialog>
+      </DialogForm>
+    </FormDialog>
   )
 }

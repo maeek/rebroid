@@ -3,16 +3,7 @@
 import { useState } from 'react'
 import { machineColorOf } from '@rebroid/core/machines/colors'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useAction } from '@/hooks/use-action'
 import { setContainerWorkspaceColorAction } from '@/server/orchestrator/container-workspaces/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -36,7 +27,13 @@ const ContainerColorForm = ({
   const save = () => run(async () => onSaved(unwrapActionResult(await setContainerWorkspaceColorAction(id, { color }))))
 
   return (
-    <>
+    <DialogForm
+      submitLabel={t('save')}
+      pendingLabel={t('saving')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void save()}
+    >
       <div className='flex min-w-0 items-center gap-3 rounded-control bg-surface-band p-3'>
         <WorkspaceIconTile
           imageId={image.id}
@@ -51,20 +48,7 @@ const ContainerColorForm = ({
         disabled={pending}
         onChange={setColor}
       />
-      {failure ? (
-        <Notice
-          tone='danger'
-          title={failure.message}
-          requestId={failure.requestId}
-        />
-      ) : null}
-      <DialogActions
-        submitLabel={t('save')}
-        pending={pending}
-        pendingLabel={t('saving')}
-        onSubmit={() => void save()}
-      />
-    </>
+    </DialogForm>
   )
 }
 
@@ -82,28 +66,20 @@ export const ContainerColorDialog = ({
 }) => {
   const t = useTranslations('containerWorkspaces.color')
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
+      size='md'
+      title={t('title')}
+      description={t('description')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-md'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <ResponsiveDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          <ContainerColorForm
-            workspace={workspace}
-            onSaved={saved => {
-              onSaved(saved)
-              onOpenChange(false)
-            }}
-          />
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      <ContainerColorForm
+        workspace={workspace}
+        onSaved={saved => {
+          onSaved(saved)
+          onOpenChange(false)
+        }}
+      />
+    </FormDialog>
   )
 }

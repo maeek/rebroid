@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
 import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -140,65 +139,41 @@ export function RenameWebhookDialog({
     })
   }
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
-      onOpenChange={next => {
-        if (!pending) setOpen(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (!next) onClosed()
-      }}
+      onOpenChange={setOpen}
+      onClosed={onClosed}
+      title={t('rename.title')}
+      description={t('rename.description', { name: endpoint.name })}
+      initialFocus={inputRef}
+      finalFocus={finalFocus}
     >
-      <ResponsiveDialogContent
-        initialFocus={inputRef}
-        finalFocus={finalFocus}
+      <DialogForm
+        browserValidation
+        submitLabel={t('rename.save')}
+        pendingLabel={t('saving')}
+        submitDisabled={!name.trim() || name.trim() === endpoint.name}
+        pending={pending}
+        failure={failure}
+        onSubmit={() => void submit()}
       >
-        <ResponsiveDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle>{t('rename.title')}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>
-              {t('rename.description', { name: endpoint.name })}
-            </ResponsiveDialogDescription>
-          </DialogHeader>
-          <form
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              void submit()
-            }}
-          >
-            <FormField
-              layout='vertical'
-              label={t('create.name')}
-              required
-            >
-              <Input
-                name='name'
-                ref={inputRef}
-                required
-                maxLength={100}
-                autoComplete='off'
-                value={name}
-                onFocus={event => event.currentTarget.select()}
-                onChange={event => setName(event.target.value)}
-              />
-            </FormField>
-            {failure && (
-              <Notice
-                tone='danger'
-                title={failure.message}
-              />
-            )}
-            <DialogActions
-              onCancel={() => setOpen(false)}
-              disabled={!name.trim() || name.trim() === endpoint.name}
-              pending={pending}
-              pendingLabel={t('saving')}
-              submitLabel={t('rename.save')}
-            />
-          </form>
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+        <FormField
+          layout='vertical'
+          label={t('create.name')}
+          required
+        >
+          <Input
+            name='name'
+            ref={inputRef}
+            required
+            maxLength={100}
+            autoComplete='off'
+            value={name}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => setName(event.target.value)}
+          />
+        </FormField>
+      </DialogForm>
+    </FormDialog>
   )
 }

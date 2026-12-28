@@ -112,7 +112,7 @@ describe('Add network', () => {
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'lab' } })
     fireEvent.change(within(dialog).getByLabelText(/^Network address/), { target: { value: '10.30.0.1' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add network' }))
-    expect(await within(dialog).findByText('Could not create the network.')).toBeTruthy()
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/Could not create the network\..*req-7/)
     expect(push).not.toHaveBeenCalled()
   })
 })

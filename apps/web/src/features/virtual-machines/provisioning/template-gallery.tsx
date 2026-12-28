@@ -8,22 +8,14 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
+import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineFromTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
@@ -69,9 +61,93 @@ export const useTemplateSpec = () => {
   }
 }
 
-const Body = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
+const CreateFromTemplateForm = ({
+  template,
+  mayStart,
+  close
+}: {
+  template: VirtualMachineTemplate
+  mayStart: boolean
+  close: () => void
+}) => {
+  const t = useTranslations('virtualMachines')
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const spec = useTemplateSpec()
+  const [name, setName] = useState('')
+  const [color, setColor] = useState<MachineColorKey | null>(null)
+  const [startChosen, setStartChosen] = useState(true)
+  const start = mayStart && startChosen
+  const { run, pending, failure } = useAction()
+  const reportCreated = useMachineCreatedToast()
+  const shownName = name.trim() || template.name
+
+  const create = () =>
+    run(async () => {
+      const created = unwrapActionResult(
+        await createVirtualMachineFromTemplateAction(template.id, {
+          displayName: name.trim() || null,
+          color,
+          start
+        })
+      )
+      const { machine } = created
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey }),
+        queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
+      ])
+      reportCreated(created, start)
+      close()
+      router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
+    })
+
+  return (
+    <DialogForm
+      submitLabel={t('newMachine.dialog.create')}
+      pendingLabel={t('newMachine.dialog.creating')}
+      pending={pending}
+      failure={failure}
+      onSubmit={() => void create()}
+    >
+      <div className='flex items-center gap-3 rounded-control bg-surface-band p-3'>
+        <MachineIconTile
+          icon={machineIconFor(template.summary.osPreset)}
+          name={shownName}
+          color={color}
+        />
+        <div className='grid min-w-0'>
+          <span className='truncate text-sm font-medium'>{t(`provisioning.presets.${template.summary.osPreset}`)}</span>
+          <span className='truncate text-xs text-foreground-muted'>{spec(template)}</span>
+        </div>
+      </div>
+      <FormField
+        layout='vertical'
+        label={t('newMachine.dialog.name')}
+      >
+        <Input
+          value={name}
+          maxLength={64}
+          placeholder={template.name}
+          onChange={event => setName(event.target.value)}
+        />
+      </FormField>
+      <MachineColorField
+        name={shownName}
+        value={color}
+        disabled={pending}
+        onChange={setColor}
+      />
+      {mayStart ? (
+        <label className='flex items-center justify-between gap-3 text-sm'>
+          {t('newMachine.dialog.start')}
+          <Switch
+            checked={start}
+            onCheckedChange={setStartChosen}
+          />
+        </label>
+      ) : null}
+    </DialogForm>
+  )
 }
 
 export const CreateFromTemplateDialog = ({
@@ -85,129 +161,24 @@ export const CreateFromTemplateDialog = ({
   onOpenChange: (open: boolean) => void
 }) => {
   const t = useTranslations('virtualMachines')
-  const router = useRouter()
-  const queryClient = useQueryClient()
-  const spec = useTemplateSpec()
-  const [name, setName] = useState('')
-  const [color, setColor] = useState<MachineColorKey | null>(null)
-  const [startChosen, setStartChosen] = useState(true)
-  const start = mayStart && startChosen
-  const { run, pending, failure, clearFailure } = useAction()
-  const [shown, setShown] = useState(template)
-  const reportCreated = useMachineCreatedToast()
-  if (template && template !== shown) setShown(template)
-
-  const create = async () => {
-    if (!shown) return
-    await run(async () => {
-      const created = unwrapActionResult(
-        await createVirtualMachineFromTemplateAction(shown.id, {
-          displayName: name.trim() || null,
-          color,
-          start
-        })
-      )
-      const { machine } = created
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey }),
-        queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
-      ])
-      reportCreated(created, start)
-      onOpenChange(false)
-      router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
-    })
-  }
-
+  const { payload: shown, onOpenChangeComplete } = useDialogPayload(template)
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={template !== null}
-      onOpenChange={next => {
-        if (!pending) onOpenChange(next)
-      }}
-      onOpenChangeComplete={next => {
-        if (next) return
-        setName('')
-        setColor(null)
-        setStartChosen(true)
-        clearFailure()
-      }}
+      onOpenChange={onOpenChange}
+      onClosed={() => onOpenChangeComplete(false)}
+      size='md'
+      title={t('newMachine.dialog.title', { name: shown?.name ?? '' })}
+      description={t('newMachine.dialog.description')}
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-md'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <Body>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='pe-8'>
-              {t('newMachine.dialog.title', { name: shown?.name ?? '' })}
-            </ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('newMachine.dialog.description')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          {shown ? (
-            <div className='flex items-center gap-3 rounded-control bg-surface-band p-3'>
-              <MachineIconTile
-                icon={machineIconFor(shown.summary.osPreset)}
-                name={name.trim() || shown.name}
-                color={color}
-              />
-              <div className='grid min-w-0'>
-                <span className='truncate text-sm font-medium'>
-                  {t(`provisioning.presets.${shown.summary.osPreset}`)}
-                </span>
-                <span className='truncate text-xs text-foreground-muted'>{spec(shown)}</span>
-              </div>
-            </div>
-          ) : null}
-          <form
-            noValidate
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              void create()
-            }}
-          >
-            <FormField
-              layout='vertical'
-              label={t('newMachine.dialog.name')}
-            >
-              <Input
-                value={name}
-                maxLength={64}
-                placeholder={shown?.name}
-                onChange={event => setName(event.target.value)}
-              />
-            </FormField>
-            <MachineColorField
-              name={name.trim() || (shown?.name ?? '')}
-              value={color}
-              disabled={pending}
-              onChange={setColor}
-            />
-            {mayStart ? (
-              <label className='flex items-center justify-between gap-3 text-sm'>
-                {t('newMachine.dialog.start')}
-                <Switch
-                  checked={start}
-                  onCheckedChange={setStartChosen}
-                />
-              </label>
-            ) : null}
-            {failure ? (
-              <Notice
-                tone='danger'
-                title={failure.message}
-                requestId={failure.requestId}
-              />
-            ) : null}
-            <DialogActions
-              submitLabel={t('newMachine.dialog.create')}
-              pending={pending}
-              pendingLabel={t('newMachine.dialog.creating')}
-            />
-          </form>
-        </Body>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+      {shown ? (
+        <CreateFromTemplateForm
+          template={shown}
+          mayStart={mayStart}
+          close={() => onOpenChange(false)}
+        />
+      ) : null}
+    </FormDialog>
   )
 }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { useAction } from '@/hooks/use-action'
 import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import { useConnectionAccess } from '@/shared/ui/connection-access/use-connection-access'
 import { draftOf, newRemoteDesktopDraft, readDraft, type RemoteDesktopDraft } from './remote-desktop-draft'
@@ -19,25 +20,17 @@ export const useRemoteDesktopForm = ({
 }) => {
   const [draft, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : newRemoteDesktopDraft))
   const [submitted, setSubmitted] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<unknown>(null)
+  const { run, pending, failure, clearFailure } = useAction()
   const { input, invalid } = readDraft(draft)
   const access = useConnectionAccess(desktop, input)
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault()
     if (pending) return
     setSubmitted(true)
-    setFailure(null)
+    clearFailure()
     if (invalid.length > 0 || access.invalid.length > 0) return
-    setPending(true)
-    try {
-      onSaved(unwrapActionResult(await save({ ...input, ...(await access.save()) })))
-    } catch (error) {
-      setFailure(error)
-    } finally {
-      setPending(false)
-    }
+    await run(async () => onSaved(unwrapActionResult(await save({ ...input, ...(await access.save()) }))))
   }
 
   return {

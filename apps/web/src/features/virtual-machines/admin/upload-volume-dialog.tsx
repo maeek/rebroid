@@ -12,14 +12,13 @@ import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
+  ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { toast } from '@/hooks/use-toast'
 import { formatBytes } from '@/lib/format-bytes'
-import { cn } from '@/lib/utils'
 import {
   maxVolumeUploadBytes,
   suggestedVolumeName,
@@ -28,11 +27,6 @@ import {
 } from '@/shared/model/virtual-machines/volume-upload-input'
 import { uploadVolumeImage, VolumeUploadError, type VolumeUploadFailure } from './upload-volume-image'
 import type { VolumePool } from './volume-actions'
-
-const Body = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
 
 /**
  * Uploads an image file into an active storage pool as a new volume. The file streams from the browser through the
@@ -124,7 +118,7 @@ export const UploadVolumeDialog = ({
         dialogClassName='sm:max-w-xl'
         drawerClassName='max-h-[92dvh]'
       >
-        <Body>
+        <ResponsiveDialogBody>
           <DialogHeader>
             <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>{t('description', { pool: pool.name })}</ResponsiveDialogDescription>
@@ -201,7 +195,7 @@ export const UploadVolumeDialog = ({
               submitLabel={t('submit')}
             />
           </form>
-        </Body>
+        </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

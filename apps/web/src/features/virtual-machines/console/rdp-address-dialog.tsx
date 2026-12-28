@@ -4,17 +4,9 @@ import { useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
 import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { rdpInfoQuery, rdpRoute } from './use-rdp-info'
@@ -29,23 +21,6 @@ type RdpAddressDialogProps = {
   onOpenChange: (open: boolean) => void
   onSaved?: () => void
 }
-
-/** Where a guest answers Remote Desktop, for an administrator. */
-export const RdpAddressDialog = ({ open, onOpenChange, ...form }: RdpAddressDialogProps) => (
-  <ResponsiveDialog
-    open={open}
-    onOpenChange={onOpenChange}
-  >
-    <ResponsiveDialogContent dialogClassName='max-w-md'>
-      <ResponsiveDialogBody>
-        <AddressForm
-          {...form}
-          close={() => onOpenChange(false)}
-        />
-      </ResponsiveDialogBody>
-    </ResponsiveDialogContent>
-  </ResponsiveDialog>
-)
 
 const AddressForm = ({
   hostId,
@@ -69,17 +44,25 @@ const AddressForm = ({
     })
 
   return (
-    <form
-      className='grid gap-4'
-      onSubmit={event => {
-        event.preventDefault()
-        void save(input.current?.value.trim() ?? '')
-      }}
+    <DialogForm
+      browserValidation
+      submitLabel={t('save')}
+      pending={pending}
+      failed={failure !== null}
+      leading={
+        stored === null ? null : (
+          <Button
+            type='button'
+            variant='ghost'
+            disabled={pending}
+            onClick={() => void save(null)}
+          >
+            {t('useFound')}
+          </Button>
+        )
+      }
+      onSubmit={() => void save(input.current?.value.trim() ?? '')}
     >
-      <DialogHeader>
-        <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-      </DialogHeader>
       <FormField
         layout='vertical'
         label={t('label')}
@@ -94,22 +77,24 @@ const AddressForm = ({
           defaultValue={stored ?? ''}
         />
       </FormField>
-      <DialogActions
-        leading={
-          stored === null ? null : (
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={pending}
-              onClick={() => void save(null)}
-            >
-              {t('useFound')}
-            </Button>
-          )
-        }
-        submitLabel={t('save')}
-        pending={pending}
+    </DialogForm>
+  )
+}
+
+/** Where a guest answers Remote Desktop, for an administrator. */
+export const RdpAddressDialog = ({ open, onOpenChange, ...form }: RdpAddressDialogProps) => {
+  const t = useTranslations('virtualMachines.console.remote.address')
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('title')}
+      description={t('description')}
+    >
+      <AddressForm
+        {...form}
+        close={() => onOpenChange(false)}
       />
-    </form>
+    </FormDialog>
   )
 }

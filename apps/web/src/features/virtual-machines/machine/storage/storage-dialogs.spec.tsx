@@ -95,6 +95,28 @@ describe.each([
   })
 })
 
+it('keeps the directory of a backup for the next one, and nothing else', async () => {
+  const backup = (open: boolean) => (
+    <BackupDialog
+      {...shared}
+      open={open}
+      disks={[disk]}
+      checkpoints={[]}
+    />
+  )
+  const directory = () => screen.getByRole('textbox', { name: /^Directory/ })
+  const included = () => screen.getByRole('checkbox', { name: /^vda/ })
+  const view = render(backup(true))
+  fireEvent.change(directory(), { target: { value: '/var/backups' } })
+  fireEvent.click(included())
+  expect(included()).not.toBeChecked()
+  view.rerender(backup(false))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  view.rerender(backup(true))
+  expect(directory()).toHaveValue('/var/backups')
+  expect(included()).toBeChecked()
+})
+
 describe('the disk job form', () => {
   const job = (open = true) => (
     <BlockJobDialog

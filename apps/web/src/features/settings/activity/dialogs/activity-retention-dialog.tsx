@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { NumberInput } from '@/components/ui/number-input'
 import { useActivityController, useActivityData } from '../activity-context'
@@ -10,23 +9,15 @@ export const ActivityRetentionDialog = () => {
   const t = useTranslations('settingsActivity.retention')
   const controller = useActivityController()
   return (
-    <Dialog
+    <FormDialog
       open={controller.retentionOpen}
-      onOpenChange={open => {
-        if (!controller.isSavingRetention) controller.setRetentionOpen(open)
-      }}
+      onOpenChange={controller.setRetentionOpen}
+      size='md'
+      title={t('title')}
+      description={t('description')}
     >
-      <DialogContent
-        className='sm:max-w-md'
-        showCloseButton={!controller.isSavingRetention}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
-        <RetentionForm />
-      </DialogContent>
-    </Dialog>
+      <RetentionForm />
+    </FormDialog>
   )
 }
 
@@ -36,12 +27,12 @@ function RetentionForm() {
   const controller = useActivityController()
   const [days, setDays] = useState(String(auditRetentionDays))
   return (
-    <form
-      className='grid gap-6'
-      onSubmit={event => {
-        event.preventDefault()
-        controller.saveRetention(Number(days))
-      }}
+    <DialogForm
+      browserValidation
+      submitLabel={t('save')}
+      pendingLabel={t('saving')}
+      pending={controller.isSavingRetention}
+      onSubmit={() => controller.saveRetention(Number(days))}
     >
       <FormField
         modified={Number(days) !== auditRetentionDays}
@@ -55,16 +46,10 @@ function RetentionForm() {
           min={1}
           max={3650}
           step={1}
-          disabled={controller.isSavingRetention}
           value={days}
           onChange={event => setDays(event.target.value)}
         />
       </FormField>
-      <DialogActions
-        pending={controller.isSavingRetention}
-        pendingLabel={t('saving')}
-        submitLabel={t('save')}
-      />
-    </form>
+    </DialogForm>
   )
 }

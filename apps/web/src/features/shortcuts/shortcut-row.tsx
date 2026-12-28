@@ -5,9 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -261,7 +259,6 @@ export function ShortcutRow({
     .join(' · ')
   const completed = feed.status === 'success'
   const closeReview = () => {
-    if (pending) return
     setReview(undefined)
     if (!error) {
       setInvocation(null)
@@ -280,59 +277,37 @@ export function ShortcutRow({
         onRun={() => void run()}
       />
       {review ? (
-        <Dialog
+        <FormDialog
           open
           onOpenChange={open => {
             if (!open) closeReview()
           }}
+          finalFocus={() => runButton.current}
+          title={t('reviewTitle', { name: shortcut.name })}
+          description={t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
         >
-          <DialogContent finalFocus={() => runButton.current}>
-            <DialogHeader>
-              <DialogTitle>{t('reviewTitle', { name: shortcut.name })}</DialogTitle>
-              <DialogDescription>
-                {t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
-              </DialogDescription>
-            </DialogHeader>
-            <form
-              className='grid gap-4'
-              onSubmit={event => {
-                event.preventDefault()
-                if (!missingShortcutInputs(review.workflow, review.values).length)
-                  void run({
-                    values: review.values,
-                    inputRevision: review.workflow.inputRevision ?? 0,
-                    attachmentId: review.attachmentId
-                  })
-              }}
-            >
-              <fieldset
-                disabled={pending}
-                className='grid gap-3'
-              >
-                <WorkflowRunInputs
-                  inputs={review.workflow.inputs}
-                  configuredSecrets={review.workflow.configuredSecrets}
-                  values={review.values}
-                  onChange={values => setReview({ ...review, values })}
-                />
-              </fieldset>
-              {error ? (
-                <Notice
-                  tone='danger'
-                  title={error}
-                />
-              ) : null}
-              <DialogActions
-                cancelVariant='outline'
-                onCancel={closeReview}
-                pending={pending}
-                pendingLabel={t('starting')}
-                disabled={!!missingShortcutInputs(review.workflow, review.values).length}
-                submitLabel={t('runWorkflow')}
-              />
-            </form>
-          </DialogContent>
-        </Dialog>
+          <DialogForm
+            submitLabel={t('runWorkflow')}
+            pendingLabel={t('starting')}
+            pending={pending}
+            submitDisabled={missingShortcutInputs(review.workflow, review.values).length > 0}
+            failure={error ? { message: error } : null}
+            onSubmit={() =>
+              void run({
+                values: review.values,
+                inputRevision: review.workflow.inputRevision ?? 0,
+                attachmentId: review.attachmentId
+              })
+            }
+          >
+            <WorkflowRunInputs
+              inputs={review.workflow.inputs}
+              configuredSecrets={review.workflow.configuredSecrets}
+              values={review.values}
+              onChange={values => setReview({ ...review, values })}
+            />
+          </DialogForm>
+        </FormDialog>
       ) : null}
       {!review && (error || pending || runId) ? (
         <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm'>

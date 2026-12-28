@@ -9,6 +9,7 @@ import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { Notice, noticeToneFor } from '@/components/ui/notice'
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogTitle,
@@ -32,11 +33,6 @@ export type EgressGatewayDetailsStep = 'overview' | 'setup' | 'manual'
 const Code = ({ children }: { children: ReactNode }) => <code className='font-mono text-xs'>{children}</code>
 
 /** The dialog's content area: the drawer has no padding of its own and scrolls inside. */
-const StepBody = ({ children }: { children: ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
-
 const ContainerName = ({ gateway, canViewContainers }: { gateway: EgressGateway; canViewContainers: boolean }) => {
   if (!canViewContainers || !gateway.containerId) return <Code>{gateway.containerName}</Code>
   return (
@@ -328,7 +324,7 @@ export const EgressGatewayDetailsDialog = ({
         dialogClassName='sm:max-w-2xl'
         drawerClassName='max-h-[88dvh]'
       >
-        <StepBody>
+        <ResponsiveDialogBody>
           <DialogHeader>
             <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
               {gateway.name}
@@ -413,7 +409,7 @@ export const EgressGatewayDetailsDialog = ({
               ) : null}
             </DialogFooter>
           )}
-        </StepBody>
+        </ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

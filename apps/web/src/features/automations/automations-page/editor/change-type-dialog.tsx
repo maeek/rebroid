@@ -1,17 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { workflowTargetKinds, type WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
 import type { UnsupportedUse } from './unsupported-steps'
 
@@ -30,12 +23,6 @@ export type ChangeTypeProps = {
   onChange: (type: WorkflowMachineType) => void
   returnFocus: () => HTMLElement | null
   onClose: () => void
-}
-
-const Body = ({ children }: { children: ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  if (mode === 'dialog') return children
-  return <div className='grid min-h-0 gap-4 overflow-y-auto px-4 pb-4'>{children}</div>
 }
 
 /** What a new type keeps from running: schedules and webhook listeners with a machine of another kind. */
@@ -76,64 +63,47 @@ export const ChangeTypeDialog = ({
   const [chosen, setChosen] = useState(() => types.find(type => type !== current))
   const unsupported = chosen && chosen !== current ? unsupportedOn(chosen) : []
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={setOpen}
-      onOpenChangeComplete={visible => {
-        if (!visible) onClose()
-      }}
+      onClosed={onClose}
+      title={t('title')}
+      description={t('description')}
+      finalFocus={returnFocus}
     >
-      <ResponsiveDialogContent
-        dialogClassName='grid gap-4'
-        finalFocus={returnFocus}
-        showCloseButton={false}
+      <DialogForm
+        submitLabel={t('title')}
+        submitDisabled={!chosen || chosen === current || unsupported.length > 0}
+        onSubmit={() => {
+          if (!chosen || chosen === current || unsupported.length > 0) return
+          onChange(chosen)
+          setOpen(false)
+        }}
       >
-        <Body>
-          <div className='grid gap-1'>
-            <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-          </div>
-          <form
-            className='grid gap-4'
-            onSubmit={event => {
-              event.preventDefault()
-              if (!chosen || chosen === current || unsupported.length > 0) return
-              onChange(chosen)
-              setOpen(false)
-            }}
-          >
-            <ChoiceTiles
-              label={t('label')}
-              value={chosen}
-              onValueChange={setChosen}
-              options={types.map(type => ({
-                value: type,
-                title: typeText('name', { type }),
-                detail: typeText('description', { type })
-              }))}
-            />
-            {chosen && unsupported.length > 0 ? (
-              <UnsupportedStepsNotice
-                type={chosen}
-                steps={unsupported}
-                tone='warning'
-              />
-            ) : null}
-            {chosen && chosen !== current && unsupported.length === 0 ? (
-              <StoppedStarts
-                type={chosen}
-                starts={starts}
-              />
-            ) : null}
-            <DialogActions
-              cancelVariant='ghost'
-              onCancel={() => setOpen(false)}
-              submitLabel={t('title')}
-              disabled={!chosen || chosen === current || unsupported.length > 0}
-            />
-          </form>
-        </Body>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+        <ChoiceTiles
+          label={t('label')}
+          value={chosen}
+          onValueChange={setChosen}
+          options={types.map(type => ({
+            value: type,
+            title: typeText('name', { type }),
+            detail: typeText('description', { type })
+          }))}
+        />
+        {chosen && unsupported.length > 0 ? (
+          <UnsupportedStepsNotice
+            type={chosen}
+            steps={unsupported}
+            tone='warning'
+          />
+        ) : null}
+        {chosen && chosen !== current && unsupported.length === 0 ? (
+          <StoppedStarts
+            type={chosen}
+            starts={starts}
+          />
+        ) : null}
+      </DialogForm>
+    </FormDialog>
   )
 }

@@ -4,9 +4,8 @@ import { useId, useRef, type RefObject } from 'react'
 import { IconFile, IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
 import { FileDropZone } from '@/components/ui/file-drop-zone'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import type { ApkAudience } from './catalog-audience'
 
@@ -40,20 +39,21 @@ export function ApkUploadDialog({
   }
   const valid = files.some(file => file.name.toLowerCase().endsWith('.apk'))
   return (
-    <Dialog
+    <FormDialog
       open={Boolean(draft)}
       onOpenChange={open => {
         if (!open) setDraft(null)
       }}
+      title={t('title')}
+      description={t('description')}
+      initialFocus={choose}
+      finalFocus={finalFocus}
     >
-      <DialogContent
-        initialFocus={choose}
-        finalFocus={finalFocus}
+      <DialogForm
+        submitLabel={shared ? t('submitShared') : t('submitPrivate')}
+        submitDisabled={!draft || !valid || (shared ? !canPublish : !canUpload)}
+        onSubmit={() => onConfirm(files, shared)}
       >
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
         <FileDropZone
           onFiles={addFiles}
           className='grid gap-3'
@@ -73,6 +73,7 @@ export function ApkUploadDialog({
             />
             <Button
               ref={choose}
+              type='button'
               variant='outline'
               onClick={() => input.current?.click()}
             >
@@ -104,6 +105,7 @@ export function ApkUploadDialog({
                     )}
                   </span>
                   <Button
+                    type='button'
                     variant='ghost'
                     size='icon-sm'
                     aria-label={t('remove', { name: file.name })}
@@ -140,14 +142,7 @@ export function ApkUploadDialog({
           ) : null}
           <p className='text-sm text-foreground-muted'>{shared ? t('sharedDescription') : t('privateDescription')}</p>
         </div>
-        <DialogActions
-          cancelVariant='outline'
-          onCancel={() => setDraft(null)}
-          disabled={!draft || !valid || (shared ? !canPublish : !canUpload)}
-          onSubmit={() => onConfirm(files, shared)}
-          submitLabel={shared ? t('submitShared') : t('submitPrivate')}
-        />
-      </DialogContent>
-    </Dialog>
+      </DialogForm>
+    </FormDialog>
   )
 }

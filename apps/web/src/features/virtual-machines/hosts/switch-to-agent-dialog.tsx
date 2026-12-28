@@ -2,16 +2,9 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
-import { AgentAddressField, AgentDockerField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
@@ -38,69 +31,55 @@ export const SwitchToAgentDialog = ({
   const address = (edited ?? defaultAgentAddress()).trim()
   const close = () => onOpenChange(false)
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={next => {
+        // The step after the form can ask for a new command too.
         if (!enrol.pending) onOpenChange(next)
       }}
-      onOpenChangeComplete={next => {
-        if (next) return
+      onClosed={() => {
         setEdited(null)
         setChosenDocker(false)
         enrol.clear()
       }}
+      title={t('ssh.dialogTitle', { name: host.name })}
+      description={t('ssh.dialogDescription')}
+      size='2xl'
     >
-      <ResponsiveDialogContent
-        dialogClassName='sm:max-w-2xl'
-        drawerClassName='max-h-[92dvh]'
-      >
-        <HostDialogBody>
-          <DialogHeader>
-            <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
-              {t('ssh.dialogTitle', { name: host.name })}
-            </ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>{t('ssh.dialogDescription')}</ResponsiveDialogDescription>
-          </DialogHeader>
-          {enrol.enrolment ? (
-            <HostEnrolmentStep
-              host={host}
-              enrol={enrol}
-              address={address}
-              docker={docker}
-              onClose={close}
-              onDone={close}
+      {enrol.enrolment ? (
+        <HostEnrolmentStep
+          host={host}
+          enrol={enrol}
+          address={address}
+          docker={docker}
+          onClose={close}
+          onDone={close}
+        />
+      ) : (
+        <DialogForm
+          browserValidation
+          submitLabel={t('ssh.create')}
+          pendingLabel={t('agent.renewPending')}
+          submitDisabled={address === ''}
+          pending={enrol.pending}
+          failed={enrol.error !== null}
+          onSubmit={() => {
+            if (address !== '') void enrol.renew(host, address, docker)
+          }}
+        >
+          <AgentAddressField
+            value={edited ?? defaultAgentAddress()}
+            error={enrol.error?.fieldErrors?.address?.[0]}
+            onChange={setEdited}
+          />
+          {dockerEnabled ? (
+            <AgentDockerField
+              checked={docker}
+              onChange={setChosenDocker}
             />
-          ) : (
-            <form
-              className='grid min-w-0 gap-4'
-              onSubmit={event => {
-                event.preventDefault()
-                if (address !== '' && !enrol.pending) void enrol.renew(host, address, docker)
-              }}
-            >
-              <AgentAddressField
-                value={edited ?? defaultAgentAddress()}
-                error={enrol.error?.fieldErrors?.address?.[0]}
-                onChange={setEdited}
-              />
-              {dockerEnabled ? (
-                <AgentDockerField
-                  checked={docker}
-                  onChange={setChosenDocker}
-                />
-              ) : null}
-              <DialogActions
-                onCancel={close}
-                cancelDisabled={enrol.pending}
-                disabled={address === ''}
-                pending={enrol.pending}
-                pendingLabel={t('agent.renewPending')}
-                submitLabel={t('ssh.create')}
-              />
-            </form>
-          )}
-        </HostDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+          ) : null}
+        </DialogForm>
+      )}
+    </FormDialog>
   )
 }

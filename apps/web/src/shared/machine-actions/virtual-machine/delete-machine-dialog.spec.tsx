@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
+import { deleteVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { actionOk, ActionResultError } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { DeleteMachineDialog } from './delete-machine-dialog'
@@ -62,4 +63,19 @@ it('only offers to read the disks again after another failure', async () => {
   const dialog = await open()
   expect(await within(dialog).findByRole('button', { name: 'Try again' })).toBeInTheDocument()
   expect(within(dialog).queryByRole('button', { name: 'Force off' })).toBeNull()
+})
+
+it('deletes nothing when Enter is pressed on a checkbox', async () => {
+  const plan: VirtualMachineRemovalPlan = { disks: [] }
+  vi.mocked(getBff).mockResolvedValue(plan)
+  const dialog = await open()
+  await within(dialog).findByText('The machine has no disks.')
+  const forceOff = within(dialog).getByRole('checkbox')
+  fireEvent.click(forceOff)
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Delete/ })).toBeEnabled())
+
+  fireEvent.keyDown(forceOff, { key: 'Enter' })
+  // The checkbox presses the submit button in a microtask.
+  await Promise.resolve()
+  expect(deleteVirtualMachineAction).not.toHaveBeenCalled()
 })

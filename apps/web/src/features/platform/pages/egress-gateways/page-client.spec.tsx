@@ -408,6 +408,36 @@ describe('EgressGatewaysPageClient', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN now uses gluetun-de' }))
   })
 
+  it('shows why a move failed in its confirmation, and in the form once that is closed', async () => {
+    const api = fakeApi()
+    vi.mocked(api.update).mockResolvedValueOnce(
+      actionError({ code: 'upstream_unavailable', message: 'Docker did not answer in time.' })
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Sweden VPN', 'Edit gateway')
+    const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
+    const picker = await within(edit).findByRole('combobox', { name: /^Container/ })
+    await waitFor(() => expect(picker).not.toHaveAttribute('data-disabled'))
+    fireEvent.click(picker)
+    fireEvent.change(picker, { target: { value: 'gluetun-de' } })
+    const option = await screen.findByRole('option', { name: /gluetun-de/ })
+    fireEvent.pointerDown(option)
+    fireEvent.click(option)
+    fireEvent.click(within(edit).getByRole('button', { name: 'Move gateway' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Move Sweden VPN to gluetun-de?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Move gateway' }))
+
+    expect(await within(confirm).findByText(/Docker did not answer in time/)).toBeVisible()
+    expect(within(edit).queryByText(/Docker did not answer in time/)).toBeNull()
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
+    expect(await within(edit).findByText(/Docker did not answer in time/)).toBeInTheDocument()
+  })
+
   it('completes setup inside the details: Attach for me, or attach manually with the compose snippet', async () => {
     render(
       <EgressGatewaysPageClient

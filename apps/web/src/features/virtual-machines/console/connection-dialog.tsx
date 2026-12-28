@@ -11,18 +11,10 @@ import {
 import { displayNameLength } from '@rebroid/core/text/input-limits'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogBody,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle
-} from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
@@ -51,29 +43,6 @@ export type ConnectionFormProps = {
   mayType: boolean
   /** The connection to change, or null for a new one. */
   connection: MachineConnection | null
-}
-
-/** Adds a connection to a machine, or changes one. It mounts per edit, so the draft starts from what is stored then. */
-export const ConnectionDialog = ({ onClosed, ...form }: ConnectionFormProps & { onClosed: () => void }) => {
-  const [open, setOpen] = useState(true)
-  return (
-    <ResponsiveDialog
-      open={open}
-      onOpenChange={setOpen}
-      onOpenChangeComplete={next => {
-        if (!next) onClosed()
-      }}
-    >
-      <ResponsiveDialogContent dialogClassName='max-w-md'>
-        <ResponsiveDialogBody>
-          <ConnectionForm
-            {...form}
-            close={() => setOpen(false)}
-          />
-        </ResponsiveDialogBody>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
-  )
 }
 
 const isPort = (value: string) => /^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 65_535
@@ -157,20 +126,15 @@ const ConnectionForm = ({
   }
 
   return (
-    <form
-      className='grid gap-4'
-      noValidate
-      onSubmit={event => {
-        event.preventDefault()
-        void save()
-      }}
+    <DialogForm
+      submitLabel={t(connection ? 'form.save' : 'add')}
+      pendingLabel={t('form.saving')}
+      submitDisabled={!canSubmit}
+      pending={pending}
+      failure={failure}
+      failureTitle={t(connection ? 'form.changeFailed' : 'form.addFailed')}
+      onSubmit={() => void save()}
     >
-      <DialogHeader>
-        <ResponsiveDialogTitle>{t(connection ? 'form.editTitle' : 'form.addTitle')}</ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>
-          {t(connection ? 'form.editDescription' : 'form.addDescription')}
-        </ResponsiveDialogDescription>
-      </DialogHeader>
       <FormField
         layout='vertical'
         label={t('form.protocol')}
@@ -193,7 +157,7 @@ const ConnectionForm = ({
           inputMode='numeric'
           min={1}
           max={65_535}
-          disabled={pending || fixedTarget}
+          disabled={fixedTarget}
           value={port}
           onChange={event => setTypedPort(event.target.value)}
         />
@@ -209,7 +173,7 @@ const ConnectionForm = ({
           autoCapitalize='none'
           spellCheck={false}
           maxLength={remoteDesktopLimits.host}
-          disabled={pending || fixedTarget || !takesAddress}
+          disabled={fixedTarget || !takesAddress}
           value={address}
           onChange={event => setAddress(event.target.value)}
         />
@@ -222,7 +186,6 @@ const ConnectionForm = ({
         <Input
           autoComplete='off'
           maxLength={displayNameLength.max}
-          disabled={pending}
           value={name}
           onChange={event => setTypedName(event.target.value)}
         />
@@ -240,19 +203,26 @@ const ConnectionForm = ({
           title={t('form.ownRdp')}
         />
       ) : null}
-      {failure ? (
-        <Notice
-          tone='danger'
-          title={t(connection ? 'form.changeFailed' : 'form.addFailed')}
-          description={failure.message}
-        />
-      ) : null}
-      <DialogActions
-        submitLabel={t(connection ? 'form.save' : 'add')}
-        pendingLabel={t('form.saving')}
-        pending={pending}
-        disabled={!canSubmit}
+    </DialogForm>
+  )
+}
+
+/** Adds a connection to a machine, or changes one. It mounts per edit, so the draft starts from what is stored then. */
+export const ConnectionDialog = ({ onClosed, ...form }: ConnectionFormProps & { onClosed: () => void }) => {
+  const t = useTranslations('virtualMachines.console.connections')
+  const [open, setOpen] = useState(true)
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      onClosed={onClosed}
+      title={t(form.connection ? 'form.editTitle' : 'form.addTitle')}
+      description={t(form.connection ? 'form.editDescription' : 'form.addDescription')}
+    >
+      <ConnectionForm
+        {...form}
+        close={() => setOpen(false)}
       />
-    </form>
+    </FormDialog>
   )
 }

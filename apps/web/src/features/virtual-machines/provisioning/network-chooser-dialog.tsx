@@ -6,18 +6,9 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
-import { DialogHeader } from '@/components/ui/dialog'
-import { DialogActions } from '@/components/ui/dialog-actions'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
-} from '@/components/ui/responsive-dialog'
-import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { networkChoice } from './recipe-draft'
@@ -27,12 +18,6 @@ type Network = VirtualMachineCreationOptions['networks'][number]
 
 const bridgeValue = 'bridge'
 const noneValue = 'none'
-
-/** The dialog's content area: the drawer has no padding of its own and scrolls inside. */
-const Body = ({ children }: { children: ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-5', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
-}
 
 /** One fact about a network, as a label over its value. */
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -89,98 +74,91 @@ export const NetworkChooserDialog = ({
   }
 
   return (
-    <ResponsiveDialog
+    <FormDialog
       open={open}
       onOpenChange={onOpenChange}
+      size='2xl'
+      title={t('dialog.title')}
+      description={t('dialog.description', { host: options.host.name })}
     >
-      <ResponsiveDialogContent dialogClassName='sm:max-w-2xl'>
-        <DialogHeader>
-          <ResponsiveDialogTitle>{t('dialog.title')}</ResponsiveDialogTitle>
-          <ResponsiveDialogDescription>
-            {t('dialog.description', { host: options.host.name })}
-          </ResponsiveDialogDescription>
-        </DialogHeader>
-        <Body>
-          <ChoiceTiles
-            label={t('dialog.title')}
-            value={selected}
-            onValueChange={setSelected}
-            className='max-h-[min(28rem,60vh)] overflow-y-auto p-px'
-            options={[
-              ...options.networks.map(network => {
-                const facts = describe(network)
-                return {
-                  value: `network:${network.name}`,
-                  title: network.name,
-                  leading: <IconNetwork />,
-                  badge: (
-                    <DataGridStatus
-                      tone={network.state === 'active' ? 'success' : 'warning'}
-                      className='shrink-0 text-xs'
-                    >
-                      {t(`states.${network.state}`)}
-                    </DataGridStatus>
-                  ),
-                  detail: network.autostart ? t('dialog.autostart', { mode: facts.mode }) : facts.mode,
-                  extra: (
-                    <span className='grid grid-cols-2 gap-x-4 gap-y-2 ps-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.8fr)]'>
-                      <Fact label={t('dialog.subnet')}>{facts.subnet ?? '—'}</Fact>
-                      <Fact label={t('dialog.dhcp')}>{facts.dhcp ?? t('dialog.noDhcp')}</Fact>
-                      <Fact label={t('dialog.device')}>{network.bridge ?? '—'}</Fact>
-                    </span>
-                  )
-                }
-              }),
-              {
-                value: bridgeValue,
-                title: t('bridge'),
-                detail: t('dialog.bridgeDetail'),
-                leading: <IconTopologyBus />
-              },
-              { value: noneValue, title: t('none'), detail: t('noneDescription'), leading: <IconNetworkOff /> }
-            ]}
-          />
-          {selected === bridgeValue ? (
-            <FormField
-              layout='vertical'
-              label={t('bridgeName')}
-              error={bridgeNameValid ? undefined : t('dialog.bridgeNameInvalid')}
+      <DialogForm
+        leading={
+          <div className='flex flex-wrap items-center gap-2 sm:me-auto'>
+            <Button
+              type='button'
+              variant='secondary'
+              onClick={onAddNetwork}
             >
-              <Input
-                value={bridgeName}
-                maxLength={15}
-                className='font-mono'
-                aria-invalid={bridgeNameValid ? undefined : true}
-                onChange={event => setBridgeName(event.target.value)}
-              />
-            </FormField>
-          ) : null}
-          <DialogActions
-            leading={
-              <div className='flex flex-wrap items-center gap-2 sm:me-auto'>
-                <Button
-                  type='button'
-                  variant='secondary'
-                  onClick={onAddNetwork}
-                >
-                  <IconPlus aria-hidden />
-                  {t('add')}
-                </Button>
-                <Button
-                  variant='ghost'
-                  asChild
-                >
-                  <Link href={pagePath('/admin/virtual-machines/networks')}>{t('manage')}</Link>
-                </Button>
-              </div>
-            }
-            onCancel={() => onOpenChange(false)}
-            disabled={selected === bridgeValue && !bridgeNameValid}
-            submitLabel={t('dialog.submit')}
-            onSubmit={submit}
-          />
-        </Body>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
+              <IconPlus aria-hidden />
+              {t('add')}
+            </Button>
+            <Button
+              variant='ghost'
+              asChild
+            >
+              <Link href={pagePath('/admin/virtual-machines/networks')}>{t('manage')}</Link>
+            </Button>
+          </div>
+        }
+        submitLabel={t('dialog.submit')}
+        submitDisabled={selected === bridgeValue && !bridgeNameValid}
+        onSubmit={submit}
+      >
+        <ChoiceTiles
+          label={t('dialog.title')}
+          value={selected}
+          onValueChange={setSelected}
+          className='max-h-[min(28rem,60vh)] overflow-y-auto p-px'
+          options={[
+            ...options.networks.map(network => {
+              const facts = describe(network)
+              return {
+                value: `network:${network.name}`,
+                title: network.name,
+                leading: <IconNetwork />,
+                badge: (
+                  <DataGridStatus
+                    tone={network.state === 'active' ? 'success' : 'warning'}
+                    className='shrink-0 text-xs'
+                  >
+                    {t(`states.${network.state}`)}
+                  </DataGridStatus>
+                ),
+                detail: network.autostart ? t('dialog.autostart', { mode: facts.mode }) : facts.mode,
+                extra: (
+                  <span className='grid grid-cols-2 gap-x-4 gap-y-2 ps-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.8fr)]'>
+                    <Fact label={t('dialog.subnet')}>{facts.subnet ?? '—'}</Fact>
+                    <Fact label={t('dialog.dhcp')}>{facts.dhcp ?? t('dialog.noDhcp')}</Fact>
+                    <Fact label={t('dialog.device')}>{network.bridge ?? '—'}</Fact>
+                  </span>
+                )
+              }
+            }),
+            {
+              value: bridgeValue,
+              title: t('bridge'),
+              detail: t('dialog.bridgeDetail'),
+              leading: <IconTopologyBus />
+            },
+            { value: noneValue, title: t('none'), detail: t('noneDescription'), leading: <IconNetworkOff /> }
+          ]}
+        />
+        {selected === bridgeValue ? (
+          <FormField
+            layout='vertical'
+            label={t('bridgeName')}
+            error={bridgeNameValid ? undefined : t('dialog.bridgeNameInvalid')}
+          >
+            <Input
+              value={bridgeName}
+              maxLength={15}
+              className='font-mono'
+              aria-invalid={bridgeNameValid ? undefined : true}
+              onChange={event => setBridgeName(event.target.value)}
+            />
+          </FormField>
+        ) : null}
+      </DialogForm>
+    </FormDialog>
   )
 }
