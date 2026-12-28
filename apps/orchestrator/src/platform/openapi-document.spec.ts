@@ -152,6 +152,18 @@ it('matches the committed OpenAPI contract', async () => {
   });
 }, 60_000);
 
+(writes ? it.skip : it)(
+  'keeps browser backup transfers out of the shared-secret API',
+  () => {
+    const { paths } = JSON.parse(
+      readFileSync(contractPath, 'utf8'),
+    ) as OpenApiDocument;
+    expect(
+      Object.keys(paths).filter((path) => path.includes('transfer')),
+    ).toEqual([]);
+  },
+);
+
 /** The methods that take a whole body or query which no schema checks. */
 const unvalidated = (controller: Type) => {
   const { prototype } = controller as { prototype: object };

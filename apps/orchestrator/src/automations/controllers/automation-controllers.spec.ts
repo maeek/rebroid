@@ -1,17 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import {
-  DocumentBuilder,
-  SwaggerModule,
-  type OpenAPIObject,
-} from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
-import { zodToOpenApi } from '../../common/zod-to-openapi';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import {
@@ -30,11 +22,6 @@ import { AutomationTriggersService } from '../services/automation-triggers.servi
 import { AutomationsQueryService } from '../services/automations-query.service';
 import { AutomationsService } from '../services/automations.service';
 import { automationControllers } from './automation-controllers';
-
-const committedContract = () =>
-  JSON.parse(
-    readFileSync(resolve(__dirname, '../../../openapi.json'), 'utf8'),
-  ) as OpenAPIObject;
 
 const fixture = async () => {
   const disabled = new Set<FeatureFlagKey>();
@@ -96,38 +83,6 @@ const fixture = async () => {
   await app.init();
   return { app, disabled, services };
 };
-
-it('publishes the committed automation contract in its committed order', async () => {
-  const { app } = await fixture();
-  try {
-    const doc = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().build(),
-      { standardSchemaConverter: zodToOpenApi },
-    );
-    const committed = committedContract();
-    const automationPaths = (paths: OpenAPIObject['paths']) =>
-      Object.keys(paths).filter((path) =>
-        path.startsWith('/api/v1/automations'),
-      );
-    expect(Object.keys(doc.paths)).toEqual(automationPaths(committed.paths));
-    for (const path of Object.keys(doc.paths)) {
-      expect(JSON.stringify(doc.paths[path])).toBe(
-        JSON.stringify(committed.paths[path]),
-      );
-    }
-    for (const [name, schema] of Object.entries(
-      doc.components?.schemas ?? {},
-    )) {
-      expect([name, schema]).toEqual([
-        name,
-        committed.components?.schemas?.[name],
-      ]);
-    }
-  } finally {
-    await app.close();
-  }
-});
 
 it.each([
   {
