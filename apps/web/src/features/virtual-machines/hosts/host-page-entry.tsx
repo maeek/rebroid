@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
@@ -13,7 +12,6 @@ import { isFeatureEffective } from '@/shared/model/features/feature-availability
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { HostPageClient, type HostView } from './host-page-client'
-import { HostPageLoading } from './host-page-loading'
 
 /** A list the summary counts, or null when it could not be read: a failed read never fails the page. */
 const settled = async <Value,>(read: () => Promise<Value>) => {
@@ -25,7 +23,13 @@ const settled = async <Value,>(read: () => Promise<Value>) => {
   }
 }
 
-const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: string }>; view: HostView }) => {
+export const HostPageEntry = async ({
+  params,
+  view = 'overview'
+}: {
+  params: Promise<{ hostId: string }>
+  view?: HostView
+}) => {
   const { hostId } = await params
   // Started with the host reads, not after them; a failed read stays inside its own result.
   const inventoryRead =
@@ -71,18 +75,3 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
     />
   )
 }
-
-export const HostPageEntry = ({
-  params,
-  view = 'overview'
-}: {
-  params: Promise<{ hostId: string }>
-  view?: HostView
-}) => (
-  <Suspense fallback={<HostPageLoading />}>
-    <HostPageContent
-      params={params}
-      view={view}
-    />
-  </Suspense>
-)

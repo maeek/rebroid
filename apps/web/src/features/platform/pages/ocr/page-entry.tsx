@@ -1,11 +1,9 @@
-import { Suspense } from 'react'
 import { ServiceSettingsPage } from '@/features/platform/services/service-settings-page'
 import { requireAdmin } from '@/server/auth/authorization'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { loadOcrPageData } from './page-data.server'
-import { OcrPageLoading } from './page-loading'
 
-const OcrPageContent = async () => {
+export const OcrPageEntry = async () => {
   await requireAdmin()
 
   return (
@@ -27,9 +25,3 @@ const OcrPageContent = async () => {
     </OrchestratorPageBoundary>
   )
 }
-
-export const OcrPageEntry = () => (
-  <Suspense fallback={<OcrPageLoading />}>
-    <OcrPageContent />
-  </Suspense>
-)

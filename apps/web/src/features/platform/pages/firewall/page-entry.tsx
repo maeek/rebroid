@@ -1,11 +1,9 @@
-import { Suspense } from 'react'
 import { requireAdmin } from '@/server/auth/authorization'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { FirewallPageClient } from './page-client'
 import { loadFirewallPageData } from './page-data.server'
-import { FirewallPageLoading } from './page-loading'
 
-const FirewallPageContent = async () => {
+export const FirewallPageEntry = async () => {
   await requireAdmin()
 
   return (
@@ -17,9 +15,3 @@ const FirewallPageContent = async () => {
     </OrchestratorPageBoundary>
   )
 }
-
-export const FirewallPageEntry = () => (
-  <Suspense fallback={<FirewallPageLoading />}>
-    <FirewallPageContent />
-  </Suspense>
-)

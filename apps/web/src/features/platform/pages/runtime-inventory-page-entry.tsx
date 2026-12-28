@@ -1,4 +1,4 @@
-import { Suspense, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import {
@@ -11,19 +11,17 @@ import type { RuntimeInventoryResource } from './runtime-inventory-page-headers'
 type InventoryPageProps = { searchParams?: Promise<PlatformGridSearchParams> }
 type InventoryGridQuery = ReturnType<typeof platformGridQueryFromSearchParams>
 
-/** The page of one kind of Docker resource: its skeleton, its list, and what it shows while Docker does not answer. */
+/** The page of one kind of Docker resource: its list, and what it shows while Docker does not answer. */
 export const runtimeInventoryPageEntry = <TGrid,>({
   resource,
   read,
-  Page,
-  Loading
+  Page
 }: {
   resource: RuntimeInventoryResource
   read: (query: InventoryGridQuery) => Promise<TGrid>
   Page: ComponentType<{ grid: TGrid; gridQuery: InventoryGridQuery }>
-  Loading: ComponentType
 }) => {
-  const Content = async ({ searchParams }: InventoryPageProps) => {
+  const Entry = async ({ searchParams }: InventoryPageProps) => {
     const gridQuery = platformGridQueryFromSearchParams((await searchParams) ?? {})
     const result = await readOrchestratorPage(() => read(gridQuery))
     if (!result.ok) {
@@ -45,10 +43,5 @@ export const runtimeInventoryPageEntry = <TGrid,>({
     )
   }
 
-  const Entry = ({ searchParams }: InventoryPageProps) => (
-    <Suspense fallback={<Loading />}>
-      <Content searchParams={searchParams} />
-    </Suspense>
-  )
   return Entry
 }

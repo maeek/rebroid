@@ -567,11 +567,11 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
 }
 
 /** The network page before its read: the heading, the tabs and the skeleton of the tab the address opens. */
-const NetworkLoading = ({ view: fallback }: { view: NetworkView }) => {
+const NetworkLoading = () => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
   const params = useParams<{ hostId?: string; networkUuid?: string }>()
   const last = usePathname().split('/').at(-1)
-  const view = networkViews.find(item => item !== 'overview' && item === last) ?? fallback
+  const view = networkViews.find(item => item === last) ?? 'overview'
   const target = params.hostId && params.networkUuid ? { hostId: params.hostId, uuid: params.networkUuid } : null
   return (
     <StandardPage className='gap-2'>
@@ -643,7 +643,7 @@ export const NetworkPageClient = ({
         view={view}
       />
     )
-  if (loading) return <NetworkLoading view={view} />
+  if (loading) return <NetworkLoading />
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader

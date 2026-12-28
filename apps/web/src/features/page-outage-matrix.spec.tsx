@@ -1,4 +1,4 @@
-import { isValidElement, Suspense, type ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -102,10 +102,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
     if (node.type === OrchestratorPageBoundary) {
       return OrchestratorPageBoundary(node.props as unknown as Parameters<typeof OrchestratorPageBoundary>[0])
     }
-    // These are server React elements, not mounted DOM nodes.
-    // eslint-disable-next-line testing-library/no-node-access
-    if (node.type === Suspense) node = await node.props.children
-    else if (typeof node.type === 'function') {
+    if (typeof node.type === 'function') {
       const component = node.type as (props: unknown) => ReactNode | Promise<ReactNode>
       node = await component(node.props)
     } else throw new Error('Page did not reach its outage boundary')

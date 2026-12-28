@@ -1,9 +1,7 @@
-import { Suspense } from 'react'
-import { UsersPageSkeleton } from '../../user-page-skeletons'
 import { UsersSettings } from '../../users-settings'
 import { getUsersListPageData } from './page-data.server'
 
-const UsersListContent = async () => {
+export default async function UsersListPageEntry() {
   const { users, groups, newUserPolicy } = await getUsersListPageData()
 
   return (
@@ -12,13 +10,5 @@ const UsersListContent = async () => {
       initialGroups={groups}
       newUserPolicy={newUserPolicy}
     />
-  )
-}
-
-export default function UsersListPageEntry() {
-  return (
-    <Suspense fallback={<UsersPageSkeleton />}>
-      <UsersListContent />
-    </Suspense>
   )
 }

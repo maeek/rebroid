@@ -1,12 +1,10 @@
-import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { CastingSettingsPageClient } from '../../casting-settings-page-client'
 import { loadCastingPageData } from './page-data.server'
-import { CastingPageLoading } from './page-skeleton'
 
-const CastingPageContent = async () => {
+export const CastingPageEntry = async () => {
   const t = await getTranslations('settingsCasting.displayService')
   return (
     <OrchestratorPageBoundary
@@ -29,13 +27,5 @@ const CastingPageContent = async () => {
         />
       )}
     </OrchestratorPageBoundary>
-  )
-}
-
-export function CastingPageEntry() {
-  return (
-    <Suspense fallback={<CastingPageLoading />}>
-      <CastingPageContent />
-    </Suspense>
   )
 }
