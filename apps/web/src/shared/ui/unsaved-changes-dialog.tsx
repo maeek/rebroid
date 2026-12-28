@@ -32,16 +32,8 @@ export const UnsavedChangesDialog = ({
   )
 }
 
-export const UnsavedChangesGuard = ({
-  dirty,
-  preservesDraft,
-  onDiscard
-}: {
-  dirty: boolean
-  onDiscard: () => void
-  preservesDraft?: (destination: URL, current: URL) => boolean
-}) => {
+export const UnsavedChangesGuard = ({ dirty, onDiscard }: { dirty: boolean; onDiscard: () => void }) => {
   const router = useRouter()
-  const navigation = useUnsavedNavigation({ hasUnsavedChanges: dirty, push: router.push, preservesDraft, onDiscard })
+  const navigation = useUnsavedNavigation({ hasUnsavedChanges: dirty, push: router.push, onDiscard })
   return <UnsavedChangesDialog navigation={navigation} />
 }

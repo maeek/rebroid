@@ -3,12 +3,9 @@ import { flushSync } from 'react-dom'
 const stateKey = 'rebroidBackLayer'
 
 type HistoryEntry = { id: string; part: 'page' | 'layer'; href: string }
-type BackHandler = () => void | 'continue'
+type BackHandler = () => void
 type BackLayer = { pathname: string; priority: 'guard' | 'screen' | 'overlay'; onBack: BackHandler }
-type NavigationHistory = {
-  currentEntry: { index: number; key: string } | null
-  entries: () => { url: string | null }[]
-}
+type NavigationHistory = { currentEntry: { key: string } | null }
 
 const layers = new Set<BackLayer>()
 let listening = false
@@ -39,14 +36,6 @@ const currentLayerEntry = () => {
 const getNavigationHistory = () => (window as Window & { navigation?: NavigationHistory }).navigation
 const rememberLayerEntry = (entry: HistoryEntry | undefined) => {
   lastLayerEntry = entry && { ...entry, key: getNavigationHistory()?.currentEntry?.key }
-}
-
-export const previousPageUrl = () => {
-  const navigation = getNavigationHistory()
-  const current = navigation?.currentEntry
-  if (!navigation || !current) return null
-  const href = navigation.entries()[current.index - 1]?.url
-  return href ? new URL(href) : null
 }
 
 const topLayer = () => {
@@ -131,10 +120,7 @@ const handlePop = (event: PopStateEvent) => {
     return
   }
 
-  if (flushSync(layer.onBack) === 'continue') {
-    window.history.back()
-    return
-  }
+  flushSync(layer.onBack)
   syncBackEntry()
 }
 

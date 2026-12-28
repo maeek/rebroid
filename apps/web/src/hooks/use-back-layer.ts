@@ -6,7 +6,7 @@ import { desktopViewport } from './use-desktop-viewport'
 
 export const useBackLayer = (
   active: boolean,
-  onBack: () => void | 'continue',
+  onBack: () => void,
   priority: 'guard' | 'screen' | 'overlay' = 'overlay'
 ) => {
   const callback = useRef(onBack)
