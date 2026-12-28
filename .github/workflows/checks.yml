@@ -120,7 +120,12 @@ jobs:
           turbo-scope: workspace-tests
 
       - name: Run the other workspace tests
-        run: pnpm turbo run test --filter='!rebroid-web'
+        run: pnpm turbo run test --filter='!rebroid-web' --filter='!@rebroid/agent-protocol'
+
+      # They limit how long a hostile agent may hold up the orchestrator, so
+      # nothing else may use the runner's processors meanwhile.
+      - name: Run the agent protocol tests on their own
+        run: pnpm turbo run test --filter=@rebroid/agent-protocol
 
       # Needs gpg, which this runner has; the package's `test` script skips it.
       - name: Run the libvirt-rpc signature tests
