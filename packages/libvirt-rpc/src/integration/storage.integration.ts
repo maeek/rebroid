@@ -10,7 +10,6 @@ import {
   LibvirtError,
   type LibvirtClient,
   type NonnullStorageVol,
-  openDedicatedStream,
 } from "../index";
 import { startDaemon, type TestDaemon } from "./daemon";
 
@@ -23,8 +22,6 @@ describe("directory pool streams through libvirtd", () => {
   let daemon: TestDaemon;
   let client: LibvirtClient;
   let vol: NonnullStorageVol;
-
-  const open = () => daemon.connect({ uri });
 
   before(async () => {
     daemon = await startDaemon();
@@ -46,7 +43,7 @@ describe("directory pool streams through libvirtd", () => {
       "--format",
       "raw",
     );
-    client = await open();
+    client = await daemon.connect({ uri });
     ({ vol } = await client.storageVolLookupByPath({
       path: `${poolPath}/disk.img`,
     }));
@@ -58,43 +55,43 @@ describe("directory pool streams through libvirtd", () => {
 
   it("uploads and downloads a volume larger than one chunk", async () => {
     const data = randomBytes(volumeSize);
-    const upload = await openDedicatedStream(
-      daemon.connect,
-      { uri },
-      (dedicated) =>
-        dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
-    );
+    const upload = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
     await pipeline(Readable.from([data]), upload.stream);
 
-    const download = await openDedicatedStream(
-      daemon.connect,
-      { uri },
-      (dedicated) =>
-        dedicated.storageVolDownload({ vol, offset: 0n, length: 0n, flags: 0 }),
-    );
+    const download = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
     const received = await buffer(download.stream);
     assert.equal(received.length, data.length);
     assert.ok(received.equals(data), "downloaded bytes differ");
   });
 
   it("downloads a range of the volume", async () => {
-    const upload = await openDedicatedStream(
-      daemon.connect,
-      { uri },
-      (dedicated) =>
-        dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
-    );
+    const upload = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
     await pipeline(
       Readable.from([Buffer.from("hello libvirt\n")]),
       upload.stream,
     );
 
-    const download = await openDedicatedStream(
-      daemon.connect,
-      { uri },
-      (dedicated) =>
-        dedicated.storageVolDownload({ vol, offset: 6n, length: 7n, flags: 0 }),
-    );
+    const download = await client.storageVolDownload({
+      vol,
+      offset: 6n,
+      length: 7n,
+      flags: 0,
+    });
     assert.equal((await buffer(download.stream)).toString(), "libvirt");
   });
 

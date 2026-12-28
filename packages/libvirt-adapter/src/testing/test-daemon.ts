@@ -60,7 +60,7 @@ const freePort = () =>
     });
   });
 
-// No authentication, TCP only: the image's own config also wants TLS files.
+// No authentication, TCP only.
 const daemonScript = [
   `printf 'listen_tcp = 1\\nlisten_tls = 0\\nauth_unix_ro = "none"\\nauth_unix_rw = "none"\\nauth_tcp = "none"\\nlog_outputs = "3:stderr"\\n' > /tmp/libvirtd.conf`,
   'exec libvirtd --listen --config /tmp/libvirtd.conf',

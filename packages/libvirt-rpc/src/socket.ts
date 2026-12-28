@@ -75,35 +75,24 @@ export async function withAttempt<T>(
 }
 
 /**
- * Waits for a socket to connect (`connect`, or `secureConnect` for TLS) and
- * then for the optional `ready` step. Destroys the socket when either fails
- * or `signal` aborts, so a failed connection attempt leaves nothing open.
+ * Waits for a socket to connect. Destroys it when that fails or `signal`
+ * aborts, so a failed connection attempt leaves nothing open.
  */
-export async function waitForConnect<S extends Socket>(
-  socket: S,
-  event: "connect" | "secureConnect",
+export async function waitForConnect(
+  socket: Socket,
   signal: AbortSignal,
-  ready?: (socket: S) => Promise<void>,
 ): Promise<void> {
-  const aborted = new Promise<never>((_resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    if (signal.aborted) onAbort();
-    else signal.addEventListener("abort", onAbort, { once: true });
-  });
   try {
-    await Promise.race([
-      aborted,
-      (async () => {
-        await new Promise<void>((resolve, reject) => {
-          socket.once(event, () => {
-            socket.off("error", reject);
-            resolve();
-          });
-          socket.once("error", reject);
-        });
-        await ready?.(socket);
-      })(),
-    ]);
+    await new Promise<void>((resolve, reject) => {
+      const onAbort = () => reject(signal.reason);
+      if (signal.aborted) onAbort();
+      else signal.addEventListener("abort", onAbort, { once: true });
+      socket.once("connect", () => {
+        socket.off("error", reject);
+        resolve();
+      });
+      socket.once("error", reject);
+    });
   } catch (error) {
     socket.destroy();
     throw error;

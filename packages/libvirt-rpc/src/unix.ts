@@ -15,7 +15,7 @@ export function connectUnix(
 ): Promise<LibvirtClient> {
   return withAttempt(`connection to ${path}`, options, async (signal) => {
     const socket = createConnection({ path });
-    await waitForConnect(socket, "connect", signal);
+    await waitForConnect(socket, signal);
     return handshake(socket, options, signal);
   });
 }

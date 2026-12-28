@@ -192,7 +192,7 @@ export class LibvirtClient extends ClientCalls {
 
 /**
  * Runs the libvirt handshake over an already connected byte stream and
- * returns the client. Unix sockets and TLS both end up here. The handshake is
+ * returns the client. Unix sockets and SSH both end up here. The handshake is
  * bounded by `options.timeout` and `options.signal`; when it fails, the stream
  * is destroyed.
  */

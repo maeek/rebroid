@@ -43,7 +43,6 @@ RUN test -n "${LIBVIRT_VERSION}" && test -n "${LIBVIRT_URL}" && test -n "${LIBVI
   && ldconfig
 
 COPY libvirtd.conf /etc/libvirt/libvirtd.conf
-COPY start-daemon.sh /usr/local/bin/start-daemon
 
-# start-daemon waits until the suite has copied throwaway TLS certificates in.
-CMD ["start-daemon"]
+# In the foreground, so its log is the container's log.
+CMD ["libvirtd", "--listen"]

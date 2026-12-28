@@ -263,8 +263,8 @@ jobs:
         run: pnpm test:backend-services
 
   # @rebroid/libvirt-rpc against libvirtd in a container built from the pinned
-  # release (no KVM): calls, errors and events on test:///default, volume
-  # streams on a directory pool and the TLS listener.
+  # release (no KVM): calls, errors and events on test:///default and
+  # volume streams on a directory pool.
   libvirt-rpc-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

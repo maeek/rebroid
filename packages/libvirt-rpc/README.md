@@ -26,7 +26,6 @@ await client.close();
 Transports:
 
 - `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
-- `connectTls({ host, port, ca, cert, key, ...tls }, options)` connects to `listen_tls` (port 16514 by default) with a client certificate. The target takes Node's TLS options; `servername` defaults to `host` when that is a name. For an IP address host it is left unset and the daemon's certificate must list the address as a subject alternative name. TCP keepalive probes are on, so a vanished daemon ends the connection eventually. An empty host, a host with whitespace or a port outside 1-65535 rejects with a `RangeError`.
 - `connectSsh(target, options)` connects over [SSH](#ssh), as `qemu+ssh://` does.
 
 Every connect function takes `options.timeout` (20 s by default, `Infinity` for none) and `options.signal`. They cover the whole attempt, from the transport's connect through the libvirt handshake. A timeout rejects with a `ConnectionClosedError` whose cause is a `TimeoutError`; an abort rejects with the signal's reason. Both close the transport. Neither limits the connection afterwards.
@@ -35,7 +34,7 @@ Protocol limits callers must plan for:
 
 - **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon and counts against its limit per client, and its late reply is dropped. `callsAnswered(signal)` resolves once every call started with that signal was answered or its connection closed. Reconcile state afterwards.
 - **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
-- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
+- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Open a long download on a connection of its own, with `keepalive: false`: the daemon then never pings it and does not drop a download whose reader pauses for long.
 
 ## SSH
 
@@ -84,12 +83,12 @@ Calls that run for the length of a job (migration, `domainFsfreeze` on a busy gu
 Stream procedures resolve to `{ ret, stream }`: a `Writable` for `storageVolUpload`, a `Readable` for `storageVolDownload` and a `Duplex` for `domainOpenConsole`.
 
 ```ts
-const { stream } = await openDedicatedStream(
-  (options) => connectUnix(socketPath, options),
-  { uri: "qemu:///system" },
-  (client) =>
-    client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
-);
+const { stream } = await client.storageVolUpload({
+  vol,
+  offset: 0n,
+  length: 0n,
+  flags: 0,
+});
 await pipeline(createReadStream(isoPath), stream); // resolves after the daemon confirms the finish
 ```
 
@@ -97,7 +96,6 @@ await pipeline(createReadStream(isoPath), stream); // resolves after the daemon 
 - Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
 - The console carries data both ways and is allowed on a shared connection. Its output is buffered until read; more than 4 MiB unread destroys the stream with a `StreamOverflowError` and aborts it on the daemon. It ends both ways after `end()` or when the guest side hangs up.
 - `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
-- `openDedicatedStream(open, options, start)` opens a connection with `open(options)`, starts one stream procedure on it and closes the connection when the stream closes. Unless `options` set `keepalive`, the connection does not opt in to keepalive, so the daemon never pings it and does not drop a download whose reader pauses for long.
 - While a download's reader is behind, the client suspends its own keepalive check on that connection, since the daemon's answers cannot arrive while the socket is paused, and keeps sending pings so the daemon sees a live client and does not drop the connection (`keepalive_interval` × `keepalive_count`, 30 s by default). `client.close()` waits only about two seconds for the daemon to answer `CONNECT_CLOSE` before it releases the transport.
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
@@ -155,7 +153,7 @@ pnpm --filter @rebroid/libvirt-rpc test:integration                  # CONTAINER
 pnpm --filter @rebroid/libvirt-rpc test:integration --remove-image
 ```
 
-`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite. The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM. Each suite file starts its own container, publishes libvirtd's TCP (no authentication) and TLS listeners on 127.0.0.1, copies in throwaway certificates and removes the container afterwards. The image is kept for the next run unless `--remove-image` is passed. CI runs the suite in the `libvirt-rpc-integration` job.
+`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite. The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM. Each suite file starts its own container, publishes libvirtd's TCP listener (no authentication) on 127.0.0.1 and removes the container afterwards. The image is kept for the next run unless `--remove-image` is passed. CI runs the suite in the `libvirt-rpc-integration` job.
 
 ## Generated code
 
