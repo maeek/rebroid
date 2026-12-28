@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
+import { defineTransparentThemes, loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -64,6 +64,7 @@ export const DockerfileMonacoEditor = ({
       try {
         const monaco = await loadMonaco()
         if (disposed || !containerRef.current) return
+        defineTransparentThemes(monaco)
         monacoRef.current = monaco
         if (!monaco.languages.getLanguages().some(language => language.id === 'dockerfile')) {
           monaco.languages.register({ id: 'dockerfile', extensions: ['Dockerfile'], aliases: ['Dockerfile'] })

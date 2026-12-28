@@ -14,7 +14,11 @@ export const transparentTheme = (resolvedTheme?: string) =>
 /** Downloads Monaco when an editor first needs it. Rejects when it could not be downloaded. */
 export const loadMonaco = async () => {
   registerWorkers()
-  const monaco = await import('monaco-editor')
+  return import('monaco-editor')
+}
+
+/** Defines the transparent themes. It starts Monaco's own services, so call it only for an editor that is still open. */
+export const defineTransparentThemes = (monaco: Awaited<ReturnType<typeof loadMonaco>>) => {
   for (const base of ['vs', 'vs-dark'] as const) {
     monaco.editor.defineTheme(transparentTheme(base === 'vs' ? 'light' : 'dark'), {
       base,
@@ -27,5 +31,4 @@ export const loadMonaco = async () => {
       }
     })
   }
-  return monaco
 }

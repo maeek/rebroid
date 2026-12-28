@@ -135,7 +135,7 @@ describe('a new virtual machine', () => {
     fireEvent.click(summary().getByRole('button', { name: 'Create machine' }))
     const alert = await screen.findByRole('alert')
     // eslint-disable-next-line testing-library/no-node-access -- the focus target only wraps the notice
-    expect(alert.closest('[tabindex="-1"]')).toHaveFocus()
+    await waitFor(() => expect(alert.closest('[tabindex="-1"]')).toHaveFocus())
     expect(push).not.toHaveBeenCalled()
   })
 })

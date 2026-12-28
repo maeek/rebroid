@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
+import { defineTransparentThemes, loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import { codeEditorFontFamily } from '@/shared/ui/code-editor-surface'
 import type * as Monaco from 'monaco-editor'
@@ -30,6 +30,7 @@ export const DefinitionXmlDiff = ({ before, after }: { before: string; after: st
       try {
         const monaco = await loadMonaco()
         if (disposed || !host.current) return
+        defineTransparentThemes(monaco)
         monacoRef.current = monaco
         const original = monaco.editor.createModel(before, 'xml')
         const modified = monaco.editor.createModel(after, 'xml')

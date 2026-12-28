@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
+import { defineTransparentThemes, loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -79,6 +79,7 @@ export const XmlEditor = ({
       try {
         const monaco = await loadMonaco()
         if (disposed || !hostRef.current) return
+        defineTransparentThemes(monaco)
         monacoRef.current = monaco
         const uri = monaco.Uri.parse(`inmemory://rebroid/${encodeURIComponent(editorId)}/machine.xml`)
         const model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(valueRef.current, 'xml', uri)
