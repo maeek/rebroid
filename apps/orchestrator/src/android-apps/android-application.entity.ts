@@ -50,10 +50,10 @@ export class AndroidApplication {
   @Column({ type: 'text', nullable: true })
   ownerUserId!: string | null;
 
-  @Column({ default: AndroidApplicationStatus.Provisioning })
+  @Column({ type: 'varchar', default: AndroidApplicationStatus.Provisioning })
   status!: AndroidApplicationStatus;
 
-  @Column({ default: AndroidApplicationLifecycleStage.Queued })
+  @Column({ type: 'varchar', default: AndroidApplicationLifecycleStage.Queued })
   lifecycleStage!: AndroidApplicationLifecycleStage;
 
   @Column({ type: 'text', nullable: true })
@@ -64,7 +64,7 @@ export class AndroidApplication {
   @Column()
   containerImage!: string;
 
-  @Column({ default: 'generic' })
+  @Column({ type: 'varchar', default: 'generic' })
   runtimeKind!: RuntimeImageKind;
 
   @Column()
@@ -86,7 +86,7 @@ export class AndroidApplication {
   @Column()
   volumeName!: string;
 
-  @Column({ default: ApplicationProfileMode.Persistent })
+  @Column({ type: 'varchar', default: ApplicationProfileMode.Persistent })
   profileMode!: ApplicationProfileMode;
 
   @Column({ type: 'text', nullable: true })
@@ -156,7 +156,7 @@ export class AndroidApplication {
   @Column({ type: 'text', nullable: true })
   uploadedApkId!: string | null;
 
-  @Column({ default: viewerTransport.WebRTC })
+  @Column({ type: 'varchar', default: viewerTransport.WebRTC })
   scrcpyTransport!: ViewerTransport;
 
   @Column({ default: 5555 })

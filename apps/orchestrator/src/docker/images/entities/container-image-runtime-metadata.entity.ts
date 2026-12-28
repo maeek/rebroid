@@ -20,7 +20,7 @@ export class ContainerImageRuntimeMetadata implements RuntimeImageMetadataRecord
   @Column({ type: 'text', nullable: true })
   imageId!: string | null;
 
-  @Column({ default: 'generic' })
+  @Column({ type: 'varchar', default: 'generic' })
   runtimeKind!: RuntimeImageKind;
 
   @Column({ type: 'text', nullable: true })
@@ -29,10 +29,10 @@ export class ContainerImageRuntimeMetadata implements RuntimeImageMetadataRecord
   @Column({ type: 'text', nullable: true })
   architecture!: string | null;
 
-  @Column({ default: 'none' })
+  @Column({ type: 'varchar', default: 'none' })
   gmsMode!: RuntimeImageGmsMode;
 
-  @Column({ default: 'not_applicable' })
+  @Column({ type: 'varchar', default: 'not_applicable' })
   signatureSpoofing!: RuntimeImageSignatureSpoofing;
 
   @CreateDateColumn()

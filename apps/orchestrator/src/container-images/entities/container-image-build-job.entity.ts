@@ -12,10 +12,10 @@ export class ContainerImageBuildJob extends ContainerImageBuildDefinition {
   @Column({ type: 'text', nullable: true })
   recipeId!: string | null;
 
-  @Column({ default: 'queued' })
+  @Column({ type: 'varchar', default: 'queued' })
   status!: ImageBuildStatus;
 
-  @Column({ default: 'dockerfile_overlay' })
+  @Column({ type: 'varchar', default: 'dockerfile_overlay' })
   buildKind!: ImageBuildKind;
 
   @Column({ type: 'simple-json', nullable: true })
@@ -33,7 +33,7 @@ export class ContainerImageBuildJob extends ContainerImageBuildDefinition {
   @Column({ type: 'text', nullable: true })
   packageSha256!: string | null;
 
-  @Column({ default: 'not_applicable' })
+  @Column({ type: 'varchar', default: 'not_applicable' })
   cacheState!: ImageBuildCacheState;
 
   @Column({ type: 'simple-json', default: '{}' })

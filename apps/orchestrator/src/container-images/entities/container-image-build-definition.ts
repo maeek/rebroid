@@ -20,7 +20,7 @@ export abstract class ContainerImageBuildDefinition {
   @Column()
   baseImage!: string;
 
-  @Column({ default: 'redroid' })
+  @Column({ type: 'varchar', default: 'redroid' })
   runtimeKind!: RuntimeImageKind;
 
   @Column({ type: 'text', nullable: true })
@@ -29,10 +29,10 @@ export abstract class ContainerImageBuildDefinition {
   @Column({ type: 'text', nullable: true })
   architecture!: string | null;
 
-  @Column({ default: 'microg' })
+  @Column({ type: 'varchar', default: 'microg' })
   gmsMode!: RuntimeImageGmsMode;
 
-  @Column({ default: 'external_required' })
+  @Column({ type: 'varchar', default: 'external_required' })
   signatureSpoofing!: RuntimeImageSignatureSpoofing;
 
   @Column({ type: 'text' })

@@ -9,9 +9,17 @@ const config: Config = {
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',
   transform: {
-    // ts-jest type-checks each file. Its hybrid-module warning targets ESM
-    // output; this CommonJS package emits CommonJS under module node20.
-    '^.+\\.ts$': ['ts-jest', { diagnostics: { ignoreCodes: [151002] } }],
+    // Compiles each file alone: `pnpm typecheck` checks the types, and a
+    // TypeScript program in every worker costs 20 seconds and over 1 GB. The
+    // ignored hybrid-module warning targets ESM output; this CommonJS package
+    // emits CommonJS under module node20.
+    '^.+\\.ts$': [
+      'ts-jest',
+      {
+        tsconfig: '<rootDir>/tsconfig.spec.json',
+        diagnostics: { ignoreCodes: [151002] },
+      },
+    ],
   },
   collectCoverageFrom: [
     'src/**/*.ts',
