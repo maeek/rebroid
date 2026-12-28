@@ -19,8 +19,7 @@ import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { OcrServiceFields } from './ocr-service-fields'
 import { ServiceConnectionSection } from './service-connection-section'
 import { serviceMeta, type ServiceId } from './service-definitions'
@@ -169,7 +168,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           </SettingsSections>
         ) : null}
         {children}
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={loading ? 0 : Math.max(changeCount, hasChanges ? 1 : 0)}
           saving={saving}
           saved={saveFeedback.saved}
@@ -179,10 +178,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           onDiscard={discard}
         />
       </ServiceDetailLayout>
-      <UnsavedChangesGuard
-        dirty={!loading && hasChanges}
-        onDiscard={discard}
-      />
     </FieldChangesProvider>
   )
 }

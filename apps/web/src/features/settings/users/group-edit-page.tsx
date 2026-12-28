@@ -13,9 +13,8 @@ import { administratorsGroupId, resolveEffectiveAccess } from '@/shared/permissi
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { StateView } from '@/shared/ui/state-view'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupDetailsSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
@@ -114,7 +113,7 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
               }
             />
           </fieldset>
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={changeCount}
             saving={isSaving}
             saved={saveFeedback.saved}
@@ -123,10 +122,6 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
           />
         </PageContent>
       </EditorPage>
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
-        onDiscard={() => setDraft(savedDraft)}
-      />
     </FieldChangesProvider>
   )
 }

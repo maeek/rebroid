@@ -35,8 +35,7 @@ import {
   type OutboundAccessMode
 } from '@/shared/model/network/outbound-policy'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplication, UpdateNetworkPolicyInput } from '@/shared/contracts/application'
 
@@ -317,7 +316,7 @@ export const AppManageNetworkPolicySettings = ({
           />
         ) : null}
       </NetworkPolicyLayout>
-      <UnsavedChangesBar
+      <UnsavedChanges
         changeCount={Number(mode !== savedMode) + Number(destinationsChanged) + Number(routeChanged)}
         note={app.status === 'running' ? t('appliesRunning') : undefined}
         saving={pending === 'save'}
@@ -328,10 +327,6 @@ export const AppManageNetworkPolicySettings = ({
           resetDraft()
           setFailure(undefined)
         }}
-      />
-      <UnsavedChangesGuard
-        dirty={dirty}
-        onDiscard={resetDraft}
       />
     </form>
   )

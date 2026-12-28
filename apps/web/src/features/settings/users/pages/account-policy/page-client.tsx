@@ -18,8 +18,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { countAccountPolicyChanges } from './account-policy-options'
 import { AccountPolicyFields, type AccountPolicyGroup } from './ui/account-policy-fields'
 import type { AccountPolicy } from '@/shared/model/settings/account-policy'
@@ -105,7 +104,7 @@ export const AccountPolicyPageClient = ({
               dirty={changeCount > 0}
             />
           </fieldset>
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={changeCount}
             saving={isSaving && !restoreOpen}
             saved={saveFeedback.saved}
@@ -139,10 +138,6 @@ export const AccountPolicyPageClient = ({
           onConfirm={() => void restoreDefaults()}
         />
       </StandardPage>
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
-        onDiscard={() => setPolicy(committed)}
-      />
     </FieldChangesProvider>
   )
 }

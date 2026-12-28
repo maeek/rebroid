@@ -11,8 +11,7 @@ import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useServiceLogs } from './model/use-service-logs'
 import { ServiceLogBrowser } from './ui/service-log-browser'
 import { ServiceLogLevels, type LogLevelDraft } from './ui/service-log-levels'
@@ -125,7 +124,7 @@ export const LoggingPageClient = ({
               />
             </div>
           )}
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={dirty ? changed.length : 0}
             saving={saving}
             saved={saveFeedback.saved}
@@ -134,10 +133,6 @@ export const LoggingPageClient = ({
           />
         </PageContent>
       </StandardPage>
-      <UnsavedChangesGuard
-        dirty={dirty}
-        onDiscard={discard}
-      />
     </FieldChangesProvider>
   )
 }

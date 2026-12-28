@@ -16,8 +16,7 @@ import { workspaceTemplatesQueryKey } from '@/shared/model/machines/container-wo
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { BasicSections } from './basic-sections'
 import { useDraftErrors, type FieldErrors, type TemplateOptions } from './editor-form'
 import { NetworkSections } from './network-sections'
@@ -171,15 +170,11 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
         >
           {sections}
         </FieldChangesProvider>
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={changeCount}
           saving={pending}
           saved={feedback.saved}
           onSave={() => void save()}
-          onDiscard={discard}
-        />
-        <UnsavedChangesGuard
-          dirty={changeCount > 0}
           onDiscard={discard}
         />
       </div>

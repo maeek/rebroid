@@ -54,8 +54,7 @@ import { AppResourceHeader } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { appRuntimeFields, type AppRuntimeFieldErrors } from '../model/app-runtime-settings'
 import { AppManageEnvironmentSection } from './app-manage-environment-section'
 import { useAppManageApk } from './use-app-manage-apk'
@@ -443,8 +442,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
             </SettingsSections>
           </fieldset>
         </EditorFormContext.Provider>
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={changeCount}
+          dirty={hasUnsavedChanges}
           note={saveNote}
           saving={isSaving}
           saved={saveFeedback.saved}
@@ -453,10 +453,6 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           onDiscard={discard}
         />
       </PageContent>
-      <UnsavedChangesGuard
-        dirty={hasUnsavedChanges}
-        onDiscard={discard}
-      />
     </EditorPage>
   )
 }

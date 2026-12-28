@@ -20,8 +20,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
 import { DiskStoragePanel } from '../storage/disk-storage-panel'
@@ -772,7 +771,7 @@ const DefinitionEditor = ({
               </div>
             )}
           </div>
-          <UnsavedChangesBar
+          <UnsavedChanges
             floating
             changeCount={changeCount}
             saving={saving}
@@ -827,10 +826,6 @@ const DefinitionEditor = ({
           onPick={kind => void pickDevice(kind)}
         />
       ) : null}
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
-        onDiscard={discardAll}
-      />
     </>
   )
 }

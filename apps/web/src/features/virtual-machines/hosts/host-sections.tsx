@@ -32,8 +32,7 @@ import {
   SettingsSection,
   SettingsSections
 } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { HostEnrolment, useHostEnrolment } from './host-enrolment'
 import { agentServesDocker, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
@@ -345,17 +344,13 @@ export const HostConnectionSection = ({
         </SettingsSection>
         {children}
       </SettingsSections>
-      <UnsavedChangesBar
+      <UnsavedChanges
         changeCount={changeCount}
         saving={pending}
         saved={saveFeedback.saved}
         saveDisabled={!ready}
         form={formId}
         note={ssh ? t('applies') : undefined}
-        onDiscard={discard}
-      />
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
         onDiscard={discard}
       />
     </FieldChangesProvider>

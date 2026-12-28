@@ -9,8 +9,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import { xmlWellFormed } from '../../machine/devices/xml-well-formed'
 import { NetworkRestartNotice } from './network-restart-notice'
@@ -128,7 +127,7 @@ export const NetworkXmlEditor = ({
           {refused}
         </p>
       ) : null}
-      <UnsavedChangesBar
+      <UnsavedChanges
         floating
         changeCount={edited ? 1 : 0}
         saving={saving}
@@ -139,10 +138,6 @@ export const NetworkXmlEditor = ({
           setText(config.xml)
           setRefused(null)
         }}
-      />
-      <UnsavedChangesGuard
-        dirty={edited}
-        onDiscard={() => setText(config.xml)}
       />
     </div>
   )

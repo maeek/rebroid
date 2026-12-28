@@ -22,8 +22,7 @@ import { CreateSummary, createPageClassName, createPageGridClassName } from '@/s
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { BreadcrumbSkeleton } from '../loading/vm-skeletons'
 import { formGridClassName } from './form-grid'
 import { MachineSummary, useMachineSummaryText } from './machine-summary'
@@ -231,20 +230,14 @@ const Editor = ({
         )}
       </div>
       {template ? (
-        <>
-          <UnsavedChangesBar
-            changeCount={changeCount}
-            saving={pending}
-            saved={feedback.saved}
-            saveDisabled={blocked || !details.name.trim()}
-            onSave={() => void save()}
-            onDiscard={discard}
-          />
-          <UnsavedChangesGuard
-            dirty={changeCount > 0}
-            onDiscard={discard}
-          />
-        </>
+        <UnsavedChanges
+          changeCount={changeCount}
+          saving={pending}
+          saved={feedback.saved}
+          saveDisabled={blocked || !details.name.trim()}
+          onSave={() => void save()}
+          onDiscard={discard}
+        />
       ) : null}
     </div>
   )

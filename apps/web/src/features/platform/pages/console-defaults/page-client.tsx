@@ -13,8 +13,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { ConsoleDefaultsFields } from './ui/console-defaults-fields'
 
 export const ConsoleDefaultsPageClient = ({
@@ -33,7 +32,6 @@ export const ConsoleDefaultsPageClient = ({
   const changeCount = Object.keys(settings).filter(
     key => settings[key as keyof GeneralUiSettings] !== committed[key as keyof GeneralUiSettings]
   ).length
-  const dirty = changeCount > 0
 
   const saveSettings = () =>
     run(
@@ -83,7 +81,7 @@ export const ConsoleDefaultsPageClient = ({
               loading={loading}
             />
           </fieldset>
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={loading ? 0 : changeCount}
             saving={isSaving && !resetOpen}
             saved={saveFeedback.saved}
@@ -103,10 +101,6 @@ export const ConsoleDefaultsPageClient = ({
           onConfirm={() => void resetSettings()}
         />
       </StandardPage>
-      <UnsavedChangesGuard
-        dirty={!loading && dirty}
-        onDiscard={() => setSettings(committed)}
-      />
     </FieldChangesProvider>
   )
 }

@@ -16,8 +16,7 @@ import { resolveEffectiveAccess } from '@/shared/permissions/effective-access'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { UserAccountSections } from './components/identity-fields'
@@ -151,7 +150,7 @@ export const UserEditPage = ({
             />
           </fieldset>
           {children}
-          <UnsavedChangesBar
+          <UnsavedChanges
             changeCount={changeCount}
             saving={isSaving}
             saved={saveFeedback.saved}
@@ -161,10 +160,6 @@ export const UserEditPage = ({
           />
         </PageContent>
       </EditorPage>
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
-        onDiscard={() => setDraft(savedDraft)}
-      />
     </FieldChangesProvider>
   )
 }

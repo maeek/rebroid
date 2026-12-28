@@ -1,8 +1,7 @@
 'use client'
 
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { ProviderEditorLayout } from './provider-editor-layout'
 import { countProviderChanges, normalizeProviderForm } from './provider-form-model'
@@ -75,7 +74,7 @@ export const OrchestratorAiProviderEditPageClient = ({
           remoteModelsError={controller.remoteModelsError}
           onLoadRemoteModels={controller.loadRemoteModels}
         />
-        <UnsavedChangesBar
+        <UnsavedChanges
           changeCount={isDirty ? Math.max(countProviderChanges(provider, savedProvider), 1) : 0}
           saving={isSaving}
           saved={controller.saveSucceeded}
@@ -84,10 +83,6 @@ export const OrchestratorAiProviderEditPageClient = ({
           onDiscard={controller.discardChanges}
         />
       </ProviderEditorLayout>
-      <UnsavedChangesGuard
-        dirty={isDirty}
-        onDiscard={controller.discardChanges}
-      />
     </FieldChangesProvider>
   )
 }

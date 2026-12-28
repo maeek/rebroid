@@ -14,8 +14,7 @@ import {
   resetOrchestratorUiSettings,
   saveOrchestratorUiSettings
 } from '@/shared/model/settings/use-orchestrator-ui-settings'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { PlatformRuntimePageLayout } from './platform-runtime-page-layout'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings, RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -154,17 +153,13 @@ export const PlatformRuntimeForm = ({
           }
         }}
       />
-      <UnsavedChangesBar
+      <UnsavedChanges
         changeCount={Object.keys(patch).length}
         saving={operation === 'save'}
         saved={saveFeedback.saved}
         disabled={isBusy}
         saveDisabled={!renderingValid}
         form='runtime-defaults-form'
-        onDiscard={discardChanges}
-      />
-      <UnsavedChangesGuard
-        dirty={hasChanges}
         onDiscard={discardChanges}
       />
       <ConfirmMutationDialog

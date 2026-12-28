@@ -10,8 +10,7 @@ import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { updateWebhookSettingsAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { EndpointActions } from './endpoint-actions'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import type { WebhookEndpoint, WebhookSettings } from '@/shared/contracts/webhooks'
@@ -120,16 +119,12 @@ export function DeliverySettings({
         </Section>
       </form>
       {children}
-      <UnsavedChangesBar
+      <UnsavedChanges
         changeCount={changeCount}
         saving={pending}
         saved={saved}
         saveDisabled={!canSave}
         form={formId}
-        onDiscard={discard}
-      />
-      <UnsavedChangesGuard
-        dirty={changeCount > 0}
         onDiscard={discard}
       />
     </>

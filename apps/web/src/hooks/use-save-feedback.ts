@@ -1,20 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
+import { useConfirmedFeedback } from './use-confirmed-feedback'
 
 /** Confirm successful writes with a stable draft key, e.g. a serialized form, so revalidation does not clear feedback. */
 export const useSaveFeedback = <Draft>(draft: Draft) => {
-  const [confirmation, setConfirmation] = useState<{ draft: Draft } | null>(null)
-  if (confirmation && !Object.is(confirmation.draft, draft)) setConfirmation(null)
+  const { confirmation, confirm, reset } = useConfirmedFeedback<{ draft: Draft }>()
+  if (confirmation && !Object.is(confirmation.draft, draft)) reset()
 
-  useEffect(() => {
-    if (!confirmation) return
-    const timer = window.setTimeout(() => setConfirmation(null), 1200)
-    return () => window.clearTimeout(timer)
-  }, [confirmation])
+  const confirmSaved = useCallback((savedDraft: Draft) => confirm({ draft: savedDraft }), [confirm])
 
-  const confirmSaved = useCallback((savedDraft: Draft) => setConfirmation({ draft: savedDraft }), [])
-  const resetSaveFeedback = useCallback(() => setConfirmation(null), [])
-
-  return { saved: confirmation !== null, confirmSaved, resetSaveFeedback }
+  return { saved: confirmation !== null, confirmSaved, resetSaveFeedback: reset }
 }

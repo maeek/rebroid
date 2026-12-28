@@ -30,8 +30,7 @@ import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { SettingsBlock, SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
-import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
-import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { EditableCell, EditableRow, EditableRows, TokenInput } from './network-config-fields'
 import { NetworkRestartNotice } from './network-restart-notice'
 import {
@@ -1077,17 +1076,13 @@ export const NetworkConfigEditor = ({
           update={update}
         />
       </SettingsSections>
-      <UnsavedChangesBar
+      <UnsavedChanges
         floating
         changeCount={changes}
         saving={saving}
         saveDisabled={Object.keys(local).length > 0}
         note={network.state === 'active' ? t('save.note') : undefined}
         onSave={() => void save()}
-        onDiscard={discard}
-      />
-      <UnsavedChangesGuard
-        dirty={changes > 0}
         onDiscard={discard}
       />
     </>
