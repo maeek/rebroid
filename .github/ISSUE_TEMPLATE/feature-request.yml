@@ -2,6 +2,24 @@ name: Feature request
 description: Suggest a change or a new capability.
 labels: [enhancement]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about
+      options:
+        - Android device
+        - External Android device
+        - Virtual machine or its host
+        - Container with an app or desktop
+        - Remote desktop
+        - Docker management
+        - Workflows or AI
+        - Accounts, permissions or sign-in
+        - Network access, firewall or egress gateways
+        - Installation, update or backup
+        - Something else
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:

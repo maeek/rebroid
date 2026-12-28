@@ -240,7 +240,7 @@ node ../scripts/reset-orchestrator-state.mjs --execute
 docker compose up -d
 ```
 
-The script runs the image `ghcr.io/maeek/rebroid/app:latest`. To use the release you have, set `RESET_HELPER_IMAGE`, for example to `ghcr.io/maeek/rebroid/app:v0.8.0`.
+The script runs the image `ghcr.io/maeek/rebroid/app:latest`. To use the release you have, set `RESET_HELPER_IMAGE`, for example to `ghcr.io/maeek/rebroid/app:v1.0.0`.
 
 ### Full reset
 

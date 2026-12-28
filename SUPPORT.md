@@ -10,8 +10,8 @@ Rebroid is maintained by volunteers. There is no paid support or guaranteed resp
 
 ## Asking for help
 
-- **Bugs:** open a [bug report](https://github.com/maeek/rebroid/issues/new?template=bug-report.yml) with your Rebroid version, host and the relevant logs.
+- **Bugs:** open a [bug report](https://github.com/maeek/rebroid/issues/new?template=bug-report.yml) with your Rebroid version, host, the kind of machine and the relevant logs.
 - **Ideas:** open a [feature request](https://github.com/maeek/rebroid/issues/new?template=feature-request.yml).
 - **Security problems:** report them privately as the [security policy](SECURITY.md) describes, never in an issue.
 
-Remove passwords, tokens, keys, private APKs and personal data from anything you share.
+Remove passwords, tokens, keys, enrolment commands, private APKs and personal data from anything you share.

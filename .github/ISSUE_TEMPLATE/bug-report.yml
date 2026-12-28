@@ -6,13 +6,31 @@ body:
     attributes:
       value: |
         Report security problems privately through the [security policy](https://github.com/maeek/rebroid/security/policy), not here.
-        Remove passwords, tokens, keys, private APKs and personal data from anything you paste.
+        Remove passwords, tokens, keys, enrolment commands, private APKs and personal data from anything you paste.
   - type: input
     id: version
     attributes:
       label: Rebroid version
       description: Shown under Administration → System → Health → This host, or `REBROID_IMAGE_TAG` in deploy/.env.
-      placeholder: v0.8.0
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about
+      options:
+        - Android device
+        - External Android device
+        - Virtual machine or its host
+        - Container with an app or desktop
+        - Remote desktop
+        - Docker management
+        - Workflows or AI
+        - Accounts, permissions or sign-in
+        - Network access, firewall or egress gateways
+        - Installation, update or backup
+        - Something else
     validations:
       required: true
   - type: dropdown
@@ -23,16 +41,23 @@ body:
         - Docker
         - Podman (rootful)
         - Other
+        - None, Rebroid runs without the engine's socket
     validations:
       required: true
   - type: input
     id: host
     attributes:
-      label: Host
-      description: Distribution, kernel version (`uname -r`) and engine version.
+      label: Rebroid's host
+      description: Distribution, kernel version (`uname -r`) and engine version of the server Rebroid runs on.
       placeholder: Ubuntu 24.04, 6.8.0, Docker 28.1
     validations:
       required: true
+  - type: textarea
+    id: other-host
+    attributes:
+      label: Other host
+      description: If the problem involves a host you added. How it is connected (agent or SSH), its distribution, the versions of its agent, libvirt and QEMU or of Docker.
+      placeholder: Agent v1.0.0, Debian 13, libvirt 11.3, QEMU 10.0
   - type: textarea
     id: what-happened
     attributes:
@@ -53,10 +78,21 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Output of `docker compose logs --tail 200 <service>` around the problem. Set the log level to Debug under Administration → Server → Logging first if the problem repeats.
+      description: Output of `docker compose logs --tail 200 <service>` around the problem, and of `docker logs --tail 200 rebroid-host-agent` on another host with an agent. If the problem repeats, set Debug for the service under Administration → System → Logs first.
       render: text
   - type: textarea
-    id: devices
+    id: machine
     attributes:
-      label: Devices
-      description: Android image or device model and Android version, if the problem involves a device.
+      label: Machine
+      description: |
+        If the problem involves a machine:
+        - Android: the image or device model, and the Android version.
+        - Virtual machine: the guest's system, and whether you used the console, RDP, VNC or SSH.
+        - Container: the app or image of its workspace.
+        - Remote desktop: the protocol, and the computer's system and server software.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: If the problem is in the console or on a screen. The browser with its version, and the system or phone it runs on.
+      placeholder: Firefox 146 on Windows 11

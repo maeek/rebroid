@@ -495,14 +495,14 @@ Every schema change in either app needs its own new migration, including a chang
 - **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Give a column an explicit `type` unless its TypeScript type is `string`, `number` or `boolean` itself: a type from another file is unknown to a file compiled alone. Backups record the applied migration names, so a restore can check them.
 - **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
 
-Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. When you tag a release, add rows for any new tables to each app's generator, then run both generators at the tagged commit and commit the databases:
+Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. Before you tag a release, add rows for any new tables to each app's generator, then run both generators and commit the databases:
 
 ```bash
 pnpm --filter rebroid-orchestrator fixture:generate <version>
 node apps/web/test/fixtures/releases/generate-web-fixture.ts <version>
 ```
 
-Committed fixtures are never regenerated. `.gitattributes` keeps `*.sqlite` binary.
+If the schema still changes before the tag, delete the new release's two databases and generate them again. Once a release is tagged, its fixtures are never regenerated. Every value in them is a test value: the generators read no environment variables, and sealed values use a keyring of their own. `.gitattributes` keeps `*.sqlite` binary.
 
 To start again with empty local state, use `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`). See [Stored state](docs/operations.md#stored-state).
 
@@ -599,6 +599,11 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 
 Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
 
+Nor does it track these two, which have weekly workflows of their own:
+
+- **libvirt.** The [libvirt update workflow](.github/workflows/libvirt-update.yml) tests a new stable release with `@rebroid/libvirt-rpc` and opens a pull request if it passes. See the [package's guide](packages/libvirt-rpc/README.md).
+- **Images of apps and desktops.** The [workspace images workflow](.github/workflows/workspace-images.yml) compares the pinned images with their registry and changes nothing. See [Container workspaces](#container-workspaces) for pinning newer ones.
+
 ### Known vulnerabilities
 
 [OSV-Scanner](https://google.github.io/osv-scanner/) compares the lockfiles (`pnpm-lock.yaml`, `go.mod` and the requirements files) and the packages in the images with the OSV database. It runs in CI only and sends package names and versions to osv.dev.
@@ -631,20 +636,23 @@ When you rename an environment variable, read the old name as a fallback for the
 
 ### Release checklist
 
-1. For a large release, or one that adds an image, first tag a pre-release such as `v1.0.0-rc.1` on the branch, before it is merged. That publishes its images without moving `latest`. Make the package of a new image [public](#publish-workflow), or nobody can pull it, and do step 8 with the pre-release.
-2. Merge to `main` through a pull request, which also starts the [browser tests](#checks), and make sure Checks pass on `main`, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: finish the steps below without a break.
-3. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first, after a short summary if the release is large: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
-4. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
-5. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
-6. Tag the commit and push the tag:
+Steps 2 to 5 go into the branch, so that nothing but the tag is left after the merge.
+
+1. For a large release, or one that adds an image, first tag a pre-release such as `v1.1.0-rc.1` on the branch. That publishes its images without moving `latest`. Make the package of a new image [public](#publish-workflow), or nobody can pull it, and do step 9 with the pre-release.
+2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first, after a short summary if the release is large: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
+3. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
+4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
+5. Put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/`, `deploy/` and `.github/ISSUE_TEMPLATE/`, and leave sentences about what an older release did.
+6. Merge to `main` through a pull request, which also starts the [browser tests](#checks), and make sure Checks pass on `main`, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
+7. Tag the commit and push the tag. The date in the changelog should be this day.
 
    ```bash
    git tag -a v1.0.0 -m 'Rebroid v1.0.0'
    git push origin refs/tags/v1.0.0
    ```
 
-7. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows. Then put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/` and `deploy/`, and leave sentences about what an older release did.
-8. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
+8. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards make the package of an image that was published for the first time public, and check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
+9. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
 
 ### Publish workflow
 
@@ -664,6 +672,6 @@ Checks runs it in the `release-images` job, and a failure fails that job. `pnpm 
 
 ## Pull requests and issues
 
-Describe the problem and the resulting behaviour, list the checks you ran, and call out security, deployment, API contract or manual ReDroid implications. Keep changes focused and never commit secrets, local state or private APKs.
+Describe the problem and the resulting behaviour, and list the checks you ran. The [pull request template](.github/pull_request_template.md) asks about what is easy to miss: security, deployment, databases, API contracts, the agent protocol, both languages, and what must be tried by hand. Say which machines and hosts you tried a change on, because most tests use stand-ins for devices, guests, remote computers and other hosts. Keep changes focused and never commit secrets, local state or private APKs.
 
-Use GitHub issues for reproducible bugs and scoped feature requests. Report vulnerabilities privately through the [security policy](SECURITY.md).
+Use GitHub issues for reproducible bugs and scoped feature requests. Reports from real libvirt hosts, Windows guests, remote desktops and Docker on other hosts help most, because these are new. Report vulnerabilities privately through the [security policy](SECURITY.md).
