@@ -1,11 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
-import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
@@ -13,12 +9,12 @@ import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
+import { LiveResourceFrame } from '@/shared/ui/platform/live-resources/live-resource-frame'
 import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resources-section'
 import {
   liveStatsHistoryLimit,
   liveStatsSampleIntervalMs
 } from '@/shared/ui/platform/live-resources/live-stats-history'
-import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import {
   appendMachinePerformanceSample,
   emptyMachinePerformanceHistory,
@@ -34,7 +30,6 @@ const emptyReason = ({ hostUnavailable, noStats }: { hostUnavailable: boolean; n
   return noStats ? 'noStats' : null
 }
 
-const sampleSeconds = liveStatsSampleIntervalMs / 1000
 const incomingColor = 'text-primary'
 const outgoingColor = 'text-chart-4'
 
@@ -116,78 +111,18 @@ export const MachinePerformanceSection = ({
   const emptyKey = emptyReason({ hostUnavailable, noStats: data !== undefined && !stats })
   const loading = !latest && !error && !emptyKey
   const failure = error ? failureText.message(error, t('failed')) : null
-  const showCharts = !emptyKey
 
   return (
-    <PlatformResourceSection
-      surface='plain'
+    <LiveResourceFrame
       title={t('title')}
-      headingSpacing='compact'
-      description={
-        showCharts ? (
-          <span className='inline-flex items-center gap-2'>
-            <StatusDot
-              tone={paused ? 'neutral' : 'success'}
-              pulse={!paused}
-            />
-            {paused ? t('paused') : t('live', { seconds: sampleSeconds })}
-          </span>
-        ) : undefined
-      }
-      actions={
-        showCharts ? (
-          <>
-            <Button
-              type='button'
-              variant='secondary'
-              size='sm'
-              aria-pressed={paused}
-              onClick={() => setPaused(value => !value)}
-            >
-              {paused ? (
-                <IconPlayerPlayFilled
-                  aria-hidden
-                  className='size-4'
-                />
-              ) : (
-                <IconPlayerPauseFilled
-                  aria-hidden
-                  className='size-4'
-                />
-              )}
-              {paused ? t('resume') : t('pause')}
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              disabled={points.length === 0}
-              onClick={() => setHistory(current => ({ points: [], last: current.last }))}
-            >
-              <IconTrash
-                aria-hidden
-                className='size-4'
-              />
-              {t('clear')}
-            </Button>
-          </>
-        ) : undefined
-      }
-      contentClassName='gap-3'
+      paused={paused}
+      onPausedChange={setPaused}
+      canClear={points.length > 0}
+      onClear={() => setHistory(current => ({ points: [], last: current.last }))}
+      unavailable={emptyKey ? t(`empty.${emptyKey}`) : null}
+      failure={failure}
     >
-      <Visible when={emptyKey}>
-        <Notice
-          tone='info'
-          title={emptyKey ? t(`empty.${emptyKey}`) : null}
-        />
-      </Visible>
-      <Visible when={failure}>
-        <Notice
-          tone='danger'
-          title={failure}
-        />
-      </Visible>
-      <Visible when={showCharts}>
+      <Visible when={!emptyKey}>
         <div className='grid min-w-0 gap-3 md:grid-cols-2'>
           <LiveResourceCard
             label={t('cpu')}
@@ -276,6 +211,6 @@ export const MachinePerformanceSection = ({
         </div>
         <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
       </Visible>
-    </PlatformResourceSection>
+    </LiveResourceFrame>
   )
 }

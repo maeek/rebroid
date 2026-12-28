@@ -1,18 +1,13 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusDot } from '@/components/ui/status-dot'
-import { Visible } from '@/components/ui/visible'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { useFormatters } from '@/lib/use-formatters'
-import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { LiveResourceChart } from './live-resource-chart'
+import { LiveResourceFrame } from './live-resource-frame'
 import {
   appendLiveStatsSample,
   emptyLiveStatsHistory,
@@ -22,8 +17,6 @@ import {
   type LiveStatsHistory
 } from './live-stats-history'
 import type { PlatformContainerStats } from '@/shared/contracts/platform'
-
-const sampleSeconds = liveStatsSampleIntervalMs / 1000
 
 export const LiveResourceCard = ({
   label,
@@ -96,64 +89,14 @@ export const LiveResourcesSection = ({
   const statsError = error ? failureText.message(error, t('statsFailed')) : null
 
   return (
-    <PlatformResourceSection
-      surface='plain'
+    <LiveResourceFrame
       title={title ?? t('title')}
-      headingSpacing='compact'
-      description={
-        <span className='inline-flex items-center gap-2'>
-          <StatusDot
-            tone={paused ? 'neutral' : 'success'}
-            pulse={!paused}
-          />
-          {paused ? t('paused') : t('live', { seconds: sampleSeconds })}
-        </span>
-      }
-      actions={
-        <>
-          <Button
-            type='button'
-            variant='secondary'
-            size='sm'
-            aria-pressed={paused}
-            onClick={() => setPaused(value => !value)}
-          >
-            {paused ? (
-              <IconPlayerPlayFilled
-                aria-hidden
-                className='size-4'
-              />
-            ) : (
-              <IconPlayerPauseFilled
-                aria-hidden
-                className='size-4'
-              />
-            )}
-            {paused ? t('resume') : t('pause')}
-          </Button>
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            disabled={points.length === 0}
-            onClick={() => setHistory(emptyLiveStatsHistory)}
-          >
-            <IconTrash
-              aria-hidden
-              className='size-4'
-            />
-            {t('clear')}
-          </Button>
-        </>
-      }
-      contentClassName='gap-3'
+      paused={paused}
+      onPausedChange={setPaused}
+      canClear={points.length > 0}
+      onClear={() => setHistory(emptyLiveStatsHistory)}
+      failure={statsError}
     >
-      <Visible when={statsError}>
-        <Notice
-          tone='danger'
-          title={statsError}
-        />
-      </Visible>
       <div className='grid min-w-0 gap-3 md:grid-cols-3'>
         <LiveResourceCard
           label={t('cpu')}
@@ -215,6 +158,6 @@ export const LiveResourcesSection = ({
         {summary.spanMs > 0 ? t('samplingWithSpan', { span: format.uptime(summary.spanMs) }) : t('sampling')}
       </p>
       {children}
-    </PlatformResourceSection>
+    </LiveResourceFrame>
   )
 }

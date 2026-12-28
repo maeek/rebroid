@@ -1202,17 +1202,11 @@
     },
     "resources": {
       "title": "Zasoby na żywo",
-      "paused": "Wstrzymano",
-      "live": "Na żywo · co {seconds, number} s",
-      "resume": "Wznów",
-      "pause": "Wstrzymaj",
-      "clear": "Wyczyść",
       "cpu": "CPU",
       "cpuDetail": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}} · szczyt {peak}",
       "memory": "Pamięć",
       "memoryDetail": "szczyt {peak} · łącznie {total}",
       "failed": "Nie udało się odczytać zasobów hosta na żywo.",
-      "notConnected": "Zasoby na żywo są dostępne, gdy host jest połączony.",
       "sampling": "Historia wykresów nie jest zapisywana."
     },
     "localSocket": "Gniazdo lokalne",
@@ -2287,11 +2281,6 @@
     },
     "performance": {
       "title": "Wydajność",
-      "paused": "Wstrzymano",
-      "live": "Na żywo · co {seconds, number} s",
-      "resume": "Wznów",
-      "pause": "Wstrzymaj",
-      "clear": "Wyczyść",
       "cpu": "CPU",
       "cpuDetail": "{cpus, plural, one {# wirtualny procesor} few {# wirtualne procesory} many {# wirtualnych procesorów} other {# wirtualnego procesora}} · szczyt {peak}",
       "memory": "Pamięć",
@@ -2307,7 +2296,6 @@
       "networkDetail": "szczyt odbioru {received} · wysyłania {sent}",
       "failed": "Nie udało się odczytać wydajności maszyny na żywo.",
       "empty": {
-        "stopped": "Wydajność jest widoczna, gdy maszyna działa.",
         "unreachable": "Host jest nieosiągalny, więc wydajność na żywo jest niedostępna.",
         "noStats": "Host nie zwrócił statystyk tej maszyny."
       },

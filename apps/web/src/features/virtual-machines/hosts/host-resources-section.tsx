@@ -1,27 +1,20 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
-import { StatusDot } from '@/components/ui/status-dot'
-import { Visible } from '@/components/ui/visible'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
+import { LiveResourceFrame } from '@/shared/ui/platform/live-resources/live-resource-frame'
 import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resources-section'
 import {
   liveStatsHistoryLimit,
   liveStatsSampleIntervalMs
 } from '@/shared/ui/platform/live-resources/live-stats-history'
-import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { appendHostResourceSample, emptyHostResourceHistory, type HostResourceHistory } from './host-resources-model'
 import type { VirtualMachineHost, VirtualMachineHostResources } from '@/shared/contracts/virtual-machines'
-
-const sampleSeconds = liveStatsSampleIntervalMs / 1000
 
 /** Live CPU and memory of a connected host, from libvirt's node statistics, in the style of a container's graphs. */
 export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => {
@@ -32,9 +25,8 @@ export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => 
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<HostResourceHistory>(emptyHostResourceHistory)
   const [recorded, setRecorded] = useState<VirtualMachineHostResources | undefined>()
-  const connected = host.state.state === 'connected'
   const { data: resources, error } = usePollingQuery<VirtualMachineHostResources>(
-    connected ? ['virtual-machines', 'host-resources', host.id] : null,
+    ['virtual-machines', 'host-resources', host.id],
     ({ signal }) => getBff(`/api/bff/virtual-machines/hosts/${encodeURIComponent(host.id)}/resources`, signal),
     { enabled: !paused, intervalMs: liveStatsSampleIntervalMs }
   )
@@ -53,113 +45,49 @@ export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => 
   const peakCpu = points.reduce((peak, point) => Math.max(peak, point.cpuPercent), 0)
   const peakMemory = points.reduce((peak, point) => Math.max(peak, point.memoryBytes), 0)
   const memoryTotal = latest?.memoryTotalBytes
-  const loading = connected && !latest && !error
-  const failure = connected && error ? failureText.message(error, t('failed')) : null
+  const loading = !latest && !error
+  const failure = error ? failureText.message(error, t('failed')) : null
 
   return (
-    <PlatformResourceSection
-      surface='plain'
+    <LiveResourceFrame
       title={t('title')}
-      headingSpacing='compact'
-      description={
-        connected ? (
-          <span className='inline-flex items-center gap-2'>
-            <StatusDot
-              tone={paused ? 'neutral' : 'success'}
-              pulse={!paused}
-            />
-            {paused ? t('paused') : t('live', { seconds: sampleSeconds })}
-          </span>
-        ) : undefined
-      }
-      actions={
-        connected ? (
-          <>
-            <Button
-              type='button'
-              variant='secondary'
-              size='sm'
-              aria-pressed={paused}
-              onClick={() => setPaused(value => !value)}
-            >
-              {paused ? (
-                <IconPlayerPlayFilled
-                  aria-hidden
-                  className='size-4'
-                />
-              ) : (
-                <IconPlayerPauseFilled
-                  aria-hidden
-                  className='size-4'
-                />
-              )}
-              {paused ? t('resume') : t('pause')}
-            </Button>
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              disabled={points.length === 0}
-              onClick={() => setHistory(current => ({ points: [], last: current.last }))}
-            >
-              <IconTrash
-                aria-hidden
-                className='size-4'
-              />
-              {t('clear')}
-            </Button>
-          </>
-        ) : undefined
-      }
-      contentClassName='gap-3'
+      paused={paused}
+      onPausedChange={setPaused}
+      canClear={points.length > 0}
+      onClear={() => setHistory(current => ({ points: [], last: current.last }))}
+      failure={failure}
     >
-      <Visible when={!connected}>
-        <Notice
-          tone='info'
-          title={t('notConnected')}
+      <div className='grid min-w-0 gap-3 md:grid-cols-2'>
+        <LiveResourceCard
+          label={t('cpu')}
+          loading={loading}
+          value={latest ? percent(latest.cpuPercent) : '—'}
+          detail={t('cpuDetail', { cpus: cpuCount ?? 0, peak: percent(peakCpu) })}
+          chart={
+            <LiveResourceChart
+              slots={liveStatsHistoryLimit}
+              max={100}
+              series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
+            />
+          }
         />
-      </Visible>
-      <Visible when={failure}>
-        <Notice
-          tone='danger'
-          title={failure}
+        <LiveResourceCard
+          label={t('memory')}
+          loading={loading}
+          value={latest ? format.bytes(latest.memoryBytes) : '—'}
+          detail={
+            memoryTotal ? t('memoryDetail', { peak: format.bytes(peakMemory), total: format.bytes(memoryTotal) }) : null
+          }
+          chart={
+            <LiveResourceChart
+              slots={liveStatsHistoryLimit}
+              max={memoryTotal}
+              series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
+            />
+          }
         />
-      </Visible>
-      <Visible when={connected}>
-        <div className='grid min-w-0 gap-3 md:grid-cols-2'>
-          <LiveResourceCard
-            label={t('cpu')}
-            loading={loading}
-            value={latest ? percent(latest.cpuPercent) : '—'}
-            detail={t('cpuDetail', { cpus: cpuCount ?? 0, peak: percent(peakCpu) })}
-            chart={
-              <LiveResourceChart
-                slots={liveStatsHistoryLimit}
-                max={100}
-                series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
-              />
-            }
-          />
-          <LiveResourceCard
-            label={t('memory')}
-            loading={loading}
-            value={latest ? format.bytes(latest.memoryBytes) : '—'}
-            detail={
-              memoryTotal
-                ? t('memoryDetail', { peak: format.bytes(peakMemory), total: format.bytes(memoryTotal) })
-                : null
-            }
-            chart={
-              <LiveResourceChart
-                slots={liveStatsHistoryLimit}
-                max={memoryTotal}
-                series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
-              />
-            }
-          />
-        </div>
-        <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
-      </Visible>
-    </PlatformResourceSection>
+      </div>
+      <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
+    </LiveResourceFrame>
   )
 }
