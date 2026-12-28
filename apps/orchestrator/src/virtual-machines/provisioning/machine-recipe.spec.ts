@@ -113,6 +113,79 @@ describe('parseRecipe', () => {
     ).toBe('disk.from');
   });
 
+  it.each<[Record<string, unknown>, string, string]>([
+    [{ osPreset: 'beos' }, 'osPreset', 'Expected a known operating system.'],
+    [{ clock: 'moon' }, 'clock', 'Expected one of utc, localtime.'],
+    [{ vcpus: 1.5 }, 'vcpus', 'Expected a whole number from 1 to 512.'],
+    [{ vcpus: 513 }, 'vcpus', 'Expected a whole number from 1 to 512.'],
+    [{ tpm: 'yes' }, 'tpm', 'Expected true or false.'],
+    [{ disk: 'big' }, 'disk', 'Expected an object.'],
+    [
+      { disk: { kind: 'tape' } },
+      'disk.kind',
+      'Expected one of new, clone, existing.',
+    ],
+    [
+      { disk: { kind: 'existing', poolUuid: 'x' } },
+      'disk.poolUuid',
+      'Expected a UUID.',
+    ],
+    [
+      { cdrom: { poolUuid: pool, volume: 7 } },
+      'cdrom.volume',
+      'Expected a volume name.',
+    ],
+    [
+      {
+        network: { kind: 'network', name: 'default', mac: '01:00:5e:00:00:01' },
+      },
+      'network.mac',
+      'Expected a unicast MAC address such as 52:54:00:12:34:56.',
+    ],
+    [
+      { vcpus: 0, autostart: 1 },
+      'vcpus',
+      'Expected a whole number from 1 to 512.',
+    ],
+  ])('says what is wrong with %j', (overrides, field, message) => {
+    expect(() =>
+      parseRecipe(recipe(overrides), { forTemplate: false }),
+    ).toThrow(expect.objectContaining({ field, message }));
+  });
+
+  it('refuses what is not a recipe at all', () => {
+    expect(() => parseRecipe([], { forTemplate: false })).toThrow(
+      expect.objectContaining({
+        field: 'recipe',
+        message: 'Expected an object.',
+      }),
+    );
+  });
+
+  it('drops unknown fields and reads what is left out as null', () => {
+    const shouted = 'ABCDEF00-1111-1111-1111-111111111111';
+    const parsed = parseRecipe(
+      recipe({
+        disk: {
+          kind: 'clone',
+          poolUuid: shouted,
+          from: { poolUuid: pool, volume: 'base.qcow2' },
+          mode: 'copy',
+        },
+        cdrom: undefined,
+        network: { kind: 'network', name: 'default', mac: '' },
+        colour: 'red',
+      }),
+      { forTemplate: false },
+    );
+    expect(parsed).toMatchObject({
+      disk: { poolUuid: shouted.toLowerCase(), sizeBytes: null },
+      cdrom: null,
+      network: { mac: null, fixedIp: null },
+    });
+    expect(parsed).not.toHaveProperty('colour');
+  });
+
   it('keeps templates from sharing one existing disk between machines', () => {
     const shared = recipe({
       disk: { kind: 'existing', poolUuid: pool, volume: 'golden.qcow2' },

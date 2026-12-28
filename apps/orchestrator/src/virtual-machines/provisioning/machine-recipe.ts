@@ -10,70 +10,13 @@ import {
   videoModels,
 } from '@rebroid/core/virtual-machines/provisioning';
 import {
-  type BlueprintCpuMode,
-  type BlueprintDiskBus,
   type BlueprintDiskFormat,
-  type BlueprintFirmware,
-  type BlueprintNetwork,
-  type BlueprintNicModel,
-  type BlueprintVideo,
-  type BlueprintVolumeRef,
   type MachineBlueprint,
   isExistingObjectName,
   MACHINE_NAME_PATTERN,
 } from '@rebroid/libvirt-adapter/contracts';
+import { z } from 'zod';
 import { isOsPresetId, osPresets } from './os-presets';
-
-/** Where the system disk of a new machine comes from. The volume name follows the machine's. */
-type RecipeDisk =
-  | {
-      kind: 'new';
-      poolUuid: string;
-      sizeBytes: number;
-      format: BlueprintDiskFormat;
-    }
-  | {
-      kind: 'clone';
-      poolUuid: string;
-      from: BlueprintVolumeRef;
-      mode: 'copy' | 'linked';
-      sizeBytes: number | null;
-    }
-  | { kind: 'existing'; poolUuid: string; volume: string };
-
-/**
- * Everything about a new machine except its names: what the create form sends
- * and what a template keeps. The OS preset only names the system for its icon
- * and libosinfo id; every hardware value is explicit.
- */
-export interface MachineRecipe {
-  osPreset: OsPresetId;
-  vcpus: number;
-  memoryMib: number;
-  firmware: BlueprintFirmware;
-  tpm: boolean;
-  cpuMode: BlueprintCpuMode;
-  diskBus: BlueprintDiskBus;
-  nicModel: BlueprintNicModel;
-  video: BlueprintVideo;
-  sound: boolean;
-  guestAgent: boolean;
-  clock: 'utc' | 'localtime';
-  hyperv: boolean;
-  disk: RecipeDisk | null;
-  cdrom: BlueprintVolumeRef | null;
-  network: RecipeNetwork | null;
-  autostart: boolean;
-}
-
-/**
- * The machine's network card. On a libvirt network it can keep one IPv4
- * address: the network then hands that address to the card's MAC by DHCP.
- */
-interface RecipeNetwork extends BlueprintNetwork {
-  mac: string | null;
-  fixedIp: string | null;
-}
 
 const recipeLimits = {
   maxVcpus: 512,
@@ -101,158 +44,155 @@ const macPattern = /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/;
 const ipv4Pattern =
   /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
-type Reader = (field: string) => unknown;
+// Each error is shown to the administrator, next to the field it is about.
+const notAnObject = 'Expected an object.';
 
-const objectOf = (value: unknown, field: string): Record<string, unknown> => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new RecipeError(field, 'Expected an object.');
-  }
-  return value as Record<string, unknown>;
+const oneOf = <const T extends readonly string[]>(options: T) =>
+  z.enum(options, { error: `Expected one of ${options.join(', ')}.` });
+
+const whole = (min: number, max: number) => {
+  const error = `Expected a whole number from ${min} to ${max}.`;
+  return z.int({ error }).min(min, { error }).max(max, { error });
 };
 
-const readerOf =
-  (input: Record<string, unknown>): Reader =>
-  (field) =>
-    input[field];
+/** A choice of objects by their `kind`. */
+const byKind = (kinds: readonly string[]) => ({
+  error: ({ code }: { code?: string }) =>
+    code === 'invalid_union'
+      ? `Expected one of ${kinds.join(', ')}.`
+      : notAnObject,
+});
 
-const oneOf = <T extends string>(
-  value: unknown,
-  options: readonly T[],
-  field: string,
-): T => {
-  if (
-    typeof value === 'string' &&
-    (options as readonly string[]).includes(value)
-  ) {
-    return value as T;
-  }
-  throw new RecipeError(field, `Expected one of ${options.join(', ')}.`);
-};
+const flag = z.boolean({ error: 'Expected true or false.' });
+const uuid = z
+  .string({ error: 'Expected a UUID.' })
+  .regex(uuidPattern, { error: 'Expected a UUID.' })
+  .toLowerCase();
+/** The name of something that exists on the host: one to use, copy or insert. */
+const existingName = (error: string) =>
+  z.string({ error }).refine(isExistingObjectName, { error });
+const volumeName = existingName('Expected a volume name.');
+const volumeRef = z.object(
+  { poolUuid: uuid, volume: volumeName },
+  { error: notAnObject },
+);
+const diskSize = whole(recipeLimits.minDiskBytes, recipeLimits.maxDiskBytes);
 
-const integer = (value: unknown, min: number, max: number, field: string) => {
-  if (
-    typeof value !== 'number' ||
-    !Number.isSafeInteger(value) ||
-    value < min ||
-    value > max
-  ) {
-    throw new RecipeError(
-      field,
-      `Expected a whole number from ${min} to ${max}.`,
-    );
-  }
-  return value;
-};
+/** A key that may be missing, null in the recipe. */
+const orNull = <T extends z.ZodType>(schema: T) =>
+  schema.nullish().transform((value) => value ?? null);
 
-const boolean = (value: unknown, field: string) => {
-  if (typeof value !== 'boolean')
-    throw new RecipeError(field, 'Expected true or false.');
-  return value;
-};
-
-const uuid = (value: unknown, field: string) => {
-  if (typeof value !== 'string' || !uuidPattern.test(value)) {
-    throw new RecipeError(field, 'Expected a UUID.');
-  }
-  return value.toLowerCase();
-};
-
-/** The name of a volume that exists on the host: one to use, copy or insert. */
-const volumeName = (value: unknown, field: string) => {
-  if (typeof value !== 'string' || !isExistingObjectName(value)) {
-    throw new RecipeError(field, 'Expected a volume name.');
-  }
-  return value;
-};
-
-const volumeRef = (value: unknown, field: string): BlueprintVolumeRef => {
-  const read = readerOf(objectOf(value, field));
-  return {
-    poolUuid: uuid(read('poolUuid'), `${field}.poolUuid`),
-    volume: volumeName(read('volume'), `${field}.volume`),
-  };
-};
-
-const diskSize = (value: unknown, field: string) =>
-  integer(value, recipeLimits.minDiskBytes, recipeLimits.maxDiskBytes, field);
-
-const parseDisk = (value: unknown): RecipeDisk | null => {
-  if (value === null || value === undefined) return null;
-  const read = readerOf(objectOf(value, 'disk'));
-  const kind = oneOf(
-    read('kind'),
-    ['new', 'clone', 'existing'] as const,
-    'disk.kind',
+const address = (pattern: RegExp, error: string) =>
+  orNull(
+    z
+      .string({ error })
+      .refine((text) => !text || pattern.test(text.trim().toLowerCase()), {
+        error,
+      })
+      .transform((text) => text.trim().toLowerCase() || null),
   );
-  const poolUuid = uuid(read('poolUuid'), 'disk.poolUuid');
-  if (kind === 'new') {
-    return {
-      kind,
-      poolUuid,
-      sizeBytes: diskSize(read('sizeBytes'), 'disk.sizeBytes'),
-      format: oneOf(read('format'), diskFormats, 'disk.format'),
-    };
-  }
-  if (kind === 'clone') {
-    const size = read('sizeBytes');
-    return {
-      kind,
-      poolUuid,
-      from: volumeRef(read('from'), 'disk.from'),
-      mode: oneOf(read('mode'), ['copy', 'linked'] as const, 'disk.mode'),
-      sizeBytes:
-        size === null || size === undefined
-          ? null
-          : diskSize(size, 'disk.sizeBytes'),
-    };
-  }
-  return { kind, poolUuid, volume: volumeName(read('volume'), 'disk.volume') };
-};
 
-const optionalText = (
-  value: unknown,
-  pattern: RegExp,
-  field: string,
-  message: string,
-): string | null => {
-  if (value === null || value === undefined || value === '') return null;
-  const text = typeof value === 'string' ? value.trim().toLowerCase() : null;
-  if (text === null || !pattern.test(text))
-    throw new RecipeError(field, message);
-  return text;
-};
+/** Where the system disk of a new machine comes from. The volume name follows the machine's. */
+const diskSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.object({
+      kind: z.literal('new'),
+      poolUuid: uuid,
+      sizeBytes: diskSize,
+      format: oneOf(diskFormats),
+    }),
+    z.object({
+      kind: z.literal('clone'),
+      poolUuid: uuid,
+      from: volumeRef,
+      mode: oneOf(['copy', 'linked']),
+      sizeBytes: orNull(diskSize),
+    }),
+    z.object({
+      kind: z.literal('existing'),
+      poolUuid: uuid,
+      volume: volumeName,
+    }),
+  ],
+  byKind(['new', 'clone', 'existing']),
+);
 
-const parseNetwork = (
-  value: unknown,
-  forTemplate: boolean,
-): RecipeNetwork | null => {
-  if (value === null || value === undefined) return null;
-  const read = readerOf(objectOf(value, 'network'));
-  const kind = oneOf(
-    read('kind'),
-    ['network', 'bridge'] as const,
-    'network.kind',
-  );
-  const name = read('name');
-  if (
-    typeof name !== 'string' ||
-    !isExistingObjectName(name) ||
-    (kind === 'bridge' && /\s/.test(name))
-  ) {
-    throw new RecipeError('network.name', 'Expected a network or bridge name.');
-  }
-  const mac = optionalText(
-    read('mac'),
+const networkName = existingName('Expected a network or bridge name.');
+/**
+ * On a libvirt network the card can keep one IPv4 address: the network then
+ * hands that address to the card's MAC by DHCP.
+ */
+const addresses = {
+  mac: address(
     macPattern,
-    'network.mac',
     'Expected a unicast MAC address such as 52:54:00:12:34:56.',
-  );
-  const fixedIp = optionalText(
-    read('fixedIp'),
-    ipv4Pattern,
-    'network.fixedIp',
-    'Expected an IPv4 address.',
-  );
+  ),
+  fixedIp: address(ipv4Pattern, 'Expected an IPv4 address.'),
+};
+const networkSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.object({ kind: z.literal('network'), name: networkName, ...addresses }),
+    z.object({
+      kind: z.literal('bridge'),
+      name: networkName.refine((name) => !/\s/.test(name), {
+        error: 'Expected a network or bridge name.',
+      }),
+      ...addresses,
+    }),
+  ],
+  byKind(['network', 'bridge']),
+);
+
+/**
+ * Everything about a new machine except its names: what the create form sends
+ * and what a template keeps. The OS preset only names the system for its icon
+ * and libosinfo id; every hardware value is explicit. The first wrong field is
+ * reported, in this order.
+ */
+const recipeSchema = z.object(
+  {
+    osPreset: z.custom<OsPresetId>(isOsPresetId, {
+      error: 'Expected a known operating system.',
+    }),
+    firmware: oneOf(firmwares),
+    vcpus: whole(1, recipeLimits.maxVcpus),
+    memoryMib: whole(128, recipeLimits.maxMemoryMib),
+    tpm: flag,
+    cpuMode: oneOf(cpuModes),
+    diskBus: oneOf(diskBuses),
+    nicModel: oneOf(nicModels),
+    video: oneOf(videoModels),
+    sound: flag,
+    guestAgent: flag,
+    clock: oneOf(machineClocks),
+    hyperv: flag,
+    disk: orNull(diskSchema),
+    cdrom: orNull(volumeRef),
+    network: orNull(networkSchema),
+    autostart: flag,
+  },
+  { error: notAnObject },
+);
+export type MachineRecipe = z.output<typeof recipeSchema>;
+
+/**
+ * Reads a recipe from untrusted input: the create request or a stored
+ * template. A template cannot use an existing disk, because every machine
+ * made from it would share that disk.
+ */
+export const parseRecipe = (
+  input: unknown,
+  { forTemplate }: { forTemplate: boolean },
+): MachineRecipe => {
+  const parsed = recipeSchema.safeParse(input);
+  if (!parsed.success) {
+    const [{ path, message }] = parsed.error.issues;
+    throw new RecipeError(path.join('.') || 'recipe', message);
+  }
+  const recipe = parsed.data;
+  const { mac, fixedIp, kind } = recipe.network ?? {};
   if (forTemplate && (mac || fixedIp)) {
     throw new RecipeError(
       mac ? 'network.mac' : 'network.fixedIp',
@@ -265,48 +205,6 @@ const parseNetwork = (
       'Only a libvirt network hands out fixed addresses.',
     );
   }
-  return { kind, name, mac, fixedIp };
-};
-
-/**
- * Reads a recipe from untrusted input: the create request or a stored
- * template. A template cannot use an existing disk, because every machine
- * made from it would share that disk.
- */
-export const parseRecipe = (
-  input: unknown,
-  { forTemplate }: { forTemplate: boolean },
-): MachineRecipe => {
-  const read = readerOf(objectOf(input, 'recipe'));
-  const osPreset = read('osPreset');
-  if (!isOsPresetId(osPreset)) {
-    throw new RecipeError('osPreset', 'Expected a known operating system.');
-  }
-  const firmware = oneOf(read('firmware'), firmwares, 'firmware');
-  const recipe: MachineRecipe = {
-    osPreset,
-    vcpus: integer(read('vcpus'), 1, recipeLimits.maxVcpus, 'vcpus'),
-    memoryMib: integer(
-      read('memoryMib'),
-      128,
-      recipeLimits.maxMemoryMib,
-      'memoryMib',
-    ),
-    firmware,
-    tpm: boolean(read('tpm'), 'tpm'),
-    cpuMode: oneOf(read('cpuMode'), cpuModes, 'cpuMode'),
-    diskBus: oneOf(read('diskBus'), diskBuses, 'diskBus'),
-    nicModel: oneOf(read('nicModel'), nicModels, 'nicModel'),
-    video: oneOf(read('video'), videoModels, 'video'),
-    sound: boolean(read('sound'), 'sound'),
-    guestAgent: boolean(read('guestAgent'), 'guestAgent'),
-    clock: oneOf(read('clock'), machineClocks, 'clock'),
-    hyperv: boolean(read('hyperv'), 'hyperv'),
-    disk: parseDisk(read('disk')),
-    cdrom: read('cdrom') ? volumeRef(read('cdrom'), 'cdrom') : null,
-    network: parseNetwork(read('network'), forTemplate),
-    autostart: boolean(read('autostart'), 'autostart'),
-  };
   if (forTemplate && recipe.disk?.kind === 'existing') {
     throw new RecipeError(
       'disk.kind',
