@@ -5,7 +5,7 @@
 # the archive checksum below with scripts/scrcpy-release.mjs.
 ARG SCRCPY_VERSION=5.0.1
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS builder
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS builder
 
 WORKDIR /workspace
 # Node.js 25 and later no longer bundle Corepack.
@@ -59,7 +59,7 @@ WORKDIR /src/android-input
 COPY apps/display-sidecar/android-input/FocusedTextInput.java apps/display-sidecar/android-input/build.sh ./
 RUN sh build.sh
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS scrcpy-server
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS scrcpy-server
 
 ARG SCRCPY_VERSION
 ADD --checksum=sha256:9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e \
@@ -68,7 +68,7 @@ RUN mkdir -p /tmp/scrcpy \
   && tar -xzf /tmp/scrcpy.tar.gz -C /tmp/scrcpy --strip-components=1 \
   && test -f /tmp/scrcpy/scrcpy-server
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 
 ARG SCRCPY_VERSION
 
