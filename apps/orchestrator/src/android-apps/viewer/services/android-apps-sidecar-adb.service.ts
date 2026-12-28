@@ -63,6 +63,31 @@ const shellResponseSchema = z.object({
   exitCode: z.number(),
 });
 
+const pulledFileResponseSchema = z.object({
+  path: z.string(),
+  contentBase64: z.string(),
+  sizeBytes: z.number(),
+});
+const fileListResponseSchema = z.object({ files: z.array(z.string()) });
+const uiDumpAttemptSchema = z.object({
+  command: z.string(),
+  compressed: z.boolean(),
+  durationMs: z.number(),
+  exitCode: z.number().nullable(),
+  stdout: z.string(),
+  stderr: z.string(),
+  xmlBytes: z.number(),
+  rawNodeCount: z.number(),
+});
+const uiDumpResponseSchema = z.object({
+  status: z.enum(['available', 'failed']),
+  xml: z.string().optional(),
+  error: z.string().optional(),
+  dumpedAt: z.string(),
+  diagnostics: uiDumpAttemptSchema.optional(),
+  attempts: z.array(uiDumpAttemptSchema).optional(),
+}) satisfies z.ZodType<DisplaySidecarApiSchemas['AdbUiDumpDto']>;
+
 interface AdbRequestOptions extends RequestInit {
   requestTimeoutMs?: number;
   awaitMutation?: boolean;
@@ -77,11 +102,9 @@ export class AndroidAppsSidecarAdbService {
   ) {}
 
   async getClipboard(app: AndroidApplication, signal?: AbortSignal) {
-    return this.request<{ text: string; supported: boolean }>(
-      app,
-      '/clipboard',
-      { signal },
-    ).then((result) => this.validate(result, clipboardResponseSchema));
+    return this.request(app, '/clipboard', { signal }).then((result) =>
+      this.validate(result, clipboardResponseSchema),
+    );
   }
 
   async setClipboard(
@@ -89,16 +112,12 @@ export class AndroidAppsSidecarAdbService {
     text: string,
     signal?: AbortSignal,
   ) {
-    return this.request<{ text: string; supported: boolean }>(
-      app,
-      '/clipboard',
-      {
-        signal,
-        method: 'PUT',
-        body: JSON.stringify({ text }),
-        awaitMutation: true,
-      },
-    ).then((result) => this.validate(result, clipboardResponseSchema));
+    return this.request(app, '/clipboard', {
+      signal,
+      method: 'PUT',
+      body: JSON.stringify({ text }),
+      awaitMutation: true,
+    }).then((result) => this.validate(result, clipboardResponseSchema));
   }
 
   async tap(
@@ -157,11 +176,7 @@ export class AndroidAppsSidecarAdbService {
     if (budget <= 0) {
       throw new DOMException('ADB command deadline reached.', 'TimeoutError');
     }
-    return this.requestPrepared<{
-      stdout: string;
-      stderr: string;
-      exitCode: number;
-    }>(target, '/shell', {
+    return this.requestPrepared(target, '/shell', {
       signal,
       method: 'POST',
       body: JSON.stringify({ command, timeoutMs: budget }),
@@ -175,44 +190,10 @@ export class AndroidAppsSidecarAdbService {
   }
 
   async dumpUi(app: AndroidApplication, signal?: AbortSignal) {
-    return this.request<{
-      status: 'available' | 'failed';
-      xml?: string;
-      error?: string;
-      dumpedAt: string;
-      diagnostics?: {
-        command: string;
-        compressed: boolean;
-        durationMs: number;
-        exitCode: number | null;
-        stdout: string;
-        stderr: string;
-        xmlBytes: number;
-        rawNodeCount: number;
-      };
-      attempts?: Array<{
-        command: string;
-        compressed: boolean;
-        durationMs: number;
-        exitCode: number | null;
-        stdout: string;
-        stderr: string;
-        xmlBytes: number;
-        rawNodeCount: number;
-      }>;
-    }>(app, '/ui-dump', {
+    return this.request(app, '/ui-dump', {
       signal,
       maxResponseBytes: ADB_TEXT_MAX_RESPONSE_BYTES,
-    }).then((result) =>
-      this.validate(
-        result,
-        z.object({
-          status: z.enum(['available', 'failed']),
-          xml: z.string().optional(),
-          dumpedAt: z.string(),
-        }),
-      ),
-    );
+    }).then((result) => this.validate(result, uiDumpResponseSchema));
   }
 
   async uiText(
@@ -296,23 +277,10 @@ export class AndroidAppsSidecarAdbService {
   }
 
   async pullFile(app: AndroidApplication, path: string, signal?: AbortSignal) {
-    return this.request<{
-      path: string;
-      contentBase64: string;
-      sizeBytes: number;
-    }>(app, `/files?path=${encodeURIComponent(path)}`, {
+    return this.request(app, `/files?path=${encodeURIComponent(path)}`, {
       signal,
       maxResponseBytes: ADB_BINARY_MAX_RESPONSE_BYTES,
-    }).then((result) =>
-      this.validate(
-        result,
-        z.object({
-          path: z.string(),
-          contentBase64: z.string(),
-          sizeBytes: z.number(),
-        }),
-      ),
-    );
+    }).then((result) => this.validate(result, pulledFileResponseSchema));
   }
 
   async deleteFile(
@@ -347,13 +315,12 @@ export class AndroidAppsSidecarAdbService {
   }
 
   async listFiles(app: AndroidApplication, path: string, signal?: AbortSignal) {
-    const result = await this.request<{ files: string[] }>(
+    const result = await this.request(
       app,
       `/files/list?path=${encodeURIComponent(path)}`,
       { signal },
     );
-    return this.validate(result, z.object({ files: z.array(z.string()) }))
-      .files;
+    return this.validate(result, fileListResponseSchema).files;
   }
 
   async logcat(app: AndroidApplication, tail: number) {
@@ -373,11 +340,7 @@ export class AndroidAppsSidecarAdbService {
   }
 
   async screenshot(app: AndroidApplication, signal?: AbortSignal) {
-    return this.request<{
-      mimeType: string;
-      dataUrl: string;
-      capturedAt: string;
-    }>(app, '/screenshot', {
+    return this.request(app, '/screenshot', {
       signal,
       maxResponseBytes: ADB_BINARY_MAX_RESPONSE_BYTES,
     }).then((result) => this.validate(result, screenshotResponseSchema));
@@ -394,7 +357,7 @@ export class AndroidAppsSidecarAdbService {
       adbHost,
       signal,
     );
-    return this.requestPrepared<unknown>(target, '/screenshot', {
+    return this.requestPrepared(target, '/screenshot', {
       signal,
       maxResponseBytes,
       redirect: 'error',
@@ -508,13 +471,13 @@ export class AndroidAppsSidecarAdbService {
     return payload as T;
   }
 
-  /** Checks the fields callers read and keeps the sidecar's full reply. */
-  private validate<T>(value: T, schema: z.ZodType): T {
-    if (!schema.safeParse(value).success) {
+  private validate<T>(value: unknown, schema: z.ZodType<T>): T {
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) {
       throw new ConflictException(
         'Display sidecar returned a malformed ADB response.',
       );
     }
-    return value;
+    return parsed.data;
   }
 }

@@ -247,6 +247,40 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     });
   });
 
+  it('keeps the diagnostics of a UI dump, and refuses incomplete ones', async () => {
+    const attempt = {
+      command: 'uiautomator dump',
+      compressed: false,
+      durationMs: 12,
+      exitCode: null,
+      stdout: '',
+      stderr: 'killed',
+      xmlBytes: 0,
+      rawNodeCount: 0,
+    };
+    const dump = {
+      status: 'failed',
+      error: 'UI hierarchy dump failed.',
+      dumpedAt: '2026-12-28T10:00:00.000Z',
+      diagnostics: attempt,
+      attempts: [attempt],
+    };
+    const service = createService(async () => {});
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json(dump))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...dump,
+          diagnostics: { command: 'uiautomator dump' },
+        }),
+      );
+    await expect(service.dumpUi(app as never)).resolves.toEqual(dump);
+    await expect(service.dumpUi(app as never)).rejects.toThrow(
+      'Display sidecar returned a malformed ADB response.',
+    );
+  });
+
   it.each([null, {}, { executed: false }, { executed: 'true' }])(
     'rejects unconfirmed ADB input with response %j',
     async (payload) => {
