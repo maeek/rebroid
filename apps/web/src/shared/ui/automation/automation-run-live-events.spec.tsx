@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { renderWithLocale } from '@/test/i18n'
 import { AutomationRunEventsPanel } from './automation-run-live-events'
 import { AutomationRunStatusBadge } from './automation-run-status-badge'
@@ -14,37 +15,23 @@ vi.mock('@/shared/model/live/live-events-provider', () => ({
   useTopicChange: vi.fn()
 }))
 
-const run: AutomationRun = {
+const run: AutomationRun = previewRun({
   id: 'run_1234567890',
   automationId: 'automation_1',
-  automationTriggerId: null,
   ownerUserId: 'user_1',
   targetDeviceId: 'app_1',
-  targetKind: 'managed',
   targetProfileMode: 'temporary',
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'queued',
-  startedAt: null,
-  completedAt: null,
-  stepResults: [],
-  error: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z'
-}
+  status: 'queued'
+})
 
-const failedEvent: AutomationRunEvent = {
+const failedEvent: AutomationRunEvent = previewRunEvent({
   id: 'event_1',
   runId: run.id,
   ownerUserId: 'user_1',
-  sequence: 1,
   type: 'run.failed',
-  stepId: null,
-  parentStepId: null,
   message: 'Provider returned an invalid decision.',
-  data: {},
   createdAt: '2026-01-01T00:00:01.000Z'
-}
+})
 
 const RunEvents = ({
   run: workflowRun,

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { ChatEventView } from './chat-event-view'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -7,18 +8,16 @@ const event = (
   type: AutomationRunEvent['type'],
   message: string,
   data: Record<string, unknown> = {}
-): AutomationRunEvent => ({
-  id: `event-${type}`,
-  runId: 'run',
-  ownerUserId: 'owner',
-  sequence: 1,
-  type,
-  stepId: null,
-  parentStepId: null,
-  message,
-  data,
-  createdAt: '2020-01-01T00:00:00.000Z'
-})
+): AutomationRunEvent =>
+  previewRunEvent({
+    id: `event-${type}`,
+    runId: 'run',
+    ownerUserId: 'owner',
+    type,
+    message,
+    data,
+    createdAt: '2020-01-01T00:00:00.000Z'
+  })
 
 describe('ChatEventView', () => {
   it('offers one-run approval for allowlisted escalation requests', () => {

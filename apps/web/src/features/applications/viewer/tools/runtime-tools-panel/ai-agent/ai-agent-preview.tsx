@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { AiAgentConversation } from './ai-agent-tools-section'
 import { useAiAgentTranscriptScroll } from './use-ai-agent-transcript-scroll'
 import type { ChatTurn } from './ai-agent-chat-utils'
@@ -33,31 +34,26 @@ const completedTurn = (
   status: 'success',
   run: null,
   events: [
-    {
+    previewRunEvent({
       id: `observation-${index}`,
       runId: `run-${index}`,
       ownerUserId: 'preview-owner',
-      sequence: 1,
       type: 'ai.perception.observed',
-      stepId: null,
-      parentStepId: null,
       createdAt: '2026-11-08T09:59:59Z',
       message: 'Captured Android display settings.',
       data: { snapshotId: `display-${index}`, visibleText: ['Display', 'Adaptive brightness', 'Dark theme'] }
-    },
-    {
+    }),
+    previewRunEvent({
       id: `event-${index}`,
       runId: `run-${index}`,
       ownerUserId: 'preview-owner',
       sequence: 2,
       type: 'ai.message.completed',
-      stepId: null,
-      parentStepId: null,
       createdAt: '2026-11-08T10:00:00Z',
       message:
         'Opened **Settings** and verified the display preferences.\n\n- Brightness is set to automatic.\n- Dark theme is enabled.\n\nThe device is ready for your next request.',
       data: { completed: true, evidenceIds: [`snapshot:display-${index}`] }
-    }
+    })
   ]
 })
 

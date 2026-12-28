@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { approvalRequestFromEvent, generationSummary, parseAgentPlan, planForTurn } from './ai-agent-chat-presentation'
 import type { AutomationRunEvent, AutomationRunEventType } from '@/shared/contracts/automation'
 
-const event = (
-  type: AutomationRunEventType,
-  message: string,
-  data: Record<string, unknown> = {}
-): AutomationRunEvent => ({
-  id: `${type}-1`,
-  runId: 'run-1',
-  ownerUserId: 'owner-1',
-  sequence: 1,
-  type,
-  stepId: null,
-  parentStepId: null,
-  message,
-  data,
-  createdAt: '2026-01-01T00:00:00.000Z'
-})
+const event = (type: AutomationRunEventType, message: string, data: Record<string, unknown> = {}): AutomationRunEvent =>
+  previewRunEvent({ id: `${type}-1`, type, message, data })
 
 describe('AI agent chat presentation', () => {
   it('turns harness subgoals into an active task list', () => {

@@ -6,6 +6,7 @@ import { buildYaml, definitionToForm } from '@/features/automations/automations-
 import { sendBff } from '@/lib/http/bff'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ChatTurnSaveWorkflowAction } from './applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-chat-turn-save-action'
 import { useAiAgentWorkflowDraft } from './applications/viewer/tools/runtime-tools-panel/ai-agent/use-ai-agent-workflow-draft'
@@ -50,49 +51,17 @@ const turn = {
   id: 'turn-1',
   prompt: 'Open Settings',
   status: 'success',
-  run: {
-    id: 'run-1',
-    automationId: 'automation-1',
-    automationTriggerId: null,
-    ownerUserId: 'owner-1',
-    targetDeviceId: 'app-1',
-    targetKind: 'managed',
-    targetProfileMode: null,
-    targetProfileName: null,
-    trigger: 'manual',
-    status: 'success',
-    startedAt: null,
-    completedAt: null,
-    stepResults: [],
-    error: null,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z'
-  },
+  run: previewRun({ status: 'success' }),
   events: [
-    {
-      id: 'event-1',
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
-      sequence: 1,
-      type: 'ai.user.message',
-      stepId: null,
-      parentStepId: null,
-      message: 'Open Settings',
-      data: { clientMessageId: 'turn-1' },
-      createdAt: '2026-01-01T00:00:00.000Z'
-    },
-    {
+    previewRunEvent({ type: 'ai.user.message', message: 'Open Settings', data: { clientMessageId: 'turn-1' } }),
+    previewRunEvent({
       id: 'event-2',
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
       sequence: 2,
       type: 'ai.message.completed',
-      stepId: null,
-      parentStepId: null,
       message: 'Settings is open.',
       data: { completed: true },
       createdAt: '2026-01-01T00:00:01.000Z'
-    }
+    })
   ]
 } satisfies ChatTurn
 

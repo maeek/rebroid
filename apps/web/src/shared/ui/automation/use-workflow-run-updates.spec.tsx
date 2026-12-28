@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { withIntl } from '@/test/intl-provider'
 import { useAutomationRunEvents } from './use-automation-run-events'
 import { useWorkflowRunUpdates } from './use-workflow-run-updates'
@@ -15,18 +16,16 @@ vi.mock('./use-automation-run-events', async importOriginal => ({
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 
 const run = { id: 'run', status: 'running' as const }
-const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent => ({
-  id: `event-${sequence}`,
-  runId: run.id,
-  ownerUserId: 'owner',
-  sequence,
-  type,
-  stepId: null,
-  parentStepId: null,
-  message: type,
-  data: {},
-  createdAt: '2026-11-20T12:00:00.000Z'
-})
+const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent =>
+  previewRunEvent({
+    id: `event-${sequence}`,
+    runId: run.id,
+    ownerUserId: 'owner',
+    sequence,
+    type,
+    message: type,
+    createdAt: '2026-11-20T12:00:00.000Z'
+  })
 const feed = (connected: boolean, events: AutomationRunEvent[] = [], status: AutomationRunStatus = 'running') =>
   vi.mocked(useAutomationRunEvents).mockReturnValue({
     status,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import * as actions from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useAiAgentChatSession } from './use-ai-agent-chat-session'
 import * as modelSettings from './use-ai-agent-model-settings'
@@ -28,37 +29,23 @@ const app = {
   profileName: null
 } as AppDefinition
 
-const run = {
+const run = previewRun({
   id: 'run_1',
   automationId: 'automation_1',
-  automationTriggerId: null,
   ownerUserId: 'user_1',
   targetDeviceId: 'app_1',
-  targetKind: 'managed',
   targetProfileMode: 'temporary',
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'success',
-  startedAt: null,
-  completedAt: null,
-  stepResults: [],
-  error: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z'
-} satisfies AutomationRun
+  status: 'success'
+})
 
-const userEvent = {
+const userEvent = previewRunEvent({
   id: 'event_1',
   runId: 'run_1',
   ownerUserId: 'user_1',
-  sequence: 1,
   type: 'ai.user.message',
-  stepId: null,
-  parentStepId: null,
   message: 'Find Downloads',
-  data: { clientMessageId: 'turn_1' },
-  createdAt: '2026-01-01T00:00:00.000Z'
-} satisfies AutomationRunEvent
+  data: { clientMessageId: 'turn_1' }
+})
 const eventPage = (events: AutomationRunEvent[]) => ({ events, nextAfter: null })
 const eventPath = (after: number) => `/api/bff/automations/runs/${run.id}/events?after=${after}`
 
@@ -398,8 +385,13 @@ describe('useAiAgentChatSession', () => {
   })
 
   it('follows the active run from its last known event to its end', async () => {
-    const next = (sequence: number, type: AutomationRunEvent['type']) =>
-      ({ ...userEvent, id: `event_${sequence}`, sequence, type, message: type }) satisfies AutomationRunEvent
+    const next = (sequence: number, type: AutomationRunEvent['type']) => ({
+      ...userEvent,
+      id: `event_${sequence}`,
+      sequence,
+      type,
+      message: type
+    })
     const rest = [next(2, 'ai.tool.started'), next(3, 'ai.message.completed'), next(4, 'run.completed')]
     vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(
       actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }])

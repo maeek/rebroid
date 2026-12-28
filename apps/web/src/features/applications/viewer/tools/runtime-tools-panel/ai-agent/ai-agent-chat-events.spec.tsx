@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { ChatTurnView } from './ai-agent-chat-events'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -9,7 +10,7 @@ function event(
   message: string,
   data: Record<string, unknown> = {}
 ): AutomationRunEvent {
-  return {
+  return previewRunEvent({
     id: `event-${sequence}`,
     sequence,
     type,
@@ -17,10 +18,8 @@ function event(
     data,
     runId: 'run',
     ownerUserId: 'owner',
-    stepId: null,
-    parentStepId: null,
     createdAt: '2026-11-14T10:00:00.000Z'
-  }
+  })
 }
 
 it('links the result only to observations cited by the verified completion event', () => {

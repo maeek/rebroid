@@ -1,24 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { previewRunEvent } from '@/shared/testing/automation-preview'
 import { replayTerminalRunEvents, subscribeToRunEvents } from './run-event-delivery'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
 const runId = 'run-1'
-const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent => ({
-  id: `event-${sequence}`,
-  runId,
-  ownerUserId: 'owner',
-  sequence,
-  type,
-  stepId: null,
-  parentStepId: null,
-  message: type,
-  data: {},
-  createdAt: '2026-01-01T00:00:00.000Z'
-})
+const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent =>
+  previewRunEvent({ id: `event-${sequence}`, runId, ownerUserId: 'owner', sequence, type, message: type })
 
 const page = (events: AutomationRunEvent[], nextAfter: number | null = null) => ({ events, nextAfter })
 const cursors = () =>

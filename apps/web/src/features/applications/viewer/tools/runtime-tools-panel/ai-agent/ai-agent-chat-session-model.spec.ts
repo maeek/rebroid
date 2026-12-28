@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import {
   collectLatestRunSequences,
   createPromptTurn,
@@ -12,39 +13,18 @@ import {
 import type { ChatTurn } from './ai-agent-chat-utils'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
-const run = (override: Partial<AutomationRun> = {}): AutomationRun => ({
-  id: 'run-1',
-  automationId: 'automation',
-  automationTriggerId: null,
-  ownerUserId: 'owner',
-  targetDeviceId: 'app',
-  targetKind: 'managed',
-  targetProfileMode: null,
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'running',
-  startedAt: null,
-  completedAt: null,
-  stepResults: [],
-  error: null,
-  createdAt: '2020-01-01T00:00:00.000Z',
-  updatedAt: '2020-01-01T00:00:00.000Z',
-  ...override
-})
+const run = (override: Partial<AutomationRun> = {}): AutomationRun =>
+  previewRun({
+    automationId: 'automation',
+    ownerUserId: 'owner',
+    targetDeviceId: 'app',
+    createdAt: '2020-01-01T00:00:00.000Z',
+    updatedAt: '2020-01-01T00:00:00.000Z',
+    ...override
+  })
 
-const event = (override: Partial<AutomationRunEvent> = {}): AutomationRunEvent => ({
-  id: 'event-1',
-  runId: 'run-1',
-  ownerUserId: 'owner',
-  sequence: 1,
-  type: 'heartbeat',
-  stepId: null,
-  parentStepId: null,
-  message: '',
-  data: {},
-  createdAt: '2020-01-01T00:00:00.000Z',
-  ...override
-})
+const event = (override: Partial<AutomationRunEvent> = {}): AutomationRunEvent =>
+  previewRunEvent({ ownerUserId: 'owner', createdAt: '2020-01-01T00:00:00.000Z', ...override })
 
 const turn = (override: Partial<ChatTurn> = {}): ChatTurn => ({
   id: 'turn-1',

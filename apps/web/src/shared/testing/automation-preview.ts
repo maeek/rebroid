@@ -1,5 +1,11 @@
 import { AUTOMATION_API_VERSION, AUTOMATION_KIND, type WorkflowMachineInput } from '@rebroid/core/automation/definition'
-import type { Automation, AutomationGridRow, AutomationOption } from '@/shared/contracts/automation'
+import type {
+  Automation,
+  AutomationGridRow,
+  AutomationOption,
+  AutomationRun,
+  AutomationRunEvent
+} from '@/shared/contracts/automation'
 
 const previewMachine: WorkflowMachineInput = { key: 'machine', type: 'android', required: true }
 
@@ -46,3 +52,41 @@ export const previewWorkflow: Automation = {
   },
   yaml: ''
 }
+
+const previewRunDate = '2026-01-01T00:00:00.000Z'
+
+/** A run by hand on a managed device that has not reported anything yet. */
+export const previewRun = (overrides: Partial<AutomationRun> = {}): AutomationRun => ({
+  id: 'run-1',
+  automationId: 'automation-1',
+  automationTriggerId: null,
+  ownerUserId: 'owner-1',
+  targetDeviceId: 'app-1',
+  targetKind: 'managed',
+  targetProfileMode: null,
+  targetProfileName: null,
+  trigger: 'manual',
+  status: 'running',
+  startedAt: null,
+  completedAt: null,
+  stepResults: [],
+  error: null,
+  createdAt: previewRunDate,
+  updatedAt: previewRunDate,
+  ...overrides
+})
+
+/** An event of `previewRun`. */
+export const previewRunEvent = (overrides: Partial<AutomationRunEvent> = {}): AutomationRunEvent => ({
+  id: 'event-1',
+  runId: 'run-1',
+  ownerUserId: 'owner-1',
+  sequence: 1,
+  type: 'heartbeat',
+  stepId: null,
+  parentStepId: null,
+  message: '',
+  data: {},
+  createdAt: previewRunDate,
+  ...overrides
+})

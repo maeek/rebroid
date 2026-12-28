@@ -1,30 +1,22 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { renderWithLocale } from '@/test/i18n'
 import { AutomationRunTrace } from './automation-run-trace'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
-const run: AutomationRun = {
-  id: 'run-1',
+const run: AutomationRun = previewRun({
   automationId: 'workflow-1',
-  automationTriggerId: null,
   ownerUserId: 'owner',
   targetDeviceId: 'app',
-  targetKind: 'managed',
   targetProfileMode: 'temporary',
-  targetProfileName: null,
-  trigger: 'manual',
-  status: 'running',
   startedAt: '2026-11-01T00:00:00Z',
-  completedAt: null,
-  stepResults: [],
-  error: null,
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z'
-}
+})
 
 describe('workflow trace cancellation', () => {
   beforeEach(() => {
@@ -108,18 +100,15 @@ describe('a run on a virtual machine', () => {
     targetProfileMode: null,
     startedAt: null
   }
-  const event = (type: AutomationRunEvent['type'], data: AutomationRunEvent['data']): AutomationRunEvent => ({
-    id: 'event-1',
-    runId: run.id,
-    ownerUserId: 'owner',
-    sequence: 1,
-    type,
-    stepId: null,
-    parentStepId: null,
-    message: 'Event',
-    data,
-    createdAt: '2026-11-01T00:00:01Z'
-  })
+  const event = (type: AutomationRunEvent['type'], data: AutomationRunEvent['data']): AutomationRunEvent =>
+    previewRunEvent({
+      runId: run.id,
+      ownerUserId: 'owner',
+      type,
+      message: 'Event',
+      data,
+      createdAt: '2026-11-01T00:00:01Z'
+    })
   const show = (shown: AutomationRun, events: AutomationRunEvent[]) => {
     vi.mocked(getBff).mockResolvedValue({ events, hasMore: false })
     render(
@@ -176,18 +165,18 @@ describe('a run on a container', () => {
     completedAt: '2026-11-01T00:00:02Z',
     error: null
   }
-  const event = (sequence: number, type: AutomationRunEvent['type'], uses?: string): AutomationRunEvent => ({
-    id: `event-${sequence}`,
-    runId: run.id,
-    ownerUserId: 'owner',
-    sequence,
-    type,
-    stepId: uses ? 'step' : null,
-    parentStepId: null,
-    message: 'Event',
-    data: uses ? { uses } : {},
-    createdAt: '2026-11-01T00:00:01Z'
-  })
+  const event = (sequence: number, type: AutomationRunEvent['type'], uses?: string): AutomationRunEvent =>
+    previewRunEvent({
+      id: `event-${sequence}`,
+      runId: run.id,
+      ownerUserId: 'owner',
+      sequence,
+      type,
+      stepId: uses ? 'step' : null,
+      message: 'Event',
+      data: uses ? { uses } : {},
+      createdAt: '2026-11-01T00:00:01Z'
+    })
   const show = (shown: Partial<AutomationRun>, events: AutomationRunEvent[] = [], locale: 'en' | 'pl' = 'en') => {
     vi.mocked(getBff).mockResolvedValue({ events, hasMore: false })
     renderWithLocale(
