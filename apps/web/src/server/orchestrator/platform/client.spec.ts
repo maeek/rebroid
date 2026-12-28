@@ -23,7 +23,7 @@ const urlString = (url: RequestInfo | URL) => {
 describe('orchestrator platform client', () => {
   beforeEach(() => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() => Promise.resolve(okResponse()))
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
   })
 
   it.each([

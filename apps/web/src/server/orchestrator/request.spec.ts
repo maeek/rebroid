@@ -26,7 +26,7 @@ const getFetchInit = () => {
 describe('orchestrator request helpers', () => {
   beforeEach(() => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() => Promise.resolve(okResponse()))
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
   })
 
   it('does not send JSON content-type for bodyless DELETE requests', async () => {
@@ -40,7 +40,7 @@ describe('orchestrator request helpers', () => {
 
   it('handles no-content successful responses', async () => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() => Promise.resolve(noContentResponse()))
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
     const { requestVoid } = await import('./request')
 
     await expect(requestVoid('/settings/ai-providers/local-ollama', { method: 'DELETE' })).resolves.toBeUndefined()
@@ -201,7 +201,7 @@ describe('orchestrator request helpers', () => {
     const fetchMock: MockedFunction<typeof fetch> = vi.fn(() =>
       Promise.resolve(errorResponse({ message: ['name is required', 'name is too short'] }))
     )
-    global.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
     const { emptyRequest } = await import('./request')
 
     await expect(emptyRequest('/devices', okSchema)).rejects.toMatchObject({
