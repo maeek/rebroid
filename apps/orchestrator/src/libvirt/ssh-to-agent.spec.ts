@@ -243,8 +243,13 @@ describe('from SSH to an agent', () => {
     ]);
     expect(await read('virtual_machine_metadata')).toEqual(machines);
     expect(everMissing).toBe(false);
+    // The host counts as connected before its machines have been read again.
+    await until(
+      'the machines to be read from the agent',
+      () => changes.at(-1) === 'resynced',
+      10_000,
+    );
     expect(changes.filter((kind) => kind === 'disconnected')).toHaveLength(1);
-    expect(changes.at(-1)).toBe('resynced');
     // Reads go to the agent now, and nothing tries SSH again.
     const networks = await service.portsOf(id).inventory.listNetworks(id);
     expect(networks).toHaveLength(seed.networks.length);
