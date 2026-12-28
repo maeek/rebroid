@@ -21,13 +21,10 @@ const listDockerHosts = async (signal?: AbortSignal): Promise<DockerHost[]> => {
 }
 
 /** The Docker hosts and their states for an administrator, Rebroid's own first. */
-export const readDockerHostList = async ({
-  response,
-  signal
-}: { response?: 'api'; signal?: AbortSignal } = {}): Promise<DockerHost[]> => {
-  await requireAdmin(response)
-  await requireFeature('feature.docker', response)
-  return listDockerHosts(signal)
+export const readDockerHostList = async (): Promise<DockerHost[]> => {
+  await requireAdmin()
+  await requireFeature('feature.docker')
+  return listDockerHosts()
 }
 
 const unavailable = ({ id, name }: DockerHost, reason: string | null): DockerHostUnavailable => ({ id, name, reason })

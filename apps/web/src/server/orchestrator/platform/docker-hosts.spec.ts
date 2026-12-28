@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GET } from '@/app/api/bff/platform/docker-hosts/route'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorPlatformClient } from './client'
-import { askDockerHost, readDockerHosts } from './docker-hosts'
+import { askDockerHost, readDockerHostList, readDockerHosts } from './docker-hosts'
 import type { DockerHost } from '@/shared/contracts/platform'
 
 vi.mock('next-intl/server', async () => {
@@ -144,29 +143,24 @@ describe('asking one Docker host', () => {
   })
 })
 
-describe('GET /api/bff/platform/docker-hosts', () => {
-  const request = () => new Request('https://rebroid.example/api/bff/platform/docker-hosts')
-
-  it('lists the hosts with their states', async () => {
+describe('reading the Docker hosts themselves', () => {
+  it('lists them with their states', async () => {
     listHosts.mockResolvedValue([local, attic])
-    const response = await GET(request())
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ ok: true, data: [{ ...local, name: 'This machine' }, attic] })
-    expect(requireAdmin).toHaveBeenCalledWith('api')
-    expect(requireFeature).toHaveBeenCalledWith('feature.docker', 'api')
+    await expect(readDockerHostList()).resolves.toEqual([{ ...local, name: 'This machine' }, attic])
+    expect(requireFeature).toHaveBeenCalledWith('feature.docker')
   })
 
   it('asks nothing for an account that is no administrator, or while Docker is off', async () => {
     vi.mocked(requireAdmin).mockRejectedValueOnce(
       new PublicActionError('Forbidden', { code: 'forbidden', status: 403 })
     )
-    expect((await GET(request())).status).toBe(403)
+    await expect(readDockerHostList()).rejects.toMatchObject({ code: 'forbidden' })
     expect(requireFeature).not.toHaveBeenCalled()
 
     vi.mocked(requireFeature).mockRejectedValueOnce(
       new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
     )
-    expect((await GET(request())).status).toBe(404)
+    await expect(readDockerHostList()).rejects.toMatchObject({ code: 'not_found' })
     expect(listHosts).not.toHaveBeenCalled()
   })
 })
