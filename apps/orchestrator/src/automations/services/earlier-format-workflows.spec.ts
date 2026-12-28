@@ -100,7 +100,8 @@ describe('workflows of a release database', () => {
 
       const { db, queries, webhooks, savedText } = await openWorld(database);
       try {
-        const [option] = await queries.listRunnableOptions('fixture-owner');
+        const options = await queries.listRunnableOptions('fixture-owner');
+        const option = options.find((each) => each.id === id);
         expect(option).toMatchObject({ id, name: 'Open settings' });
         expect(option).not.toHaveProperty('inputs');
         const { definition } = await queries.get('fixture-owner', id);
@@ -117,8 +118,9 @@ describe('workflows of a release database', () => {
             with: { text: 'Settings' },
           },
         ]);
-        const [endpoint] = await webhooks.list('fixture-owner');
-        expect(endpoint.listeners).toMatchObject([{ needsReview: false }]);
+        const endpoints = await webhooks.list('fixture-owner');
+        const endpoint = endpoints.find((each) => each.id === 'webhook-deploy');
+        expect(endpoint?.listeners).toMatchObject([{ needsReview: false }]);
         expect(await savedText(id)).toBe(text);
       } finally {
         await db.destroy();

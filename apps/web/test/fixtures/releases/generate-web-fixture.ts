@@ -71,7 +71,30 @@ const allPermissionIds = [
   'automations:run',
   'automations:run-adb-shell',
   'automations:manage-network',
-  'automations:run-ai'
+  'automations:run-ai',
+  'virtual-machines:view',
+  'virtual-machines:start',
+  'virtual-machines:stop',
+  'virtual-machines:restart',
+  'virtual-machines:change-autostart',
+  'virtual-machines:edit-details',
+  'virtual-machines:configure-console',
+  'virtual-machines:view-backend-details',
+  'virtual-machines:manage-snapshots',
+  'virtual-machines:create',
+  'virtual-machines:delete',
+  'virtual-machines:open-console',
+  'virtual-machines:control-console',
+  'virtual-machines:sync-console-clipboard',
+  'container-workspaces:view',
+  'container-workspaces:create',
+  'container-workspaces:operate',
+  'container-workspaces:open',
+  'container-workspaces:control',
+  'container-workspaces:change-idle-limit',
+  'remote-desktops:view',
+  'remote-desktops:create',
+  'remote-desktops:open'
 ]
 const userPermissions = [
   'applications:create',
@@ -89,7 +112,16 @@ const userPermissions = [
   'applications:capture-screenshot',
   'automations:manage',
   'automations:run',
-  'automations:run-ai'
+  'automations:run-ai',
+  'virtual-machines:view',
+  'virtual-machines:start',
+  'virtual-machines:open-console',
+  'container-workspaces:view',
+  'container-workspaces:create',
+  'container-workspaces:open',
+  'remote-desktops:view',
+  'remote-desktops:create',
+  'remote-desktops:open'
 ]
 const permissions = (ids: string[]) => JSON.stringify(Object.fromEntries(ids.map(id => [id, true])))
 
@@ -196,6 +228,13 @@ try {
   ] as const)
     insert('recent_devices', { user_id: userId, device_id: deviceId, opened_at: openedAt })
 
+  const virtualMachine = {
+    kind: 'virtual-machine',
+    hostId: 'local',
+    uuid: '6f0c1f0e-6f5e-4a52-9d7a-0c1f6e1b2a3d'
+  }
+  const workspaceId = '9de1fca4-6e7f-4acb-9d8e-0f1a2b3c4d16'
+  const remoteDesktopId = 'd1c53ae8-acbd-4eaf-9bcc-4d5e6f7a8b20'
   const shortcuts = [
     {
       id: '0b9f7c1e-2f43-4d6c-8a1b-1d2e3f4a5b6c',
@@ -232,6 +271,52 @@ try {
       user_id: 'admin',
       settings: { kind: 'device', name: 'Maps', target: { kind: 'managed', targetDeviceId: 'app-maps' } },
       target_name: 'Maps',
+      workflow_name: ''
+    },
+    // Added in v1.0.0: shortcuts to the other kinds of machine.
+    {
+      id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b',
+      user_id: 'user-alice',
+      settings: {
+        name: 'Restart the build server',
+        automationId: 'automation-restart',
+        presentation: 'stay-here',
+        target: virtualMachine
+      },
+      target_name: 'Build server',
+      workflow_name: 'Restart machine'
+    },
+    {
+      id: '4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f6a7b8c',
+      user_id: 'admin',
+      settings: {
+        name: 'Restart the website',
+        automationId: 'automation-restart-container',
+        presentation: 'stay-here',
+        target: { kind: 'container', name: 'web' }
+      },
+      target_name: 'web',
+      workflow_name: 'Restart container'
+    },
+    {
+      id: '5a6b7c8d-9e0f-4a1b-8c3d-4e5f6a7b8c9d',
+      user_id: 'user-alice',
+      settings: { kind: 'device', name: 'Build server', target: virtualMachine },
+      target_name: 'Build server',
+      workflow_name: ''
+    },
+    {
+      id: '6b7c8d9e-0f1a-4b2c-9d4e-5f6a7b8c9d0e',
+      user_id: 'user-alice',
+      settings: { kind: 'device', name: 'Browser', target: { kind: 'container-workspace', id: workspaceId } },
+      target_name: 'Research browser',
+      workflow_name: ''
+    },
+    {
+      id: '7c8d9e0f-1a2b-4c3d-8e5f-6a7b8c9d0e1f',
+      user_id: 'user-alice',
+      settings: { kind: 'device', name: 'Office PC', target: { kind: 'remote-desktop', id: remoteDesktopId } },
+      target_name: 'Office PC',
       workflow_name: ''
     }
   ]
@@ -281,6 +366,39 @@ try {
       })
   )
 
+  // Added in v1.0.0: who did something without an account, and the other kinds of machine.
+  const machineEvents = [
+    ['scheduled_task', null, 'Nightly start', 'virtual_machine', 'start'],
+    ['outside', null, 'Outside Rebroid', 'virtual_machine', 'stop'],
+    ['user', 'user-alice', 'Alice Tester', 'container_workspace', 'open'],
+    ['user', 'user-alice', 'Alice Tester', 'remote_desktop', 'open']
+  ] as const
+  const machineResources = {
+    virtual_machine: {
+      id: `${virtualMachine.hostId}/${virtualMachine.uuid}`,
+      label: 'build-server',
+      details: { hostId: 'local', hostName: 'This server', displayName: 'Build server', icon: 'ubuntu' }
+    },
+    container_workspace: { id: workspaceId, label: 'Research browser', details: {} },
+    remote_desktop: { id: remoteDesktopId, label: 'Office PC', details: {} }
+  }
+  machineEvents.forEach(([actorKind, actorUserId, actorLabel, kind, action], index) => {
+    const resource = machineResources[kind]
+    insert('audit_events', {
+      created_at: at(6, 14 + index),
+      actor_kind: actorKind,
+      actor_user_id: actorUserId,
+      actor_label: actorLabel,
+      action: `${kind}.${action}`,
+      category: kind,
+      resource_type: kind,
+      resource_id: resource.id,
+      resource_label: resource.label,
+      outcome: 'success',
+      details_json: JSON.stringify(resource.details)
+    })
+  })
+
   for (const [id, userId] of [
     ['session-admin', 'admin'],
     ['session-alice', 'user-alice']
@@ -301,7 +419,7 @@ try {
     owner_id: 'user-alice',
     digest: sha256('rbd_fixture_ci_token'),
     name: 'CI pipeline',
-    scopes: JSON.stringify(['apps:read', 'workflows:read', 'runs:start']),
+    scopes: JSON.stringify(['apps:read', 'workflows:read', 'runs:start', 'virtual-machines:read']),
     created_at: ms(5),
     expires_at: ms(5) + 365 * 86_400_000,
     last_used_at: ms(7)
