@@ -596,6 +596,8 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 | TypeScript        | Upgrade the compiler and all consumers together.                                |
 | NestJS            | Align runtime, testing and adapter packages and the root overrides.             |
 | `@fastify/static` | Wait until NestJS's Fastify adapter and Swagger support the next major version. |
+| `cron`            | Keep the major version that `@nestjs/schedule` pins.                            |
+| Python            | Keep 3.13 until PaddlePaddle publishes wheels for a later version.              |
 
 Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
 

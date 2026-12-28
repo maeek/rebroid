@@ -7,19 +7,37 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # A group by dependency type takes a package before a group by name does,
+      # so both of them leave out the packages named here.
       nestjs:
         patterns:
           - "@nestjs/*"
         update-types:
           - minor
           - patch
+      # Vite pins the Rolldown version it works with.
+      vite:
+        patterns:
+          - vite
+          - rolldown
+        update-types:
+          - minor
+          - patch
       development:
         dependency-type: development
+        exclude-patterns:
+          - "@nestjs/*"
+          - vite
+          - rolldown
         update-types:
           - minor
           - patch
       production:
         dependency-type: production
+        exclude-patterns:
+          - "@nestjs/*"
+          - vite
+          - rolldown
         update-types:
           - minor
           - patch
@@ -40,6 +58,9 @@ updates:
       # NestJS 12's Fastify adapter and Swagger still require @fastify/static 10.
       - dependency-name: "@fastify/static"
         update-types: [version-update:semver-major]
+      # @nestjs/schedule 12 pins cron 4, and both must share its CronJob type.
+      - dependency-name: cron
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     # Actions are pinned by commit SHA; Dependabot updates the SHA and comment.
     # The workflows and the local composite actions they use.
@@ -54,7 +75,8 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: docker
-    # Base images for each image, including the workers the orchestrator builds.
+    # Base images for each image, including the workers the orchestrator builds,
+    # and for the console tests of the libvirt adapter.
     directories:
       - /apps/display-sidecar
       - /apps/egress-adapter
@@ -62,14 +84,15 @@ updates:
       - /apps/host-agent
       - /apps/ocr-sidecar
       - /deploy/app
+      - /packages/libvirt-adapter/integration/console
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Without update-types, because a new digest of the same tag has none.
       base-images:
-        update-types:
-          - minor
-          - patch
+        patterns:
+          - "*"
       security:
         applies-to: security-updates
         patterns:
