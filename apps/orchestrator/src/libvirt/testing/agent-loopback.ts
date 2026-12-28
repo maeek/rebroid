@@ -1,15 +1,15 @@
-import { generateKeyPairSync } from 'node:crypto';
-import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import {
   createAgentLink,
   createAuthority,
-  issueAgentCertificate,
   loadAuthority,
   runAgent,
-  sha256,
-  type AgentLog,
 } from '@rebroid/agent-protocol';
-import { serveLink } from '@rebroid/agent-protocol/testing';
+import {
+  serveLink,
+  silentLog,
+  startCable,
+  testAgentIdentity,
+} from '@rebroid/agent-protocol/testing';
 import {
   createRemoteLibvirt,
   libvirtAgentService,
@@ -24,57 +24,6 @@ import {
   type LibvirtInventoryEventsPort,
 } from '@rebroid/libvirt-adapter/contracts';
 import { until } from '@rebroid/libvirt-adapter/testing';
-
-const silent: AgentLog = {
-  debug: () => undefined,
-  info: () => undefined,
-  warn: () => undefined,
-  error: () => undefined,
-};
-
-/** A TCP connection to `port` that a test can cut and restore. */
-export const startCable = async (port: number) => {
-  const sockets = new Set<Socket>();
-  let whole = true;
-  const cable = createServer((near) => {
-    if (!whole) {
-      near.destroy();
-      return;
-    }
-    const far = connect(port, '127.0.0.1');
-    for (const [socket, other] of [
-      [near, far],
-      [far, near],
-    ]) {
-      sockets.add(socket);
-      socket.setNoDelay(true);
-      socket.on('error', () => undefined);
-      socket.on('close', () => {
-        sockets.delete(socket);
-        other.destroy();
-      });
-      socket.pipe(other);
-    }
-  });
-  await new Promise<void>((resolve) =>
-    cable.listen(0, '127.0.0.1', () => resolve()),
-  );
-  const cut = () => {
-    whole = false;
-    for (const socket of sockets) socket.destroy();
-  };
-  return {
-    address: `http://127.0.0.1:${(cable.address() as AddressInfo).port}`,
-    cut,
-    restore: () => {
-      whole = true;
-    },
-    close: async () => {
-      cut();
-      await new Promise((resolve) => cable.close(resolve));
-    },
-  };
-};
 
 export interface AgentLoopback {
   /** Over the remote hosts. `NotFound` for any other id. */
@@ -101,7 +50,7 @@ export const startAgentLoopback = async (
   const keys = new Map<HostId, string>();
   const link = createAgentLink({
     authority,
-    log: silent,
+    log: silentLog,
     directory: {
       find: async (hostId) => ({
         keyHash: keys.get(hostId) ?? null,
@@ -124,10 +73,6 @@ export const startAgentLoopback = async (
   >();
   for (const host of hosts) {
     const { hostId } = host;
-    const { publicKey, privateKey } = generateKeyPairSync('ec', {
-      namedCurve: 'prime256v1',
-    });
-    keys.set(hostId, sha256(publicKey.export({ type: 'spki', format: 'der' })));
     const remote = createRemoteLibvirt({ hostId, agents: link });
     remote.subscribe((event) => {
       if (event.type !== 'change') return;
@@ -135,20 +80,18 @@ export const startAgentLoopback = async (
     });
     remote.start();
     const cable = await startCable(served.port);
+    const { identity, keyHash } = testAgentIdentity(
+      authority,
+      hostId,
+      cable.address,
+    );
+    keys.set(hostId, keyHash);
     const agent = asAgent(() =>
       runAgent({
-        identity: {
-          certificate: issueAgentCertificate(authority, { hostId, publicKey }),
-          ca: authority.certificate,
-          privateKey: privateKey
-            .export({ type: 'pkcs8', format: 'pem' })
-            .toString(),
-          address: cable.address,
-          tokenHash: '',
-        },
+        identity,
         version: 'v0.0.0-test',
         services: [libvirtAgentService(host)],
-        log: silent,
+        log: silentLog,
       }),
     );
     members.set(hostId, { remote, cable, agent });

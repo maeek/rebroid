@@ -1,4 +1,4 @@
-import { generateKeyPairSync, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import http2, { type ServerHttp2Session } from "node:http2";
 import net, { type AddressInfo, type Socket } from "node:net";
@@ -9,9 +9,10 @@ import { z } from "zod";
 import { type Channel, channelProtocol } from "../connection";
 import { enrolAgent } from "../enrol";
 import { createEnrolmentToken } from "../enrolment-token";
-import { keyHashOf, ORCHESTRATOR_NAME } from "../identity";
+import { ORCHESTRATOR_NAME } from "../identity";
 import { createAgentLink } from "../link";
 import { runAgent } from "../run-agent";
+import { testAgentIdentity } from "./agent-identity";
 import { serveLink } from "./serve-link";
 import { openTunnel } from "./tunnel";
 import type {
@@ -24,12 +25,7 @@ import type {
   NewAgentCheck,
   ServedOperation,
 } from "../types";
-import {
-  type Authority,
-  createAuthority,
-  issueAgentCertificate,
-  loadAuthority,
-} from "../x509";
+import { type Authority, createAuthority, loadAuthority } from "../x509";
 
 const HOUR_MS = 3_600_000;
 const CLAIM_MS = 600_000;
@@ -291,22 +287,9 @@ export const startLinkWorld = async () => {
 
   /** An identity whose record is already stored. */
   const identity = (hostId = randomUUID(), at = address) => {
-    const { publicKey, privateKey } = generateKeyPairSync("ec", {
-      namedCurve: "prime256v1",
-    });
-    directory.hosts.set(hostId, { keyHash: keyHashOf(publicKey), token: null });
-    return {
-      hostId,
-      identity: {
-        certificate: issueAgentCertificate(authority, { hostId, publicKey }),
-        ca: authority.certificate,
-        privateKey: privateKey
-          .export({ type: "pkcs8", format: "pem" })
-          .toString(),
-        address: at,
-        tokenHash: "",
-      } satisfies AgentIdentity,
-    };
+    const issued = testAgentIdentity(authority, hostId, at);
+    directory.hosts.set(hostId, { keyHash: issued.keyHash, token: null });
+    return { hostId, identity: issued.identity };
   };
 
   const accept = (hostId: string, checkNewAgent?: NewAgentCheck) => {

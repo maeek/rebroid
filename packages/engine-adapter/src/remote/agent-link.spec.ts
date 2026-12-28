@@ -1,4 +1,5 @@
 import type { AgentLog, AgentService } from '@rebroid/agent-protocol';
+import { silentLog } from '@rebroid/agent-protocol/testing';
 import { readNewestLogs } from '../logs/engine-logs';
 import { localEnginePorts } from '../platform/local-engine-ports';
 import {
@@ -8,11 +9,7 @@ import {
   fakeId,
   openFakeEngine,
 } from '../testing';
-import {
-  silentLog,
-  startAgentLoopback,
-  until,
-} from '../testing/agent-loopback';
+import { startAgentLoopback, until } from '../testing/agent-loopback';
 import { engineAgentService } from './agent-service';
 import { RemoteEngineHost } from './remote-engine-host';
 

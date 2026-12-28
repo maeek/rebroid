@@ -1,9 +1,9 @@
 import type { WireError } from '@rebroid/agent-protocol';
+import { silentLog } from '@rebroid/agent-protocol/testing';
 import { EngineError } from '../contracts/engine-error';
 import type { LocalEngine } from '../engine/local-engine';
 import { engineOperations } from '../operations/engine-operations';
 import { fakeEnginePorts, fakeId } from '../testing';
-import { silentLog } from '../testing/agent-loopback';
 import { engineAgentService } from './agent-service';
 import { decodeEngineError, encodeEngineError } from './wire-errors';
 

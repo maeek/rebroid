@@ -8,6 +8,7 @@ import {
   type LibvirtInventoryPort,
   type LibvirtMachineLifecyclePort,
 } from '@rebroid/libvirt-adapter/contracts';
+import { startCable } from '@rebroid/agent-protocol/testing';
 import { FakeDaemon, until } from '@rebroid/libvirt-adapter/testing';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -28,7 +29,6 @@ import { serveHostAgents } from '../host-agents/testing/serve-host-agents';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import type { LibvirtHostsService } from './hosts/libvirt-hosts.service';
 import { LibvirtModule } from './libvirt.module';
-import { startCable } from './testing/agent-loopback';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
 
 const AGENT = resolve(__dirname, '../../../host-agent/dist/index.js');

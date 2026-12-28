@@ -13,9 +13,9 @@
       "default": "./dist/index.js"
     },
     "./testing": {
-      "@rebroid/source": "./src/testing/serve-link.ts",
-      "types": "./dist/testing/serve-link.d.ts",
-      "default": "./dist/testing/serve-link.js"
+      "@rebroid/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     }
   },
   "scripts": {

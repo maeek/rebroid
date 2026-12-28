@@ -1,5 +1,5 @@
 import { PassThrough } from 'node:stream';
-import { silentLog } from '../testing/agent-loopback';
+import { silentLog } from '@rebroid/agent-protocol/testing';
 import { EngineError } from '../contracts/engine-error';
 import type { LocalEngine } from '../engine/local-engine';
 import { fakeEnginePorts } from '../testing';

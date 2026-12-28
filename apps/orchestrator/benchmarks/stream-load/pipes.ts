@@ -4,14 +4,12 @@ import {
   type AgentSession,
   createAgentLink,
   createAuthority,
-  issueAgentCertificate,
   loadAuthority,
   MAX_STREAMS,
-  sha256,
 } from '@rebroid/agent-protocol';
-import { serveLink } from '@rebroid/agent-protocol/testing';
+import { serveLink, testAgentIdentity } from '@rebroid/agent-protocol/testing';
 import { type FilterPolicy, upstreamSecurityHandshake } from '@rebroid/rfb';
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { type AddressInfo, connect } from 'node:net';
@@ -73,10 +71,8 @@ const openAgentLink = async (streams: number): Promise<AgentIdentity[]> => {
   const { address } = await serveLink(link);
   return Array.from({ length: Math.ceil(streams / MAX_STREAMS) }, () => {
     const hostId = randomUUID();
-    const { publicKey, privateKey } = generateKeyPairSync('ec', {
-      namedCurve: 'prime256v1',
-    });
-    keys.set(hostId, sha256(publicKey.export({ type: 'spki', format: 'der' })));
+    const { identity, keyHash } = testAgentIdentity(authority, hostId, address);
+    keys.set(hostId, keyHash);
     sessions.push(
       new Promise((resolve) => {
         link.accept(hostId, (status) => {
@@ -84,15 +80,7 @@ const openAgentLink = async (streams: number): Promise<AgentIdentity[]> => {
         });
       }),
     );
-    return {
-      certificate: issueAgentCertificate(authority, { hostId, publicKey }),
-      ca: authority.certificate,
-      privateKey: privateKey
-        .export({ type: 'pkcs8', format: 'pem' })
-        .toString(),
-      address,
-      tokenHash: '',
-    };
+    return identity;
   });
 };
 
