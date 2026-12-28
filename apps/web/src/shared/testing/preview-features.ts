@@ -9,8 +9,6 @@ export const previewFeature = (
   key,
   owner,
   description,
-  control: 'runtime',
-  mutable: true,
   enabled: true,
   supported: true,
   support: { status: 'available', message: '' },
@@ -18,11 +16,8 @@ export const previewFeature = (
   syncStatus: 'applied',
   syncErrorCode: null,
   disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
   revision: 1,
-  dependencies: [],
-  conflicts: []
+  dependencies: []
 })
 
 /** Docker and Android are on unless the usage setup turned them off; without them the console hides their pages. */

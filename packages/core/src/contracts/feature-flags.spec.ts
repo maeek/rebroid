@@ -86,8 +86,6 @@ const state = (key: (typeof featureFlagKeys)[number]): FeatureFlagState => ({
   owner: features[key].owner,
   revision: 3,
   description: features[key].description,
-  control: "runtime",
-  mutable: true,
   enabled: true,
   supported: true,
   support: { status: "available", message: "" },
@@ -95,10 +93,7 @@ const state = (key: (typeof featureFlagKeys)[number]): FeatureFlagState => ({
   syncStatus: "applied",
   syncErrorCode: null,
   disablePolicy: features[key].disablePolicy,
-  lifecycle: "permanent",
-  removalCondition: null,
   dependencies: [...features[key].dependencies],
-  conflicts: [],
 });
 
 test("a manifest describes every feature", () => {

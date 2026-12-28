@@ -1,9 +1,9 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const networking = defineCapability({
   features: {
     "feature.firewall": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Firewall",
       description: "Host firewall policy enforcement.",
       owner: "network-policy",
@@ -11,7 +11,6 @@ export const networking = defineCapability({
       disablePolicy: "stop_active",
     },
     "feature.egress-gateways": {
-      ...permanentRuntimeFeature,
       label: "Egress gateways",
       description:
         "Route device internet traffic through VPN containers on the host.",

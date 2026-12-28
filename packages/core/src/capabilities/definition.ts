@@ -5,14 +5,9 @@ export interface FeatureDefinition {
   label: string;
   description: string;
   owner: string;
-  control: "runtime" | "deployment";
   defaultEnabled: boolean;
-  disablePolicy:
-    "block_new" | "drain_active" | "stop_active" | "restart_required";
-  lifecycle: "permanent" | "rollout";
-  removalCondition: string | null;
+  disablePolicy: "block_new" | "drain_active" | "stop_active";
   dependencies: readonly FeatureKey[];
-  conflicts: readonly FeatureKey[];
   /** Another service reports whether the flag is applied, and it runs only while this feature is on. */
   appliesWhile?: FeatureKey;
   /** The console still shows the feature while the flags cannot be read. */
@@ -40,11 +35,3 @@ export interface CapabilityDefinition {
 export const defineCapability = <const C extends CapabilityDefinition>(
   capability: C,
 ): C => capability;
-
-export const permanentRuntimeFeature = {
-  control: "runtime",
-  lifecycle: "permanent",
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
-} as const;

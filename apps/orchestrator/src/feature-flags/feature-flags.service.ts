@@ -347,14 +347,12 @@ export class FeatureFlagsService
     const defaults = defaultRuntimeFeatureFlagValues();
     return this.update({
       revision,
-      changes: featureFlagDefinitions
-        .filter((definition) => definition.control === 'runtime')
-        .map((definition) => ({
-          key: definition.key,
-          enabled:
-            (defaults[definition.key] ?? false) &&
-            this.snapshot.states[definition.key].supported,
-        })),
+      changes: featureFlagDefinitions.map((definition) => ({
+        key: definition.key,
+        enabled:
+          (defaults[definition.key] ?? false) &&
+          this.snapshot.states[definition.key].supported,
+      })),
     });
   }
 
@@ -495,15 +493,6 @@ export class FeatureFlagsService
       let changed = false;
       for (const change of changes) {
         const definition = featureFlagRegistry[change.key];
-        if (definition.control === 'deployment') {
-          throw new ConflictException(
-            errorBody(
-              'feature_read_only',
-              `${change.key} is controlled by the deployment.`,
-              { statusCode: 409, feature: change.key },
-            ),
-          );
-        }
         if (change.enabled && !this.snapshot.states[change.key].supported)
           throw unsupported(change.key);
         const current = values[change.key] ?? definition.defaultEnabled;
@@ -515,7 +504,7 @@ export class FeatureFlagsService
           shutdowns[change.key] = { revision: nextRevision, status: 'pending' };
       }
 
-      this.validateRelationships(values);
+      this.validateDependencies(values);
       const finishesSetup =
         persisted.setup.status === 'pending' && (changed || options.setupOnly);
       if (!changed && !finishesSetup) return persisted;
@@ -558,7 +547,6 @@ export class FeatureFlagsService
         if (
           off.has(definition.key) ||
           explicit.has(definition.key) ||
-          definition.control !== 'runtime' ||
           !this.snapshot.states[definition.key].enabled ||
           !definition.dependencies.some((key) => off.has(key))
         )
@@ -754,10 +742,7 @@ export class FeatureFlagsService
       const dependencies = definition.dependencies.map(build);
       const support = this.supportOf(key, dependencies);
       const supported = isSupportedStatus(support.status);
-      const enabled =
-        definition.control === 'deployment'
-          ? definition.defaultEnabled
-          : (flags.values[key] ?? definition.defaultEnabled);
+      const enabled = flags.values[key] ?? definition.defaultEnabled;
       const { appliesWhile } = definition;
       const sync = this.syncOf(
         key,
@@ -770,8 +755,6 @@ export class FeatureFlagsService
         owner: definition.owner,
         revision: flags.revision,
         description: definition.description,
-        control: definition.control,
-        mutable: definition.control === 'runtime',
         enabled,
         supported,
         support: Object.freeze(support),
@@ -783,13 +766,9 @@ export class FeatureFlagsService
         syncStatus: sync.status,
         syncErrorCode: sync.errorCode,
         disablePolicy: definition.disablePolicy,
-        lifecycle: definition.lifecycle,
-        removalCondition: definition.removalCondition,
         dependencies: [...definition.dependencies],
-        conflicts: [...definition.conflicts],
       };
       Object.freeze(state.dependencies);
-      Object.freeze(state.conflicts);
       states[key] = Object.freeze(state);
       return state;
     };
@@ -856,32 +835,23 @@ export class FeatureFlagsService
     };
   }
 
-  private validateRelationships(
-    runtimeValues: Partial<Record<FeatureFlagKey, boolean>>,
+  private validateDependencies(
+    values: Partial<Record<FeatureFlagKey, boolean>>,
   ) {
-    const values = Object.fromEntries(
-      featureFlagDefinitions.map((definition) => [
-        definition.key,
-        definition.control === 'deployment'
-          ? definition.defaultEnabled
-          : (runtimeValues[definition.key] ?? definition.defaultEnabled),
-      ]),
-    ) as Record<FeatureFlagKey, boolean>;
+    const isOn = (key: FeatureFlagKey) =>
+      values[key] ?? featureFlagRegistry[key].defaultEnabled;
     for (const definition of featureFlagDefinitions) {
-      if (!values[definition.key]) continue;
-      const missing = definition.dependencies.find((key) => !values[key]);
-      const conflict = definition.conflicts.find((key) => values[key]);
-      if (!missing && !conflict) continue;
+      if (!isOn(definition.key)) continue;
+      const missing = definition.dependencies.find((key) => !isOn(key));
+      if (!missing) continue;
       throw new ConflictException(
         errorBody(
           'feature_dependency_conflict',
-          missing
-            ? `${definition.key} requires ${missing}.`
-            : `${definition.key} conflicts with ${conflict}.`,
+          `${definition.key} requires ${missing}.`,
           {
             statusCode: 409,
             feature: definition.key,
-            relatedFeature: missing ?? conflict,
+            relatedFeature: missing,
           },
         ),
       );

@@ -1,9 +1,9 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const automations = defineCapability({
   features: {
     "feature.ocr": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "OCR",
       description: "OCR-backed automation perception.",
       owner: "automations",
@@ -11,7 +11,7 @@ export const automations = defineCapability({
       disablePolicy: "block_new",
     },
     "feature.ai": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "AI",
       description: "AI providers, device-agent tasks, and workflow drafting.",
       owner: "automations",
@@ -19,7 +19,7 @@ export const automations = defineCapability({
       disablePolicy: "block_new",
     },
     "feature.workflows": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Workflows",
       description: "Workflow editing, manual runs, and scheduled triggers.",
       owner: "automations",

@@ -43,7 +43,6 @@ export type ServiceName = PartOf<Capability, "services">[number];
 export interface Feature extends FeatureDefinition {
   owner: FeatureOwner;
   dependencies: readonly FeatureFlagKey[];
-  conflicts: readonly FeatureFlagKey[];
   appliesWhile?: FeatureFlagKey;
 }
 

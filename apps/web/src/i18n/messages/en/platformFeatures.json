@@ -67,10 +67,6 @@
       "display": "The display service did not acknowledge the saved setting.",
       "owner": "The owning service could not apply the saved setting."
     },
-    "restartRequired": {
-      "label": "Restart required",
-      "description": "A service restart is required to apply this state."
-    },
     "waiting": {
       "turningOn": "Turning on…",
       "turningOff": "Turning off…",
@@ -95,7 +91,6 @@
   },
   "row": {
     "requires": "Requires {feature}.",
-    "setByDeployment": "Set by the deployment.",
     "enable": "Enable {feature}",
     "disable": "Disable {feature}",
     "retry": "Retry turning off {feature}",

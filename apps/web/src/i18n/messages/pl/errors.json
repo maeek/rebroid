@@ -95,7 +95,6 @@
     "external_device_trust_disabled": "Administrator wyłączył zapamiętywanie urządzeń. Zweryfikuj urządzenie bez zapamiętywania.",
     "feature_disabled": "Ta funkcja jest wyłączona. Poproś administratora platformy o jej włączenie.",
     "feature_unsupported": "Ta instalacja nie obsługuje tej funkcji.",
-    "feature_read_only": "Ta funkcja jest zarządzana przez wdrożenie, dlatego nie można jej tu zmienić.",
     "feature_revision_conflict": "Ustawienia funkcji zmieniły się od czasu ich wczytania. Wczytaj je ponownie i spróbuj jeszcze raz.",
     "usage_selection_empty": "Wybierz co najmniej jedną opcję.",
     "usage_setup_completed": "Wybór zastosowania został już zapisany. Funkcje zmienisz na stronie Funkcje w Administracji.",

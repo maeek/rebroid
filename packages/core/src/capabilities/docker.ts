@@ -1,9 +1,9 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const docker = defineCapability({
   features: {
     "feature.docker": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Docker",
       description:
         "Docker administration pages for containers, images, networks and volumes, maintenance and image pulls.",

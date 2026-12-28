@@ -3,7 +3,7 @@ import type { BadgeTone } from '@/components/ui/badge'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type EffectiveFeatureStatus = {
-  kind: 'unavailable' | 'unreachable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
+  kind: 'unavailable' | 'unreachable' | 'sync-failed' | 'waiting' | 'off' | 'active' | 'applying'
   label: string
   tone: BadgeTone
   description: string
@@ -28,14 +28,6 @@ export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: Features
       tone: 'danger',
       description: feature.owner === 'display' ? t('status.syncFailed.display') : t('status.syncFailed.owner'),
       retryable: feature.owner !== 'display'
-    }
-  }
-  if (feature.syncStatus === 'restart_required') {
-    return {
-      kind: 'restart-required',
-      label: t('status.restartRequired.label'),
-      tone: 'warning',
-      description: t('status.restartRequired.description')
     }
   }
   if (feature.owner === 'display' && feature.syncStatus === 'pending') {

@@ -35,27 +35,17 @@ export const featureFlagStateSchema = named("FeatureFlagStateDto", {
   owner: z.enum(featureOwners),
   revision: z.number(),
   description: z.string(),
-  control: z.enum(["runtime", "deployment"]),
-  mutable: z.boolean(),
   enabled: z.boolean(),
   supported: z.boolean(),
   support: featureSupportSchema,
   effective: z.boolean(),
-  syncStatus: z.enum(["applied", "pending", "restart_required", "failed"]),
+  syncStatus: z.enum(["applied", "pending", "failed"]),
   syncErrorCode: z.string().nullable().meta({
     description:
       "The error code of the step that failed when syncStatus is failed.",
   }),
-  disablePolicy: z.enum([
-    "block_new",
-    "drain_active",
-    "stop_active",
-    "restart_required",
-  ]),
-  lifecycle: z.enum(["permanent", "rollout"]),
-  removalCondition: z.string().nullable(),
+  disablePolicy: z.enum(["block_new", "drain_active", "stop_active"]),
   dependencies: z.array(featureKey),
-  conflicts: z.array(featureKey),
 });
 export type FeatureFlagState = z.output<typeof featureFlagStateSchema>;
 

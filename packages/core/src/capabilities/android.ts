@@ -1,9 +1,8 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const android = defineCapability({
   features: {
     "feature.android": {
-      ...permanentRuntimeFeature,
       label: "Android",
       description:
         "Managed devices, External devices and Android administration.",
@@ -14,7 +13,6 @@ export const android = defineCapability({
       shownWhileUnknown: true,
     },
     "feature.external-devices": {
-      ...permanentRuntimeFeature,
       label: "External devices",
       description:
         "Enrollment, viewer sessions, and automation for USB and TCP Android devices.",
@@ -24,7 +22,7 @@ export const android = defineCapability({
       dependencies: ["feature.android"],
     },
     "feature.display-virtual": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Virtual displays",
       description: "Extra virtual displays in the device viewer.",
       owner: "display",
@@ -33,7 +31,7 @@ export const android = defineCapability({
       appliesWhile: "feature.android",
     },
     "feature.display-webrtc": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "WebRTC streaming",
       description: "Live viewer streaming over WebRTC.",
       owner: "display",

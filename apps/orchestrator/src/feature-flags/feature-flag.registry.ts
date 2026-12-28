@@ -30,7 +30,8 @@ export const defaultRuntimeFeatureFlagValues = (): Partial<
   Record<FeatureFlagKey, boolean>
 > =>
   Object.fromEntries(
-    featureFlagDefinitions
-      .filter((definition) => definition.control === 'runtime')
-      .map((definition) => [definition.key, definition.defaultEnabled]),
+    featureFlagDefinitions.map((definition) => [
+      definition.key,
+      definition.defaultEnabled,
+    ]),
   );

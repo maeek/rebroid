@@ -1,9 +1,9 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const virtualMachines = defineCapability({
   features: {
     "feature.virtual-machines": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Virtual machines",
       description:
         "Adds the Virtual machines pages to Administration and Machines. Hosts are added under Administration → Virtual machines → Hosts.",

@@ -1,9 +1,9 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const limits = defineCapability({
   features: {
     "feature.resource-quota": {
-      ...permanentRuntimeFeature,
+      dependencies: [],
       label: "Resource quotas",
       description: "Per-user open machine, CPU, memory, and session limits.",
       owner: "open-machine-ledger",

@@ -106,7 +106,6 @@ const externalDeviceErrorCodes = [
 const featureErrorCodes = [
   "feature_disabled",
   "feature_unsupported",
-  "feature_read_only",
   "feature_revision_conflict",
   "feature_dependency_conflict",
   "unknown_feature",

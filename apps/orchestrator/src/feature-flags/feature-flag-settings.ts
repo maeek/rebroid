@@ -65,7 +65,6 @@ export const featureFlagSettingsCodec =
       const values = { ...defaults.values };
       const missing: typeof featureFlagDefinitions = [];
       for (const definition of featureFlagDefinitions) {
-        if (definition.control !== 'runtime') continue;
         const storedValue = storedValues?.[definition.key];
         if (typeof storedValue === 'boolean')
           values[definition.key] = storedValue;

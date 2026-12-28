@@ -10,7 +10,7 @@ import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { webSettingsSchema } from '@/shared/contracts/ui-settings'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { resource } from './operation'
-import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 const flagChange = z.strictObject({
@@ -41,6 +41,19 @@ const featureView = z.object({
       removalCondition: z.string().nullable()
     })
   )
+})
+
+/** Fields that this version of the public API promises, and that are the same for every feature. */
+const publicFeatures = (manifest: FeatureFlagManifest) => ({
+  ...manifest,
+  features: manifest.features.map(feature => ({
+    ...feature,
+    control: 'runtime',
+    mutable: true,
+    lifecycle: 'permanent',
+    conflicts: [],
+    removalCondition: null
+  }))
 })
 
 const modelRole = z.enum(['controller', 'planner', 'vision'])
@@ -104,7 +117,7 @@ const platform = resource('platform:read', 'platform:write')
 export const platformOperations = [
   platform.get('/platform/features', 'Read platform features', { response: featureView }, async ({ actor }) => {
     assertAdmin(actor)
-    return orchestratorSettingsClient.getFeatures()
+    return publicFeatures(await orchestratorSettingsClient.getFeatures())
   }),
   platform.patch(
     '/platform/features',
@@ -120,7 +133,7 @@ export const platformOperations = [
         return { key, enabled: change.enabled }
       })
       requireWrite(actor)
-      return orchestratorSettingsClient.updateFeatures({ revision: body.revision, changes })
+      return publicFeatures(await orchestratorSettingsClient.updateFeatures({ revision: body.revision, changes }))
     }
   ),
   platform.get(

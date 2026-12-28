@@ -86,10 +86,7 @@ const FeatureRow = ({
             </Button>
           ) : null}
         </div>
-        <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
-          {description}
-          {!loading && !feature.mutable && feature.supported ? ` ${t('row.setByDeployment')}` : null}
-        </p>
+        <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{description}</p>
       </div>
       {destination && !loading ? (
         <ResourceLink
@@ -108,7 +105,7 @@ const FeatureRow = ({
         {!loading && feature.supported ? (
           <MutationSwitch
             checked={feature.enabled}
-            disabled={!feature.mutable || pendingKey !== null || (!feature.enabled && missingDependency !== null)}
+            disabled={pendingKey !== null || (!feature.enabled && missingDependency !== null)}
             pending={pendingKey === feature.key}
             success={savedKey === feature.key}
             aria-label={feature.enabled ? t('row.disable', { feature: label }) : t('row.enable', { feature: label })}

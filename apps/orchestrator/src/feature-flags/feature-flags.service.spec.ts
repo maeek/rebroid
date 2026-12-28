@@ -174,7 +174,6 @@ describe('FeatureFlagsService', () => {
     for (const state of service.getManifest().features) {
       expect(Object.isFrozen(state)).toBe(true);
       expect(Object.isFrozen(state.dependencies)).toBe(true);
-      expect(Object.isFrozen(state.conflicts)).toBe(true);
     }
     expect(
       service
@@ -183,7 +182,6 @@ describe('FeatureFlagsService', () => {
     ).toMatchObject({
       enabled: false,
       disablePolicy: 'drain_active',
-      lifecycle: 'permanent',
     });
     expect(store.getStoredSettings).not.toHaveBeenCalled();
     expect(store.updateSettings).not.toHaveBeenCalled();
@@ -475,7 +473,6 @@ describe('FeatureFlagsService', () => {
       const service = await virtualMachines();
       expect(state(service)).toMatchObject({
         owner: 'virtual-machines',
-        control: 'runtime',
         disablePolicy: 'block_new',
         enabled: false,
         supported: true,

@@ -67,10 +67,6 @@
       "display": "Usługa wyświetlania nie potwierdziła zapisanego ustawienia.",
       "owner": "Usługa odpowiedzialna za funkcję nie mogła zastosować zapisanego ustawienia."
     },
-    "restartRequired": {
-      "label": "Wymagany restart",
-      "description": "Zastosowanie tego stanu wymaga ponownego uruchomienia usługi."
-    },
     "waiting": {
       "turningOn": "Włączanie…",
       "turningOff": "Wyłączanie…",
@@ -95,7 +91,6 @@
   },
   "row": {
     "requires": "Wymaga funkcji {feature}.",
-    "setByDeployment": "Ustawione przez wdrożenie.",
     "enable": "Włącz: {feature}",
     "disable": "Wyłącz: {feature}",
     "retry": "Ponów wyłączanie: {feature}",

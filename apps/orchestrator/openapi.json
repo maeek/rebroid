@@ -19987,16 +19987,6 @@
           "description": {
             "type": "string"
           },
-          "control": {
-            "type": "string",
-            "enum": [
-              "runtime",
-              "deployment"
-            ]
-          },
-          "mutable": {
-            "type": "boolean"
-          },
           "enabled": {
             "type": "boolean"
           },
@@ -20014,7 +20004,6 @@
             "enum": [
               "applied",
               "pending",
-              "restart_required",
               "failed"
             ]
           },
@@ -20028,45 +20017,10 @@
             "enum": [
               "block_new",
               "drain_active",
-              "stop_active",
-              "restart_required"
+              "stop_active"
             ]
-          },
-          "lifecycle": {
-            "type": "string",
-            "enum": [
-              "permanent",
-              "rollout"
-            ]
-          },
-          "removalCondition": {
-            "nullable": true,
-            "type": "string"
           },
           "dependencies": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "feature.docker",
-                "feature.android",
-                "feature.external-devices",
-                "feature.display-virtual",
-                "feature.display-webrtc",
-                "feature.firewall",
-                "feature.egress-gateways",
-                "feature.ocr",
-                "feature.ai",
-                "feature.workflows",
-                "feature.image-builder",
-                "feature.resource-quota",
-                "feature.virtual-machines",
-                "feature.container-workspaces",
-                "feature.remote-desktops"
-              ]
-            }
-          },
-          "conflicts": {
             "type": "array",
             "items": {
               "type": "string",
@@ -20095,8 +20049,6 @@
           "owner",
           "revision",
           "description",
-          "control",
-          "mutable",
           "enabled",
           "supported",
           "support",
@@ -20104,10 +20056,7 @@
           "syncStatus",
           "syncErrorCode",
           "disablePolicy",
-          "lifecycle",
-          "removalCondition",
-          "dependencies",
-          "conflicts"
+          "dependencies"
         ]
       },
       "FeatureSupportDto": {
@@ -42825,7 +42774,6 @@
               "external_device_trust_disabled",
               "feature_disabled",
               "feature_unsupported",
-              "feature_read_only",
               "feature_revision_conflict",
               "feature_dependency_conflict",
               "unknown_feature",

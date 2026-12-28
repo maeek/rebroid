@@ -52,11 +52,9 @@ const manifest: FeatureFlagManifest = {
       key: 'feature.display-virtual',
       owner: 'display',
       description: 'Extra virtual displays in the device viewer.',
-      control: 'deployment',
-      mutable: false,
       enabled: false,
       effective: false,
-      syncStatus: 'restart_required'
+      syncStatus: 'failed'
     })
   ]
 }
@@ -129,8 +127,7 @@ describe('FeaturesPage', () => {
     expect(within(breadcrumb).getByTitle('Features')).toBeVisible()
     expect(within(breadcrumb).queryByRole('link', { name: 'Services' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/admin/integrations/ocr')
-    expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByText(/Set by the deployment\./)).toBeVisible()
+    expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toBeVisible()
   })
 
   it('shows a status only when a feature is not in its normal state', () => {
@@ -139,8 +136,8 @@ describe('FeaturesPage', () => {
     expect(automation.queryByText('Active')).toBeNull()
     expect(automation.getByText('OCR-backed automation perception.')).toBeVisible()
     const devices = within(screen.getByRole('region', { name: 'Devices and streaming' }))
-    expect(devices.getByText('Restart required')).toBeVisible()
-    expect(devices.getByText(/A service restart is required to apply this state\./)).toBeVisible()
+    expect(devices.getByText('Sync failed')).toBeVisible()
+    expect(devices.getByText('The display service did not acknowledge the saved setting.')).toBeVisible()
   })
 
   it('names the direction of a pending display change and links to the display service', () => {
@@ -185,7 +182,6 @@ describe('FeaturesPage', () => {
   it.each([
     [{ supported: false }, 'Unavailable'],
     [{ syncStatus: 'failed' }, 'Sync failed'],
-    [{ syncStatus: 'restart_required' }, 'Restart required'],
     [{ owner: 'display', syncStatus: 'pending', effective: false }, 'Turning on…'],
     [{ owner: 'display', syncStatus: 'pending', enabled: false }, 'Turning off…'],
     [{ enabled: false, effective: false }, 'Off'],
@@ -248,7 +244,7 @@ describe('FeaturesPage', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Disable OCR perception' })).toBeChecked())
   })
 
-  it('hides links and switches for unsupported features and keeps deployment-managed switches read-only', () => {
+  it('hides links and switches for unsupported features', () => {
     render(
       <FeaturesPage
         initialManifest={{
@@ -267,8 +263,6 @@ describe('FeaturesPage', () => {
       />
     )
     expect(screen.queryByRole('switch', { name: /OCR perception/ })).toBeNull()
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable Virtual displays' }))
-    expect(updateFeatureFlagsAction).not.toHaveBeenCalled()
     const automation = within(screen.getByRole('region', { name: 'Automation' }))
     expect(automation.getByText('Unavailable', { exact: true })).toBeVisible()
     expect(automation.getByText('OCR URL not configured. Set OCR_SIDECAR_BASE_URL.')).toBeVisible()

@@ -1,9 +1,8 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const containerWorkspaces = defineCapability({
   features: {
     "feature.container-workspaces": {
-      ...permanentRuntimeFeature,
       label: "Containers",
       description:
         "Browsers and desktops that run in a container and are used from the console.",

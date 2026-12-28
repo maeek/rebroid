@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { platformOperations } from './platform'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
@@ -18,6 +19,8 @@ vi.mock('@/server/orchestrator/scheduled-tasks/client', () => ({
 }))
 vi.mock('@/server/orchestrator/settings/client', () => ({
   orchestratorSettingsClient: {
+    getFeatures: vi.fn(),
+    updateFeatures: vi.fn(),
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     listAiProviders: vi.fn(),
@@ -55,6 +58,39 @@ const getOperation = (method: string, path: string) =>
   platformOperations.find(op => op.method === method && op.path === path)!
 
 describe('platform public operations', () => {
+  it('answers every promised field of a feature, on reading and on changing it', async () => {
+    const manifest = { revision: 3, features: [previewFeature('feature.ocr', 'automations', 'Reads text.')] }
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue(manifest)
+    vi.mocked(orchestratorSettingsClient.updateFeatures).mockResolvedValue(manifest)
+    const answer = {
+      revision: 3,
+      features: [
+        {
+          key: 'feature.ocr',
+          description: 'Reads text.',
+          owner: 'automations',
+          revision: 1,
+          control: 'runtime',
+          mutable: true,
+          enabled: true,
+          supported: true,
+          effective: true,
+          syncStatus: 'applied',
+          disablePolicy: 'block_new',
+          lifecycle: 'permanent',
+          dependencies: [],
+          conflicts: [],
+          removalCondition: null
+        }
+      ]
+    }
+    const path = '/platform/features'
+    expect(await getOperation('GET', path).execute(context, undefined)).toEqual(answer)
+    vi.mocked(reauthorizeApiToken).mockReturnValueOnce(actor)
+    const change = { revision: 3, changes: [{ key: 'feature.ocr', enabled: true }] }
+    expect(await getOperation('PATCH', path).execute(context, change)).toEqual(answer)
+  })
+
   it('projects runtime defaults and rejects private transport settings', async () => {
     vi.mocked(orchestratorSettingsClient.getSettings).mockResolvedValue({
       ...{ services: { firewall: { endpoint: 'private' } } },

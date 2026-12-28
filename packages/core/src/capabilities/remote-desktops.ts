@@ -1,9 +1,8 @@
-import { defineCapability, permanentRuntimeFeature } from "./definition";
+import { defineCapability } from "./definition";
 
 export const remoteDesktops = defineCapability({
   features: {
     "feature.remote-desktops": {
-      ...permanentRuntimeFeature,
       label: "Remote desktops",
       description:
         "Computers that Rebroid does not manage, used from the console over RDP, VNC or SSH.",
