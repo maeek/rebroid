@@ -9,6 +9,7 @@ const valid = {
 
 it('preserves valid stored operation limits and ignores malformed values', () => {
   expect(normalizeDockerOperationLimits(valid)).toEqual(valid);
+  expect(normalizeDockerOperationLimits({ ...valid, older: 1 })).toEqual(valid);
   for (const value of [
     null,
     {},

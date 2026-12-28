@@ -1,13 +1,14 @@
+import { dockerOperationLimitRanges as ranges } from '@rebroid/core/contracts/settings-forms'
 import type { useTranslations } from 'next-intl'
 
 export type LimitsTranslator = ReturnType<typeof useTranslations<'platformServices.limits'>>
 
 /** Labels, descriptions and units are under `platformServices.limits.fields.<key>`. */
 export const dockerOperationLimitFields = [
-  { key: 'maxConcurrentReads', kind: 'count', min: 1, max: 64 },
-  { key: 'maxConcurrentLongOperations', kind: 'count', min: 1, max: 16 },
-  { key: 'slowRequestWarningMs', kind: 'duration', min: 100, max: 300_000 },
-  { key: 'longOperationTimeoutMs', kind: 'duration', min: 1000, max: 3_600_000 }
+  { key: 'maxConcurrentReads', kind: 'count', ...ranges.maxConcurrentReads },
+  { key: 'maxConcurrentLongOperations', kind: 'count', ...ranges.maxConcurrentLongOperations },
+  { key: 'slowRequestWarningMs', kind: 'duration', ...ranges.slowRequestWarningMs },
+  { key: 'longOperationTimeoutMs', kind: 'duration', ...ranges.longOperationTimeoutMs }
 ] as const
 
 export const formatOperationLimitDuration = (milliseconds: number, t: LimitsTranslator) => {
