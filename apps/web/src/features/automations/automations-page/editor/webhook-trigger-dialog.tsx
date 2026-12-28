@@ -22,33 +22,22 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { focusRingClassName } from '@/components/ui/surface'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
-import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
+import { createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
-import {
-  bindingIssue,
-  listenerBindings,
-  ListenerInputs,
-  useBindingIssueText
-} from '../../pages/webhooks/listener-inputs'
-import {
-  ListenerTargetFields,
-  NoDockerWebhooks,
-  useListenerTarget,
-  type ListenerMachines
-} from '../../pages/webhooks/listener-target'
+import { ListenerInputs } from '../../pages/webhooks/listener-inputs'
+import { ListenerTargetFields, NoDockerWebhooks, type ListenerMachines } from '../../pages/webhooks/listener-target'
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
+import { useListenerForm } from '../../pages/webhooks/use-listener-form'
+import { webhookUrl } from '../../pages/webhooks/webhook-url'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
 type EndpointRef = Pick<WebhookEndpoint, 'id' | 'name'>
 type Created = EndpointRef & { url: string }
-
-const hookUrl = (capability: string) => new URL('/hooks/' + encodeURIComponent(capability), window.location.origin).href
 
 /**
  * "Add trigger": choose a trigger type from two tiles. A webhook continues in
@@ -78,21 +67,17 @@ export function AddTriggerDialog({
   onAdded: () => void
 }) {
   const t = useTranslations('automationEditor.addTrigger')
-  const failureText = useFailureText()
-  const issueText = useBindingIssueText()
   const router = useRouter()
   const sourceId = useId()
-  const target = useListenerTarget(machines, workflow)
+  const form = useListenerForm(machines, workflow)
+  const { pending, error } = form
   const [source, setSource] = useState<'new' | 'existing'>(endpoints.length ? 'existing' : 'new')
   const [endpointId, setEndpointId] = useState('')
   const [name, setName] = useState(() => t('defaultWebhookName', { name: workflow.name }))
   const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
-  const [bindings, setBindings] = useState({})
   const [created, setCreated] = useState<Created>()
   const [done, setDone] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
   const [step, setStep] = useState<'choose' | 'webhook'>('choose')
 
   function changeOpen(next: boolean) {
@@ -103,48 +88,27 @@ export function AddTriggerDialog({
 
   const creating = source === 'new' && !created
   const canStartByWebhook = workflowMachineType(workflow) !== 'docker'
-  const ready =
-    workflow.inputRevision !== undefined &&
-    target.ready &&
-    (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
+  const ready = form.ready && (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
 
-  async function submit() {
-    if (!ready || workflow.inputRevision === undefined) return
-    const issue = bindingIssue(workflow, bindings)
-    if (issue) {
-      setError(issueText(issue))
-      return
-    }
-    setPending(true)
-    setError('')
-    let endpoint: EndpointRef | undefined = source === 'new' ? created : endpoints.find(item => item.id === endpointId)
-    try {
-      if (!endpoint) {
-        const issued = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
-        const next = { id: issued.endpoint.id, name: issued.endpoint.name, url: hookUrl(issued.capability) }
-        setCreated(next)
-        endpoint = next
+  const submit = () =>
+    form.save(
+      async () => {
+        if (source === 'existing') return endpointId
+        if (created) return created.id
+        const { endpoint, capability } = unwrapActionResult(await createWebhookAction(name.trim(), methods, expiresAt))
+        // Kept before the listener is added: the URL is shown once, and a second try must not create a second webhook.
+        setCreated({ id: endpoint.id, name: endpoint.name, url: webhookUrl(capability) })
+        return endpoint.id
+      },
+      () => {
+        onAdded()
+        if (source === 'new') setDone(true)
+        else {
+          router.refresh()
+          onOpenChange(false)
+        }
       }
-      unwrapActionResult(
-        await addWebhookListenerAction(endpoint.id, {
-          workflowId: workflow.id,
-          workflowRevision: workflow.inputRevision,
-          ...target.request(),
-          ...listenerBindings(workflow.inputs ?? [], bindings)
-        })
-      )
-      onAdded()
-      if (source === 'new') setDone(true)
-      else {
-        router.refresh()
-        onOpenChange(false)
-      }
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
-  }
+    )
 
   return (
     <ResponsiveDialog
@@ -324,12 +288,12 @@ export function AddTriggerDialog({
                   className='grid gap-3'
                   disabled={pending}
                 >
-                  <ListenerTargetFields target={target} />
+                  <ListenerTargetFields target={form.target} />
                 </fieldset>
                 <ListenerInputs
                   workflow={workflow}
-                  draft={bindings}
-                  onChange={setBindings}
+                  draft={form.bindings}
+                  onChange={form.setBindings}
                 />
                 {error && (
                   <Notice
@@ -345,7 +309,7 @@ export function AddTriggerDialog({
                         variant='ghost'
                         className='sm:mr-auto'
                         onClick={() => {
-                          setError('')
+                          form.clearError()
                           setStep('choose')
                         }}
                         disabled={pending}

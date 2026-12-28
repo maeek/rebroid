@@ -10,7 +10,7 @@ import type { ListenerMachines } from './listener-target'
 import type { AutomationOption, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WebhookListener } from '@/shared/contracts/webhooks'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   addWebhookListenerAction: vi.fn(),
   updateWebhookListenerAction: vi.fn()

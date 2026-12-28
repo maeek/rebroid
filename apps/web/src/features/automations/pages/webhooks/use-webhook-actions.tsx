@@ -21,6 +21,7 @@ import {
   type FinalFocus,
   type WebhookChange
 } from './webhook-action-dialogs'
+import { webhookUrl } from './webhook-url'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 type ActionTarget = Pick<WebhookEndpoint, 'id' | 'name' | 'enabled' | 'affectedWorkflows'>
@@ -90,7 +91,7 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
         description: t('actions.rotateDescription', { name: endpoint.name }),
         confirm: async () => {
           const issued = unwrapActionResult(await rotateWebhookAction(endpoint.id))
-          rotatedUrl.current = new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href
+          rotatedUrl.current = webhookUrl(issued.capability)
         }
       }),
       confirm('toggle', {

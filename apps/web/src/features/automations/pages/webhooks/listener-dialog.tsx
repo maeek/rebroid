@@ -18,16 +18,11 @@ import {
   ResponsiveDialogTrigger
 } from '@/components/ui/responsive-dialog'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { useFailureText } from '@/hooks/use-failure-text'
-import {
-  addWebhookListenerAction,
-  updateWebhookListenerAction
-} from '@/server/orchestrator/automations/webhook-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { triggerWorkflowOption } from '../../automations-page/triggers/automation-trigger-resource-options'
-import { bindingIssue, listenerBindings, listenerDraft, ListenerInputs, useBindingIssueText } from './listener-inputs'
-import { ListenerTargetFields, useListenerTarget, type ListenerMachines } from './listener-target'
+import { listenerDraft, ListenerInputs } from './listener-inputs'
+import { ListenerTargetFields, type ListenerMachines } from './listener-target'
+import { useListenerForm } from './use-listener-form'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookListener } from '@/shared/contracts/webhooks'
 
@@ -51,17 +46,13 @@ export const WebhookListenerDialog = ({
   machines: ListenerMachines
 }) => {
   const t = useTranslations('automationPages.webhooks.listener')
-  const issueText = useBindingIssueText()
-  const failureText = useFailureText()
   const tOptions = useTranslations('automationTriggers.options')
   const router = useRouter()
   const [open, setOpen] = useState(openInitially)
   const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
   const [workflow, setWorkflow] = useState<AutomationOption | undefined>(openInitially ? fixedWorkflow : undefined)
-  const target = useListenerTarget(machines, workflow, editing)
-  const [bindings, setBindings] = useState(() => listenerDraft(listener))
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const form = useListenerForm(machines, workflow, editing)
+  const { target, pending, error } = form
   const content = useRef<HTMLDivElement>(null)
   function changeOpen(next: boolean) {
     if (pending) return
@@ -69,50 +60,21 @@ export const WebhookListenerDialog = ({
       setEditing(listener)
       setWorkflow(fixedWorkflow ?? workflows.find(item => item.id === listener?.workflowId))
       target.reset()
-      setBindings(listenerDraft(listener))
-      setError('')
-    } else setBindings({})
+      form.setBindings(listenerDraft(listener))
+      form.clearError()
+    } else form.setBindings({})
 
     setOpen(next)
   }
-  async function submit() {
-    if (!endpointId || workflow?.inputRevision === undefined || !target.ready) return
-    const issue = bindingIssue(workflow, bindings, editing)
-    if (issue) {
-      setError(issueText(issue))
-      return
-    }
-    setPending(true)
-    setError('')
-    try {
-      const inputBindings = listenerBindings(workflow.inputs ?? [], bindings, editing)
-      if (editing)
-        unwrapActionResult(
-          await updateWebhookListenerAction(endpointId, editing.id, {
-            revision: editing.revision,
-            workflowRevision: workflow.inputRevision,
-            ...target.request(),
-            ...inputBindings
-          })
-        )
-      else
-        unwrapActionResult(
-          await addWebhookListenerAction(endpointId, {
-            workflowId: workflow.id,
-            workflowRevision: workflow.inputRevision,
-            ...target.request(),
-            ...inputBindings
-          })
-        )
-      setBindings({})
-      setOpen(false)
-      router.refresh()
-    } catch (failure) {
-      setError(failureText.message(failure))
-    } finally {
-      setPending(false)
-    }
-  }
+  const submit = () =>
+    form.save(
+      () => endpointId,
+      () => {
+        form.setBindings({})
+        setOpen(false)
+        router.refresh()
+      }
+    )
   const reviewLabel = fixedWorkflow ? t('reviewInputs') : t('reviewBindings')
   return (
     <ResponsiveDialog
@@ -176,7 +138,7 @@ export const WebhookListenerDialog = ({
                     const next = workflows.find(item => item.id === id)
                     if (next && workflowMachineType(next) !== target.type) target.reset()
                     setWorkflow(next)
-                    setBindings({})
+                    form.setBindings({})
                   }}
                   placeholder={t('chooseWorkflow')}
                 />
@@ -187,8 +149,8 @@ export const WebhookListenerDialog = ({
               <ListenerInputs
                 workflow={workflow}
                 listener={editing}
-                draft={bindings}
-                onChange={setBindings}
+                draft={form.bindings}
+                onChange={form.setBindings}
               />
             )}
             {!listener && workflow && target.machine && endpointName && (
@@ -206,7 +168,7 @@ export const WebhookListenerDialog = ({
               onCancel={() => changeOpen(false)}
               pending={pending}
               pendingLabel={t('saving')}
-              disabled={!endpointId || workflow?.inputRevision === undefined || !target.ready}
+              disabled={!endpointId || !form.ready}
               submitLabel={listener ? t('save') : t('add')}
             />
           </form>

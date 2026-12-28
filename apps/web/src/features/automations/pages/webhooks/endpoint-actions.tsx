@@ -17,6 +17,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import { useWebhookActions, type WebhookMenuAction } from './use-webhook-actions'
 import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-action-dialogs'
+import { webhookUrl } from './webhook-url'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
@@ -105,7 +106,7 @@ export function CreateWebhookDialog({
       </FormDialog>
       <WebhookUrlDialog
         continueLabel={onCreated ? t('create.continue') : undefined}
-        url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}
+        url={issued ? webhookUrl(issued.capability) : ''}
         onClose={() => {
           if (issued && onCreated) onCreated(issued.endpoint)
           else if (issued) router.push(pagePath('/automations/webhooks/[id]', { id: issued.endpoint.id }))
