@@ -29,6 +29,29 @@ describe('browserCredentials', () => {
     ).toBeNull();
   });
 
+  it('refuses a request without a session or a readable host', () => {
+    const origin = `https://${host}`;
+    expect(
+      browserCredentials({ host, origin, cookie: 'theme=dark' }),
+    ).toBeNull();
+    expect(browserCredentials({ host: 'a/b', origin, cookie })).toBeNull();
+  });
+
+  it('lets only a download leave out its origin, never send a wrong one', () => {
+    const download = { requireOrigin: false };
+    expect(browserCredentials({ host, cookie })).toBeNull();
+    expect(browserCredentials({ host, cookie }, download)).toEqual({
+      host,
+      cookie,
+    });
+    expect(
+      browserCredentials(
+        { host, cookie, origin: 'https://evil.example' },
+        download,
+      ),
+    ).toBeNull();
+  });
+
   describe("behind Next's development proxy", () => {
     const previousMode = process.env.NODE_ENV;
     const proxied = (origin: string) => ({
@@ -123,10 +146,12 @@ describe('askWebInternal', () => {
   it('sends the extra headers it is given, and never lets them replace the credentials', async () => {
     respond = (response) =>
       response.writeHead(200, { 'content-type': 'application/json' }).end('{}');
-    await askWebInternal(config, '/api/internal/x', credentials, undefined, {
-      'x-subject': 'a',
-      cookie: 'stolen=1',
-      'x-orchestrator-secret': 'other',
+    await askWebInternal(config, '/api/internal/x', credentials, {
+      extraHeaders: {
+        'x-subject': 'a',
+        cookie: 'stolen=1',
+        'x-orchestrator-secret': 'other',
+      },
     });
     expect(requests[0].headers).toMatchObject({
       'x-subject': 'a',
@@ -178,7 +203,9 @@ describe('askWebInternal', () => {
   it('answers null when the caller aborts', async () => {
     respond = (r) => r.writeHead(200).end('{}');
     await expect(
-      askWebInternal(config, '/x', credentials, AbortSignal.abort()),
+      askWebInternal(config, '/x', credentials, {
+        signal: AbortSignal.abort(),
+      }),
     ).resolves.toBeNull();
   });
 

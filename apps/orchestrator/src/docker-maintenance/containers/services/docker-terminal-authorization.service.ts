@@ -28,10 +28,15 @@ export class DockerTerminalAuthorizationService {
       this.config,
       '/api/internal/docker-terminal/authorize',
       credentials,
-      signal,
-      openingContainerId
-        ? { [dockerTerminalAuthorizationHeaders.container]: openingContainerId }
-        : {},
+      {
+        signal,
+        extraHeaders: openingContainerId
+          ? {
+              [dockerTerminalAuthorizationHeaders.container]:
+                openingContainerId,
+            }
+          : undefined,
+      },
     );
     const identity = identitySchema.safeParse(body);
     if (identity.success) return identity.data;

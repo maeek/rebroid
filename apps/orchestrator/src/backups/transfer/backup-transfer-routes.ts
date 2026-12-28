@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createReadStream } from 'node:fs';
 import type { Readable } from 'node:stream';
 import { z } from 'zod';
+import { browserCredentials } from '../../browser-access/browser-credentials';
 import { getErrorMessage } from '../../common/error-message';
 import {
   statusErrorCode,
@@ -12,10 +13,7 @@ import type { InstanceAdmissionPort } from '../../instance-admission/contracts/i
 import type { BackupSetupEligibilityPort } from '../contracts/backup-setup-eligibility.port';
 import { isBackupFileName } from '../files/backup-file-names';
 import type { BackupFilesService } from '../files/backup-files.service';
-import {
-  backupTransferCredentials,
-  type BackupTransferAuthorizationService,
-} from './backup-transfer-authorization.service';
+import type { BackupTransferAuthorizationService } from './backup-transfer-authorization.service';
 import { parseByteRange } from './http-range';
 
 interface BackupTransferDependencies {
@@ -104,7 +102,7 @@ export const registerBackupTransferRoutes = async (
         const { fileName } = request.params;
         if (!isBackupFileName(fileName))
           return sendError(reply, 404, 'not_found', 'Backup file not found.');
-        const credentials = backupTransferCredentials(request.headers, {
+        const credentials = browserCredentials(request.headers, {
           requireOrigin: false,
         });
         if (!credentials)
@@ -155,9 +153,7 @@ export const registerBackupTransferRoutes = async (
           'validation',
           'The upload purpose is invalid.',
         );
-      const credentials = backupTransferCredentials(request.headers, {
-        requireOrigin: true,
-      });
+      const credentials = browserCredentials(request.headers);
       if (!credentials)
         return sendError(reply, 403, 'forbidden', 'Sign in to upload backups.');
       const setup = query.data.purpose === 'setup';

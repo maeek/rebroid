@@ -17,11 +17,13 @@ const publicHost = (headers: IncomingHttpHeaders) => {
 };
 
 /**
- * The session cookies and public host of a browser WebSocket upgrade, or null
- * unless the request is same-origin with a plain session cookie.
+ * The session cookies and public host of a browser request that the edge sends
+ * past web, or null unless it is same-origin with a plain session cookie. A
+ * link that the browser opens sends no Origin: only a download may leave it out.
  */
 export const browserCredentials = (
   headers: IncomingHttpHeaders,
+  { requireOrigin = true }: { requireOrigin?: boolean } = {},
 ): BrowserCredentials | null => {
   const { origin } = headers;
   const host = publicHost(headers);
@@ -32,8 +34,8 @@ export const browserCredentials = (
       /^(__Secure-)?next-auth\.session-token(?:\.\d+)?=/.test(part),
     )
     .join('; ');
-  if (!host || !origin || !cookie || !/^[a-z0-9.:[\]-]+$/i.test(host))
-    return null;
+  if (!host || !cookie || !/^[a-z0-9.:[\]-]+$/i.test(host)) return null;
+  if (!origin) return requireOrigin ? null : { host, cookie };
   try {
     // nginx selects a configured public host and sets Host on this dedicated route.
     if (origin !== new URL(`https://${host}`).origin) return null;

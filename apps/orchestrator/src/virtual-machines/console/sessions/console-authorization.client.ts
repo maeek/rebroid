@@ -43,11 +43,13 @@ export class ConsoleAuthorizationClient {
       this.config,
       consoleAuthorizePath,
       credentials,
-      signal,
       {
-        [vmConsoleAuthorizationHeaders.user]: target.userId,
-        [vmConsoleAuthorizationHeaders.host]: target.hostId,
-        [vmConsoleAuthorizationHeaders.machine]: target.uuid,
+        signal,
+        extraHeaders: {
+          [vmConsoleAuthorizationHeaders.user]: target.userId,
+          [vmConsoleAuthorizationHeaders.host]: target.hostId,
+          [vmConsoleAuthorizationHeaders.machine]: target.uuid,
+        },
       },
     );
     if (answer.state !== 'answered') return answer;

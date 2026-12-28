@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   type ContainerActivity,
   ContainerActivityService,
@@ -15,13 +16,11 @@ const activity: ContainerActivity = {
   runId: 'run-1',
   at: '2026-12-23T02:00:00.000Z',
 };
-const service = new ContainerActivityService({
-  get: (key: string) =>
-    ({
-      'app.webInternalUrl': 'http://web.test',
-      'app.sharedSecret': 'test-secret',
-    })[key],
-} as never);
+const service = new ContainerActivityService(
+  new ConfigService({
+    app: { webInternalUrl: 'http://web.test', sharedSecret: 'test-secret' },
+  }),
+);
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('the activity of containers', () => {

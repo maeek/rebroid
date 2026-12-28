@@ -1,45 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import {
-  BackupTransferAuthorizationService,
-  backupTransferCredentials,
-} from './backup-transfer-authorization.service';
+import { BackupTransferAuthorizationService } from './backup-transfer-authorization.service';
 
 const host = 'rebroid.example.com';
-const cookie = 'theme=dark; __Secure-next-auth.session-token=abc';
-
-describe('backupTransferCredentials', () => {
-  it('forwards only session cookies and allows a download without Origin', () => {
-    expect(
-      backupTransferCredentials({ host, cookie }, { requireOrigin: false }),
-    ).toEqual({ host, cookie: '__Secure-next-auth.session-token=abc' });
-    expect(
-      backupTransferCredentials({ host, cookie }, { requireOrigin: true }),
-    ).toBeNull();
-  });
-
-  it('refuses a cross-site origin and a missing session', () => {
-    expect(
-      backupTransferCredentials(
-        { host, cookie, origin: 'https://evil.example' },
-        { requireOrigin: false },
-      ),
-    ).toBeNull();
-    expect(
-      backupTransferCredentials(
-        { host, origin: `https://${host}`, cookie: 'theme=dark' },
-        { requireOrigin: true },
-      ),
-    ).toBeNull();
-    expect(
-      backupTransferCredentials(
-        { host, origin: `https://${host}`, cookie },
-        { requireOrigin: true },
-      ),
-    ).toEqual({ host, cookie: '__Secure-next-auth.session-token=abc' });
-  });
-});
 
 describe('BackupTransferAuthorizationService', () => {
   let server: Server;

@@ -29,12 +29,14 @@ export class WorkspaceStreamAccessClient {
       this.config,
       workspaceAuthorizePath,
       null,
-      signal,
       {
-        [workspaceAuthorizationHeaders.user]: session.userId,
-        [workspaceAuthorizationHeaders.accountSession]:
-          session.accountSessionId,
-        [workspaceAuthorizationHeaders.workspace]: session.workspaceId,
+        signal,
+        extraHeaders: {
+          [workspaceAuthorizationHeaders.user]: session.userId,
+          [workspaceAuthorizationHeaders.accountSession]:
+            session.accountSessionId,
+          [workspaceAuthorizationHeaders.workspace]: session.workspaceId,
+        },
       },
     );
     if (answer.state !== 'answered') return answer;

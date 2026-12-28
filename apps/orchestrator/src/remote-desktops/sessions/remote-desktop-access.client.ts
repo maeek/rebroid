@@ -32,12 +32,14 @@ export class RemoteDesktopAccessClient {
       this.config,
       remoteDesktopAuthorizePath,
       credentials,
-      signal,
       {
-        [remoteDesktopAuthorizationHeaders.user]: session.userId,
-        [remoteDesktopAuthorizationHeaders.accountSession]:
-          session.accountSessionId,
-        [remoteDesktopAuthorizationHeaders.desktop]: session.desktopId,
+        signal,
+        extraHeaders: {
+          [remoteDesktopAuthorizationHeaders.user]: session.userId,
+          [remoteDesktopAuthorizationHeaders.accountSession]:
+            session.accountSessionId,
+          [remoteDesktopAuthorizationHeaders.desktop]: session.desktopId,
+        },
       },
     );
     if (answer.state !== 'answered') return answer;

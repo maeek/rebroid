@@ -2,8 +2,6 @@ import type { ConfigService } from '@nestjs/config';
 import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
 import type { BrowserCredentials } from './browser-credentials';
 
-const timeoutMs = 2_000;
-
 /**
  * What an internal web route said. `unreachable` is no answer at all: a
  * network error, a timeout, an abort or a 5xx. `refused` is any other answer
@@ -32,8 +30,15 @@ export const requestWebInternal = async (
   config: ConfigService,
   path: string,
   credentials: BrowserCredentials | null,
-  signal?: AbortSignal,
-  extraHeaders: Readonly<Record<string, string>> = {},
+  {
+    signal,
+    extraHeaders,
+    timeoutMs = 2_000,
+  }: {
+    signal?: AbortSignal;
+    extraHeaders?: Readonly<Record<string, string>>;
+    timeoutMs?: number;
+  } = {},
 ): Promise<WebInternalAnswer> => {
   try {
     const secret = config.getOrThrow<string>('app.sharedSecret');

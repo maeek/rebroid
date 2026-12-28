@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
 import { getErrorMessage } from '../../common/error-message';
+import { reportToWeb } from '../../common/report-to-web';
 
 export interface EgressGatewayContainerReplaced {
   gatewayId: string;
@@ -10,8 +10,6 @@ export interface EgressGatewayContainerReplaced {
   containerId: string;
   at: string;
 }
-
-const webEventTimeoutMs = 5_000;
 
 /** Tells web about gateway events it audits. Best effort: routing never waits for it. */
 @Injectable()
@@ -24,30 +22,11 @@ export class EgressGatewayEventsService {
     this.logger.log(
       `Egress gateway ${event.gatewayName} now uses container ${event.containerId.slice(0, 12)} (was ${event.previousContainerId.slice(0, 12)}).`,
     );
-    const base = this.config.get<string>('app.webInternalUrl');
-    const secret = this.config.get<string>('app.sharedSecret');
-    if (!base || !secret) return;
     try {
-      const response = await fetch(
-        new URL('/api/internal/egress-gateways/events', base),
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            [orchestratorSecretHeader]: secret,
-          },
-          body: JSON.stringify({ type: 'container-replaced', ...event }),
-          redirect: 'error',
-          cache: 'no-store',
-          signal: AbortSignal.timeout(webEventTimeoutMs),
-        },
-      );
-      await response.body?.cancel();
-      if (!response.ok) {
-        this.logger.warn(
-          `Web did not record the container change of egress gateway ${event.gatewayName} (HTTP ${response.status}).`,
-        );
-      }
+      await reportToWeb(this.config, '/api/internal/egress-gateways/events', {
+        type: 'container-replaced',
+        ...event,
+      });
     } catch (error) {
       this.logger.warn(
         `Could not report the container change of egress gateway ${event.gatewayName} to web: ${getErrorMessage(error)}`,

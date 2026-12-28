@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
 import { getErrorMessage } from '../../../common/error-message';
+import { reportToWeb } from '../../../common/report-to-web';
 
 /** What the audit log keeps about a terminal. Never what was typed or shown in it. */
 export interface RecordedTerminal {
@@ -41,8 +41,6 @@ type TerminalActivity =
   | { action: 'opened' }
   | { action: 'refused'; reason: TerminalEndReason }
   | { action: 'closed'; reason: TerminalEndReason; durationMs: number };
-
-const webActivityTimeoutMs = 5_000;
 
 /** Tells web about container terminals, for its audit log. */
 @Injectable()
@@ -86,27 +84,10 @@ export class DockerTerminalActivityService {
   }
 
   private async send(terminal: RecordedTerminal, activity: TerminalActivity) {
-    const base = this.config.getOrThrow<string>('app.webInternalUrl');
-    const secret = this.config.getOrThrow<string>('app.sharedSecret');
-    const response = await fetch(
-      new URL('/api/internal/docker-terminal/activity', base),
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [orchestratorSecretHeader]: secret,
-        },
-        body: JSON.stringify({
-          ...terminal,
-          ...activity,
-          at: new Date().toISOString(),
-        }),
-        redirect: 'error',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(webActivityTimeoutMs),
-      },
-    );
-    await response.body?.cancel();
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    await reportToWeb(this.config, '/api/internal/docker-terminal/activity', {
+      ...terminal,
+      ...activity,
+      at: new Date().toISOString(),
+    });
   }
 }

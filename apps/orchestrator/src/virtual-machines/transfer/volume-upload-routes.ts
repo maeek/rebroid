@@ -9,13 +9,11 @@ import {
   volumeUploadFormat,
 } from '@rebroid/libvirt-adapter/contracts';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { browserCredentials } from '../../browser-access/browser-credentials';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { codeOf, statusOf } from '../controllers/libvirt-error.interceptor';
 import type { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
-import {
-  volumeUploadCredentials,
-  type VolumeUploadAuthorizationService,
-} from './volume-upload-authorization.service';
+import type { VolumeUploadAuthorizationService } from './volume-upload-authorization.service';
 
 interface VolumeUploadDependencies {
   features: Pick<FeatureFlagsService, 'assertEnabled'>;
@@ -109,7 +107,7 @@ export const registerVolumeUploadRoutes = async (
           'Use a name of letters, digits, dots, underscores and hyphens that ends in .qcow2, .raw, .img or .iso.',
         );
       }
-      const credentials = volumeUploadCredentials(request.headers);
+      const credentials = browserCredentials(request.headers);
       if (!credentials) {
         return send(reply, 403, 'forbidden', 'Sign in to upload images.');
       }
