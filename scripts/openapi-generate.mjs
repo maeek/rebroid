@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,50 +9,44 @@ const requestedContract = process.argv
   .find((argument) => argument.startsWith("--contract="))
   ?.split("=", 2)[1];
 
-const fetchSpec = async (url, specPath) => {
-  const response = await fetch(url);
-  if (!response.ok)
-    throw new Error(
-      `Could not fetch the OpenAPI document from ${url}: ${response.status}`,
-    );
-  mkdirSync(dirname(specPath), { recursive: true });
-  writeFileSync(
-    specPath,
-    `${JSON.stringify(await response.json(), null, 2)}\n`,
-  );
-};
+/**
+ * Runs the spec that builds the document from the code, without a running
+ * server, and lets it write the document instead of comparing it.
+ */
+const writeSpec = (app, ...args) =>
+  execFileSync(process.execPath, args, {
+    cwd: resolve(root, app),
+    env: { ...process.env, REBROID_WRITE_OPENAPI: "1" },
+    stdio: "inherit",
+  });
 
 const contracts = [
   {
     name: "orchestrator",
     spec: "apps/orchestrator/openapi.json",
-    // A spec builds the document from the code, without a running server, and
-    // compares it otherwise. Web takes its types from the schemas themselves.
+    // Web takes its types from the schemas themselves.
     updateSpec: () =>
-      execFileSync(
-        process.execPath,
-        [
-          "--experimental-vm-modules",
-          "node_modules/jest/bin/jest.js",
-          "src/platform/openapi-document.spec.ts",
-        ],
-        {
-          cwd: resolve(root, "apps/orchestrator"),
-          env: { ...process.env, REBROID_WRITE_OPENAPI: "1" },
-          stdio: "inherit",
-        },
+      writeSpec(
+        "apps/orchestrator",
+        "--experimental-vm-modules",
+        "node_modules/jest/bin/jest.js",
+        "src/platform/openapi-document.spec.ts",
       ),
   },
   {
     name: "display-sidecar",
     spec: "packages/display-sidecar-contracts/openapi.json",
     schema: "packages/display-sidecar-contracts/src/schema.ts",
-    updateSpec: (specPath) =>
-      fetchSpec(
-        process.env.SIDECAR_OPENAPI_URL ||
-          "http://127.0.0.1:8000/docs/openapi.json",
-        specPath,
-      ),
+    updateSpec: () => {
+      const app = "apps/display-sidecar";
+      writeSpec(
+        app,
+        "node_modules/typescript/bin/tsc",
+        "-p",
+        "tsconfig.build.json",
+      );
+      writeSpec(app, "--test", "dist/openapi-document.spec.js");
+    },
   },
 ];
 
@@ -67,7 +60,7 @@ if (requestedContract && selectedContracts.length === 0) {
 
 for (const contract of selectedContracts) {
   const specPath = resolve(root, contract.spec);
-  if (fetchSpecs) await contract.updateSpec(specPath);
+  if (fetchSpecs) contract.updateSpec();
   if (!contract.schema) continue;
 
   execFileSync(

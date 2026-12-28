@@ -6,11 +6,11 @@ import {
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify";
 import { WsAdapter } from "@nestjs/platform-ws";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { SwaggerModule } from "@nestjs/swagger";
 import helmet from "@fastify/helmet";
 import { LogController } from "fastify";
-import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AppModule } from "./modules/app.module";
+import { buildOpenApiDocument } from "./openapi-document";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
 import { startupLogLevel } from "./modules/shared/sidecar-log-level.service";
 import { PinoNestLogger } from "./modules/shared/pino-nest-logger";
@@ -58,23 +58,7 @@ async function bootstrap() {
 
   const config = app.get(SidecarConfigService);
   if (config.enableApiDocs) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle("Rebroid Display Sidecar API")
-      .setDescription("ADB display, device control, and browser streaming.")
-      .setVersion("0.1.0")
-      .addApiKey(
-        {
-          type: "apiKey",
-          name: sidecarSecretHeader,
-          in: "header",
-          description:
-            "Required when sidecar shared-secret auth is configured.",
-        },
-        "sidecar-secret",
-      )
-      .build();
-    const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
-    SwaggerModule.setup("docs", app, swaggerDocument, {
+    SwaggerModule.setup("docs", app, buildOpenApiDocument(app), {
       jsonDocumentUrl: "docs/openapi.json",
       yamlDocumentUrl: "docs/openapi.yaml",
     });

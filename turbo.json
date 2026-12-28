@@ -50,6 +50,10 @@
     },
     "@rebroid/display-sidecar#test": {
       "dependsOn": ["^build", "build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../../packages/display-sidecar-contracts/openapi.json"
+      ],
       "outputs": []
     },
     "rebroid-firewall-agent#test": {

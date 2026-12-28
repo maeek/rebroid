@@ -566,14 +566,14 @@ The [builder registry](apps/orchestrator/src/container-images/gapps/registry.ts)
 
 ### API contracts
 
-`apps/orchestrator/openapi.json` and `packages/display-sidecar-contracts` hold each service's OpenAPI document. After changing an API, regenerate its document. The orchestrator's is built from the code by `apps/orchestrator/src/platform/openapi-document.spec.ts`, without a running server. The display sidecar must run with `ENABLE_API_DOCS=true`:
+`apps/orchestrator/openapi.json` and `packages/display-sidecar-contracts` hold each service's OpenAPI document. After changing an API, regenerate its document. An `openapi-document.spec.ts` in each app builds it from the code, without a running server:
 
 ```bash
 pnpm openapi:generate --contract=orchestrator --fetch
 pnpm openapi:generate --contract=display-sidecar --fetch
 ```
 
-Commit the updated `openapi.json`, and the `src/schema.ts` that is generated from the display sidecar's. `pnpm openapi:check` verifies that one offline, and the orchestrator's tests compare its document with the committed one.
+Commit the updated `openapi.json`, and the `src/schema.ts` that is generated from the display sidecar's. The tests of each app compare its document with the committed one, and `pnpm openapi:check` compares `schema.ts` with the sidecar's.
 
 The orchestrator describes requests and answers with zod schemas, one per request, answer or live event: one file per domain in `@rebroid/core/contracts`, and `@rebroid/core/virtual-machines` for virtual machines and libvirt hosts. The orchestrator validates a body with `@Body({ schema })`, names an answer with `@ApiOkResponse({ standardSchema })` and makes the document from the same schemas (`common/zod-to-openapi.ts`). It does not check its own answers; their type does. A schema that no route takes or answers, such as a live event, reaches the document through `@ApiExtraModels(...extraModelsOf(schema))`. Web parses its action input and the answers with the schemas, and `shared/contracts` names their types. The orchestrator's dev server runs the compiled core, so after a change run `pnpm --filter @rebroid/core build` and restart it. A body or query without a schema is not validated at all; `platform/openapi-document.spec.ts` refuses one unless its handler is listed there as checking the body itself.
 
