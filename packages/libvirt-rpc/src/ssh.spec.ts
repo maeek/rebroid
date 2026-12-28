@@ -67,6 +67,15 @@ const hostTool = (name: string): string => {
   return path;
 };
 
+/**
+ * Ends a detached child and what it started. A grandchild left running holds
+ * the child's pipes, which keep this process alive.
+ */
+const endGroup = ({ pid, exitCode, signalCode }: ChildProcess): void => {
+  if (pid === undefined || exitCode !== null || signalCode !== null) return;
+  process.kill(-pid, "SIGTERM");
+};
+
 const readLog = (path: string): string[] =>
   JSON.parse(readFileSync(path, "utf8")) as string[];
 
@@ -191,6 +200,8 @@ describe("connectSsh", () => {
               onExec?.();
               const child = spawn("/bin/sh", ["-c", info.command], {
                 env: { PATH: remoteBin },
+                // A group of its own, so that the cleanup ends what it started.
+                detached: true,
               });
               children.push(child);
               // sshd reports the exit status before closing the channel.
@@ -219,7 +230,7 @@ describe("connectSsh", () => {
     port = (sshServer.address() as AddressInfo).port;
   });
   afterEach(async () => {
-    for (const child of children) child.kill();
+    for (const child of children) endGroup(child);
     for (const connection of sshConnections) connection.end();
     await new Promise((resolve) => sshServer.close(resolve));
     await new Promise((resolve) => unixServer.close(resolve));
