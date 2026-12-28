@@ -1,18 +1,8 @@
 import type { ContainerWorkspace, ContainerWorkspaces } from '@/shared/contracts/container-workspaces'
+import type { MachineInventoryRead } from '@/shared/model/machines/machine-inventory-read'
 import type { ContainerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 
-/** What the server read of container workspaces for the Machines list. A failure never fails the page. */
-export type ContainerWorkspaceInventory =
-  /** The account may not see them, or the feature is off: the list says nothing about them. */
-  | { status: 'hidden' }
-  | { status: 'unavailable'; abilities: ContainerWorkspaceAbilities }
-  | {
-      status: 'ready'
-      abilities: ContainerWorkspaceAbilities
-      list: ContainerWorkspaces
-      /** Owner names by user id, read for administrators only. */
-      ownerNames: Record<string, string>
-    }
+export type ContainerWorkspaceInventory = MachineInventoryRead<ContainerWorkspaceAbilities, ContainerWorkspaces>
 
 /** A container workspace as the Machines list holds it. */
 export type ContainerWorkspaceListItem = {
