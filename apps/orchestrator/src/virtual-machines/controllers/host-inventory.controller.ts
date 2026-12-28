@@ -15,11 +15,6 @@ import {
   type VolumeList,
   volumeListSchema,
 } from '@rebroid/core/virtual-machines/storage';
-import {
-  networkDto,
-  storagePoolDto,
-  volumeDto,
-} from '../dto/host-inventory.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineHardwareDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -43,7 +38,7 @@ export class HostInventoryController {
     const { host, networks } = this.model.listNetworks(caller, hostId);
     return {
       host: hostReadStatusDto(host),
-      networks: networks.map(networkDto),
+      networks,
     };
   }
 
@@ -72,7 +67,7 @@ export class HostInventoryController {
     @Param('hostId') hostId: string,
   ): StoragePoolList {
     const { host, pools } = this.model.listStoragePools(caller, hostId);
-    return { host: hostReadStatusDto(host), pools: pools.map(storagePoolDto) };
+    return { host: hostReadStatusDto(host), pools };
   }
 
   @Get('storage-pools/:poolUuid/volumes')
@@ -93,7 +88,7 @@ export class HostInventoryController {
     return {
       host: hostReadStatusDto(host),
       poolUuid: ref.uuid,
-      volumes: volumes.map(volumeDto),
+      volumes,
       refreshedAt: refreshedAt?.toISOString() ?? null,
     };
   }

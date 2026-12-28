@@ -23,7 +23,6 @@ import {
 } from '@rebroid/core/virtual-machines/storage';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import { storagePoolDto } from '../dto/host-inventory.dto';
 import {
   type StoragePoolAction,
   type StoragePoolActionResult,
@@ -126,5 +125,5 @@ const respond = ({
   pool,
 }: StoragePoolActionResult): StoragePoolActionResponse => ({
   host: hostReadStatusDto(host),
-  pool: storagePoolDto(pool),
+  pool,
 });

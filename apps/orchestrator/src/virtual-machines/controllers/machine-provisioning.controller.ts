@@ -26,11 +26,6 @@ import {
 } from '@rebroid/core/virtual-machines/provisioning';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import {
-  networkDto,
-  storagePoolDto,
-  volumeDto,
-} from '../dto/host-inventory.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
@@ -70,9 +65,9 @@ export class MachineProvisioningController {
       host: hostReadStatusDto(options.host),
       capabilities: options.capabilities,
       presets: options.presets,
-      pools: options.pools.map(storagePoolDto),
-      volumes: options.volumes.map(volumeDto),
-      networks: options.networks.map(networkDto),
+      pools: options.pools,
+      volumes: options.volumes,
+      networks: options.networks,
     };
   }
 

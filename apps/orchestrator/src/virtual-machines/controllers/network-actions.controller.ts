@@ -29,7 +29,6 @@ import {
 } from '@rebroid/core/virtual-machines/networks';
 import type { NetworkRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import { networkDto } from '../dto/host-inventory.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
   type NetworkActionResult,
@@ -71,7 +70,7 @@ export class NetworkActionsController {
     );
     return {
       host: hostReadStatusDto(host),
-      network: networkDto(network),
+      network,
       incomplete,
     };
   }
@@ -138,6 +137,6 @@ export class NetworkActionsController {
     host,
     network,
   }: NetworkActionResult): NetworkActionResponse {
-    return { host: hostReadStatusDto(host), network: networkDto(network) };
+    return { host: hostReadStatusDto(host), network };
   }
 }
