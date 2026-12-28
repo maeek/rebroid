@@ -6,7 +6,7 @@
 
 **All your machines in one browser tab: Android devices, virtual machines, Linux desktops and remote PCs, on your own servers.**
 
-[![Latest release](https://img.shields.io/github/v/release/maeek/rebroid?include_prereleases&sort=semver)](https://github.com/maeek/rebroid/releases)
+[![Latest release](https://img.shields.io/github/v/release/maeek/rebroid?sort=semver)](https://github.com/maeek/rebroid/releases)
 [![Release images](https://img.shields.io/github/actions/workflow/status/maeek/rebroid/publish-images.yml?label=images)](https://github.com/maeek/rebroid/actions/workflows/publish-images.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

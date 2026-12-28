@@ -372,7 +372,7 @@ If the host's SSH key changes, Rebroid stops connecting until an administrator c
 
 ### RDP
 
-A Windows machine, or a Linux guest with a suitable RDP server, can be shown over RDP instead of through its own screen. Rebroid installs nothing in the guest. This has not been tried on a real host yet.
+A Windows machine, or a Linux guest with a suitable RDP server, can be shown over RDP instead of through its own screen. Rebroid installs nothing in the guest.
 
 1. In Windows, sign in through the console and turn on **Settings → System → Remote Desktop**. Windows Home does not accept Remote Desktop connections.
 2. Check that the guest's firewall allows TCP port 3389 from its host. Windows opens the port itself, unless a policy or another firewall blocks it.
@@ -384,7 +384,7 @@ The connection starts on the host the machine runs on, so only that host must re
 
 ## Remote desktops
 
-Users can open computers that Rebroid does not manage, over RDP, VNC or SSH. This is new and has not been tried with real computers yet.
+Users can open computers that Rebroid does not manage, over RDP, VNC or SSH.
 
 1. Check that the [`stream-relay`](#components) service runs. It makes the connections, from this host's network.
 2. Turn on **Remote desktops** under **Administration → System → Features**. It is off at first.
@@ -396,7 +396,7 @@ Whoever has **Add remote desktops** can reach every computer that this host can 
 
 ## Containers
 
-Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux desktops in containers and show their screens in the console. This is new, and so far tried only with Chromium and Debian Xfce, watched in Firefox.
+Rebroid can run apps, such as Firefox, LibreOffice and VS Code, and Linux desktops in containers and show their screens in the console.
 
 1. Check that the [`firewall-agent` and `stream-relay`](#components) services run. The firewall keeps containers away from Rebroid, this host and your LAN, and they start only while it is available.
 2. Turn on **Containers** under **Administration → System → Features**. It needs Docker and is off at first.

@@ -645,7 +645,7 @@ Steps 2 to 5 go into the branch, so that nothing but the tag is left after the m
 3. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
 4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
 5. Put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/`, `deploy/` and `.github/ISSUE_TEMPLATE/`, and leave sentences about what an older release did.
-6. Merge to `main` through a pull request, which also starts the [browser tests](#checks), and make sure Checks pass on `main`, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
+6. Merge to `main` and make sure Checks and the [browser tests](#checks) pass there, including the release image build, the stack test and the upgrade test. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
 7. Tag the commit and push the tag. The date in the changelog should be this day.
 
    ```bash
@@ -676,4 +676,4 @@ Checks runs it in the `release-images` job, and a failure fails that job. `pnpm 
 
 Describe the problem and the resulting behaviour, and list the checks you ran. The [pull request template](.github/pull_request_template.md) asks about what is easy to miss: security, deployment, databases, API contracts, the agent protocol, both languages, and what must be tried by hand. Say which machines and hosts you tried a change on, because most tests use stand-ins for devices, guests, remote computers and other hosts. Keep changes focused and never commit secrets, local state or private APKs.
 
-Use GitHub issues for reproducible bugs and scoped feature requests. Reports from real libvirt hosts, Windows guests, remote desktops and Docker on other hosts help most, because these are new. Report vulnerabilities privately through the [security policy](SECURITY.md).
+Use GitHub issues for reproducible bugs and scoped feature requests. Report vulnerabilities privately through the [security policy](SECURITY.md).

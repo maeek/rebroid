@@ -107,7 +107,7 @@ The **Console** tab shows the machine's screen, also while it installs or starts
 
 ### RDP
 
-A running machine whose guest has Microsoft's Remote Desktop turned on, such as Windows Pro, can be shown over RDP instead of through its own screen. It carries sound, and needs nothing installed in the guest. [RDP](deployment.md#rdp) says how to turn it on in Windows and what must be reachable. It has not been tried with a real guest yet.
+A running machine whose guest has Microsoft's Remote Desktop turned on, such as Windows Pro, can be shown over RDP instead of through its own screen. It carries sound, and needs nothing installed in the guest. [RDP](deployment.md#rdp) says how to turn it on in Windows and what must be reachable.
 
 1. On the **Console** tab, switch from **Console** to **RDP**. This needs the permissions to control the console and to use its clipboard.
 2. Sign in with an account that exists in the guest. Rebroid creates no accounts.
@@ -202,7 +202,7 @@ If a container does not start or its screen stays empty, see [Operations](operat
 
 ### Workspaces
 
-Administrators decide under **Administration → Apps and desktops → Workspaces** what accounts can start. Choose **New workspace**, pick an app or a desktop from the catalogue, and save. The apps and desktops that come with Rebroid are images from [linuxserver.io](https://www.linuxserver.io/), and you can add [registries](#image-registries) of your own. So far only Chromium and Debian Xfce have been tried with Rebroid, watched in Firefox.
+Administrators decide under **Administration → Apps and desktops → Workspaces** what accounts can start. Choose **New workspace**, pick an app or a desktop from the catalogue, and save. The apps and desktops that come with Rebroid are images from [linuxserver.io](https://www.linuxserver.io/), and you can add [registries](#image-registries) of your own.
 
 | Setting            | What it does                                                                                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -256,7 +256,7 @@ The catalogue has the images that come with Rebroid. To offer others there, publ
 
 ## Remote desktops
 
-A remote desktop is a computer that Rebroid does not manage, such as your PC or a server. Rebroid is only the client: it shows the computer over RDP, VNC or SSH in the browser, installs nothing there and does not know whether it is on. An administrator first [turns this on](deployment.md#remote-desktops) and grants the permissions, which no group has at first. It has not been tried with real computers yet.
+A remote desktop is a computer that Rebroid does not manage, such as your PC or a server. Rebroid is only the client: it shows the computer over RDP, VNC or SSH in the browser, installs nothing there and does not know whether it is on. An administrator first [turns this on](deployment.md#remote-desktops) and grants the permissions, which no group has at first.
 
 Choose **New machine → Remote desktop**, then the protocol, the address and a name. It appears on **Machines** for you and for administrators. **Connect** on its page opens it.
 
@@ -411,7 +411,7 @@ On another host you can:
 - remove images, networks and volumes;
 - pull an image: choose the host when you pull. That host downloads the image itself, only from registries that need no sign-in.
 
-Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, clean-up tasks, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers). Docker on other hosts has not been tried on a real host yet.
+Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, clean-up tasks, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers).
 
 ## Container terminal
 
