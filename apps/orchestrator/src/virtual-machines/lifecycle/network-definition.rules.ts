@@ -1,4 +1,10 @@
 import type { NetworkDefinition } from '@rebroid/libvirt-adapter/contracts';
+import {
+  isHostOf,
+  parseIp,
+  subnetOf,
+  type IpAddress,
+} from '../networks/ip-address';
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
 /** Linux interface names stop at 15 characters. */
@@ -18,22 +24,10 @@ export interface NetworkDefinitionInput {
   };
 }
 
-/** The 32-bit value of a dotted IPv4 address, or null when the text is not one. */
-const ipv4ToNumber = (text: string): number | null => {
-  const parts = text.split('.');
-  if (parts.length !== 4) return null;
-  let value = 0;
-  for (const part of parts) {
-    if (!/^(0|[1-9]\d{0,2})$/.test(part)) return null;
-    const octet = Number(part);
-    if (octet > 255) return null;
-    value = value * 256 + octet;
-  }
-  return value;
+const parseIpv4 = (text: string): IpAddress | null => {
+  const address = parseIp(text);
+  return address?.family === 'ipv4' ? address : null;
 };
-
-const maskOf = (prefix: number): number =>
-  prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
 
 /**
  * Pure policy for a network an administrator defines: a safe name, an IPv4
@@ -55,24 +49,21 @@ export const checkNetworkDefinition = (
   if (!Number.isInteger(prefix) || prefix < 8 || prefix > 30) {
     return { ok: false, problem: 'prefix' };
   }
-  const own = ipv4ToNumber(address);
-  if (own === null) return { ok: false, problem: 'address' };
-  const mask = maskOf(prefix);
-  const network = (own & mask) >>> 0;
-  const broadcast = (network | ~mask) >>> 0;
-  if (own === network || own === broadcast) {
-    return { ok: false, problem: 'address' };
-  }
+  const own = parseIpv4(address);
+  if (!own) return { ok: false, problem: 'address' };
+  const subnet = subnetOf(own, prefix);
+  if (!isHostOf(own, subnet)) return { ok: false, problem: 'address' };
   const dhcp = input.ipv4.dhcp ?? null;
   if (dhcp) {
-    const start = ipv4ToNumber(dhcp.start);
-    const end = ipv4ToNumber(dhcp.end);
-    const inside = (value: number | null): value is number =>
-      value !== null && value > network && value < broadcast;
-    if (!inside(start) || !inside(end) || start > end) {
+    const start = parseIpv4(dhcp.start);
+    const end = parseIpv4(dhcp.end);
+    if (!start || !end || !isHostOf(start, subnet) || !isHostOf(end, subnet)) {
       return { ok: false, problem: 'dhcp' };
     }
-    if (own >= start && own <= end) return { ok: false, problem: 'dhcp' };
+    if (start.value > end.value) return { ok: false, problem: 'dhcp' };
+    if (own.value >= start.value && own.value <= end.value) {
+      return { ok: false, problem: 'dhcp' };
+    }
   }
   return {
     ok: true,

@@ -47,6 +47,7 @@ describe('checkNetworkDefinition', () => {
     expect(at('10.20.0.255')).toBe('address');
     expect(at('10.20.0.256')).toBe('address');
     expect(at('not-an-address')).toBe('address');
+    expect(at('fd00::1')).toBe('address');
     expect(at('10.20.0.1', 31)).toBe('prefix');
     expect(at('10.20.0.1', 4)).toBe('prefix');
   });
@@ -61,5 +62,6 @@ describe('checkNetworkDefinition', () => {
     expect(range('10.20.0.50', '10.20.0.10')).toBe('dhcp');
     expect(range('10.20.0.0', '10.20.0.10')).toBe('dhcp');
     expect(range('10.20.0.1', '10.20.0.10')).toBe('dhcp');
+    expect(range('10.20.0.10', 'fd00::20')).toBe('dhcp');
   });
 });
