@@ -65,6 +65,18 @@ test("linked release headings parse", () => {
   assert.equal(releaseNotes("v1.0.0", changelog), "- First.\n");
 });
 
+test("links to files point to the tag, and other links stay", () => {
+  const changelog = [
+    "## v1.0.0 - 2026-12-20",
+    "",
+    "- See [RDP](docs/deployment.md#rdp) and [libvirt](https://libvirt.org).",
+  ].join("\n");
+  assert.match(
+    releaseNotes("v1.0.0", changelog),
+    /\[RDP\]\(https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/v1\.0\.0\/docs\/deployment\.md#rdp\) and \[libvirt\]\(https:\/\/libvirt\.org\)/,
+  );
+});
+
 test("versions with leading zeros are not release tags", () => {
   assert.throws(() => floatingTags("v01.2.3", []), /not a release tag/);
   assert.deepEqual(floatingTags("v1.2.3", ["v01.9.0"]), ["1.2", "1", "latest"]);

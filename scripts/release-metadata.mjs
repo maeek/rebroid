@@ -6,8 +6,9 @@
 //     A backport such as v1.1.5 after v1.2.0 moves only "1.1". Pre-releases move none.
 //
 //   node scripts/release-metadata.mjs notes <tag>
-//     Prints the CHANGELOG.md section for the tag. A pre-release without its own
-//     section uses Unreleased. Fails when a release has no notes.
+//     Prints the CHANGELOG.md section for the tag, with links to the files of that
+//     tag. A pre-release without its own section uses Unreleased. Fails when a
+//     release has no notes.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -58,6 +59,13 @@ export function floatingTags(tag, existingTags) {
   return tags;
 }
 
+// A link to a file of the repository works in CHANGELOG.md, but not on the page of a GitHub Release.
+const linkToTag = (notes, tag) =>
+  notes.replace(
+    /\]\((?![a-z][a-z\d+.-]*:|#)([^)\s]+)\)/gi,
+    `](https://github.com/${process.env.GITHUB_REPOSITORY ?? "maeek/rebroid"}/blob/${tag}/$1)`,
+  );
+
 export function releaseNotes(tag, changelog) {
   const release = parseRelease(tag);
   const sections = new Map();
@@ -84,7 +92,7 @@ export function releaseNotes(tag, changelog) {
       `CHANGELOG.md has no notes for ${tag}. Add a "## ${tag} - YYYY-MM-DD" section before tagging.`,
     );
   }
-  return `${notes}\n`;
+  return `${linkToTag(notes, tag)}\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
