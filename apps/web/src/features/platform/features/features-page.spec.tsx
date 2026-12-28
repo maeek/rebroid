@@ -10,6 +10,7 @@ import {
 } from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { renderWithLocale } from '@/test/i18n'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
@@ -35,22 +36,8 @@ vi.mock('@/server/orchestrator/settings/actions', () => ({
 type FeatureRow = FeatureFlagManifest['features'][number]
 
 const createFeature = (overrides: Partial<FeatureRow> & Pick<FeatureRow, 'key'>): FeatureRow => ({
-  owner: 'automations',
+  ...previewFeature(overrides.key, 'automations', 'Feature description.'),
   revision: 7,
-  description: 'Feature description.',
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
   ...overrides
 })
 

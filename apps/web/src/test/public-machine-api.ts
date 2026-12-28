@@ -6,6 +6,7 @@ import { issueApiToken } from '@/server/auth/api-tokens'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { dispatchPublicRequest } from '@/server/public-api/dispatch'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { completeTestAdministratorSetup } from './test-administrator'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -97,25 +98,9 @@ const commands = [
 
 export const features = {
   revision: 1,
-  features: (['feature.workflows', 'feature.virtual-machines', 'feature.docker'] as const).map(key => ({
-    key,
-    owner: 'automations',
-    revision: 1,
-    description: '',
-    control: 'runtime',
-    mutable: true,
-    enabled: true,
-    supported: true,
-    support: { status: 'available', message: '' },
-    effective: true,
-    syncStatus: 'applied',
-    syncErrorCode: null,
-    disablePolicy: 'block_new',
-    lifecycle: 'permanent',
-    removalCondition: null,
-    dependencies: [],
-    conflicts: []
-  }))
+  features: (['feature.workflows', 'feature.virtual-machines', 'feature.docker'] as const).map(key =>
+    previewFeature(key, 'automations')
+  )
 }
 export const machine = {
   hostId: target.hostId,

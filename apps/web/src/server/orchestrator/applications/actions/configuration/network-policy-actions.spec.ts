@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags, requireFeature } from '../../../features'
 import { OrchestratorRequestError } from '../../../request'
@@ -63,23 +64,9 @@ const disabledFirewall: FeatureFlagManifest = {
   revision: 1,
   features: [
     {
-      key: 'feature.firewall',
-      owner: 'network-policy',
-      description: 'Firewall enforcement.',
-      revision: 1,
-      control: 'runtime',
-      mutable: true,
+      ...previewFeature('feature.firewall', 'network-policy', 'Firewall enforcement.'),
       enabled: false,
-      supported: true,
-      support: { status: 'available', message: '' },
-      effective: false,
-      syncStatus: 'applied',
-      syncErrorCode: null,
-      disablePolicy: 'block_new',
-      lifecycle: 'permanent',
-      removalCondition: null,
-      dependencies: [],
-      conflicts: []
+      effective: false
     }
   ]
 }
@@ -348,23 +335,9 @@ describe('network policy actions', () => {
       revision: 1,
       features: [
         {
-          key: 'feature.resource-quota',
-          owner: 'android-apps',
-          description: 'Per-user resource quotas.',
-          revision: 1,
-          control: 'runtime',
-          mutable: true,
+          ...previewFeature('feature.resource-quota', 'android-apps', 'Per-user resource quotas.'),
           enabled: false,
-          supported: true,
-          support: { status: 'available', message: '' },
-          effective: false,
-          syncStatus: 'applied',
-          syncErrorCode: null,
-          disablePolicy: 'block_new',
-          lifecycle: 'permanent',
-          removalCondition: null,
-          dependencies: [],
-          conflicts: []
+          effective: false
         }
       ]
     })

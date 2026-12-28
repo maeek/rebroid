@@ -47,6 +47,7 @@ import { HostsPageEntry } from '@/features/virtual-machines/hosts/hosts-page-ent
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
+import { previewFeature } from '@/shared/testing/preview-features'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({
@@ -92,25 +93,8 @@ vi.mock('@/features/applications/pages/shared/application-page-data.server', () 
   getApplicationPageMetadata: vi.fn()
 }))
 
-const gatedFeature = (key: FeatureFlagState['key'], owner: FeatureFlagState['owner']): FeatureFlagState => ({
-  key,
-  owner,
-  description: key,
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  revision: 1,
-  dependencies: [],
-  conflicts: []
-})
+const gatedFeature = (key: FeatureFlagState['key'], owner: FeatureFlagState['owner']): FeatureFlagState =>
+  previewFeature(key, owner, key)
 
 /** The next gate reads this manifest, not one a previous gate still shares. */
 const serveManifest = (manifest: FeatureFlagManifest) => {
@@ -235,23 +219,10 @@ describe('feature-gated routes', () => {
     'only serves %s to direct requests when its feature is enabled',
     async (name, page, entry, key, owner, disablePolicy) => {
       const feature: FeatureFlagState = {
-        key,
-        owner,
-        description: name,
-        control: 'runtime',
-        mutable: true,
+        ...previewFeature(key, owner, name),
         enabled: false,
-        supported: true,
-        support: { status: 'available', message: '' },
         effective: false,
-        syncStatus: 'applied',
-        syncErrorCode: null,
-        disablePolicy,
-        lifecycle: 'permanent',
-        removalCondition: null,
-        revision: 1,
-        dependencies: [],
-        conflicts: []
+        disablePolicy
       }
       serveManifest({ revision: 1, features: [feature] })
       await expect(page()).rejects.toThrow('not-found')

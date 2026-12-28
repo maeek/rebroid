@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { renderWithLocale } from '@/test/i18n'
 import { PlatformServicesPage } from './services-page'
 import { servicesPreviewHealth } from './services-preview'
@@ -23,25 +24,7 @@ vi.mock('@/features/platform/system/system-resources-page', () => ({
   SystemResources: ({ children }: { children: React.ReactNode }) => <div>Host vitals{children}</div>
 }))
 
-const feature = (key: FeatureFlagState['key']): FeatureFlagState => ({
-  key,
-  owner: 'display',
-  description: 'Service feature.',
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  revision: 1,
-  dependencies: [],
-  conflicts: []
-})
+const feature = (key: FeatureFlagState['key']): FeatureFlagState => previewFeature(key, 'display', 'Service feature.')
 
 const manifest: FeatureFlagManifest = {
   revision: 1,

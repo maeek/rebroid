@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { isFeatureEffective } from './feature-availability'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const feature = (overrides: Partial<FeatureFlagState>): FeatureFlagState => ({
-  key: 'feature.display-virtual',
-  owner: 'display',
-  description: 'Virtual display.',
-  revision: 1,
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
+  ...previewFeature('feature.display-virtual', 'display', 'Virtual display.'),
   ...overrides
 })
 

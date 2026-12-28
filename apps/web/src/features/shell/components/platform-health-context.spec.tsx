@@ -4,6 +4,7 @@ import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { PlatformHealthProvider, usePlatformHealth } from './platform-health-context'
 import { ProtectedNavigation } from './protected-navigation'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
@@ -36,23 +37,9 @@ const summary: OrchestratorHealth = {
 }
 
 const feature = (key: FeatureFlagState['key'], enabled: boolean): FeatureFlagState => ({
-  key,
-  owner: 'automations',
-  description: 'Optional service',
-  control: 'runtime',
-  mutable: true,
+  ...previewFeature(key, 'automations', 'Optional service'),
   enabled,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: enabled,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  revision: 1,
-  dependencies: [],
-  conflicts: []
+  effective: enabled
 })
 
 const sidebar = (optionalServicesEnabled = true, canManage = true, externalDevicesEnabled = false) => (

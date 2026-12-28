@@ -1,29 +1,14 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { featureDestination, featureLabel, groupFeaturesForDisplay } from './feature-presentation'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platformFeatures' })
 
 const feature = (key: FeatureFlagKey, overrides: Partial<FeatureFlagState> = {}): FeatureFlagState => ({
-  key,
-  owner: 'automations',
-  description: 'Feature description.',
-  revision: 1,
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: [],
+  ...previewFeature(key, 'automations', 'Feature description.'),
   ...overrides
 })
 
