@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { applicationPreview } from '@/shared/testing/application-preview'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
 import { listVisibleApplications } from './application-list-query'
 import { orchestratorAppCatalogClient } from './catalog-client'
@@ -7,12 +8,7 @@ import { orchestratorAppCatalogClient } from './catalog-client'
 vi.mock('../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('./catalog-client', () => ({ orchestratorAppCatalogClient: { listApplications: vi.fn() } }))
-const owner = {
-  isPlatformAdmin: false,
-  ownerUserId: applicationPreview.ownerUserId,
-  permissions: {},
-  quotas: {}
-} as Awaited<ReturnType<typeof getCurrentUserContext>>
+const owner = accountContext({ ownerUserId: applicationPreview.ownerUserId!, permissions: {} })
 const other = { ...applicationPreview, id: 'other', ownerUserId: 'other-owner' }
 beforeEach(() => {
   vi.mocked(orchestratorAppCatalogClient.listApplications).mockResolvedValue([applicationPreview, other])

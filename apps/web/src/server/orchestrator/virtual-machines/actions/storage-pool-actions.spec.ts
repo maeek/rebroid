@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { accountContext, onlyResult, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
@@ -23,15 +24,7 @@ vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
 const poolUuid = 'a2000000-0000-4000-8000-000000000001'
-const host = {
-  hostId: 'lab-1',
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: '2026-12-18T10:00:00.000Z'
-}
+const host = virtualMachineHostStatus({ refreshedAt: '2026-12-18T10:00:00.000Z' })
 const pool = {
   hostId: 'lab-1',
   uuid: poolUuid,
@@ -46,20 +39,8 @@ const pool = {
 }
 const fetchMock = vi.fn()
 
-/** The result of the only item of a bulk action. */
-const only = async <Value>(request: Promise<ActionResult<ActionResult<Value>[]>>) => {
-  const outcome = await request
-  if (!outcome.ok || outcome.data.length !== 1) throw new Error('Expected one result')
-  return outcome.data[0]
-}
-
 const signIn = (admin: boolean) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin: admin,
-    permissions: fullPermissions as PermissionMap,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: admin }))
 
 const answer = (body: unknown, status = 200) =>
   fetchMock.mockResolvedValueOnce(body === null ? new Response(null, { status }) : Response.json(body, { status }))
@@ -88,7 +69,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('storage pool actions', () => {
   it('activates and deactivates a pool and returns it read again', async () => {
     answer({ host, pool })
-    expect(await only(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({
+    expect(await onlyResult(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({
       ok: true,
       data: { pool: { uuid: poolUuid, state: 'running' } }
     })
@@ -99,7 +80,7 @@ describe('storage pool actions', () => {
     expect(header('x-rebroid-vm-scope')).toBe('all')
 
     answer({ host, pool: { ...pool, state: 'inactive' } })
-    expect(await only(deactivateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({
+    expect(await onlyResult(deactivateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({
       ok: true,
       data: { pool: { state: 'inactive' } }
     })
@@ -129,7 +110,7 @@ describe('storage pool actions', () => {
 
   it('sets autostart with the flag in the body', async () => {
     answer({ host, pool: { ...pool, autostart: false } })
-    expect(await only(setStoragePoolsAutostartAction([{ hostId: 'lab-1', poolUuid }], false))).toMatchObject({
+    expect(await onlyResult(setStoragePoolsAutostartAction([{ hostId: 'lab-1', poolUuid }], false))).toMatchObject({
       ok: true,
       data: { pool: { autostart: false } }
     })
@@ -154,7 +135,7 @@ describe('storage pool actions', () => {
 
   it('deletes a volume by name', async () => {
     answer(null, 204)
-    expect(await only(removeVolumesAction('lab-1', poolUuid, ['web disk.qcow2']))).toMatchObject({ ok: true })
+    expect(await onlyResult(removeVolumesAction('lab-1', poolUuid, ['web disk.qcow2']))).toMatchObject({ ok: true })
     expect(lastCall().url.pathname).toBe(
       `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes/web%20disk.qcow2`
     )
@@ -205,12 +186,12 @@ describe('storage pool actions', () => {
   })
 
   it('refuses a volume delete without a name or for a non-administrator', async () => {
-    expect(await only(removeVolumesAction('lab-1', poolUuid, ['']))).toMatchObject({
+    expect(await onlyResult(removeVolumesAction('lab-1', poolUuid, ['']))).toMatchObject({
       ok: false,
       error: { code: 'validation' }
     })
     signIn(false)
-    expect(await only(removeVolumesAction('lab-1', poolUuid, ['a.img']))).toMatchObject({ ok: false })
+    expect(await onlyResult(removeVolumesAction('lab-1', poolUuid, ['a.img']))).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
@@ -224,11 +205,13 @@ describe('storage pool actions', () => {
   })
 
   it('refuses a malformed pool before calling the orchestrator', async () => {
-    expect(await only(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid: 'nope' }]))).toMatchObject({
+    expect(await onlyResult(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid: 'nope' }]))).toMatchObject({
       ok: false,
       error: { code: 'validation' }
     })
-    expect(await only(setStoragePoolsAutostartAction([{ hostId: 'lab-1', poolUuid }], 'yes' as never))).toMatchObject({
+    expect(
+      await onlyResult(setStoragePoolsAutostartAction([{ hostId: 'lab-1', poolUuid }], 'yes' as never))
+    ).toMatchObject({
       ok: false
     })
     expect(fetchMock).not.toHaveBeenCalled()
@@ -316,7 +299,7 @@ describe('storage pool actions', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     signIn(true)
     vi.mocked(requireFeature).mockRejectedValue(new Error('disabled'))
-    expect(await only(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({ ok: false })
+    expect(await onlyResult(activateStoragePoolsAction([{ hostId: 'lab-1', poolUuid }]))).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

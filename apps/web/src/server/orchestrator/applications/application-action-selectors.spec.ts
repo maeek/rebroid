@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getApplicationLogsRoute } from '@/app/api/bff/devices/[id]/runtime/logs/route'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { applicationPreview } from '@/shared/testing/application-preview'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
 import { updateNetworkPolicyAction } from './actions/configuration/network-policy-actions'
 import { requestApplicationStartAction, requestApplicationDeletionAction } from './actions/lifecycle/lifecycle-actions'
@@ -36,17 +37,18 @@ const readLogs = async (source: string, tail?: number) => {
 
 describe('application action URL selectors', () => {
   beforeEach(() => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner-1',
-      isPlatformAdmin: false,
-      permissions: {
-        'applications:view-logs': true,
-        'applications:configure-egress': true,
-        'applications:transfer-files': true,
-        'applications:manage-files': true
-      },
-      quotas: { maxOpenApps: null, maxSessionSeconds: 3600, maxCpuCpus: null, maxMemoryMb: null }
-    })
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      accountContext({
+        ownerUserId: 'owner-1',
+        permissions: {
+          'applications:view-logs': true,
+          'applications:configure-egress': true,
+          'applications:transfer-files': true,
+          'applications:manage-files': true
+        },
+        quotas: { maxSessionSeconds: 3600 }
+      })
+    )
     fetchUpstream.mockImplementation(input => {
       const path = new URL(input instanceof Request ? input.url : input).pathname
       const log = (output: string) => ({ source: 'container', collectedAt: '2026-11-07T10:00:00Z', output })

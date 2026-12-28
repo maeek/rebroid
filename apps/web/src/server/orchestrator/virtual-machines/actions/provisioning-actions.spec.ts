@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { accountContext, machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import { previewNewMachineXml } from '../provisioning-reads'
@@ -16,33 +17,8 @@ vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
 const templateId = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
-const host = {
-  hostId: 'lab-1',
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-}
-const machine = {
-  hostId: 'lab-1',
-  uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c02',
-  name: 'build',
-  state: 'running',
-  stateReason: 'booted',
-  vcpus: 2,
-  memoryBytes: 1024,
-  firmware: null,
-  osIcon: null,
-  autostart: false,
-  persistent: true,
-  ownerUserId: 'user-1',
-  tags: [],
-  note: '',
-  displayName: null,
-  icon: null
-}
+const host = virtualMachineHostStatus()
+const machine = machineSummary({ uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c02' })
 /** Libvirt's own UUIDs need not be of an RFC variant. */
 const poolUuid = '11111111-1111-1111-1111-111111111111'
 const recipe = {
@@ -67,12 +43,7 @@ const recipe = {
 const template = { name: 'Lab', description: '', hostId: 'lab-1', recipe, maxPerUser: null, enabled: true }
 const fetchMock = vi.fn()
 const signIn = (isPlatformAdmin: boolean, permissions = fullPermissions) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin,
-    permissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin, permissions }))
 const sentBody = () => {
   const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
   return JSON.parse(init.body as string) as unknown

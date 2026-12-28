@@ -1,6 +1,7 @@
 import { containerFailures } from '@rebroid/core/automation/container-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAppCatalogClient as apps } from '../applications/catalog-client'
 import { externalDeviceClient as devices } from '../external-devices/client'
 import { requireFeature } from '../features'
@@ -22,12 +23,10 @@ vi.mock('../applications/catalog-client', () => ({
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
 vi.mock('./client', () => ({ orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn(), run: vi.fn() } }))
 
-const user = {
+const user = accountContext({
   ownerUserId: 'owner',
-  isPlatformAdmin: false,
-  permissions: { 'automations:run': true, 'devices:use-external': true, 'applications:start': true },
-  quotas: {}
-} as Parameters<typeof executeShortcut>[0]
+  permissions: { 'automations:run': true, 'devices:use-external': true, 'applications:start': true }
+}) as Parameters<typeof executeShortcut>[0]
 const managed: WorkflowShortcutInput = {
   name: 'Shop card',
   automationId: 'workflow',

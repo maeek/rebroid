@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { previewFeature } from '@/shared/testing/preview-features'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
 import { loadFeatureFlags } from '../features'
 import { orchestratorEgressGatewaysClient } from './client'
@@ -37,36 +39,11 @@ const gateway = (id: string, name: string, state: EgressGateway['state']): Egres
 
 const manifest = (effective: boolean): FeatureFlagManifest => ({
   revision: 1,
-  features: [
-    {
-      key: 'feature.egress-gateways',
-      owner: 'network-policy',
-      description: '',
-      revision: 1,
-      control: 'runtime',
-      mutable: true,
-      enabled: effective,
-      supported: true,
-      support: { status: 'available', message: '' },
-      effective,
-      syncStatus: 'applied',
-      syncErrorCode: null,
-      disablePolicy: 'block_new',
-      lifecycle: 'permanent',
-      removalCondition: null,
-      dependencies: [],
-      conflicts: []
-    }
-  ]
+  features: [{ ...previewFeature('feature.egress-gateways', 'network-policy'), enabled: effective, effective }]
 })
 
 const signIn = (permissions: PermissionMap, isPlatformAdmin = false) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin,
-    permissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin, permissions }))
 
 beforeEach(() => {
   vi.resetAllMocks()

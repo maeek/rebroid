@@ -1,18 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { orchestratorVirtualMachinesClient as client } from './client'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 
-const hostStatus = {
-  hostId: 'local',
-  name: 'Local',
-  kind: 'local',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-}
+const hostStatus = virtualMachineHostStatus({ hostId: 'local', name: 'Local', kind: 'local' })
 const fetchMock = vi.fn()
 
 beforeEach(() => {

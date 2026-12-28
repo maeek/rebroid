@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { applyStreamEvent } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { shutdownInFlightTimeoutMs, useVirtualMachineActionRunner } from './use-virtual-machine-action-runner'
-import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -49,34 +50,8 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
 }))
 
 const target = { hostId: 'lab-1', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }
-const host = {
-  hostId: 'lab-1',
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-} as const
-const summary = (state: string, uuid = target.uuid) =>
-  ({
-    hostId: 'lab-1',
-    uuid,
-    name: 'build',
-    state,
-    stateReason: 'booted',
-    vcpus: 2,
-    memoryBytes: 1024,
-    firmware: null,
-    osIcon: null,
-    autostart: false,
-    persistent: true,
-    ownerUserId: 'user-1',
-    tags: [],
-    note: '',
-    displayName: null,
-    icon: null
-  }) as unknown as VirtualMachineList['machines'][number]
+const host = virtualMachineHostStatus()
+const summary = (state: VirtualMachineSummary['state'], uuid = target.uuid) => machineSummary({ uuid, state })
 const other = '0a1b2c3d-0000-4000-8000-000000000002'
 
 let client: QueryClient

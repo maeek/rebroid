@@ -3,6 +3,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { accountContext, onlyResult, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
@@ -26,15 +27,7 @@ vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
 const hostId = 'lab-1'
 const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
-const hostStatus = {
-  hostId,
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-}
+const hostStatus = virtualMachineHostStatus({ hostId })
 const network = {
   hostId,
   uuid,
@@ -47,20 +40,8 @@ const network = {
 }
 const fetchMock = vi.fn()
 
-/** The result of the only item of a bulk action. */
-const only = async <Value>(request: Promise<ActionResult<ActionResult<Value>[]>>) => {
-  const outcome = await request
-  if (!outcome.ok || outcome.data.length !== 1) throw new Error('Expected one result')
-  return outcome.data[0]
-}
-
 const signIn = (admin: boolean) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin: admin,
-    permissions: fullPermissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: admin }))
 
 const answerWithNetwork = () => fetchMock.mockResolvedValueOnce(Response.json({ host: hostStatus, network }))
 
@@ -86,7 +67,7 @@ describe('network actions', () => {
     ['stop', stopVirtualMachineNetworksAction]
   ] as const)('posts %s and returns the network read again', async (name, action) => {
     answerWithNetwork()
-    expect(await only(action([{ hostId, uuid }]))).toMatchObject({
+    expect(await onlyResult(action([{ hostId, uuid }]))).toMatchObject({
       ok: true,
       data: { network: { uuid, state: 'active' } }
     })
@@ -107,7 +88,7 @@ describe('network actions', () => {
 
   it('refuses an account that is not an administrator before calling the orchestrator', async () => {
     signIn(false)
-    expect(await only(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
+    expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
       ok: false,
       error: { code: 'forbidden', status: 403 }
     })
@@ -117,7 +98,9 @@ describe('network actions', () => {
   })
 
   it('rejects an input that is not a host and a network id', async () => {
-    expect(await only(stopVirtualMachineNetworksAction([{ hostId: 'bad host!', uuid: 'not-a-uuid' }]))).toMatchObject({
+    expect(
+      await onlyResult(stopVirtualMachineNetworksAction([{ hostId: 'bad host!', uuid: 'not-a-uuid' }]))
+    ).toMatchObject({
       ok: false,
       error: { code: 'validation' }
     })
@@ -128,7 +111,7 @@ describe('network actions', () => {
     vi.mocked(requireFeature).mockRejectedValue(
       new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
     )
-    expect(await only(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
+    expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
       ok: false,
       error: { code: 'not_found', status: 404 }
     })
@@ -137,7 +120,7 @@ describe('network actions', () => {
 
   it('reports an orchestrator conflict with the action’s own message', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ code: 'invalid_state', message: 'x' }, { status: 409 }))
-    expect(await only(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
+    expect(await onlyResult(startVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({
       ok: false,
       error: { status: 409 }
     })
@@ -248,7 +231,7 @@ describe('network actions', () => {
 
     it('deletes a network with DELETE', async () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
-      expect(await only(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: true })
+      expect(await onlyResult(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: true })
       expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}`)
       expect(lastCall().init.method).toBe('DELETE')
       expect(audited()).toEqual([
@@ -259,7 +242,7 @@ describe('network actions', () => {
     it('refuses create and delete for an account that is not an administrator', async () => {
       signIn(false)
       expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({ ok: false })
-      expect(await only(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: false })
+      expect(await onlyResult(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: false })
       expect(fetchMock).not.toHaveBeenCalled()
     })
   })

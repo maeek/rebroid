@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
 import { readMachineRemovalPlan } from './provisioning-reads'
@@ -38,11 +39,8 @@ it.each([
   ['shows', true, '/srv/images/web.qcow2'],
   ['hides', false, null]
 ])('%s where a disk is on the host with backend details %s', async (_name, allowed, source) => {
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin: false,
-    permissions: { ...fullPermissions, 'virtual-machines:view-backend-details': allowed },
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(
+    accountContext({ permissions: { ...fullPermissions, 'virtual-machines:view-backend-details': allowed } })
+  )
   expect(await readMachineRemovalPlan('lab-1', uuid)).toEqual({ disks: [{ ...disk, volume, source }] })
 })

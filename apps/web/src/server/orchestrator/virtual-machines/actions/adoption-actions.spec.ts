@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getMachines } from '@/app/api/bff/virtual-machines/machines/route'
+import { accountContext, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
@@ -20,15 +21,7 @@ vi.mock('@/server/users/virtual-machine-owners', () => ({
 const hostId = 'lab-1'
 const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 const otherUuid = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
-const hostStatus = {
-  hostId,
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-}
+const hostStatus = virtualMachineHostStatus({ hostId })
 
 type Record = {
   uuid: string
@@ -88,12 +81,13 @@ const fakeOrchestrator = (records: Record[], { failMetadata = false } = {}) =>
   })
 
 const signIn = (ownerUserId: string, isPlatformAdmin: boolean) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId,
-    isPlatformAdmin,
-    permissions: { 'virtual-machines:view': true } as unknown as PermissionMap,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(
+    accountContext({
+      ownerUserId,
+      isPlatformAdmin,
+      permissions: { 'virtual-machines:view': true } as unknown as PermissionMap
+    })
+  )
 
 const machinesFor = async (ownerUserId: string, isPlatformAdmin = false) => {
   signIn(ownerUserId, isPlatformAdmin)

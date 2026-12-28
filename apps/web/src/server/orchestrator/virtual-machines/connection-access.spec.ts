@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorVirtualMachinesClient as client } from './client'
 import { loadConnectableMachines, loadConnectionAccess } from './connection-access'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -24,12 +25,13 @@ const turnOn = (...keys: FeatureFlagKey[]) =>
       ReturnType<typeof loadFeatureFlags>
     >)
 const signIn = (granted: PermissionMap, isPlatformAdmin = false) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'anna',
-    isPlatformAdmin,
-    permissions: granted,
-    quotas: {}
-  } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  vi
+    .mocked(getCurrentUserContext)
+    .mockResolvedValue(
+      accountContext({ ownerUserId: 'anna', isPlatformAdmin, permissions: granted }) as Awaited<
+        ReturnType<typeof getCurrentUserContext>
+      >
+    )
 
 beforeEach(() => {
   vi.resetAllMocks()

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { accountContext, machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
@@ -28,33 +29,8 @@ vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
 const hostId = 'lab-1'
 const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
-const hostStatus = {
-  hostId,
-  name: 'Lab',
-  kind: 'agent',
-  state: 'connected',
-  available: true,
-  stale: false,
-  refreshedAt: null
-}
-const machine = {
-  hostId,
-  uuid,
-  name: 'build',
-  state: 'running',
-  stateReason: 'booted',
-  vcpus: 2,
-  memoryBytes: 1024,
-  firmware: null,
-  osIcon: null,
-  autostart: false,
-  persistent: true,
-  ownerUserId: 'user-1',
-  tags: [],
-  note: '',
-  displayName: null,
-  icon: null
-}
+const hostStatus = virtualMachineHostStatus({ hostId })
+const machine = machineSummary({ hostId, uuid })
 const fetchMock = vi.fn()
 
 const permissionsFor = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, true])) as unknown as PermissionMap
@@ -64,12 +40,9 @@ const signIn = ({
   permissions = fullPermissions,
   maxOpenApps = null
 }: { admin?: boolean; permissions?: PermissionMap; maxOpenApps?: number | null } = {}) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin: admin,
-    permissions,
-    quotas: { maxOpenApps, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi
+    .mocked(getCurrentUserContext)
+    .mockResolvedValue(accountContext({ isPlatformAdmin: admin, permissions, quotas: { maxOpenApps } }))
 
 const answer = (body: unknown, status = 200) => fetchMock.mockResolvedValueOnce(Response.json(body, { status }))
 const answerWithMachine = () => answer({ host: hostStatus, machine })

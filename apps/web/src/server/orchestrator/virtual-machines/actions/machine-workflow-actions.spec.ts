@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAutomationsClient } from '../../automations/client'
 import { getCurrentUserContext } from '../../current-user'
 import { orchestratorVirtualMachinesClient } from '../client'
@@ -26,12 +27,7 @@ const run = (id: string, targetHostId: string) => ({
   targetDeviceId: uuid
 })
 const signIn = (isPlatformAdmin: boolean) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'admin-1',
-    isPlatformAdmin,
-    permissions: fullPermissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ ownerUserId: 'admin-1', isPlatformAdmin }))
 
 beforeEach(() => {
   vi.resetAllMocks()

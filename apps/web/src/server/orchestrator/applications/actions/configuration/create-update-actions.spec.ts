@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { previewFeature } from '@/shared/testing/preview-features'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
 import { orchestratorAppCatalogClient } from '../../catalog-client'
@@ -25,12 +27,9 @@ const appId = '3efe13c4-d805-42f9-a583-c6c6f6815b62'
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'owner',
-    isPlatformAdmin: true,
-    permissions: fullPermissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  vi.mocked(getCurrentUserContext).mockResolvedValue(
+    accountContext({ ownerUserId: 'owner', isPlatformAdmin: true }) as Awaited<ReturnType<typeof getCurrentUserContext>>
+  )
 })
 
 describe('app settings input', () => {
@@ -103,12 +102,12 @@ describe('app settings input', () => {
 
 describe('permissions for app settings', () => {
   const without = (...missing: PermissionId[]) =>
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: false,
-      permissions: { ...fullPermissions, ...Object.fromEntries(missing.map(permission => [permission, false])) },
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      accountContext({
+        ownerUserId: 'owner',
+        permissions: { ...fullPermissions, ...Object.fromEntries(missing.map(permission => [permission, false])) }
+      }) as Awaited<ReturnType<typeof getCurrentUserContext>>
+    )
 
   const refusal = (message: string) => ({ ok: false, error: { code: 'forbidden', status: 403, message } })
   const resources = refusal('You do not have permission to change resource limits.')
@@ -176,12 +175,12 @@ describe('permissions for app settings', () => {
 
 describe('internet-only network access on creation', () => {
   it('needs permission to use the internet', async () => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: false,
-      permissions: { ...fullPermissions, 'applications:use-internet': false },
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      accountContext({
+        ownerUserId: 'owner',
+        permissions: { ...fullPermissions, 'applications:use-internet': false }
+      }) as Awaited<ReturnType<typeof getCurrentUserContext>>
+    )
 
     const result = await submitCreateApplicationAction({
       name: 'Signal',
@@ -198,23 +197,9 @@ describe('internet-only network access on creation', () => {
 })
 
 const effectiveFeature = (key: FeatureFlagState['key'], effective = true): FeatureFlagState => ({
-  key,
-  owner: 'network-policy',
-  description: '',
-  revision: 1,
-  control: 'runtime',
-  mutable: true,
+  ...previewFeature(key, 'network-policy'),
   enabled: effective,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  dependencies: [],
-  conflicts: []
+  effective
 })
 
 const egressManifest = (effective: boolean): FeatureFlagManifest => ({
@@ -247,12 +232,12 @@ describe('internet route on creation', () => {
 
   it('needs permission to use egress gateways', async () => {
     vi.mocked(loadFeatureFlags).mockResolvedValueOnce(egressManifest(true))
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: false,
-      permissions: { ...fullPermissions, 'applications:use-egress-gateways': false },
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      accountContext({
+        ownerUserId: 'owner',
+        permissions: { ...fullPermissions, 'applications:use-egress-gateways': false }
+      }) as Awaited<ReturnType<typeof getCurrentUserContext>>
+    )
 
     await expect(createWithGateway()).resolves.toMatchObject({
       ok: false,

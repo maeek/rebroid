@@ -11,6 +11,7 @@ import { listRecentApplications, rememberRecentApplication } from '@/server/pers
 import { listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { saveWebSettings } from '@/server/web-settings/store'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../../current-user'
 import { OrchestratorRequestError } from '../../../request'
 import { orchestratorAppCatalogClient } from '../../catalog-client'
@@ -54,12 +55,7 @@ describe('application lifecycle acknowledgements', () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-web-delete-'))
     vi.stubEnv('WEB_DATABASE_PATH', join(directory, 'state.sqlite'))
     vi.resetAllMocks()
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: true,
-      permissions: fullPermissions,
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    })
+    vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ ownerUserId: 'owner', isPlatformAdmin: true }))
     vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockResolvedValue({
       ownerUserId: 'owner',
       deviceId: id,
@@ -137,12 +133,9 @@ describe('application lifecycle acknowledgements', () => {
   ] as const)(
     'checks profile deletion access for %s with delete permission %s',
     async (ownerUserId, canDelete, code) => {
-      vi.mocked(getCurrentUserContext).mockResolvedValue({
-        ownerUserId,
-        isPlatformAdmin: false,
-        permissions: { 'applications:delete': canDelete },
-        quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-      })
+      vi.mocked(getCurrentUserContext).mockResolvedValue(
+        accountContext({ ownerUserId, permissions: { 'applications:delete': canDelete } })
+      )
       await expect(deleteApplicationProfileAction(id, 'Work')).resolves.toMatchObject({ ok: false, error: { code } })
       expect(orchestratorAppLifecycleClient.deleteSavedProfile).not.toHaveBeenCalled()
     }
@@ -229,12 +222,7 @@ describe('application lifecycle acknowledgements', () => {
   })
 
   it('preserves the stop permission and stable error code', async () => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: false,
-      permissions: {},
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    })
+    vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ ownerUserId: 'owner', permissions: {} }))
     await expect(requestApplicationStopAction(id)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestratorAppLifecycleClient.stopApplication).not.toHaveBeenCalled()
   })
@@ -269,12 +257,9 @@ describe('application lifecycle acknowledgements', () => {
   })
 
   it('starts the current profile for an empty profile input without the switch permission', async () => {
-    vi.mocked(getCurrentUserContext).mockResolvedValue({
-      ownerUserId: 'owner',
-      isPlatformAdmin: false,
-      permissions: { 'applications:start': true },
-      quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-    })
+    vi.mocked(getCurrentUserContext).mockResolvedValue(
+      accountContext({ ownerUserId: 'owner', permissions: { 'applications:start': true } })
+    )
     vi.mocked(orchestratorAppLifecycleClient.startApplication).mockResolvedValue({
       id,
       name: 'App',

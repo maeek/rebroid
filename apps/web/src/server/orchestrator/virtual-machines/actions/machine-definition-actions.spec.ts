@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import { discardVirtualMachinePendingChangesAction, updateVirtualMachineDefinitionAction } from './machine-actions'
@@ -17,12 +18,7 @@ const fetchMock = vi.fn()
 const permissionsFor = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, true])) as unknown as PermissionMap
 
 const signIn = (permissions: PermissionMap = fullPermissions, admin = true) =>
-  vi.mocked(getCurrentUserContext).mockResolvedValue({
-    ownerUserId: 'user-1',
-    isPlatformAdmin: admin,
-    permissions,
-    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
-  })
+  vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: admin, permissions }))
 
 const answer = (body: unknown, status = 200) => fetchMock.mockResolvedValueOnce(Response.json(body, { status }))
 
