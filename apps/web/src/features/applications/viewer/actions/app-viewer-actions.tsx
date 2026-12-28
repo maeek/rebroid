@@ -6,8 +6,8 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { AppActionsMenu, AppHeaderActionsRow } from './app-actions-menu'
 import { AppViewerOpenAsMeAction } from './app-viewer-open-as-me-action'
-import { RuntimePowerButton } from './app-viewer-power-action/controls/runtime-power-button'
 import { useRuntimePowerActionContext } from './app-viewer-power-action/runtime-power-action-context'
+import { RuntimePowerButton } from './app-viewer-power-action/runtime-power-button'
 import { useAppDeletion } from './use-app-deletion'
 
 /**
@@ -24,7 +24,7 @@ export const AppViewerActions = ({
   startBlockedReason?: string
 }) => {
   const { app, initialSettings, isForeignOwnedApp, permissions } = useApplicationViewerContext()
-  const { canRunPrimary, dialogDisabled, menuActions } = useRuntimePowerActionContext()
+  const { canRunPrimary, isWorking, menuActions } = useRuntimePowerActionContext()
   const deletion = useAppDeletion(app, initialSettings)
   const canDelete = hasPermission(permissions, 'applications:delete')
 
@@ -38,7 +38,7 @@ export const AppViewerActions = ({
         deviceId={app?.id}
         profilesHref={app ? appResourceHref(app.id, 'profiles') : undefined}
         runtimeActions={menuActions}
-        runtimeDisabled={dialogDisabled}
+        runtimeDisabled={isWorking}
         startBlockedReason={startBlockedReason}
         deleteTrigger={canDelete ? deletion.trigger : undefined}
       >

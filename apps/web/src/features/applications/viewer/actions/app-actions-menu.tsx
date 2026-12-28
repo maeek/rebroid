@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useExportDeviceDefinition } from '@/shared/machine-actions/android/export-device-definition'
-import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
+import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-menu-actions'
 import type { AppDeletionTrigger } from '@/features/applications/viewer/actions/use-app-deletion'
 import type { Route } from 'next'
 

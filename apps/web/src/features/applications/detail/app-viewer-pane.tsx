@@ -34,7 +34,7 @@ export const AppViewerPane = () => {
   const [streamIssue, setStreamIssue] = useState<ObservedStreamIssue & { appId: string; runtimeId: string | null }>()
   const currentIssue =
     streamIssue?.appId === app.id && streamIssue.runtimeId === app.containerId ? streamIssue : undefined
-  const { onPrimaryAction, isRunningAction, isBusy } = useRuntimePowerActionContext()
+  const { onPrimaryAction, isWorking } = useRuntimePowerActionContext()
   const runtimeAvailable = app.status === 'running'
   const useDisplayWorkspace = canAttach && runtimeAvailable
   const canCopyApp = isForeignOwnedApp && hasPermission(permissions, 'applications:create')
@@ -86,7 +86,7 @@ export const AppViewerPane = () => {
               )
             }
             canStart={canAttach && canStartCurrentApp}
-            isStarting={isRunningAction || isBusy}
+            isStarting={isWorking}
             onStart={onPrimaryAction}
           />
         </Visible>

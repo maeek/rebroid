@@ -5,6 +5,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { ApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
+import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { AppViewerActions } from './app-viewer-actions'
 import { AppViewerPowerProvider } from './app-viewer-power-action/app-viewer-power-action'
@@ -17,7 +18,7 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
   requestApplicationStartAction: vi.fn()
 }))
 
-const renderActions = ({
+const viewerActions = ({
   permissions = {
     'applications:start': true,
     'applications:stop': true,
@@ -32,28 +33,29 @@ const renderActions = ({
   isForeignOwnedApp?: boolean
   app?: Partial<AppDefinition>
   actions?: ReactElement
-} = {}) =>
-  render(
-    <ApplicationViewerContext.Provider
-      value={{
-        app: { ...previewApp, status: 'stopped', lifecycleStage: 'stopped', running: false, ...app },
-        setApp: vi.fn(),
-        canAttach: !isForeignOwnedApp,
-        canStartCurrentApp: !isForeignOwnedApp,
-        isForeignOwnedApp,
-        canCaptureScreenshot: false,
-        canControlViewer: false,
-        canViewInfrastructure: false,
-        canViewAuditActivity: false,
-        permissions,
-        initialSettings: defaultOrchestratorUiSettings,
-        viewerSettings: viewerSettingsFromDefaults(defaultOrchestratorUiSettings),
-        setViewerSettings: vi.fn()
-      }}
-    >
-      <AppViewerPowerProvider>{actions}</AppViewerPowerProvider>
-    </ApplicationViewerContext.Provider>
-  )
+} = {}) => (
+  <ApplicationViewerContext.Provider
+    value={{
+      app: { ...previewApp, status: 'stopped', lifecycleStage: 'stopped', running: false, ...app },
+      setApp: vi.fn(),
+      canAttach: !isForeignOwnedApp,
+      canStartCurrentApp: !isForeignOwnedApp,
+      isForeignOwnedApp,
+      canCaptureScreenshot: false,
+      canControlViewer: false,
+      canViewInfrastructure: false,
+      canViewAuditActivity: false,
+      permissions,
+      initialSettings: defaultOrchestratorUiSettings,
+      viewerSettings: viewerSettingsFromDefaults(defaultOrchestratorUiSettings),
+      setViewerSettings: vi.fn()
+    }}
+  >
+    <AppViewerPowerProvider>{actions}</AppViewerPowerProvider>
+  </ApplicationViewerContext.Provider>
+)
+
+const renderActions = (options?: Parameters<typeof viewerActions>[0]) => render(viewerActions(options))
 
 const menuItems = () => screen.getAllByRole('menuitem').map(item => item.textContent)
 
@@ -134,4 +136,18 @@ it('lists tab-specific items with the device actions', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
   await screen.findByRole('menuitem', { name: 'Tab action' })
   expect(menuItems().slice(5)).toEqual(['Tab action', 'Profiles', 'Export definition', 'Delete app'])
+})
+
+it('names the running action before the stage that the server reports', async () => {
+  vi.mocked(requestApplicationStartAction).mockReturnValueOnce(new Promise(() => undefined))
+  const { rerender } = renderActions({ permissions: { 'applications:start': true } })
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+  expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+  rerender(viewerActions({ permissions: { 'applications:start': true }, app: { lifecycleStage: 'stopping' } }))
+  expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+})
+
+it('says that the device stops while no action of this page runs', () => {
+  renderActions({ app: { status: 'running', lifecycleStage: 'stopping', running: true } })
+  expect(screen.getByRole('button', { name: 'Stopping…' })).toBeDisabled()
 })

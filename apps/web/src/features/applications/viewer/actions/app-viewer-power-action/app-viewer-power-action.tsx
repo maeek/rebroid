@@ -1,12 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { RuntimePowerDialogs } from './dialogs/runtime-power-dialogs'
-import { RuntimePowerActionProvider } from './runtime-power-action-context'
+import { RuntimePowerActionContext } from './runtime-power-action-context'
+import { RuntimePowerDialogs } from './runtime-power-dialogs'
+import { useRuntimePower } from './use-runtime-power'
 
 export const AppViewerPowerProvider = ({ children }: { children: ReactNode }) => (
-  <RuntimePowerActionProvider>
+  <RuntimePowerActionContext.Provider value={useRuntimePower()}>
     {children}
     <RuntimePowerDialogs />
-  </RuntimePowerActionProvider>
+  </RuntimePowerActionContext.Provider>
 )

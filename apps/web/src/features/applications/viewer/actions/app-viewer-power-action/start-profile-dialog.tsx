@@ -3,30 +3,19 @@
 import { IconPlayerPlayFilled } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
-import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { useRuntimePowerActionContext } from './runtime-power-action-context'
 
 export const StartProfileDialog = () => {
   const t = useTranslations('viewer.actions.power')
-  const {
-    app,
-    canDeleteProfiles,
-    isRunningAction,
-    open,
-    profileMode,
-    profileName,
-    savedProfiles,
-    onModeChange,
-    onNameChange,
-    onOpenChange,
-    onProfileDelete,
-    onStart
-  } = useRuntimePowerActionContext()
+  const { app, canDeleteProfiles, dialog, profile, runningAction, closeDialog, confirm, deleteProfile } =
+    useRuntimePowerActionContext()
+  const starting = runningAction === 'start'
 
   return (
     <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open={dialog === 'start'}
+      onOpenChange={closeDialog}
       size='md'
       editor
       title={t('startApp')}
@@ -40,19 +29,19 @@ export const StartProfileDialog = () => {
         }
         pendingLabel={t('phase.starting')}
         submitDisabled={!app}
-        pending={isRunningAction}
-        onSubmit={onStart}
+        pending={starting}
+        onSubmit={() => confirm('start')}
       >
         <ApplicationProfileSelect
-          mode={profileMode}
-          name={profileName}
-          savedProfiles={savedProfiles}
+          mode={profile.profileMode}
+          name={profile.profileName}
+          savedProfiles={profile.savedProfiles}
           selectedProfile={app ? { mode: app.profileMode, name: app.profileName ?? 'default' } : undefined}
-          disabled={isRunningAction}
+          disabled={starting}
           canDeleteProfiles={canDeleteProfiles}
-          onDeleteProfile={onProfileDelete}
-          onModeChange={onModeChange}
-          onNameChange={onNameChange}
+          onDeleteProfile={deleteProfile}
+          onModeChange={profile.handleProfileModeChange}
+          onNameChange={profile.setProfileName}
         />
       </DialogForm>
     </FormDialog>

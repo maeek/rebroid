@@ -6,11 +6,14 @@ import { useTranslations } from 'next-intl'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { primaryLabelKeys } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
-import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { cn } from '@/lib/utils'
 import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
+import { powerPhases } from './power-actions'
+import { useRuntimePowerActionContext } from './runtime-power-action-context'
 import motion from '@/components/ui/action-motion.module.css'
+
+/** Every label the button can show, in the order it renders them for a stable width. */
+const labelKeys = [...Object.values(powerPhases), 'running', 'idle'] as const
 
 /**
  * The header's Start or Stop button. Further runtime actions live in the device actions menu. A `startBlockedReason`
@@ -19,8 +22,10 @@ import motion from '@/components/ui/action-motion.module.css'
  */
 export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?: string }) => {
   const t = useTranslations('viewer.actions.power.primary')
-  const { app, canRunPrimary, isBusy, isRunningAction, primaryLabelKey, primaryVariant, onPrimaryAction } =
-    useRuntimePowerActionContext()
+  const { app, canRunPrimary, isWorking, runningAction, onPrimaryAction } = useRuntimePowerActionContext()
+  let labelKey: (typeof labelKeys)[number] = app?.running ? 'running' : 'idle'
+  if (runningAction) labelKey = powerPhases[runningAction]
+  else if (app?.lifecycleStage === 'stopping') labelKey = 'stopping'
   const startBlocked = Boolean(startBlockedReason) && !app?.running
   const [tooltipOpen, setTooltipOpen] = useState(false)
   const inPhoneBar = useInPhoneBar()
@@ -32,21 +37,21 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
     >
       <TooltipTrigger asChild>
         <Button
-          aria-busy={isBusy || isRunningAction || undefined}
+          aria-busy={isWorking || undefined}
           aria-disabled={startBlocked || undefined}
-          variant={primaryVariant}
+          variant={app?.running ? 'secondary' : 'primary'}
           size={inPhoneBar ? 'icon-md' : 'md'}
-          disabled={!app || !canRunPrimary || isBusy || isRunningAction}
+          disabled={!app || !canRunPrimary || isWorking}
           className={cn(motion.control, startBlocked && 'cursor-not-allowed opacity-50')}
           onClick={startBlocked ? undefined : onPrimaryAction}
         >
           <ActionStateContent
-            state={primaryLabelKey}
-            states={primaryLabelKeys.map(key => {
+            state={labelKey}
+            states={labelKeys.map(key => {
               let icon = (
                 <IconLoader2
                   aria-hidden
-                  className={key === primaryLabelKey ? 'size-4 motion-safe:animate-spin' : 'size-4'}
+                  className={key === labelKey ? 'size-4 motion-safe:animate-spin' : 'size-4'}
                 />
               )
               if (key === 'idle')

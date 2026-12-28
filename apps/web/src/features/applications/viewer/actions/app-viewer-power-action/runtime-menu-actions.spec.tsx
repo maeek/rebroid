@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { createRuntimeMenuActions } from './runtime-menu-actions'
-import { getPowerActionViewState } from './runtime-view-state'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 const makeApp = (running: boolean): AppDefinition =>
@@ -19,10 +18,7 @@ const menu = (app: AppDefinition | undefined, canStart: boolean, canStop: boolea
     canStop,
     canSwitchProfile,
     onStartDefaults: () => undefined,
-    onStartProfile: () => undefined,
-    onStop: () => undefined,
-    onRestart: () => undefined,
-    onRecreate: () => undefined
+    onAsk: () => undefined
   }).map(action => [action.key, action.disabled])
 
 describe('runtime power controls', () => {
@@ -54,23 +50,5 @@ describe('runtime power controls', () => {
   it('offers recreation for stopped and errored apps after stopping completes', () => {
     expect(menu({ ...makeApp(false), lifecycleStage: 'stopping' }, true, true)).toContainEqual(['recreate', true])
     expect(menu({ ...makeApp(false), status: 'error' }, true, true)).toContainEqual(['recreate', false])
-  })
-
-  it('keeps the pending operation label while the stored runtime is stopping', () => {
-    expect(
-      getPowerActionViewState({
-        app: { ...makeApp(true), lifecycleStage: 'stopping' },
-        actionPhase: 'restarting',
-        isRunningAction: true,
-        canStart: true,
-        canStop: true
-      })
-    ).toEqual({
-      canRunPrimary: true,
-      dialogDisabled: true,
-      isBusy: true,
-      primaryLabelKey: 'restarting',
-      primaryVariant: 'secondary'
-    })
   })
 })
