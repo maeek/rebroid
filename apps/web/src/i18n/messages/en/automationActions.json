@@ -11,7 +11,6 @@
     "no": "No",
     "useYaml": "Use Edit YAML from the step menu.",
     "editInYaml": "Edit {label} in YAML.",
-    "noVisualEditor": "This action does not have a visual editor yet.",
     "durationPresets": "{label} presets",
     "seconds": "{seconds, number} s",
     "timeout": "Timeout",

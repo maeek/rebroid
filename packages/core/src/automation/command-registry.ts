@@ -9,10 +9,6 @@ export interface AutomationCommandEditorMetadata {
   inputDefaults: Record<string, unknown>;
   inputFieldOrder: string[];
   yamlSnippetFields: string[];
-  examples?: {
-    label: string;
-    input: Record<string, unknown>;
-  }[];
 }
 
 export type AutomationCommandEditorMetadataOverride =
@@ -148,7 +144,6 @@ export const buildCommandEditorMetadata = (
     inputDefaults,
     inputFieldOrder,
     yamlSnippetFields,
-    ...(override?.examples ? { examples: override.examples } : {}),
   };
 };
 
