@@ -42,13 +42,11 @@ export interface AppDefinition {
   egressRoute: AndroidEgressRoute | null
   apkOriginalName: string | null
   apkPackageName: string | null
-  apkFilePath: string | null
   uploadedApkId: string | null
   scrcpyTransport: ScrcpyTransport
   adbPort: number
   inactivityTimeoutSeconds: number
   lastStartedAt?: Date
-  lastStoppedAt?: Date
   provisioningStartedAt?: Date
   provisioningCompletedAt?: Date
   createdAt: Date
@@ -56,18 +54,6 @@ export interface AppDefinition {
   detailRevision?: string
   imagePullProgress: AndroidImagePullProgress | null
   failure: AndroidApplicationFailure | null
-  apk: {
-    version: string
-    newVersion?: string
-  }
-  container?: {
-    persistentStorage?: boolean
-    internetAccess?: boolean
-  }
-  runtime?: {
-    version: string
-    arguments?: string
-  }
   profileMode: ApplicationProfileMode
   savedProfiles: Array<{ mode: ApplicationProfileMode; name: string }>
 }

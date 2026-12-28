@@ -40,7 +40,6 @@ const app: AppDefinition = {
   egressRoute: null,
   apkOriginalName: null,
   apkPackageName: null,
-  apkFilePath: null,
   uploadedApkId: null,
   scrcpyTransport: 'webrtc',
   adbPort: 5555,
@@ -49,9 +48,6 @@ const app: AppDefinition = {
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   imagePullProgress: null,
   failure: null,
-  apk: {
-    version: ''
-  },
   profileMode: 'temporary',
   savedProfiles: []
 }

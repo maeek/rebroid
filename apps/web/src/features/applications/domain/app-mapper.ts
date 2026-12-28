@@ -14,7 +14,6 @@ const mapApplicationDetailState = ({ status, errors, updatedAt }: AndroidApplica
   statusDetail: status.detail,
   recreateContainerOnNextStart: status.recreateRequired,
   lastStartedAt: status.lastStartedAt ? new Date(status.lastStartedAt) : undefined,
-  lastStoppedAt: status.lastStoppedAt ? new Date(status.lastStoppedAt) : undefined,
   provisioningStartedAt: status.provisioningStartedAt ? new Date(status.provisioningStartedAt) : undefined,
   provisioningCompletedAt: status.provisioningCompletedAt ? new Date(status.provisioningCompletedAt) : undefined,
   updatedAt: new Date(updatedAt),
@@ -60,8 +59,7 @@ export const applyApplicationPowerAcknowledgement = (
   statusDetail: app.lifecycleStage === command.lifecycleStage ? app.statusDetail : null,
   ...(command.profile && {
     profileMode: command.profile.mode,
-    profileName: command.profile.name,
-    container: { ...app.container, persistentStorage: command.profile.mode === 'persistent' }
+    profileName: command.profile.name
   })
 })
 
@@ -92,22 +90,10 @@ export const mapAndroidApplicationToAppDefinition = (app: AndroidApplication): A
   egressRoute: app.egressRoute ?? null,
   apkOriginalName: app.apk.originalName,
   apkPackageName: app.apk.packageName,
-  apkFilePath: app.apk.filePath,
   uploadedApkId: app.apk.uploadedApkId,
   scrcpyTransport: app.runtime.scrcpyTransport,
   adbPort: app.runtime.adbPort,
   inactivityTimeoutSeconds: app.runtime.inactivityTimeoutSeconds,
   createdAt: new Date(app.createdAt),
-  detailRevision: app.detailRevision,
-  apk: {
-    version: app.apk.originalName ?? 'Unknown'
-  },
-  container: {
-    persistentStorage: app.storage.profileMode === 'persistent',
-    internetAccess: app.network.policy.allowCidrs.length > 0
-  },
-  runtime: {
-    version: app.runtime.image,
-    arguments: app.runtime.containerArgs ?? undefined
-  }
+  detailRevision: app.detailRevision
 })

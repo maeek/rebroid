@@ -48,7 +48,6 @@ export const previewApp: AppDefinition = {
   egressRoute: null,
   apkOriginalName: 'inventory.apk',
   apkPackageName: 'com.example.inventory',
-  apkFilePath: null,
   uploadedApkId: null,
   scrcpyTransport: 'websocket',
   adbPort: 5555,
@@ -66,6 +65,5 @@ export const previewApp: AppDefinition = {
     occurredAt: '2026-11-07T10:05:00.000Z',
     cause: null
   },
-  apk: { version: '1.0' },
   savedProfiles: []
 }
