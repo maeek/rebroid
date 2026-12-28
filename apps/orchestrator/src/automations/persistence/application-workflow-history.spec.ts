@@ -1,7 +1,6 @@
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { SerialQueue } from '../../common/serial-queue';
-import { orchestratorMigrations } from '../../database/migrations';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
 import {
@@ -11,6 +10,7 @@ import {
 } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from './automation-runs.repository';
 import { decodeRunHistoryCursor } from './run-history-cursor';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const app = { targetHostId: '', targetDeviceId: 'app' };
 
@@ -18,13 +18,7 @@ let db: SerializedSqliteDataSource;
 let runs: AutomationRunsRepository;
 
 beforeEach(async () => {
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([Automation, AutomationRun, AutomationRunEvent]);
   runs = new AutomationRunsRepository(
     db.getRepository(AutomationRun),
     new SerialQueue(),

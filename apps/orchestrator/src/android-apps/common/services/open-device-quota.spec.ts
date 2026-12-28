@@ -1,13 +1,12 @@
 import type { EntityManager } from 'typeorm';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
 import { deviceLedger } from '../../testing/device-ledger';
 import { openDeviceQuotaError } from './open-device-quota';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 const enforced = { isEnabled: () => true };
 
@@ -26,12 +25,7 @@ const assertOpenDeviceSlot = (
   );
 
 it('counts open devices once per owner across every managed status and stage', async () => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase();
   try {
     await db.transaction(async (manager) => {
       await manager.query(`INSERT INTO external_android_devices

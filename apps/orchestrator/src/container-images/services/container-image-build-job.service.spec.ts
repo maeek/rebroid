@@ -5,21 +5,15 @@ import { InstanceAdmissionService } from '../../instance-admission/instance-admi
 import { Logger } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { ContainerImageBuildRecipe } from '../entities/container-image-build-recipe.entity';
 import { ContainerImageBuilderService } from './container-image-builder.service';
 import { ContainerImageRecipeService } from './container-image-recipe.service';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const openDatabase = () =>
-  new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [ContainerImageBuildJob, ContainerImageBuildRecipe],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  openTestDatabase([ContainerImageBuildJob, ContainerImageBuildRecipe]);
 
 const insertJob = (
   database: SerializedSqliteDataSource,

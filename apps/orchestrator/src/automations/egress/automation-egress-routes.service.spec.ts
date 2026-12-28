@@ -1,6 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { errorBody } from '../../common/errors/error-body';
 import { AutomationRunEgressRestore } from '../entities/automation-run-egress-restore.entity';
 import { AutomationRunStatus } from '../entities/automation-run.entity';
@@ -9,19 +8,14 @@ import type { EgressGatewayState } from '../../egress-gateways/contracts/egress-
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { AutomationEgressRoutesService } from './automation-egress-routes.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 type Gateway = { id: string; name: string; state: EgressGatewayState };
 
 let db: SerializedSqliteDataSource;
 
 beforeEach(async () => {
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRunEgressRestore],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([AutomationRunEgressRestore]);
 });
 
 afterEach(async () => {

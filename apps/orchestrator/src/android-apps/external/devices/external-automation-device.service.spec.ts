@@ -1,8 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource, Repository } from 'typeorm';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import type { ExternalAutomationApplication } from '../../contracts/android-apps-automation.port';
 import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevice } from './external-android-device.entity';
@@ -10,6 +8,7 @@ import type { ExternalAndroidDevicesService } from './external-android-devices.s
 import { ExternalAutomationDeviceService } from './external-automation-device.service';
 import { ExternalDevicesRepository } from './external-devices.repository';
 import type { ExternalDeviceUnattendedConnect } from './external-device-unattended-connect.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
@@ -53,13 +52,7 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [ExternalAndroidDevice],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([ExternalAndroidDevice]);
     devices = db.getRepository(ExternalAndroidDevice);
     service = new ExternalAutomationDeviceService(
       new ExternalDevicesRepository(devices, { publish: jest.fn() }),

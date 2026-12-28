@@ -3,7 +3,6 @@ import { FakeHostDisk } from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -27,6 +26,7 @@ import { AndroidAppsStatusService } from './android-apps-status.service';
 import { InactivityService } from '../../services/inactivity.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 describe('committed application changes', () => {
   let database: SerializedSqliteDataSource;
@@ -37,13 +37,10 @@ describe('committed application changes', () => {
 
   beforeEach(async () => {
     publish.mockReset();
-    database = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    database = await openTestDatabase([
+      AndroidApplication,
+      AndroidAppLifecycleJob,
+    ]);
     const rows = database.getRepository(AndroidApplication);
     app = await rows.save(
       rows.create({
@@ -520,13 +517,10 @@ describe('committed application changes', () => {
 
 describe('open application admission', () => {
   it('allows one concurrent Create, Start or Recreate at the owner limit', async () => {
-    const database = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    const database = await openTestDatabase([
+      AndroidApplication,
+      AndroidAppLifecycleJob,
+    ]);
     try {
       const apps = database.getRepository(AndroidApplication);
       const quotaEnabled = jest.fn(() => true);

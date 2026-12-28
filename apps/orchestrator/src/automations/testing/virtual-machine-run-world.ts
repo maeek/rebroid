@@ -3,8 +3,6 @@ import type { AutomationDefinitionStep } from '@rebroid/core/automation/definiti
 import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { SerialQueue } from '../../common/serial-queue';
-import { orchestratorMigrations } from '../../database/migrations';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
@@ -40,6 +38,7 @@ import { AutomationRunnerRecorderService } from '../runner/automation-runner-rec
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import type { AutomationStepResult } from '../runner/automation-runner.types';
 import { AutomationStepExecutorService } from '../runner/automation-step-executor.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 /** The machine that the scripted target has, on two hosts. */
 export const machine = {
@@ -56,18 +55,12 @@ export const step = (
 
 /** The engine over a real database, with a scripted virtual machine as its target. */
 export const openVirtualMachineRunWorld = async () => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [
-      Automation,
-      AutomationRun,
-      AutomationRunEvent,
-      AutomationTrigger,
-    ],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase([
+    Automation,
+    AutomationRun,
+    AutomationRunEvent,
+    AutomationTrigger,
+  ]);
   const queue = new SerialQueue();
   const runs = new AutomationRunsRepository(
     db.getRepository(AutomationRun),

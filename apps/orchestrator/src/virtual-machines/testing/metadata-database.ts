@@ -1,21 +1,18 @@
-import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { ActivityOutboxRow } from '../persistence/activity-outbox.entity';
 import { ActivityOutboxRepository } from '../persistence/activity-outbox.repository';
 import { MachineClaim } from '../persistence/machine-claim.entity';
 import { MachineClaimRepository } from '../persistence/machine-claim.repository';
 import { MachineMetadata } from '../persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from '../persistence/machine-metadata.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 /** An in-memory SQLite database at the latest schema, with the metadata repository on it. */
 export const openMetadataDatabase = async () => {
-  const db = await new DataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-    entities: [MachineMetadata, MachineClaim, ActivityOutboxRow],
-  }).initialize();
+  const db = await openTestDatabase([
+    MachineMetadata,
+    MachineClaim,
+    ActivityOutboxRow,
+  ]);
   const repository = new MachineMetadataRepository(
     db.getRepository(MachineMetadata),
   );

@@ -1,5 +1,4 @@
 import { DataSource, type Repository } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AndroidApplication } from '../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -12,6 +11,7 @@ import { AndroidAppsStatusService } from '../common/services/android-apps-status
 import { AndroidApplicationsRepository } from './android-applications.repository';
 import { AndroidAppsPersistenceModule } from './android-apps-persistence.module';
 import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 describe('Android application runtime observations', () => {
   let database: DataSource;
@@ -20,13 +20,7 @@ describe('Android application runtime observations', () => {
   const publish = jest.fn();
 
   beforeEach(async () => {
-    database = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    database = await openTestDatabase([AndroidApplication]);
     apps = database.getRepository(AndroidApplication);
     repository = new AndroidApplicationsRepository(apps);
   });

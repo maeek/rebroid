@@ -13,8 +13,6 @@ import type {
 import type { DataSource } from 'typeorm';
 import { HttpValidationPipe } from '../common/http-validation.pipe';
 import { generatePrivateKey } from '../console-sessions/ssh/testing/generate-private-key';
-import { orchestratorMigrations } from '../database/migrations';
-import { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
 import { FeatureFlagsGuard } from '../feature-flags/feature-flags.guard';
 import {
@@ -30,6 +28,7 @@ import { SavedSignInsRepository } from './persistence/saved-sign-ins.repository'
 import { SavedSignInsController } from './saved-sign-ins.controller';
 import { SavedSignInsService } from './saved-sign-ins.service';
 import { useTestKeyring } from './testing/sign-in-keyring';
+import { openTestDatabase } from '../database/testing/open-test-database';
 
 const pc: SignInConnection = {
   id: 'pc',
@@ -59,13 +58,7 @@ describe('saved sign-ins', () => {
 
   beforeEach(async () => {
     features.enabled = true;
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-      entities: [SavedSignIn, SavedSignInUse],
-    }).initialize();
+    db = await openTestDatabase([SavedSignIn, SavedSignInUse]);
     const module = await Test.createTestingModule({
       controllers: [SavedSignInsController],
       providers: [

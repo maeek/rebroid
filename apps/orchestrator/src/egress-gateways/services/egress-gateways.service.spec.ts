@@ -1,6 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import type {
   DockerEgressAdapterHealth,
   DockerEgressAdapterPort,
@@ -29,6 +28,7 @@ import { EgressGatewayAttachService } from './egress-gateway-attach.service';
 import { EgressGatewaySweeperService } from './egress-gateway-sweeper.service';
 import { EgressGatewaysService } from './egress-gateways.service';
 import { cidrContains } from '../utils/egress-route-split';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const start = Date.parse('2026-12-13T10:00:00Z');
 
@@ -496,15 +496,10 @@ describe('EgressGatewaysService', () => {
       now: start,
       doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [EgressGateway],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
+    db = await openTestDatabase([EgressGateway], {
       prepareDatabase: (connection: { pragma(value: string): void }) =>
         connection.pragma('foreign_keys = ON'),
-    }).initialize();
+    });
     engine = new FakeEngine();
     engine.addContainer('gluetun', 'aaa111');
     availability = { available: true, reason: null };

@@ -1,12 +1,12 @@
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
 import { Automation } from '../entities/automation.entity';
 import { hashWebhookValue } from '../webhooks/workflow-webhook';
 import { WorkflowWebhooksRepository } from './workflow-webhooks.repository';
 import type { ListenerWrite } from './workflow-webhook-records';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 let db: SerializedSqliteDataSource;
 let repo: WorkflowWebhooksRepository;
@@ -14,13 +14,7 @@ let workflow: Automation;
 
 beforeEach(async () => {
   setWorkflowKeyring('03'.repeat(32));
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([Automation]);
   repo = new WorkflowWebhooksRepository(db, new SerialQueue());
   workflow = await db.getRepository(Automation).save({
     ownerUserId: 'owner',

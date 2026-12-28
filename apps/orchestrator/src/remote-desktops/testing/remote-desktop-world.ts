@@ -20,8 +20,6 @@ import { browserCredentials } from '../../browser-access/browser-credentials';
 import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
 import { registerSessionWebSocket } from '../../console-sessions/session-websocket';
-import { orchestratorMigrations } from '../../database/migrations';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,
@@ -56,6 +54,7 @@ import {
 import { RemoteDesktopMetrics } from '../sessions/remote-desktop-metrics';
 import { remoteDesktopSessionsPath } from '../sessions/remote-desktop-session';
 import { RemoteDesktopSessionsService } from '../sessions/remote-desktop-sessions.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const publicHost = 'rebroid.test';
 
@@ -146,13 +145,11 @@ class FakeRelay {
  * database, with the relay and web's authorize route (as `fetch`) made up.
  */
 export const openRemoteDesktopWorld = async () => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-    entities: [RemoteDesktop, SavedSignIn, SavedSignInUse],
-  }).initialize();
+  const db = await openTestDatabase([
+    RemoteDesktop,
+    SavedSignIn,
+    SavedSignInUse,
+  ]);
   const listeners = new Set<() => void>();
   const features = {
     enabled: true,

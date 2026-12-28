@@ -1,7 +1,5 @@
 import { Test } from '@nestjs/testing';
 import { SerialQueue } from '../../common/serial-queue';
-import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -14,15 +12,10 @@ import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AdHocAiAutomationsService } from './ad-hoc-ai-automations.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 it('pages and clears the selected attachment across interleaved conversation histories', async () => {
-  const db = await new DataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase([AutomationRun, AutomationRunEvent]);
   try {
     const table = db.getRepository(AutomationRun);
     const listConversationEvents = jest.fn().mockResolvedValue([]);

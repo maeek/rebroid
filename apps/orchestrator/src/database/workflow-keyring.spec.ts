@@ -3,13 +3,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from './migrations';
 import {
   loadWorkflowKeyring,
   setWorkflowKeyring,
   workflowEncryptionKeys,
   WorkflowKeyringUnavailable,
 } from './workflow-keyring';
+import { openTestDatabase } from './testing/open-test-database';
 
 describe('workflow keyring provisioning', () => {
   let db: DataSource;
@@ -19,12 +19,7 @@ describe('workflow keyring provisioning', () => {
   const saved = { ...process.env };
 
   beforeEach(async () => {
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase();
     directory = await mkdtemp(join(tmpdir(), 'keyring-'));
     file = join(directory, 'input-keys');
     settingsFile = join(directory, 'settings.json');

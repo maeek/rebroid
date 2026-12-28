@@ -1,8 +1,8 @@
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AgentAuthority } from './agent-authority.entity';
 import { HostAgent } from './host-agent.entity';
 import { HostAgentsRepository } from './host-agents.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const minute = 60_000;
 
@@ -12,13 +12,7 @@ describe('HostAgentsRepository', () => {
 
   beforeEach(async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AgentAuthority, HostAgent],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([AgentAuthority, HostAgent]);
     await db.query(
       `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
     );

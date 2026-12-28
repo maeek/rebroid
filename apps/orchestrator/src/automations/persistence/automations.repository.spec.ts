@@ -1,8 +1,8 @@
-import { orchestratorMigrations } from '../../database/migrations';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { Automation } from '../entities/automation.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationsRepository } from './automations.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 let db: SerializedSqliteDataSource;
 let automations: AutomationsRepository;
@@ -16,13 +16,7 @@ const counts = async () =>
   )[0] as { workflows: number; triggers: number; listeners: number };
 
 beforeEach(async () => {
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationTrigger],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([Automation, AutomationTrigger]);
   automations = new AutomationsRepository(db.getRepository(Automation));
   for (const id of ['workflow', 'kept']) {
     await db.query(

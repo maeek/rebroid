@@ -11,7 +11,6 @@ import {
 import { once } from 'node:events';
 import { connect } from 'node:net';
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../database/migrations';
 import { MetricsService } from '../metrics/metrics.service';
 import { AgentAuthorityService } from './agent-authority.service';
 import { HostAgentMetrics } from './host-agent-metrics';
@@ -21,6 +20,7 @@ import { HostAgent } from './persistence/host-agent.entity';
 import { HostAgentsRepository } from './persistence/host-agents.repository';
 import { serveHostAgents } from './testing/serve-host-agents';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
+import { openTestDatabase } from '../database/testing/open-test-database';
 
 const until = async (holds: () => boolean | Promise<boolean>) => {
   const deadline = Date.now() + 10_000;
@@ -111,13 +111,7 @@ describe('HostAgentsService', () => {
     Logger.overrideLogger(false);
     setWorkflowKeyring('a'.repeat(64));
     agents = [];
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AgentAuthority, HostAgent],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([AgentAuthority, HostAgent]);
     await addHost('far');
     await boot();
   });

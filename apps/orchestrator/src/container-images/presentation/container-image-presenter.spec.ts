@@ -4,8 +4,6 @@ import {
   imageBuildRecipeSchema,
 } from '@rebroid/core/contracts/container-images';
 import type { DataSource, EntityTarget, ObjectLiteral } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { ContainerImageBuildRecipe } from '../entities/container-image-build-recipe.entity';
@@ -15,6 +13,7 @@ import {
   presentBuildJob,
   presentBuildRecipe,
 } from './container-image-presenter';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const definition = {
   targetImage: 'local/redroid-microg:14',
@@ -26,17 +25,11 @@ describe('container image presenter', () => {
   let database: DataSource;
 
   beforeAll(async () => {
-    database = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [
-        ContainerImageBuildContextFile,
-        ContainerImageBuildJob,
-        ContainerImageBuildRecipe,
-      ],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    database = await openTestDatabase([
+      ContainerImageBuildContextFile,
+      ContainerImageBuildJob,
+      ContainerImageBuildRecipe,
+    ]);
   });
 
   afterAll(() => database.destroy());

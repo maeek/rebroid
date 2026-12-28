@@ -2,8 +2,7 @@ import { Logger } from '@nestjs/common';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { createSshLibvirt } from '@rebroid/libvirt-adapter/ssh';
 import { FakeSshd } from '@rebroid/libvirt-adapter/testing';
-import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
+import type { DataSource } from 'typeorm';
 import type { SshHostInput } from '../contracts/ssh-host';
 import { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { LibvirtHostsRepository } from '../persistence/libvirt-hosts.repository';
@@ -12,6 +11,7 @@ import { HostPrivateKeys } from './host-private-keys';
 import { LibvirtHostsService } from './libvirt-hosts.service';
 import { sshAddressOf, sshHostKeys } from './ssh-host-keys';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const KEYRING = 'a'.repeat(64);
 const OTHER_KEYRING = 'b'.repeat(64);
@@ -30,14 +30,10 @@ const create = async (service: LibvirtHostsService, input: SshHostInput) => {
   return { ...host, ...publicKey };
 };
 
+const opened: Array<{ service: LibvirtHostsService; db: DataSource }> = [];
+
 const setup = async () => {
-  const db = await new DataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-    entities: [LibvirtHost],
-  }).initialize();
+  const db = await openTestDatabase([LibvirtHost]);
   const repository = new LibvirtHostsRepository(db.getRepository(LibvirtHost));
   const keys = new HostPrivateKeys();
   const pins = new HostKeyPins(repository);
@@ -75,11 +71,11 @@ const setup = async () => {
     keys,
     pins,
   );
+  opened.push({ service, db });
   await service.onApplicationBootstrap();
   /** Runs the first attempt and, if it failed, the first retry. */
   const settle = () => jest.advanceTimersByTimeAsync(5_000);
   return {
-    db,
     repository,
     service,
     agents,
@@ -99,14 +95,18 @@ beforeEach(() => {
   setWorkflowKeyring(KEYRING);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const { service, db } of opened.splice(0)) {
+    await service.onModuleDestroy();
+    await db.destroy();
+  }
   jest.useRealTimers();
   setWorkflowKeyring(null);
 });
 
 describe('SSH hosts', () => {
   it('creates a host, returns the public key and a restricted authorized_keys line', async () => {
-    const { service, db } = await setup();
+    const { service } = await setup();
     const created = await create(service, { ...hostInput, port: 2222 });
 
     expect(created).toMatchObject({
@@ -122,12 +122,10 @@ describe('SSH hosts', () => {
     expect(created.suggestedSshdConfig).toBe(
       'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
     );
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('puts from= in the suggested line only when the request gives addresses', async () => {
-    const { service, db } = await setup();
+    const { service } = await setup();
     const { id, publicKey } = await create(service, hostInput);
 
     await expect(service.getPublicKey(id)).resolves.toMatchObject({
@@ -141,12 +139,10 @@ describe('SSH hosts', () => {
     expect(authorizedKey).toBe(
       `restrict,port-forwarding,from="192.0.2.10,198.51.100.0/24",command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-KVM-1`,
     );
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('stops returning the key once the host has connected with it, and reports the host as authorized', async () => {
-    const { service, sshd, settle, stateOf, db } = await setup();
+    const { service, sshd, settle, stateOf } = await setup();
     const created = await create(service, {
       ...hostInput,
       hostKeyFingerprint: FIRST_KEY,
@@ -169,12 +165,10 @@ describe('SSH hosts', () => {
     await expect(service.rekey(created.id)).resolves.toMatchObject({
       pending: true,
     });
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('updates, disables and removes a host, and refuses the local host and unknown ids', async () => {
-    const { service, repository, db, stateOf } = await setup();
+    const { service, repository, stateOf } = await setup();
     const { id } = await create(service, hostInput);
     await service.update(id, { enabled: false });
     expect(stateOf(id)).toEqual({ state: 'disabled' });
@@ -198,12 +192,10 @@ describe('SSH hosts', () => {
     await expect(service.getPublicKey(id)).rejects.toBeInstanceOf(
       LibvirtAdapterError,
     );
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('connects on request once the key is authorized, without waiting for the retry', async () => {
-    const { service, repository, sshd, stateOf, db } = await setup();
+    const { service, repository, sshd, stateOf } = await setup();
     const created = await create(service, {
       ...hostInput,
       hostKeyFingerprint: FIRST_KEY,
@@ -233,12 +225,10 @@ describe('SSH hosts', () => {
     await expect(service.reconnect('local')).rejects.toMatchObject({
       kind: 'Unsupported',
     });
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('never exposes or stores the private key in the clear', async () => {
-    const { service, repository, sshd, settle, db } = await setup();
+    const { service, repository, sshd, settle } = await setup();
     const logged: string[] = [];
     Logger.overrideLogger(['log', 'warn', 'error', 'debug', 'verbose']);
     for (const level of ['log', 'warn', 'error', 'debug', 'verbose'] as const) {
@@ -272,12 +262,10 @@ describe('SSH hosts', () => {
     expect(JSON.stringify(stored)).not.toContain(body);
     expect(stored?.sealedPrivateKey).not.toContain('PRIVATE KEY');
     jest.restoreAllMocks();
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('pins the first host key and connects with it afterwards', async () => {
-    const { service, sshd, settle, stateOf, repository, db } = await setup();
+    const { service, sshd, settle, stateOf, repository } = await setup();
     const created = await create(service, hostInput);
     sshd.authorized.add(created.publicKey);
     await settle();
@@ -288,12 +276,10 @@ describe('SSH hosts', () => {
     );
     expect(service.list()[0].ssh?.pinnedFingerprint).toBe(FIRST_KEY);
     expect(sshd.attempts.at(-1)?.hostKey).toBe(FIRST_KEY);
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('connects without a probe when the admin supplied the fingerprint', async () => {
-    const { service, sshd, settle, stateOf, db } = await setup();
+    const { service, sshd, settle, stateOf } = await setup();
     sshd.hostKey = SECOND_KEY;
     const created = await create(service, {
       ...hostInput,
@@ -306,12 +292,10 @@ describe('SSH hosts', () => {
     expect(
       sshd.attempts.every((attempt) => attempt.hostKey === SECOND_KEY),
     ).toBe(true);
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('shows host-key-changed on a mismatch, with the presented key, until the admin accepts it', async () => {
-    const { service, sshd, settle, stateOf, db } = await setup();
+    const { service, sshd, settle, stateOf } = await setup();
     const created = await create(service, hostInput);
     sshd.authorized.add(created.publicKey);
     await settle();
@@ -337,12 +321,10 @@ describe('SSH hosts', () => {
       pinnedFingerprint: SECOND_KEY,
       presentedFingerprint: null,
     });
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('keeps the old key in use until the re-keyed key connects, then replaces it', async () => {
-    const { service, repository, sshd, settle, stateOf, db } = await setup();
+    const { service, repository, sshd, settle, stateOf } = await setup();
     const created = await create(service, {
       ...hostInput,
       hostKeyFingerprint: FIRST_KEY,
@@ -376,12 +358,10 @@ describe('SSH hosts', () => {
     expect(stored?.publicKey).toBe(rekeyed.publicKey);
     expect(stored?.pendingPublicKey).toBeNull();
     expect(stateOf(created.id)?.state).toBe('connected');
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 
   it('shows key_unavailable while the keyring is missing, answers 503 on create and re-key, and recovers with the keyring', async () => {
-    const { service, settle, stateOf, sshd, db } = await setup();
+    const { service, settle, stateOf, sshd } = await setup();
     const created = await create(service, {
       ...hostInput,
       hostKeyFingerprint: FIRST_KEY,
@@ -410,7 +390,5 @@ describe('SSH hosts', () => {
     setWorkflowKeyring(KEYRING);
     await jest.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)?.state).toBe('connected');
-    await service.onModuleDestroy();
-    await db.destroy();
   });
 });

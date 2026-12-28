@@ -1,19 +1,13 @@
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AutomationRunEgressRestore } from '../entities/automation-run-egress-restore.entity';
 import { AutomationRunEgressRestoresRepository } from './automation-run-egress-restores.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 let db: SerializedSqliteDataSource;
 let restores: AutomationRunEgressRestoresRepository;
 
 beforeEach(async () => {
-  db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRunEgressRestore],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  db = await openTestDatabase([AutomationRunEgressRestore]);
   restores = new AutomationRunEgressRestoresRepository(
     db.getRepository(AutomationRunEgressRestore),
   );

@@ -17,8 +17,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRun } from '../entities/automation-run.entity';
@@ -30,6 +28,7 @@ import { AutomationRunEventBus } from '../events/automation-run-event-bus.servic
 import { WorkflowWebhooksService } from './workflow-webhooks.service';
 import { mapDeliveryInputs } from './workflow-webhook';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 beforeEach(() => {
   setWorkflowKeyring('02'.repeat(32));
@@ -50,13 +49,11 @@ const fixture = async ({
   features = { assertEnabled: (() => {}) as (feature: string) => void },
   admission = new InstanceAdmissionService(),
 } = {}) => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [Automation, AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase([
+    Automation,
+    AutomationRun,
+    AutomationRunEvent,
+  ]);
   const repo = new WorkflowWebhooksRepository(db, new SerialQueue());
   const workflows = new AutomationsRepository(db.getRepository(Automation));
   const workflow = await workflows.save(

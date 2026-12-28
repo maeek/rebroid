@@ -2,9 +2,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { CreateContainerWorkspace } from '@rebroid/core/contracts/container-workspaces';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
-import { orchestratorMigrations } from '../../database/migrations';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import {
   type FeatureFlagKey,
@@ -51,6 +49,7 @@ import { WorkspaceRegistriesService } from '../registries/workspace-registries.s
 import { FakeEgressGateways } from './fake-egress-gateways';
 import { FakeManagedContainers } from './fake-managed-containers';
 import { type TemplateChanges, templateRequest } from './template-request';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 export const alice: Caller = { userId: 'alice', scope: 'owner' };
 export const bob: Caller = { userId: 'bob', scope: 'owner' };
@@ -211,13 +210,11 @@ export const openWorkspaceWorld = async (
   } as unknown as FeatureFlagsService;
 
   setWorkflowKeyring('a'.repeat(64));
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-    entities: [ContainerWorkspace, WorkspaceRegistryRow, WorkspaceTemplate],
-  }).initialize();
+  const db = await openTestDatabase([
+    ContainerWorkspace,
+    WorkspaceRegistryRow,
+    WorkspaceTemplate,
+  ]);
   const containers = new FakeManagedContainers();
   const firewall = new FakeFirewall(containers.calls);
   const images = new FakeImages();

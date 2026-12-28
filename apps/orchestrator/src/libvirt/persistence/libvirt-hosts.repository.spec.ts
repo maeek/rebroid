@@ -1,20 +1,14 @@
 import { DataSource } from 'typeorm';
-import { orchestratorMigrations } from '../../database/migrations';
 import { LibvirtHost } from './libvirt-host.entity';
 import { LibvirtHostsRepository } from './libvirt-hosts.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 describe('LibvirtHostsRepository', () => {
   let db: DataSource;
   let repository: LibvirtHostsRepository;
 
   beforeEach(async () => {
-    db = await new DataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-      entities: [LibvirtHost],
-    }).initialize();
+    db = await openTestDatabase([LibvirtHost]);
     repository = new LibvirtHostsRepository(db.getRepository(LibvirtHost));
   });
 

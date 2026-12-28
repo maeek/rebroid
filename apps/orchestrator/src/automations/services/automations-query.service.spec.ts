@@ -2,7 +2,6 @@ import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../database/migrations';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -23,6 +22,7 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 const androidMachine = { key: 'machine', type: 'android' };
 
@@ -33,13 +33,7 @@ describe('workflow run summaries', () => {
   let runs: AutomationRunsRepository;
 
   beforeEach(async () => {
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [Automation, AutomationRun, AutomationTrigger],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([Automation, AutomationRun, AutomationTrigger]);
     runs = new AutomationRunsRepository(
       db.getRepository(AutomationRun),
       new SerialQueue(),

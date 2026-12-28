@@ -1,7 +1,5 @@
-import { orchestratorMigrations } from '../../database/migrations';
 import type { ExternalAndroidDevicesService } from '../../android-apps/external/devices/external-android-devices.service';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
-import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
   AutomationRun,
@@ -17,15 +15,10 @@ import {
   AutomationRunEventsRepository,
   AutomationRunTargetConflictError,
 } from './automation-run-events.repository';
+import { openTestDatabase } from '../../database/testing/open-test-database';
 
 it('returns each owned run’s latest 80 events and newest summary of each type in sequence order', async () => {
-  const database = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const database = await openTestDatabase([AutomationRunEvent]);
   try {
     for (const [id, owner] of [
       ['run', 'owner'],
@@ -110,13 +103,7 @@ it('returns each owned run’s latest 80 events and newest summary of each type 
 const createRunPersistence = async (
   status: AutomationRunStatus = AutomationRunStatus.Running,
 ) => {
-  const db = await new SerializedSqliteDataSource({
-    type: 'better-sqlite3',
-    database: ':memory:',
-    entities: [AutomationRun, AutomationRunEvent],
-    migrations: orchestratorMigrations,
-    migrationsRun: true,
-  }).initialize();
+  const db = await openTestDatabase([AutomationRun, AutomationRunEvent]);
   const queue = new SerialQueue();
   const runs = new AutomationRunsRepository(
     db.getRepository(AutomationRun),

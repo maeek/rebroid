@@ -8,8 +8,6 @@ import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRemovalCleanupService } from './android-apps-removal-cleanup.service';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
@@ -26,6 +24,7 @@ import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsStartLifecycleService } from './android-apps-start-lifecycle.service';
 import { LifecycleBackgroundJobRunner } from '../../common/services/lifecycle-background-job-runner.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 const deferred = () => {
   let release!: () => void;
@@ -37,13 +36,10 @@ const deferred = () => {
 
 describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
   it('drains container creation before Stop and fences callbacks from the old Start', async () => {
-    const db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [AndroidApplication, AndroidAppLifecycleJob],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    const db = await openTestDatabase([
+      AndroidApplication,
+      AndroidAppLifecycleJob,
+    ]);
     const creating = deferred();
     const releaseCreate = deferred();
     const stopping = deferred();

@@ -56,10 +56,27 @@ const listenAsContainerEngine = (socketPath: string) =>
   });
 
 describe('AppModule', () => {
-  let app: NestFastifyApplication | null = null;
+  let booted: NestFastifyApplication | null = null;
   let engine: Server | null = null;
   let temporaryDirectory: string;
   let previousEnv: Partial<Record<(typeof envKeys)[number], string>>;
+
+  /** Starts the whole application. The test's end closes it, also when it did not start. */
+  const bootApp = async (
+    beforeInit?: (app: NestFastifyApplication) => Promise<void>,
+  ) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    booted = app;
+    await configureFastifyPlatform(app);
+    await beforeInit?.(app);
+    await app.init();
+    return app;
+  };
 
   beforeEach(async () => {
     previousEnv = Object.fromEntries(
@@ -88,11 +105,11 @@ describe('AppModule', () => {
   });
 
   afterEach(async () => {
-    if (app) {
+    if (booted) {
       // Turning a feature off saves its status in the background.
-      await app.get(FeatureFlagsService).settleTeardowns();
-      await app.close();
-      app = null;
+      await booted.get(FeatureFlagsService).settleTeardowns();
+      await booted.close();
+      booted = null;
     }
     if (engine) {
       const closed = once(engine, 'close');
@@ -155,14 +172,7 @@ describe('AppModule', () => {
   });
 
   it('serves the console revocation behind the shared secret, whether or not virtual machines are on', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     const url = '/api/v1/virtual-machines/console/sessions/revoke';
     const payload = { ownerUserIds: ['alice'] };
 
@@ -190,17 +200,9 @@ describe('AppModule', () => {
   });
 
   it('keeps one live stream open while virtual machines are switched, until its account is revoked', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await registerRawRoutes(app);
-    await app.init();
+    const app = await bootApp(registerRawRoutes);
     const post = (url: string, payload: object, secret = 'test-secret') =>
-      app!.inject({
+      app.inject({
         method: 'POST',
         url: `/api/v1/events/${url}`,
         payload,
@@ -274,18 +276,11 @@ describe('AppModule', () => {
   it('serves the pages that are not about Docker, and account revocation, without a container engine', async () => {
     engine?.close();
     engine = null;
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
-    const get = (url: string) => app!.inject({ method: 'GET', url, headers });
+    const get = (url: string) => app.inject({ method: 'GET', url, headers });
     const post = (url: string, payload: object) =>
-      app!.inject({ method: 'POST', url: `/api/v1${url}`, headers, payload });
+      app.inject({ method: 'POST', url: `/api/v1${url}`, headers, payload });
 
     // Docker and Android are on by default, so a deployment that lost its socket is not ready.
     expect((await get('/health/ready')).json()).toMatchObject({ ok: false });
@@ -356,21 +351,16 @@ describe('AppModule', () => {
   });
 
   it('registers these routes outside Nest and refuses those of a feature that is off', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    const fastify = app.getHttpAdapter().getInstance();
     const routes: string[] = [];
-    fastify.addHook('onRoute', ({ method, url }) => {
-      if (method !== 'HEAD') routes.push(`${String(method)} ${url}`);
+    let rawRoutes: string[] = [];
+    const app = await bootApp(async (created) => {
+      const fastify = created.getHttpAdapter().getInstance();
+      fastify.addHook('onRoute', ({ method, url }) => {
+        if (method !== 'HEAD') routes.push(`${String(method)} ${url}`);
+      });
+      await registerRawRoutes(created);
+      rawRoutes = [...routes].sort();
     });
-    await registerRawRoutes(app);
-    const rawRoutes = [...routes].sort();
-    await app.init();
     expect(rawRoutes).toEqual([
       'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
@@ -416,7 +406,9 @@ describe('AppModule', () => {
     };
     const closed = (path: string) =>
       new Promise<[number, string]>((resolve, reject) => {
-        fastify
+        app
+          .getHttpAdapter()
+          .getInstance()
           .injectWS(
             path,
             { headers },
@@ -462,14 +454,7 @@ describe('AppModule', () => {
   });
 
   it('serves the backup API behind the shared secret', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
     const requestedBy = { userId: 'admin', label: 'Admin' };
 
@@ -560,14 +545,7 @@ describe('AppModule', () => {
   });
 
   it('serves the restore API behind the shared secret', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     const headers = { 'x-orchestrator-secret': 'test-secret' };
 
     expect(
@@ -653,14 +631,7 @@ describe('AppModule', () => {
     } finally {
       await database.destroy();
     }
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     expect(
       (await app.inject({ method: 'GET', url: '/health/live' })).statusCode,
     ).toBe(200);
@@ -717,14 +688,7 @@ describe('AppModule', () => {
         ],
       }),
     );
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    await bootApp();
 
     const settings = await readFile(settingsPath, 'utf8');
     expect(settings).not.toContain('plain-test-key');
@@ -765,14 +729,7 @@ describe('AppModule', () => {
       await database.destroy();
     }
 
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
 
     const runs = app.get(AutomationRunsRepository);
     const recovered = await runs.findByOwnerAndId('owner', 'run');
@@ -799,15 +756,7 @@ describe('AppModule', () => {
   });
 
   it('boots with Fastify and initializes the SQLite schema', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    await configureFastifyPlatform(app);
-    await app.init();
+    const app = await bootApp();
     await app.getHttpAdapter().getInstance().ready();
 
     const scheduledTasks = await app.inject({

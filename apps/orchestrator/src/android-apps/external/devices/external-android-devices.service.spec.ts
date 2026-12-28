@@ -15,8 +15,6 @@ import {
 } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
 import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
-import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import { orchestratorMigrations } from '../../../database/migrations';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDeviceDto } from './external-android-device.dto';
 import { ExternalAndroidDevice } from './external-android-device.entity';
@@ -28,6 +26,7 @@ import { ExternalDeviceRememberedVerification } from './external-device-remember
 import { ExternalDeviceUnattendedConnect } from './external-device-unattended-connect.service';
 import { ExternalDevicesRepository } from './external-devices.repository';
 import { ExternalDevicesSweeper } from './external-devices-sweeper.service';
+import { openTestDatabase } from '../../../database/testing/open-test-database';
 
 describe('external device enrollment', () => {
   const admin = { userId: 'admin', administrator: true };
@@ -132,17 +131,11 @@ describe('external device enrollment', () => {
     });
     broker.synchronizeViewerFeatures.mockResolvedValue({ revision: 1 });
     broker.listViewers.mockResolvedValue({ items: [] });
-    db = await new SerializedSqliteDataSource({
-      type: 'better-sqlite3',
-      database: ':memory:',
-      entities: [
-        ExternalAndroidDevice,
-        AndroidApplication,
-        AndroidAppLifecycleJob,
-      ],
-      migrations: orchestratorMigrations,
-      migrationsRun: true,
-    }).initialize();
+    db = await openTestDatabase([
+      ExternalAndroidDevice,
+      AndroidApplication,
+      AndroidAppLifecycleJob,
+    ]);
     config = new ConfigService({
       app: { externalAdb: { tcpEndpoints: [endpoint] } },
     });
