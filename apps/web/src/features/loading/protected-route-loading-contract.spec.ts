@@ -42,102 +42,16 @@ const coveredRoutes = [
   '(standard)/machines/vm/[hostId]/[uuid]/xml'
 ]
 
-const renderableRoutes = [
-  '(standard)/registry/apks',
-  '(standard)/registry/templates',
-  '(standard)/machines/android/[slug]/(device)',
-  '(standard)/machines/external/[id]/(device)',
-  '(standard)/machines/containers/[id]',
-  '(standard)/machines/new',
-  '(standard)/machines/new/android',
-  '(standard)/machines/new/container',
-  '(standard)/machines/new/remote',
-  '(standard)/machines/new/vm',
-  '(standard)/machines/new/vm/custom',
-  '(standard)/machines/remote/[id]',
-  '(standard)/machines/vm/[hostId]/[uuid]',
-  '(standard)/machines/(inventory)',
-  '(standard)/automations/workflows/(catalog)',
-  '(standard)/automations/workflows/new',
-  '(standard)/automations/workflows/[id]',
-  '(standard)/automations/workflows/[id]/runs/(history)',
-  '(standard)/automations/workflows/[id]/runs/[run]',
-  '(standard)/automations/runs',
-  '(standard)/automations/runs/active',
-  '(standard)/automations/schedules',
-  '(standard)/automations/webhooks/(inventory)',
-  '(standard)/automations/webhooks/[id]',
-  '(standard)/help/api',
-  '(standard)/admin/(overview)',
-  '(standard)/admin/(area)/integrations/ai-providers/(providers)',
-  '(standard)/admin/(area)/integrations/ai-providers/[providerId]',
-  '(standard)/admin/(area)/system/backups',
-  '(standard)/admin/(area)/android/display',
-  '(standard)/admin/(area)/android/external-devices',
-  '(standard)/admin/(area)/system/features',
-  '(standard)/admin/(area)/system/logs',
-  '(standard)/admin/(area)/android/viewer',
-  '(standard)/admin/(area)/integrations/ocr',
-  '(standard)/admin/(area)/android/defaults',
-  '(standard)/admin/(area)/system/maintenance-tasks',
-  '(standard)/admin/(area)/system/health/(connections)',
-  '(standard)/admin/(area)/system/health/orchestrator',
-  '(standard)/account/preferences',
-  '(standard)/account/security',
-  '(standard)/admin/(area)/docker/containers',
-  '(standard)/admin/(area)/docker/containers/[hostId]/[id]',
-  '(standard)/admin/(area)/docker/(engine)',
-  '(standard)/admin/(area)/docker/images',
-  '(standard)/admin/(area)/docker/images/[hostId]/[id]/(image)',
-  '(standard)/admin/(area)/docker/images/build',
-  '(standard)/admin/(area)/docker/images/build/custom',
-  '(standard)/admin/(area)/docker/networks',
-  '(standard)/admin/(area)/docker/networks/[hostId]/[id]',
-  '(standard)/admin/(area)/docker/volumes',
-  '(standard)/admin/(area)/docker/volumes/[hostId]/[name]',
-  '(standard)/admin/(area)/security/account-policy',
-  '(standard)/admin/(area)/security/audit-log',
-  '(standard)/admin/(area)/networking/egress-gateways',
-  '(standard)/admin/(area)/networking/firewall',
-  '(standard)/admin/(area)/security/groups',
-  '(standard)/admin/(area)/security/groups/[id]',
-  '(standard)/admin/(area)/security/security-audit',
-  '(standard)/admin/(area)/security/users',
-  '(standard)/admin/(area)/security/users/[id]',
-  '(standard)/admin/(area)/virtual-machines/hosts',
-  '(standard)/admin/(area)/virtual-machines/hosts/[hostId]',
-  '(standard)/admin/(area)/virtual-machines/hosts/[hostId]/settings',
-  '(standard)/admin/(area)/virtual-machines/machines',
-  '(standard)/admin/(area)/virtual-machines/networks',
-  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]',
-  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/configuration',
-  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/leases',
-  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/machines',
-  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/xml',
-  '(standard)/admin/(area)/virtual-machines/storage-pools',
-  '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]',
-  '(standard)/admin/(area)/virtual-machines/templates',
-  '(standard)/admin/(area)/virtual-machines/templates/[id]',
-  '(standard)/admin/(area)/virtual-machines/templates/new',
-  '(standard)/admin/(area)/workspaces',
-  '(standard)/admin/(area)/workspaces/new',
-  '(standard)/admin/(area)/workspaces/[id]',
-  '(standard)/admin/(area)/workspaces/registries',
-  '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
-  'setup/password',
-  'setup/usage',
-  'viewer/containers/[id]',
-  'viewer/devices/[id]',
-  'viewer/remote/[id]',
-  'viewer/vm/[hostId]/[uuid]'
-] as const
+const pageRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
+  .filter(path => path.endsWith('/page.tsx'))
+  .map(path => path.slice(0, -'/page.tsx'.length))
+
+/** Every other page has a loading state of its own. */
+const renderableRoutes = pageRoutes.filter(route => !indexRoutes.includes(route) && !coveredRoutes.includes(route))
 
 describe('protected route loading contract', () => {
   it('covers every protected route with a loading state', () => {
-    const discoveredRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
-      .filter(path => path.endsWith('/page.tsx'))
-      .map(path => path.slice(0, -'/page.tsx'.length))
-    expect(discoveredRoutes.sort()).toEqual([...indexRoutes, ...coveredRoutes, ...renderableRoutes].sort())
+    expect(pageRoutes).toEqual(expect.arrayContaining([...indexRoutes, ...coveredRoutes]))
 
     for (const route of renderableRoutes)
       expect(existsSync(resolve(protectedRoot, route, 'loading.tsx')), `${route} loading state`).toBe(true)
