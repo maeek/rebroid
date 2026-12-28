@@ -5,7 +5,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MachineWorkflowsLoading } from '@/shared/ui/automation/machine-runs/machine-workflows-loading'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 import { MachineFilesLoading } from '@/shared/ui/machine-files/machine-files-loading'
-import { CodePanelSkeleton, LinesSkeleton, TableSkeleton, TitleSkeleton } from '../loading/vm-skeletons'
+import { CodePanelSkeleton, TableSkeleton, TitleSkeleton } from '../loading/vm-skeletons'
+import { MachineHealthLoading } from './health/machine-health-section'
+import { MachineRecoveryLoading } from './recovery/machine-recovery-section'
+import { MachineSnapshotsLoading } from './recovery/machine-snapshots-section'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 
 /** The overview's identity panel: four big figures, then the identity fields. */
@@ -107,87 +110,6 @@ const MachineHardwareSkeleton = () => (
   </div>
 )
 
-const HealthSkeleton = () => (
-  <>
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-20' />}
-    >
-      <LinesSkeleton widths={['w-80 max-w-full']} />
-      <div className='flex items-start gap-3'>
-        <Skeleton className='size-5 shrink-0 rounded-full' />
-        <LinesSkeleton widths={['w-40', 'w-64 max-w-full']} />
-      </div>
-    </Section>
-    <div className='grid gap-4 md:grid-cols-2'>
-      {[0, 1].map(index => (
-        <Section
-          key={index}
-          surface='panel'
-          title={<TitleSkeleton width='w-20' />}
-        >
-          <LinesSkeleton widths={['w-full', 'w-2/3']} />
-          <Skeleton className='h-24' />
-        </Section>
-      ))}
-    </div>
-  </>
-)
-
-const SnapshotsSkeleton = () => (
-  <Section
-    surface='panel'
-    title={<TitleSkeleton width='w-24' />}
-    description={
-      <Skeleton
-        as='span'
-        className='block h-3.5 w-80 max-w-full'
-      />
-    }
-  >
-    <Skeleton className='h-8 w-36' />
-    <div className='grid gap-2'>
-      {[0, 1, 2].map(index => (
-        <div
-          key={index}
-          className='flex items-center gap-3'
-        >
-          <Skeleton className='size-3 shrink-0 rounded-full' />
-          <Skeleton className='h-4 w-40' />
-          <Skeleton className='ml-auto h-3.5 w-24' />
-        </div>
-      ))}
-    </div>
-  </Section>
-)
-
-const RecoverySkeleton = () => (
-  <>
-    <div className='grid gap-2 px-1'>
-      <Skeleton className='h-4 w-36' />
-      <Skeleton className='h-3 w-64 max-w-full' />
-    </div>
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-36' />}
-    >
-      <Skeleton className='h-3.5 w-72 max-w-full' />
-      <div className='flex gap-2'>
-        <Skeleton className='h-8 w-20' />
-        <Skeleton className='h-8 w-28' />
-      </div>
-    </Section>
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-24' />}
-      actions={<Skeleton className='h-8 w-24' />}
-    >
-      <LinesSkeleton widths={['w-72 max-w-full', 'w-56 max-w-full']} />
-      <Skeleton className='h-24' />
-    </Section>
-  </>
-)
-
 const ConsoleSkeleton = () => (
   <Section
     surface='panel'
@@ -214,10 +136,10 @@ export const MachineViewSkeleton = ({
   if (view === 'hardware' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
   if (view === 'xml') return <CodePanelSkeleton />
   if (view === 'files') return <MachineFilesLoading />
-  if (view === 'health') return <HealthSkeleton />
-  if (view === 'snapshots') return <SnapshotsSkeleton />
+  if (view === 'health') return <MachineHealthLoading />
+  if (view === 'snapshots') return <MachineSnapshotsLoading />
   if (view === 'workflows') return <MachineWorkflowsLoading />
-  if (view === 'recovery') return <RecoverySkeleton />
+  if (view === 'recovery') return <MachineRecoveryLoading backups={administration} />
   if (view === 'console') return <ConsoleSkeleton />
   if (view === 'activity') return <TableSkeleton />
   return <OverviewSkeleton technical={administration} />

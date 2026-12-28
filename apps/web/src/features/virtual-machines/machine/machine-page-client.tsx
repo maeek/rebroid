@@ -52,13 +52,9 @@ import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePlatformSection } from './machine-platform-sections'
 import { MachineViewSkeleton } from './machine-section-loading'
-import {
-  MachineConsoleSection,
-  MachineOverviewSection,
-  MachineXmlSection,
-  MachineRecoverySection
-} from './machine-sections'
+import { MachineConsoleSection, MachineOverviewSection, MachineXmlSection } from './machine-sections'
 import { isOwnMachine, machineWorkflowsHref, mayReachFiles } from './machine-views'
+import { MachineRecoverySection } from './recovery/machine-recovery-section'
 import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
 import { useHostReturn } from './use-host-return'
 import { useLiveMachine } from './use-live-machine'

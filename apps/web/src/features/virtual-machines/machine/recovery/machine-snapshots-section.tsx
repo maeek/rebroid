@@ -153,13 +153,11 @@ const CreateSnapshotDialog = ({
 const SnapshotItem = ({
   entry,
   last,
-  canManage,
   onRevert,
   onDelete
 }: {
   entry: SnapshotEntry
   last: boolean
-  canManage: boolean
   onRevert: (snapshot: VirtualMachineSnapshot) => void
   onDelete: (snapshot: VirtualMachineSnapshot) => void
 }) => {
@@ -188,22 +186,20 @@ const SnapshotItem = ({
           <span className='truncate font-mono text-sm font-medium'>{snapshot.name}</span>
           <Badge variant={kindVariant[kind]}>{t(`kinds.${kind}`)}</Badge>
           {snapshot.current ? <Badge variant='outline'>{t('current')}</Badge> : null}
-          {canManage ? (
-            <RowActions className='ms-auto'>
-              <RowActionButton
-                label={t('revert.action')}
-                onClick={() => onRevert(snapshot)}
-              >
-                <IconRestore aria-hidden />
-              </RowActionButton>
-              <RowActionButton
-                label={t('delete.action')}
-                onClick={() => onDelete(snapshot)}
-              >
-                <IconTrash aria-hidden />
-              </RowActionButton>
-            </RowActions>
-          ) : null}
+          <RowActions className='ms-auto'>
+            <RowActionButton
+              label={t('revert.action')}
+              onClick={() => onRevert(snapshot)}
+            >
+              <IconRestore aria-hidden />
+            </RowActionButton>
+            <RowActionButton
+              label={t('delete.action')}
+              onClick={() => onDelete(snapshot)}
+            >
+              <IconTrash aria-hidden />
+            </RowActionButton>
+          </RowActions>
         </div>
         <p className='text-xs text-foreground-muted tabular-nums'>
           {created === null ? (
@@ -233,11 +229,34 @@ const SnapshotItem = ({
   )
 }
 
+/** The snapshots before the machine is known. It reads nothing. */
+export const MachineSnapshotsLoading = () => {
+  const t = useTranslations('virtualMachines.machine.recovery.snapshots')
+  return (
+    <Section
+      surface='panel'
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <Button
+          variant='secondary'
+          disabled
+        >
+          <IconCameraPlus aria-hidden />
+          {t('create.action')}
+        </Button>
+      }
+    >
+      <Skeleton className='h-24' />
+    </Section>
+  )
+}
+
 /**
  * The machine's snapshots as a timeline, newest first, with the one it runs from marked. Administrators take, revert
  * and delete them; each change goes through the machine's change queue and shows in its activity.
  */
-export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine: Machine; canManage?: boolean }) => {
+export const MachineSnapshotsSection = ({ machine }: { machine: Machine }) => {
   const t = useTranslations('virtualMachines.machine.recovery.snapshots')
   const queryClient = useQueryClient()
   const failureText = useFailureText()
@@ -279,16 +298,14 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
       title={t('title')}
       description={t('description')}
       actions={
-        canManage ? (
-          <Button
-            variant='secondary'
-            disabled={!query.data}
-            onClick={() => setCreating(true)}
-          >
-            <IconCameraPlus aria-hidden />
-            {t('create.action')}
-          </Button>
-        ) : null
+        <Button
+          variant='secondary'
+          disabled={!query.data}
+          onClick={() => setCreating(true)}
+        >
+          <IconCameraPlus aria-hidden />
+          {t('create.action')}
+        </Button>
       }
     >
       {query.isPending ? <Skeleton className='h-24' /> : null}
@@ -299,9 +316,7 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
           description={failureText.message(query.error)}
         />
       ) : null}
-      {query.data && entries.length === 0 ? (
-        <p className='text-sm text-foreground-muted'>{canManage ? t('emptyManage') : t('empty')}</p>
-      ) : null}
+      {query.data && entries.length === 0 ? <p className='text-sm text-foreground-muted'>{t('empty')}</p> : null}
       {entries.length > 0 ? (
         <ol className='grid'>
           {entries.map((entry, index) => (
@@ -309,7 +324,6 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
               key={entry.snapshot.name}
               entry={entry}
               last={index === entries.length - 1}
-              canManage={canManage}
               onRevert={snapshot => {
                 clearFailure()
                 setReverting(snapshot)
@@ -322,47 +336,43 @@ export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine
           ))}
         </ol>
       ) : null}
-      {canManage ? (
-        <>
-          <CreateSnapshotDialog
-            machine={machine}
-            taken={taken}
-            open={creating}
-            onOpenChange={setCreating}
-          />
-          <ConfirmMutationDialog
-            open={reverting !== null}
-            tone='warning'
-            title={t('revert.title', { name: reverting?.name ?? '' })}
-            description={t(`revert.description.${revertTarget?.kind ?? 'off'}`)}
-            confirmLabel={t('revert.confirm')}
-            pendingLabel={t('revert.pending')}
-            pending={pending}
-            error={failure?.message}
-            onConfirm={() => {
-              if (reverting) void revert(reverting)
-            }}
-            onOpenChange={open => {
-              if (!open) setReverting(null)
-            }}
-          />
-          <ConfirmMutationDialog
-            open={deleting !== null}
-            title={t('delete.title', { name: deleting?.name ?? '' })}
-            description={deleting?.current ? t('delete.descriptionCurrent') : t('delete.description')}
-            confirmLabel={t('delete.confirm')}
-            pendingLabel={t('delete.pending')}
-            pending={pending}
-            error={failure?.message}
-            onConfirm={() => {
-              if (deleting) void remove(deleting)
-            }}
-            onOpenChange={open => {
-              if (!open) setDeleting(null)
-            }}
-          />
-        </>
-      ) : null}
+      <CreateSnapshotDialog
+        machine={machine}
+        taken={taken}
+        open={creating}
+        onOpenChange={setCreating}
+      />
+      <ConfirmMutationDialog
+        open={reverting !== null}
+        tone='warning'
+        title={t('revert.title', { name: reverting?.name ?? '' })}
+        description={t(`revert.description.${revertTarget?.kind ?? 'off'}`)}
+        confirmLabel={t('revert.confirm')}
+        pendingLabel={t('revert.pending')}
+        pending={pending}
+        error={failure?.message}
+        onConfirm={() => {
+          if (reverting) void revert(reverting)
+        }}
+        onOpenChange={open => {
+          if (!open) setReverting(null)
+        }}
+      />
+      <ConfirmMutationDialog
+        open={deleting !== null}
+        title={t('delete.title', { name: deleting?.name ?? '' })}
+        description={deleting?.current ? t('delete.descriptionCurrent') : t('delete.description')}
+        confirmLabel={t('delete.confirm')}
+        pendingLabel={t('delete.pending')}
+        pending={pending}
+        error={failure?.message}
+        onConfirm={() => {
+          if (deleting) void remove(deleting)
+        }}
+        onOpenChange={open => {
+          if (!open) setDeleting(null)
+        }}
+      />
     </Section>
   )
 }

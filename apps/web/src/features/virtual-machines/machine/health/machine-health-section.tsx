@@ -190,6 +190,48 @@ const Messages = ({ messages }: { messages: VirtualMachineHealth['messages'] }) 
   )
 }
 
+/** What needs attention, and the disks and memory; drawn as skeletons until the health is read. */
+const HealthPanels = ({ findings, health }: { findings?: readonly HealthFinding[]; health?: VirtualMachineHealth }) => {
+  const t = useTranslations('virtualMachines.machine.health')
+  return (
+    <>
+      <Section
+        surface='panel'
+        title={t('title')}
+        description={t('description')}
+      >
+        {findings ? (
+          <Findings findings={findings} />
+        ) : (
+          <Skeleton
+            aria-hidden='true'
+            className='h-16'
+          />
+        )}
+      </Section>
+      <div className='grid gap-6 lg:grid-cols-2'>
+        <Section
+          surface='panel'
+          title={t('disks.title')}
+          description={t('disks.description')}
+        >
+          {health ? <Disks disks={health.disks} /> : <Skeleton className='h-24' />}
+        </Section>
+        <Section
+          surface='panel'
+          title={t('memory.title')}
+          description={t('memory.description')}
+        >
+          {health ? <Memory memory={health.memory} /> : <Skeleton className='h-24' />}
+        </Section>
+      </div>
+    </>
+  )
+}
+
+/** The health section before the machine is known. It reads nothing. */
+export const MachineHealthLoading = () => <HealthPanels />
+
 /**
  * The machine's health: what needs attention, its disks and memory as the hypervisor reports them, what the guest
  * agent says on request, and the hypervisor's own warnings.
@@ -218,36 +260,10 @@ export const MachineHealthSection = ({
   const running = health?.running ?? machine.state === 'running'
   return (
     <>
-      <Section
-        surface='panel'
-        title={t('title')}
-        description={t('description')}
-      >
-        {health ? (
-          <Findings findings={healthFindings(machine, health)} />
-        ) : (
-          <Skeleton
-            aria-hidden='true'
-            className='h-16'
-          />
-        )}
-      </Section>
-      <div className='grid gap-6 lg:grid-cols-2'>
-        <Section
-          surface='panel'
-          title={t('disks.title')}
-          description={t('disks.description')}
-        >
-          {health ? <Disks disks={health.disks} /> : <Skeleton className='h-24' />}
-        </Section>
-        <Section
-          surface='panel'
-          title={t('memory.title')}
-          description={t('memory.description')}
-        >
-          {health ? <Memory memory={health.memory} /> : <Skeleton className='h-24' />}
-        </Section>
-      </div>
+      <HealthPanels
+        findings={health && healthFindings(machine, health)}
+        health={health}
+      />
       <GuestAgentSection
         hostId={machine.hostId}
         uuid={machine.uuid}

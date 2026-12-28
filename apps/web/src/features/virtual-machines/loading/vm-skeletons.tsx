@@ -13,18 +13,6 @@ export const TitleSkeleton = ({ width = 'w-32' }: { width?: string }) => (
   />
 )
 
-/** Lines of body text. */
-export const LinesSkeleton = ({ widths }: { widths: string[] }) => (
-  <div className='grid gap-2'>
-    {widths.map((width, index) => (
-      <Skeleton
-        key={index}
-        className={cn('h-3.5', width)}
-      />
-    ))}
-  </div>
-)
-
 /** A panel of label and value pairs, with an optional action in its heading. */
 export const FieldsPanelSkeleton = ({
   fields,

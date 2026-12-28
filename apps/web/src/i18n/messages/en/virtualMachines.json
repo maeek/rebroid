@@ -1828,8 +1828,7 @@
       "snapshots": {
         "title": "Snapshots",
         "description": "Restore points for the VM, including its disks and, if running, its memory.",
-        "empty": "This machine has no snapshots.",
-        "emptyManage": "No snapshots yet. Take one before making changes you may want to undo.",
+        "empty": "No snapshots yet. Take one before making changes you may want to undo.",
         "unavailable": "Snapshots could not be read",
         "current": "Current",
         "createdUnknown": "Time not recorded",

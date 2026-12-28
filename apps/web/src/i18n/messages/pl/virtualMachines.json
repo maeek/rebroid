@@ -1828,8 +1828,7 @@
       "snapshots": {
         "title": "Migawki",
         "description": "Punkty przywracania maszyny obejmują jej dyski oraz pamięć, jeśli działała w chwili tworzenia migawki.",
-        "empty": "Ta maszyna nie ma migawek.",
-        "emptyManage": "Brak migawek. Utwórz migawkę przed zmianami, które możesz chcieć cofnąć.",
+        "empty": "Brak migawek. Utwórz migawkę przed zmianami, które możesz chcieć cofnąć.",
         "unavailable": "Nie udało się odczytać migawek",
         "current": "Bieżąca",
         "createdUnknown": "Czas nieznany",

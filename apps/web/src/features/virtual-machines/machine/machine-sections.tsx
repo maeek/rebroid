@@ -7,7 +7,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
@@ -26,15 +25,13 @@ import { RdpSection } from '../console/rdp-section'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
 import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
 import { MachineOverviewFacts } from './machine-platform-sections'
-import { MachineBackupsSection } from './storage/machine-backups-section'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
   HostReadStatus,
   VirtualMachineConsoleInfo,
   VirtualMachineDetailRead,
-  VirtualMachineKeyboardLayout,
-  VirtualMachineSummary
+  VirtualMachineKeyboardLayout
 } from '@/shared/contracts/virtual-machines'
 import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -362,51 +359,5 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
         description={'failed' in xml ? tXml('unavailableDescription') : undefined}
       />
     </Section>
-  )
-}
-
-/** Recovery of one machine: a copy of its domain definition, and for administrators its backups. */
-export const MachineRecoverySection = ({
-  machine,
-  xml,
-  backups
-}: {
-  machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'state'>
-  xml: RawMachineXml
-  backups: boolean
-}) => {
-  const t = useTranslations('virtualMachines.machine.recovery')
-  return (
-    <div className='grid gap-6'>
-      <SettingsSection
-        title={t('definition')}
-        description={t('definitionHint')}
-      >
-        <SettingsField
-          label={t('export')}
-          description={t('exportHint')}
-        >
-          {'xml' in xml ? (
-            <div className='flex gap-2'>
-              <CopyButton value={xml.xml.xml} />
-              <Button
-                asChild
-                variant='secondary'
-              >
-                <a
-                  download='domain.xml'
-                  href={'data:application/xml;charset=utf-8,' + encodeURIComponent(xml.xml.xml)}
-                >
-                  {t('download')}
-                </a>
-              </Button>
-            </div>
-          ) : (
-            <span className='text-foreground-muted'>{t('unavailable')}</span>
-          )}
-        </SettingsField>
-      </SettingsSection>
-      {backups ? <MachineBackupsSection machine={machine} /> : null}
-    </div>
   )
 }

@@ -313,6 +313,20 @@ const GuestFilesystems = ({
   )
 }
 
+/** The backups before the machine is known. It reads nothing. */
+export const MachineBackupsLoading = () => {
+  const t = useTranslations('virtualMachines.machine.storage.backup')
+  return (
+    <Section
+      surface='panel'
+      title={t('title')}
+      description={t('description')}
+    >
+      <Skeleton className='h-28' />
+    </Section>
+  )
+}
+
 /**
  * Backups of a machine's disks into a directory on its host, with backup points so the next one copies only what
  * changed, and freezing the guest's filesystems for a consistent outside copy. Administrators, on the Recovery tab.
