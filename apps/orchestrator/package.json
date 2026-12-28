@@ -54,7 +54,7 @@
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
-    "@nestjs/cli": "12.0.15",
+    "@nestjs/cli": "12.1.0",
     "@nestjs/testing": "catalog:",
     "@types/busboy": "^1.5.5",
     "@types/dockerode": "^4.0.2",
