@@ -180,6 +180,27 @@ describe('NetworkPageClient', () => {
     })
   })
 
+  it('shows the saved direct mode again after a discard', () => {
+    const config = readConfig()
+    const settings = {
+      ...config.settings!,
+      forward: { mode: 'bridge' as const, device: 'enp1s0', interfaces: ['enp1s0'], natPorts: null },
+      ips: []
+    }
+    render(
+      <NetworkPageClient
+        data={{ ...previewNetworkPage, config: { value: { ...config, settings } } }}
+        view='configuration'
+      />,
+      wrap
+    )
+    const mode = (name: string) => screen.getByRole('radio', { name })
+    fireEvent.click(mode('VEPA'))
+    expect(mode('VEPA')).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(mode('Bridge')).toBeChecked()
+  })
+
   it('keeps an unfinished subnet from being saved', () => {
     render(
       <NetworkPageClient

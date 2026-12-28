@@ -918,6 +918,9 @@ const LimitsSection = ({
   )
 }
 
+const directModeOf = (settings: NetworkSettings) =>
+  networkKindOf(settings) === 'direct' ? (settings.forward.mode as DirectMode) : 'bridge'
+
 /**
  * Edits a network's stored definition with the same draft-and-save flow as a machine's hardware: every change waits
  * in the draft until it is saved as one redefinition against the revision that was read. A running network takes
@@ -939,9 +942,7 @@ export const NetworkConfigEditor = ({
   const saved = config.settings
   const [draft, setDraft] = useState(saved)
   const [kind, setKind] = useState<NetworkKind>(() => networkKindOf(saved))
-  const [directMode, setDirectMode] = useState<DirectMode>(() =>
-    networkKindOf(saved) === 'direct' ? (saved.forward.mode as DirectMode) : 'bridge'
-  )
+  const [directMode, setDirectMode] = useState(() => directModeOf(saved))
   const stash = useRef<Pick<NetworkSettings, 'ips' | 'dns' | 'domain'> | null>(null)
   const [serverErrors, setServerErrors] = useState<FieldErrors>({})
   const { run, pending: saving } = useAction()
@@ -966,6 +967,7 @@ export const NetworkConfigEditor = ({
   const discard = () => {
     setDraft(saved)
     setKind(networkKindOf(saved))
+    setDirectMode(directModeOf(saved))
     setServerErrors({})
     stash.current = null
   }
