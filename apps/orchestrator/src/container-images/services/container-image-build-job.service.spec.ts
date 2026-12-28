@@ -194,12 +194,6 @@ describe('ContainerImageBuildJobService', () => {
         'redroid_gapps_patch',
       );
 
-      expect((await service.listJobs()).map((job) => job.id)).toEqual([
-        'a-queued-last',
-        'z-queued-first',
-        'a-last',
-        'z-first',
-      ]);
       await expect(service.findNextQueuedGappsJob()).resolves.toMatchObject({
         id: 'z-queued-first',
       });

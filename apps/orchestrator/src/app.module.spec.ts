@@ -885,37 +885,26 @@ describe('AppModule', () => {
     expect(invalidBuildKind.statusCode).toBe(400);
 
     expect(response.json()).toMatchObject({ removeRuntimeOnStop: false });
-    const renderingUrl = '/api/v1/settings/android-rendering';
-    const rendering = await app.inject({
-      method: 'GET',
-      url: renderingUrl,
-      headers,
+    expect(response.json()).toMatchObject({
+      androidRendering: { mode: 'software', renderDevice: null },
     });
-    expect(rendering.statusCode).toBe(200);
-    expect(rendering.json()).toEqual({ mode: 'software', renderDevice: null });
+    const setRendering = (renderDevice: string | null) =>
+      app.inject({
+        method: 'PATCH',
+        url: '/api/v1/settings',
+        headers,
+        payload: { androidRendering: { mode: 'host', renderDevice } },
+      });
     for (const renderDevice of [
       null,
       '/dev/dri/../sda',
       '/dev/dri/renderD128\n',
-    ]) {
-      const invalid = await app.inject({
-        method: 'PUT',
-        url: renderingUrl,
-        headers,
-        payload: { mode: 'host', renderDevice },
-      });
-      expect(invalid.statusCode).toBe(400);
-    }
-    const saved = await app.inject({
-      method: 'PUT',
-      url: renderingUrl,
-      headers,
-      payload: { mode: 'host', renderDevice: '/dev/dri/renderD128' },
-    });
+    ])
+      expect((await setRendering(renderDevice)).statusCode).toBe(400);
+    const saved = await setRendering('/dev/dri/renderD128');
     expect(saved.statusCode).toBe(200);
-    expect(saved.json()).toEqual({
-      mode: 'host',
-      renderDevice: '/dev/dri/renderD128',
+    expect(saved.json()).toMatchObject({
+      androidRendering: { mode: 'host', renderDevice: '/dev/dri/renderD128' },
     });
     const cleanupSettings = await app.inject({
       method: 'PATCH',
@@ -926,7 +915,7 @@ describe('AppModule', () => {
     expect(cleanupSettings.statusCode).toBe(200);
     expect(cleanupSettings.json()).toMatchObject({
       removeRuntimeOnStop: true,
-      androidRendering: saved.json(),
+      androidRendering: saved.json().androidRendering,
     });
     const unrelated = await app.inject({
       method: 'PATCH',

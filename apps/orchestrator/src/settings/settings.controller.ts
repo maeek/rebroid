@@ -8,11 +8,9 @@ import {
   Param,
   Patch,
   Post,
-  Put,
   Query,
 } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime';
 import {
   aiModelCatalogProviderSchema,
   type AiProviderHealthQuery,
@@ -39,7 +37,6 @@ import {
   type UpdateOrchestratorSettings,
   updateOrchestratorSettingsSchema,
 } from '@rebroid/core/contracts/orchestrator-settings';
-import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms';
 import { z } from 'zod';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
 import { SettingsService } from './settings.service';
@@ -71,23 +68,6 @@ export class SettingsController {
   @ApiOkResponse({ standardSchema: orchestratorSettingsSchema })
   resetSettings() {
     return this.settings.resetSettings();
-  }
-
-  @RequiresFeature('feature.android')
-  @Get('android-rendering')
-  @ApiOkResponse({ standardSchema: androidRenderingSettingsSchema })
-  readAndroidRendering() {
-    return this.settings.readAndroidRendering();
-  }
-
-  @RequiresFeature('feature.android')
-  @Put('android-rendering')
-  @ApiOkResponse({ standardSchema: androidRenderingSettingsSchema })
-  updateAndroidRendering(
-    @Body({ schema: androidRenderingSettingsSchema })
-    dto: AndroidRenderingSettings,
-  ) {
-    return this.settings.updateAndroidRendering(dto);
   }
 
   @RequiresFeature('feature.ai')

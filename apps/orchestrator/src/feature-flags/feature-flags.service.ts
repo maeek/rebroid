@@ -40,7 +40,6 @@ import {
   type FeatureSupportProbe,
 } from './contracts/feature-support-probe';
 import {
-  defaultRuntimeFeatureFlagValues,
   featureFlagDefinitions,
   featureFlagRegistry,
   isFeatureFlagKey,
@@ -340,19 +339,6 @@ export class FeatureFlagsService
       this.assertKnownChanges(dto.changes);
       await this.commit(dto.revision, this.withDisabledDependents(dto.changes));
       return this.getManifest();
-    });
-  }
-
-  reset(revision: number) {
-    const defaults = defaultRuntimeFeatureFlagValues();
-    return this.update({
-      revision,
-      changes: featureFlagDefinitions.map((definition) => ({
-        key: definition.key,
-        enabled:
-          (defaults[definition.key] ?? false) &&
-          this.snapshot.states[definition.key].supported,
-      })),
     });
   }
 

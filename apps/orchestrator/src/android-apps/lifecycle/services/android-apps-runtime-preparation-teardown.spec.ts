@@ -29,11 +29,7 @@ const setup = () => {
   return { service, app, lifecycle, networkPolicy };
 };
 
-const operations = [
-  'switchProfile',
-  'prepareRuntimeProfile',
-  'removeManagedContainer',
-] as const;
+const operations = ['prepareRuntimeProfile', 'removeManagedContainer'] as const;
 
 describe.each(operations)('%s firewall teardown', (operation) => {
   it('retains the old policy when Docker removal fails', async () => {

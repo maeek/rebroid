@@ -44,9 +44,6 @@ describe('feature routes', () => {
     expect((await send('PATCH', '/features', update)).statusCode).toBe(200);
     expect(features.update).toHaveBeenCalledWith(update);
 
-    await send('POST', '/features/reset', { revision: 3 });
-    expect(features.reset).toHaveBeenCalledWith(3);
-
     await send('POST', '/features/impact', { changes: [change] });
     expect(features.previewDisableImpact).toHaveBeenCalledWith([change]);
 
@@ -77,8 +74,12 @@ describe('feature routes', () => {
   it.each([
     ['PATCH', '/features', { revision: -1, changes: [change] }, ['revision']],
     ['PATCH', '/features', undefined, ['revision', 'changes']],
-    ['POST', '/features/reset', { revision: 1.5 }, ['revision']],
-    ['POST', '/features/reset', { revision: 1, more: 1 }, ['more']],
+    [
+      'PATCH',
+      '/features',
+      { revision: 1, changes: [change], more: 1 },
+      ['more'],
+    ],
     [
       'POST',
       '/features/usage-setup',

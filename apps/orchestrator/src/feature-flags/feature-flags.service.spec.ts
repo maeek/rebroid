@@ -330,39 +330,6 @@ describe('FeatureFlagsService', () => {
     expect(store.updateSettings).not.toHaveBeenCalled();
   });
 
-  it('restores runtime defaults with a new revision', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store);
-    await service.update({
-      revision: 0,
-      changes: [{ key: 'feature.ocr', enabled: false }],
-    });
-
-    const reset = await service.reset(1);
-    expect(reset.revision).toBe(2);
-    expect(service.isEnabled('feature.ocr')).toBe(true);
-  });
-
-  it('resets unsupported runtime features to disabled and retains revision guards', async () => {
-    const store = new SettingsStoreStub(settings());
-    const service = await createService(store, [missingFirewallAndOcr]);
-    const reset = await service.reset(0);
-    expect(reset.revision).toBe(1);
-    for (const key of ['feature.ocr', 'feature.firewall'] as const) {
-      expect(
-        service.getManifest().features.find((flag) => flag.key === key),
-      ).toMatchObject({
-        enabled: false,
-        supported: false,
-        effective: false,
-      });
-    }
-    expect((await service.reset(1)).revision).toBe(1);
-    await expect(service.reset(0)).rejects.toMatchObject({
-      response: { code: 'feature_revision_conflict' },
-    });
-  });
-
   it('does not advance the revision for a no-op update', async () => {
     const store = new SettingsStoreStub(settings());
     const service = await createService(store);

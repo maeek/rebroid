@@ -17,11 +17,9 @@ import {
   androidDeviceCommandResultSchema,
   startAndroidDeviceSchema,
   stopAndroidDeviceSchema,
-  switchAndroidDeviceProfileSchema,
   updateAndroidDeviceApkSchema,
   type StartAndroidDevice,
   type StopAndroidDevice,
-  type SwitchAndroidDeviceProfile,
   type UpdateAndroidDeviceApk,
 } from '@rebroid/core/contracts/android-devices';
 import { ApplicationCommandResultDto } from '../../common/dto/application-command-result.dto';
@@ -37,22 +35,6 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 @Controller('devices')
 export class AndroidAppsLifecycleController {
   constructor(private readonly lifecycle: AndroidAppsLifecycleService) {}
-
-  @Post(':id/lifecycle/profile')
-  @ApiOperation({
-    summary:
-      'Select the runtime profile volume used by the next container start.',
-  })
-  @ApiOkResponse({ standardSchema: androidDeviceCommandResultSchema })
-  async switchProfile(
-    @Param('id') id: string,
-    @Body({ schema: switchAndroidDeviceProfileSchema })
-    dto: SwitchAndroidDeviceProfile,
-  ) {
-    return ApplicationCommandResultDto.fromEntity(
-      await this.lifecycle.switchProfile(id, dto),
-    );
-  }
 
   @Delete(':id/lifecycle/profiles/:profileName')
   @ApiOperation({

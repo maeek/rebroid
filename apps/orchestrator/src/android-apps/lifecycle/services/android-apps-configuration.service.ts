@@ -20,7 +20,6 @@ import { SettingsService } from '../../../settings/settings.service';
 import type {
   CloneAndroidDevice,
   CreateAndroidDevice,
-  SwitchAndroidDeviceProfile,
   UpdateAndroidDevice,
   UpdateAndroidDeviceApk,
 } from '@rebroid/core/contracts/android-devices';
@@ -28,7 +27,6 @@ import { AndroidAppsLifecycleTransitionService } from '../../common/services/and
 import { AndroidAppsLogService } from '../../common/services/android-apps-log.service';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
 import { AndroidAppsApkInstallLifecycleService } from '../../provisioning/services/android-apps-apk-install-lifecycle.service';
@@ -89,7 +87,6 @@ export class AndroidAppsConfigurationService {
     private readonly runtimePreparation: AndroidAppsRuntimePreparationService,
     private readonly settings: SettingsService,
     private readonly transitions: AndroidAppsLifecycleTransitionService,
-    private readonly writer: AndroidAppsStateWriter,
     private readonly features: FeatureFlagsService,
     private readonly redroidConfig: RedroidRuntimeConfigService,
     @Inject(EGRESS_GATEWAYS)
@@ -385,21 +382,6 @@ export class AndroidAppsConfigurationService {
         .filter((app) => app.id !== exceptId)
         .map((app) => appNameKey(app.name)),
     );
-  }
-
-  async switchProfile(id: string, dto: SwitchAndroidDeviceProfile) {
-    const app = await this.getAppForProfileChange(id);
-    if (this.backgroundJobs.hasWork(id)) {
-      throw new ConflictException(
-        errorBody(
-          'application_busy',
-          'Wait for the current app operation to finish before switching profiles.',
-          { retryable: true },
-        ),
-      );
-    }
-    await this.runtimePreparation.switchProfile(app, dto);
-    return this.writer.saveRuntimeReplacement(app);
   }
 
   async deleteSavedProfile(id: string, profileName: string) {

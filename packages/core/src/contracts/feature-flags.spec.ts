@@ -7,7 +7,6 @@ import {
   featureDisableImpactRequestSchema,
   type FeatureFlagState,
   featureFlagManifestSchema,
-  resetFeatureFlagsSchema,
   updateFeatureFlagsSchema,
   usageSetupSchema,
 } from "./feature-flags";
@@ -52,9 +51,7 @@ test("an update takes a revision and one change up to one for each feature", () 
   assert.deepEqual(update({ more: 1 }), [""]);
 });
 
-test("a reset takes a revision, and an impact preview the changes alone", () => {
-  assert.deepEqual(refusedAt(resetFeatureFlagsSchema, { revision: 3 }), []);
-  assert.deepEqual(refusedAt(resetFeatureFlagsSchema, {}), ["revision"]);
+test("an impact preview takes the changes alone", () => {
   assert.deepEqual(
     refusedAt(featureDisableImpactRequestSchema, { changes: [change] }),
     [],

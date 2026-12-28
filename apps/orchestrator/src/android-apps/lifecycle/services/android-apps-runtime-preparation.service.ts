@@ -65,23 +65,6 @@ export class AndroidAppsRuntimePreparationService {
     private readonly runtimes: DeviceRuntimeObservationPort,
   ) {}
 
-  async switchProfile(
-    app: AndroidApplication,
-    dto: SwitchAndroidDeviceProfile,
-  ) {
-    const profile = await this.selectProfile(app, dto);
-    await this.removeManagedContainer(app);
-
-    app.profileMode = profile.mode;
-    app.profileName = profile.name;
-    app.volumeName = profile.volumeName;
-    app.status = AndroidApplicationStatus.Stopped;
-    app.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
-    app.statusMessage =
-      'Profile switched. Start the app to create a container for this profile.';
-    app.lastStoppedAt = new Date();
-  }
-
   shouldRecreateContainerOnUpdate(
     app: AndroidApplication,
     dto: UpdateAndroidDevice,

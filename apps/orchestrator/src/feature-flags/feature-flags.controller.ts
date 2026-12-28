@@ -15,8 +15,6 @@ import {
   featureDisableImpactRequestSchema,
   featureDisableImpactSchema,
   featureFlagManifestSchema,
-  type ResetFeatureFlags,
-  resetFeatureFlagsSchema,
   type UpdateFeatureFlags,
   updateFeatureFlagsSchema,
   usageSetupSchema,
@@ -39,12 +37,6 @@ export class FeatureFlagsController {
   @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
   update(@Body({ schema: updateFeatureFlagsSchema }) dto: UpdateFeatureFlags) {
     return this.features.update(dto);
-  }
-
-  @Post('reset')
-  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
-  reset(@Body({ schema: resetFeatureFlagsSchema }) dto: ResetFeatureFlags) {
-    return this.features.reset(dto.revision);
   }
 
   /** Checks what the deployment provides for each feature again. */

@@ -8,7 +8,6 @@ it.each(['removing', 'removed'])(
       AndroidAppsConfigurationService.prototype,
     ) as AndroidAppsConfigurationService;
     const runtimePreparation = {
-      switchProfile: jest.fn(),
       deleteSavedPersistentProfile: jest.fn(),
     };
     Object.assign(service, {
@@ -22,19 +21,14 @@ it.each(['removing', 'removed'])(
       transitions: { assertNoRecreation: jest.fn() },
       backgroundJobs: { hasWork: () => false },
       runtimePreparation,
-      writer: { saveRuntimeReplacement: jest.fn() },
       queries: { decorate: jest.fn() },
     });
     await expect(
       service.deleteSavedProfile('app', 'Work'),
     ).rejects.toMatchObject({ status: 409 });
-    await expect(
-      service.switchProfile('app', { profileName: 'Work' }),
-    ).rejects.toMatchObject({ status: 409 });
     expect(
       runtimePreparation.deleteSavedPersistentProfile,
     ).not.toHaveBeenCalled();
-    expect(runtimePreparation.switchProfile).not.toHaveBeenCalled();
   },
 );
 

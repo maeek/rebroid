@@ -12,7 +12,6 @@ import {
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
-import { decorateApplication } from '../utils/decorate-application';
 import {
   CHANGE_BUS,
   type ChangeBus,
@@ -80,30 +79,6 @@ export class AndroidAppsStateWriter {
         ),
       );
     this.announce(app);
-  }
-
-  async saveRuntimeReplacement(app: AndroidApplication) {
-    await this.saveFields(
-      app,
-      'profileMode',
-      'profileName',
-      'volumeName',
-      'containerId',
-      'status',
-      'lifecycleStage',
-      'statusMessage',
-      'lastStoppedAt',
-    );
-    await this.snapshots.deleteIfStale(app.id);
-    const saved = await this.applications.findById(app.id);
-    if (!saved)
-      throw new ConflictException(
-        errorBody(
-          'application_state_changed',
-          'The app changed while it was being prepared. Refresh and try again.',
-        ),
-      );
-    return decorateApplication(saved);
   }
 
   async saveReconciledRuntime(

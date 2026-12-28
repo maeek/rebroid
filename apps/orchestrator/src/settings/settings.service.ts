@@ -1,6 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
-import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime';
 import type {
   OrchestratorSettings,
   UpdateOrchestratorSettings,
@@ -57,14 +56,6 @@ export class SettingsService {
 
   async readAndroidRendering() {
     return (await this.store.getStoredSettings()).androidRendering;
-  }
-
-  async updateAndroidRendering(androidRendering: AndroidRenderingSettings) {
-    const updated = await this.store.updateSettings((current) => ({
-      ...current,
-      androidRendering,
-    }));
-    return updated.androidRendering;
   }
 
   async updateDockerOperationLimits(limits: DockerOperationLimits) {

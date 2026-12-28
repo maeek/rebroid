@@ -117,11 +117,6 @@ export const updateFeatureFlagsSchema = request("UpdateFeatureFlagsDto", {
 });
 export type UpdateFeatureFlags = z.output<typeof updateFeatureFlagsSchema>;
 
-export const resetFeatureFlagsSchema = request("ResetFeatureFlagsDto", {
-  revision: knownRevision,
-});
-export type ResetFeatureFlags = z.output<typeof resetFeatureFlagsSchema>;
-
 export const featureDisableImpactRequestSchema = request(
   "FeatureDisableImpactRequestDto",
   { changes: featureFlagChangesSchema },

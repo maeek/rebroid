@@ -247,56 +247,6 @@
         ]
       }
     },
-    "/api/v1/settings/android-rendering": {
-      "get": {
-        "operationId": "SettingsController_readAndroidRendering",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "settings"
-        ]
-      },
-      "put": {
-        "operationId": "SettingsController_updateAndroidRendering",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "settings"
-        ]
-      }
-    },
     "/api/v1/settings/ai-providers": {
       "get": {
         "operationId": "SettingsController_listAiProviders",
@@ -940,37 +890,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateFeatureFlagsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeatureFlagManifestDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "features"
-        ]
-      }
-    },
-    "/api/v1/features/reset": {
-      "post": {
-        "operationId": "FeatureFlagsController_reset",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetFeatureFlagsDto"
               }
             }
           }
@@ -2933,47 +2852,6 @@
         "summary": "Route a managed device through an egress gateway, or send it Direct. Applies immediately to a running device.",
         "tags": [
           "network-policies"
-        ]
-      }
-    },
-    "/api/v1/devices/{id}/lifecycle/profile": {
-      "post": {
-        "operationId": "AndroidAppsLifecycleController_switchProfile",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwitchApplicationProfileDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationCommandResultDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Select the runtime profile volume used by the next container start.",
-        "tags": [
-          "app-lifecycle"
         ]
       }
     },
@@ -16853,61 +16731,6 @@
         ]
       }
     },
-    "/api/v1/platform/container-images/builds": {
-      "get": {
-        "operationId": "ContainerImagesController_listBuilds",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerImageBuildJob"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "List recent image build jobs.",
-        "tags": [
-          "platform-container-images"
-        ]
-      },
-      "post": {
-        "operationId": "ContainerImagesController_startBuild",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartContainerImageBuildDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildJob"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Start an image build job.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
     "/api/v1/platform/container-images/gapps-presets": {
       "get": {
         "operationId": "ContainerImagesController_listGappsPresets",
@@ -16994,6 +16817,38 @@
           }
         },
         "summary": "Clear the managed GApps package cache.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/builds": {
+      "post": {
+        "operationId": "ContainerImagesController_startBuild",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartContainerImageBuildDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildJob"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start an image build job.",
         "tags": [
           "platform-container-images"
         ]
@@ -20134,20 +19989,6 @@
         "required": [
           "key",
           "enabled"
-        ],
-        "additionalProperties": false
-      },
-      "ResetFeatureFlagsDto": {
-        "type": "object",
-        "properties": {
-          "revision": {
-            "type": "integer",
-            "minimum": 0,
-            "example": 3
-          }
-        },
-        "required": [
-          "revision"
         ],
         "additionalProperties": false
       },
@@ -23335,26 +23176,6 @@
           "egressRoute",
           "networkPolicy"
         ]
-      },
-      "SwitchApplicationProfileDto": {
-        "type": "object",
-        "properties": {
-          "profileMode": {
-            "default": "persistent",
-            "type": "string",
-            "enum": [
-              "persistent",
-              "temporary"
-            ]
-          },
-          "profileName": {
-            "example": "work",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          }
-        },
-        "additionalProperties": false
       },
       "StartAndroidApplicationDto": {
         "type": "object",
@@ -40583,6 +40404,180 @@
         ],
         "additionalProperties": false
       },
+      "GappsBuildPresetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GappsBuildPresetDto"
+            }
+          },
+          "resources": {
+            "$ref": "#/components/schemas/GappsBuildResourceStatusDto"
+          }
+        },
+        "required": [
+          "presets",
+          "resources"
+        ]
+      },
+      "GappsBuildPresetDto": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "$ref": "#/components/schemas/GappsWorkflowDto"
+          },
+          "androidVersion": {
+            "type": "string",
+            "enum": [
+              "13",
+              "14",
+              "15",
+              "16"
+            ]
+          },
+          "baseImage": {
+            "type": "string"
+          },
+          "sourceBranch": {
+            "type": "string"
+          },
+          "sourceRepository": {
+            "type": "string"
+          },
+          "sourceLink": {
+            "type": "string",
+            "format": "uri"
+          },
+          "defaultTargetImage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow",
+          "androidVersion",
+          "baseImage",
+          "sourceBranch",
+          "sourceRepository",
+          "sourceLink",
+          "defaultTargetImage"
+        ]
+      },
+      "GappsWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "builderId": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceLink": {
+            "type": "string",
+            "format": "uri"
+          },
+          "components": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GappsStepDto"
+            }
+          }
+        },
+        "required": [
+          "builderId",
+          "sourceName",
+          "sourceLink",
+          "steps"
+        ]
+      },
+      "GappsStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cacheable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "GappsBuildResourceStatusDto": {
+        "type": "object",
+        "properties": {
+          "canBuild": {
+            "type": "boolean"
+          },
+          "diskAvailableBytes": {
+            "type": "number"
+          },
+          "memoryAvailableBytes": {
+            "type": "number"
+          },
+          "cpuCount": {
+            "type": "number"
+          },
+          "diskRequirementMet": {
+            "type": "boolean"
+          },
+          "memoryRequirementMet": {
+            "type": "boolean"
+          },
+          "cpuRecommendationMet": {
+            "type": "boolean"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "canBuild",
+          "diskAvailableBytes",
+          "memoryAvailableBytes",
+          "cpuCount",
+          "diskRequirementMet",
+          "memoryRequirementMet",
+          "cpuRecommendationMet",
+          "messages"
+        ]
+      },
+      "StartGappsBuildDto": {
+        "type": "object",
+        "properties": {
+          "androidVersion": {
+            "type": "string",
+            "enum": [
+              "13",
+              "14",
+              "15",
+              "16"
+            ]
+          },
+          "targetImage": {
+            "example": "local/redroid-gapps:14",
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$"
+          }
+        },
+        "required": [
+          "androidVersion"
+        ],
+        "additionalProperties": false
+      },
       "ContainerImageBuildJob": {
         "type": "object",
         "properties": {
@@ -40755,180 +40750,6 @@
           "startedAt",
           "finishedAt"
         ]
-      },
-      "GappsWorkflowDto": {
-        "type": "object",
-        "properties": {
-          "builderId": {
-            "type": "string"
-          },
-          "sourceName": {
-            "type": "string"
-          },
-          "sourceLink": {
-            "type": "string",
-            "format": "uri"
-          },
-          "components": {
-            "type": "string"
-          },
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GappsStepDto"
-            }
-          }
-        },
-        "required": [
-          "builderId",
-          "sourceName",
-          "sourceLink",
-          "steps"
-        ]
-      },
-      "GappsStepDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z_]+$"
-          },
-          "label": {
-            "type": "string"
-          },
-          "cacheable": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ]
-      },
-      "GappsBuildPresetsResponseDto": {
-        "type": "object",
-        "properties": {
-          "presets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GappsBuildPresetDto"
-            }
-          },
-          "resources": {
-            "$ref": "#/components/schemas/GappsBuildResourceStatusDto"
-          }
-        },
-        "required": [
-          "presets",
-          "resources"
-        ]
-      },
-      "GappsBuildPresetDto": {
-        "type": "object",
-        "properties": {
-          "workflow": {
-            "$ref": "#/components/schemas/GappsWorkflowDto"
-          },
-          "androidVersion": {
-            "type": "string",
-            "enum": [
-              "13",
-              "14",
-              "15",
-              "16"
-            ]
-          },
-          "baseImage": {
-            "type": "string"
-          },
-          "sourceBranch": {
-            "type": "string"
-          },
-          "sourceRepository": {
-            "type": "string"
-          },
-          "sourceLink": {
-            "type": "string",
-            "format": "uri"
-          },
-          "defaultTargetImage": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "workflow",
-          "androidVersion",
-          "baseImage",
-          "sourceBranch",
-          "sourceRepository",
-          "sourceLink",
-          "defaultTargetImage"
-        ]
-      },
-      "GappsBuildResourceStatusDto": {
-        "type": "object",
-        "properties": {
-          "canBuild": {
-            "type": "boolean"
-          },
-          "diskAvailableBytes": {
-            "type": "number"
-          },
-          "memoryAvailableBytes": {
-            "type": "number"
-          },
-          "cpuCount": {
-            "type": "number"
-          },
-          "diskRequirementMet": {
-            "type": "boolean"
-          },
-          "memoryRequirementMet": {
-            "type": "boolean"
-          },
-          "cpuRecommendationMet": {
-            "type": "boolean"
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "canBuild",
-          "diskAvailableBytes",
-          "memoryAvailableBytes",
-          "cpuCount",
-          "diskRequirementMet",
-          "memoryRequirementMet",
-          "cpuRecommendationMet",
-          "messages"
-        ]
-      },
-      "StartGappsBuildDto": {
-        "type": "object",
-        "properties": {
-          "androidVersion": {
-            "type": "string",
-            "enum": [
-              "13",
-              "14",
-              "15",
-              "16"
-            ]
-          },
-          "targetImage": {
-            "example": "local/redroid-gapps:14",
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$"
-          }
-        },
-        "required": [
-          "androidVersion"
-        ],
-        "additionalProperties": false
       },
       "GappsCacheClearResponseDto": {
         "type": "object",

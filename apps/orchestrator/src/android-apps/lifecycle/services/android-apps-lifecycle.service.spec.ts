@@ -15,7 +15,6 @@ const setup = () => {
     create: jest.fn(() => Promise.resolve({ id: 'created' })),
     clone: jest.fn(() => Promise.resolve({ id: 'cloned' })),
     update: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    switchProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
     deleteSavedProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
     updateApk: jest.fn(() => Promise.resolve({ id: 'app-1' })),
   };
@@ -55,7 +54,6 @@ describe('AndroidAppsLifecycleService admission', () => {
       () => lifecycle.recreate('app-1'),
       () => lifecycle.update('app-1', {} as never),
       () => lifecycle.updateApk('app-1', {} as never),
-      () => lifecycle.switchProfile('app-1', {} as never),
       () => lifecycle.deleteSavedProfile('app-1', 'work'),
       () => lifecycle.remove('app-1', {} as never),
     ];

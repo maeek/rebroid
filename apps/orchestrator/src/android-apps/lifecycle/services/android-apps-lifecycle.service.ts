@@ -4,7 +4,6 @@ import type {
   CreateAndroidDevice,
   RemoveAndroidDeviceQuery,
   StartAndroidDevice,
-  SwitchAndroidDeviceProfile,
   UpdateAndroidDevice,
   UpdateAndroidDeviceApk,
 } from '@rebroid/core/contracts/android-devices';
@@ -71,12 +70,6 @@ export class AndroidAppsLifecycleService {
   ) {
     return this.admitCommand('device_change', id, () =>
       this.configuration.update(id, dto, imageAccess),
-    );
-  }
-
-  switchProfile(id: string, dto: SwitchAndroidDeviceProfile) {
-    return this.admitRuntimeCommand('device_change', id, () =>
-      this.configuration.switchProfile(id, dto),
     );
   }
 

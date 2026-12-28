@@ -51,10 +51,6 @@ export class ContainerImageBuildJobService {
       .addOrderBy('job.rowid', order);
   }
 
-  listJobs() {
-    return this.byCreationTime('DESC').take(50).getMany();
-  }
-
   findLatestJob(buildKind: ImageBuildKind) {
     return this.byCreationTime('DESC').where({ buildKind }).take(1).getOne();
   }

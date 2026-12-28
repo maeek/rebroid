@@ -188,12 +188,6 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
       const { service } = makeService();
       const app = makeApp();
       await expect(
-        service.switchProfile(app, {
-          profileMode: ApplicationProfileMode.Persistent,
-          profileName: name,
-        }),
-      ).rejects.toBeInstanceOf(ConflictException);
-      await expect(
         service.prepareRuntimeProfile(app, {
           profileMode: ApplicationProfileMode.Persistent,
           profileName: name,
@@ -210,7 +204,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
         { mode: ApplicationProfileMode.Persistent, name: 'Work' },
       ]),
     });
-    await service.switchProfile(app, {
+    await service.prepareRuntimeProfile(app, {
       profileMode: ApplicationProfileMode.Persistent,
       profileName: 'Work',
     });
@@ -237,10 +231,7 @@ describe('AndroidAppsRuntimePreparationService profile deletion', () => {
   it('records a newly selected profile on start', async () => {
     const { service, resources } = makeService();
     const app = makeApp();
-    const previousHistory = app.savedProfilesJson;
-    await service.switchProfile(app, { profileName: 'archive' });
-    expect(app.savedProfilesJson).toBe(previousHistory);
-    await service.prepareRuntimeProfile(app, {});
+    await service.prepareRuntimeProfile(app, { profileName: 'archive' });
     expect(JSON.parse(app.savedProfilesJson!)[0]).toEqual({
       mode: ApplicationProfileMode.Persistent,
       name: 'archive',

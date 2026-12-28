@@ -157,13 +157,6 @@ export class ContainerImagesController {
     return presentBuildRecipe(await this.recipes.create(dto));
   }
 
-  @Get('builds')
-  @ApiOperation({ summary: 'List recent image build jobs.' })
-  @ApiOkResponse({ standardSchema: z.array(imageBuildJobSchema) })
-  async listBuilds(): Promise<ImageBuildJob[]> {
-    return (await this.builder.listJobs()).map(presentBuildJob);
-  }
-
   @Get('gapps-presets')
   @RequiresFeature('feature.image-builder')
   @ApiOperation({ summary: 'List managed ReDroid Google Play build presets.' })

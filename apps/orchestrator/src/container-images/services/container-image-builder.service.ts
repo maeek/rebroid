@@ -54,10 +54,6 @@ export class ContainerImageBuilderService {
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
   ) {}
 
-  listJobs() {
-    return this.jobs.listJobs();
-  }
-
   findLatestJob(buildKind: ImageBuildKind) {
     return this.jobs.findLatestJob(buildKind);
   }
