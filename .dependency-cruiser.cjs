@@ -1,47 +1,3 @@
-const webFeatureDomains = [
-  "applications",
-  "auth",
-  "automations",
-  "container-workspaces",
-  "help",
-  "machines",
-  "platform",
-  "remote-desktops",
-  "settings",
-  "shell",
-  "virtual-machines",
-];
-const noCrossWebFeatureImports = webFeatureDomains.flatMap((fromDomain) =>
-  webFeatureDomains
-    .filter((toDomain) => toDomain !== fromDomain)
-    .map((toDomain) => ({
-      name: `no-web-feature-${fromDomain}-to-${toDomain}`,
-      severity: "error",
-      from: { path: `^apps/web/src/features/${fromDomain}/` },
-      to: { path: `^apps/web/src/features/${toDomain}/` },
-    })),
-);
-
-const orchestratorDomains = [
-  "android-apps",
-  "apk",
-  "automations",
-  "container-images",
-  "container-workspaces",
-  "docker",
-  "docker-maintenance",
-  "egress-gateways",
-  "health",
-  "host-agents",
-  "libvirt",
-  "metrics",
-  "network-policy",
-  "remote-desktops",
-  "scheduled-tasks",
-  "settings",
-  "system-resources",
-  "virtual-machines",
-];
 const deviceDomains = [
   "android-apps",
   "apk",
@@ -347,20 +303,6 @@ const kindsRegisterThemselves = [
     to: anyKind,
   },
 ];
-const noCrossOrchestratorPersistenceImports = orchestratorDomains.flatMap(
-  (fromDomain) =>
-    orchestratorDomains
-      .filter((toDomain) => toDomain !== fromDomain)
-      .map((toDomain) => ({
-        name: `no-orchestrator-${fromDomain}-to-${toDomain}-persistence`,
-        severity: "error",
-        from: { path: `^apps/orchestrator/src/${fromDomain}/` },
-        to: {
-          path: `^apps/orchestrator/src/${toDomain}/(?:persistence/(?![^/]+\\.module\\.ts$)|entities/|[^/]+\\.entity\\.ts$|.+/entities/)`,
-        },
-      })),
-);
-
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -572,8 +514,29 @@ module.exports = {
         path: "^apps/orchestrator/src/(?!open-machine-ledger/|common/|database/|feature-flags/)",
       },
     },
-    ...noCrossWebFeatureImports,
-    ...noCrossOrchestratorPersistenceImports,
+    {
+      // Shortcuts serve the features, and loading holds only specs.
+      name: "no-web-feature-to-another-feature",
+      severity: "error",
+      from: {
+        path: "^apps/web/src/features/([^/]+)/",
+        pathNot: "^apps/web/src/features/(?:loading|shortcuts)/",
+      },
+      to: { path: "^apps/web/src/features/(?!$1/|shortcuts/)[^/]+/" },
+    },
+    {
+      // Specs of migrations check the tables of every module.
+      name: "no-orchestrator-cross-module-persistence",
+      severity: "error",
+      from: {
+        path: "^apps/orchestrator/src/([^/]+)/",
+        pathNot:
+          "^apps/orchestrator/src/(?:database/migrations/.+\\.spec\\.ts$|remote-desktops/testing/)",
+      },
+      to: {
+        path: "^apps/orchestrator/src/(?!$1/).+/(?:persistence/(?![^/]+\\.module\\.ts$)|entities/|[^/]+\\.entity\\.ts$)",
+      },
+    },
     ...noDeviceVmImports,
     vmDomainOrder,
     ...standsBesideTheDomains,
