@@ -13,6 +13,12 @@ export const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCal
   [vmCallerHeaders.scope]: scope
 })
 
+/** The request options that say who a call is for. */
+export const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
+  headers: virtualMachineCallerHeaders(caller),
+  signal
+})
+
 /** What a read needs: a permission on the machines the account owns, or administrator access. */
 type Requirement = Exclude<keyof VirtualMachineAbilities, 'console'> | 'admin'
 

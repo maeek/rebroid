@@ -22,17 +22,16 @@ import { downloadMachineFile, listMachineFiles, uploadMachineFile } from '../mac
 import { encodePathSegment } from '../path-segment'
 import { assertSameTarget, remoteDesktopTargetSchema } from '../remote-desktops/target'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
-import { authorizeVirtualMachines, virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { authorizeVirtualMachines, scoped, type VirtualMachineCaller } from './caller'
 import { mintForBrowser } from './console-sessions'
-import { assertFullConsoleAccess, auditMachineChange, machinePath, machineRef, type MachineRef } from './rdp'
+import { machinePath } from './paths'
+import { assertFullConsoleAccess, auditMachineChange, machineRef, type MachineRef } from './rdp'
 import type { RemoteDesktopTicket } from '@/shared/contracts/remote-desktops'
 
-const connectionsPath = (ref: MachineRef) => `${machinePath(ref)}/connections`
+const connectionsPath = ({ hostId, uuid }: MachineRef) => `${machinePath(hostId, uuid)}/connections`
 const connectionPath = (ref: MachineRef, id: string) => `${connectionsPath(ref)}/${encodePathSegment(id)}`
 
 const parseConnectionId = (value: string) => parseRouteInput(z.uuid(), value, 'Invalid connection.')
-
-const scoped = (caller: VirtualMachineCaller) => ({ headers: virtualMachineCallerHeaders(caller) })
 
 /** Seeing and opening a connection takes what RDP of the machine takes. */
 const authorizeConnections = async () => {

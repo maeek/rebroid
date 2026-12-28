@@ -17,19 +17,16 @@ import { getCurrentUser } from '@/server/auth/authorization'
 import { forbiddenError } from '@/server/auth/permission-errors'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
 import { requireFeature } from '@/server/orchestrator/features'
-import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest } from '../request'
 import { authorizeAdminChange } from './admin-change'
-import { authorizeVirtualMachines, virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { authorizeVirtualMachines, scoped, type VirtualMachineCaller } from './caller'
+import { machinePath } from './paths'
 import type { AuditActor } from '@/server/audit/actor-label'
 import type { VmConsoleCapabilities } from '@/shared/permissions/vm-console'
 
 export type MachineRef = { hostId: string; uuid: string }
 
-export const machinePath = ({ hostId, uuid }: MachineRef) =>
-  `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}`
-
-const consolePath = (ref: MachineRef) => `${machinePath(ref)}/console`
+const consolePath = ({ hostId, uuid }: MachineRef) => `${machinePath(hostId, uuid)}/console`
 
 export const machineRef = (hostId: string, uuid: string): MachineRef => ({
   hostId: parseRouteInput(routeResourceId, hostId, 'Invalid host.'),
@@ -67,15 +64,13 @@ export const createRemoteDesktopSession = (
     'POST',
     { ...choice, protocol: 'rdp' },
     consoleSessionSchema,
-    { headers: virtualMachineCallerHeaders(caller) }
+    scoped(caller)
   )
 
 /** Whether Remote Desktop of the machine's guest can open, its addresses and its trusted certificate. */
 export const readRemoteDesktopInfo = async (hostId: string, uuid: string) => {
   const caller = await authorizeRemoteDesktop()
-  return emptyRequest(`${consolePath(machineRef(hostId, uuid))}/rdp`, machineRdpInfoSchema, {
-    headers: virtualMachineCallerHeaders(caller)
-  })
+  return emptyRequest(`${consolePath(machineRef(hostId, uuid))}/rdp`, machineRdpInfoSchema, scoped(caller))
 }
 
 /** Audits a change that a person made to how the machine is reached. */
@@ -106,7 +101,7 @@ export const trustRemoteDesktopCertificate = async (hostId: string, uuid: string
     'PUT',
     { fingerprint },
     machineRdpCertificateSchema,
-    { headers: virtualMachineCallerHeaders(caller) }
+    scoped(caller)
   )
   auditMachineChange(user, 'rdp_certificate_trust', ref, { fingerprint })
   return certificate
@@ -117,9 +112,13 @@ export const setRemoteDesktopAddress = async (hostId: string, uuid: string, inpu
   const { caller, admin } = await authorizeAdminChange()
   const ref = machineRef(hostId, uuid)
   const { address } = parseRouteInput(updateRdpAddressSchema, input, 'Enter an IP address.')
-  const saved = await jsonRequest(`${consolePath(ref)}/rdp/address`, 'PUT', { address }, rdpAddressSchema, {
-    headers: virtualMachineCallerHeaders(caller)
-  })
+  const saved = await jsonRequest(
+    `${consolePath(ref)}/rdp/address`,
+    'PUT',
+    { address },
+    rdpAddressSchema,
+    scoped(caller)
+  )
   auditMachineChange(admin, 'rdp_address', ref, { address: saved.address })
   return saved
 }
@@ -130,7 +129,5 @@ export const chooseRemoteDesktopSignIn = async (hostId: string, uuid: string, in
   await requireFeature('feature.remote-desktops', 'api')
   const ref = machineRef(hostId, uuid)
   const choice = parseRouteInput(chooseRdpSignInSchema, input, 'Invalid sign-in.')
-  return jsonRequest(`${consolePath(ref)}/rdp/sign-in`, 'PUT', choice, rdpSignInSchema, {
-    headers: virtualMachineCallerHeaders(caller)
-  })
+  return jsonRequest(`${consolePath(ref)}/rdp/sign-in`, 'PUT', choice, rdpSignInSchema, scoped(caller))
 }

@@ -11,7 +11,8 @@ import {
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
-import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { scoped, virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { hostPath, machinePath } from './paths'
 import type {
   VirtualMachineCreateFromTemplateInput,
   VirtualMachineCreateInput,
@@ -20,11 +21,7 @@ import type {
   VirtualMachineTemplateInput
 } from '@/shared/contracts/virtual-machines'
 
-const hostPath = (hostId: string) => `/virtual-machines/hosts/${encodePathSegment(hostId)}`
-const machinePath = (hostId: string, uuid: string) => `${hostPath(hostId)}/machines/${encodePathSegment(uuid)}`
 const templatePath = (id: string) => `/virtual-machines/templates/${encodePathSegment(id)}`
-
-const headers = (caller: VirtualMachineCaller) => virtualMachineCallerHeaders(caller)
 
 /** Creating a machine copies or creates its disk on the host first, so it may take longer than other changes. */
 const createTimeoutMs = 10 * 60_000
@@ -33,16 +30,17 @@ const createTimeoutMs = 10 * 60_000
 export const machineProvisioningClient = {
   /** What a host offers a new machine; for administrators. */
   getCreationOptions(caller: VirtualMachineCaller, hostId: string, signal?: AbortSignal) {
-    return emptyRequest(`${hostPath(hostId)}/creation-options`, creationOptionsSchema, {
-      headers: headers(caller),
-      signal
-    })
+    return emptyRequest(`${hostPath(hostId)}/creation-options`, creationOptionsSchema, scoped(caller, signal))
   },
 
   previewXml(caller: VirtualMachineCaller, hostId: string, name: string, recipe: VirtualMachineRecipe) {
-    return jsonRequest(`${hostPath(hostId)}/machines/preview`, 'POST', { name, recipe }, machineXmlPreviewSchema, {
-      headers: headers(caller)
-    })
+    return jsonRequest(
+      `${hostPath(hostId)}/machines/preview`,
+      'POST',
+      { name, recipe },
+      machineXmlPreviewSchema,
+      scoped(caller)
+    )
   },
 
   /** A machine from a recipe; for administrators. Starting it passes the open-machine limit. */
@@ -53,7 +51,10 @@ export const machineProvisioningClient = {
     maxOpenMachines: number | null
   ) {
     return jsonRequest(`${hostPath(hostId)}/machines`, 'POST', input, createMachineResponseSchema, {
-      headers: { ...headers(caller), ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }) },
+      headers: {
+        ...virtualMachineCallerHeaders(caller),
+        ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines })
+      },
       timeoutMs: createTimeoutMs
     })
   },
@@ -66,41 +67,42 @@ export const machineProvisioningClient = {
     maxOpenMachines: number | null
   ) {
     return jsonRequest(`${templatePath(templateId)}/machines`, 'POST', input, createMachineResponseSchema, {
-      headers: { ...headers(caller), ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }) },
+      headers: {
+        ...virtualMachineCallerHeaders(caller),
+        ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines })
+      },
       timeoutMs: createTimeoutMs
     })
   },
 
   listTemplates(caller: VirtualMachineCaller, signal?: AbortSignal) {
-    return emptyRequest('/virtual-machines/templates', machineTemplateListSchema, { headers: headers(caller), signal })
+    return emptyRequest('/virtual-machines/templates', machineTemplateListSchema, scoped(caller, signal))
   },
 
   getTemplate(caller: VirtualMachineCaller, id: string, signal?: AbortSignal) {
-    return emptyRequest(templatePath(id), machineTemplateSchema, { headers: headers(caller), signal })
+    return emptyRequest(templatePath(id), machineTemplateSchema, scoped(caller, signal))
   },
 
   createTemplate(caller: VirtualMachineCaller, input: VirtualMachineTemplateInput) {
-    return jsonRequest('/virtual-machines/templates', 'POST', input, machineTemplateSchema, {
-      headers: headers(caller)
-    })
+    return jsonRequest('/virtual-machines/templates', 'POST', input, machineTemplateSchema, scoped(caller))
   },
 
   updateTemplate(caller: VirtualMachineCaller, id: string, input: VirtualMachineTemplateInput) {
-    return jsonRequest(templatePath(id), 'PUT', input, machineTemplateSchema, { headers: headers(caller) })
+    return jsonRequest(templatePath(id), 'PUT', input, machineTemplateSchema, scoped(caller))
   },
 
   deleteTemplate(caller: VirtualMachineCaller, id: string) {
-    return requestVoid(templatePath(id), { method: 'DELETE', headers: headers(caller) })
+    return requestVoid(templatePath(id), { method: 'DELETE', ...scoped(caller) })
   },
 
   getRemovalPlan(caller: VirtualMachineCaller, hostId: string, uuid: string, signal?: AbortSignal) {
-    return emptyRequest(`${machinePath(hostId, uuid)}/removal`, removalPlanSchema, { headers: headers(caller), signal })
+    return emptyRequest(`${machinePath(hostId, uuid)}/removal`, removalPlanSchema, scoped(caller, signal))
   },
 
   /** Deletes the machine, then the volumes named. Volume failures come back in the result, not as an error. */
   deleteMachine(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineDeleteInput) {
     return jsonRequest(`${machinePath(hostId, uuid)}/delete`, 'POST', input, deleteMachineResponseSchema, {
-      headers: headers(caller),
+      ...scoped(caller),
       timeoutMs: createTimeoutMs
     })
   }

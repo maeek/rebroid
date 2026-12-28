@@ -54,11 +54,12 @@ import {
   volumeListSchema
 } from '@rebroid/core/virtual-machines/storage'
 import 'server-only'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, jsonRequestVoid, OrchestratorRequestError, request, requestVoid } from '../request'
-import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { emptyRequest, jsonRequest, jsonRequestVoid, request, requestVoid } from '../request'
+import { scoped, virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
+import { hostPath, machinePath } from './paths'
+import { byField, refusedAsFieldErrors } from './refused-changes'
 import type {
   VirtualMachinePulsesRequest,
   CreateStoragePoolInput,
@@ -76,20 +77,12 @@ import type {
   CreateVirtualMachineNetworkInput
 } from '@/shared/contracts/virtual-machines'
 
-const machinePath = (hostId: string, uuid: string) =>
-  `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}`
-const hostPath = (hostId: string) => `/virtual-machines/hosts/${encodePathSegment(hostId)}`
 const poolPath = (hostId: string, poolUuid: string) =>
   `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}`
 const networkPath = (hostId: string, uuid: string) => `${hostPath(hostId)}/networks/${encodePathSegment(uuid)}`
 
 /** A delete may take 30 s, wait as long for another one of the same pool, and then read the pool again. */
 const volumeDeleteTimeoutMs = 75_000
-
-const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
-  headers: virtualMachineCallerHeaders(caller),
-  signal
-})
 
 export const orchestratorVirtualMachinesClient = {
   listMachines(caller: VirtualMachineCaller, signal?: AbortSignal) {
@@ -164,13 +157,13 @@ export const orchestratorVirtualMachinesClient = {
 
   /** Takes a snapshot; for administrators. A name the machine already uses is a 409 `snapshot_exists`. */
   createSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineSnapshotInput) {
-    return jsonRequest(`${machinePath(hostId, uuid)}/snapshots`, 'POST', input, machineSnapshotSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(`${machinePath(hostId, uuid)}/snapshots`, 'POST', input, machineSnapshotSchema, scoped(caller))
   },
 
-  /** Returns the machine to a snapshot and answers with the machine read again. */
-  /** A revert that brings a stopped machine back running counts against the open-machine limit. */
+  /**
+   * Returns the machine to a snapshot and answers with the machine read again. A revert that brings a stopped machine
+   * back running counts against the open-machine limit.
+   */
   revertSnapshot(
     caller: VirtualMachineCaller,
     hostId: string,
@@ -194,7 +187,7 @@ export const orchestratorVirtualMachinesClient = {
   deleteSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, name: string) {
     return requestVoid(`${machinePath(hostId, uuid)}/snapshots/${encodePathSegment(name)}`, {
       method: 'DELETE',
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
@@ -203,10 +196,7 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest(`${machinePath(hostId, uuid)}/definition`, machineDefinitionSchema, scoped(caller))
   },
 
-  /**
-   * Applies a definition change in one redefinition. A stale revision is a 409. The refused parts of an invalid
-   * change come back as a 422 `PublicActionError` whose `fieldErrors` are keyed by `definitionErrorKey`.
-   */
+  /** What a definition change would do, without applying it. */
   previewDefinition(
     caller: VirtualMachineCaller,
     hostId: string,
@@ -218,54 +208,43 @@ export const orchestratorVirtualMachinesClient = {
       'POST',
       change,
       machineDefinitionPreviewSchema,
-      { headers: virtualMachineCallerHeaders(caller) }
+      scoped(caller)
     )
   },
 
-  async updateDefinition(
-    caller: VirtualMachineCaller,
-    hostId: string,
-    uuid: string,
-    change: VirtualMachineDefinitionChange
-  ) {
-    try {
-      return await jsonRequest(
-        `${machinePath(hostId, uuid)}/definition`,
-        'PATCH',
-        change,
-        machineDefinitionUpdateResponseSchema,
-        { headers: virtualMachineCallerHeaders(caller) }
-      )
-    } catch (error) {
-      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
-      if (!refused) throw error
-      throw new PublicActionError('Some of the hardware changes were refused.', {
-        code: 'validation',
-        status: 422,
-        fieldErrors: groupDefinitionErrors(refused)
-      })
-    }
+  /**
+   * Applies a definition change in one redefinition. A stale revision is a 409. The refused parts of an invalid
+   * change come back as a 422 `PublicActionError` whose `fieldErrors` are keyed by `definitionErrorKey`.
+   */
+  updateDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string, change: VirtualMachineDefinitionChange) {
+    return refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${machinePath(hostId, uuid)}/definition`,
+          'PATCH',
+          change,
+          machineDefinitionUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'Some of the hardware changes were refused.',
+      groupDefinitionErrors
+    )
   },
 
   /** Drops the changes a running machine waits for: the configuration it runs with is stored again. */
-  async discardPendingDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string, expectedRevision: string) {
-    try {
-      return await jsonRequest(
-        `${machinePath(hostId, uuid)}/definition/pending/discard`,
-        'POST',
-        { expectedRevision },
-        machineDefinitionUpdateResponseSchema,
-        { headers: virtualMachineCallerHeaders(caller) }
-      )
-    } catch (error) {
-      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
-      if (!refused) throw error
-      throw new PublicActionError('The waiting changes could not be dropped.', {
-        code: 'validation',
-        status: 422,
-        fieldErrors: groupDefinitionErrors(refused)
-      })
-    }
+  discardPendingDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string, expectedRevision: string) {
+    return refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${machinePath(hostId, uuid)}/definition/pending/discard`,
+          'POST',
+          { expectedRevision },
+          machineDefinitionUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'The waiting changes could not be dropped.',
+      groupDefinitionErrors
+    )
   },
 
   /** Host routes do not read the caller: the web app limits them to administrators. */
@@ -330,14 +309,12 @@ export const orchestratorVirtualMachinesClient = {
 
   /** Defines a NAT or isolated network and optionally starts it. A taken name is a 409. */
   createNetwork(caller: VirtualMachineCaller, hostId: string, input: CreateVirtualMachineNetworkInput) {
-    return jsonRequest(`${hostPath(hostId)}/networks`, 'POST', input, createNetworkResponseSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(`${hostPath(hostId)}/networks`, 'POST', input, createNetworkResponseSchema, scoped(caller))
   },
 
   /** Removes a stopped network's definition. An active network is a 409. */
   removeNetwork(caller: VirtualMachineCaller, hostId: string, uuid: string) {
-    return requestVoid(networkPath(hostId, uuid), { method: 'DELETE', headers: virtualMachineCallerHeaders(caller) })
+    return requestVoid(networkPath(hostId, uuid), { method: 'DELETE', ...scoped(caller) })
   },
 
   getNetworkXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
@@ -350,33 +327,24 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   /** Stores new settings or XML. A stale revision is a 409, refused fields a 422 with `errors`. */
-  async updateNetworkConfig(
+  updateNetworkConfig(
     caller: VirtualMachineCaller,
     hostId: string,
     uuid: string,
     change: VirtualMachineNetworkConfigChange
   ) {
-    try {
-      return await jsonRequest(
-        `${networkPath(hostId, uuid)}/config`,
-        'PUT',
-        change,
-        networkConfigUpdateResponseSchema,
-        {
-          headers: virtualMachineCallerHeaders(caller)
-        }
-      )
-    } catch (error) {
-      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
-      if (!refused) throw error
-      const fieldErrors: Record<string, string[]> = {}
-      for (const { field, code } of refused) (fieldErrors[field ?? 'settings'] ??= []).push(code)
-      throw new PublicActionError('Some of the network settings were refused.', {
-        code: 'validation',
-        status: 422,
-        fieldErrors
-      })
-    }
+    return refusedAsFieldErrors(
+      () =>
+        jsonRequest(
+          `${networkPath(hostId, uuid)}/config`,
+          'PUT',
+          change,
+          networkConfigUpdateResponseSchema,
+          scoped(caller)
+        ),
+      'Some of the network settings were refused.',
+      byField('settings')
+    )
   },
 
   listNetworkDhcpLeases(caller: VirtualMachineCaller, hostId: string, uuid: string) {
@@ -386,14 +354,18 @@ export const orchestratorVirtualMachinesClient = {
   runNetworkAction(caller: VirtualMachineCaller, hostId: string, uuid: string, action: VirtualMachineNetworkAction) {
     return emptyRequest(`${networkPath(hostId, uuid)}/actions/${action}`, networkActionResponseSchema, {
       method: 'POST',
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
   setNetworkAutostart(caller: VirtualMachineCaller, hostId: string, uuid: string, enabled: boolean) {
-    return jsonRequest(`${networkPath(hostId, uuid)}/autostart`, 'PUT', { enabled }, networkActionResponseSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(
+      `${networkPath(hostId, uuid)}/autostart`,
+      'PUT',
+      { enabled },
+      networkActionResponseSchema,
+      scoped(caller)
+    )
   },
 
   listStoragePools(caller: VirtualMachineCaller, hostId: string) {
@@ -402,9 +374,13 @@ export const orchestratorVirtualMachinesClient = {
 
   /** Defines a directory pool on the host; answers with the pool read again. A name already in use is a 409. */
   createPool(caller: VirtualMachineCaller, hostId: string, input: CreateStoragePoolInput) {
-    return jsonRequest(`${hostPath(hostId)}/storage-pools`, 'POST', input, storagePoolActionResponseSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(
+      `${hostPath(hostId)}/storage-pools`,
+      'POST',
+      input,
+      storagePoolActionResponseSchema,
+      scoped(caller)
+    )
   },
 
   /** Activates or deactivates a pool; answers with the pool read again. A pool in the wrong state is a 409. */
@@ -416,21 +392,25 @@ export const orchestratorVirtualMachinesClient = {
   ) {
     return emptyRequest(`${poolPath(hostId, poolUuid)}/actions/${action}`, storagePoolActionResponseSchema, {
       method: 'POST',
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
   setPoolAutostart(caller: VirtualMachineCaller, hostId: string, poolUuid: string, enabled: boolean) {
-    return jsonRequest(`${poolPath(hostId, poolUuid)}/autostart`, 'PUT', { enabled }, storagePoolActionResponseSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(
+      `${poolPath(hostId, poolUuid)}/autostart`,
+      'PUT',
+      { enabled },
+      storagePoolActionResponseSchema,
+      scoped(caller)
+    )
   },
 
   /** Removes an inactive pool's definition; the data of its volumes stays on the host. */
   removePool(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {
     return requestVoid(poolPath(hostId, poolUuid), {
       method: 'DELETE',
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
@@ -439,17 +419,12 @@ export const orchestratorVirtualMachinesClient = {
     return requestVoid(`${poolPath(hostId, poolUuid)}/volumes/${encodePathSegment(volumeName)}`, {
       method: 'DELETE',
       timeoutMs: volumeDeleteTimeoutMs,
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
   createVolume(caller: VirtualMachineCaller, hostId: string, poolUuid: string, name: string, sizeGiB: number) {
-    return jsonRequestVoid(
-      `${poolPath(hostId, poolUuid)}/volumes`,
-      'POST',
-      { name, sizeGiB },
-      { headers: virtualMachineCallerHeaders(caller) }
-    )
+    return jsonRequestVoid(`${poolPath(hostId, poolUuid)}/volumes`, 'POST', { name, sizeGiB }, scoped(caller))
   },
 
   listVolumes(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {
@@ -479,22 +454,28 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   setAutostart(caller: VirtualMachineCaller, hostId: string, uuid: string, enabled: boolean) {
-    return jsonRequest(`${machinePath(hostId, uuid)}/autostart`, 'PUT', { enabled }, machineActionResponseSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(
+      `${machinePath(hostId, uuid)}/autostart`,
+      'PUT',
+      { enabled },
+      machineActionResponseSchema,
+      scoped(caller)
+    )
   },
 
   updateMetadata(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineMetadataInput) {
-    return jsonRequest(`${machinePath(hostId, uuid)}/metadata`, 'PUT', input, machineAnnotationSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(`${machinePath(hostId, uuid)}/metadata`, 'PUT', input, machineAnnotationSchema, scoped(caller))
   },
 
   /** Assigns, transfers or clears a machine's owner. The orchestrator accepts it only for scope `all`. */
   setOwner(caller: VirtualMachineCaller, hostId: string, uuid: string, ownerUserId: string | null) {
-    return jsonRequest(`${machinePath(hostId, uuid)}/owner`, 'PUT', { ownerUserId }, machineAnnotationSchema, {
-      headers: virtualMachineCallerHeaders(caller)
-    })
+    return jsonRequest(
+      `${machinePath(hostId, uuid)}/owner`,
+      'PUT',
+      { ownerUserId },
+      machineAnnotationSchema,
+      scoped(caller)
+    )
   },
 
   /** A single-use console session for a running machine, valid for 60 seconds. */
@@ -509,14 +490,14 @@ export const orchestratorVirtualMachinesClient = {
       'POST',
       { capabilities },
       consoleSessionSchema,
-      { headers: virtualMachineCallerHeaders(caller) }
+      scoped(caller)
     )
   },
 
   setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResponseSchema, {
       method: 'POST',
-      headers: virtualMachineCallerHeaders(caller)
+      ...scoped(caller)
     })
   },
 
@@ -531,9 +512,7 @@ export const orchestratorVirtualMachinesClient = {
       'PUT',
       { keyboardLayout },
       consoleSettingsSchema,
-      {
-        headers: virtualMachineCallerHeaders(caller)
-      }
+      scoped(caller)
     )
   }
 }
