@@ -6,7 +6,7 @@ import { getWebSettings } from '@/server/web-settings/store'
 import {
   defaultRuntimeSettingsResponse,
   defaultWebSettingsResponse,
-  normalizeOrchestratorUiSettings
+  joinUiSettings
 } from '@/shared/model/settings/orchestrator-ui-settings'
 import { getOrchestratorBaseUrl } from './config'
 import { orchestratorSettingsClient } from './settings/client'
@@ -27,7 +27,7 @@ const loadServerUiSettings = async (required: boolean, response?: 'api'): Promis
     })
   ])
 
-  const settings = normalizeOrchestratorUiSettings(webSettings, orchestratorSettings, getOrchestratorBaseUrl())
+  const settings = joinUiSettings(webSettings, orchestratorSettings, getOrchestratorBaseUrl())
   if (user.isPlatformAdmin) return settings
 
   return {

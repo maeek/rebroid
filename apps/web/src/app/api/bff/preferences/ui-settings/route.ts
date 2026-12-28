@@ -20,20 +20,13 @@ import {
 } from '@/server/preferences/ui-settings-service'
 import { webSettingsSchema } from '@/shared/contracts/ui-settings'
 
-const generalSettingsSchema = webSettingsSchema
-  .pick({
-    appListRefreshIntervalSeconds: true,
-    defaultViewerPreset: true,
-    defaultViewerBitrateMbps: true,
-    defaultViewerKeyboardCaptureEnabled: true,
-    defaultViewerSoundEnabled: true
-  })
-  .extend({
-    // The web store pins these three to fixed values; clients still send them.
-    defaultViewerMaxFps: z.number().int().min(1).max(120),
-    defaultViewerMaxSize: z.number().int().min(0).max(4096),
-    defaultViewerIFrameInterval: z.number().int().min(1).max(30)
-  })
+const generalSettingsSchema = webSettingsSchema.pick({
+  appListRefreshIntervalSeconds: true,
+  defaultViewerPreset: true,
+  defaultViewerBitrateMbps: true,
+  defaultViewerKeyboardCaptureEnabled: true,
+  defaultViewerSoundEnabled: true
+})
 
 const runtimeUpdateSchema = z
   .object({

@@ -1,26 +1,10 @@
 import { z } from 'zod'
-import { locales, type Locale } from '@/i18n/locales'
+import { locales } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
-import { viewerStreamingPresets, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
+import { viewerStreamingPresets } from '@/shared/model/settings/viewer-streaming-preset'
 import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings'
 
 export type OrchestratorSettingsResponse = OrchestratorSettings
-
-export interface WebSettingsResponse {
-  appListRefreshIntervalSeconds: number
-  removeDataOnDelete: boolean
-  defaultViewerPreset: ViewerStreamingPreset
-  defaultViewerBitrateMbps: number
-  defaultViewerMaxFps: number
-  defaultViewerMaxSize: number
-  defaultViewerIFrameInterval: number
-  defaultViewerKeyboardCaptureEnabled: boolean
-  defaultViewerSoundEnabled: boolean
-  aiContextualSuggestionsEnabled: boolean
-  auditRetentionDays: number
-  passwordMinimumLength: number
-  defaultLocale: Locale
-}
 
 /** Bounds of the settings the web service stores. */
 export const webSettingsLimits = {
@@ -47,3 +31,5 @@ export const webSettingsSchema = z.object({
   passwordMinimumLength: intInRange(passwordMinimumLengthLimits),
   defaultLocale: z.enum(locales)
 })
+
+export type WebSettingsResponse = z.output<typeof webSettingsSchema>

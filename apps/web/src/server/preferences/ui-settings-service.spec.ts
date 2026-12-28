@@ -176,9 +176,6 @@ describe('Console defaults reset scope', () => {
       appListRefreshIntervalSeconds: defaultWebSettingsResponse.appListRefreshIntervalSeconds,
       defaultViewerPreset: defaultWebSettingsResponse.defaultViewerPreset,
       defaultViewerBitrateMbps: defaultWebSettingsResponse.defaultViewerBitrateMbps,
-      defaultViewerMaxFps: defaultWebSettingsResponse.defaultViewerMaxFps,
-      defaultViewerMaxSize: defaultWebSettingsResponse.defaultViewerMaxSize,
-      defaultViewerIFrameInterval: defaultWebSettingsResponse.defaultViewerIFrameInterval,
       defaultViewerKeyboardCaptureEnabled: defaultWebSettingsResponse.defaultViewerKeyboardCaptureEnabled,
       defaultViewerSoundEnabled: defaultWebSettingsResponse.defaultViewerSoundEnabled
     })

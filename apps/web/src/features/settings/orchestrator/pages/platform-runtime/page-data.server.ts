@@ -4,7 +4,7 @@ import { getOrchestratorHealthSummaryAction } from '@/server/orchestrator/diagno
 import { listPlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
 import { getOrchestratorSettingsAction } from '@/server/orchestrator/settings/actions'
 import { getWebSettings } from '@/server/web-settings/store'
-import { normalizeOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { joinUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 const loadAppliedRenderingSettings = async () => {
   try {
@@ -32,7 +32,7 @@ export const getPlatformRuntimePageData = async () => {
     return {
       images,
       appliedRenderingSettings,
-      initialSettings: normalizeOrchestratorUiSettings(webSettings, runtimeSettings)
+      initialSettings: joinUiSettings(webSettings, runtimeSettings)
     }
   } catch (error) {
     unstable_rethrow(error)

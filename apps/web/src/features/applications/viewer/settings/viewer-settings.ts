@@ -141,9 +141,6 @@ export const saveViewerSettings = (settings: ViewerSettings) => {
 export const viewerSettingsFromDefaults = (settings: {
   defaultViewerPreset: ViewerStreamingPreset
   defaultViewerBitrateMbps: number
-  defaultViewerMaxFps: number
-  defaultViewerMaxSize: number
-  defaultViewerIFrameInterval: number
   defaultViewerKeyboardCaptureEnabled: boolean
   defaultViewerSoundEnabled: boolean
 }): ViewerSettings =>
@@ -151,10 +148,7 @@ export const viewerSettingsFromDefaults = (settings: {
     ...viewerStreamingPresets[settings.defaultViewerPreset],
     preset: settings.defaultViewerPreset,
     bitrateMbps: settings.defaultViewerBitrateMbps,
-    maxFps: settings.defaultViewerMaxFps,
-    maxSize: settings.defaultViewerMaxSize,
-    iFrameInterval: settings.defaultViewerIFrameInterval,
-    fitToFrame: settings.defaultViewerMaxSize === 0,
+    fitToFrame: true,
     keyboardCaptureEnabled: settings.defaultViewerKeyboardCaptureEnabled,
     soundEnabled: settings.defaultViewerSoundEnabled
   })

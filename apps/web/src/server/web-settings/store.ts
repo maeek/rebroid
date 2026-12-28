@@ -5,7 +5,7 @@ import {
   updateSettingsDocument,
   writeSettingsDocument
 } from '@/server/persistence/settings-repository'
-import { webSettingsLimits } from '@/shared/contracts/ui-settings'
+import { webSettingsLimits, type WebSettingsResponse } from '@/shared/contracts/ui-settings'
 import { defaultWebSettingsResponse } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
   isPasswordMinimumLength,
@@ -13,9 +13,6 @@ import {
   passwordMinimumLengthLimits
 } from '@/shared/model/settings/password-minimum-length'
 import { isViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
-import type { WebSettings } from './types'
-
-const defaultWebSettings: WebSettings = defaultWebSettingsResponse
 
 type Range = { min: number; max: number; step?: number }
 
@@ -26,46 +23,45 @@ const numberInRange = (value: unknown, fallback: number, { min, max, step = 1 }:
   return Math.min(max, Math.max(min, stepped))
 }
 
-const normalize = (value: Partial<WebSettings>): WebSettings => ({
+const normalize = (value: Partial<WebSettingsResponse>): WebSettingsResponse => ({
   appListRefreshIntervalSeconds: numberInRange(
     value.appListRefreshIntervalSeconds,
-    defaultWebSettings.appListRefreshIntervalSeconds,
+    defaultWebSettingsResponse.appListRefreshIntervalSeconds,
     webSettingsLimits.appListRefreshIntervalSeconds
   ),
   removeDataOnDelete:
-    typeof value.removeDataOnDelete === 'boolean' ? value.removeDataOnDelete : defaultWebSettings.removeDataOnDelete,
+    typeof value.removeDataOnDelete === 'boolean'
+      ? value.removeDataOnDelete
+      : defaultWebSettingsResponse.removeDataOnDelete,
   defaultViewerPreset: isViewerStreamingPreset(value.defaultViewerPreset)
     ? value.defaultViewerPreset
-    : defaultWebSettings.defaultViewerPreset,
+    : defaultWebSettingsResponse.defaultViewerPreset,
   defaultViewerBitrateMbps: numberInRange(
     value.defaultViewerBitrateMbps,
-    defaultWebSettings.defaultViewerBitrateMbps,
+    defaultWebSettingsResponse.defaultViewerBitrateMbps,
     webSettingsLimits.defaultViewerBitrateMbps
   ),
-  defaultViewerMaxFps: 60,
-  defaultViewerMaxSize: 0,
-  defaultViewerIFrameInterval: 1,
   defaultViewerKeyboardCaptureEnabled:
     typeof value.defaultViewerKeyboardCaptureEnabled === 'boolean'
       ? value.defaultViewerKeyboardCaptureEnabled
-      : defaultWebSettings.defaultViewerKeyboardCaptureEnabled,
+      : defaultWebSettingsResponse.defaultViewerKeyboardCaptureEnabled,
   defaultViewerSoundEnabled:
     typeof value.defaultViewerSoundEnabled === 'boolean'
       ? value.defaultViewerSoundEnabled
-      : defaultWebSettings.defaultViewerSoundEnabled,
+      : defaultWebSettingsResponse.defaultViewerSoundEnabled,
   aiContextualSuggestionsEnabled:
     typeof value.aiContextualSuggestionsEnabled === 'boolean'
       ? value.aiContextualSuggestionsEnabled
-      : defaultWebSettings.aiContextualSuggestionsEnabled,
+      : defaultWebSettingsResponse.aiContextualSuggestionsEnabled,
   auditRetentionDays: numberInRange(
     value.auditRetentionDays,
-    defaultWebSettings.auditRetentionDays,
+    defaultWebSettingsResponse.auditRetentionDays,
     webSettingsLimits.auditRetentionDays
   ),
   passwordMinimumLength: isPasswordMinimumLength(value.passwordMinimumLength)
     ? value.passwordMinimumLength
-    : defaultWebSettings.passwordMinimumLength,
-  defaultLocale: supportedLocaleOr(value.defaultLocale, defaultWebSettings.defaultLocale)
+    : defaultWebSettingsResponse.passwordMinimumLength,
+  defaultLocale: supportedLocaleOr(value.defaultLocale, defaultWebSettingsResponse.defaultLocale)
 })
 
 export const getWebSettings = () =>
@@ -75,11 +71,11 @@ export const getWebSettings = () =>
       return normalize(stored)
     }
 
-    writeSettingsDocument(defaultWebSettings)
-    return { ...defaultWebSettings }
+    writeSettingsDocument(defaultWebSettingsResponse)
+    return { ...defaultWebSettingsResponse }
   })
 
-export const saveWebSettings = async (settings: Partial<WebSettings>) => {
+export const saveWebSettings = async (settings: Partial<WebSettingsResponse>) => {
   if (Object.hasOwn(settings, 'passwordMinimumLength') && !isPasswordMinimumLength(settings.passwordMinimumLength)) {
     throw new PublicActionError(passwordMinimumLengthError, {
       code: 'validation',
@@ -89,8 +85,8 @@ export const saveWebSettings = async (settings: Partial<WebSettings>) => {
     })
   }
   await getWebSettings()
-  return updateSettingsDocument<WebSettings>(current => {
-    const normalized = normalize({ ...(current as Partial<WebSettings> | null), ...settings })
+  return updateSettingsDocument<WebSettingsResponse>(current => {
+    const normalized = normalize({ ...(current as Partial<WebSettingsResponse> | null), ...settings })
     return [{ ...normalized }, normalized]
   })
 }

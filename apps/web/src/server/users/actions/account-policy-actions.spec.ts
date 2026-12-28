@@ -5,7 +5,7 @@ import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { defaultAccountPolicy, type StoredAccountPolicy } from '@/shared/model/settings/account-policy'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { restoreAccountPolicyDefaultsAction, saveAccountPolicyAction } from './account-policy-actions'
-import type { WebSettings } from '@/server/web-settings/types'
+import type { WebSettingsResponse } from '@/shared/contracts/ui-settings'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => 'request-id' }))
@@ -28,7 +28,7 @@ beforeEach(() => {
     update => update({ ...defaultAccountPolicy, mfaRequiredSince: null }) as StoredAccountPolicy
   )
   vi.mocked(saveWebSettings).mockImplementation(
-    async patch => ({ passwordMinimumLength: 8, defaultLocale: 'en', ...patch }) as WebSettings
+    async patch => ({ passwordMinimumLength: 8, defaultLocale: 'en', ...patch }) as WebSettingsResponse
   )
 })
 
@@ -46,7 +46,7 @@ it('rejects an unsupported default language without saving anything', async () =
 })
 
 it('restores the policy defaults but keeps the stored default language', async () => {
-  vi.mocked(getWebSettings).mockResolvedValue({ passwordMinimumLength: 16, defaultLocale: 'pl' } as WebSettings)
+  vi.mocked(getWebSettings).mockResolvedValue({ passwordMinimumLength: 16, defaultLocale: 'pl' } as WebSettingsResponse)
   const result = await restoreAccountPolicyDefaultsAction()
   expect(result).toMatchObject({ ok: true, data: { defaultLocale: 'pl' } })
   expect(saveWebSettings).toHaveBeenCalledExactlyOnceWith({

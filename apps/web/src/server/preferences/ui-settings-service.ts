@@ -9,7 +9,7 @@ import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import {
   defaultRuntimeSettingsResponse,
   defaultWebSettingsResponse,
-  normalizeOrchestratorUiSettings,
+  joinUiSettings,
   pickGeneralUiSettings
 } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
@@ -23,7 +23,7 @@ const readOptionalRuntimeSettings = () =>
   orchestratorSettingsClient.getSettings().catch(() => defaultRuntimeSettingsResponse)
 
 const combineSettings = (web: WebSettingsResponse, orchestrator: OrchestratorSettingsResponse) =>
-  normalizeOrchestratorUiSettings(web, orchestrator, getOrchestratorBaseUrl())
+  joinUiSettings(web, orchestrator, getOrchestratorBaseUrl())
 
 const recordUpdate = (
   admin: Awaited<ReturnType<typeof requireAdmin>>,

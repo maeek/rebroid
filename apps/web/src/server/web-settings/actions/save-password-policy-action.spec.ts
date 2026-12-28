@@ -4,7 +4,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { passwordMinimumLengthError } from '@/shared/model/settings/password-minimum-length'
 import { saveWebSettings } from '../store'
 import { savePasswordPolicyAction } from './save-password-policy-action'
-import type { WebSettings } from '../types'
+import type { WebSettingsResponse } from '@/shared/contracts/ui-settings'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => 'request-id' }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -16,7 +16,10 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'admin', username: 'admin', name: 'Operator' } as Awaited<
     ReturnType<typeof requireAdmin>
   >)
-  vi.mocked(saveWebSettings).mockResolvedValue({ passwordMinimumLength: 12, removeDataOnDelete: true } as WebSettings)
+  vi.mocked(saveWebSettings).mockResolvedValue({
+    passwordMinimumLength: 12,
+    removeDataOnDelete: true
+  } as WebSettingsResponse)
 })
 
 it.each([
