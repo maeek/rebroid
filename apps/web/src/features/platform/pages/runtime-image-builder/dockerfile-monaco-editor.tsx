@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
+import { loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -44,7 +44,7 @@ export const DockerfileMonacoEditor = ({
   const onChangeRef = useRef(onChange)
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
   const unavailable = status === 'unavailable'
-  const monacoTheme = resolvedTheme === 'light' ? 'rebroid-dockerfile-light' : 'rebroid-dockerfile-dark'
+  const monacoTheme = transparentTheme(resolvedTheme)
   const themeRef = useRef(monacoTheme)
   const disabledRef = useRef(disabled)
 
@@ -62,26 +62,13 @@ export const DockerfileMonacoEditor = ({
 
     const initialize = async () => {
       try {
-        registerMonacoWorkers()
-        const monaco = await import('monaco-editor')
+        const monaco = await loadMonaco()
         if (disposed || !containerRef.current) return
         monacoRef.current = monaco
         if (!monaco.languages.getLanguages().some(language => language.id === 'dockerfile')) {
           monaco.languages.register({ id: 'dockerfile', extensions: ['Dockerfile'], aliases: ['Dockerfile'] })
         }
 
-        for (const base of ['vs', 'vs-dark'] as const) {
-          monaco.editor.defineTheme(base === 'vs' ? 'rebroid-dockerfile-light' : 'rebroid-dockerfile-dark', {
-            base,
-            inherit: true,
-            rules: [],
-            colors: {
-              'editor.background': '#00000000',
-              'editorGutter.background': '#00000000',
-              'editor.lineHighlightBorder': '#00000000'
-            }
-          })
-        }
         const uri = monaco.Uri.parse(`inmemory://rebroid/${encodeURIComponent(editorId)}/Dockerfile`)
         const existingModel = monaco.editor.getModel(uri)
         const model = existingModel ?? monaco.editor.createModel(valueRef.current, 'dockerfile', uri)

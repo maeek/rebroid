@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { controlSurfaceClassName } from '@/components/ui/surface'
-import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
+import { loadMonaco, transparentTheme } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -59,7 +59,7 @@ export const XmlEditor = ({
   const onCursorRef = useRef(onCursorOffsetChange)
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
   const readOnly = onChange === undefined
-  const monacoTheme = resolvedTheme === 'light' ? 'rebroid-xml-light' : 'rebroid-xml-dark'
+  const monacoTheme = transparentTheme(resolvedTheme)
   const themeRef = useRef(monacoTheme)
   const labelRef = useRef(editorLabel)
   const readOnlyRef = useRef(readOnly)
@@ -77,22 +77,9 @@ export const XmlEditor = ({
 
     const initialize = async () => {
       try {
-        registerMonacoWorkers()
-        const monaco = await import('monaco-editor')
+        const monaco = await loadMonaco()
         if (disposed || !hostRef.current) return
         monacoRef.current = monaco
-        for (const base of ['vs', 'vs-dark'] as const) {
-          monaco.editor.defineTheme(base === 'vs' ? 'rebroid-xml-light' : 'rebroid-xml-dark', {
-            base,
-            inherit: true,
-            rules: [],
-            colors: {
-              'editor.background': '#00000000',
-              'editorGutter.background': '#00000000',
-              'editor.lineHighlightBorder': '#00000000'
-            }
-          })
-        }
         const uri = monaco.Uri.parse(`inmemory://rebroid/${encodeURIComponent(editorId)}/machine.xml`)
         const model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(valueRef.current, 'xml', uri)
         if (model.getValue() !== valueRef.current) model.setValue(valueRef.current)

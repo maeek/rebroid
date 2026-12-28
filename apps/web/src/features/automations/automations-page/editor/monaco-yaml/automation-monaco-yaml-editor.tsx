@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
+import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import {
   codeEditorFontFamily,
@@ -93,10 +93,9 @@ export function AutomationMonacoYamlEditor({
 
     const initialize = async () => {
       try {
-        registerMonacoWorkers()
         const [monaco, { createAutomationYamlCompletionProvider }, { validateAutomationYamlModel }] = await Promise.all(
           [
-            import('monaco-editor'),
+            loadMonaco(),
             import('./language/automation-yaml-completions'),
             import('./language/automation-yaml-validation')
           ]

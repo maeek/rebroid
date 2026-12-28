@@ -53,7 +53,7 @@ describe('DockerfileMonacoEditor', () => {
         disabled
       />
     )
-    expect(mocks.setTheme).toHaveBeenLastCalledWith('rebroid-dockerfile-light')
+    expect(mocks.setTheme).toHaveBeenLastCalledWith('rebroid-light')
     expect(mocks.instance.updateOptions).toHaveBeenLastCalledWith({ readOnly: true })
     expect(mocks.create).toHaveBeenCalledOnce()
     expect(mocks.model.dispose).not.toHaveBeenCalled()
