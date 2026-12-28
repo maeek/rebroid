@@ -18,7 +18,6 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidAppsRuntimeStateReconciler } from '../../common/services/android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from '../../common/services/android-apps-state-writer.service';
-import { AndroidAppsStatusService } from '../../common/services/android-apps-status.service';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -66,7 +65,6 @@ describe('application network policy', () => {
               findById: async () => ({ ...app }),
               findForList: async () => [{ ...app }],
             } as never,
-            new AndroidAppsStatusService(),
             { displayLabels: async () => new Map<string, string>() },
             {
               describeGateways: async (ids: string[]) =>

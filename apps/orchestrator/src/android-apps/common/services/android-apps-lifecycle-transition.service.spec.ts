@@ -22,7 +22,6 @@ import { AndroidAppsQueryService } from './android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-reconciler.service';
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 import { AndroidAppsRuntimeOperationGate } from './android-apps-runtime-operation-gate.service';
-import { AndroidAppsStatusService } from './android-apps-status.service';
 import { InactivityService } from '../../services/inactivity.service';
 import { LifecycleBackgroundJobRunner } from './lifecycle-background-job-runner.service';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
@@ -380,11 +379,9 @@ describe('committed application changes', () => {
       inactivityTimeoutSeconds: 30,
       lastStartedAt,
     });
-    const status = new AndroidAppsStatusService();
     const applications = new AndroidApplicationsRepository(rows);
     const queries = new AndroidAppsQueryService(
       applications,
-      status,
       { displayLabels: async () => new Map<string, string>() },
       { describeGateways: async () => new Map() } as never,
     );
@@ -402,11 +399,9 @@ describe('committed application changes', () => {
       {} as never,
       docker as never,
       {} as never,
-      status,
       queries,
       new AndroidAppsStateWriter(
         applications,
-        status,
         {
           deleteIfStale: jest.fn(),
         } as never,

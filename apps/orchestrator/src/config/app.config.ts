@@ -17,7 +17,6 @@ export default registerAs('app', () => {
   );
 
   return {
-    nodeEnv: process.env.NODE_ENV ?? 'development',
     /** The release that is running, recorded in backups. */
     rebroidVersion: process.env.REBROID_VERSION?.trim() || 'dev',
     enableApiDocs:
@@ -29,10 +28,6 @@ export default registerAs('app', () => {
     sharedSecret: sharedSecret || undefined,
     webInternalUrl: process.env.WEB_INTERNAL_URL ?? 'http://localhost:3101',
     externalAdb: {
-      configured: Boolean(
-        process.env.EXTERNAL_ADB_BROKER_URL &&
-        process.env.EXTERNAL_ADB_BROKER_SECRET?.trim(),
-      ),
       brokerUrl: process.env.EXTERNAL_ADB_BROKER_URL,
       brokerSecret: process.env.EXTERNAL_ADB_BROKER_SECRET?.trim(),
       tcpEndpoints: environmentCsv(process.env.EXTERNAL_ADB_TCP_ENDPOINTS, []),

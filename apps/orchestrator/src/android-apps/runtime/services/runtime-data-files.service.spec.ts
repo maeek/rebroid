@@ -9,6 +9,7 @@ import sharp from 'sharp';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { GuestFileReadLimitError } from '../../../device-runtime/contracts/device-guest-files.port';
+import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
 import { RuntimeFilePreviewService } from './runtime-file-preview.service';
@@ -23,9 +24,11 @@ describe('RuntimeDataFilesService', () => {
   let service: RuntimeDataFilesService;
   let operations: AndroidAppsRuntimeOperationGate;
   let redroid: { privileged: boolean };
+  let admission: InstanceAdmissionService;
 
   beforeEach(() => {
     redroid = { privileged: true };
+    admission = new InstanceAdmissionService();
     archive = {
       copyFileIntoGuest: jest.fn(),
       readGuestFile: jest.fn(),
@@ -52,6 +55,7 @@ describe('RuntimeDataFilesService', () => {
       new RuntimeFilePreviewService(archive as never),
       { getStored: jest.fn().mockResolvedValue(app) } as never,
       redroid as never,
+      admission,
     );
   });
 
@@ -62,6 +66,15 @@ describe('RuntimeDataFilesService', () => {
         'An Android runtime change is in progress.',
       );
     });
+    expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
+  });
+
+  it('refuses an upload with the restore conflict once admission closes', async () => {
+    await admission.close();
+    await expect(
+      service.uploadFile('app-1', uploadRequest()),
+    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
+    expect(exec.runWithOutput).not.toHaveBeenCalled();
     expect(archive.copyFileIntoGuest).not.toHaveBeenCalled();
   });
 

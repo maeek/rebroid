@@ -330,7 +330,6 @@ describe('runtime snapshots', () => {
           },
         ),
       } as never,
-      {} as never,
       repository,
       { publish: jest.fn() },
     );

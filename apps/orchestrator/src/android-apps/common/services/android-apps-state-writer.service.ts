@@ -12,7 +12,7 @@ import {
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
-import { AndroidAppsStatusService } from './android-apps-status.service';
+import { decorateApplication } from '../utils/decorate-application';
 import {
   CHANGE_BUS,
   type ChangeBus,
@@ -58,7 +58,6 @@ const policyResultChanged = (
 export class AndroidAppsStateWriter {
   constructor(
     private readonly applications: AndroidApplicationsRepository,
-    private readonly status: AndroidAppsStatusService,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
     @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
   ) {}
@@ -104,7 +103,7 @@ export class AndroidAppsStateWriter {
           'The app changed while it was being prepared. Refresh and try again.',
         ),
       );
-    return this.status.decorateApplication(saved);
+    return decorateApplication(saved);
   }
 
   async saveReconciledRuntime(

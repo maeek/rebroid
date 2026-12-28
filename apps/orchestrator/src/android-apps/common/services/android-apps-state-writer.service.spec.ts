@@ -3,7 +3,6 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import type { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import type { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
-import type { AndroidAppsStatusService } from './android-apps-status.service';
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 
 describe('AndroidAppsStateWriter', () => {
@@ -22,7 +21,6 @@ describe('AndroidAppsStateWriter', () => {
   const snapshots = { deleteIfStale: jest.fn() };
   const writer = new AndroidAppsStateWriter(
     applications as unknown as AndroidApplicationsRepository,
-    {} as AndroidAppsStatusService,
     snapshots as unknown as AndroidAppRuntimeSnapshotsRepository,
     { publish },
   );

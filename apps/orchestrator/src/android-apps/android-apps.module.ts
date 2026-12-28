@@ -2,7 +2,6 @@ import { Inject, Module } from '@nestjs/common';
 import { AndroidAppsCommonModule } from './common/android-apps-common.module';
 import { AndroidAppsController } from './controllers/android-apps.controller';
 import { AndroidAppsFacadeService } from './services/android-apps-facade.service';
-import { AndroidAppsService } from './android-apps.service';
 import { InactivityService } from './services/inactivity.service';
 import { AndroidAppsLifecycleModule } from './lifecycle/android-apps-lifecycle.module';
 import { AndroidAppsRuntimeNetworkModule } from './network/android-apps-runtime-network.module';
@@ -33,10 +32,6 @@ import { AndroidTargetPreparationService } from './workflows/android-target-prep
 import { AndroidWorkflowTargetProvider } from './workflows/android-workflow-target.provider';
 import { AndroidAppsPersistenceModule } from './persistence/android-apps-persistence.module';
 
-const androidAppsServiceProvider = {
-  provide: AndroidAppsService,
-  useExisting: AndroidAppsFacadeService,
-};
 const androidAppsAutomationProvider = {
   provide: ANDROID_APPS_AUTOMATION,
   useExisting: AndroidAppsFacadeService,
@@ -62,7 +57,6 @@ const androidAppsAutomationProvider = {
   controllers: [AndroidAppsController],
   providers: [
     AndroidAppsFacadeService,
-    androidAppsServiceProvider,
     androidAppsAutomationProvider,
     { provide: ANDROID_APPS_BACKUP, useExisting: AndroidAppsBackupService },
     {
@@ -77,7 +71,6 @@ const androidAppsAutomationProvider = {
     AndroidWorkflowTargetProvider,
   ],
   exports: [
-    AndroidAppsService,
     AndroidAppsFacadeService,
     ANDROID_APPS_AUTOMATION,
     ANDROID_APPS_BACKUP,

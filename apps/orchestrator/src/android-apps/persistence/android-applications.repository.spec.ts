@@ -7,7 +7,6 @@ import {
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsStateWriter } from '../common/services/android-apps-state-writer.service';
 import { viewerActivityRuntimeKey } from './android-runtime-identity';
-import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidApplicationsRepository } from './android-applications.repository';
 import { AndroidAppsPersistenceModule } from './android-apps-persistence.module';
 import type { ManagedRuntimeOwner } from '../../docker/contracts/managed-runtimes.port';
@@ -96,7 +95,6 @@ describe('Android application runtime observations', () => {
           }),
       ),
     );
-    const status = new AndroidAppsStatusService();
     const displayLabels = jest.fn(
       async (ids: string[]) =>
         new Map(
@@ -105,12 +103,9 @@ describe('Android application runtime observations', () => {
             .map((id) => [id, 'Warehouse scanner'] as const),
         ),
     );
-    const queries = new AndroidAppsQueryService(
-      repository,
-      status,
-      { displayLabels },
-      { describeGateways: async () => new Map() } as never,
-    );
+    const queries = new AndroidAppsQueryService(repository, { displayLabels }, {
+      describeGateways: async () => new Map(),
+    } as never);
     const gallery = await queries.listGallery({ ownerUserId: 'owner' });
     expect(gallery).toHaveLength(5);
     expect(displayLabels).toHaveBeenCalledWith(['owned-upload']);
@@ -172,12 +167,9 @@ describe('Android application runtime observations', () => {
         }),
       );
     const announced = jest.fn();
-    const writer = new AndroidAppsStateWriter(
-      repository,
-      new AndroidAppsStatusService(),
-      {} as never,
-      { publish: announced },
-    );
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish: announced,
+    });
 
     await writer.announceEgressGateway('vpn');
 
@@ -190,12 +182,9 @@ describe('Android application runtime observations', () => {
     const app = await makeApp();
     await apps.update(app.id, { ownerUserId: 'owner' });
     const expected = { ...app, ownerUserId: 'owner' };
-    const writer = new AndroidAppsStateWriter(
-      repository,
-      new AndroidAppsStatusService(),
-      {} as never,
-      { publish },
-    );
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish,
+    });
     const key = viewerActivityRuntimeKey(expected);
     await expect(
       writer.recordOwnedViewerActivity(app.id, 'another-owner', key),
@@ -234,12 +223,9 @@ describe('Android application runtime observations', () => {
         await apps.update(app.id, { containerId: 'new-runtime' });
         return updateViewerActivity(...args);
       });
-    const writer = new AndroidAppsStateWriter(
-      repository,
-      new AndroidAppsStatusService(),
-      {} as never,
-      { publish },
-    );
+    const writer = new AndroidAppsStateWriter(repository, {} as never, {
+      publish,
+    });
     await expect(
       writer.recordOwnedViewerActivity(
         app.id,
@@ -277,7 +263,6 @@ describe('Android application runtime observations', () => {
     );
     const query = new AndroidAppsQueryService(
       repository,
-      new AndroidAppsStatusService(),
       { displayLabels: async () => new Map<string, string>() },
       { describeGateways: async () => new Map() } as never,
     );

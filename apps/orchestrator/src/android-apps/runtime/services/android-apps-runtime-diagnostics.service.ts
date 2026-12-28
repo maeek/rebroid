@@ -92,4 +92,9 @@ export class AndroidAppsRuntimeDiagnosticsService {
 
     return this.sidecarAdb.logcat(app, normalizeApplicationLogTail(tail));
   }
+
+  async screenshot(id: string) {
+    const app = await this.reconciler.requireRunningById(id);
+    return this.sidecarAdb.screenshot(app);
+  }
 }

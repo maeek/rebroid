@@ -23,7 +23,7 @@ import {
   type InactivityCandidate,
 } from '../utils/android-apps-inactivity.utils';
 import { deriveStatusDetail } from '../utils/android-apps-status-detail.utils';
-import { AndroidAppsStatusService } from './android-apps-status.service';
+import { decorateApplication } from '../utils/decorate-application';
 import {
   EGRESS_GATEWAYS,
   type EgressGatewayRouteSummary,
@@ -34,7 +34,6 @@ import {
 export class AndroidAppsQueryService {
   constructor(
     private readonly applications: AndroidApplicationsRepository,
-    private readonly status: AndroidAppsStatusService,
     @Inject(APK_CATALOG)
     private readonly apkCatalog: Pick<ApkCatalogPort, 'displayLabels'>,
     @Inject(EGRESS_GATEWAYS)
@@ -45,7 +44,7 @@ export class AndroidAppsQueryService {
     const apps = await this.withEgressRoutes(
       await this.listStoredEntities(query),
     );
-    return apps.map((app) => this.status.decorateApplication(app));
+    return apps.map((app) => decorateApplication(app));
   }
 
   /** Sets each device's `egressRoute` from its gateway's current name and state. */
@@ -156,7 +155,7 @@ export class AndroidAppsQueryService {
   }
 
   decorate(app: AndroidApplication) {
-    return this.status.decorateApplication(app);
+    return decorateApplication(app);
   }
 
   async getDetail(id: string): Promise<AndroidApplicationResponseDto> {

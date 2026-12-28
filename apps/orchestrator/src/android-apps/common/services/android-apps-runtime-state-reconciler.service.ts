@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { mapWithConcurrency } from '../../../common/map-with-concurrency';
 import { getErrorMessage } from '../../../common/error-message';
 import type { DeviceRuntimeState } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
@@ -12,13 +11,16 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import type { ListAndroidDevicesQuery } from '@rebroid/core/contracts/android-devices';
 import { assertRunningApplication } from '../utils/running-application';
 import { shouldReconcileContainerState } from '../utils/android-apps-state.utils';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 import { AndroidAppsQueryService } from './android-apps-query.service';
 import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
-import { AndroidAppsStatusService } from './android-apps-status.service';
+import {
+  containerExitedMessage,
+  stoppedStatusMessage,
+} from '../utils/android-apps-status-message.utils';
+import { decorateApplication } from '../utils/decorate-application';
 import {
   applicationFailure,
   failureStatusMessage,
@@ -31,8 +33,6 @@ import {
   type DeviceRuntimeObservationPort,
 } from '../../../device-runtime/contracts/device-runtime-observation.port';
 import { deviceRuntimeRef } from '../utils/device-runtime-ref';
-
-const MAX_RECONCILIATION_CONCURRENCY = 4;
 
 type AndroidAppRuntimeReconciliationOutcome =
   'updated' | 'unchanged' | 'unavailable';
@@ -52,7 +52,6 @@ export class AndroidAppsRuntimeStateReconciler {
     @Inject(DEVICE_RUNTIME_OBSERVATION)
     private readonly runtimes: DeviceRuntimeObservationPort,
     private readonly networkPolicy: NetworkPolicyService,
-    private readonly status: AndroidAppsStatusService,
     private readonly queries: AndroidAppsQueryService,
     private readonly writer: AndroidAppsStateWriter,
     private readonly tracker: AndroidAppsProvisioningTrackerService,
@@ -78,13 +77,6 @@ export class AndroidAppsRuntimeStateReconciler {
     return this.reconcileOneWithResult(await this.queries.getStored(id));
   }
 
-  async reconcileManyWithResults(query: ListAndroidDevicesQuery) {
-    const apps = await this.queries.listStoredEntities(query);
-    return mapWithConcurrency(apps, MAX_RECONCILIATION_CONCURRENCY, (app) =>
-      this.reconcileOneWithResult(app),
-    );
-  }
-
   async reconcileOne(app: AndroidApplication) {
     return (await this.reconcileOneWithResult(app)).application;
   }
@@ -95,7 +87,7 @@ export class AndroidAppsRuntimeStateReconciler {
   ): Promise<AndroidAppRuntimeReconciliationResult> {
     if (!afterDrain && this.tracker.isCancelled(app.id)) {
       return {
-        application: this.status.decorateApplication(app),
+        application: decorateApplication(app),
         outcome: 'unchanged',
       };
     }
@@ -114,7 +106,7 @@ export class AndroidAppsRuntimeStateReconciler {
       (!afterDrain && !shouldReconcileContainerState(app))
     ) {
       return {
-        application: this.status.decorateApplication(app),
+        application: decorateApplication(app),
         outcome: 'unchanged',
       };
     }
@@ -128,7 +120,7 @@ export class AndroidAppsRuntimeStateReconciler {
       const message = `Could not inspect container state: ${getErrorMessage(error)}`;
       this.logger.warn(`${message} (${app.id})`);
       return {
-        application: this.status.decorateApplication(app),
+        application: decorateApplication(app),
         outcome: 'unavailable',
         message,
       };
@@ -148,7 +140,7 @@ export class AndroidAppsRuntimeStateReconciler {
       this.reconciliationFingerprint(app)
     ) {
       return {
-        application: this.status.decorateApplication(app),
+        application: decorateApplication(app),
         outcome: 'unchanged',
       };
     }
@@ -165,7 +157,7 @@ export class AndroidAppsRuntimeStateReconciler {
       await this.networkPolicy.remove(app, previous.containerId);
     }
     return {
-      application: this.status.decorateApplication(app),
+      application: decorateApplication(app),
       outcome: 'updated',
     };
   }
@@ -235,11 +227,7 @@ export class AndroidAppsRuntimeStateReconciler {
       `Managed container stopped for ${app.id}: ${JSON.stringify(runtimeState)}`,
     );
     if (runtimeState.exitCode === 0) {
-      this.markStopped(
-        app,
-        runtimeState,
-        this.status.stoppedStatusMessage(app),
-      );
+      this.markStopped(app, runtimeState, stoppedStatusMessage(app));
       return;
     }
 
@@ -248,7 +236,7 @@ export class AndroidAppsRuntimeStateReconciler {
       applicationFailure(
         runtimeExitFailureCode(runtimeState, false),
         'runtime',
-        this.status.containerExitedMessage(app, runtimeState),
+        containerExitedMessage(app, runtimeState),
         runtimeState.exitCode ?? null,
       ),
     );
@@ -304,7 +292,7 @@ export class AndroidAppsRuntimeStateReconciler {
     if (!runtimeState.exists) {
       app.containerId = null;
     }
-    this.markStopped(app, runtimeState, this.status.stoppedStatusMessage(app));
+    this.markStopped(app, runtimeState, stoppedStatusMessage(app));
   }
 
   private isStoppingStateStale(app: AndroidApplication) {

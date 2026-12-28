@@ -13,7 +13,6 @@ import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-
 import type { AndroidApplicationsRepository } from '../persistence/android-applications.repository';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
 import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStatusService } from '../common/services/android-apps-status.service';
 import { AndroidAppsController } from './android-apps.controller';
 import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
@@ -56,7 +55,6 @@ describe('application summary query', () => {
                 findById: getStored,
                 findViewerRuntime,
               } as unknown as AndroidApplicationsRepository,
-              new AndroidAppsStatusService(),
               { displayLabels: async () => new Map<string, string>() },
               { describeGateways } as unknown as EgressGatewaysPort,
             ),

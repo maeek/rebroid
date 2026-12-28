@@ -11,6 +11,10 @@ import { Readable } from 'node:stream';
 import type { RuntimeFileUpload } from '@rebroid/core/contracts/android-runtime';
 import { type MultipartUploadRequest } from '../../../common/http-upload';
 import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../../instance-admission/contracts/instance-admission.port';
+import {
   DEVICE_GUEST_FILES,
   type DeviceGuestFilesPort,
 } from '../../../device-runtime/contracts/device-guest-files.port';
@@ -93,6 +97,8 @@ export class RuntimeDataFilesService {
     private readonly previews: RuntimeFilePreviewService,
     private readonly queries: AndroidAppsQueryService,
     private readonly redroid: RedroidRuntimeConfigService,
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
   ) {}
 
   private writeRoot(scope: RuntimeFileScope) {
@@ -135,23 +141,25 @@ export class RuntimeDataFilesService {
       });
   }
 
-  async uploadFile(
+  uploadFile(
     id: string,
     request: MultipartUploadRequest,
     requestedPath?: string,
     overwrite = false,
     scope: RuntimeFileScope = 'all',
   ) {
-    const root = this.writeRoot(scope);
-    return this.uploads.consumeFileUpload(id, request, async () => {
-      const app = await this.reconciler.requireRunningById(id);
-      const directory = normalizeDataPath(requestedPath);
-      assertRuntimeFileWritable(directory, root, true);
-      return (stream, name) =>
-        this.storeRunningFileStream(app, stream, name, directory, {
-          overwrite,
-          root,
-        });
+    return this.admission.admit('upload', async () => {
+      const root = this.writeRoot(scope);
+      return this.uploads.consumeFileUpload(id, request, async () => {
+        const app = await this.reconciler.requireRunningById(id);
+        const directory = normalizeDataPath(requestedPath);
+        assertRuntimeFileWritable(directory, root, true);
+        return (stream, name) =>
+          this.storeRunningFileStream(app, stream, name, directory, {
+            overwrite,
+            root,
+          });
+      });
     });
   }
 

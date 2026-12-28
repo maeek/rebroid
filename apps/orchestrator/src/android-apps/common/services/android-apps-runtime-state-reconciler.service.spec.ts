@@ -7,7 +7,6 @@ import type { ApplicationFailureOperation } from '../../contracts/application-fa
 import { applicationFailure } from '../utils/application-failure';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 import { AndroidAppsRuntimeStateReconciler } from './android-apps-runtime-state-reconciler.service';
-import { AndroidAppsStatusService } from './android-apps-status.service';
 
 const failedApp = (operation: ApplicationFailureOperation) =>
   Object.assign(new AndroidApplication(), {
@@ -26,7 +25,6 @@ describe('AndroidAppsRuntimeStateReconciler', () => {
       { getOrThrow: () => 60 } as never,
       { observe: async () => ({ exists: true, running: true }) } as never,
       { remove: jest.fn() } as never,
-      new AndroidAppsStatusService(),
       {} as never,
       { saveReconciledRuntime: async () => true } as never,
       new AndroidAppsProvisioningTrackerService(),

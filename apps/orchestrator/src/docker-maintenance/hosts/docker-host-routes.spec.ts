@@ -4,7 +4,7 @@ import {
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { EngineError } from '@rebroid/engine-adapter/contracts';
-import { AndroidAppsService } from '../../android-apps/android-apps.service';
+import { AndroidAppsFacadeService } from '../../android-apps/services/android-apps-facade.service';
 import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import { DOCKER_HOSTS } from '../../docker/contracts/docker-hosts.port';
 import {
@@ -98,7 +98,7 @@ const openRoutes = async () => {
       RemoteDockerCommandService,
       DockerMaintenanceContainerCommandService,
       { provide: DOCKER_HOSTS, useValue: far.hosts },
-      { provide: AndroidAppsService, useValue: android },
+      { provide: AndroidAppsFacadeService, useValue: android },
       { provide: DOCKER_PLATFORM_CONTAINERS, useValue: containers },
       { provide: DOCKER_PLATFORM_IMAGES, useValue: images },
       { provide: DOCKER_PLATFORM_NETWORKS, useValue: networks },

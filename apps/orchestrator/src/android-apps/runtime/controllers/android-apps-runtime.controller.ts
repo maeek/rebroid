@@ -41,7 +41,8 @@ import {
   type RuntimeScreenshot,
 } from '@rebroid/core/contracts/android-runtime';
 import { z } from 'zod';
-import { AndroidAppsRuntimeAccessService } from '../services/android-apps-runtime-access.service';
+import { AndroidAppsRuntimeDiagnosticsService } from '../services/android-apps-runtime-diagnostics.service';
+import { RuntimeDataFilesService } from '../services/runtime-data-files.service';
 import type { RuntimeFileScope } from '../utils/runtime-file-path';
 import {
   ApiRuntimeFileScope,
@@ -53,7 +54,10 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 @RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsRuntimeController {
-  constructor(private readonly runtime: AndroidAppsRuntimeAccessService) {}
+  constructor(
+    private readonly dataFiles: RuntimeDataFilesService,
+    private readonly diagnostics: AndroidAppsRuntimeDiagnosticsService,
+  ) {}
 
   @Get(':id/runtime/data-files')
   @ApiOperation({
@@ -64,7 +68,7 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
   ): Promise<RuntimeFile[]> {
-    return this.runtime.listFiles(id, query.path);
+    return this.dataFiles.listFiles(id, query.path);
   }
 
   @Post(':id/runtime/data-files')
@@ -90,7 +94,7 @@ export class AndroidAppsRuntimeController {
     @Req() request: FastifyRequest,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ): Promise<RuntimeFileUpload> {
-    return this.runtime.uploadFile(
+    return this.dataFiles.uploadFile(
       id,
       request.raw,
       query.path,
@@ -108,7 +112,7 @@ export class AndroidAppsRuntimeController {
     @Body({ schema: createRuntimeDirectorySchema }) dto: CreateRuntimeDirectory,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ): Promise<RuntimeFile> {
-    return this.runtime.createDirectory(id, dto.parentPath, dto.name, scope);
+    return this.dataFiles.createDirectory(id, dto.parentPath, dto.name, scope);
   }
 
   @Patch(':id/runtime/data-files')
@@ -120,7 +124,7 @@ export class AndroidAppsRuntimeController {
     @Body({ schema: renameRuntimeFileSchema }) dto: RenameRuntimeFile,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ): Promise<RuntimeFile> {
-    return this.runtime.renameFile(id, dto.path, dto.name, scope);
+    return this.dataFiles.renameFile(id, dto.path, dto.name, scope);
   }
 
   @Delete(':id/runtime/data-files')
@@ -135,7 +139,7 @@ export class AndroidAppsRuntimeController {
     @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
     @RuntimeFileScopeHeader() scope: RuntimeFileScope,
   ): Promise<RuntimeFileRemoval> {
-    return this.runtime.deleteFile(id, query.path ?? '/data', scope);
+    return this.dataFiles.deleteFile(id, query.path ?? '/data', scope);
   }
 
   @Get(':id/runtime/data-files/preview')
@@ -149,7 +153,7 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
   ) {
-    const preview = await this.runtime.previewFile(id, query.path);
+    const preview = await this.dataFiles.previewFile(id, query.path);
     return new StreamableFile(preview.content, { type: preview.mimeType });
   }
 
@@ -162,7 +166,7 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query({ schema: runtimeFilesQuerySchema }) query: RuntimeFilesQuery,
   ): Promise<RuntimeFileDownload> {
-    return this.runtime.downloadRuntimeFile(id, query.path);
+    return this.dataFiles.downloadRuntimeFile(id, query.path);
   }
 
   @Post(':id/runtime/screenshot')
@@ -171,7 +175,7 @@ export class AndroidAppsRuntimeController {
   })
   @ApiOkResponse({ standardSchema: runtimeScreenshotSchema })
   screenshot(@Param('id') id: string): Promise<RuntimeScreenshot> {
-    return this.runtime.screenshot(id);
+    return this.diagnostics.screenshot(id);
   }
 
   @Get(':id/runtime/logs/container')
@@ -183,7 +187,7 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query('tail') tail?: string,
   ): Promise<RuntimeLog> {
-    return this.runtime.containerLogs(id, tail ? Number(tail) : undefined);
+    return this.diagnostics.containerLogs(id, tail ? Number(tail) : undefined);
   }
 
   @Get(':id/runtime/logs/orchestrator')
@@ -195,7 +199,7 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query('tail') tail?: string,
   ): Promise<RuntimeLog> {
-    return this.runtime.eventLogs(id, tail ? Number(tail) : undefined);
+    return this.diagnostics.eventLogs(id, tail ? Number(tail) : undefined);
   }
 
   @Get(':id/runtime/logs/adb')
@@ -207,6 +211,6 @@ export class AndroidAppsRuntimeController {
     @Param('id') id: string,
     @Query('tail') tail?: string,
   ): Promise<RuntimeLog> {
-    return this.runtime.adbLogs(id, tail ? Number(tail) : undefined);
+    return this.diagnostics.adbLogs(id, tail ? Number(tail) : undefined);
   }
 }
