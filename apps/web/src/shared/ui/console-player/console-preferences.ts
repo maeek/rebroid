@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useStoredChoice, useStoredText } from '@/hooks/use-stored-choice'
 import { consoleQualities, defaultConsoleQuality, type ConsoleQuality } from './console-quality'
 import { scalingModes, type ConsoleScalingMode, type ConsoleScreenProtocol } from './console-session'
 import type { ConsoleProtocol } from '@rebroid/core/virtual-machines/console'
@@ -11,62 +11,6 @@ const remoteClipboardSyncKey = 'rebroid.console-player.remote-clipboard-sync'
 const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
 const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
 export const consoleProtocolKey = (hostId: string, uuid: string) => `rebroid.console-player.protocol.${hostId}/${uuid}`
-
-const read = (key: string) => {
-  try {
-    return window.localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-/** Whether the browser kept the value. Storage can be blocked or full, and the preference then lasts for this page only. */
-const write = (key: string, value: string) => {
-  try {
-    window.localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
-}
-
-const listeners = new Set<() => void>()
-/** What a browser without storage chose, by key. */
-const memoryChoices = new Map<string, string>()
-
-const subscribe = (onChange: () => void) => {
-  listeners.add(onChange)
-  window.addEventListener('storage', onChange)
-  return () => {
-    listeners.delete(onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
-
-const notify = () => {
-  for (const listener of listeners) listener()
-}
-
-/**
- * A stored choice between a few values: `initial` until the browser's storage is read, and while the stored value is
- * not among `values`, such as a connection that was deleted.
- */
-export const useStoredChoice = <Value extends string>(key: string, values: readonly Value[], initial: Value) => {
-  const choice = useSyncExternalStore(
-    subscribe,
-    () => {
-      const stored = read(key) ?? memoryChoices.get(key)
-      return values.find(value => value === stored) ?? initial
-    },
-    () => initial
-  )
-  const choose = (next: Value) => {
-    if (write(key, next)) memoryChoices.delete(key)
-    else memoryChoices.set(key, next)
-    notify()
-  }
-  return [choice, choose] as const
-}
 
 /** The player's stored scaling mode. Remote Desktop has its own, and its guests take the size of the screen. */
 export const useConsoleScaling = (protocol: ConsoleScreenProtocol = 'vnc') =>
@@ -87,14 +31,8 @@ export const useConsoleChoice = (hostId: string, uuid: string, choices: readonly
   useStoredChoice<ConsoleChoice>(consoleProtocolKey(hostId, uuid), choices, 'vnc')
 
 /** Whether this browser last opened a linked connection, so a page can wait for the list that still has it, or not. */
-export const useRemembersConnection = (hostId: string, uuid: string) => {
-  const key = consoleProtocolKey(hostId, uuid)
-  return useSyncExternalStore(
-    subscribe,
-    () => (read(key) ?? memoryChoices.get(key) ?? '').startsWith('link:'),
-    () => false
-  )
-}
+export const useRemembersConnection = (hostId: string, uuid: string) =>
+  useStoredText(consoleProtocolKey(hostId, uuid))?.startsWith('link:') ?? false
 
 /** Whether Remote Desktop plays the guest's sound. */
 export const useRemoteDesktopSound = () => {

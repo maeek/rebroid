@@ -1,4 +1,4 @@
-import { useStoredChoice } from '@/shared/ui/console-player/console-preferences'
+import { useStoredChoice } from '@/hooks/use-stored-choice'
 
 export const terminalFontSizes = { min: 10, max: 20, initial: 14 } as const
 

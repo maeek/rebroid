@@ -1,12 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  consoleProtocolKey,
-  useConsoleChoice,
-  useRemembersConnection,
-  useStoredChoice,
-  type ConsoleChoice
-} from './console-preferences'
+import { consoleProtocolKey, useConsoleChoice, useRemembersConnection, type ConsoleChoice } from './console-preferences'
 
 const storageKey = consoleProtocolKey('lab-1', 'machine-1')
 const setup = (choices: ConsoleChoice[]) =>
@@ -40,13 +34,5 @@ describe('useRemembersConnection', () => {
   ])('answers for the stored choice %s', (stored, expected) => {
     if (stored) window.localStorage.setItem(storageKey, stored)
     expect(renderHook(() => useRemembersConnection('lab-1', 'machine-1')).result.current).toBe(expected)
-  })
-})
-
-describe('useStoredChoice', () => {
-  it('ignores a stored value that is no choice', () => {
-    window.localStorage.setItem('test.choice', 'gone')
-    const { result } = renderHook(() => useStoredChoice('test.choice', ['a', 'b'], 'b'))
-    expect(result.current[0]).toBe('b')
   })
 })

@@ -1,42 +1,13 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
-import { externalViewerDisplays, type ExternalViewerDisplay } from '@rebroid/core/android/android-device'
+import { storeChoice, useStoredText } from '@/hooks/use-stored-choice'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
+import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 
 const storageKeyPrefix = 'rebroid.external-viewer-display.'
-const changeEvent = 'rebroid-external-viewer-display'
 
-const read = (deviceId: string): ExternalViewerDisplay | null => {
-  try {
-    const value = window.localStorage.getItem(storageKeyPrefix + deviceId)
-    return externalViewerDisplays.find(display => display === value) ?? null
-  } catch {
-    // Storage can be unavailable (private mode); the viewer then uses its default.
-    return null
-  }
-}
-
-const subscribe = (onChange: () => void) => {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key?.startsWith(storageKeyPrefix)) onChange()
-  }
-  window.addEventListener('storage', onStorage)
-  window.addEventListener(changeEvent, onChange)
-  return () => {
-    window.removeEventListener('storage', onStorage)
-    window.removeEventListener(changeEvent, onChange)
-  }
-}
-
-export const setExternalViewerDisplay = (deviceId: string, display: ExternalViewerDisplay) => {
-  try {
-    window.localStorage.setItem(storageKeyPrefix + deviceId, display)
-  } catch {
-    // Storage can be unavailable (private mode, quota); the choice then lasts until reload.
-  }
-  window.dispatchEvent(new Event(changeEvent))
-}
+export const setExternalViewerDisplay = (deviceId: string, display: ExternalViewerDisplay) =>
+  storeChoice(storageKeyPrefix + deviceId, display)
 
 type DisplayCapabilities = Pick<ExternalDevice['connection'], 'desktopMode' | 'virtualDisplays'>
 
@@ -61,13 +32,9 @@ export const externalViewerDisplayChoices = ({
  * chose its second display.
  */
 export const useExternalViewerDisplay = (deviceId: string, capabilities: DisplayCapabilities) => {
-  const stored = useSyncExternalStore(
-    subscribe,
-    () => read(deviceId),
-    () => null
-  )
+  const stored = useStoredText(storageKeyPrefix + deviceId)
   const choices = externalViewerDisplayChoices(capabilities)
-  const chosen = stored && choices.includes(stored) ? stored : null
+  const chosen = choices.find(choice => choice === stored) ?? null
   const display = capabilities.desktopMode === 'samsung-dex' ? chosen : (chosen ?? 'phone')
   return { display, choices }
 }
