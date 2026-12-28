@@ -1,11 +1,5 @@
-import { StringDecoder } from 'node:string_decoder';
+import { EngineEventStream } from '@rebroid/engine-adapter';
 import type { DockerContainerWatchEvent } from '../../contracts/docker-egress-networks.port';
-
-const maxBufferedEventBytes = 1024 * 1024;
-const retryBaseMs = 1_000;
-const retryMaxMs = 30_000;
-/** A stream that lived this long resets the retry backoff. */
-const stableStreamMs = 5_000;
 
 const containerActions = new Set(['create', 'start', 'die', 'destroy']);
 const networkActions = new Set(['connect', 'disconnect']);
@@ -36,78 +30,38 @@ const eventTime = (event: Record<string, unknown>) => {
  * containers created with the name since.
  */
 export class DockerContainerEventWatch {
-  private controller?: AbortController;
-  private retryTimer?: ReturnType<typeof setTimeout>;
-  private failures = 0;
+  private readonly stream: EngineEventStream;
   private readonly containerIds = new Set<string>();
 
   constructor(
     private readonly containerName: string,
-    private readonly open: (
-      signal: AbortSignal,
-    ) => Promise<NodeJS.ReadableStream>,
+    open: (signal: AbortSignal) => Promise<NodeJS.ReadableStream>,
     private readonly lookupContainerId: () => Promise<string | null>,
     private readonly listener: (event: DockerContainerWatchEvent) => void,
     private readonly logger: Logger,
-  ) {}
+  ) {
+    this.stream = new EngineEventStream(open, {
+      opened: (isOpen) => void this.resync(isOpen),
+      line: (line) => this.apply(line),
+      lost: (reason, failures) => {
+        if (failures > 1) return;
+        this.logger.warn(
+          `Docker events for container ${this.containerName} stopped (${reason}); resubscribing.`,
+        );
+      },
+    });
+  }
 
   start() {
-    if (this.controller) return;
-    this.controller = new AbortController();
-    void this.connect(this.controller.signal);
+    this.stream.start();
   }
 
   stop() {
-    this.controller?.abort();
-    this.controller = undefined;
-    clearTimeout(this.retryTimer);
-    this.retryTimer = undefined;
+    this.stream.stop();
   }
 
-  private async connect(signal: AbortSignal) {
-    let stream: NodeJS.ReadableStream;
-    try {
-      stream = await this.open(signal);
-    } catch (error) {
-      this.retry(signal, error);
-      return;
-    }
-    if (signal.aborted) {
-      destroy(stream);
-      return;
-    }
-    const connectedAt = performance.now();
-    const decoder = new StringDecoder('utf8');
-    let buffered = '';
-    let ended = false;
-    const finish = (error?: unknown) => {
-      if (ended) return;
-      ended = true;
-      signal.removeEventListener('abort', onAbort);
-      if (performance.now() - connectedAt >= stableStreamMs) this.failures = 0;
-      stream.removeListener('data', onData);
-      destroy(stream);
-      this.retry(signal, error);
-    };
-    const onAbort = () => finish();
-    const onData = (chunk: Buffer | string) => {
-      buffered += typeof chunk === 'string' ? chunk : decoder.write(chunk);
-      let newline = buffered.indexOf('\n');
-      while (newline !== -1) {
-        this.apply(buffered.slice(0, newline));
-        buffered = buffered.slice(newline + 1);
-        newline = buffered.indexOf('\n');
-      }
-      if (buffered.length > maxBufferedEventBytes) {
-        finish(new Error('Docker events stream sent an oversized event.'));
-      }
-    };
-    stream.on('data', onData);
-    stream.once('error', finish);
-    stream.once('end', () => finish());
-    stream.once('close', () => finish());
-    signal.addEventListener('abort', onAbort, { once: true });
-
+  /** Whatever happened before the subscription went unseen, so the listener looks again. */
+  private async resync(isOpen: () => boolean) {
     try {
       const id = await this.lookupContainerId();
       if (id) this.containerIds.add(id);
@@ -116,17 +70,15 @@ export class DockerContainerEventWatch {
         `Could not look up container ${this.containerName}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
-    if (!ended && !signal.aborted) {
+    if (isOpen()) {
       this.emit({ type: 'resync', at: new Date().toISOString() });
     }
   }
 
   private apply(line: string) {
-    const trimmed = line.trim();
-    if (!trimmed) return;
     let parsed: unknown;
     try {
-      parsed = JSON.parse(trimmed);
+      parsed = JSON.parse(line);
     } catch {
       // An unreadable event may be about this container.
       this.emit({ type: 'resync', at: new Date().toISOString() });
@@ -176,29 +128,4 @@ export class DockerContainerEventWatch {
       );
     }
   }
-
-  private retry(signal: AbortSignal, error?: unknown) {
-    if (signal.aborted) return;
-    this.failures += 1;
-    if (this.failures === 1) {
-      const reason =
-        error instanceof Error ? error.message : 'the stream ended';
-      this.logger.warn(
-        `Docker events for container ${this.containerName} stopped (${reason}); resubscribing.`,
-      );
-    }
-    const delay = Math.min(
-      retryMaxMs,
-      retryBaseMs * 2 ** Math.min(this.failures - 1, 5),
-    );
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = undefined;
-      if (!signal.aborted) void this.connect(signal);
-    }, delay);
-    this.retryTimer.unref?.();
-  }
-}
-
-function destroy(stream: NodeJS.ReadableStream) {
-  (stream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
 }

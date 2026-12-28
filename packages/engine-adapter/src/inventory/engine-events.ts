@@ -1,4 +1,4 @@
-import { StringDecoder } from 'node:string_decoder';
+import { EngineEventStream } from './engine-event-stream';
 
 export type EngineTopic = 'container' | 'image' | 'network' | 'volume';
 
@@ -20,12 +20,6 @@ const ignoredContainerActions = new Set([
   'extract-to-dir',
   'copy',
 ]);
-
-const maxBufferedEventBytes = 1024 * 1024;
-const retryBaseMs = 1_000;
-const retryMaxMs = 30_000;
-/** A stream that lived this long resets the retry backoff. */
-const stableStreamMs = 5_000;
 
 type Logger = {
   log(message: string): void;
@@ -49,17 +43,19 @@ export class EngineEvents {
     network: 0,
     volume: 0,
   };
-  private controller?: AbortController;
-  private retryTimer?: ReturnType<typeof setTimeout>;
-  private failures = 0;
+  private readonly stream: EngineEventStream;
   private outage = false;
 
   constructor(
-    private readonly open: (
-      signal: AbortSignal,
-    ) => Promise<NodeJS.ReadableStream>,
+    open: (signal: AbortSignal) => Promise<NodeJS.ReadableStream>,
     private readonly logger: Logger,
-  ) {}
+  ) {
+    this.stream = new EngineEventStream(open, {
+      opened: () => this.opened(),
+      line: (text) => this.apply(text),
+      lost: (reason) => this.lost(reason),
+    });
+  }
 
   get isWatching() {
     return this.watching;
@@ -78,77 +74,34 @@ export class EngineEvents {
   }
 
   start() {
-    if (this.controller) return;
-    this.controller = new AbortController();
-    void this.connect(this.controller.signal);
+    this.stream.start();
   }
 
   stop() {
-    this.controller?.abort();
-    this.controller = undefined;
-    clearTimeout(this.retryTimer);
-    this.retryTimer = undefined;
+    this.stream.stop();
     this.setWatching(false);
   }
 
-  private async connect(signal: AbortSignal) {
-    let stream: NodeJS.ReadableStream;
-    try {
-      stream = await this.open(signal);
-    } catch (error) {
-      this.retry(signal, error);
-      return;
-    }
-    if (signal.aborted) {
-      destroy(stream);
-      return;
-    }
-
+  private opened() {
     if (this.outage) {
       this.outage = false;
       this.logger.log(
         'Docker events stream resumed; inventory is watched again.',
       );
     }
-    const connectedAt = performance.now();
     this.setWatching(true);
-
-    const decoder = new StringDecoder('utf8');
-    let buffered = '';
-    let ended = false;
-    const finish = (error?: unknown) => {
-      if (ended) return;
-      ended = true;
-      stream.removeListener('data', onData);
-      destroy(stream);
-      // A stopped stream can end after the next one is up.
-      if (signal.aborted) return;
-      if (performance.now() - connectedAt >= stableStreamMs) this.failures = 0;
-      this.setWatching(false);
-      this.retry(signal, error);
-    };
-    const onData = (chunk: Buffer | string) => {
-      buffered += typeof chunk === 'string' ? chunk : decoder.write(chunk);
-      let newline = buffered.indexOf('\n');
-      while (newline !== -1) {
-        this.apply(buffered.slice(0, newline));
-        buffered = buffered.slice(newline + 1);
-        newline = buffered.indexOf('\n');
-      }
-      // A stream that never sends a newline cannot be trusted to report changes.
-      if (buffered.length > maxBufferedEventBytes) {
-        finish(new Error('Docker events stream sent an oversized event.'));
-      }
-    };
-    stream.on('data', onData);
-    stream.once('error', finish);
-    stream.once('end', () => finish());
-    stream.once('close', () => finish());
   }
 
-  private apply(line: string) {
-    const text = line.trim();
-    if (!text) return;
+  private lost(reason: string) {
+    this.setWatching(false);
+    if (this.outage) return;
+    this.outage = true;
+    this.logger.warn(
+      `Docker events stream unavailable (${reason}); inventory uses short-lived snapshots until it resumes.`,
+    );
+  }
+
+  private apply(text: string) {
     let event: unknown;
     try {
       event = JSON.parse(text);
@@ -184,33 +137,4 @@ export class EngineEvents {
     // Reads from before a subscription or across a gap may have missed events.
     this.epoch += 1;
   }
-
-  private retry(signal: AbortSignal, error?: unknown) {
-    if (signal.aborted) return;
-    this.failures += 1;
-    if (!this.outage) {
-      this.outage = true;
-      const reason =
-        error instanceof Error ? error.message : 'the stream ended';
-      this.logger.warn(
-        `Docker events stream unavailable (${reason}); inventory uses short-lived snapshots until it resumes.`,
-      );
-    }
-    const delay = Math.min(
-      retryMaxMs,
-      retryBaseMs * 2 ** Math.min(this.failures - 1, 5),
-    );
-    this.retryTimer = setTimeout(() => {
-      this.retryTimer = undefined;
-      if (!signal.aborted) void this.connect(signal);
-    }, delay);
-    this.retryTimer.unref?.();
-  }
-}
-
-function destroy(stream: NodeJS.ReadableStream) {
-  const destroyable = stream as NodeJS.ReadableStream & {
-    destroy?: () => void;
-  };
-  destroyable.destroy?.();
 }

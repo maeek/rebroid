@@ -12,6 +12,7 @@ export {
 } from './engine/engine-observer';
 export { LocalEngine, type LocalEngineOptions } from './engine/local-engine';
 export { ownContainerIdFromMounts } from './engine/own-container-id';
+export { EngineEventStream } from './inventory/engine-event-stream';
 export { EngineEvents, type EngineTopic } from './inventory/engine-events';
 export {
   EngineInventory,
