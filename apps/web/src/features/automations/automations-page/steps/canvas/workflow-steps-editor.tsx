@@ -41,7 +41,7 @@ import { WorkflowCanvas, type CanvasInsets, type WorkflowCanvasHandle } from './
 import { WorkflowMobileEditorBar, type EditorHistoryControls } from './workflow-mobile-editor-bar'
 import { WorkflowStepLibrary } from './workflow-step-library'
 import type { StepInsert, WorkflowStartChip } from './workflow-canvas-model'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { UnsupportedUse } from '../../editor/unsupported-steps'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'

@@ -4,9 +4,7 @@ import {
   defaultRefStep,
   defaultRepeatStep,
   defaultStep,
-  defaultSwitchStep,
-  type AutomationConditionStepForm,
-  type AutomationStepForm
+  defaultSwitchStep
 } from '../../editor/builder-utils'
 import {
   mapAutomationSteps,
@@ -17,6 +15,7 @@ import {
   updateStepList
 } from './automation-step-tree'
 import { nestedListsForStep } from './step-branches'
+import type { AutomationConditionStepForm, AutomationStepForm } from '../../editor/step-form'
 
 const conditionListId = (step: AutomationConditionStepForm, slot: 'then' | 'else') => `${step.clientKey}:${slot}`
 

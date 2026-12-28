@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { useStepText } from '../shared/automation-step-utils'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export function AutomationStepInspectorHeader({

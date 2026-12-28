@@ -8,7 +8,7 @@ import { getActionUiStateFromInput, normalizeActionInput } from '../../actions/a
 import { AutomationMonacoYamlEditor } from '../../editor/monaco-yaml/automation-monaco-yaml-editor'
 import { buildAutomationActionInputYamlSchema } from '../../editor/monaco-yaml/schema/automation-yaml-schema'
 import { parseStepInput } from '../shared/automation-step-utils'
-import type { AutomationActionStepForm } from '../../editor/builder-utils'
+import type { AutomationActionStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export function AutomationStepYamlEditor({

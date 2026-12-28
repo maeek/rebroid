@@ -2,7 +2,7 @@ import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebr
 import { waitsInVain } from '@rebroid/core/automation/target-capabilities'
 import { parseStepInput } from '../steps/shared/automation-step-utils'
 import { visitStepScopes } from '../steps/tree/automation-step-tree'
-import type { AutomationStepForm } from './builder-utils'
+import type { AutomationStepForm } from './step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export type UnsupportedUse = {

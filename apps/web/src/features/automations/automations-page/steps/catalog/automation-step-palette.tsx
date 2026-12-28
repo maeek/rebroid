@@ -21,7 +21,7 @@ import { useTranslations } from 'next-intl'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 

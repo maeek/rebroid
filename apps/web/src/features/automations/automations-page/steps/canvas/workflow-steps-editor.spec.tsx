@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultConditionStep, defaultStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultConditionStep, defaultStep } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
 import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { WorkflowStepsEditor } from './workflow-steps-editor'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const commands: AutomationCommand[] = [

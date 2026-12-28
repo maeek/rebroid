@@ -3,7 +3,7 @@ import { cutText } from '@rebroid/core/text/cut-text'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
 import { parseStepInput } from '../shared/automation-step-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 export type StepDetailRow = { label: string; value: string }
 

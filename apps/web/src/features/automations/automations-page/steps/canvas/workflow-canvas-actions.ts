@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { CanvasNode, StepInsert } from './workflow-canvas-model'
 import type { DropTargetStore } from './workflow-canvas-render-state'
-import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/builder-utils'
+import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 

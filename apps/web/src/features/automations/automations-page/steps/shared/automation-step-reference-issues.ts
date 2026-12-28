@@ -7,7 +7,7 @@ import { controlStepOutputs, unaryOperators } from '@rebroid/core/automation/met
 import { visitStepScopes } from '../tree/automation-step-tree'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import { parseStepInput } from './automation-step-utils'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationConditionExpression,

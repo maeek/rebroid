@@ -7,7 +7,7 @@ import { summarizeActionInput } from '../../actions/action-registry'
 import { conditionOperatorLabel, needsCompareValue, valueRefLabel } from '../value-ref/automation-value-ref-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import type { AutomationActionTranslator } from '../../actions/automation-action-definition'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 

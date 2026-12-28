@@ -1,7 +1,7 @@
 import { controlStepOutputs } from '@rebroid/core/automation/metadata'
 import { visitStepScopes } from '../tree/automation-step-tree'
 import { stepTitle } from './automation-step-utils'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationStepReferenceOption } from '../value-ref/automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 

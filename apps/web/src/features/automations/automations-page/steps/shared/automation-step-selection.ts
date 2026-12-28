@@ -1,5 +1,5 @@
 import { nestedListsForStep } from '../tree/step-branches'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 /** The client keys of every step in the tree, in document order. */
 export const collectStepKeys = (steps: AutomationStepForm[]) => {

@@ -1,12 +1,12 @@
-import {
-  defaultConditionStep,
-  type AutomationActionStepForm,
-  type AutomationStepOutcomeForm,
-  type AutomationConditionStepForm,
-  type AutomationStepForm,
-  type AutomationSwitchStepForm
-} from '../../editor/builder-utils'
+import { defaultConditionStep } from '../../editor/builder-utils'
 import { withUniqueStepId } from '../shared/automation-step-create'
+import type {
+  AutomationActionStepForm,
+  AutomationStepOutcomeForm,
+  AutomationConditionStepForm,
+  AutomationStepForm,
+  AutomationSwitchStepForm
+} from '../../editor/step-form'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 const clientKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`

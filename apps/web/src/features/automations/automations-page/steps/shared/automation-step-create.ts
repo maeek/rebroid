@@ -3,11 +3,11 @@ import {
   defaultRefStep,
   defaultRepeatStep,
   defaultStep,
-  defaultSwitchStep,
-  type AutomationStepForm
+  defaultSwitchStep
 } from '../../editor/builder-utils'
 import { workflowBlockChoices } from '../catalog/automation-action-picker'
 import { visitStepScopes } from '../tree/automation-step-tree'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 /** Gives a new step an ID no other step in the workflow uses. */

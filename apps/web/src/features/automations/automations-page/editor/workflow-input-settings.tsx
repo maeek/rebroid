@@ -38,7 +38,7 @@ import { workflowInputKey } from '../steps/value-ref/workflow-input-key'
 import { WorkflowMachineChip, WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
 import { ChangeTypeDialog, type ChangeTypeProps } from './change-type-dialog'
 import { SavedSecretField } from './saved-secret-field'
-import type { AutomationStepForm } from './builder-utils'
+import type { AutomationStepForm } from './step-form'
 import type { WorkflowInputEdit } from './use-automation-editor-history'
 import type { WorkflowInputDeclaration, WorkflowValueInput } from '@rebroid/core/automation/definition'
 

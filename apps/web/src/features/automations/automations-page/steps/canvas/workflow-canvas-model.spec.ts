@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { defaultRefStep, type AutomationStepForm } from '../../editor/builder-utils'
+import { defaultRefStep } from '../../editor/builder-utils'
 import { layoutWorkflowCanvas } from './workflow-canvas-model'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 const action = (id: string): AutomationStepForm => ({
   kind: 'action',

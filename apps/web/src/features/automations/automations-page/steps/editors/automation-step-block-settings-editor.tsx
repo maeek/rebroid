@@ -8,18 +8,18 @@ import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import {
-  type AutomationConditionStepForm,
-  type AutomationRefStepForm,
-  type AutomationRepeatStepForm,
-  type AutomationStepForm,
-  type AutomationSwitchCaseForm,
-  type AutomationSwitchStepForm
-} from '../../editor/builder-utils'
 import { AutomationReferencePicker } from '../value-ref/automation-reference-picker'
 import { defaultLiteralValue, literalKind, typeForValueRef } from '../value-ref/automation-value-ref-utils'
 import { AutomationConditionBuilder } from './automation-condition-builder'
 import { AutomationLiteralValueEditor } from './automation-literal-value-editor'
+import type {
+  AutomationConditionStepForm,
+  AutomationRefStepForm,
+  AutomationRepeatStepForm,
+  AutomationStepForm,
+  AutomationSwitchCaseForm,
+  AutomationSwitchStepForm
+} from '../../editor/step-form'
 import type { AutomationStepReferenceOption } from '../value-ref/automation-value-ref-constants'
 
 const createCase = (value: unknown): AutomationSwitchCaseForm => ({

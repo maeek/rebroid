@@ -1,6 +1,6 @@
 import { controlStepOutputs } from '@rebroid/core/automation/metadata'
 import { useTranslations } from 'next-intl'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 /** What a step makes available to later steps, for the inspector's Output tab. */

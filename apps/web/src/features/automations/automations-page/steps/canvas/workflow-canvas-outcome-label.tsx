@@ -11,10 +11,10 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { type AutomationStepOutcomeForm } from '../../editor/builder-utils'
 import { useCanvasActions } from './workflow-canvas-actions'
 import { type CanvasOutcome } from './workflow-canvas-model'
 import styles from './workflow-canvas.module.css'
+import type { AutomationStepOutcomeForm } from '../../editor/step-form'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 export const outcomeKeys: Record<CanvasOutcome, AutomationStepOutcomeKey> = {

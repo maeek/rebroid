@@ -1,7 +1,7 @@
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { mapAutomationSteps } from '../tree/automation-step-tree'
 import { parseStepInput } from './automation-step-utils'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationConditionExpression, AutomationValueRef } from '@rebroid/core/automation/definition'
 
 export const rewriteAutomationStepReferences = (

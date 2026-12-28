@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useValueChange } from '@/hooks/use-value-change'
 import { collectStepKeys, firstStepKey, WORKFLOW_START_KEY } from '../steps/shared/automation-step-selection'
-import type { AutomationStepForm } from './builder-utils'
+import type { AutomationStepForm } from './step-form'
 
 export const useAutomationEditorSelection = (initialSteps: AutomationStepForm[]) => {
   const [selectedStepKey, setSelectedStepKey] = useState<string | null>(() => firstStepKey(initialSteps))

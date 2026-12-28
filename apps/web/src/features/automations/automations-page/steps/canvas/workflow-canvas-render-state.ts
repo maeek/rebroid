@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react'
 import type { CanvasEdge, CanvasNode, WorkflowStartChip } from './workflow-canvas-model'
-import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/builder-utils'
+import type { AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
 
 /**
  * Keeping the canvas fast: xyflow re-renders a node or edge only when it receives a new object for it, and draws only

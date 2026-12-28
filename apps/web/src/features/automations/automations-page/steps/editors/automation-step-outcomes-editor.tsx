@@ -11,7 +11,7 @@ import { FormField } from '@/components/ui/form-field'
 import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { withOutcome } from '../canvas/workflow-canvas-branches'
-import type { AutomationActionStepForm, AutomationStepOutcomeForm } from '../../editor/builder-utils'
+import type { AutomationActionStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
 
 type OutcomeChoice = 'default' | 'continue' | 'steps' | 'stop' | 'fail'
 

@@ -1,9 +1,5 @@
 import { AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
-import type {
-  AutomationActionStepForm,
-  AutomationStepForm,
-  AutomationStepOutcomeForm
-} from '../../editor/builder-utils'
+import type { AutomationActionStepForm, AutomationStepForm, AutomationStepOutcomeForm } from '../../editor/step-form'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 export const isOutcomeBranch = (

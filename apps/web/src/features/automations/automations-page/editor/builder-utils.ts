@@ -5,6 +5,16 @@ import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-in
 import { stringify as stringifyYaml } from 'yaml'
 import { getActionUiStateFromInput, getDefaultActionInput, normalizeActionInput } from '../actions/action-registry'
 import { actionOutcomeEntries, isOutcomeBranch, nestedListsForStep } from '../steps/tree/step-branches'
+import type {
+  AutomationStepForm,
+  AutomationActionStepForm,
+  AutomationConditionStepForm,
+  AutomationSwitchStepForm,
+  AutomationRepeatStepForm,
+  AutomationRefStepForm,
+  AutomationStepOutcomeForm,
+  AutomationStepOutcomesForm
+} from './step-form'
 import type { Automation, AutomationCommand } from '@/shared/contracts/automation'
 import type {
   AutomationActionStep,
@@ -12,84 +22,13 @@ import type {
   AutomationDefinition,
   AutomationDefinitionStep,
   AutomationConditionExpression,
-  AutomationValueRef,
   AutomationRefStep,
   AutomationRepeatStep,
   AutomationSwitchStep,
   AutomationStepOutcome,
-  AutomationStepOutcomeAction,
-  AutomationStepOutcomeKey,
   AutomationTag,
   WorkflowInputDeclaration
 } from '@rebroid/core/automation/definition'
-
-/** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
-export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
-
-export type AutomationStepOutcomesForm = Partial<Record<AutomationStepOutcomeKey, AutomationStepOutcomeForm>>
-
-export interface AutomationActionStepForm {
-  kind: 'action'
-  clientKey: string
-  id: string
-  uses: string
-  withJson: string
-  uiState?: Record<string, unknown>
-  /** Ends the step as timed out after this many milliseconds. */
-  timeoutMs?: number
-  outcomes?: AutomationStepOutcomesForm
-}
-
-export interface AutomationConditionStepForm {
-  kind: 'condition'
-  clientKey: string
-  id: string
-  condition: AutomationConditionExpression
-  thenSteps: AutomationStepForm[]
-  elseSteps: AutomationStepForm[]
-}
-
-export interface AutomationSwitchCaseForm {
-  clientKey: string
-  value: unknown
-  steps: AutomationStepForm[]
-}
-
-export interface AutomationSwitchStepForm {
-  kind: 'switch'
-  clientKey: string
-  id: string
-  value: AutomationValueRef
-  cases: AutomationSwitchCaseForm[]
-  defaultSteps: AutomationStepForm[]
-}
-
-export interface AutomationRepeatStepForm {
-  kind: 'repeat'
-  clientKey: string
-  id: string
-  mode: 'count' | 'while'
-  count: number
-  while: AutomationConditionExpression
-  maxIterations: number
-  steps: AutomationStepForm[]
-}
-
-/** Jumps back to an earlier step. The canvas draws it as a loop connection. */
-export interface AutomationRefStepForm {
-  kind: 'ref'
-  clientKey: string
-  id: string
-  target: string
-  maxJumps: number
-}
-
-export type AutomationStepForm =
-  | AutomationActionStepForm
-  | AutomationConditionStepForm
-  | AutomationSwitchStepForm
-  | AutomationRepeatStepForm
-  | AutomationRefStepForm
 
 export interface AutomationFormState {
   /** The machine and the text and secret values. */

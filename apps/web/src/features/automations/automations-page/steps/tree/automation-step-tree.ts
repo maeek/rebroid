@@ -1,6 +1,7 @@
 import { automationJumpTargets, forkAutomationStepScope } from '@rebroid/core/automation/definition'
-import { workflowStepId, type AutomationStepForm } from '../../editor/builder-utils'
+import { workflowStepId } from '../../editor/builder-utils'
 import { mapStepBranches, nestedListsForStep } from './step-branches'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 export const ROOT_STEP_LIST_ID = 'root'
 

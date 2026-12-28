@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cloneAutomationStep, readAutomationStepFromText } from './automation-step-clipboard'
 import { rewriteAutomationStepReferences } from './automation-step-reference-rewrite'
 import { parseStepInput } from './automation-step-utils'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 const actionStep = (id: string, withJson = '{}') => ({
   kind: 'action' as const,
@@ -80,6 +80,57 @@ describe('automation step clipboard', () => {
     const agent = pasted?.kind === 'condition' ? pasted.elseSteps[0] : undefined
     if (agent?.kind !== 'action') throw new Error('Expected the agent step')
     expect(parseStepInput(agent)).toEqual({ prompt: 'Check', capabilities: ['clipboard.read', 'android.key'] })
+  })
+
+  it('brings a step back with every field, also one that is not finished', () => {
+    const steps: AutomationStepForm[] = [
+      {
+        ...actionStep('tap'),
+        uiState: { customKeys: true },
+        timeoutMs: 500,
+        outcomes: { onSuccess: 'stop', onTimeout: { steps: [actionStep('retry')] } }
+      },
+      {
+        kind: 'switch',
+        clientKey: 'switch',
+        id: 'switch',
+        value: { source: 'literal' },
+        cases: [{ clientKey: 'case', value: undefined, steps: [] }],
+        defaultSteps: []
+      },
+      {
+        kind: 'repeat',
+        clientKey: 'repeat',
+        id: 'repeat',
+        mode: 'while',
+        count: 1,
+        while: { groups: [{ conditions: [{ value: output('tap'), operator: 'equals', compare: output('tap') }] }] },
+        maxIterations: 3,
+        steps: [{ kind: 'ref', clientKey: 'ref', id: 'ref', target: 'tap', maxJumps: 2 }]
+      }
+    ]
+    const withoutKeys = (step: unknown) =>
+      JSON.stringify(step, (key, value: unknown) => (key === 'clientKey' ? 0 : value))
+    for (const step of steps) {
+      const text = JSON.stringify({ type: 'rebroid.workflow.step', version: 1, step })
+      const pasted = readAutomationStepFromText(text, [])
+      expect(JSON.parse(withoutKeys(pasted))).toEqual(JSON.parse(withoutKeys(cloneAutomationStep(step, []))))
+    }
+  })
+
+  it.each([
+    ['another kind of clipboard text', 'not json'],
+    ['another version', JSON.stringify({ type: 'rebroid.workflow.step', version: 2, step: actionStep('tap') })],
+    [
+      'a damaged branch',
+      JSON.stringify({
+        type: 'rebroid.workflow.step',
+        version: 1,
+        step: { ...actionStep('tap'), outcomes: { onFailure: { steps: [{ kind: 'action' }] } } }
+      })
+    ]
+  ])('refuses %s', (_name, text) => {
+    expect(readAutomationStepFromText(text, [])).toBeNull()
   })
 
   it('renames nested pasted step ids', () => {

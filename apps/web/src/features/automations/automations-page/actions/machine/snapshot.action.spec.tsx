@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { withIntl } from '@/test/intl-provider'
 import { defaultStep } from '../../editor/builder-utils'
 import { AutomationStepEditor } from '../../steps/editors/automation-step-editor'
-import type { AutomationActionStepForm } from '../../editor/builder-utils'
+import type { AutomationActionStepForm } from '../../editor/step-form'
 
 const showEditor = (uses: string, locale: 'en' | 'pl' = 'en') => {
   let step = defaultStep(uses) as AutomationActionStepForm

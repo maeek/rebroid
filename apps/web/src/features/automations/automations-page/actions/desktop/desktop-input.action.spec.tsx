@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { defaultStep, type AutomationActionStepForm } from '../../editor/builder-utils'
+import { defaultStep } from '../../editor/builder-utils'
 import { AutomationStepEditor } from '../../steps/editors/automation-step-editor'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
+import type { AutomationActionStepForm } from '../../editor/step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const outputs = [{ key: 'x', label: 'X', type: 'number' as const, description: '' }]

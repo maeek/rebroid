@@ -34,7 +34,7 @@ import {
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { getAutomationActionDefinition } from '../../actions/action-registry'
 import type { AutomationActionIconKey } from '../../actions/automation-action-definition'
-import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { AutomationStepForm } from '../../editor/step-form'
 
 const commandIcons = {
   alert: IconAlertTriangle,

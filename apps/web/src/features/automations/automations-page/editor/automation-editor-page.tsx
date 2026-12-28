@@ -41,8 +41,7 @@ import {
   defaultForm,
   firstWorkflowAction,
   definitionToForm,
-  type AutomationFormState,
-  type AutomationStepForm
+  type AutomationFormState
 } from './builder-utils'
 import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationAiDraft } from './use-automation-ai-draft'
@@ -54,6 +53,7 @@ import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
 import type { WorkflowStartCounts } from './change-type-dialog'
+import type { AutomationStepForm } from './step-form'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'

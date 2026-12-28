@@ -25,11 +25,11 @@ import {
 import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { type AutomationStepForm } from '../../editor/builder-utils'
 import { copyAutomationStepToClipboard } from '../shared/automation-step-clipboard'
 import { type StepsTranslator } from '../shared/automation-step-utils'
 import { useCanvasActions, type CanvasActions, type StepCanvasNode } from './workflow-canvas-actions'
 import styles from './workflow-canvas.module.css'
+import type { AutomationStepForm } from '../../editor/step-form'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
 const copyStep = (t: StepsTranslator, failureText: FailureText, step: AutomationStepForm) =>

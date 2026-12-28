@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { defaultStep } from '../../editor/builder-utils'
 import { AutomationStepEditor } from '../../steps/editors/automation-step-editor'
-import type { AutomationActionStepForm } from '../../editor/builder-utils'
+import type { AutomationActionStepForm } from '../../editor/step-form'
 
 const showEditor = (input?: Record<string, unknown>) => {
   let step = defaultStep('container.exec') as AutomationActionStepForm

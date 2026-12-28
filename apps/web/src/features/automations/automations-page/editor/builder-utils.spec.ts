@@ -9,9 +9,9 @@ import {
   defaultStep,
   defaultSwitchStep,
   definitionToForm,
-  firstWorkflowAction,
-  type AutomationStepForm
+  firstWorkflowAction
 } from './builder-utils'
+import type { AutomationStepForm } from './step-form'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
