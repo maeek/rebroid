@@ -1,3 +1,4 @@
+import { vmCallerHeaders } from '@rebroid/core/access/headers'
 import 'server-only'
 import { forbiddenError, assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -7,12 +8,9 @@ import { virtualMachineAbilities, type VirtualMachineAbilities } from '@/shared/
 /** Who an orchestrator request is for: the account, and whether it sees every machine or only its own. */
 export type VirtualMachineCaller = { userId: string; scope: 'all' | 'owner' }
 
-const callerUserHeader = 'x-rebroid-vm-user'
-const callerScopeHeader = 'x-rebroid-vm-scope'
-
 export const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCaller) => ({
-  [callerUserHeader]: userId,
-  [callerScopeHeader]: scope
+  [vmCallerHeaders.user]: userId,
+  [vmCallerHeaders.scope]: scope
 })
 
 /** What a read needs: a permission on the machines the account owns, or administrator access. */

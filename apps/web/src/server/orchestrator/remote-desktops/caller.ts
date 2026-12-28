@@ -1,3 +1,4 @@
+import { remoteDesktopCallerHeaders as names } from '@rebroid/core/access/headers'
 import 'server-only'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { forbiddenError } from '@/server/auth/permission-errors'
@@ -8,8 +9,8 @@ import { remoteDesktopAbilities, type RemoteDesktopAbilities } from '@/shared/pe
 export type RemoteDesktopCaller = { userId: string; scope: 'all' | 'owner' }
 
 export const remoteDesktopCallerHeaders = ({ userId, scope }: RemoteDesktopCaller) => ({
-  'x-rebroid-remote-desktop-caller': userId,
-  'x-rebroid-remote-desktop-scope': scope
+  [names.user]: userId,
+  [names.scope]: scope
 })
 
 /**

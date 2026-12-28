@@ -48,6 +48,27 @@ export const remoteDesktopAuthorizationHeaders = {
   desktop: "x-rebroid-remote-desktop-id",
 } as const;
 
+/**
+ * The account the web sends a request to the orchestrator for, after it
+ * authorized it, and whether that account sees `all` machines or only its own.
+ */
+export const vmCallerHeaders = {
+  user: "x-rebroid-vm-user",
+  scope: "x-rebroid-vm-scope",
+} as const;
+
+export const workspaceCallerHeaders = {
+  user: "x-rebroid-workspace-caller",
+  scope: "x-rebroid-workspace-scope",
+  /** The ids of its account groups, separated by commas. */
+  groups: "x-rebroid-workspace-groups",
+} as const;
+
+export const remoteDesktopCallerHeaders = {
+  user: "x-rebroid-remote-desktop-caller",
+  scope: "x-rebroid-remote-desktop-scope",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,

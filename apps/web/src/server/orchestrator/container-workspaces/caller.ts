@@ -1,3 +1,4 @@
+import { workspaceCallerHeaders } from '@rebroid/core/access/headers'
 import 'server-only'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { assertPlatformAdmin, forbiddenError } from '@/server/auth/permission-errors'
@@ -15,14 +16,10 @@ export type ContainerWorkspaceCaller = {
   groupIds?: readonly string[]
 }
 
-const callerUserHeader = 'x-rebroid-workspace-caller'
-const callerScopeHeader = 'x-rebroid-workspace-scope'
-const callerGroupsHeader = 'x-rebroid-workspace-groups'
-
 export const containerWorkspaceCallerHeaders = ({ userId, scope, groupIds }: ContainerWorkspaceCaller) => ({
-  [callerUserHeader]: userId,
-  [callerScopeHeader]: scope,
-  ...(groupIds?.length && { [callerGroupsHeader]: groupIds.join(',') })
+  [workspaceCallerHeaders.user]: userId,
+  [workspaceCallerHeaders.scope]: scope,
+  ...(groupIds?.length && { [workspaceCallerHeaders.groups]: groupIds.join(',') })
 })
 
 /**
