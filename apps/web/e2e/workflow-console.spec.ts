@@ -179,12 +179,6 @@ test('workflow workspace remains readable across widths and themes', async ({ pa
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
         `${width} ${theme}`
       ).toBeLessThanOrEqual(0)
-      if (width === 1440 || width === 390)
-        await page.screenshot({
-          path: `/tmp/rebroid-workflow-${width}-${theme}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
     }
     await moreActions.click()
     await expect(page.getByRole('menuitem', { name: 'Run history' })).toBeVisible()

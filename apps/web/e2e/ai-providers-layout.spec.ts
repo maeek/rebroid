@@ -20,11 +20,6 @@ for (const width of [390, 768, 1440, 2048]) {
           document.documentElement.className = value
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        await page.screenshot({
-          path: `/tmp/rebroid-ai-${view}-${width}-${theme}-${test.info().project.name}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
       }
       if (view === 'list') {
         await page.getByRole('button', { name: 'Add provider', exact: true }).click()
@@ -36,10 +31,6 @@ for (const width of [390, 768, 1440, 2048]) {
         await expect(connect).toBeDisabled()
         await dialog.getByLabel('API key', { exact: true }).fill('test-api-key')
         await expect(connect).toBeEnabled()
-        await page.screenshot({
-          path: `/tmp/rebroid-ai-create-${width}-${test.info().project.name}.png`,
-          animations: 'disabled'
-        })
         await page.keyboard.press('Escape')
         await expect(page.getByRole('button', { name: 'Add provider', exact: true })).toBeFocused()
       }
@@ -51,10 +42,6 @@ for (const width of [390, 768, 1440, 2048]) {
         await dialog.getByRole('radio', { name: /Another model/ }).click()
         await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
         await expect(dialog.getByLabel('Display name')).toHaveValue('Another model')
-        await page.screenshot({
-          path: `/tmp/rebroid-ai-add-model-${width}-${test.info().project.name}.png`,
-          animations: 'disabled'
-        })
         await dialog.getByRole('button', { name: 'Add model', exact: true }).click()
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page.getByRole('button', { name: 'Another model (unsaved change)', exact: true })).toBeVisible()

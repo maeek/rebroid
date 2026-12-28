@@ -86,10 +86,6 @@ test('section and grid feedback stays compact, readable, and actionable at every
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-feedback-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true
-      })
     }
     await filtered.getByRole('button', { name: 'Clear search' }).click()
     await expect(page.getByRole('heading', { name: 'No models added' })).toBeVisible()

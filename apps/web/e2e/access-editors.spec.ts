@@ -21,11 +21,6 @@ for (const editor of ['user', 'group']) {
         await page.getByRole('tab', { name: 'Groups', exact: true }).click()
         await expect(page.getByRole('table').getByRole('row')).toHaveCount(13)
         await expect(page.getByRole('link', { name: 'Operations team 10', exact: true })).toBeVisible()
-        await page.screenshot({
-          path: `/tmp/rebroid-membership-${width}-${test.info().project.name}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
         await page.getByRole('button', { name: 'Edit membership', exact: true }).click()
         const dialog = page.getByRole('dialog', { name: 'Edit group membership' })
         await expect(dialog).toBeVisible()
@@ -74,11 +69,6 @@ for (const editor of ['user', 'group']) {
           document.documentElement.className = value
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        await page.screenshot({
-          path: `/tmp/rebroid-access-${editor}-${width}-${theme}-${test.info().project.name}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
       }
       await page.getByRole('tab', { name: editor === 'user' ? 'Account' : 'Details', exact: true }).click()
       await expect(page.getByRole('textbox', { name: identity, exact: false }).first()).toHaveValue('Draft name')

@@ -24,12 +24,6 @@ test('audit rows stay concise across widths and themes', async ({ page }) => {
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
         `${width} ${theme}`
       ).toBeLessThanOrEqual(0)
-      if (width === 1440 || width === 390)
-        await page.screenshot({
-          path: `/tmp/rebroid-audit-${width}-${theme}.png`,
-          fullPage: true,
-          animations: 'disabled'
-        })
     }
   }
   expect(errors).toEqual([])
@@ -56,10 +50,6 @@ test('event inspection supports keyboard access, complete data, and focus restor
   await expect(detail).toContainText('192.0.2.10')
   await expect(detail.getByRole('region', { name: 'Recorded data' })).toContainText('03:00')
   await expect(detail.getByRole('button', { name: 'Copy Action', exact: true })).toHaveCount(1)
-  await page.screenshot({
-    path: `/tmp/rebroid-audit-inspector-${test.info().project.name}.png`,
-    animations: 'disabled'
-  })
   await close('Update trigger')
   await expect(detail).toHaveCount(0)
   await expect(row).toBeFocused()

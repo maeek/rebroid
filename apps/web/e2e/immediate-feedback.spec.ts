@@ -45,10 +45,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(fullStatus).toHaveCount(2)
     await expect(fullStatus.last()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-immediate-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 
   test(`toasts coalesce and use quiet motion (${reducedMotion})`, async ({ page }) => {

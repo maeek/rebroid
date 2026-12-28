@@ -41,10 +41,6 @@ test('model picker lists models on a raised surface and keeps the dialog actions
       await expect(dialog.getByText('No models match the search.')).toBeVisible()
       await search.fill('Another')
       await dialog.getByRole('radio', { name: /Another model/ }).click()
-      await page.screenshot({
-        path: `/tmp/rebroid-dialog-model-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
       await cancel.click()
     }
   }

@@ -85,10 +85,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.setViewportSize({ width: 390, height: 844 })
     await expectAligned(tabs, files)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-tab-motion-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }
 

@@ -53,13 +53,6 @@ for (const [kind, titles] of [
           document.documentElement.className = value
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        if (width === 390 || width === 1440) {
-          await page.screenshot({
-            path: `/tmp/rebroid-${kind}-sections-${width}-${theme}-${test.info().project.name}.png`,
-            fullPage: true,
-            animations: 'disabled'
-          })
-        }
       }
     }
   })
@@ -110,11 +103,6 @@ test('console defaults use settings rows and preserve loading geometry', async (
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-general-fields-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
   }
 })
@@ -138,7 +126,6 @@ for (const width of [390, 768, 1440, 2048]) {
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
-      await page.screenshot({ path: `/tmp/rebroid-editor-${width}-${theme}.png` })
     }
     const advanced = page.getByRole('button', { name: 'Advanced limits' })
     await advanced.click()
@@ -338,11 +325,6 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-runtime-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
     const registry = page.getByRole('textbox', { name: 'Image registry' })
     await rendering.getByRole('radio', { name: 'Host GPU' }).click()

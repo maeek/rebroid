@@ -63,24 +63,11 @@ test('users separate account status from explicit access actions', async ({ page
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-user-access-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     await expect(actions).toBeFocused()
     await expect(row.getByText('Active', { exact: true })).toBeVisible()
-    for (const theme of ['light', 'dark', 'oled']) {
-      await page.evaluate(value => {
-        document.documentElement.className = value
-      }, theme)
-      await page.screenshot({
-        path: `/tmp/rebroid-users-grid-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
-    }
     const disabledRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: /Grace Hopper/ }) })
     await disabledRow.getByRole('button', { name: 'Open row actions' }).click()
     await expect(rowAction(page, 'Enable user')).toBeVisible()
@@ -105,10 +92,6 @@ for (const width of [390, 1440]) {
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-operator-app-${test.info().project.name}-${width}-${theme}.png`,
-        animations: 'disabled'
-      })
       await expect(page.getByRole('heading', { name: 'Inventory worker', exact: true })).toBeVisible()
       await expect(page).toHaveURL(/editor=app-resource/)
     }
@@ -240,7 +223,6 @@ test('failed execution has a full-page trace with a summary panel, steps, and ev
   await page.getByRole('tab', { name: 'Events' }).click()
   await expect(page.getByText('No recorded events')).toBeVisible()
   await page.getByRole('tab', { name: 'Summary' }).click()
-  await page.screenshot({ path: `/tmp/rebroid-failed-run-${test.info().project.name}.png`, animations: 'disabled' })
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
@@ -324,7 +306,6 @@ for (const view of ['overview', 'activity', 'diagnostics']) {
     expect(box!.height).toBeGreaterThan(1020)
     expect(box!.y + box!.height).toBeLessThanOrEqual(1184)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    await page.screenshot({ path: `/tmp/rebroid-device-${view}-${test.info().project.name}.png` })
   })
 }
 
@@ -387,12 +368,6 @@ test('diagnostics groups readable details before the logs', async ({ page }) => 
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   }
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.screenshot({
-    path: `/tmp/rebroid-diagnostics-${test.info().project.name}.png`,
-    fullPage: true,
-    animations: 'disabled'
-  })
 })
 
 test('log viewport keeps its height when changing source and showing unavailable output', async ({ page }) => {
@@ -431,7 +406,6 @@ test('resource navigation stays flat and streaming controls open beside the view
     .getByRole('button', { name: 'Streaming settings' })
   await settings.click()
   await expect(page.getByRole('dialog')).toContainText('Viewer quality, transport, and audio')
-  await page.screenshot({ path: `/tmp/rebroid-shared-sheet-${test.info().project.name}.png`, animations: 'disabled' })
   await page.keyboard.press('Escape')
   await expect(settings).toBeFocused()
 })
@@ -476,7 +450,6 @@ test('scheduler matches shared panels and keeps task interactions stable', async
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({ path: `/tmp/rebroid-scheduler-${width}-${theme}-${test.info().project.name}.png` })
     }
     await page.getByRole('button', { name: 'Clean orphaned APK files', exact: true }).click()
     const dialog = page.getByRole('dialog')
@@ -553,10 +526,6 @@ test('services keep navigation actions readable and unclipped', async ({ page })
           document.documentElement.className = value
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        await page.screenshot({
-          path: `/tmp/rebroid-${editor}-${width}-${theme}-${test.info().project.name}.png`,
-          animations: 'disabled'
-        })
       }
     }
   }
@@ -583,10 +552,6 @@ test('services keep navigation actions readable and unclipped', async ({ page })
     await expect(settings.getByLabel('Language', { exact: true })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-ocr-service-${width}-${test.info().project.name}.png`,
-      animations: 'disabled'
-    })
   }
   expect(errors).toEqual([])
 })
@@ -618,10 +583,6 @@ test('grid hover and selection keep the same rounded row shape', async ({ page, 
       const shape = await row.evaluate(node => getComputedStyle(node).clipPath)
       expect(shape).toMatch(/^inset\(0px round /)
       expect(await row.boundingBox()).toEqual(before)
-      await page.screenshot({
-        path: `/tmp/rebroid-grid-hover-${editor}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
     if (editor === 'scheduler') {
       const hoverShape = await row.evaluate(node => getComputedStyle(node).clipPath)
@@ -682,10 +643,6 @@ test('task dialog keeps its field groups flat and aligned', async ({ page }) => 
       }, theme)
       expect(await details.evaluate(node => getComputedStyle(node).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
       expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-task-dialog-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toBeHidden()
@@ -707,10 +664,6 @@ test('services hides disabled entries and Features groups its switches by area',
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-services-catalog-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
     await page.goto('/skeleton-contract-test?editor=features')
     await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('AdministrationFeatures')
@@ -731,10 +684,6 @@ test('services hides disabled entries and Features groups its switches by area',
         document.documentElement.className = value
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-features-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
   }
   await page.setViewportSize({ width: 1440, height: 1000 })

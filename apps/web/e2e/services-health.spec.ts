@@ -107,7 +107,6 @@ test('Docker failures stay compact and offer scoped recovery', async ({ page }) 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
   }
-  await page.screenshot({ path: `/tmp/rebroid-docker-errors-${test.info().project.name}.png`, animations: 'disabled' })
   limitsUnavailable = false
   await limitsError.getByRole('button', { name: 'Try again', exact: true }).click()
   await expect(limitsError).toHaveCount(0)
@@ -252,10 +251,6 @@ test('services show complete observed health and matching loading geometry', asy
         document.documentElement.className = value
       }, theme)
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-services-health-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
   }
 })
@@ -350,11 +345,6 @@ test('Docker service edits real limits, retains failed drafts, and leaves connec
         document.documentElement.className = value
       }, theme)
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-docker-service-${width}-${theme}-${test.info().project.name}.png`,
-        fullPage: true,
-        animations: 'disabled'
-      })
     }
   }
   await page.goto('/skeleton-contract-test?editor=service-orchestrator')

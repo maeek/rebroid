@@ -297,10 +297,6 @@ test('network policies keep the same grid and filter geometry while loading', as
         document.documentElement.style.colorScheme = value === 'light' ? 'light' : 'dark'
       }, theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      await page.screenshot({
-        path: `/tmp/rebroid-console-policies-${width}-${theme}-${test.info().project.name}.png`,
-        animations: 'disabled'
-      })
     }
   }
 })

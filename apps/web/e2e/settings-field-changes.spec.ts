@@ -60,10 +60,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         })
       )
       .toBe(true)
-    await page.screenshot({
-      path: `/tmp/rebroid-settings-dots-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }
 

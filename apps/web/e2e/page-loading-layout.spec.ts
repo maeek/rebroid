@@ -111,12 +111,6 @@ test('current page loaders fit all supported widths and themes without runtime e
         ).toBeLessThanOrEqual(0)
       }
       expect(errors, variant).toEqual([])
-      if (
-        width === 1440 &&
-        ['app-resource-loading', 'overview-loading', 'container-loading', 'resources-loading'].includes(variant)
-      ) {
-        await page.screenshot({ path: `/tmp/rebroid-loader-${variant}.png` })
-      }
     }
   }
   expect(errors).toEqual([])
@@ -176,7 +170,6 @@ test('Features loader preserves its feature catalog and row geometry', async ({ 
     await expect(page.getByText(/Configuration revision/)).toHaveCount(0)
     await expect(page.getByRole('switch')).toHaveCount(0)
     await expect(page.getByText('Active', { exact: true }).filter({ visible: true })).toHaveCount(0)
-    if (width === 1440 || width === 390) await page.screenshot({ path: `/tmp/rebroid-loader-features-${width}.png` })
     const before = await geometry(page, 'thead th, tbody tr')
     await page.goto('/skeleton-contract-test?editor=features')
     await expect(page.getByRole('switch').first()).toBeVisible()
@@ -226,7 +219,6 @@ test('nested Services loaders show their own sections and remain inert', async (
         }, theme)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       }
-      if (width === 1440) await page.screenshot({ path: `/tmp/rebroid-loader-service-${service}.png` })
     }
   }
   expect(requests).toEqual([])

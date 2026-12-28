@@ -107,12 +107,6 @@ test('flat grids stay readable across themes and viewport sizes', async ({ page 
       })
       expect(surfaces[0]).toBe(surfaces[1])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
-      await grid.screenshot({ path: `/tmp/rebroid-flat-grid-${width}-${theme}.png` })
-      if (width === 1440) {
-        await page
-          .getByTestId('contract-family-detail')
-          .screenshot({ path: `/tmp/rebroid-unified-panels-${theme}.png` })
-      }
     }
   }
 })
@@ -142,9 +136,6 @@ test('row selection floats its actions at the bottom without moving the grid', a
     expect(await table.boundingBox()).toEqual(before)
     await stopSelecting(page, grid)
   }
-  await startSelecting(page, grid)
-  await grid.locator('tbody').getByRole('checkbox').first().click()
-  await page.screenshot({ path: `/tmp/rebroid-refined-selection-${test.info().project.name}.png` })
 })
 
 test('filter backdrop fades out without flashing and restores focus', async ({ page }) => {

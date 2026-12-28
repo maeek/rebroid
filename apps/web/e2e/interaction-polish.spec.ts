@@ -70,10 +70,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     expect(await row.boundingBox()).toEqual(rowBounds)
     await expect(actions).toHaveCSS('transition-duration', reducedMotion === 'reduce' ? '0s' : '0.14s')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-polish-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 
   test(`tooltips share their delay and respect ${reducedMotion} motion`, async ({ page, isMobile }) => {

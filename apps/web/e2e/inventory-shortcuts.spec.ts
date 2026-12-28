@@ -392,11 +392,6 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-overview-recent-${width}-${test.info().project.name}.png`,
-      fullPage: true,
-      animations: 'disabled'
-    })
   }
   apps = []
   await page.reload()

@@ -79,10 +79,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(page.getByText('Event payload')).toBeVisible()
     await expect(nested.locator('svg')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-reorder-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }
 

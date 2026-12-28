@@ -35,7 +35,6 @@ test('known orchestrator outages produce one warning and no dependent Docker req
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled()
   expect(requests).toEqual([])
-  await page.screenshot({ path: `/tmp/rebroid-docker-outage-${test.info().project.name}.png` })
 })
 
 test('runtime defaults uses the shared illustrated failure with page-level recovery', async ({ page }) => {
@@ -48,7 +47,6 @@ test('runtime defaults uses the shared illustrated failure with page-level recov
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
-  await page.screenshot({ path: `/tmp/rebroid-runtime-outage-${test.info().project.name}.png` })
 })
 
 test('page failures keep illustrations, recovery, and headings readable in every theme', async ({ page }) => {
@@ -74,9 +72,6 @@ test('page failures keep illustrations, recovery, and headings readable in every
         }, theme)
         await expect(page.getByRole('heading', { level: 2 })).toBeInViewport()
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-        await page.screenshot({
-          path: `/tmp/rebroid-failure-${kind}-${width}-${theme}-${test.info().project.name}.png`
-        })
       }
     }
   }
@@ -136,7 +131,6 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await expect(page.getByText('Recent activity unavailable', { exact: true })).toBeVisible()
   await expect(page.getByText('Capacity unavailable', { exact: true })).toBeVisible({ timeout: 15000 })
   await expect(page.getByText(/Container stats are sampled/)).toHaveCount(0)
-  await page.screenshot({ path: `/tmp/rebroid-overview-outage-${test.info().project.name}.png`, fullPage: true })
   unavailable = false
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   await expect(page.getByText('12.0%')).toBeVisible()

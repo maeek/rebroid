@@ -19,9 +19,6 @@ test('effective arguments use the shared code viewer without overflowing the run
       const bounds = await viewer.boundingBox()
       expect(bounds!.x).toBeGreaterThanOrEqual(0)
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width)
-      if (width === 390 || width === 1440) {
-        await viewer.screenshot({ path: `/tmp/rebroid-effective-arguments-${width}-${theme}.png` })
-      }
     }
   }
 })

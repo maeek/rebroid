@@ -112,9 +112,5 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     expect(await page.evaluate(() => scrollY)).toBe(pageScroll)
     await page.getByRole('button', { name: 'Append output' }).click()
     await expect.poll(atBottom).toBeLessThan(2)
-    await page.screenshot({
-      path: `/tmp/rebroid-follow-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }

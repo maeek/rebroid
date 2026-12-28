@@ -15,10 +15,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(name).toHaveAccessibleDescription('Display name for this app. Unsaved change')
     expect(await field.boundingBox()).toEqual(original)
     await expect(field.locator('[data-slot=field-validation]')).toHaveCount(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-edited-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
     await page.getByRole('button', { name: 'Validate name' }).click()
     const error = field.getByRole('alert')
     await expect(error).toHaveCSS('opacity', '1')
@@ -84,9 +80,5 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await zone.dispatchEvent('drop', { dataTransfer: transfer })
     await expect(filenameLabel).toHaveText('dropped.apk')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-fields-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }

@@ -77,10 +77,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       reducedMotion === 'reduce' ? '0s' : '0.2s'
     )
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-    await page.screenshot({
-      path: `/tmp/rebroid-action-feedback-${test.info().project.name}-${reducedMotion}.png`,
-      fullPage: true
-    })
   })
 }
 
@@ -94,5 +90,4 @@ test('app header keeps Start and device actions compact', async ({ page }) => {
   expect(primary!.height).toBe(reference!.height)
   await expect(page.getByRole('button', { name: 'Device actions', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-  await page.screenshot({ path: `/tmp/rebroid-power-sizing-${test.info().project.name}.png`, fullPage: true })
 })
