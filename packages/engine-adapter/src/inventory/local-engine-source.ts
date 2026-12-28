@@ -3,7 +3,7 @@ import { resourceLabels } from '../contracts/resource-labels';
 import type { LocalEngine } from '../engine/local-engine';
 import { platformContainerFromInfo } from '../mapping/platform-container';
 import { platformImageFromSummary } from '../mapping/platform-image';
-import { platformNetworkFromSummary } from '../mapping/platform-network';
+import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { engineTopics, type EngineEvents } from './engine-events';
 import type { EngineInventorySource } from './engine-inventory';
@@ -81,7 +81,7 @@ export const localEngineSource = (
       'List platform networks',
     );
     return rows.map((network) =>
-      platformNetworkFromSummary(network as Dockerode.NetworkInspectInfo),
+      platformNetworkOf(network as Dockerode.NetworkInspectInfo),
     );
   },
 });

@@ -3,31 +3,7 @@ import type { PlatformNetwork } from '../contracts/platform';
 import { resourceLabels } from '../contracts/resource-labels';
 import { isString } from './docker-names';
 
-export const platformNetworkFromSummary = (
-  network: Dockerode.NetworkInspectInfo,
-): PlatformNetwork => {
-  const containers = Object.keys(network.Containers ?? {});
-  const ipamConfig = network.IPAM?.Config ?? [];
-
-  return {
-    id: network.Id,
-    shortId: network.Id.slice(0, 12),
-    name: network.Name,
-    driver: network.Driver,
-    scope: network.Scope,
-    createdAt: network.Created ?? null,
-    internal: Boolean(network.Internal),
-    attachable: Boolean(network.Attachable),
-    ingress: Boolean(network.Ingress),
-    labels: network.Labels ?? {},
-    managed: network.Labels?.[resourceLabels.managed] === 'true',
-    containers,
-    subnets: ipamConfig.map((item) => item.Subnet).filter(isString),
-    gateways: ipamConfig.map((item) => item.Gateway).filter(isString),
-  };
-};
-
-export const platformNetworkFromInspect = (
+export const platformNetworkOf = (
   inspect: Dockerode.NetworkInspectInfo,
 ): PlatformNetwork => {
   const ipamConfig = inspect.IPAM?.Config ?? [];

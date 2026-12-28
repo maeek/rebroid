@@ -14,7 +14,7 @@ import { localEngineSource } from '../inventory/local-engine-source';
 import { openEngineLogs } from '../logs/engine-logs';
 import { platformContainerFromInspect } from '../mapping/platform-container';
 import { platformImageFromInspect } from '../mapping/platform-image';
-import { platformNetworkFromInspect } from '../mapping/platform-network';
+import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { logDuplex } from './container-log';
 import { ContainerUsageSampler } from './container-usage-sampler';
@@ -392,7 +392,7 @@ export const localEnginePorts = ({
       async inspect(ref, signal) {
         const inspect = await inspectNetwork(ref, signal);
         return {
-          network: platformNetworkFromInspect(inspect),
+          network: platformNetworkOf(inspect),
           inspect: asInspect(inspect),
         };
       },

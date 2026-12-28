@@ -15,10 +15,7 @@ import {
   platformImageFromInspect,
   platformImageFromSummary,
 } from '../mapping/platform-image';
-import {
-  platformNetworkFromInspect,
-  platformNetworkFromSummary,
-} from '../mapping/platform-network';
+import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import type { EngineGuard } from '../platform/engine-guard';
 import { logFrame } from './fake-engine';
@@ -191,12 +188,12 @@ export const fakeEnginePorts = ({
 
     networks: {
       list: method('networks.list', () =>
-        state.networks.map(platformNetworkFromSummary),
+        state.networks.map(platformNetworkOf),
       ),
       inspect: method('networks.inspect', ({ id }) => {
         const inspect = state.network(id);
         return {
-          network: platformNetworkFromInspect(inspect),
+          network: platformNetworkOf(inspect),
           inspect: asInspect(inspect),
         };
       }),
