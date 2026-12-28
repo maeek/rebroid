@@ -80,7 +80,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     connectContainerToNetwork,
   } as unknown as DockerNetworkRuntimeService);
   const waitForReady = jest.fn().mockResolvedValue(undefined);
-  const execInContainerWithOutput = jest
+  const runWithOutput = jest
     .fn()
     .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
   const revokeDisplaySessions = jest.fn();
@@ -90,7 +90,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     config,
     engine,
     lifecycle,
-    { execInContainerWithOutput } as unknown as DockerContainerExecService,
+    { runWithOutput } as unknown as DockerContainerExecService,
     {
       waitForReady,
       revokeDisplaySessions,
@@ -133,7 +133,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     createContainer,
     waitForReady,
     connectContainerToNetwork,
-    execInContainerWithOutput,
+    runWithOutput,
   };
 };
 
@@ -455,18 +455,15 @@ describe('sidecar admission and identity reuse', () => {
   }
 
   it('reuses the discovered ID for sidecar commands while inspecting fresh state', async () => {
-    const { service, container, listContainers, execInContainerWithOutput } =
-      setup();
+    const { service, container, listContainers, runWithOutput } = setup();
     await service.ensureSidecarOnNetwork('app-network');
     const shell = await service.open();
     await shell?.runWithOutput(['adb', 'devices'], { timeoutMs: 1_000 });
     expect(listContainers).toHaveBeenCalledTimes(1);
     expect(container.inspect).toHaveBeenCalledTimes(2);
-    expect(execInContainerWithOutput).toHaveBeenCalledWith(
-      id,
-      ['adb', 'devices'],
-      { timeoutMs: 1_000 },
-    );
+    expect(runWithOutput).toHaveBeenCalledWith(id, ['adb', 'devices'], {
+      timeoutMs: 1_000,
+    });
   });
 
   it('rediscovers a removed cached ID and invalidates the previous generation', async () => {

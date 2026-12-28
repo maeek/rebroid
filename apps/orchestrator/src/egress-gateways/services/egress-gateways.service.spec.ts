@@ -322,7 +322,6 @@ class FakeEngine {
       return removed;
     },
     adapterContainerName: (gatewayId) => `rebroid-egress-adapter-${gatewayId}`,
-    ensureImage: async () => undefined,
     runAdapter: async (request) => {
       this.exitedAdapters.delete(request.gatewayId);
       this.adapters.set(request.gatewayId, request);

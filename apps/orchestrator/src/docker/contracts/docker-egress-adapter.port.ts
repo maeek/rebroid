@@ -60,8 +60,6 @@ export interface DockerEgressRouteHelperRequest {
 export interface DockerEgressAdapterPort {
   /** `<resource prefix>-egress-adapter-<gateway id short>`. */
   adapterContainerName(gatewayId: string): string;
-  /** Pulls the adapter image when missing or outdated. */
-  ensureImage(signal?: AbortSignal): Promise<void>;
   /** Replaces the gateway's adapter with one in the VPN container's network namespace. */
   runAdapter(
     request: DockerEgressAdapterRequest,

@@ -212,7 +212,6 @@ export interface EgressGatewaysPort {
   ): Promise<Map<string, EgressGatewayRouteSummary>>;
   /** Exact id, else exact name; null when neither matches. */
   findGateway(idOrName: string): Promise<EgressGatewayView | null>;
-  getAvailability(): Promise<EgressGatewaysAvailability>;
   listCandidates(): Promise<EgressGatewayCandidate[]>;
   /** Attaches the container to a new egress network and starts its adapter. */
   create(input: {

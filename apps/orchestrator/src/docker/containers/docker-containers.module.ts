@@ -28,7 +28,6 @@ import { DEVICE_RUNTIME_OBSERVATION } from '../../device-runtime/contracts/devic
 import { DEVICE_GUEST_SHELL } from '../../device-runtime/contracts/device-guest-shell.port';
 import { DEVICE_RUNTIME_LOOKUP } from '../../device-runtime/contracts/device-runtime-lookup.port';
 import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-runtime-lifecycle.port';
-import { DockerDeviceGuestShellService } from './services/docker-device-guest-shell.service';
 
 @Module({
   imports: [
@@ -51,8 +50,7 @@ import { DockerDeviceGuestShellService } from './services/docker-device-guest-sh
     DockerRebroidIdentityService,
     DockerWorkloadContainersService,
     DockerDeviceRuntimeObservationService,
-    DockerDeviceGuestShellService,
-    { provide: DEVICE_GUEST_SHELL, useExisting: DockerDeviceGuestShellService },
+    { provide: DEVICE_GUEST_SHELL, useExisting: DockerContainerExecService },
     {
       provide: DEVICE_RUNTIME_OBSERVATION,
       useExisting: DockerDeviceRuntimeObservationService,

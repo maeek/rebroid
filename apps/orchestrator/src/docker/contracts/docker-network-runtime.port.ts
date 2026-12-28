@@ -1,5 +1,4 @@
 import type Dockerode from 'dockerode';
-import type { DockerOperationOptions } from './docker-operation-options';
 import type { ManagedOwner } from './resource-labels';
 
 export interface DockerNetworkConnectObservation {
@@ -57,15 +56,5 @@ export interface DockerNetworkRuntimePort {
     networkName: string,
   ): Promise<string>;
   getOrchestratorIp(networkName: string): Promise<string | null>;
-  connectContainerToNetwork(
-    containerId: string,
-    networkName: string,
-    timings?: DockerNetworkAttachmentTimings,
-    options?: DockerOperationOptions,
-  ): Promise<void>;
-  disconnectContainerFromNetwork(
-    containerId: string,
-    networkName: string,
-  ): Promise<void>;
   removeNetwork(networkName: string, applicationId?: string): Promise<void>;
 }

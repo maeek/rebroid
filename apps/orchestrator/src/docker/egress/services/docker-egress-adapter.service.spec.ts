@@ -53,7 +53,7 @@ const setup = () => {
     }),
     pullImage: jest.fn().mockResolvedValue(undefined),
   };
-  const exec = { execInContainerWithOutput: jest.fn() };
+  const exec = { runWithOutput: jest.fn() };
   const service = new DockerEgressAdapterService(
     engine as never,
     config as never,
@@ -318,7 +318,7 @@ describe('DockerEgressAdapterService', () => {
         forwarding: true,
         checkedAt: '2026-12-13T10:00:00.000Z',
       };
-      exec.execInContainerWithOutput.mockResolvedValue({
+      exec.runWithOutput.mockResolvedValue({
         stdout: JSON.stringify(status),
         stderr: '',
         exitCode: 0,
@@ -332,7 +332,7 @@ describe('DockerEgressAdapterService', () => {
         vpnContainerId: 'vpn-id',
         exit: null,
       });
-      expect(exec.execInContainerWithOutput).toHaveBeenCalledWith(
+      expect(exec.runWithOutput).toHaveBeenCalledWith(
         'adapter-id',
         ['cat', '/run/egress-adapter/status.json'],
         expect.objectContaining({ timeoutMs: expect.any(Number) }),
@@ -347,7 +347,7 @@ describe('DockerEgressAdapterService', () => {
       containers.set(adapterName, {
         inspect: jest.fn().mockResolvedValue(running('starting')),
       });
-      exec.execInContainerWithOutput.mockResolvedValue(output);
+      exec.runWithOutput.mockResolvedValue(output);
       await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
         state: 'running',
         health: 'starting',
@@ -394,7 +394,7 @@ describe('DockerEgressAdapterService', () => {
         health: 'healthy',
         status: latest,
       });
-      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+      expect(exec.runWithOutput).not.toHaveBeenCalled();
     });
 
     it('reads the status file when health checks have stopped running', async () => {
@@ -419,7 +419,7 @@ describe('DockerEgressAdapterService', () => {
           },
         }),
       });
-      exec.execInContainerWithOutput.mockResolvedValue({
+      exec.runWithOutput.mockResolvedValue({
         stdout: 'not json',
         stderr: '',
         exitCode: 0,
@@ -428,7 +428,7 @@ describe('DockerEgressAdapterService', () => {
       await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
         status: null,
       });
-      expect(exec.execInContainerWithOutput).toHaveBeenCalledTimes(1);
+      expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
     });
 
     it('reports a stopped adapter with its exit code and last output, without reading its status', async () => {
@@ -471,7 +471,7 @@ describe('DockerEgressAdapterService', () => {
       expect(logs).toHaveBeenCalledWith(
         expect.objectContaining({ stdout: true, stderr: true, tail: 20 }),
       );
-      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+      expect(exec.runWithOutput).not.toHaveBeenCalled();
     });
 
     it("lists the gateway ids of this stack's adapters", async () => {
@@ -506,7 +506,7 @@ describe('DockerEgressAdapterService', () => {
 
     it('runs exit-ip in the adapter and returns its answer', async () => {
       const { service, exec } = withRunningAdapter();
-      exec.execInContainerWithOutput.mockResolvedValue({
+      exec.runWithOutput.mockResolvedValue({
         stdout: '{"ip":"203.0.113.7","country":"NL"}\n',
         stderr: '',
         exitCode: 0,
@@ -515,7 +515,7 @@ describe('DockerEgressAdapterService', () => {
       await expect(
         service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
       ).resolves.toEqual({ ip: '203.0.113.7', country: 'NL' });
-      expect(exec.execInContainerWithOutput).toHaveBeenCalledWith(
+      expect(exec.runWithOutput).toHaveBeenCalledWith(
         'adapter-id',
         ['egress-adapter', 'exit-ip', 'https://ipinfo.io/json'],
         expect.objectContaining({ timeoutMs: expect.any(Number) }),
@@ -524,7 +524,7 @@ describe('DockerEgressAdapterService', () => {
 
     it('accepts an unknown country', async () => {
       const { service, exec } = withRunningAdapter();
-      exec.execInContainerWithOutput.mockResolvedValue({
+      exec.runWithOutput.mockResolvedValue({
         stdout: '{"ip":"2001:db8::1","country":null}',
         stderr: '',
         exitCode: 0,
@@ -539,7 +539,7 @@ describe('DockerEgressAdapterService', () => {
       ['no JSON', 'curl: (6) Could not resolve host'],
     ])('rejects %s', async (_case, stdout) => {
       const { service, exec } = withRunningAdapter();
-      exec.execInContainerWithOutput.mockResolvedValue({
+      exec.runWithOutput.mockResolvedValue({
         stdout,
         stderr: '',
         exitCode: 0,
@@ -551,7 +551,7 @@ describe('DockerEgressAdapterService', () => {
 
     it('surfaces a failed lookup', async () => {
       const { service, exec } = withRunningAdapter();
-      exec.execInContainerWithOutput.mockRejectedValue(
+      exec.runWithOutput.mockRejectedValue(
         new ContainerCommandFailedException({
           message: 'exit-ip failed',
           command: ['egress-adapter'],
@@ -573,7 +573,7 @@ describe('DockerEgressAdapterService', () => {
       await expect(
         setup().service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
       ).rejects.toThrow('not running');
-      expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+      expect(exec.runWithOutput).not.toHaveBeenCalled();
     });
   });
 

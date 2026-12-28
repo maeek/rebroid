@@ -605,7 +605,7 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
     if (!inspect?.State?.Running) {
       throw new Error('The egress adapter is not running.');
     }
-    const result = await this.exec.execInContainerWithOutput(
+    const result = await this.exec.runWithOutput(
       inspect.Id,
       ['egress-adapter', 'exit-ip', url],
       {
@@ -716,7 +716,7 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
 
   private async readStatus(containerId: string, signal?: AbortSignal) {
     try {
-      const result = await this.exec.execInContainerWithOutput(
+      const result = await this.exec.runWithOutput(
         containerId,
         ['cat', statusFile],
         { timeoutMs: statusReadTimeoutMs, signal },

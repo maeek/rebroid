@@ -1,6 +1,5 @@
 import type Dockerode from 'dockerode';
 import type {
-  ContainerResourceUsage,
   ManagedContainerResourceSample,
   ManagedContainerSummary,
 } from '../docker.types';
@@ -37,9 +36,6 @@ export interface DockerResourceRuntimePort {
   ): Promise<Dockerode.VolumeInspectInfo | null>;
   /** Recent inventory for the system overview. */
   listManagedContainers(): Promise<ManagedContainerSummary[]>;
-  getContainerResourceUsage(
-    containerId: string,
-  ): Promise<ContainerResourceUsage>;
   getManagedContainerResourceUsage(
     containers: ManagedContainerSummary[],
   ): Promise<ManagedContainerResourceSample>;

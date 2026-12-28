@@ -238,11 +238,7 @@ export class DockerSidecarService
     const containerId = sidecar.container.id;
     return {
       runWithOutput: (command, commandOptions) =>
-        this.exec.execInContainerWithOutput(
-          containerId,
-          command,
-          commandOptions,
-        ),
+        this.exec.runWithOutput(containerId, command, commandOptions),
     };
   }
 

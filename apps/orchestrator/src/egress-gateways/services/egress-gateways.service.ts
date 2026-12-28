@@ -197,10 +197,6 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     return gateway ? this.viewWithCount(gateway) : null;
   }
 
-  getAvailability() {
-    return this.availability.availability();
-  }
-
   async listCandidates(): Promise<EgressGatewayCandidate[]> {
     this.features.assertEnabled('feature.egress-gateways');
     const [containers, gateways] = await Promise.all([
