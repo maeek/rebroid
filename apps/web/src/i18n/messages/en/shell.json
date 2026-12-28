@@ -132,8 +132,6 @@
   "account": {
     "title": "Account",
     "named": "Account: {name}",
-    "security": "Security",
-    "apiReference": "API reference",
     "theme": "Theme",
     "backToMenu": "Back to account menu",
     "logOut": "Log out",

@@ -131,7 +131,6 @@
         "shutdownSelected": "Shut down ({count, number})",
         "yes": "Yes",
         "no": "No",
-        "noValue": "None",
         "filterTitle": "Filter machines",
         "filters": {
           "host": "Host",
@@ -159,7 +158,6 @@
       "quickLabel": "{action} {name}"
     },
     "owner": {
-      "unowned": "Unowned",
       "unknownAccount": "Unknown account"
     },
     "adopt": {
@@ -171,7 +169,6 @@
       "ownerPlaceholder": "Choose an account",
       "ownerDescription": "Accounts that can view virtual machines, and administrators.",
       "ownerEmpty": "No account can own virtual machines.",
-      "ownerSearch": "Search accounts",
       "displayName": "Display name",
       "displayNameDescription": "Shown in place of the libvirt name. Up to 64 characters.",
       "icon": "Icon",
@@ -233,48 +230,12 @@
         "unknown": "Not set"
       },
       "hardware": {
-        "disks": "Disks",
-        "interfaces": "Network interfaces",
-        "graphics": "Graphics",
-        "noDisks": "No disks.",
-        "noInterfaces": "No network interfaces.",
-        "noGraphics": "No graphics devices.",
         "hidden": "Hardware details need the permission to view backend details.",
-        "sourceNone": "No source",
-        "bus": "bus {bus}",
         "device": {
           "disk": "Disk",
           "cdrom": "CD-ROM",
           "floppy": "Floppy",
           "lun": "LUN"
-        },
-        "attachment": {
-          "network": "Network {name}",
-          "bridge": "Bridge {name}",
-          "direct": "Direct {name}",
-          "other": "Other attachment"
-        },
-        "listen": {
-          "socket": "Socket {path}",
-          "network": "Network {name}",
-          "none": "Not listening"
-        },
-        "port": "port {port}",
-        "field": {
-          "source": "Source",
-          "connectedTo": "Connected to",
-          "address": "Address",
-          "port": "Port",
-          "socket": "Socket",
-          "network": "Network"
-        },
-        "sourceKind": {
-          "file": "File",
-          "block": "Block device",
-          "directory": "Directory",
-          "volume": "Volume",
-          "network": "Network",
-          "other": "Other"
         },
         "attachmentKind": {
           "network": "Network",
@@ -341,9 +302,7 @@
         "unavailableDescription": "Reload the page to read it again.",
         "needsPermission": "The XML needs the permission to view backend details."
       },
-      "moreActions": "More actions",
       "platform": {
-        "title": "Platform",
         "hypervisor": "Hypervisor",
         "arch": "Architecture",
         "machineType": "Machine type",
@@ -364,18 +323,8 @@
         "guestOs": "Guest OS"
       },
       "hardwarePage": {
-        "summaryTitle": "Devices",
-        "deviceCount": "{count, plural, one {# device} other {# devices}}",
-        "open": "Open hardware",
         "filter": "Filter devices",
-        "add": "Add device",
-        "readOnly": "Read from the domain XML. Not editable here yet.",
         "processor": "Processor and memory",
-        "empty": "No devices",
-        "address": "Address",
-        "device": "Device",
-        "type": "Type",
-        "detail": "Detail",
         "categories": {
           "storage": "Storage",
           "network": "Network",
@@ -385,9 +334,7 @@
           "serial": "Serial and channels",
           "controllers": "Controllers",
           "system": "System"
-        },
-        "readOnlyUnavailable": "The domain XML could not be read, so only disks, network interfaces and graphics show.",
-        "jump": "Device groups"
+        }
       }
     },
     "inventory": {
@@ -399,8 +346,6 @@
         "unknown": "The capacity is not known.",
         "allocated": "Allocated",
         "free": "Free",
-        "total": "Total",
-        "percentLabel": "of the capacity is allocated",
         "meterLabel": "Allocated share of the storage",
         "ofTotal": "{allocated} of {capacity} allocated",
         "volumes": "Volumes",
@@ -1255,14 +1200,6 @@
       "dialogDescription": "SSH remains active until the agent connects. Machine ownership, tags and notes are preserved.",
       "create": "Create command"
     },
-    "links": {
-      "networks": "Networks",
-      "networksDescription": "Virtual networks on this host.",
-      "storagePools": "Storage",
-      "storagePoolsDescription": "Where this host keeps disks.",
-      "open": "Open",
-      "title": "Networks and storage"
-    },
     "resources": {
       "title": "Live resources",
       "paused": "Paused",
@@ -1295,14 +1232,11 @@
       }
     },
     "toasts": {
-      "created": "Host added",
       "saved": "Host saved",
       "accepted": "Host key accepted",
       "rekeyed": "New key generated",
       "removed": "Host removed",
-      "createFailed": "Could not add the host",
-      "saveFailed": "Could not save the host",
-      "removeFailed": "Could not remove the host"
+      "saveFailed": "Could not save the host"
     },
     "addDialog": {
       "title": "Add host",
@@ -1795,9 +1729,7 @@
   },
   "machine": {
     "header": {
-      "host": "Host {name}",
-      "menu": "More machine actions",
-      "openFullPage": "Open full page"
+      "host": "Host {name}"
     },
     "layout": {
       "sections": "Machine sections",
@@ -1970,7 +1902,6 @@
         "copy": "Copy {name}",
         "open": "Open {name}",
         "openAction": "Open",
-        "actions": "Actions",
         "pending": "Applies at the next start",
         "unsupported": "Not supported by this host"
       },
@@ -2012,10 +1943,7 @@
       },
       "addDialog": {
         "title": "Add a device",
-        "description": "The device is added to your draft. Apply the changes to save it.",
-        "disk": "A disk or CD-ROM backed by a file or a volume.",
-        "interface": "A virtual network card on a network or bridge.",
-        "graphics": "A VNC or SPICE display."
+        "description": "The device is added to your draft. Apply the changes to save it."
       },
       "xmlFields": {
         "other": "Other",
@@ -2058,7 +1986,6 @@
         "identityLocked": "Cannot be changed after the device is added.",
         "macAuto": "Generated when empty",
         "portAuto": "Automatic when empty",
-        "done": "Done",
         "advanced": "Set the values for this host. Use XML to add or remove attributes and elements.",
         "noFields": "This device has no settings. Use XML for advanced options.",
         "passthrough": "Assigning a physical device can make it unavailable to the host. Check the identifiers before applying.",
@@ -2192,8 +2119,7 @@
         "limit_conflict": "Set a total limit, or read and write limits, not both."
       },
       "failed": {
-        "title": "Could not apply the changes",
-        "description": "Nothing was changed. Fix the marked devices and apply again."
+        "title": "Could not apply the changes"
       },
       "conflict": {
         "title": "The definition changed",
@@ -2293,14 +2219,7 @@
         "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
         "description": "Hardware changes take effect after a full shutdown and start. Restarting from inside the VM is not enough.",
         "show": "{count, plural, one {Show change} other {Show changes}}",
-        "none": "none",
-        "becomes": "becomes",
         "platform": "Machine platform",
-        "change": {
-          "added": "Added",
-          "removed": "Removed",
-          "changed": "Changed"
-        },
         "listDescription": "Current hardware compared with the configuration for the next start.",
         "running": "Running",
         "next": "Next start",
@@ -2905,7 +2824,6 @@
       "label": "Name",
       "placeholder": "Web server",
       "hostName": "Name on the host",
-      "hostNameDescription": "Libvirt's name for the machine; its new disk is named after it.",
       "hostNameInvalid": "Use up to 64 letters, digits, dots, underscores and hyphens, starting with a letter or digit."
     },
     "size": {
@@ -3102,7 +3020,6 @@
       "name": "Name",
       "system": "System",
       "hardware": "Hardware",
-      "disk": "Disk",
       "limit": "Limit per person",
       "state": "State",
       "host": "Host",
@@ -3112,7 +3029,6 @@
     "disabled": "Hidden",
     "unlimited": "No limit",
     "limit": "{count, plural, one {# machine} other {# machines}}",
-    "actionsFor": "Actions for {name}",
     "editAction": "Edit",
     "deleteAction": "Delete",
     "delete": {
@@ -3129,7 +3045,6 @@
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "What the machine is for",
       "limit": "Limit per person",
-      "limitDescription": "How many machines from this template one person can have.",
       "limitNone": "No limit",
       "limitSet": "At most",
       "enabled": "Available to people",
@@ -3145,8 +3060,7 @@
         "clone": "Copy of an image",
         "existing": "Existing disk",
         "none": "No disk"
-      },
-      "withImage": "With installation image"
+      }
     },
     "ownedUnlimited": "{used} made",
     "owned": "{used} of {limit}",
@@ -3160,7 +3074,6 @@
     "browseEmptyDescription": "An administrator can add templates you may create machines from."
   },
   "newMachine": {
-    "templatesTitle": "Choose a template",
     "templatesDescription": "Each template sets the machine's system and hardware.",
     "scratch": "From scratch",
     "scratchDescription": "Choose the system, size, disk and network yourself.",

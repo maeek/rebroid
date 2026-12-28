@@ -45,7 +45,6 @@
   "inventory": {
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
-    "create": "Utwórz urządzenie wirtualne",
     "virtualMachines": "Maszyny wirtualne",
     "containers": "Kontenery Dockera"
   },

@@ -7,8 +7,6 @@
     "auditPlaceholder": "Search audit log",
     "appPlaceholder": "Search activity",
     "label": "Search actor, action, resource, or details",
-    "auditScope": "Audit log",
-    "appScope": "Device activity",
     "appRegion": "App activity",
     "eventUnavailable": "Activity event unavailable."
   },

@@ -39,7 +39,6 @@
     "seriesValue": "{series} {value, number}",
     "seriesUnknown": "{series} unknown",
     "sampleDescription": "{time}: {values}",
-    "unknownValue": "unknown",
     "total": "Total",
     "collecting": "Collecting samples…",
     "summary": "Peak {peak, number} over the last {minutes, plural, one {# minute} other {# minutes}}.",

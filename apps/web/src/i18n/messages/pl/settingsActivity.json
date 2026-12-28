@@ -7,8 +7,6 @@
     "auditPlaceholder": "Szukaj w dzienniku audytu",
     "appPlaceholder": "Szukaj w aktywności",
     "label": "Szukaj według wykonawcy, akcji, zasobu lub szczegółów",
-    "auditScope": "Dziennik audytu",
-    "appScope": "Aktywność urządzenia",
     "appRegion": "Aktywność aplikacji",
     "eventUnavailable": "Zdarzenie jest niedostępne."
   },

@@ -45,7 +45,6 @@
   "inventory": {
     "managed": "Virtual devices",
     "external": "External devices",
-    "create": "Create virtual device",
     "virtualMachines": "Virtual machines",
     "containers": "Docker containers"
   },

@@ -117,7 +117,6 @@
   },
   "toolbar": {
     "searchPlaceholder": "Search schedules",
-    "searchScope": "Schedules",
     "searchDetail": "Schedule",
     "anyState": "Any state",
     "enabling": "Enabling…",

@@ -112,7 +112,6 @@
     },
     "broker": {
       "sectionTitle": "Usługa",
-      "title": "Broker urządzeń zewnętrznych",
       "description": "Obsługuje weryfikację urządzeń i sesje podglądu dla telefonów i maszyn wirtualnych z Androidem.",
       "status": "Stan brokera",
       "usbEnrollment": "Rejestracja przez USB",

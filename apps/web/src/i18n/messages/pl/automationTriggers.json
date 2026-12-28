@@ -117,7 +117,6 @@
   },
   "toolbar": {
     "searchPlaceholder": "Szukaj harmonogramów",
-    "searchScope": "Harmonogramy",
     "searchDetail": "Harmonogram",
     "anyState": "Dowolny stan",
     "enabling": "Włączanie…",

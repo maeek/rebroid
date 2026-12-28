@@ -8,7 +8,6 @@
   "opened": "Otwarto {when}",
   "neverOpened": "Jeszcze nie otwarto",
   "connect": "Połącz",
-  "open": "Otwórz",
   "fields": {
     "protocol": "Protokół",
     "protocolDetail": {

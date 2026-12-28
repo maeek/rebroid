@@ -131,7 +131,6 @@
         "shutdownSelected": "Zamknij system ({count, number})",
         "yes": "Tak",
         "no": "Nie",
-        "noValue": "Brak",
         "filterTitle": "Filtruj maszyny",
         "filters": {
           "host": "Host",
@@ -159,7 +158,6 @@
       "quickLabel": "{action}: {name}"
     },
     "owner": {
-      "unowned": "Bez właściciela",
       "unknownAccount": "Nieznane konto"
     },
     "adopt": {
@@ -171,7 +169,6 @@
       "ownerPlaceholder": "Wybierz konto",
       "ownerDescription": "Konta z prawem przeglądania maszyn wirtualnych oraz administratorzy.",
       "ownerEmpty": "Żadne konto nie może być właścicielem maszyn wirtualnych.",
-      "ownerSearch": "Szukaj kont",
       "displayName": "Nazwa wyświetlana",
       "displayNameDescription": "Pokazywana zamiast nazwy libvirt. Do 64 znaków.",
       "icon": "Ikona",
@@ -233,48 +230,12 @@
         "unknown": "Nie ustawiono"
       },
       "hardware": {
-        "disks": "Dyski",
-        "interfaces": "Interfejsy sieciowe",
-        "graphics": "Grafika",
-        "noDisks": "Brak dysków.",
-        "noInterfaces": "Brak interfejsów sieciowych.",
-        "noGraphics": "Brak urządzeń graficznych.",
         "hidden": "Szczegóły sprzętu wymagają uprawnienia do podglądu szczegółów backendu.",
-        "sourceNone": "Brak źródła",
-        "bus": "magistrala {bus}",
         "device": {
           "disk": "Dysk",
           "cdrom": "CD-ROM",
           "floppy": "Dyskietka",
           "lun": "LUN"
-        },
-        "attachment": {
-          "network": "Sieć {name}",
-          "bridge": "Mostek {name}",
-          "direct": "Bezpośrednio {name}",
-          "other": "Inne połączenie"
-        },
-        "listen": {
-          "socket": "Gniazdo {path}",
-          "network": "Sieć {name}",
-          "none": "Nie nasłuchuje"
-        },
-        "port": "port {port}",
-        "field": {
-          "source": "Źródło",
-          "connectedTo": "Połączono z",
-          "address": "Adres",
-          "port": "Port",
-          "socket": "Gniazdo",
-          "network": "Sieć"
-        },
-        "sourceKind": {
-          "file": "Plik",
-          "block": "Urządzenie blokowe",
-          "directory": "Katalog",
-          "volume": "Wolumin",
-          "network": "Sieć",
-          "other": "Inne"
         },
         "attachmentKind": {
           "network": "Sieć",
@@ -341,9 +302,7 @@
         "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie.",
         "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
       },
-      "moreActions": "Więcej działań",
       "platform": {
-        "title": "Platforma",
         "hypervisor": "Hiperwizor",
         "arch": "Architektura",
         "machineType": "Typ maszyny",
@@ -364,18 +323,8 @@
         "guestOs": "System gościa"
       },
       "hardwarePage": {
-        "summaryTitle": "Urządzenia",
-        "deviceCount": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
-        "open": "Otwórz sprzęt",
         "filter": "Filtruj urządzenia",
-        "add": "Dodaj urządzenie",
-        "readOnly": "Odczytane z XML domeny. Na razie bez edycji.",
         "processor": "Procesor i pamięć",
-        "empty": "Brak urządzeń",
-        "address": "Adres",
-        "device": "Urządzenie",
-        "type": "Typ",
-        "detail": "Szczegóły",
         "categories": {
           "storage": "Pamięć masowa",
           "network": "Sieć",
@@ -385,9 +334,7 @@
           "serial": "Porty szeregowe i kanały",
           "controllers": "Kontrolery",
           "system": "System"
-        },
-        "readOnlyUnavailable": "Nie udało się odczytać XML domeny, więc widać tylko dyski, interfejsy sieciowe i grafikę.",
-        "jump": "Grupy urządzeń"
+        }
       }
     },
     "inventory": {
@@ -399,8 +346,6 @@
         "unknown": "Pojemność jest nieznana.",
         "allocated": "Przydzielone",
         "free": "Wolne",
-        "total": "Razem",
-        "percentLabel": "pojemności jest przydzielone",
         "meterLabel": "Przydzielona część magazynu",
         "ofTotal": "Przydzielono {allocated} z {capacity}",
         "volumes": "Woluminy",
@@ -1255,14 +1200,6 @@
       "dialogDescription": "Połączenie SSH pozostanie aktywne do czasu połączenia agenta. Właściciele maszyn, tagi i notatki pozostaną bez zmian.",
       "create": "Utwórz polecenie"
     },
-    "links": {
-      "networks": "Sieci",
-      "networksDescription": "Sieci wirtualne na tym hoście.",
-      "storagePools": "Magazyny",
-      "storagePoolsDescription": "Gdzie host przechowuje dyski.",
-      "open": "Otwórz",
-      "title": "Sieci i magazyny"
-    },
     "resources": {
       "title": "Zasoby na żywo",
       "paused": "Wstrzymano",
@@ -1295,14 +1232,11 @@
       }
     },
     "toasts": {
-      "created": "Dodano hosta",
       "saved": "Zapisano hosta",
       "accepted": "Zaakceptowano klucz hosta",
       "rekeyed": "Wygenerowano nowy klucz",
       "removed": "Usunięto hosta",
-      "createFailed": "Nie udało się dodać hosta",
-      "saveFailed": "Nie udało się zapisać hosta",
-      "removeFailed": "Nie udało się usunąć hosta"
+      "saveFailed": "Nie udało się zapisać hosta"
     },
     "addDialog": {
       "title": "Dodaj hosta",
@@ -1795,9 +1729,7 @@
   },
   "machine": {
     "header": {
-      "host": "Host {name}",
-      "menu": "Więcej akcji maszyny",
-      "openFullPage": "Otwórz na całej stronie"
+      "host": "Host {name}"
     },
     "layout": {
       "sections": "Sekcje maszyny",
@@ -1970,7 +1902,6 @@
         "copy": "Kopiuj {name}",
         "open": "Otwórz {name}",
         "openAction": "Otwórz",
-        "actions": "Akcje",
         "pending": "Zastosowane przy następnym uruchomieniu",
         "unsupported": "Nieobsługiwane przez ten host"
       },
@@ -2012,10 +1943,7 @@
       },
       "addDialog": {
         "title": "Dodaj urządzenie",
-        "description": "Urządzenie zostanie dodane do projektu konfiguracji. Zastosuj zmiany, aby je zapisać.",
-        "disk": "Dysk lub napęd CD-ROM oparty na pliku albo woluminie.",
-        "interface": "Wirtualna karta sieciowa w sieci lub moście.",
-        "graphics": "Ekran VNC lub SPICE."
+        "description": "Urządzenie zostanie dodane do projektu konfiguracji. Zastosuj zmiany, aby je zapisać."
       },
       "xmlFields": {
         "other": "Inne",
@@ -2058,7 +1986,6 @@
         "identityLocked": "Nie można zmienić po dodaniu urządzenia.",
         "macAuto": "Generowany, gdy puste",
         "portAuto": "Automatyczny, gdy puste",
-        "done": "Gotowe",
         "advanced": "Podaj wartości dla tego hosta. Aby dodać lub usunąć atrybuty i elementy, użyj XML.",
         "noFields": "To urządzenie nie ma ustawień. Zaawansowane opcje są dostępne w XML.",
         "passthrough": "Przypisanie urządzenia fizycznego może uniemożliwić korzystanie z niego na hoście. Sprawdź identyfikatory przed zapisaniem.",
@@ -2192,8 +2119,7 @@
         "limit_conflict": "Ustaw limit łączny albo limity odczytu i zapisu, nie oba naraz."
       },
       "failed": {
-        "title": "Nie udało się zastosować zmian",
-        "description": "Nic nie zostało zmienione. Popraw oznaczone urządzenia i zastosuj ponownie."
+        "title": "Nie udało się zastosować zmian"
       },
       "conflict": {
         "title": "Definicja się zmieniła",
@@ -2293,14 +2219,7 @@
         "title": "{count, plural, one {# zmiana czeka na następne uruchomienie} few {# zmiany czekają na następne uruchomienie} many {# zmian czeka na następne uruchomienie} other {# zmiany czeka na następne uruchomienie}}",
         "description": "Zmiany sprzętu zaczną obowiązywać po całkowitym wyłączeniu i ponownym uruchomieniu maszyny. Restart systemu wewnątrz maszyny nie wystarczy.",
         "show": "{count, plural, one {Pokaż zmianę} other {Pokaż zmiany}}",
-        "none": "brak",
-        "becomes": "zmienia się na",
         "platform": "Platforma maszyny",
-        "change": {
-          "added": "Dodane",
-          "removed": "Usunięte",
-          "changed": "Zmienione"
-        },
         "listDescription": "Porównanie obecnego sprzętu z konfiguracją na następne uruchomienie.",
         "running": "Teraz",
         "next": "Po uruchomieniu",
@@ -2905,7 +2824,6 @@
       "label": "Nazwa",
       "placeholder": "Serwer WWW",
       "hostName": "Nazwa na hoście",
-      "hostNameDescription": "Nazwa maszyny w libvirt; od niej pochodzi nazwa nowego dysku.",
       "hostNameInvalid": "Użyj do 64 liter, cyfr, kropek, podkreśleń i myślników, zaczynając od litery lub cyfry."
     },
     "size": {
@@ -3102,7 +3020,6 @@
       "name": "Nazwa",
       "system": "System",
       "hardware": "Sprzęt",
-      "disk": "Dysk",
       "limit": "Limit na osobę",
       "state": "Stan",
       "host": "Host",
@@ -3112,7 +3029,6 @@
     "disabled": "Ukryty",
     "unlimited": "Bez limitu",
     "limit": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
-    "actionsFor": "Akcje dla {name}",
     "editAction": "Edytuj",
     "deleteAction": "Usuń",
     "delete": {
@@ -3129,7 +3045,6 @@
       "descriptionLabel": "Opis",
       "descriptionPlaceholder": "Do czego służy maszyna",
       "limit": "Limit na osobę",
-      "limitDescription": "Ile maszyn z tego szablonu może mieć jedna osoba.",
       "limitNone": "Bez limitu",
       "limitSet": "Najwyżej",
       "enabled": "Dostępny dla użytkowników",
@@ -3145,8 +3060,7 @@
         "clone": "Kopia obrazu",
         "existing": "Istniejący dysk",
         "none": "Bez dysku"
-      },
-      "withImage": "Z obrazem instalacyjnym"
+      }
     },
     "ownedUnlimited": "Utworzono: {used}",
     "owned": "{used} z {limit}",
@@ -3160,7 +3074,6 @@
     "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny."
   },
   "newMachine": {
-    "templatesTitle": "Wybierz szablon",
     "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",
     "scratch": "Od zera",
     "scratchDescription": "Sam wybierz system, rozmiar, dysk i sieć.",

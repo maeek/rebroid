@@ -112,7 +112,6 @@
     },
     "broker": {
       "sectionTitle": "Service",
-      "title": "External device broker",
       "description": "Handles device verification and viewer sessions for phones and Android VMs.",
       "status": "Broker status",
       "usbEnrollment": "USB enrollment",

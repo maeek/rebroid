@@ -39,7 +39,6 @@
     "seriesValue": "{series} {value, number}",
     "seriesUnknown": "{series} nieznane",
     "sampleDescription": "{time}: {values}",
-    "unknownValue": "nieznane",
     "total": "Razem",
     "collecting": "Zbieranie próbek…",
     "summary": "Szczyt {peak, number} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}.",

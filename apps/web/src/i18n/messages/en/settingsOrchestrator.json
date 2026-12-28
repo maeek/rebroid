@@ -1,6 +1,5 @@
 {
   "saving": "Saving…",
-  "save": "Save",
   "runtime": {
     "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer</link>.",
     "formLabel": "Runtime defaults",
@@ -160,7 +159,6 @@
     },
     "providers": {
       "title": "Providers",
-      "description": "Manage connections, registered models, and defaults for each provider.",
       "search": "Search AI providers",
       "gridLabel": "AI providers",
       "emptyTitle": "No providers configured",
@@ -277,7 +275,6 @@
     },
     "models": {
       "title": "Models",
-      "description": "Choose a model to edit its name or purposes.",
       "add": "Add model",
       "saveFirst": "Save or discard changes before adding a model or checking health.",
       "checkingDownloads": "Checking model downloads…",

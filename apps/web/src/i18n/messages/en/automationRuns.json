@@ -70,7 +70,6 @@
     "trigger": "{trigger, select, manual {Manual} schedule {Scheduled} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
-    "workflows": "Workflows",
     "workflowRun": "Workflow run",
     "runHistory": "Run history",
     "startedBy": "Started by <source></source>",
@@ -114,7 +113,6 @@
     "externalAdb": "External ADB",
     "profile": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
     "searchPlaceholder": "Search runs, targets, or errors",
-    "searchScope": "Run history",
     "filters": {
       "status": "Status",
       "anyStatus": "Any status",

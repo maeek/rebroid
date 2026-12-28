@@ -8,7 +8,6 @@
   "opened": "Opened {when}",
   "neverOpened": "Not opened yet",
   "connect": "Connect",
-  "open": "Open",
   "fields": {
     "protocol": "Protocol",
     "protocolDetail": {

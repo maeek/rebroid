@@ -1,6 +1,5 @@
 {
   "saving": "Zapisywanie…",
-  "save": "Zapisz",
   "runtime": {
     "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Podgląd</link>.",
     "formLabel": "Domyślne ustawienia środowiska",
@@ -160,7 +159,6 @@
     },
     "providers": {
       "title": "Dostawcy",
-      "description": "Zarządzaj połączeniami, zarejestrowanymi modelami i ustawieniami domyślnymi każdego dostawcy.",
       "search": "Szukaj dostawców AI",
       "gridLabel": "Dostawcy AI",
       "emptyTitle": "Brak skonfigurowanych dostawców",
@@ -277,7 +275,6 @@
     },
     "models": {
       "title": "Modele",
-      "description": "Wybierz model, aby edytować jego nazwę lub zastosowania.",
       "add": "Dodaj model",
       "saveFirst": "Zapisz lub odrzuć zmiany przed dodaniem modelu lub sprawdzeniem kondycji.",
       "checkingDownloads": "Sprawdzanie pobierania modeli…",

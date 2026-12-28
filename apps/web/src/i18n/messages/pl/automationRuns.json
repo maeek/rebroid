@@ -70,7 +70,6 @@
     "trigger": "{trigger, select, manual {Ręcznie} schedule {Z harmonogramu} webhook {Webhook} api {API} other {{trigger}}}"
   },
   "page": {
-    "workflows": "Przepływy",
     "workflowRun": "Uruchomienie przepływu",
     "runHistory": "Historia uruchomień",
     "startedBy": "Uruchomione przez <source></source>",
@@ -114,7 +113,6 @@
     "externalAdb": "Zewnętrzne ADB",
     "profile": "{name} / {mode, select, persistent {trwały} temporary {tymczasowy} other {{mode}}}",
     "searchPlaceholder": "Szukaj uruchomień, urządzeń lub błędów",
-    "searchScope": "Historia uruchomień",
     "filters": {
       "status": "Status",
       "anyStatus": "Dowolny status",
