@@ -1,30 +1,14 @@
-import { readdirSync, readFileSync, statSync } from 'fs'
-import { join } from 'path'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-
-const projectRoot = join(__dirname, '../../..')
-const sourceRoot = join(projectRoot, 'src')
-
-const collectSourceFiles = (directory: string): string[] =>
-  readdirSync(directory).flatMap(entry => {
-    const path = join(directory, entry)
-    if (path.endsWith('theme-token-usage.spec.ts')) {
-      return []
-    }
-    if (statSync(path).isDirectory()) {
-      return collectSourceFiles(path)
-    }
-    return /\.(css|scss|js|ts|tsx)$/.test(path) ? [path] : []
-  })
-
-const readSource = () =>
-  collectSourceFiles(sourceRoot)
-    .map(file => readFileSync(file, 'utf8'))
-    .join('\n')
+import { sourceFiles } from '@/test/source-files'
 
 describe('theme token usage', () => {
   it('does not reintroduce removed theme tokens or utilities', () => {
-    const source = readSource()
+    // Everything but this file, which has to name them.
+    const source = sourceFiles(/\.(css|scss|js|ts|tsx)$/)
+      .filter(file => !file.endsWith('theme-token-usage.spec.ts'))
+      .map(file => readFileSync(file, 'utf8'))
+      .join('\n')
     const forbiddenPatterns = [
       /\b(?:bg|border|text|ring|outline|from|to|via|fill|stroke)-input(?:\b|\/|-)/,
       /(?:--|var\(--|color-)input\b/,

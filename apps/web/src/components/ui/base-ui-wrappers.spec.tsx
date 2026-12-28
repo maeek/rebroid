@@ -95,7 +95,7 @@ describe('Base UI wrapper compatibility', () => {
           value='one'
           onValueChange={onSelectChange}
         >
-          <SelectTrigger>
+          <SelectTrigger className='w-full'>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -128,7 +128,10 @@ describe('Base UI wrapper compatibility', () => {
   it('shows Select item labels instead of raw values', async () => {
     render(
       <Select value='name-asc'>
-        <SelectTrigger aria-label='Sort apps'>
+        <SelectTrigger
+          className='w-full'
+          aria-label='Sort apps'
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

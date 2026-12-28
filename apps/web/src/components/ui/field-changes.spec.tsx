@@ -21,6 +21,7 @@ describe('saved field comparisons', () => {
       >
         <FormLoadingContext.Provider value={loading}>
           <FormField
+            layout='horizontal'
             label='Temperature'
             field={['settings', 'temperature']}
           >
@@ -55,13 +56,17 @@ describe('saved field comparisons', () => {
       >
         <FieldChangesProvider>
           <FormField
+            layout='horizontal'
             label='New resource'
             field='name'
           >
             <Input />
           </FormField>
         </FieldChangesProvider>
-        <FormField label='Search'>
+        <FormField
+          layout='horizontal'
+          label='Search'
+        >
           <Input />
         </FormField>
       </FieldChangesProvider>

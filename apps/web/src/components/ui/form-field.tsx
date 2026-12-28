@@ -28,7 +28,7 @@ interface FormFieldProps {
   hintPending?: boolean
   label: React.ReactNode
   labelAction?: React.ReactNode
-  layout?: 'vertical' | 'horizontal'
+  layout: 'vertical' | 'horizontal'
   /** Shows an unsaved-change marker without changing label alignment. */
   modified?: boolean
   /** Field in the nearest saved-draft comparison, including nested paths. */
@@ -63,7 +63,7 @@ export const FormField = (props: FormFieldProps) => {
     hintPending,
     label,
     labelAction,
-    layout = 'horizontal',
+    layout,
     required,
     resetAction,
     surface = 'plain',

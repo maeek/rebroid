@@ -1,16 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-
-const sourceRoot = join(__dirname, '../..')
-
-const collectSourceFiles = (directory: string): string[] =>
-  readdirSync(directory).flatMap(entry => {
-    const path = join(directory, entry)
-    if (statSync(path).isDirectory()) return collectSourceFiles(path)
-    return /\.(?:ts|tsx)$/.test(path) ? [path] : []
-  })
+import { sourceFiles, sourceRoot } from '@/test/source-files'
 
 const sourceFile = (fileName: string, source: string) =>
   ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
@@ -61,7 +53,7 @@ const clientServerImportViolations = (file: ts.SourceFile, isServerActionModule:
 // The scans parse every source file; V8 coverage makes the TypeScript parser several times slower.
 describe('web source boundaries', () => {
   it('allows client runtime imports only from Server Action modules', () => {
-    const violations = collectSourceFiles(sourceRoot).flatMap(fileName => {
+    const violations = sourceFiles().flatMap(fileName => {
       const file = sourceFile(fileName, readFileSync(fileName, 'utf8'))
       return clientServerImportViolations(file, specifier => {
         const resolved = resolveServerModule(specifier)
@@ -87,7 +79,7 @@ describe('web source boundaries', () => {
   })
 
   it('keeps re-export-only modules limited to route entries', () => {
-    const violations = collectSourceFiles(sourceRoot).filter(fileName => {
+    const violations = sourceFiles().filter(fileName => {
       if (fileName === join(sourceRoot, 'test/server-only.ts')) return false
       // Each locale's message index lists its namespaces, one re-export per JSON file.
       if (/\/i18n\/messages\/[^/]+\/index\.ts$/.test(fileName)) return false

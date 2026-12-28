@@ -1,20 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-
-const sourceRoot = path.resolve(__dirname, '../../..')
-
-const sourceFiles = (directory: string): string[] =>
-  readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    const entryPath = path.join(directory, entry.name)
-    if (entry.isDirectory()) return sourceFiles(entryPath)
-    return /\.tsx?$/.test(entry.name) && !/\.spec\.tsx?$/.test(entry.name) ? [entryPath] : []
-  })
-
-const importersOf = (pattern: RegExp) =>
-  sourceFiles(sourceRoot)
-    .filter(file => pattern.test(readFileSync(file, 'utf8')))
-    .map(file => path.relative(sourceRoot, file))
+import { importersOf, sourceRoot } from '@/test/source-files'
 
 describe('player libraries and the server bundle', () => {
   it.each([

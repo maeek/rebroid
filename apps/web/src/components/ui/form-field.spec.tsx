@@ -38,7 +38,7 @@ describe('FormField associations', () => {
         layout='vertical'
       >
         <Select value='local'>
-          <SelectTrigger>
+          <SelectTrigger className='w-full'>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

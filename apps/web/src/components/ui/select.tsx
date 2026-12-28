@@ -198,6 +198,8 @@ function SelectTrigger({
   asChild,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+  /** Always given, so that every trigger states its width. */
+  className: string
   size?: 'sm' | 'default'
   asChild?: boolean
 }) {

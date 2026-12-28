@@ -41,13 +41,19 @@ describe('FileUploadField', () => {
   })
   it('uses a newly supplied filename when a drop follows a previous picker selection', () => {
     const { rerender } = render(
-      <FormField label='File'>
+      <FormField
+        layout='horizontal'
+        label='File'
+      >
         <FileUploadField />
       </FormField>
     )
     fireEvent.change(screen.getByLabelText('File'), { target: { files: [new File(['apk'], 'previous.apk')] } })
     rerender(
-      <FormField label='File'>
+      <FormField
+        layout='horizontal'
+        label='File'
+      >
         <FileUploadField
           pending
           filenameLabel='dropped.apk'
