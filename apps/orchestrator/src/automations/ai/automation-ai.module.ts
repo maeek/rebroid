@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SettingsModule } from '../../settings/settings.module';
 import { AutomationCommandsModule } from '../commands/automation-commands.module';
+import { ScreenTextAutomationCommandsService } from '../commands/screen-text-automation-commands.service';
 import { VisionAutomationCommandsService } from '../commands/vision-automation-commands.service';
 import { AutomationEventsModule } from '../events/automation-events.module';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
@@ -44,6 +45,7 @@ import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
     AutomationVisionFusionService,
     AutomationVisionModelService,
     AutomationVisionService,
+    ScreenTextAutomationCommandsService,
     VisionAutomationCommandsService,
     AutomationVisionCommandRegistrationService,
   ],

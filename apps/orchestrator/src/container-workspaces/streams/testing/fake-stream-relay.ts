@@ -1,3 +1,4 @@
+import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { waitForOperation } from '../../../common/wait-for-operation';
@@ -41,12 +42,18 @@ export class FakeStreamRelay implements StreamRelayPort {
   readonly files = new Map<string, Buffer>();
   /** The screens, by the address of the workspace. */
   readonly screens = new Map<string, Buffer>();
+  /** What programs did on the screens, oldest first. */
+  readonly inputs: { address: string; token: string; input: WorkspaceInput }[] =
+    [];
   /** The master tokens that files and screens were read with. */
   readonly readWith: string[] = [];
   /** Runs before a table is taken. A throw is a write that failed. */
   beforeWrite: () => void | Promise<void> = () => undefined;
   /** Runs before a stream opens. */
   beforeOpen: () => void | Promise<void> = () => undefined;
+  /** Runs before an input is done. */
+  beforeInput: (input: WorkspaceInput) => void | Promise<void> = () =>
+    undefined;
   /** Runs before an upload is read. */
   beforeUpload: () => void | Promise<void> = () => undefined;
 
@@ -111,6 +118,16 @@ export class FakeStreamRelay implements StreamRelayPort {
 
   async screenshotOfWorkspace(target: WorkspaceStreamTarget) {
     return this.found(target, this.screens.get(target.address));
+  }
+
+  async sendInputToWorkspace(
+    address: string,
+    token: string,
+    input: WorkspaceInput,
+    signal?: AbortSignal,
+  ) {
+    await within(this.beforeInput(input), signal);
+    this.inputs.push({ address, token, input });
   }
 
   async listWorkspaceFolder(target: WorkspaceStreamTarget, path: string) {

@@ -113,6 +113,9 @@ function GenerateTokenForm({
         {selected.includes('virtual-machines:use') && (
           <p className='mt-2 text-sm text-foreground-muted'>{t('virtualMachinesHint')}</p>
         )}
+        {selected.includes('container-workspaces:use') && (
+          <p className='mt-2 text-sm text-foreground-muted'>{t('containerWorkspacesHint')}</p>
+        )}
       </fieldset>
       <FormField
         label={t('expiry')}

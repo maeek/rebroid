@@ -35,7 +35,7 @@ Rebroid runs Docker containers with a desktop or a single app, such as a browser
 - **`sudo`, and another entrypoint.** An own image starts like one of the catalogue. Another entrypoint would skip the start of Selkies, so a template can only add a command beside it.
 - **Registry credentials.** An own image is public or already on the engine.
 - **Images built on that VNC server.** A second engine with a client of its own, for images whose licence terms are unclear. Rebroid doesn't bundle them.
-- **Workflows.** A workspace could offer the same kind of lease as a VM (ADR-0007). Nothing drives one yet.
+- **Workflows.** A workspace is a **Workflow target** (ADR-0011). A run uses its screen, mouse and keyboard through the image's own Computer Use interface, with a token that never leaves Rebroid. While it holds the screen, people see it and cannot use it or change its size.
 - **Other hosts.** The agent doesn't open streams yet (ADR-0010).
 - **Backups of home folders.** They are not part of a backup of Rebroid.
 

@@ -9,6 +9,9 @@ import type { WorkspaceNetwork } from './workspace-policy';
 
 const masterTokenVariable = 'SELKIES_MASTER_TOKEN';
 
+/** Turns on the interface of Selkies through which a program uses the screen, for the holder of this token alone. */
+const inputTokenVariable = 'SELKIES_COMPUTER_USE_TOKEN';
+
 const homeFolder = '/config';
 
 /** Names the folder that Selkies reads files from and writes them to. Its paths are relative to it. */
@@ -67,6 +70,8 @@ export interface WorkspaceContainerInput {
   startup: WorkspaceStartup;
   /** Lets its holder admit viewers. It lives in the container's environment and nowhere else. */
   masterToken: string;
+  /** Lets its holder use the screen for a workflow. The master token does not. */
+  inputToken: string;
   /** For a template that sets no TZ. */
   timeZone: string;
 }
@@ -111,6 +116,7 @@ export const workspaceContainerSpec = ({
   image,
   startup,
   masterToken,
+  inputToken,
   timeZone,
 }: WorkspaceContainerInput): ManagedContainerSpec => ({
   owner: workspaceOwner(workspace.id),
@@ -119,6 +125,7 @@ export const workspaceContainerSpec = ({
   ...(startup.command.length > 0 && { command: startup.command }),
   env: [
     `${masterTokenVariable}=${masterToken}`,
+    `${inputTokenVariable}=${inputToken}`,
     // The image of calibre sets another one.
     `CUSTOM_PORT=${streamPort}`,
     // The relay sends this origin. No page has it.
@@ -182,6 +189,10 @@ const variableOf = (env: readonly string[], name: string) =>
 /** The master token of a running container, from the environment that an inspect returns. */
 export const masterTokenOf = (env: readonly string[]) =>
   variableOf(env, masterTokenVariable);
+
+/** Null for a container that an earlier release started, which takes no input from programs. */
+export const inputTokenOf = (env: readonly string[]) =>
+  variableOf(env, inputTokenVariable);
 
 export const timeZoneOf = (env: readonly string[]) =>
   variableOf(env, 'TZ') ?? 'Etc/UTC';

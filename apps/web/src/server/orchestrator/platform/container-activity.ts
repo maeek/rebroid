@@ -9,7 +9,7 @@ const text = (max: number) => z.string().trim().min(1).max(max)
 
 /** Strict, so that a command's arguments or output can never get in. */
 const containerActivity = z.strictObject({
-  action: z.enum(['start', 'stop', 'restart', 'kill', 'exec']),
+  action: z.enum(['start', 'stop', 'restart', 'kill', 'pause', 'unpause', 'exec']),
   outcome: z.enum(['succeeded', 'failed', 'uncertain']),
   exitCode: z.int().optional(),
   containerId: z.string().regex(/^[a-f0-9]{64}$/),

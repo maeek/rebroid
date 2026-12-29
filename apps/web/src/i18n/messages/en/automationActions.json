@@ -83,9 +83,6 @@
   "launchPackage": {
     "summaryEmpty": "Choose an Android package",
     "packageId": "Android package ID",
-    "ifFails": "If the package cannot launch",
-    "continue": "Continue with launch result",
-    "fail": "Fail the step",
     "advanced": "Launch timeout"
   },
   "listPackages": {
@@ -362,6 +359,37 @@
     "revertTitle": "Reverting discards the current state",
     "revertWarning": "Reverting discards disk and memory changes made since the snapshot. The workflow will not ask for confirmation. The VM returns to the power state saved in the snapshot.",
     "summaryEmpty": "Enter a snapshot name",
-    "revertSummary": "{name}, discards the current state"
+    "revertSummary": "{name}, discards the current state",
+    "deleteTitle": "A deleted snapshot cannot be brought back",
+    "deleteWarning": "The workflow will not ask for confirmation. The machine and its current state stay as they are."
+  },
+  "readLogs": {
+    "lines": "Newest lines to read",
+    "summary": "{lines, plural, one {Newest line} other {Newest # lines}}"
+  },
+  "screenText": {
+    "text": "Text on the screen",
+    "textDescription": "Upper and lower case count as the same. If the text is there more than once, the step takes the one nearest to the top.",
+    "match": "Match",
+    "contains": "Part of a line",
+    "exact": "A whole line",
+    "summary": "“{text}”",
+    "summaryEmpty": "Enter the text to look for"
+  },
+  "changePackage": {
+    "advanced": "Time limit",
+    "clearWarning": "Everything the app saved on the device is deleted. The workflow will not ask for confirmation.",
+    "uninstallWarning": "The app and everything it saved on the device are deleted. The workflow will not ask for confirmation."
+  },
+  "installApk": {
+    "apk": "APK",
+    "description": "From your APK library and the shared one.",
+    "choose": "Choose an APK",
+    "loading": "Loading the APK library…",
+    "loadFailed": "Could not load the APK library.",
+    "empty": "The APK library is empty. Add an APK there first.",
+    "notFound": "This APK is no longer in the library. Choose another one.",
+    "summary": "An APK from the library",
+    "advanced": "Time limit"
   }
 }

@@ -29,7 +29,11 @@
         "setEgressGateway": "Set egress gateway"
       },
       "assertTextExists": "Require text on screen",
-      "assertTextMissing": "Require text off screen"
+      "assertTextMissing": "Require text off screen",
+      "installApk": "Install APK",
+      "stopPackage": "Stop app",
+      "clearPackageData": "Clear app data",
+      "uninstallPackage": "Uninstall app"
     },
     "flow": {
       "stop": "End workflow successfully",
@@ -60,13 +64,21 @@
       "restart": "Restart machine",
       "forceOff": "Force off machine",
       "createSnapshot": "Take snapshot",
-      "revertSnapshot": "Revert to snapshot"
+      "revertSnapshot": "Revert to snapshot",
+      "pause": "Pause machine",
+      "resume": "Resume machine",
+      "reset": "Reset machine",
+      "readState": "Read machine state",
+      "deleteSnapshot": "Delete snapshot"
     },
     "screen": {
       "tap": "Tap relative position",
       "swipe": "Swipe",
       "typeText": "Type text",
-      "capture": "Capture screenshot"
+      "capture": "Capture screenshot",
+      "findText": "Find text in picture",
+      "waitForText": "Wait for text in picture",
+      "tapText": "Click text in picture"
     },
     "mouse": {
       "click": "Click",
@@ -80,12 +92,13 @@
       "write": "Set clipboard"
     },
     "container": {
-      "exec": "Run command in container"
+      "exec": "Run command in container",
+      "readLogs": "Read container log"
     }
   },
   "actionDescription": {
     "android": {
-      "launchPackage": "Launches an installed Android package. Enable requireSuccess to fail the step if Android cannot launch it.",
+      "launchPackage": "Launches an installed Android package. The step fails if Android cannot launch it.",
       "viewerCommand": "Sends a supported viewer control command.",
       "key": "Sends an Android key event.",
       "openSystemSettings": "Opens the Android system Settings main screen using typed, internally managed Android intent routes.",
@@ -112,7 +125,11 @@
         "resetPolicy": "Restricts the app to approved destinations and clears custom allowlist CIDRs."
       },
       "assertTextExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
-      "assertTextMissing": "Fails when a visible label matches in the current Android UI hierarchy."
+      "assertTextMissing": "Fails when a visible label matches in the current Android UI hierarchy.",
+      "installApk": "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays.",
+      "stopPackage": "Ends an app and its background work. The step fails if the app is not installed.",
+      "clearPackageData": "Deletes everything an app saved on the device, such as its sign-in and settings, and ends it. The step fails if the app is not installed.",
+      "uninstallPackage": "Removes an app and its data from the device. The step does not fail if the app is not installed."
     },
     "flow": {
       "stop": "Stops the automation successfully at this step.",
@@ -139,13 +156,21 @@
       "restart": "Asks the guest to restart and does not wait until it is up again.",
       "forceOff": "Turns the machine off at once, without a shutdown of the guest.",
       "createSnapshot": "Takes a snapshot of the disks, and of the memory while the machine runs. Fails when the machine has a snapshot with this name.",
-      "revertSnapshot": "Returns the machine to a snapshot and discards its current state."
+      "revertSnapshot": "Returns the machine to a snapshot and discards its current state.",
+      "pause": "Freezes the machine and keeps its memory. Succeeds at once when it is already paused.",
+      "resume": "Lets a paused machine go on. Succeeds at once when it already runs.",
+      "reset": "Restarts the machine at once, without a shutdown of the guest. Data that the guest has not saved is lost.",
+      "readState": "Reads whether the machine runs, is paused or is off, so that later steps can decide by it.",
+      "deleteSnapshot": "Deletes a snapshot for good. The machine keeps its current state."
     },
     "screen": {
       "tap": "Taps normalized screen coordinates from 0 to 1.",
       "swipe": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
       "typeText": "Types text into the field that has the focus on the screen.",
-      "capture": "Captures a PNG screenshot artifact."
+      "capture": "Captures a PNG screenshot artifact.",
+      "findText": "Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there.",
+      "waitForText": "Reads the text in pictures of the screen, without an AI model, until a text is there.",
+      "tapText": "Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it."
     },
     "mouse": {
       "click": "Clicks a mouse button at a point of the screen, given from 0 to 1.",
@@ -159,7 +184,8 @@
       "write": "Writes text to the clipboard."
     },
     "container": {
-      "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run."
+      "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run.",
+      "readLogs": "Reads the newest lines that the container wrote to its log, also when it is off. The lines are saved in the run."
     }
   },
   "actionGroup": {
@@ -206,13 +232,31 @@
       "waitForState": "Waits until the container is running, shut off, or passes its health check.",
       "shutdown": "Stops the container. The engine ends it by force when its stop time runs out.",
       "restart": "Restarts the container, or starts it when it is off.",
-      "forceOff": "Ends the container at once."
+      "forceOff": "Ends the container at once.",
+      "pause": "Freezes every process of the container and keeps its memory. Fails when the container is off.",
+      "resume": "Lets a paused container go on. Fails when the container is off.",
+      "readState": "Reads whether the container runs, is paused or is off, and what its health check says."
     }
   },
   "virtualMachineActionDescription": {
     "screen": {
       "tap": "Clicks the left mouse button at a point of the screen, given from 0 to 1.",
       "swipe": "Drags with the left mouse button from a start point to an end point of the screen, given from 0 to 1."
+    }
+  },
+  "containerWorkspaceActionDescription": {
+    "machine": {
+      "start": "Starts the container and waits until it runs. The first start may download its image. Succeeds at once when it already runs.",
+      "waitForState": "Waits until the container is running or off. Running does not mean that its app is ready.",
+      "shutdown": "Stops the container and waits until it is off. Files that its workspace does not keep are deleted.",
+      "restart": "Stops the container and starts it again. Files that its workspace does not keep are deleted.",
+      "forceOff": "Stops the container, as the step that shuts it down does. Files that its workspace does not keep are deleted.",
+      "readState": "Reads whether the container runs or is off, so that later steps can decide by it."
+    },
+    "screen": {
+      "tap": "Clicks a point of the screen, given from 0 to 1.",
+      "swipe": "Drags with the left mouse button from one point of the screen to another, given from 0 to 1.",
+      "typeText": "Types text where the cursor is."
     }
   },
   "maintenanceAction": {

@@ -38,6 +38,9 @@ const isNotFound = (error: unknown) =>
 export const isRunning = (state: MachineState) =>
   statesOf.running.includes(state);
 
+export const isOff = (state: MachineState) =>
+  statesOf['shut-off'].includes(state);
+
 interface MachineStateWait {
   model: Pick<InventoryReadModel, 'readFresh' | 'subscribe'>;
   insights: Pick<LibvirtMachineInsightsPort, 'guest'>;
@@ -74,6 +77,7 @@ export const waitForMachineState = async ({
         new TargetOperationError(
           `Timed out waiting for ${labels[state]}.`,
           'failed',
+          { timedOut: true },
         ),
       ),
     timeoutMs,

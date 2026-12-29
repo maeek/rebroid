@@ -1,3 +1,4 @@
+import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities'
 import 'server-only'
 import { orchestratorAutomationsClient } from './client'
 import { listWorkflowMachines } from './workflow-device-options'
@@ -22,6 +23,9 @@ export const searchWorkflowRunHistory = async (
   for (const machine of candidates) {
     if (search && !machine.name.toLowerCase().includes(search)) continue
     if (machine.kind === 'virtual-machine') matchingVirtualMachines.push({ hostId: machine.hostId, uuid: machine.id })
+    // The search takes a machine on a host, as the runs keep a container workspace.
+    else if (machine.kind === 'container-workspace')
+      matchingVirtualMachines.push({ hostId: containerWorkspaceHostId, uuid: machine.id })
     // The name of a container is what its runs keep, so the search finds them by itself.
     else if (machine.kind !== 'container') matchingTargetIds.push(machine.id)
   }

@@ -9,6 +9,7 @@ import { hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind } from '@/shared/permissions/workflows'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 export async function shortcutUser() {
   const user = await requireAutomationUser('automations:run', 'api')
@@ -30,13 +31,14 @@ function shortcutAccess(
   const externalAllowed =
     isFeatureEffective(manifest, 'feature.external-devices') && hasPermission(user.permissions, 'devices:use-external')
   const workflowsEnabled = isFeatureEffective(manifest, 'feature.workflows')
-  const reaches = (kind: 'virtual-machine' | 'container', feature: FeatureFlagKey) =>
+  const reaches = (kind: Exclude<WorkflowTargetKind, 'device'>, feature: FeatureFlagKey) =>
     isFeatureEffective(manifest, feature) && mayUseTargetKind(user, kind) && tokenMayUseKind(user, kind)
   /** The kinds of machine whose workflow shortcuts the account gets to see. The others are kept. */
   const shortcutKinds: Record<WorkflowShortcut['target']['kind'], boolean> = {
     managed: true,
     external: externalAllowed,
     'virtual-machine': reaches('virtual-machine', 'feature.virtual-machines'),
+    'container-workspace': reaches('container-workspace', 'feature.container-workspaces'),
     container: reaches('container', 'feature.docker')
   }
   return {

@@ -95,6 +95,8 @@ export const openFakeEngine = async () => {
     exitCode: number | null;
     ends: boolean;
   } = { prints: [], exitCode: 0, ends: true };
+  /** What a container wrote to its log. */
+  const log: Buffer[] = [];
   /** Takes over the requests whose `METHOD /path` it matches. */
   const overrides: { matches: RegExp; handle: Handler }[] = [];
   const find = (reference: string) =>
@@ -162,6 +164,22 @@ export const openFakeEngine = async () => {
         commands.push(JSON.parse(body) as Record<string, unknown>);
         return answer(201, { Id: `exec${commands.length}` });
       }
+      if (action === 'logs') {
+        response.writeHead(200, {
+          'Content-Type': 'application/vnd.docker.raw-stream',
+        });
+        for (const chunk of log) response.write(chunk);
+        response.end();
+        return;
+      }
+      if (action === 'pause' || action === 'unpause') {
+        const paused = action === 'pause';
+        Object.assign(container.State, {
+          Paused: paused,
+          Status: paused ? 'paused' : 'running',
+        });
+        return answer(204);
+      }
       const on = action === 'start' || action === 'restart';
       if (!on && action !== 'stop' && action !== 'kill')
         return answer(404, { message: 'page not found' });
@@ -203,6 +221,7 @@ export const openFakeEngine = async () => {
     calls,
     commands,
     program,
+    log,
     /** The requests that change something. */
     changes: () => calls.filter((call) => call.startsWith('POST ')),
     socketPath,

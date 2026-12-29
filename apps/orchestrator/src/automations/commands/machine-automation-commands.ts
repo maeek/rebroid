@@ -8,6 +8,7 @@ import {
   snapshotNameMaxLength,
 } from '@rebroid/core/virtual-machines/limits';
 import { z } from 'zod';
+import type { MachineReading } from '../../workflow-targets/contracts/machine-ports';
 import {
   type AutomationCommandDefinition,
   defineAutomationCommand,
@@ -32,6 +33,14 @@ const reached: Record<AwaitedMachineState, string> = {
   'shut-off': 'The machine is shut off.',
   'guest-agent': 'The guest agent answers.',
   healthy: 'The health check passes.',
+};
+
+const readable: Record<MachineReading['state'], string> = {
+  running: 'running',
+  paused: 'paused',
+  'shut-off': 'shut off',
+  restarting: 'restarting',
+  other: 'between two states',
 };
 
 /** Steps that switch the machine a workflow runs on, or wait for what it does. */
@@ -103,6 +112,102 @@ export const createMachineAutomationCommands =
       },
     }),
     defineAutomationCommand({
+      uses: 'machine.pause',
+      label: 'Pause machine',
+      description:
+        'Freezes the machine and keeps its memory. Succeeds at once when it is already paused.',
+      requiredPermissions: ['automations:run'],
+      needs: ['pause'],
+      schema: noInput,
+      outputs: [
+        {
+          key: 'alreadyPaused',
+          label: 'Already paused',
+          type: 'boolean',
+          description: 'Whether the machine was paused before this step.',
+        },
+      ],
+      execute: async (_input, { power, abortSignal }) => {
+        const { alreadyPaused } = await power.pause(abortSignal);
+        return {
+          summary: alreadyPaused
+            ? 'The machine is already paused.'
+            : 'Paused the machine.',
+          data: { alreadyPaused },
+        };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.resume',
+      label: 'Resume machine',
+      description:
+        'Lets a paused machine go on. Succeeds at once when it already runs.',
+      requiredPermissions: ['automations:run'],
+      needs: ['resume'],
+      schema: noInput,
+      outputs: [
+        {
+          key: 'alreadyRunning',
+          label: 'Already running',
+          type: 'boolean',
+          description: 'Whether the machine ran before this step.',
+        },
+      ],
+      execute: async (_input, { power, abortSignal }) => {
+        const { alreadyRunning } = await power.resume(abortSignal);
+        return {
+          summary: alreadyRunning
+            ? 'The machine already runs.'
+            : 'Resumed the machine.',
+          data: { alreadyRunning },
+        };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.reset',
+      label: 'Reset machine',
+      description:
+        'Restarts the machine at once, without a shutdown of the guest. Data that the guest has not saved is lost.',
+      requiredPermissions: ['automations:run'],
+      needs: ['reset'],
+      schema: noInput,
+      execute: async (_input, { reset, abortSignal }) => {
+        await reset.reset(abortSignal);
+        return { summary: 'Reset the machine.' };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.readState',
+      label: 'Read machine state',
+      description:
+        'Reads whether the machine runs, is paused or is off, so that later steps can decide by it.',
+      requiredPermissions: ['automations:run'],
+      needs: ['state'],
+      schema: noInput,
+      outputs: [
+        {
+          key: 'state',
+          label: 'State',
+          type: 'string',
+          description: 'running, paused, shut-off, restarting or other.',
+        },
+        {
+          key: 'health',
+          label: 'Health',
+          type: 'string',
+          description:
+            'What the health check of a container says: healthy, unhealthy or starting. Empty without one.',
+        },
+      ],
+      execute: async (_input, { state: machine, abortSignal }) => {
+        const { state, health } = await machine.read(abortSignal);
+        return {
+          summary: `The machine is ${readable[state]}${health ? ` and ${health}` : ''}.`,
+          data: { state, health: health ?? '' },
+        };
+      },
+    }),
+    defineAutomationCommand({
       uses: 'machine.waitForState',
       label: 'Wait for machine state',
       description:
@@ -166,6 +271,21 @@ export const createMachineAutomationCommands =
       execute: async ({ name }, { snapshots, abortSignal }) => {
         await snapshots.revert(name, abortSignal);
         return { summary: `Reverted to the snapshot "${name}".` };
+      },
+    }),
+    defineAutomationCommand({
+      uses: 'machine.deleteSnapshot',
+      label: 'Delete snapshot',
+      description:
+        'Deletes a snapshot for good. The machine keeps its current state. Fails when it has no snapshot with this name.',
+      requiredPermissions: ['automations:run'],
+      needs: ['snapshots'],
+      schema: z.object({
+        name: snapshotName.describe('The name of the snapshot to delete.'),
+      }),
+      execute: async ({ name }, { snapshots, abortSignal }) => {
+        await snapshots.delete(name, abortSignal);
+        return { summary: `Deleted the snapshot "${name}".` };
       },
     }),
   ];

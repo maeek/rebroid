@@ -5,6 +5,7 @@ import type { FastifyReply } from "fastify";
 import { AdbController } from "./adb.controller";
 import type { AdbService } from "./adb.service";
 import type { AdbTextService } from "./adb-text.service";
+import type { DeviceClipboard } from "./device-clipboard";
 
 test("live logcat uses a bounded command and cancels it when the client disconnects", async (t) => {
   const raw = new EventEmitter();
@@ -21,6 +22,7 @@ test("live logcat uses a bounded command and cancels it when the client disconne
   const controller = new AdbController(
     { logcat } as unknown as AdbService,
     {} as AdbTextService,
+    {} as DeviceClipboard,
   );
   const reading = controller.logcat(
     "device",
@@ -55,6 +57,7 @@ test("file endpoints only reach the device's user storage", async (t) => {
       listFiles,
     } as unknown as AdbService,
     {} as AdbTextService,
+    {} as DeviceClipboard,
   );
 
   for (const path of ["/system/bin/input", "/sdcard/../system/bin/input"]) {

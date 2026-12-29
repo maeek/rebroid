@@ -44,11 +44,47 @@ export class WorkspaceStreamTokens {
     { control }: WorkspaceStreamRights,
     signal: AbortSignal,
   ): Promise<void> {
+    return this.add(
+      workspaceId,
+      target,
+      token,
+      { role: control ? 'controller' : 'viewer' },
+      signal,
+    );
+  }
+
+  /**
+   * Keeps the mouse and keyboard of every stream away from the workspace, also
+   * of those that open later, until the token is withdrawn. They go on showing
+   * the screen. Always `withdraw` it later, as after `admit`.
+   */
+  holdInput(
+    workspaceId: string,
+    target: WorkspaceStreamTarget,
+    token: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    return this.add(
+      workspaceId,
+      target,
+      token,
+      { role: 'controller', holdsInput: true },
+      signal,
+    );
+  }
+
+  private add(
+    workspaceId: string,
+    target: WorkspaceStreamTarget,
+    token: string,
+    rights: WorkspaceTokens[string],
+    signal: AbortSignal,
+  ): Promise<void> {
     const write = this.writes.run(workspaceId, async () => {
       signal.throwIfAborted();
       const tokens: TokenTable['tokens'] =
         this.tables.get(workspaceId)?.tokens ?? new Map();
-      tokens.set(token, { role: control ? 'controller' : 'viewer' });
+      tokens.set(token, rights);
       this.tables.set(workspaceId, { target, tokens });
       await this.write(workspaceId, signal);
     });

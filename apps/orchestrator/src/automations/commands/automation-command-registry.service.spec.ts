@@ -81,9 +81,12 @@ describe('step names', () => {
       'flow.stop',
       'flow.wait',
       'screen.capture',
+      'screen.findText',
       'screen.swipe',
       'screen.tap',
+      'screen.tapText',
       'screen.typeText',
+      'screen.waitForText',
       'vision.locate',
       'vision.observe',
     ]);

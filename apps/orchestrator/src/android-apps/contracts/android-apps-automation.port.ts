@@ -206,6 +206,13 @@ interface AndroidAutomationNetworkPolicyPort {
 
 export interface AndroidAutomationAdapters {
   adb: AndroidAutomationAdbPort;
+  apks: {
+    install(
+      app: ManagedAutomationApplication,
+      apkId: string,
+      limits: AndroidOperationLimits,
+    ): Promise<AndroidInstalledApk>;
+  };
   display: AndroidAutomationDisplayPort;
   networkPolicy: AndroidAutomationNetworkPolicyPort;
 }
@@ -259,6 +266,43 @@ export interface AndroidControlPort {
   ): Promise<AndroidPackageLaunch>;
 }
 
+export interface AndroidPackageChange {
+  installed: boolean;
+  /** Android confirmed the change. */
+  done: boolean;
+  /** Why it was not done. */
+  reason: string | null;
+}
+
+/** The apps on a managed device. */
+export interface AndroidAppsPort {
+  /** Installs or updates an app from the APK library of the device's owner. */
+  install(
+    apkId: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidInstalledApk>;
+  /** Ends an app and its background work. */
+  stop(
+    packageName: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidPackageChange>;
+  /** Deletes what an app saved, as if it was just installed. */
+  clearData(
+    packageName: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidPackageChange>;
+  uninstall(
+    packageName: string,
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidPackageChange>;
+}
+
+export interface AndroidInstalledApk {
+  /** Null when the APK does not say it in a way that Rebroid can read. */
+  packageName: string | null;
+  fileName: string;
+}
+
 export interface AndroidShellPort {
   run(
     command: string,
@@ -308,6 +352,7 @@ interface AndroidSystemPort {
 declare module '../../workflow-targets/contracts/workflow-targets.port' {
   interface TargetAdapters {
     android?: AndroidControlPort;
+    androidApps?: AndroidAppsPort;
     shell?: AndroidShellPort;
     files?: AndroidFilesPort;
     network?: AndroidNetworkPort;

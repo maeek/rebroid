@@ -272,6 +272,7 @@ export class WorkflowWebhooksService {
         throw new BadRequestException(
           'Webhooks cannot start workflows for Docker containers.',
         );
+      case 'container-workspace':
       case 'virtual-machine': {
         this.runner.assertRunsOn(target.kind, definition);
         const request = { target, ownerUserId: owner, definition };

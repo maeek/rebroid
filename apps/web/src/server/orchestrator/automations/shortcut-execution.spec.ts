@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { orchestratorAppCatalogClient as apps } from '../applications/catalog-client'
+import { containerWorkspacesClient as workspaces } from '../container-workspaces/client'
 import { externalDeviceClient as devices } from '../external-devices/client'
 import { requireFeature } from '../features'
 import { orchestratorPlatformClient as platform } from '../platform/client'
@@ -16,6 +17,7 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../features', () => ({ requireFeature: vi.fn(), readWhileOn: vi.fn((_, read: () => unknown) => read()) }))
 vi.mock('../platform/client', () => ({ orchestratorPlatformClient: { listWorkflowContainers: vi.fn() } }))
+vi.mock('../container-workspaces/client', () => ({ containerWorkspacesClient: { list: vi.fn() } }))
 vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
 vi.mock('../applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
@@ -330,6 +332,26 @@ describe('on a virtual machine or a container', () => {
         }
       })
     )
+  })
+
+  it('saves and runs one for a container workspace of the account, and opens its screen', async () => {
+    vi.mocked(workflows.get).mockResolvedValue(workflowFor('container-workspace'))
+    vi.mocked(workspaces.list).mockResolvedValue({ workspaces: [{ id: 'w1', name: 'Firefox' }] } as never)
+    const shortcut = (id: string): WorkflowShortcutInput => ({
+      ...onMachine,
+      target: { kind: 'container-workspace', id }
+    })
+    const owner = { ...user, permissions: { 'automations:run': true, 'container-workspaces:view': true } }
+    await expect(validateShortcutExecution(owner, shortcut('w1'))).resolves.toMatchObject({ targetName: 'Firefox' })
+    expect(workspaces.list).toHaveBeenCalledWith({ userId: 'owner', scope: 'owner' })
+    await expect(validateShortcutExecution(owner, shortcut('gone'))).rejects.toMatchObject({ code: 'not_found' })
+    await expect(validateShortcutExecution(viewer, shortcut('w1'))).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(validateShortcutExecution(token, shortcut('w1'))).rejects.toThrow('container-workspaces:use')
+    await expect(executeShortcut(owner, shortcut('w1'), invocation)).resolves.toMatchObject({ viewerHref: null })
+    const opener = { ...owner, permissions: { ...owner.permissions, 'container-workspaces:open': true } }
+    await expect(executeShortcut(opener, shortcut('w1'), invocation)).resolves.toMatchObject({
+      viewerHref: '/viewer/containers/w1'
+    })
   })
 
   it('saves the container that was picked, and none that took its name', async () => {

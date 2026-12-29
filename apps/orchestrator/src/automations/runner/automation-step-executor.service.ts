@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  RequestTimeoutException,
+} from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
@@ -14,7 +19,7 @@ import { AutomationCommandRegistryService } from '../commands/automation-command
 import {
   StepExpiredError,
   StepTimeLimitError,
-  TargetOperationError,
+  targetFailureOf,
 } from '../../workflow-targets/contracts/machine-ports';
 import { hasPortsFor } from '../commands/target-ports';
 import type {
@@ -69,16 +74,23 @@ const outcomeKeys: Record<ActionEnding, AutomationStepOutcomeKey> = {
   timeout: 'onTimeout',
 };
 
-const timedOutMessage = /\btimed out\b/i;
-
-/** Commands report their own waits running out as TimeoutError or a "timed out" failure. */
+/** Whether a wait of the command ran out. Its text never decides this, because it can quote the workflow. */
 const isTimeoutError = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false;
-  if (error.name === 'TimeoutError') return true;
-  if (error.cause instanceof Error && error.cause.name === 'TimeoutError')
-    return true;
-  return timedOutMessage.test(error.message);
+  if (targetFailureOf(error)?.timedOut) return true;
+  return (
+    error instanceof RequestTimeoutException ||
+    error.name === 'TimeoutError' ||
+    (error.cause instanceof Error && error.cause.name === 'TimeoutError')
+  );
 };
+
+/**
+ * Whether a command that returned an answer still failed its step. `not_found`
+ * is an answer of its own, and `uncertain` one that a workflow can check.
+ */
+const failsStep = ({ outcome }: AutomationCommandResult) =>
+  outcome === 'failed' || outcome === 'unsupported';
 
 /** Ends the step's own work when its timeout passes, on top of the run's cancellation. */
 const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
@@ -349,11 +361,9 @@ export class AutomationStepExecutorService {
         dispatch(step.uses, options.abortSignal, execute),
         options.abortSignal,
       );
-      return {
-        result: usesSecret
-          ? { summary: 'Private text assertion succeeded.' }
-          : result,
-      };
+      if (!usesSecret) return { result };
+      if (failsStep(result)) throw new Error(result.summary);
+      return { result: { summary: 'Private text assertion succeeded.' } };
     } catch (error) {
       return {
         error: usesSecret ? new Error('Private text assertion failed.') : error,
@@ -428,8 +438,7 @@ export class AutomationStepExecutorService {
     if ('error' in outcome) {
       const { error } = outcome;
       const failure = automationPublicFailure(error);
-      const operation =
-        error instanceof TargetOperationError ? error : undefined;
+      const operation = targetFailureOf(error);
       if (failure.redacted) {
         this.logger.warn(
           `Step ${occurrence.stepId} of automation run ${run.id} failed: ${getErrorMessage(error)}`,
@@ -447,6 +456,17 @@ export class AutomationStepExecutorService {
       return { ending: outcome.timedOut ? 'timeout' : 'failure', stop: false };
     }
     const { result } = outcome;
+    if (failsStep(result)) {
+      const saved = await this.recorder.recordStepFailed(
+        run,
+        state,
+        occurrence,
+        result.summary,
+        result.outcome,
+        ...(result.data ? [result.data] : []),
+      );
+      return saved ? { ending: 'failure', stop: false } : undefined;
+    }
     const saved = await this.recorder.recordActionCompleted(
       run,
       state,

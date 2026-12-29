@@ -34,6 +34,17 @@ export const readCaller = (
   );
 };
 
+const groupId = /^[A-Za-z0-9_-]{1,200}$/;
+
+/** Reads the ids of account groups. Fewer groups only offer less, so what is no group id is left out. */
+export const readGroupIds = (header: string | string[] | null | undefined) =>
+  typeof header === 'string'
+    ? header
+        .split(',')
+        .map((id) => id.trim())
+        .filter((id) => groupId.test(id))
+    : [];
+
 /** Documents the caller headers. `objects` names what the caller sees. */
 export const callerHeaderDocs = (names: CallerHeaders, objects: string) => [
   ApiHeader({

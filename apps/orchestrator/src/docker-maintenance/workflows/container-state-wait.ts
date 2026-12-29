@@ -83,6 +83,7 @@ export const waitForContainerState = async ({
     throw new TargetOperationError(
       `Timed out waiting for ${labels[state]}.`,
       'failed',
+      { timedOut: true },
     );
   }
 };

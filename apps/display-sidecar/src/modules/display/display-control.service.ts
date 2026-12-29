@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import type { ViewerCommand } from "@rebroid/core/android/viewer-control";
 import { AdbService } from "../adb/adb.service";
+import { DeviceClipboard } from "../adb/device-clipboard";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { VIEWER_CONTROL_COMMANDS } from "../scrcpy/scrcpy-control-codec";
@@ -23,6 +24,7 @@ export class DisplayControlService {
     private readonly sessions: DisplaySessionService,
     private readonly adb: AdbService,
     private readonly scrcpy: ScrcpyService,
+    private readonly clipboard: DeviceClipboard,
     @Optional() private readonly config?: SidecarConfigService,
   ) {}
 
@@ -199,7 +201,7 @@ export class DisplayControlService {
       session,
       this.scrcpy.sendClipboard(sessionId, request.text ?? ""),
       async () => {
-        if (!(await this.adb.setClipboard(udid, request.text ?? "")).supported)
+        if (!(await this.clipboard.write(udid, request.text ?? "")).supported)
           throw new ConflictException("The device clipboard is unavailable.");
       },
     );

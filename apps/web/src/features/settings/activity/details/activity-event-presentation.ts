@@ -80,10 +80,12 @@ const detailText = (event: AuditEvent, key: string) => {
   return typeof value === 'string' && value ? value : null
 }
 
-type ActivityVirtualMachine = Extract<WorkflowMachineRef, { kind: 'virtual-machine' }> & { name: string }
+type ActivityMachine = Extract<WorkflowMachineRef, { kind: 'virtual-machine' | 'container-workspace' }> & {
+  name: string
+}
 
-/** The virtual machine an event is about: the one that changed, or the one a workflow was run on. */
-export const activityVirtualMachine = (event: AuditEvent): ActivityVirtualMachine | null => {
+/** The machine an event is about: the virtual machine that changed, or the machine a workflow was run on. */
+export const activityMachine = (event: AuditEvent): ActivityMachine | null => {
   if (event.resourceType === 'virtual_machine') {
     const [hostId, id, ...rest] = event.resourceId?.split('/') ?? []
     if (!hostId || !id || rest.length) return null
@@ -91,8 +93,11 @@ export const activityVirtualMachine = (event: AuditEvent): ActivityVirtualMachin
   }
   const hostId = detailText(event, 'targetHostId')
   const id = detailText(event, 'targetDeviceId')
-  if (event.details.targetKind !== 'virtual-machine' || !hostId || !id) return null
-  return { kind: 'virtual-machine', hostId, id, name: detailText(event, 'targetName') ?? id }
+  if (!id) return null
+  const name = detailText(event, 'targetName') ?? id
+  const kind = event.details.targetKind
+  if (kind === 'container-workspace') return { kind, id, name }
+  return kind === 'virtual-machine' && hostId ? { kind, hostId, id, name } : null
 }
 
 /** The workflow whose run did it, when an event is about something else. */

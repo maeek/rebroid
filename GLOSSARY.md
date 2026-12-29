@@ -112,11 +112,11 @@ One user's permission to open the screen of one **Virtual machine** or **Contain
 _Avoid_: Connection, terminal session
 
 **Workflow target**:
-What a workflow run works on: a **Device**, a **Virtual machine** or a **Workload container**. See ADR-0011.
+What a workflow run works on: a **Device**, a **Virtual machine**, a **Container workspace** or a **Workload container**. See ADR-0011.
 _Avoid_: Target device (when other kinds count too)
 
 **Machine type**:
-What kind of machine a workflow is for: Android, Docker or virtual machine. Declared in the workflow as a required input. Docker is for administrators. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
+What kind of machine a workflow is for: Android, Docker, virtual machine or container workspace, which the console calls an app or desktop. Declared in the workflow as a required input. Docker is for administrators. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
 _Avoid_: Target kind (that is the technical name in requests), platform
 
 **Target capability**:

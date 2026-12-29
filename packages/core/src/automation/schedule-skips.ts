@@ -11,6 +11,12 @@ export const machineUnavailable = {
   hostAway: "The host of the virtual machine is not connected.",
   virtualMachineBusy:
     "An automation run is already active for this virtual machine.",
+  containerWorkspacesOff:
+    "Container workspaces are turned off, so they cannot run workflows.",
+  containerWorkspaceLost:
+    "The container workspace was deleted, or it no longer belongs to the owner of this workflow.",
+  containerWorkspaceBusy:
+    "An automation run is already active for this container workspace.",
   dockerOff:
     "Docker is turned off or not available, so containers cannot run workflows.",
   containerEngineAway: "The container engine does not answer.",
@@ -51,6 +57,7 @@ export const featureOffSkip = (message: string) =>
 const targets = [
   { kind: "device", noun: "a device" },
   { kind: "virtual-machine", noun: "a virtual machine" },
+  { kind: "container-workspace", noun: "a container workspace" },
   { kind: "container", noun: "a container" },
 ] as const;
 

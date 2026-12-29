@@ -9,7 +9,7 @@ import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permis
 import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { publicOperations } from './registry'
-import { requestedVirtualMachine } from './target-input'
+import { requestedMachine } from './target-input'
 
 const statusByCode = {
   validation: 400,
@@ -61,11 +61,13 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
       throw new PublicActionError('Too many API requests.', { code: 'rate_limited', status: 429 })
     const input = op.multipart ? undefined : await readOptionalRouteJson(request)
     if (input !== undefined) actor = authenticateApiToken(request, op.scope)
-    const machine = op.method === 'GET' ? undefined : requestedVirtualMachine(input)
+    const machine = op.method === 'GET' ? undefined : requestedMachine(input)
     // A token without the scope is refused for every machine, which says nothing about the one it named.
     if (machine && tokenMayUseKind(actor, machine.kind)) {
-      const { kind, hostId, uuid } = machine
-      const named = { targetKind: kind, targetHostId: hostId, targetDeviceId: uuid }
+      const named =
+        machine.kind === 'virtual-machine'
+          ? { targetKind: machine.kind, targetHostId: machine.hostId, targetDeviceId: machine.uuid }
+          : { targetKind: machine.kind, targetDeviceId: machine.id }
       auditRefusal = reason => auditRequest(actor, op, { requestId, targetId: params.id, reason, ...named }, 'failure')
     }
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }

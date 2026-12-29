@@ -105,7 +105,7 @@ export class AdbCommandRunner {
       exitCode: number;
     }>((resolve, reject) => {
       if (signal?.aborted) {
-        reject(this.failure("was cancelled."));
+        reject(this.failure("was cancelled before it was sent."));
         return;
       }
       const child = this.spawn(args);
@@ -151,11 +151,11 @@ export class AdbCommandRunner {
       child.on("close", (code, signal) => {
         cleanup();
         if (termination) {
-          const detail =
+          reject(
             termination === "timeout"
-              ? `timed out after ${timeoutMs}ms.`
-              : "was cancelled.";
-          reject(this.failure(detail));
+              ? this.failure(`timed out after ${timeoutMs}ms.`, "adb_timed_out")
+              : this.failure("was cancelled.", "adb_interrupted"),
+          );
           return;
         }
         if (code === null) {
@@ -164,6 +164,7 @@ export class AdbCommandRunner {
               signal
                 ? `was terminated by ${signal}.`
                 : "returned no exit code.",
+              "adb_interrupted",
             ),
           );
           return;
@@ -200,7 +201,13 @@ export class AdbCommandRunner {
       : text;
   }
 
-  private failure(detail: string) {
-    return new InternalServerErrorException(`adb command ${detail}`);
+  /** The code tells a caller that the command was sent and may have run. */
+  private failure(detail: string, code?: "adb_timed_out" | "adb_interrupted") {
+    const message = `adb command ${detail}`;
+    return new InternalServerErrorException(
+      code
+        ? { statusCode: 500, error: "Internal Server Error", code, message }
+        : message,
+    );
   }
 }

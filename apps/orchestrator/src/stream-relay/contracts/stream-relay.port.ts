@@ -1,3 +1,4 @@
+import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import type { Duplex, Readable } from 'node:stream';
 import type { WebSocket } from 'ws';
 
@@ -16,7 +17,7 @@ export type StreamRelayErrorCode =
   | 'busy'
   /** The workspace refused the request, or the relay refused its content. */
   | 'upstream_refused'
-  /** The workspace has no such file or folder, or no screen yet. */
+  /** The workspace has no such file or folder, no screen yet, or takes no input from programs. */
   | 'not_found'
   /** The relay itself does not answer, or does not serve this orchestrator. */
   | 'unavailable';
@@ -44,8 +45,14 @@ export interface WorkspaceStreamTarget {
   masterToken: string;
 }
 
-/** The session tokens of a workspace, and what each may do there. */
-export type WorkspaceTokens = Record<string, { role: 'controller' | 'viewer' }>;
+/**
+ * The session tokens of a workspace, and what each may do there. While one
+ * `holdsInput`, no other stream can use the mouse and keyboard.
+ */
+export type WorkspaceTokens = Record<
+  string,
+  { role: 'controller' | 'viewer'; holdsInput?: true }
+>;
 
 export interface WorkspaceFolderEntry {
   name: string;
@@ -111,6 +118,17 @@ export interface StreamRelayPort {
     target: WorkspaceStreamTarget,
     signal?: AbortSignal,
   ): Promise<Buffer>;
+  /**
+   * Does one input on the workspace's screen, with the token that its
+   * container was started with for this. Resolves when it is done. After
+   * `timeout`, `unavailable` and an aborted signal it may still have happened.
+   */
+  sendInputToWorkspace(
+    address: string,
+    inputToken: string,
+    input: WorkspaceInput,
+    signal?: AbortSignal,
+  ): Promise<void>;
   /** Folders first, then by name. An empty path is the folder that the workspace serves files from. */
   listWorkspaceFolder(
     target: WorkspaceStreamTarget,

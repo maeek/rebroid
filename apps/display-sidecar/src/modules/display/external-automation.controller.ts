@@ -15,6 +15,7 @@ import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
 import { AdbService } from "../adb/adb.service";
+import { DeviceClipboard } from "../adb/device-clipboard";
 import { runAttachmentRequest } from "../external-adb/attachment-request-signal";
 import { ExternalAdbAttachments } from "../external-adb/external-adb-attachments";
 import { SidecarAuthGuard } from "../shared/sidecar-auth.guard";
@@ -63,6 +64,7 @@ export class ExternalAutomationController {
   constructor(
     private readonly attachments: ExternalAdbAttachments,
     private readonly adb: AdbService,
+    private readonly clipboard: DeviceClipboard,
     private readonly config: SidecarConfigService,
   ) {}
 
@@ -95,9 +97,9 @@ export class ExternalAutomationController {
   ) {
     switch (operation.operation) {
       case "readClipboard":
-        return this.adb.getClipboard(id);
+        return this.clipboard.read(id, signal);
       case "writeClipboard":
-        return this.adb.setClipboard(id, operation.text);
+        return this.clipboard.write(id, operation.text, signal);
       case "dumpUi": {
         const result = await this.adb.dumpUi(id, signal);
         return result.status === "available"

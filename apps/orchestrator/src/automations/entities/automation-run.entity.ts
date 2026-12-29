@@ -29,7 +29,11 @@ export type AutomationRunTrigger =
   (typeof AutomationRunTrigger)[keyof typeof AutomationRunTrigger];
 
 export type AutomationRunTargetKind =
-  'managed' | 'external' | 'virtual-machine' | 'container';
+  | 'managed'
+  | 'external'
+  | 'virtual-machine'
+  | 'container-workspace'
+  | 'container';
 
 @Entity({ name: 'automation_runs' })
 export class AutomationRun {

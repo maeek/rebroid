@@ -1,5 +1,6 @@
 import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { useTranslations } from 'next-intl'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import type { MissingMachines, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
@@ -19,7 +20,7 @@ export const useMachineIssue = () => {
     missing: MissingMachines
   }) => {
     if (!type || !target) return undefined
-    if (machineTypeTargets[type] !== target.kind) return t('wrongType', { type })
+    if (machineTypeTargets[type] !== target.kind) return t('wrongType', { type: machineTypeWord(type) })
     if (machine?.unowned) return t('noOwner')
     if (machine || missing[type]) return undefined
     return t('missing')

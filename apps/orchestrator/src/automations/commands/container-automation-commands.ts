@@ -107,4 +107,44 @@ export const createContainerAutomationCommands =
         return { summary: commandExitMessage(0), data };
       },
     }),
+    defineAutomationCommand({
+      uses: 'container.readLogs',
+      label: 'Read container log',
+      description:
+        'Reads the newest lines that the container wrote to its log, also when it is off.',
+      requiredPermissions: ['automations:run'],
+      needs: ['logs'],
+      schema: z.object({
+        lines: z
+          .int()
+          .min(1)
+          .max(1_000)
+          .default(100)
+          .describe('How many of the newest lines to read.'),
+      }),
+      outputs: [
+        {
+          key: 'log',
+          label: 'Log',
+          type: 'string',
+          description:
+            'The lines, the newest last. Older lines are left out when they are longer than 64 KiB together.',
+        },
+        {
+          key: 'lineCount',
+          label: 'Number of lines',
+          type: 'number',
+          description: 'How many lines were read.',
+        },
+      ],
+      execute: async ({ lines }, { logs, abortSignal }) => {
+        const read = await logs.read({ tail: lines, signal: abortSignal });
+        return {
+          summary: read.length
+            ? `Read ${read.length} line(s) of the log.`
+            : 'The log is empty.',
+          data: { log: read.join('\n'), lineCount: read.length },
+        };
+      },
+    }),
   ];

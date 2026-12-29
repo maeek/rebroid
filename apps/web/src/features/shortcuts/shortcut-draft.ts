@@ -37,9 +37,8 @@ export type ShortcutDraftAction =
 
 const savedMachine = (target: WorkflowShortcutInput['target']): WorkflowMachineRef => {
   if (isDeviceShortcutTarget(target)) return { kind: target.kind, id: target.targetDeviceId }
-  return target.kind === 'container'
-    ? { kind: target.kind, id: target.name }
-    : { kind: target.kind, hostId: target.hostId, id: target.uuid }
+  if (target.kind === 'container') return { kind: target.kind, id: target.name }
+  return target.kind === 'container-workspace' ? target : { kind: target.kind, hostId: target.hostId, id: target.uuid }
 }
 
 export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraft {
@@ -101,10 +100,19 @@ function targetOf(draft: ShortcutDraft, machine: WorkflowRunMachine): WorkflowSh
   }
 }
 
-/** What a shortcut can open after its run: the viewer of a device or the console of a virtual machine. */
-export function screenOf(type: WorkflowMachineType | undefined, canOpenConsole: boolean) {
+/** The screens besides those of devices that the account may open. */
+export type OpenableScreens = { console: boolean; container: boolean }
+
+export const noScreens: OpenableScreens = { console: false, container: false }
+
+/** The labels of what opens them. */
+export const openLabels = { viewer: 'openViewer', console: 'openConsole', container: 'openContainer' } as const
+
+/** What a shortcut can open after its run: the viewer of a device, a console, or the screen of a container. */
+export function screenOf(type: WorkflowMachineType | undefined, openable: OpenableScreens) {
   if (type === 'android') return 'viewer'
-  return type === 'virtual-machine' && canOpenConsole ? 'console' : null
+  if (type === 'container-workspace' && openable.container) return 'container'
+  return type === 'virtual-machine' && openable.console ? 'console' : null
 }
 
 export function canSaveShortcutDraft(
@@ -120,7 +128,7 @@ export function shortcutDraftInput(
   draft: ShortcutDraft,
   workflow: ShortcutWorkflowOption,
   machine: WorkflowRunMachine,
-  canOpenConsole: boolean
+  openable: OpenableScreens
 ): WorkflowShortcutInput {
   const settings = currentInputSettings(draft, workflow)
   return {
@@ -134,9 +142,7 @@ export function shortcutDraftInput(
       }
     }),
     presentation:
-      draft.openViewer && screenOf(workflowMachineType(workflow), canOpenConsole)
-        ? 'open-viewer-on-success'
-        : 'stay-here',
+      draft.openViewer && screenOf(workflowMachineType(workflow), openable) ? 'open-viewer-on-success' : 'stay-here',
     target: targetOf(draft, machine)
   }
 }

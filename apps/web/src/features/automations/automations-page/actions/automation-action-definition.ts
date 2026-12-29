@@ -19,6 +19,7 @@ export type AutomationActionIconKey =
   | 'message'
   | 'mouse'
   | 'network'
+  | 'pause'
   | 'play'
   | 'power'
   | 'route'

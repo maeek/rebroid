@@ -4,14 +4,18 @@ import {
   type IncomingMessage,
   type OutgoingHttpHeaders,
 } from "node:http";
+import type { WorkspaceInput } from "@rebroid/core/contracts/workspace-input";
 import { WebSocket } from "ws";
 import type { Dial } from "./dial";
 import { RelayError, type RelayErrorCode } from "./relay-error";
+import { selkiesActionOf } from "./workspace-input";
 
 const WORKSPACE_PORT = 3000;
 const HANDSHAKE_TIMEOUT_MS = 10_000;
 /** How long an answer that has begun may stand still. */
 const STALLED_AFTER_MS = 2 * 60_000;
+/** The answer to an input is a few short fields. */
+const MAX_INPUT_ANSWER_BYTES = 64 * 1024;
 /** The origin workspaces are started with as the only allowed one. No page has it. */
 const WORKSPACE_ORIGIN = "https://stream.rebroid.internal";
 
@@ -26,7 +30,31 @@ interface WorkspacePost {
   signal: AbortSignal;
   /** Writes the body and ends the request. */
   send: (request: ClientRequest) => Promise<void>;
+  /** Reads the body of a success, and throws when it says that nothing came of it. */
+  readAnswer?: (response: IncomingMessage) => Promise<void>;
+  /** What a refusal means here, where it is not only a refusal. */
+  refusals?: Partial<Record<number, RelayErrorCode>>;
 }
+
+/** Selkies answers 200 also when it could not do what it was asked, and then says so in `error`. */
+const assertInputDone = async (response: IncomingMessage) => {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  let answer: unknown;
+  try {
+    for await (const chunk of response as AsyncIterable<Buffer>) {
+      bytes += chunk.byteLength;
+      if (bytes > MAX_INPUT_ANSWER_BYTES)
+        throw new RelayError("upstream_refused");
+      chunks.push(chunk);
+    }
+    answer = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new RelayError("upstream_refused");
+  }
+  if (typeof answer !== "object" || answer === null || "error" in answer)
+    throw new RelayError("upstream_refused");
+};
 
 /** The path below `/api/files/`, one segment at a time, so that a name cannot add to the address. */
 const fileUrl = (path: string) =>
@@ -36,18 +64,21 @@ const fileUrl = (path: string) =>
 export class WorkspaceClient {
   constructor(private readonly dial: Dial) {}
 
-  /** Replaces the session tokens the workspace accepts. */
+  /**
+   * Replaces the session tokens the workspace accepts. While one of them holds
+   * the input, no other stream can use the mouse and keyboard.
+   */
   setTokens(
     address: string,
     masterToken: string,
-    tokens: Record<string, { role: WorkspaceRole }>,
+    tokens: Record<string, { role: WorkspaceRole; holdsInput?: boolean }>,
     signal: AbortSignal,
   ) {
     const body = JSON.stringify(
       Object.fromEntries(
-        Object.entries(tokens).map(([token, { role }]) => [
+        Object.entries(tokens).map(([token, { role, holdsInput }]) => [
           token,
-          { role, slot: null },
+          { role, slot: null, ...(holdsInput && { mk_control: true }) },
         ]),
       ),
     );
@@ -84,6 +115,34 @@ export class WorkspaceClient {
       },
       signal,
       send,
+    });
+  }
+
+  /**
+   * Does one input on the workspace's screen and resolves when it is done. It
+   * fails with `not_found` in a workspace that takes no input with this token.
+   */
+  async input(
+    address: string,
+    token: string,
+    input: WorkspaceInput,
+    signal: AbortSignal,
+  ) {
+    const body = JSON.stringify(selkiesActionOf(input));
+    await this.post({
+      address,
+      path: "/api/computer-use",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        "content-length": Buffer.byteLength(body),
+      },
+      signal,
+      send: async (request) => {
+        request.end(body);
+      },
+      readAnswer: assertInputDone,
+      refusals: { 401: "not_found", 404: "not_found", 503: "busy" },
     });
   }
 
@@ -198,7 +257,15 @@ export class WorkspaceClient {
     });
   }
 
-  private async post({ address, path, headers, signal, send }: WorkspacePost) {
+  private async post({
+    address,
+    path,
+    headers,
+    signal,
+    send,
+    readAnswer,
+    refusals = {},
+  }: WorkspacePost) {
     const socket = await this.dial(address, WORKSPACE_PORT, signal);
     const request = httpRequest({
       createConnection: () => socket,
@@ -212,8 +279,13 @@ export class WorkspaceClient {
     const answered = new Promise<number>((resolve, reject) => {
       const refused = () => reject(new RelayError("upstream_refused"));
       request.once("response", (response) => {
+        const status = response.statusCode ?? 0;
+        if (readAnswer && status === 200) {
+          readAnswer(response).then(() => resolve(status), reject);
+          return;
+        }
         response.resume();
-        resolve(response.statusCode ?? 0);
+        resolve(status);
       });
       request.on("error", refused);
       request.once("close", refused);
@@ -232,7 +304,7 @@ export class WorkspaceClient {
     try {
       const status = await Promise.race([answered, unanswered]);
       if (status < 200 || status > 299)
-        throw new RelayError("upstream_refused");
+        throw new RelayError(refusals[status] ?? "upstream_refused");
     } finally {
       clearTimeout(timer);
       request.destroy();

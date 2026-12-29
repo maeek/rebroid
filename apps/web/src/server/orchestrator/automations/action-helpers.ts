@@ -1,6 +1,10 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
 import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
-import { externalDefinitionIssue, type WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
+import {
+  externalDefinitionIssue,
+  type WorkflowTargetKind,
+  type WorkflowTargetOffer
+} from '@rebroid/core/automation/target-capabilities'
 import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -8,6 +12,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
+import { targetPermissions } from '@/shared/permissions/workflows'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
@@ -31,6 +36,11 @@ type CurrentAutomationUser = Pick<
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
   assertPermission(user.permissions, permission, 'You do not have permission to use automations.')
+
+/** Checks that the account may see the kind of machine a workflow is to run on. */
+export const assertMayViewTarget = (user: CurrentAutomationUser, kind: WorkflowTargetKind) => {
+  for (const permission of targetPermissions[kind]) assertAutomationPermission(user, permission)
+}
 
 export const requireAutomationUser = async (permission: PermissionId, response?: 'api') => {
   const user = await getCurrentUserContext(response)

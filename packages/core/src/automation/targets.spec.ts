@@ -30,6 +30,18 @@ describe("workflowTargetSchema", () => {
       assert.equal(workflowTargetSchema.safeParse(target).success, false);
   });
 
+  it("reads a container workspace by its id, in lower case and without a host", () => {
+    assert.deepEqual(
+      workflowTargetSchema.parse({ kind: "container-workspace", id: uuid }),
+      { kind: "container-workspace", id: uuid.toLowerCase() },
+    );
+    for (const target of [
+      { kind: "container-workspace", id: "../other" },
+      { kind: "container-workspace", id: uuid, hostId: "local" },
+    ])
+      assert.equal(workflowTargetSchema.safeParse(target).success, false);
+  });
+
   it("reads a container by its name, with the id a person picked", () => {
     const id = "0a".repeat(32);
     for (const target of [

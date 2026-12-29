@@ -63,6 +63,7 @@ const targetDetails: Record<
     t('profile', { name: run.targetProfileName ?? 'default', mode: run.targetProfileMode ?? 'persistent' }),
   external: t => t('externalAdb'),
   'virtual-machine': t => t('virtualMachine'),
+  'container-workspace': t => t('containerWorkspace'),
   container: t => t('container')
 }
 

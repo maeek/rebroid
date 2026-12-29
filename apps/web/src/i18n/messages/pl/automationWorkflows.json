@@ -16,7 +16,8 @@
     "lastRun": "Ostatnie uruchomienie",
     "anyRun": "Dowolne uruchomienie",
     "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}",
-    "container": "Kontener Dockera"
+    "container": "Kontener Dockera",
+    "containerWorkspace": "Aplikacja lub pulpit"
   },
   "unavailable": {
     "description": "Dane automatyzacji są chwilowo niedostępne.",
@@ -46,24 +47,25 @@
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
     "virtualMachines": "Maszyny wirtualne",
-    "containers": "Kontenery Dockera"
+    "containers": "Kontenery Dockera",
+    "containerWorkspaces": "Aplikacje i pulpity"
   },
   "targetField": {
     "loadFailed": "Nie udało się wczytać maszyn",
-    "unread": "{type, select, docker {Nie udało się wczytać kontenerów} other {Nie udało się wczytać maszyn wirtualnych}}",
+    "unread": "{type, select, docker {Nie udało się wczytać kontenerów} workspace {Nie udało się wczytać aplikacji i pulpitów} other {Nie udało się wczytać maszyn wirtualnych}}",
     "retry": "Spróbuj ponownie",
     "loading": "Wczytywanie maszyn…",
     "label": "Maszyna",
     "placeholder": "Wybierz maszynę",
     "workflowFirst": "Najpierw wybierz przepływ",
-    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} docker {Brak dostępnych kontenerów} other {Brak dostępnych maszyn wirtualnych}}",
-    "emptyDescription": "{type, select, docker {Kontenery należące do Rebroid nie są wyświetlane.} other {Przepływ działa na maszynie, której jesteś właścicielem.}}",
+    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} docker {Brak dostępnych kontenerów} workspace {Brak dostępnych aplikacji i pulpitów} other {Brak dostępnych maszyn wirtualnych}}",
+    "emptyDescription": "{type, select, docker {Kontenery należące do Rebroid nie są wyświetlane.} workspace {Przepływ działa na aplikacji lub pulpicie, które masz już w kontenerze, także zatrzymanym.} other {Przepływ działa na maszynie, której jesteś właścicielem.}}",
     "openMachines": "Otwórz Maszyny",
     "openContainers": "Otwórz Kontenery",
     "noOwner": "Ta maszyna nie ma właściciela",
     "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>",
     "missing": "Ta maszyna jest niedostępna. Wybierz inną maszynę.",
-    "wrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} other {maszynę wirtualną}}."
+    "wrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} workspace {aplikację lub pulpit} other {maszynę wirtualną}}."
   },
   "runOnDevice": {
     "button": "Uruchom",

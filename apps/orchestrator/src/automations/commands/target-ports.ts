@@ -10,6 +10,9 @@ const portOf = {
   start: 'power',
   stop: 'power',
   restart: 'power',
+  pause: 'power',
+  resume: 'power',
+  reset: 'reset',
   snapshots: 'snapshots',
   screen: 'screen',
   pointer: 'pointer',
@@ -19,10 +22,12 @@ const portOf = {
   // The agent sees the machine through its screen. What it does are steps of their own.
   ai: 'screen',
   exec: 'commands',
+  logs: 'logs',
   shell: 'shell',
   files: 'files',
   network: 'network',
   android: 'android',
+  'android-apps': 'androidApps',
   'android-ui': 'androidUi',
   'android-system': 'androidSystem',
 } as const satisfies Record<TargetCapability, keyof TargetAdapters>;

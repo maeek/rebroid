@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { ExternalAutomationOperation } from '@rebroid/core/android/android-device';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ import type {
   AndroidConnectedAdapters,
   ExternalAutomationApplication,
 } from '../../contracts/android-apps-automation.port';
+import { TargetOperationError } from '../../../workflow-targets/contracts/machine-ports';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import { ExternalDevicesRepository } from './external-devices.repository';
@@ -23,6 +25,19 @@ const unavailable = () =>
     message:
       'This workflow requires the external attachment that was verified when it was queued.',
   });
+/** Repeating these after a lost answer is harmless. */
+const readOperations = new Set<ExternalAutomationOperation['operation']>([
+  'dumpUi',
+  'readClipboard',
+]);
+
+/** The broker does not say whether an operation reached the device before it failed. */
+const mayHaveRun = (error: unknown): never => {
+  if (!(error instanceof ServiceUnavailableException)) throw error;
+  throw new ServiceUnavailableException(error.getResponse(), {
+    cause: new TargetOperationError(error.message, 'uncertain'),
+  });
+};
 const executed = z.object({ executed: z.literal(true) });
 const clipboard = z.object({ text: z.string(), supported: z.boolean() });
 
@@ -110,7 +125,18 @@ export class ExternalAutomationDeviceService {
       input: ExternalAutomationOperation,
       schema: z.ZodType<T>,
       signal?: AbortSignal,
-    ) => this.broker.automate(app.id, attachment(app), input, schema, signal);
+    ) => {
+      const answer = this.broker.automate(
+        app.id,
+        attachment(app),
+        input,
+        schema,
+        signal,
+      );
+      return readOperations.has(input.operation)
+        ? answer
+        : answer.catch(mayHaveRun);
+    };
     const adb: AndroidConnectedAdapters['adb'] = {
       tap: (app, x, y, signal) =>
         send(app, { operation: 'tap', x, y }, executed, signal),

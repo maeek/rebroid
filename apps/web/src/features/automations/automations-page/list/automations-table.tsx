@@ -50,10 +50,12 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 const scheduledTargets = ({
   targetDeviceIds,
   targetVirtualMachines,
+  targetContainerWorkspaces,
   targetContainers
 }: AutomationGridRow): WorkflowTargetRef[] => [
   ...targetDeviceIds.map(id => ({ kind: 'device' as const, id })),
   ...targetVirtualMachines.map(({ hostId, uuid }) => ({ kind: 'virtual-machine' as const, hostId, uuid })),
+  ...targetContainerWorkspaces.map(({ id }) => ({ kind: 'container-workspace' as const, id })),
   ...targetContainers.map(({ name }) => ({ kind: 'container' as const, name }))
 ]
 

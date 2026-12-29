@@ -12,8 +12,14 @@ export interface ContainerCommandsPort {
   ): Promise<ContainerCommandOutput>;
 }
 
+/** Reads the log of the container a workflow is bound to. */
+export interface ContainerLogsPort {
+  read(options: { tail: number; signal?: AbortSignal }): Promise<string[]>;
+}
+
 declare module '../../workflow-targets/contracts/workflow-targets.port' {
   interface TargetAdapters {
     commands?: ContainerCommandsPort;
+    logs?: ContainerLogsPort;
   }
 }

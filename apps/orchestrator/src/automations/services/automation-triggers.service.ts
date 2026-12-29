@@ -57,6 +57,7 @@ import {
   isSameTarget,
   storedTargetColumns,
   storedTargetOf,
+  machineNouns,
 } from './stored-target';
 
 const bindingFor = (
@@ -79,7 +80,7 @@ const assertNoDeviceOptions = (
 ) => {
   if (profileMode || profileName || triggerConfig?.startPolicy != null)
     throw new BadRequestException(
-      `${kind === 'container' ? 'A container' : 'A virtual machine'} takes no profile or startup options.`,
+      `${machineNouns[kind]} takes no profile or startup options.`,
     );
 };
 

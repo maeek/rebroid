@@ -35,6 +35,7 @@ import {
 } from '../setup-state/contracts/setup-state.port';
 import { SetupStateModule } from '../setup-state/setup-state.module';
 import { StreamRelayModule } from '../stream-relay/stream-relay.module';
+import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
 import { OfferedImages } from './catalog/offered-images.service';
 import { WorkspaceCatalogService } from './catalog/workspace-catalog.service';
 import { ContainerWorkspaceOwnersController } from './controllers/container-workspace-owners.controller';
@@ -67,6 +68,7 @@ import { ContainerWorkspacesSecurityAuditContribution } from './platform/contain
 import { WorkspaceRegistriesService } from './registries/workspace-registries.service';
 import { WorkspacePolicyTargets } from './runtime/workspace-policy-targets';
 import { WorkspaceRuntimeService } from './runtime/workspace-runtime.service';
+import { WorkspaceScreenHolds } from './streams/workspace-screen-holds';
 import { WorkspaceStreamAccessClient } from './streams/workspace-stream-access.client';
 import { WorkspaceStreamMetrics } from './streams/workspace-stream-metrics';
 import { WorkspaceStreamRevocationController } from './streams/workspace-stream-revocation.controller';
@@ -78,6 +80,7 @@ import { WorkspaceStreamsService } from './streams/workspace-streams.service';
 import { WorkspaceStartPlans } from './templates/workspace-start-plans.service';
 import { WorkspaceTemplateRules } from './templates/workspace-template-rules.service';
 import { WorkspaceTemplatesService } from './templates/workspace-templates.service';
+import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-workspace-workflow-target.provider';
 
 /** Containers with a desktop or an app, behind `feature.container-workspaces`. */
 @Module({
@@ -97,6 +100,7 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     SecurityAuditContributionsModule,
     SetupStateModule,
     StreamRelayModule,
+    WorkflowTargetsModule,
     TypeOrmModule.forFeature([
       ContainerWorkspace,
       WorkspaceRegistryRow,
@@ -143,9 +147,11 @@ import { WorkspaceTemplatesService } from './templates/workspace-templates.servi
     WorkspaceStreamAccessClient,
     WorkspaceStreamTargets,
     WorkspaceStreamTokens,
+    WorkspaceScreenHolds,
     WorkspaceStreamsService,
     WorkspaceFilesService,
     WorkspaceScreenshotsService,
+    ContainerWorkspaceWorkflowTargetProvider,
   ],
 })
 export class ContainerWorkspacesModule {

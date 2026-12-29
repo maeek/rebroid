@@ -49,6 +49,15 @@ const runHrefFor = (target: WorkflowShortcut['target'], { runId, runHref }: Invo
   return deviceHref(target.targetDeviceId, 'workflows', { run: runId })
 }
 
+const screenLabels = {
+  managed: { opens: 'opensViewer', open: 'openViewer' },
+  external: { opens: 'opensViewer', open: 'openViewer' },
+  'virtual-machine': { opens: 'opensConsole', open: 'openConsole' },
+  'container-workspace': { opens: 'opensContainer', open: 'openContainer' },
+  // A Docker container has no screen, so its shortcuts always stay here.
+  container: { opens: 'opensViewer', open: 'openViewer' }
+} as const satisfies Record<WorkflowShortcut['target']['kind'], { opens: string; open: string }>
+
 function runOutcomeKey(completed: boolean, failed: boolean) {
   if (completed) return 'completed'
   return failed ? 'failed' : 'canceled'
@@ -245,7 +254,7 @@ export function ShortcutRow({
       setPending(false)
     }
   }
-  const hasConsole = shortcut.target.kind === 'virtual-machine'
+  const screen = screenLabels[shortcut.target.kind]
   const runHref = invocation && runHrefFor(shortcut.target, invocation)
   const summary = [
     shortcut.workflowName === shortcut.name
@@ -253,7 +262,7 @@ export function ShortcutRow({
       : t('workflowOnTarget', { workflow: shortcut.workflowName, target: shortcut.targetName }),
     shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? t('startsApp') : '',
     shortcut.inputSettings?.askBeforeRun ? t('reviewsInputs') : '',
-    shortcut.presentation === 'open-viewer-on-success' ? t(hasConsole ? 'opensConsole' : 'opensViewer') : t('staysHere')
+    shortcut.presentation === 'open-viewer-on-success' ? t(screen.opens) : t('staysHere')
   ]
     .filter(Boolean)
     .join(' · ')
@@ -369,7 +378,7 @@ export function ShortcutRow({
                     href={invocation.viewerHref}
                     prefetch={false}
                   >
-                    {t(hasConsole ? 'openConsole' : 'openViewer')}
+                    {t(screen.open)}
                   </Link>
                 </Button>
               ) : null}

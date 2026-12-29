@@ -80,10 +80,10 @@ describe('automation YAML schema', () => {
     expect(properties.spec.required).toContain('inputs')
     expect(inputs.maxItems).toBe(33)
     expect(inputs.items.properties.type).toEqual({
-      enum: ['text', 'secret', 'android', 'docker', 'virtual-machine']
+      enum: ['text', 'secret', 'android', 'docker', 'virtual-machine', 'container-workspace']
     })
     expect(inputs.items.allOf).toContainEqual({
-      if: { properties: { type: { enum: ['android', 'docker', 'virtual-machine'] } } },
+      if: { properties: { type: { enum: ['android', 'docker', 'virtual-machine', 'container-workspace'] } } },
       then: { properties: { required: { enum: [true] } } }
     })
   })

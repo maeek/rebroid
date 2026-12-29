@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { MachineKindCards } from '@/shared/ui/machine-kind-cards'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -30,8 +31,8 @@ export const WorkflowTypeChooser = ({
             loading={loading}
             cards={types.map(type => ({
               kind: type,
-              title: typeText('name', { type }),
-              description: typeText('description', { type }),
+              title: typeText('name', { type: machineTypeWord(type) }),
+              description: typeText('description', { type: machineTypeWord(type) }),
               href: withQuery(pagePath('/automations/workflows/new'), { type })
             }))}
           />

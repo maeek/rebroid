@@ -1,6 +1,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { personalShortcutUser } from '@/server/shortcuts/access'
 import { readMachineShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { canOpenVmConsole } from '@/shared/permissions/vm-console'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ShortcutList } from './shortcut-list'
@@ -13,7 +14,9 @@ export async function PersonalShortcuts() {
   })
   if (!initial.ok && ['unauthenticated', 'forbidden', 'not_found'].includes(initial.error.code)) return null
   const { shortcutKinds } = user
-  const runsOnOtherMachines = user.canRunWorkflows && (shortcutKinds['virtual-machine'] || shortcutKinds.container)
+  const runsOnOtherMachines =
+    user.canRunWorkflows &&
+    (shortcutKinds['virtual-machine'] || shortcutKinds['container-workspace'] || shortcutKinds.container)
   let hasMachines = true
   if (initial.ok && !initial.data.length) {
     const options = await runSafeAction(() => readMachineShortcutOptions('all'), {
@@ -33,7 +36,10 @@ export async function PersonalShortcuts() {
       canRunWorkflows={user.canRunWorkflows}
       canStart={launch.canStart}
       canPinProfile={launch.canSwitchProfile}
-      canOpenConsole={canOpenVmConsole(user.permissions)}
+      openable={{
+        console: canOpenVmConsole(user.permissions),
+        container: containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin).open
+      }}
     />
   )
 }

@@ -515,10 +515,47 @@ describe('a workflow run on a container', () => {
     ]);
   });
 
+  it('pauses, reads the state, and goes on', async () => {
+    engine.log.push(
+      outputFrame('stdout', '2026-01-02T03:04:05.000000000Z ready\n'),
+    );
+    const run = await finish([
+      step('machine.pause'),
+      step('machine.readState'),
+      step('machine.resume'),
+      step('machine.resume', { id: 'again' }),
+      step('container.readLogs', { with: { lines: 5 } } as never),
+    ]);
+    expect(run).toMatchObject({ status: 'success' });
+    expect(sent()).toEqual(['pause', 'unpause']);
+    expect(
+      (await world.results(run.id)).map(({ output }) => output),
+    ).toMatchObject([
+      { alreadyPaused: false },
+      { state: 'paused', health: '' },
+      { alreadyRunning: false },
+      { alreadyRunning: true },
+      { log: 'ready', lineCount: 1 },
+    ]);
+    expect(engine.activity.mock.calls.map(([{ action }]) => action)).toEqual([
+      'pause',
+      'unpause',
+    ]);
+  });
+
+  it('fails to pause a container that is off', async () => {
+    engine.put({ name: 'db', state: { Status: 'exited', Running: false } });
+    expect(await finish([step('machine.pause')])).toMatchObject({
+      status: 'failed',
+    });
+    expect(engine.changes()).toEqual([]);
+  });
+
   it('refuses steps for a device or a guest agent', async () => {
     for (const refused of [
       step('android.pressHome'),
       step('machine.waitForState', { with: { state: 'guest-agent' } }),
+      step('machine.reset'),
     ])
       await expect(start([refused])).rejects.toThrow(
         'This workflow cannot run on a container because of its steps',

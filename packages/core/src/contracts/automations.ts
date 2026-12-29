@@ -187,6 +187,11 @@ const automationGridRowSchema = named("AutomationGridRowDto", {
       }),
     )
     .meta({ description: "The virtual machines that a schedule runs on." }),
+  targetContainerWorkspaces: z
+    .array(named("ScheduledContainerWorkspaceDto", { id: z.string() }))
+    .meta({
+      description: "The container workspaces that a schedule runs on.",
+    }),
   targetContainers: z
     .array(named("ScheduledContainerDto", { name: z.string() }))
     .meta({ description: "The containers that a schedule runs on." }),

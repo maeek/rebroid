@@ -55,17 +55,35 @@ export const screenshotSchema = z.object({});
 
 export const emptyInputSchema = z.object({});
 
-export const packageNameSchema = z.object({
-  packageName: z
-    .string()
-    .trim()
-    .min(1)
-    .max(255)
-    .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/, {
-      message: 'Package name must be a valid Android package identifier.',
-    }),
+const packageNameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/, {
+    message: 'Package name must be a valid Android package identifier.',
+  });
+
+export const packageChangeSchema = z.object({
+  packageName: packageNameField,
   timeoutMs: timeoutSchema,
-  requireSuccess: z.boolean().optional().default(false),
+});
+
+export const installApkSchema = z.object({
+  apkId: z.uuid().describe('The id of an APK in the library.'),
+  timeoutMs: z
+    .int()
+    .min(10_000)
+    .max(600_000)
+    .default(180_000)
+    .describe('How long copying and installing may take together.'),
+});
+
+export const packageNameSchema = z.object({
+  packageName: packageNameField,
+  timeoutMs: timeoutSchema,
+  /** Saved workflows hold it. A launch that fails always fails its step now. */
+  requireSuccess: z.boolean().optional().meta({ deprecated: true }),
 });
 
 export const openSystemSettingsSchema = z.object({

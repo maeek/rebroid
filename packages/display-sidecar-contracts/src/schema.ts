@@ -509,9 +509,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read Android clipboard text through ADB. */
+        /** Read Android clipboard text. */
         get: operations["AdbController_getClipboard"];
-        /** Set Android clipboard text through ADB. */
+        /** Set Android clipboard text. */
         put: operations["AdbController_setClipboard"];
         post?: never;
         delete?: never;

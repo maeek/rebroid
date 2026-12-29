@@ -1,4 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { DataSource, Repository } from 'typeorm';
 import type { ExternalAutomationApplication } from '../../contracts/android-apps-automation.port';
@@ -14,7 +17,7 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
   let devices: Repository<ExternalAndroidDevice>;
   let service: ExternalAutomationDeviceService;
-  const broker = { inspect: jest.fn() };
+  const broker = { inspect: jest.fn(), automate: jest.fn() };
   const registrations = {
     assertEnabled: jest.fn(),
     recordAttachmentActivity: jest.fn(),
@@ -198,5 +201,17 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
       service.assertCurrent(expected, controller.signal),
     ).rejects.toThrow();
     expect(registrations.recordAttachmentActivity).not.toHaveBeenCalled();
+  });
+
+  it('says that an action may have run when the broker loses its answer', async () => {
+    const lost = new ServiceUnavailableException('Broker unavailable.');
+    broker.automate.mockRejectedValue(lost);
+    const { adb } = service.adapters();
+
+    await expect(adb.tap(expected, 1, 2)).rejects.toMatchObject({
+      status: 503,
+      cause: { outcome: 'uncertain' },
+    });
+    await expect(adb.dumpUi(expected)).rejects.toBe(lost);
   });
 });

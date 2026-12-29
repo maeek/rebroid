@@ -1,10 +1,14 @@
 import type { PermissionId } from "../access/permissions";
 import { visitAutomationSteps, type AutomationDefinition } from "./definition";
 
-export type WorkflowTargetKind = "device" | "virtual-machine" | "container";
+export type WorkflowTargetKind =
+  "device" | "virtual-machine" | "container-workspace" | "container";
 
 /** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
 export const containerEngineHostId = "container-engine";
+
+/** The host stored for a container workspace, which only runs on Rebroid's own. Never empty, as above. */
+export const containerWorkspaceHostId = "container-workspaces";
 
 /** Connected devices are of the `device` kind and offer less than managed ones. */
 export type WorkflowTargetOffer = WorkflowTargetKind | "external-device";
@@ -15,6 +19,9 @@ export const targetCapabilities = [
   "start",
   "stop",
   "restart",
+  "pause",
+  "resume",
+  "reset",
   "snapshots",
   "screen",
   "pointer",
@@ -23,10 +30,12 @@ export const targetCapabilities = [
   "clipboard",
   "ai",
   "exec",
+  "logs",
   "shell",
   "files",
   "network",
   "android",
+  "android-apps",
   "android-ui",
   "android-system",
 ] as const;
@@ -37,6 +46,12 @@ export type TargetCapability = (typeof targetCapabilities)[number];
 const consoleInput: readonly PermissionId[] = [
   "virtual-machines:open-console",
   "virtual-machines:control-console",
+];
+
+/** Input on the screen of a container workspace, likewise. */
+const workspaceInput: readonly PermissionId[] = [
+  "container-workspaces:open",
+  "container-workspaces:control",
 ];
 
 /**
@@ -60,6 +75,7 @@ const offeredCapabilities: Readonly<
     files: [],
     network: [],
     android: [],
+    "android-apps": [],
     "android-ui": [],
     "android-system": [],
   },
@@ -76,6 +92,9 @@ const offeredCapabilities: Readonly<
     start: ["virtual-machines:start"],
     stop: ["virtual-machines:stop"],
     restart: ["virtual-machines:restart"],
+    pause: ["virtual-machines:stop"],
+    resume: ["virtual-machines:start"],
+    reset: ["virtual-machines:restart"],
     snapshots: ["virtual-machines:manage-snapshots"],
     screen: ["virtual-machines:open-console"],
     pointer: consoleInput,
@@ -86,8 +105,27 @@ const offeredCapabilities: Readonly<
       "virtual-machines:sync-console-clipboard",
     ],
   },
+  "container-workspace": {
+    state: ["container-workspaces:view"],
+    start: ["container-workspaces:operate"],
+    stop: ["container-workspaces:operate"],
+    restart: ["container-workspaces:operate"],
+    screen: ["container-workspaces:open"],
+    pointer: workspaceInput,
+    text: workspaceInput,
+    "desktop-input": workspaceInput,
+  },
   // `administratorOnlyTargets` guards containers: no permission stands for them.
-  container: { state: [], start: [], stop: [], restart: [], exec: [] },
+  container: {
+    state: [],
+    start: [],
+    stop: [],
+    restart: [],
+    pause: [],
+    resume: [],
+    exec: [],
+    logs: [],
+  },
 };
 
 /** Whether a command with these needs works there. */
@@ -111,6 +149,7 @@ export const permissionsFor = (
 export const awaitedStates = {
   device: [],
   "virtual-machine": ["running", "shut-off", "guest-agent"],
+  "container-workspace": ["running", "shut-off"],
   container: ["running", "shut-off", "healthy"],
 } as const satisfies Record<WorkflowTargetKind, readonly string[]>;
 
@@ -214,5 +253,6 @@ export const externalDefinitionIssue = (
 export const workflowTargetKinds = [
   "device",
   "virtual-machine",
+  "container-workspace",
   "container",
 ] as const satisfies readonly WorkflowTargetKind[];

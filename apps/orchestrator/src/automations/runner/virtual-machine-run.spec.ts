@@ -151,6 +151,7 @@ describe('a workflow run on a virtual machine', () => {
       new TargetOperationError(
         'Timed out waiting for the machine to be off.',
         'failed',
+        { timedOut: true },
       ),
     );
     const { id } = await world.start([

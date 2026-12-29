@@ -29,7 +29,11 @@
         "setEgressGateway": "设置出口网关"
       },
       "assertTextExists": "要求屏幕上存在文本",
-      "assertTextMissing": "要求屏幕上不存在文本"
+      "assertTextMissing": "要求屏幕上不存在文本",
+      "installApk": "安装 APK",
+      "stopPackage": "停止应用",
+      "clearPackageData": "清除应用数据",
+      "uninstallPackage": "卸载应用"
     },
     "flow": {
       "stop": "成功结束工作流",
@@ -60,13 +64,21 @@
       "restart": "重启机器",
       "forceOff": "强制关闭机器",
       "createSnapshot": "创建快照",
-      "revertSnapshot": "恢复到快照"
+      "revertSnapshot": "恢复到快照",
+      "pause": "暂停机器",
+      "resume": "继续运行机器",
+      "reset": "重置机器",
+      "readState": "读取机器状态",
+      "deleteSnapshot": "删除快照"
     },
     "screen": {
       "tap": "点击相对位置",
       "swipe": "滑动",
       "typeText": "输入文本",
-      "capture": "截取屏幕截图"
+      "capture": "截取屏幕截图",
+      "findText": "在画面中查找文本",
+      "waitForText": "等待画面中的文本",
+      "tapText": "点击画面中的文本"
     },
     "mouse": {
       "click": "点击",
@@ -80,12 +92,13 @@
       "write": "设置剪贴板"
     },
     "container": {
-      "exec": "在容器中运行命令"
+      "exec": "在容器中运行命令",
+      "readLogs": "读取容器日志"
     }
   },
   "actionDescription": {
     "android": {
-      "launchPackage": "启动已安装的 Android 应用包。启用 requireSuccess 后，如果 Android 无法启动该应用包，此步骤将失败。",
+      "launchPackage": "启动已安装的 Android 应用包。如果 Android 无法启动该应用包，此步骤将失败。",
       "viewerCommand": "发送受支持的观看端控制命令。",
       "key": "发送 Android 按键事件。",
       "openSystemSettings": "使用类型化、由内部管理的 Android intent 路由打开 Android 系统设置的首页。",
@@ -112,7 +125,11 @@
         "resetPolicy": "将应用限制为仅访问已批准的地址，并清空自定义允许列表 CIDR。"
       },
       "assertTextExists": "当前 Android UI 层级中没有匹配的可见标签时失败。",
-      "assertTextMissing": "当前 Android UI 层级中有匹配的可见标签时失败。"
+      "assertTextMissing": "当前 Android UI 层级中有匹配的可见标签时失败。",
+      "installApk": "从设备所有者的 APK 库安装或更新应用。设备创建时所用的应用会保留。",
+      "stopPackage": "结束应用及其后台任务。如果应用未安装，则步骤失败。",
+      "clearPackageData": "删除应用在设备上保存的所有内容，例如登录信息和设置，并结束应用。如果应用未安装，则步骤失败。",
+      "uninstallPackage": "从设备中移除应用及其数据。如果应用未安装，步骤不会失败。"
     },
     "flow": {
       "stop": "在此步骤成功停止自动化。",
@@ -139,13 +156,21 @@
       "restart": "请求客户机重启，不等待其重新启动完成。",
       "forceOff": "立即关闭机器，不经过客户机关机流程。",
       "createSnapshot": "创建磁盘快照；机器运行时还包括内存。如果机器已有同名快照，则失败。",
-      "revertSnapshot": "将机器恢复到某个快照，并丢弃其当前状态。"
+      "revertSnapshot": "将机器恢复到某个快照，并丢弃其当前状态。",
+      "pause": "冻结机器并保留其内存。如果机器已暂停，则立即成功。",
+      "resume": "让已暂停的机器继续运行。如果机器已在运行，则立即成功。",
+      "reset": "立即重启机器，不经过客户机关机流程。客户机未保存的数据会丢失。",
+      "readState": "读取机器是正在运行、已暂停还是已关机，供后续步骤据此判断。",
+      "deleteSnapshot": "永久删除快照。机器保持当前状态。"
     },
     "screen": {
       "tap": "点击 0 到 1 的归一化屏幕坐标。",
       "swipe": "在 0 到 1 的归一化屏幕坐标的起点和终点之间滑动。",
       "typeText": "在屏幕上获得焦点的字段中输入文本。",
-      "capture": "截取 PNG 截图产物。"
+      "capture": "截取 PNG 截图产物。",
+      "findText": "不使用 AI 模型，读取屏幕画面中的文本，并给出目标文本的位置。如果没有该文本，步骤不会失败。",
+      "waitForText": "不使用 AI 模型，反复读取屏幕画面中的文本，直到出现目标文本。",
+      "tapText": "不使用 AI 模型，反复读取屏幕画面中的文本，直到出现目标文本，然后点击它。"
     },
     "mouse": {
       "click": "在屏幕上的某一点点击鼠标按键，坐标取值为 0 到 1。",
@@ -159,7 +184,8 @@
       "write": "将文本写入剪贴板。"
     },
     "container": {
-      "exec": "运行程序及其参数，不会附加 Shell。退出码不为 0 时步骤失败，输出保存在运行记录中。"
+      "exec": "运行程序及其参数，不会附加 Shell。退出码不为 0 时步骤失败，输出保存在运行记录中。",
+      "readLogs": "读取容器日志中最新的若干行，容器关闭时也可读取。这些行保存在运行记录中。"
     }
   },
   "actionGroup": {
@@ -206,13 +232,31 @@
       "waitForState": "等待容器进入运行或已关机状态，或通过健康检查。",
       "shutdown": "停止容器。超过停止时限后，引擎会强制结束它。",
       "restart": "重启容器；如果容器已关闭，则启动它。",
-      "forceOff": "立即结束容器。"
+      "forceOff": "立即结束容器。",
+      "pause": "冻结容器的所有进程并保留其内存。如果容器已关闭，则失败。",
+      "resume": "让已暂停的容器继续运行。如果容器已关闭，则失败。",
+      "readState": "读取容器是正在运行、已暂停还是已关闭，以及其健康检查结果。"
     }
   },
   "virtualMachineActionDescription": {
     "screen": {
       "tap": "在屏幕上的某一点点击鼠标左键，坐标取值为 0 到 1。",
       "swipe": "按住鼠标左键，从屏幕上的起点拖动到终点，坐标取值为 0 到 1。"
+    }
+  },
+  "containerWorkspaceActionDescription": {
+    "machine": {
+      "start": "启动容器并等待其运行。首次启动可能需要下载镜像。如果已在运行，则立即成功。",
+      "waitForState": "等待容器运行或关闭。容器在运行并不表示其中的应用已就绪。",
+      "shutdown": "停止容器并等待其关闭。其工作区不保留的文件将被删除。",
+      "restart": "停止容器后重新启动。其工作区不保留的文件将被删除。",
+      "forceOff": "停止容器，与关闭容器的步骤相同。其工作区不保留的文件将被删除。",
+      "readState": "读取容器是在运行还是已关闭，供后续步骤判断。"
+    },
+    "screen": {
+      "tap": "点击屏幕上的一个点，坐标为 0 到 1。",
+      "swipe": "按住鼠标左键从屏幕上的一个点拖动到另一个点，坐标为 0 到 1。",
+      "typeText": "在光标处输入文本。"
     }
   },
   "maintenanceAction": {

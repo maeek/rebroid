@@ -60,6 +60,7 @@
       "scopes": "权限范围",
       "manageAdminsHint": "与 users:write 配合，可管理 Administrators 成员身份并重置管理员密码。",
       "virtualMachinesHint": "包含 virtual-machines:use 时，令牌的其他权限范围也适用于你的虚拟机的工作流。",
+      "containerWorkspacesHint": "包含 container-workspaces:use 时，令牌的其他权限范围也适用于你容器中的应用和桌面的工作流。",
       "expiry": "有效期",
       "expiryDays": "{days, plural, other {# 天}}",
       "pending": "生成中…",

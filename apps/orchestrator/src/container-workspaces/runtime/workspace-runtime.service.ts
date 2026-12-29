@@ -158,6 +158,7 @@ export class WorkspaceRuntimeService {
         image,
         startup,
         masterToken: randomBytes(32).toString('base64url'),
+        inputToken: randomBytes(32).toString('base64url'),
         timeZone: hostTimeZone(),
       }),
     );

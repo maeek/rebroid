@@ -90,8 +90,14 @@ export const openVirtualMachineRunWorld = async () => {
     shutdown: jest.fn(async () => undefined),
     forceOff: jest.fn(async () => undefined),
     restart: jest.fn(async () => undefined),
+    pause: jest.fn(async () => ({ alreadyPaused: false })),
+    resume: jest.fn(async () => ({ alreadyRunning: false })),
   } satisfies MachinePowerPort;
   const state = {
+    read: jest.fn(async () => ({
+      state: 'running' as const,
+      health: null,
+    })),
     waitFor: jest.fn<Promise<void>, Parameters<MachineStatePort['waitFor']>>(
       async () => undefined,
     ),
@@ -101,6 +107,9 @@ export const openVirtualMachineRunWorld = async () => {
       async () => undefined,
     ),
     revert: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['revert']>>(
+      async () => undefined,
+    ),
+    delete: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['delete']>>(
       async () => undefined,
     ),
   };

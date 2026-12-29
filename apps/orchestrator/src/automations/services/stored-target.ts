@@ -1,12 +1,25 @@
-import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
+import {
+  containerEngineHostId,
+  containerWorkspaceHostId,
+} from '@rebroid/core/automation/target-capabilities';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { deviceHostId } from '../persistence/automation-runs.repository';
+
+/** What a machine that is not a device is called at the start of a message. */
+export const machineNouns: Record<
+  Exclude<WorkflowTargetRef['kind'], 'device'>,
+  string
+> = {
+  'virtual-machine': 'A virtual machine',
+  'container-workspace': 'A container workspace',
+  container: 'A container',
+};
 
 /** How a table keeps the machine that something starts a workflow on. */
 export interface StoredTarget {
   /** Null for a device: whether it is managed or external is read when it is used. */
-  targetKind: 'virtual-machine' | 'container' | null;
-  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
+  targetKind: 'virtual-machine' | 'container-workspace' | 'container' | null;
+  /** The libvirt host of a virtual machine, `containerWorkspaceHostId` or `containerEngineHostId`. Empty for a device. */
   targetHostId: string;
   targetDeviceId: string;
 }
@@ -19,6 +32,8 @@ export const storedTargetOf = ({
 }: StoredTarget): WorkflowTargetRef => {
   if (targetKind === 'virtual-machine')
     return { kind: targetKind, hostId: targetHostId, uuid: targetDeviceId };
+  if (targetKind === 'container-workspace')
+    return { kind: targetKind, id: targetDeviceId };
   if (targetKind === 'container')
     return { kind: targetKind, name: targetDeviceId };
   return { kind: 'device', id: targetDeviceId };
@@ -34,6 +49,12 @@ export const storedTargetColumns = (
         targetKind: target.kind,
         targetHostId: target.hostId,
         targetDeviceId: target.uuid,
+      };
+    case 'container-workspace':
+      return {
+        targetKind: target.kind,
+        targetHostId: containerWorkspaceHostId,
+        targetDeviceId: target.id,
       };
     case 'container':
       return {

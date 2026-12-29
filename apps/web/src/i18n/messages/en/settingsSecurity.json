@@ -60,6 +60,7 @@
       "scopes": "Scopes",
       "manageAdminsHint": "Pair with users:write to manage Administrators membership and reset administrator passwords.",
       "virtualMachinesHint": "With virtual-machines:use, the token's other scopes also apply to workflows for your virtual machines.",
+      "containerWorkspacesHint": "With container-workspaces:use, the token's other scopes also apply to workflows for your apps and desktops in containers.",
       "expiry": "Expires after",
       "expiryDays": "{days, plural, one {# day} other {# days}}",
       "pending": "Generating…",

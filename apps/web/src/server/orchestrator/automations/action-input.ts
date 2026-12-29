@@ -1,4 +1,8 @@
-import { containerTargetSchema, virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
+import {
+  containerTargetSchema,
+  containerWorkspaceTargetSchema,
+  virtualMachineTargetSchema
+} from '@rebroid/core/automation/targets'
 import { runAdHocAiSchema, suggestAdHocAiPromptsSchema } from '@rebroid/core/contracts/automation-ai'
 import {
   attachmentIdField,
@@ -65,7 +69,11 @@ export const runWorkflowInput = runAutomationSchema.omit({ ...withoutOwner, targ
 
 /** Every field of a device run is unknown here, so a profile or a start option is refused by name. */
 export const runOnMachineInput = z.strictObject({
-  target: z.discriminatedUnion('kind', [virtualMachineTargetSchema, containerTargetSchema]),
+  target: z.discriminatedUnion('kind', [
+    virtualMachineTargetSchema,
+    containerWorkspaceTargetSchema,
+    containerTargetSchema
+  ]),
   inputRevision: workflowRevision.optional(),
   inputs: workflowInputValuesField.optional()
 }) satisfies z.ZodType<RunOnMachineInput>

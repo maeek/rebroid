@@ -38,6 +38,14 @@ it.each([
     target: { kind: 'virtual-machine', hostId: 'lab', uuid },
     columns: { targetHostId: 'lab', targetDeviceId: uuid },
   },
+  {
+    scope: {
+      targetDeviceId: uuid.toUpperCase(),
+      targetHostId: 'container-workspaces',
+    },
+    target: { kind: 'container-workspace', id: uuid },
+    columns: { targetHostId: 'container-workspaces', targetDeviceId: uuid },
+  },
 ])(
   'asks the provider of a $target.kind who owns it',
   async ({ scope, target, columns }) => {

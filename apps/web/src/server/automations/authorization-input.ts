@@ -1,15 +1,21 @@
-import { containerTargetSchema, virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
+import {
+  containerTargetSchema,
+  containerWorkspaceTargetSchema,
+  virtualMachineTargetSchema
+} from '@rebroid/core/automation/targets'
 import 'server-only'
 import { z } from 'zod'
 import { internalOwnerUserId } from '@/server/http/internal-route'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
-/** What the orchestrator asks before a run and before its steps: a device by its id, or a virtual machine or a container. */
+/** What the orchestrator asks before a run and before its steps: a device by its id, or another machine as its target. */
 export const executionAuthorizationInput = z
   .object({
     ownerUserId: internalOwnerUserId,
     targetDeviceId: z.string().min(1).max(200).optional(),
-    target: z.discriminatedUnion('kind', [virtualMachineTargetSchema, containerTargetSchema]).optional(),
+    target: z
+      .discriminatedUnion('kind', [virtualMachineTargetSchema, containerWorkspaceTargetSchema, containerTargetSchema])
+      .optional(),
     webhook: z.literal(true).optional(),
     apiTokenId: z.uuid().optional(),
     attachmentId: z.uuid().optional(),

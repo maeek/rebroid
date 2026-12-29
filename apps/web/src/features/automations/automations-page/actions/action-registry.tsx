@@ -7,8 +7,10 @@ import {
   getSettingAction,
   openSystemSettingsAction
 } from './android/android-system.action'
+import { clearPackageDataAction, stopPackageAction, uninstallPackageAction } from './android/change-package.action'
 import { getClipboardAction } from './android/get-clipboard.action'
 import { inputTextAction } from './android/input-text.action'
+import { installApkAction } from './android/install-apk.action'
 import { keyAction } from './android/key.action'
 import { launchPackageAction } from './android/launch-package.action'
 import { listPackagesAction } from './android/list-packages.action'
@@ -25,6 +27,7 @@ import { waitForTextAction } from './android/wait-for-text.action'
 import { waitAction } from './android/wait.action'
 import { assertFileExistsAction } from './assertions/file-exists.action'
 import { textExistsAction, textMissingAction } from './assertions/text-assertions.action'
+import { readContainerLogsAction } from './container/read-logs.action'
 import { runContainerCommandAction } from './container/run-command.action'
 import { logAction } from './debug/log.action'
 import { mouseClickAction } from './desktop/mouse-click.action'
@@ -39,11 +42,15 @@ import { failAction } from './flow/fail.action'
 import { stopAction } from './flow/stop.action'
 import {
   forceOffMachineAction,
+  pauseMachineAction,
+  readMachineStateAction,
+  resetMachineAction,
   restartMachineAction,
+  resumeMachineAction,
   shutdownMachineAction,
   startMachineAction
 } from './machine/power.action'
-import { createSnapshotAction, revertSnapshotAction } from './machine/snapshot.action'
+import { createSnapshotAction, deleteSnapshotAction, revertSnapshotAction } from './machine/snapshot.action'
 import { waitForMachineStateAction } from './machine/wait-for-state.action'
 import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
@@ -54,6 +61,7 @@ import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
 import { visionObserveAction } from './vision/observe.action'
+import { findScreenTextAction, tapScreenTextAction, waitForScreenTextAction } from './vision/screen-text.action'
 import type {
   AutomationActionDefinition,
   AutomationActionIconKey,
@@ -70,6 +78,10 @@ const actionDefinitions = [
   keyAction,
   listPackagesAction,
   launchPackageAction,
+  installApkAction,
+  stopPackageAction,
+  clearPackageDataAction,
+  uninstallPackageAction,
   openSystemSettingsAction,
   getSettingAction,
   adbShellAction,
@@ -105,13 +117,22 @@ const actionDefinitions = [
   logAction,
   visionObserveAction,
   visionLocateAction,
+  findScreenTextAction,
+  waitForScreenTextAction,
+  tapScreenTextAction,
   startMachineAction,
   waitForMachineStateAction,
   shutdownMachineAction,
   restartMachineAction,
   forceOffMachineAction,
+  pauseMachineAction,
+  resumeMachineAction,
+  resetMachineAction,
+  readMachineStateAction,
   createSnapshotAction,
   revertSnapshotAction,
+  deleteSnapshotAction,
+  readContainerLogsAction,
   runContainerCommandAction,
   aiRunAction
 ] satisfies AutomationActionDefinition[]

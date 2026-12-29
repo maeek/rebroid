@@ -1,3 +1,4 @@
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { needsOf } from '../testing/command-registry';
@@ -281,7 +282,11 @@ describe('AutomationStepExecutorService', () => {
       const { service, registryExecute } = createService({
         registryExecute: jest.fn().mockImplementation((uses: string) => {
           if (uses === 'ui.waitForText')
-            throw new Error('Timed out waiting for tappable text "OK".');
+            throw new TargetOperationError(
+              'Timed out waiting for tappable text "OK".',
+              'not_found',
+              { timedOut: true },
+            );
           return Promise.resolve({ summary: 'Logged.' });
         }),
       });

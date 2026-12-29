@@ -57,3 +57,10 @@ it('refuses a name that no snapshot can have', () => {
     /Use letters, digits, dots, dashes and underscores/
   )
 })
+
+it('says that a deleted snapshot cannot be brought back', () => {
+  const saved = showEditor('machine.deleteSnapshot')
+  expect(screen.getByRole('status')).toHaveTextContent(/cannot be brought back/)
+  type('Snapshot name', 'base')
+  expect(saved()).toEqual({ name: 'base' })
+})

@@ -156,7 +156,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       uses: 'android.launchPackage',
       label: 'Launch package',
       description:
-        'Launches an installed Android package. Enable requireSuccess to fail the step if Android cannot launch it.',
+        'Launches an installed Android package. The step fails if Android cannot launch it.',
       requiredPermissions: ['automations:run'],
       needs: ['android'],
       schema: packageNameSchema,
@@ -181,8 +181,8 @@ export const createAndroidDevicePackageTextAutomationCommands =
         },
       ],
       execute: async (
-        { packageName, timeoutMs, requireSuccess },
-        { android, abortSignal, deadline },
+        { packageName, timeoutMs },
+        { android, abortSignal, aiDriven, deadline },
       ) => {
         const { installed, launched, reason, exitCode } =
           await android.launchPackage(packageName, {
@@ -191,15 +191,9 @@ export const createAndroidDevicePackageTextAutomationCommands =
             deadline,
           });
         const exit = exitCode === undefined ? '' : ` (exit code ${exitCode})`;
-        if (!launched && requireSuccess)
-          throw new Error(
-            installed
-              ? `Android could not launch package ${packageName}${exit}.`
-              : `Package ${packageName} is not installed.`,
-          );
         const refusal = installed
-          ? `Package ${packageName} could not be launched.`
-          : `Package ${packageName} is not installed. Ask the user to install it or choose another route.`;
+          ? `Android could not launch package ${packageName}${exit}.`
+          : `Package ${packageName} is not installed.${aiDriven ? ' Ask the user to install it or choose another route.' : ''}`;
         return {
           summary: launched ? `Launched ${packageName}.` : refusal,
           outcome: launched ? 'succeeded' : 'failed',
@@ -277,6 +271,7 @@ async function runTextOperation(
             ? timeoutMessage
             : `Tappable text "${text}" was not found within ${timeoutMs}ms.`,
           'not_found',
+          { timedOut: true },
         );
       case 'hierarchy_unavailable':
         throw new AutomationCommandFailure(

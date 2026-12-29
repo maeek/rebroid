@@ -10,7 +10,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { workflowConnectionText } from '@/shared/model/workflows/external-connection'
 import { isUnread } from '@/shared/model/workflows/missing-machines'
-import { workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
+import { machineTypeWord, workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { workflowMachineArtwork } from './workflow-machine'
@@ -40,7 +40,7 @@ export const canRunOnMachine = (machine: WorkflowRunMachine, type: KnownType) =>
 /** Says that the account has no machine of the type. */
 export function NoMachines({ type, children }: { type: KnownType; children?: ReactNode }) {
   const t = useTranslations('automationWorkflows.targetField')
-  const named = { type: type ?? 'android' }
+  const named = { type: machineTypeWord(type ?? 'android') }
   return (
     <Notice
       title={t('emptyTitle', named)}
@@ -70,6 +70,7 @@ function MissingMachinesNotice({
 }) {
   const t = useTranslations('automationWorkflows.targetField')
   const tFailure = useTranslations('sharedUi.runFailure')
+  const named = { type: machineTypeWord(type) }
   const describe = () => {
     if (reason === 'failed') return undefined
     return reason === 'notAllowed'
@@ -79,7 +80,7 @@ function MissingMachinesNotice({
   return (
     <Notice
       tone={isUnread(reason) ? 'warning' : undefined}
-      title={isUnread(reason) ? t('unread', { type }) : t('emptyTitle', { type })}
+      title={isUnread(reason) ? t('unread', named) : t('emptyTitle', named)}
       description={describe()}
       // Which containers are Rebroid's own depends on how it was started.
       retry={reason === 'failed' || reason === 'engineAway' ? machineRetry(t('retry'), onRetry) : undefined}
@@ -135,7 +136,8 @@ export function WorkflowMachineField({
     managed: t('inventory.managed'),
     external: t('inventory.external'),
     container: t('inventory.containers'),
-    'virtual-machine': t('inventory.virtualMachines')
+    'virtual-machine': t('inventory.virtualMachines'),
+    'container-workspace': t('inventory.containerWorkspaces')
   }
   const describe = (machine: WorkflowRunMachine) => {
     if (machine.unowned) return t('targetField.noOwner')

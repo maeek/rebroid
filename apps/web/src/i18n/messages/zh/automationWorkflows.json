@@ -16,7 +16,8 @@
     "lastRun": "上次运行",
     "anyRun": "任何运行",
     "lastRunValue": "{value, select, never {从未运行} 7d {最近 7 天} 30d {最近 30 天} 90d {最近 90 天} other {{value}}}",
-    "container": "Docker 容器"
+    "container": "Docker 容器",
+    "containerWorkspace": "应用或桌面"
   },
   "unavailable": {
     "description": "自动化数据暂时不可用。",
@@ -46,24 +47,25 @@
     "managed": "虚拟设备",
     "external": "外部设备",
     "virtualMachines": "虚拟机",
-    "containers": "Docker 容器"
+    "containers": "Docker 容器",
+    "containerWorkspaces": "应用和桌面"
   },
   "targetField": {
     "loadFailed": "无法加载机器",
-    "unread": "{type, select, docker {无法加载容器} other {无法加载虚拟机}}",
+    "unread": "{type, select, docker {无法加载容器} workspace {无法加载应用和桌面} other {无法加载虚拟机}}",
     "retry": "重试",
     "loading": "正在加载机器…",
     "label": "机器",
     "placeholder": "选择机器",
     "workflowFirst": "请先选择工作流",
-    "emptyTitle": "{type, select, android {没有可用的设备} docker {没有可用的容器} other {没有可用的虚拟机}}",
-    "emptyDescription": "{type, select, docker {属于 Rebroid 的容器不会列出。} other {工作流在你拥有的机器上运行。}}",
+    "emptyTitle": "{type, select, android {没有可用的设备} docker {没有可用的容器} workspace {没有可用的应用或桌面} other {没有可用的虚拟机}}",
+    "emptyDescription": "{type, select, docker {属于 Rebroid 的容器不会列出。} workspace {工作流在你已启动并保留的应用或桌面上运行，已停止的也可以。} other {工作流在你拥有的机器上运行。}}",
     "openMachines": "打开「机器」",
     "openContainers": "打开「容器」",
     "noOwner": "此机器没有所有者",
     "unowned": "{count, plural, other {# 台虚拟机没有所有者。}} <link>设置所有者</link>",
     "missing": "此机器不可用。请选择其他机器。",
-    "wrongType": "此工作流现在运行于{type, select, android {设备} docker { Docker 容器} other {虚拟机}}。请选择{type, select, android {一台设备} docker {一个容器} other {一台虚拟机}}。"
+    "wrongType": "此工作流现在运行于{type, select, android {设备} docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}。请选择{type, select, android {一台设备} docker {一个容器} workspace {应用或桌面} other {一台虚拟机}}。"
   },
   "runOnDevice": {
     "button": "运行",

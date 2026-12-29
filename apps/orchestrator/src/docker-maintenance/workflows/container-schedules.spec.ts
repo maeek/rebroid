@@ -136,6 +136,7 @@ describe('schedules on containers', () => {
     expect(workflow).toMatchObject({
       targetDeviceIds: [],
       targetVirtualMachines: [],
+      targetContainerWorkspaces: [],
       targetContainers: [{ name: 'db' }],
     });
     const found = async (targetDeviceId: string, targetHostId?: string) =>

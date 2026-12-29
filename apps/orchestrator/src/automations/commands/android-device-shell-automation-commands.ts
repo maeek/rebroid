@@ -99,7 +99,7 @@ export const createAndroidDeviceShellAutomationCommands =
               : [
                   `Shell command failed with exit code ${result.exitCode}.`,
                   ...(stdout || stderr
-                    ? [`${stdout || stderr}`]
+                    ? []
                     : ['No command output was returned.']),
                 ];
         if (stdout) {

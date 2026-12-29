@@ -633,7 +633,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workflow-choose-type' || editor === 'workflow-choose-type-loading')
     return (
       <WorkflowTypeChooser
-        types={['android', 'virtual-machine', 'docker']}
+        types={['android', 'virtual-machine', 'container-workspace', 'docker']}
         loading={editor === 'workflow-choose-type-loading'}
       />
     )

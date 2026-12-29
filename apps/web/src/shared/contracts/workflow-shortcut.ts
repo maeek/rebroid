@@ -1,5 +1,9 @@
 import type { RunnableAutomationOption, WorkflowConnection } from './automation'
-import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type {
+  ContainerTargetRef,
+  ContainerWorkspaceTargetRef,
+  VirtualMachineTargetRef
+} from '@rebroid/core/automation/targets'
 import type { Route } from 'next'
 
 export interface ReviewedShortcutInputs {
@@ -17,7 +21,7 @@ export type ShortcutRunResult =
   | {
       runId: string
       viewerHref: Route | null
-      /** The run of a virtual machine or a container, or null when the account may not open it. A device lists its own. */
+      /** The run of a machine that is not a device, or null when the account may not open it. A device lists its own. */
       runHref?: Route | null
     }
 
@@ -38,6 +42,7 @@ export interface WorkflowShortcutInput {
       }
     | { kind: 'external'; targetDeviceId: string }
     | VirtualMachineTargetRef
+    | ContainerWorkspaceTargetRef
     | ContainerTargetRef
 }
 
@@ -56,7 +61,7 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   workflowName: string
 }
 
-/** The machine that a shortcut opens. A container is one with a screen here, never one of a workflow. */
+/** The machine that a shortcut opens. */
 export type MachineShortcutTarget =
   | { kind: 'managed' | 'external'; targetDeviceId: string }
   | VirtualMachineTargetRef

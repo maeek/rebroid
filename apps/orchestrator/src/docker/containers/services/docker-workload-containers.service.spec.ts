@@ -217,6 +217,35 @@ describe('workload containers', () => {
       expect(world.changes()).toEqual([]);
     });
 
+    it.each([
+      ['pause', { Status: 'running' }, 'pause'],
+      ['unpause', { Status: 'paused', Paused: true }, 'unpause'],
+    ] as const)('sends %s once', async (action, state, sent) => {
+      const container = world.put({ state: { Running: true, ...state } });
+      const ref = refOf(container);
+      await expect(world.change(ref, action)).resolves.toEqual({
+        changed: true,
+      });
+      // The second one finds the container as the first one left it.
+      await expect(world.change(ref, action)).resolves.toEqual({
+        changed: false,
+      });
+      expect(world.changes()).toEqual([`POST /containers/${ref.id}/${sent}`]);
+    });
+
+    it.each(['pause', 'unpause'] as const)(
+      'does not take a container that is off as done with %s',
+      async (action) => {
+        const ref = refOf(
+          world.put({ state: { Status: 'exited', Running: false } }),
+        );
+        await expect(failure(world.change(ref, action))).resolves.toBe(
+          'not-running',
+        );
+        expect(world.changes()).toEqual([]);
+      },
+    );
+
     it('takes "already so" from the engine too', async () => {
       const ref = refOf(world.put());
       world.on(/stop$/, (_request, response) => response.writeHead(304).end());
@@ -495,6 +524,63 @@ describe('workload containers', () => {
         message: `Container operation ended with "${reason}".`,
       });
       expect(world.changes()).toHaveLength(1);
+    });
+  });
+
+  describe('reading their log', () => {
+    const at = '2026-01-02T03:04:05.000000000Z';
+    const line = (text: string, stream: 'stdout' | 'stderr' = 'stdout') =>
+      outputFrame(stream, `${at} ${text}\n`);
+
+    it('gives the newest lines without their time, also of one that is off', async () => {
+      const ref = refOf(
+        world.put({ state: { Status: 'exited', Running: false } }),
+      );
+      world.log.push(line('ready'), line('no space left', 'stderr'));
+      await expect(world.port.readLogs(ref, { tail: 20 })).resolves.toEqual([
+        'ready',
+        'no space left',
+      ]);
+      expect(world.calls.at(-1)).toContain('tail=20');
+      expect(world.changes()).toEqual([]);
+    });
+
+    it('leaves out the oldest lines of a log that is too long', async () => {
+      const ref = refOf(world.put());
+      world.log.push(
+        line('oldest'),
+        ...Array.from({ length: 8 }, () => line('x'.repeat(10_000))),
+        line('newest'),
+      );
+      const lines = await world.port.readLogs(ref, { tail: 100 });
+      expect(lines.at(-1)).toBe('newest');
+      expect(lines).not.toContain('oldest');
+      expect(Buffer.byteLength(lines.join('\n'))).toBeLessThanOrEqual(65_536);
+    });
+
+    it.each([
+      ['protected', { labels: { 'com.rebroid.managed': 'true' } }],
+      ['replaced', { id: randomContainerId() }],
+    ])('reads nothing of a container that is %s', async (reason, fields) => {
+      const ref = refOf(world.put());
+      world.put({ id: ref.id, ...fields });
+      await expect(
+        failure(world.port.readLogs(ref, { tail: 1 })),
+      ).resolves.toBe(reason);
+      expect(world.calls.some((call) => call.includes('/logs'))).toBe(false);
+    });
+
+    it('stops when the run is canceled', async () => {
+      const ref = refOf(world.put());
+      const canceled = new AbortController();
+      world.on(/logs$/, (_request, response) => {
+        response.writeHead(200);
+        response.flushHeaders();
+        canceled.abort(new Error('canceled'));
+      });
+      await expect(
+        world.port.readLogs(ref, { tail: 1, signal: canceled.signal }),
+      ).rejects.toThrow('canceled');
     });
   });
 

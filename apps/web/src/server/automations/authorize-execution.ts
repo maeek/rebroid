@@ -12,21 +12,23 @@ import {
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
-import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 interface ExecutionGrant {
   maxOpenApps: number | null
   maxSessionSeconds?: number | null
   canUseInternet: boolean
   defaultAiCapabilities?: string[]
+  /** For a start of a container workspace: the groups of the account, which decide its templates. */
+  groupIds?: readonly string[]
 }
 
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string
   definition: AutomationDefinition
-  /** A device. A virtual machine or a container comes in `target` instead. */
+  /** A device. Another machine comes in `target` instead. */
   targetDeviceId?: string
-  target?: ContainerTargetRef | VirtualMachineTargetRef
+  target?: Exclude<WorkflowTargetRef, { kind: 'device' }>
   attachmentId?: string
   command?: string
   profileMode?: string | null
@@ -48,6 +50,8 @@ export const authorizeAutomationExecution = async (input: {
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
   if (input.target?.kind === 'container') return authorizeOnContainer(input, user)
+  if (input.target?.kind === 'container-workspace')
+    return authorizeOnContainerWorkspace(input, { ...user, groupIds: account.groupIds })
   if (input.target) return authorizeOnVirtualMachine(input, user)
   const { targetDeviceId } = input
   if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation' })
@@ -109,6 +113,38 @@ const authorizeOnVirtualMachine = async (
   assertAutomationPermission(user, 'virtual-machines:view')
   const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'virtual-machine')
   return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
+}
+
+/**
+ * A run on a container workspace. As for a virtual machine, the orchestrator checks who owns it. A start obeys the
+ * account's limit, and its groups as when a person starts it.
+ */
+const authorizeOnContainerWorkspace = async (
+  input: Pick<
+    Parameters<typeof authorizeAutomationExecution>[0],
+    'definition' | 'operation' | 'attachmentId' | 'profileMode' | 'profileName'
+  >,
+  user: Parameters<typeof assertDefinitionPermissions>[0] & {
+    quotas: { maxOpenApps: number | null }
+    groupIds: readonly string[]
+  }
+): Promise<ExecutionGrant> => {
+  if (input.operation === 'connect' || input.attachmentId || input.profileMode || input.profileName) {
+    throw new PublicActionError('Container workspaces take no attachment or profile options.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  const starts = input.operation === 'start'
+  assertAutomationPermission(user, 'container-workspaces:view')
+  if (starts) assertAutomationPermission(user, 'container-workspaces:operate')
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container-workspace')
+  return {
+    maxOpenApps: user.quotas.maxOpenApps,
+    canUseInternet: false,
+    defaultAiCapabilities,
+    ...(starts && { groupIds: user.groupIds })
+  }
 }
 
 /**

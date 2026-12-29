@@ -10,7 +10,7 @@ const joinOutput = (...parts: string[]) =>
     .filter(Boolean)
     .join('\n');
 
-const checkPackageInstalled = async (
+export const checkPackageInstalled = async (
   shell: AndroidShellPort,
   packageName: string,
   limits: AndroidOperationLimits,

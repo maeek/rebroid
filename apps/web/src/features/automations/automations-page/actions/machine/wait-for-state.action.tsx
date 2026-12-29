@@ -2,6 +2,7 @@ import { useContext } from 'react'
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { awaitedMachineStates, isAwaitedState } from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { WorkflowMachineTypeContext } from '../../steps/shared/workflow-machine-type'
 import { SelectField } from '../shared/action-fields'
 import { DurationField } from '../shared/duration-field'
@@ -19,7 +20,7 @@ function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorPr
   const key = stateKey(state)
   const type = useContext(WorkflowMachineTypeContext)
   const kind = type && machineTypeTargets[type]
-  const machine = type === 'docker' ? 'container' : 'other'
+  const machine = type === 'docker' || type === 'container-workspace' ? 'container' : 'other'
   // A state of another type stays visible until it is changed.
   const offered = awaitedMachineStates.filter(value => value === state || !kind || isAwaitedState(kind, value))
   return (
@@ -30,7 +31,11 @@ function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorPr
         value={state}
         options={offered.map(value => ({ value, label: t(stateKeys[value]) }))}
         description={key ? t(`${key}Description`, { machine }) : undefined}
-        error={type && kind && !isAwaitedState(kind, state) ? tEditor('statesTitle', { type, count: 1 }) : undefined}
+        error={
+          type && kind && !isAwaitedState(kind, state)
+            ? tEditor('statesTitle', { type: machineTypeWord(type), count: 1 })
+            : undefined
+        }
         onChange={value => patchInput({ state: value })}
       />
       <DurationField

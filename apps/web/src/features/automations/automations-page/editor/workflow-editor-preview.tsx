@@ -144,11 +144,11 @@ export const WorkflowEditorPreview = ({
         <WorkflowInputsProvider
           inputs={form.inputs}
           changeType={{
-            types: ['android', 'virtual-machine'],
+            types: ['android', 'virtual-machine', 'container-workspace'],
             unsupportedOn: next => unsupportedStepsFor(next, form.steps, previewCommands),
             starts: {
-              schedules: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 },
-              listeners: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 }
+              schedules: { device: creating ? 0 : 1, 'virtual-machine': 0, 'container-workspace': 0, container: 0 },
+              listeners: { device: creating ? 0 : 1, 'virtual-machine': 0, 'container-workspace': 0, container: 0 }
             },
             onChange: history.changeMachineType
           }}

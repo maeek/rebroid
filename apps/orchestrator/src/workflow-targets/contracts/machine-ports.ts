@@ -11,23 +11,41 @@ export type TargetFailureOutcome =
 /**
  * Work on a target that failed. The message is safe to show. `uncertain` means
  * that the work was sent and may have been done: nobody repeats it. `data` is
- * what the step still found out, and is kept in its result.
+ * what the step still found out, and is kept in its result. `timedOut` means that
+ * a wait of the work ran out, which a step can handle apart from other failures.
  */
 export class TargetOperationError extends Error {
   readonly data?: Record<string, unknown>;
+  readonly timedOut: boolean;
 
   constructor(
     message: string,
     readonly outcome: TargetFailureOutcome,
     {
       data,
+      timedOut = false,
       ...options
-    }: ErrorOptions & { data?: Record<string, unknown> } = {},
+    }: ErrorOptions & {
+      data?: Record<string, unknown>;
+      timedOut?: boolean;
+    } = {},
   ) {
     super(message, options);
     this.data = data;
+    this.timedOut = timedOut;
   }
 }
+
+/**
+ * How work on a target failed. A client that also answers requests throws an
+ * HTTP error and says this in its cause.
+ */
+export const targetFailureOf = (error: unknown) => {
+  if (error instanceof TargetOperationError) return error;
+  return error instanceof Error && error.cause instanceof TargetOperationError
+    ? error.cause
+    : undefined;
+};
 
 /** Why the signal of a step aborts when the time limit of the step passes. */
 export class StepTimeLimitError extends TargetOperationError {
@@ -56,9 +74,26 @@ export interface MachinePowerPort {
   forceOff(signal?: AbortSignal): Promise<void>;
   /** Asks the guest to restart. Returns when the request was accepted. */
   restart(signal?: AbortSignal): Promise<void>;
+  /** Freezes the machine and keeps its memory. */
+  pause(signal?: AbortSignal): Promise<{ alreadyPaused: boolean }>;
+  /** Lets a paused machine go on. */
+  resume(signal?: AbortSignal): Promise<{ alreadyRunning: boolean }>;
+}
+
+/** Restarts a machine at once, as its reset button would. */
+export interface MachineResetPort {
+  reset(signal?: AbortSignal): Promise<void>;
+}
+
+/** The state of a machine as its host reports it now. */
+export interface MachineReading {
+  state: 'running' | 'paused' | 'shut-off' | 'restarting' | 'other';
+  /** Null for a machine without a health check. */
+  health: 'healthy' | 'unhealthy' | 'starting' | null;
 }
 
 export interface MachineStatePort {
+  read(signal?: AbortSignal): Promise<MachineReading>;
   /** Returns once the machine was seen in the state. Fails when `timeoutMs` passes first. */
   waitFor(
     state: AwaitedMachineState,
@@ -75,6 +110,8 @@ export interface MachineSnapshotPort {
   ): Promise<void>;
   /** Returns the machine to a snapshot. Its current state is lost. */
   revert(name: string, signal?: AbortSignal): Promise<void>;
+  /** Removes a snapshot. The machine and its current state stay as they are. */
+  delete(name: string, signal?: AbortSignal): Promise<void>;
 }
 
 /** A state from another step's result is only known here. Returns it when machines of the kind can have it. */

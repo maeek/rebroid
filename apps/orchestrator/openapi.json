@@ -25606,6 +25606,9 @@
                 "start",
                 "stop",
                 "restart",
+                "pause",
+                "resume",
+                "reset",
                 "snapshots",
                 "screen",
                 "pointer",
@@ -25614,10 +25617,12 @@
                 "clipboard",
                 "ai",
                 "exec",
+                "logs",
                 "shell",
                 "files",
                 "network",
                 "android",
+                "android-apps",
                 "android-ui",
                 "android-system"
               ]
@@ -25787,7 +25792,8 @@
             "enum": [
               "android",
               "docker",
-              "virtual-machine"
+              "virtual-machine",
+              "container-workspace"
             ]
           },
           "allowedTools": {
@@ -26041,6 +26047,7 @@
               "managed",
               "external",
               "virtual-machine",
+              "container-workspace",
               "container"
             ]
           },
@@ -26493,6 +26500,27 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "container"
                     ]
                   },
@@ -26652,6 +26680,13 @@
             },
             "description": "The virtual machines that a schedule runs on."
           },
+          "targetContainerWorkspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduledContainerWorkspaceDto"
+            },
+            "description": "The container workspaces that a schedule runs on."
+          },
           "targetContainers": {
             "type": "array",
             "items": {
@@ -26676,6 +26711,7 @@
           "stepCount",
           "targetDeviceIds",
           "targetVirtualMachines",
+          "targetContainerWorkspaces",
           "targetContainers"
         ]
       },
@@ -26690,7 +26726,8 @@
             "enum": [
               "android",
               "docker",
-              "virtual-machine"
+              "virtual-machine",
+              "container-workspace"
             ],
             "description": "The type of machine the workflow runs on."
           }
@@ -26730,6 +26767,17 @@
         "required": [
           "hostId",
           "uuid"
+        ]
+      },
+      "ScheduledContainerWorkspaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "ScheduledContainerDto": {
@@ -27035,6 +27083,7 @@
               "managed",
               "external",
               "virtual-machine",
+              "container-workspace",
               "container"
             ]
           },
@@ -27211,6 +27260,7 @@
               "managed",
               "external",
               "virtual-machine",
+              "container-workspace",
               "container"
             ]
           },
@@ -27499,6 +27549,7 @@
               "managed",
               "external",
               "virtual-machine",
+              "container-workspace",
               "container"
             ]
           },
@@ -27629,6 +27680,27 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
                 ],
                 "additionalProperties": false
               },
@@ -27897,6 +27969,27 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "container"
                     ]
                   },
@@ -28114,6 +28207,27 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "container"
                     ]
                   },
@@ -28299,6 +28413,27 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
                 ],
                 "additionalProperties": false
               },
@@ -28524,6 +28659,27 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "container"
                     ]
                   },
@@ -28699,6 +28855,27 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
                 ],
                 "additionalProperties": false
               },
@@ -29041,6 +29218,27 @@
                   "kind": {
                     "type": "string",
                     "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
                       "container"
                     ]
                   },
@@ -29177,6 +29375,27 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
                 ],
                 "additionalProperties": false
               },
@@ -29358,6 +29577,27 @@
                   "kind",
                   "hostId",
                   "uuid"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "container-workspace"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
                 ],
                 "additionalProperties": false
               },

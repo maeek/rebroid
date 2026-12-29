@@ -62,6 +62,7 @@
       "duration": "耗时",
       "targetMachineId": "虚拟机 ID",
       "targetContainerId": "容器 ID",
+      "targetWorkspaceId": "容器 ID",
       "targetContainer": "容器"
     },
     "profileTemporary": "临时",
@@ -129,6 +130,7 @@
     "sectionLabel": "工作流执行",
     "sectionDescription": "选择一次运行以查看其步骤和记录的事件。",
     "virtualMachine": "虚拟机",
+    "containerWorkspace": "应用或桌面",
     "container": "Docker 容器"
   }
 }

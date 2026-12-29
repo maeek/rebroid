@@ -100,6 +100,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     snapshotPort.create.mockReset().mockResolvedValue(base);
     snapshotPort.definitionChanges.mockReset().mockResolvedValue([]);
     snapshotPort.revert.mockReset().mockResolvedValue(undefined);
+    snapshotPort.delete.mockReset().mockResolvedValue(undefined);
     fake = new InMemoryLibvirt([
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
@@ -437,6 +438,53 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       await use(target, ({ power }) => power!.start());
 
       expect(openDeviceLimit).toHaveBeenCalledTimes(1);
+    });
+
+    it('pauses and resumes, and changes nothing when it is so already', async () => {
+      const target = await prepare(machines.web);
+      const pause = () => use(target, ({ power }) => power!.pause());
+      const resume = () => use(target, ({ power }) => power!.resume());
+
+      await expect(resume()).resolves.toEqual({ alreadyRunning: true });
+      await expect(pause()).resolves.toEqual({ alreadyPaused: false });
+      await expect(stateOf(machines.web)).resolves.toBe('paused');
+      await expect(pause()).resolves.toEqual({ alreadyPaused: true });
+      await expect(resume()).resolves.toEqual({ alreadyRunning: false });
+      await expect(stateOf(machines.web)).resolves.toBe('running');
+      expect(recorded.map(({ action }) => action)).toEqual(['pause', 'resume']);
+    });
+
+    it('does not pause a machine that is off', async () => {
+      const target = await prepare(machines.db);
+      await expect(
+        use(target, ({ power }) => power!.pause()),
+      ).rejects.toBeDefined();
+      await expect(stateOf(machines.db)).resolves.toBe('shutoff');
+    });
+
+    it('reads the state from the host', async () => {
+      const read = async (ref: MachineRef) =>
+        use(await prepare(ref), ({ state }) => state!.read());
+      await expect(read(machines.web)).resolves.toEqual({
+        state: 'running',
+        health: null,
+      });
+      await expect(read(machines.db)).resolves.toMatchObject({
+        state: 'shut-off',
+      });
+      const target = await prepare(machines.web);
+      fake.drop('a');
+      await expect(
+        use(target, ({ state }) => state!.read()),
+      ).rejects.toMatchObject({ outcome: 'failed' });
+    });
+
+    it('resets a machine, which keeps the console of the run', async () => {
+      const target = await prepare(machines.web);
+      await use(target, ({ screen }) => screen!.capture());
+      await use(target, ({ reset }) => reset!.reset());
+      expect(recorded.map(({ action }) => action)).toEqual(['reset']);
+      expect(leases[0].release).not.toHaveBeenCalled();
     });
 
     it('returns from a shutdown when the host accepted it, not when the machine is off', async () => {
@@ -834,6 +882,25 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       });
     });
 
+    it('deletes one, and says when there is none', async () => {
+      const target = await prepare(machines.web);
+      const remove = () =>
+        use(target, ({ snapshots }) => snapshots!.delete('base'));
+      await remove();
+      expect(snapshotPort.delete).toHaveBeenCalledTimes(1);
+      expect(snapshotPort.revert).not.toHaveBeenCalled();
+      expect(recorded).toMatchObject([{ action: 'snapshot-delete' }]);
+
+      snapshotPort.delete.mockRejectedValue(
+        new LibvirtAdapterError('NotFound'),
+      );
+      await expect(remove()).rejects.toMatchObject({
+        outcome: 'not_found',
+        message:
+          'Deleting the snapshot "base" failed: the virtual machine or the snapshot was not found on its host.',
+      });
+    });
+
     it('keeps the hardware that only administrators set', async () => {
       snapshotPort.definitionChanges.mockResolvedValue([
         { scope: 'setting', name: 'memtune' },
@@ -865,18 +932,18 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       expect(snapshotPort.revert).toHaveBeenCalledTimes(1);
     });
 
-    it.each(['create', 'revert'] as const)(
+    it.each(['create', 'revert', 'delete'] as const)(
       'says that a lost %s may have run, and does not repeat it',
       async (call) => {
         snapshotPort[call].mockRejectedValue(connectionLost);
         const target = await prepare(machines.web);
-        await expect(
-          use(target, ({ snapshots }) =>
-            call === 'create'
-              ? snapshots!.create({ name: 'next' })
-              : snapshots!.revert('base'),
-          ),
-        ).rejects.toMatchObject({
+        const calls = {
+          create: ({ snapshots }: TargetAdapters) =>
+            snapshots!.create({ name: 'next' }),
+          revert: ({ snapshots }: TargetAdapters) => snapshots!.revert('base'),
+          delete: ({ snapshots }: TargetAdapters) => snapshots!.delete('base'),
+        };
+        await expect(use(target, calls[call])).rejects.toMatchObject({
           outcome: 'uncertain',
           message: expect.stringContaining('may have run'),
         });

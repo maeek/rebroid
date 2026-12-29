@@ -1,4 +1,6 @@
 import { useContext } from 'react'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { offersAll } from '@rebroid/core/automation/target-capabilities'
 import { cn } from '@/lib/utils'
 import { WorkflowMachineTypeContext } from '../../steps/shared/workflow-machine-type'
 
@@ -22,7 +24,8 @@ export function GesturePreview({
   shape?: keyof typeof shapes
 }) {
   const type = useContext(WorkflowMachineTypeContext)
-  const { ratio, frame, screen } = shapes[shape ?? (type === 'virtual-machine' ? 'desktop' : 'phone')]
+  const { ratio, frame, screen } =
+    shapes[shape ?? (type && offersAll(machineTypeTargets[type], ['desktop-input']) ? 'desktop' : 'phone')]
   const clamp = ({ x, y }: RelativePoint) => ({ x: Math.max(0, Math.min(x, 1)), y: Math.max(0, Math.min(y, 1)) })
   start = clamp(start)
   if (end) end = clamp(end)

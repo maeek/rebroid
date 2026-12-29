@@ -20,6 +20,7 @@ import {
   type LibvirtConsolePort,
   type LibvirtMachineInsightsPort,
   type MachineRef,
+  type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import {
@@ -32,6 +33,7 @@ import {
 } from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
 import {
   type MachinePowerPort,
+  type MachineReading,
   type MachineSnapshotPort,
   requireAwaitedState,
   TargetOperationError,
@@ -69,7 +71,7 @@ import {
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { machineOperationFailure } from './machine-operation-failure';
-import { isRunning, waitForMachineState } from './machine-state-wait';
+import { isOff, isRunning, waitForMachineState } from './machine-state-wait';
 import { RunConsole } from './run-console';
 
 /** What the web app's audit log takes of a name. */
@@ -101,6 +103,29 @@ const consoleCapabilities: readonly TargetCapability[] = [
   'clipboard',
 ];
 
+const readingOf = (state: MachineState): MachineReading['state'] => {
+  if (isRunning(state)) return 'running';
+  if (isOff(state)) return 'shut-off';
+  return state === 'paused' ? 'paused' : 'other';
+};
+
+/** Says that the snapshot may be what is missing. */
+const snapshotMissing =
+  (subject: string) =>
+  (error: unknown): never => {
+    if (
+      error instanceof LibvirtAdapterError &&
+      !(error instanceof MachineUnreadError) &&
+      error.kind === 'NotFound'
+    )
+      throw new TargetOperationError(
+        `${subject} failed: the virtual machine or the snapshot was not found on its host.`,
+        'not_found',
+        { cause: error },
+      );
+    throw error;
+  };
+
 const machineNotFound = () => new NotFoundException(virtualMachineNotFound);
 
 /** Whether any step of the workflow, in any branch, needs the console. */
@@ -120,6 +145,9 @@ const usesConsole = (
 
 /** A start whose turn came when the machine already ran. */
 class AlreadyRunningError extends Error {}
+
+/** A pause whose turn came when the machine was already paused. */
+class AlreadyPausedError extends Error {}
 
 /**
  * Waits for a change. A signal that aborts before the change was sent ends the
@@ -315,9 +343,32 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         this.change(machine, 'force-off', 'Forcing the machine off', signal),
       restart: (signal) =>
         this.change(machine, 'reboot', 'The restart', signal),
+      pause: async (signal) => {
+        try {
+          await this.change(machine, 'pause', 'The pause', signal);
+          return { alreadyPaused: false };
+        } catch (error) {
+          if (error instanceof AlreadyPausedError)
+            return { alreadyPaused: true };
+          throw error;
+        }
+      },
+      resume: async (signal) => {
+        try {
+          await this.change(machine, 'resume', 'Resuming', signal);
+          return { alreadyRunning: false };
+        } catch (error) {
+          if (error instanceof AlreadyRunningError)
+            return { alreadyRunning: true };
+          throw error;
+        }
+      },
     };
     return {
       power,
+      reset: {
+        reset: (signal) => this.change(machine, 'reset', 'The reset', signal),
+      },
       screen,
       pointer,
       text,
@@ -325,6 +376,13 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       clipboard,
       snapshots: this.snapshotsOf(machine),
       state: {
+        read: async (signal) => {
+          this.assertUsable(machine);
+          return {
+            state: readingOf((await this.readNow(ref, signal)).state),
+            health: null,
+          };
+        },
         waitFor: async (state, options) =>
           waitForMachineState({
             model: this.model,
@@ -359,22 +417,29 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
           work: (context) =>
             this.snapshots
               .revert(context, ref, name)
-              .catch((error: unknown) => {
-                if (
-                  error instanceof LibvirtAdapterError &&
-                  !(error instanceof MachineUnreadError) &&
-                  error.kind === 'NotFound'
-                )
-                  throw new TargetOperationError(
-                    `${subject} failed: the virtual machine or the snapshot was not found on its host.`,
-                    'not_found',
-                    { cause: error },
-                  );
-                throw error;
-              }),
+              .catch(snapshotMissing(subject)),
+        });
+      },
+      delete: (name, signal) => {
+        const subject = `Deleting the snapshot "${name}"`;
+        return this.send(machine, subject, signal, {
+          work: (context) =>
+            this.snapshots
+              .delete(context, ref, name)
+              .catch(snapshotMissing(subject)),
         });
       },
     };
+  }
+
+  private async readNow(ref: MachineRef, signal?: AbortSignal) {
+    const { machine } = await this.model
+      .readFresh(ref, signal)
+      .catch((error: unknown) => {
+        signal?.throwIfAborted();
+        throw machineOperationFailure('Reading the machine', error, false);
+      });
+    return machine;
   }
 
   /**
@@ -385,13 +450,8 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     { ref, ownerUserId }: HeldMachine,
     signal?: AbortSignal,
   ) {
-    const { machine } = await this.model
-      .readFresh(ref, signal)
-      .catch((error: unknown) => {
-        signal?.throwIfAborted();
-        throw machineOperationFailure('Reading the machine', error, false);
-      });
-    if (isRunning(machine.state)) throw new AlreadyRunningError();
+    const { state } = await this.readNow(ref, signal);
+    if (isRunning(state)) throw new AlreadyRunningError();
     return startLimitOf(this.features, this.limits, ownerUserId);
   }
 
@@ -405,8 +465,16 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     return this.send(machine, subject, signal, {
       endsConsole: consoleEndOf[action],
       work: (context) => this.lifecycle.perform(context, machine.ref, action),
-      ...(action === 'start' && {
+      // A resume can open a machine that is shut off, so it has the limit of a start.
+      ...((action === 'start' || action === 'resume') && {
         readLimit: () => this.readStartLimit(machine, signal),
+      }),
+      ...(action === 'pause' && {
+        readLimit: async () => {
+          const { state } = await this.readNow(machine.ref, signal);
+          if (state === 'paused') throw new AlreadyPausedError();
+          return undefined;
+        },
       }),
     });
   }

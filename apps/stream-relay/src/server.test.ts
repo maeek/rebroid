@@ -684,3 +684,140 @@ test("breaks off when a workspace does not finish a file", async (t) => {
     relay.call("GET", "/v1/workspaces/file?path=a", { headers: readHeaders }),
   );
 });
+
+const INPUT_TOKEN = "input-token";
+const inputHeaders = {
+  "x-target-address": WORKSPACE,
+  "x-session-token": INPUT_TOKEN,
+};
+const done = '{"result":"ok","change_counter":4}';
+
+for (const [input, asked] of [
+  [
+    { kind: "move", x: 3, y: 4 },
+    { action: "mouse_move", coordinate: [3, 4] },
+  ],
+  [{ kind: "hold" }, { action: "left_mouse_down" }],
+  [{ kind: "release" }, { action: "left_mouse_up" }],
+  [
+    { kind: "click", x: 3, y: 4, button: "left", clicks: 1 },
+    { action: "left_click", coordinate: [3, 4] },
+  ],
+  [
+    { kind: "click", x: 3, y: 4, button: "left", clicks: 3 },
+    { action: "triple_click", coordinate: [3, 4] },
+  ],
+  [
+    { kind: "click", x: 3, y: 4, button: "right", clicks: 1 },
+    { action: "right_click", coordinate: [3, 4] },
+  ],
+  [
+    { kind: "scroll", x: 3, y: 4, direction: "down", notches: 5 },
+    {
+      action: "scroll",
+      coordinate: [3, 4],
+      scroll_direction: "down",
+      scroll_amount: 5,
+    },
+  ],
+  [
+    { kind: "type", text: "zażółć" },
+    { action: "type", text: "zażółć" },
+  ],
+  [
+    {
+      kind: "press",
+      modifiers: ["ControlLeft", "AltRight"],
+      key: { code: "Digit5" },
+    },
+    { action: "key", text: "ctrl+ralt+5" },
+  ],
+  [
+    { kind: "press", modifiers: [], key: { code: "ArrowUp" } },
+    { action: "key", text: "up" },
+  ],
+  [
+    { kind: "press", modifiers: ["MetaLeft"], key: { character: "+" } },
+    { action: "key", text: "super+plus" },
+  ],
+]) {
+  test(`does ${JSON.stringify(input)} in a workspace`, async (t) => {
+    const selkies = await startSelkies(t, {
+      respond: (response) => response.end(done),
+    });
+    const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+    const { status } = await relay.call("POST", "/v1/workspaces/input", {
+      headers: inputHeaders,
+      body: JSON.stringify(input),
+    });
+    assert.equal(status, 204);
+    const [{ method, url, headers, body }] = selkies.requests;
+    assert.deepEqual(
+      [method, url, headers.authorization],
+      ["POST", "/api/computer-use", `Bearer ${INPUT_TOKEN}`],
+    );
+    assert.deepEqual(JSON.parse(body), asked);
+  });
+}
+
+for (const [status, body, answered, code] of [
+  [200, '{"error":"no display"}', 502, "upstream_refused"],
+  [200, "no JSON", 502, "upstream_refused"],
+  [200, `"${"a".repeat(70_000)}"`, 502, "upstream_refused"],
+  [400, "{}", 502, "upstream_refused"],
+  [401, "{}", 404, "not_found"],
+  [404, "{}", 404, "not_found"],
+  [503, '{"error":"busy"}', 503, "busy"],
+] as const) {
+  test(`says ${code} when a workspace answers an input with ${status} ${body.slice(0, 24)}`, async (t) => {
+    const selkies = await startSelkies(t, {
+      respond: (response) => response.writeHead(status).end(body),
+    });
+    const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+    assert.deepEqual(
+      await relay.call("POST", "/v1/workspaces/input", {
+        headers: inputHeaders,
+        body: '{"kind":"hold"}',
+      }),
+      { status: answered, body: { code } },
+    );
+  });
+}
+
+test("gives the input of a workspace to one of its tokens", async (t) => {
+  const selkies = await startSelkies(t);
+  const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
+  await relay.call("PUT", "/v1/workspaces/tokens", {
+    body: JSON.stringify({
+      address: WORKSPACE,
+      masterToken: MASTER_TOKEN,
+      tokens: {
+        run: { role: "controller", holdsInput: true },
+        first: { role: "controller" },
+      },
+    }),
+  });
+  assert.deepEqual(JSON.parse(selkies.requests[0].body), {
+    run: { role: "controller", slot: null, mk_control: true },
+    first: { role: "controller", slot: null },
+  });
+});
+
+test("sends a workspace no input that it does not know, and none elsewhere", async (t) => {
+  const relay = await startRelay(t);
+  const send = (body: string, headers: Record<string, string> = inputHeaders) =>
+    relay.call("POST", "/v1/workspaces/input", { headers, body });
+  for (const body of ['{"kind":"screenshot"}', '{"action":"type"}', "{"])
+    assert.equal((await send(body)).status, 400);
+  const hold = '{"kind":"hold"}';
+  assert.equal(
+    (await send(hold, { ...inputHeaders, "x-target-address": GUEST })).status,
+    403,
+  );
+  assert.equal(
+    (await send(hold, { ...inputHeaders, [streamRelaySecretHeader]: "" }))
+      .status,
+    401,
+  );
+  assert.deepEqual(relay.dialled, []);
+});

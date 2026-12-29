@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { localDockerHostId } from '@/shared/model/platform/docker-host'
 import {
@@ -13,6 +14,7 @@ import {
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { MachineColorSource } from '@/shared/ui/machine-icon/machine-color'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
@@ -26,7 +28,7 @@ type KindView<Machine> = {
 }
 
 /** What the picture of a machine takes from its record, where the caller has more than its address. */
-type Picture = MachineColorSource & { icon?: string | null }
+type Picture = MachineColorSource & { icon?: string | null; imageId?: string }
 
 const kindViews: {
   [Kind in WorkflowMachineRef['kind']]: KindView<Extract<WorkflowMachineRef, { kind: Kind }> & Picture>
@@ -41,6 +43,18 @@ const kindViews: {
     artwork: ({ icon, name, color }) => (
       <MachineIconTile
         icon={icon}
+        name={name}
+        color={color}
+        compact
+      />
+    )
+  },
+  'container-workspace': {
+    href: ({ id }) => containerWorkspaceHref(id),
+    // A machine that was only named, not read, has no image. It gets the general icon.
+    artwork: ({ imageId = '', name, color }) => (
+      <WorkspaceIconTile
+        imageId={imageId}
         name={name}
         color={color}
         compact

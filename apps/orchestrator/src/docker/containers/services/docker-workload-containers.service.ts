@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
+import { openEngineLogs, readNewestLogs } from '@rebroid/engine-adapter';
 import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import {
@@ -13,6 +14,7 @@ import {
   type WorkloadContainerAction,
   type WorkloadContainerChangeOptions,
   type WorkloadContainerRef,
+  type WorkloadContainerState,
 } from '../../contracts/docker-workload-containers.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -52,9 +54,32 @@ const requests: Record<
   restart: (container, abortSignal) => container.restart({ abortSignal }),
   kill: (container, abortSignal) =>
     container.kill({ signal: 'SIGKILL', abortSignal }),
+  pause: (container, abortSignal) => container.pause({ abortSignal }),
+  unpause: (container, abortSignal) => container.unpause({ abortSignal }),
 };
 
 const maxCommands = 16;
+const maxLogBytes = 64 * 1024;
+
+/** Whether the container is as the action would leave it. Throws when the action does not fit its state. */
+const isDone = (
+  action: WorkloadContainerAction,
+  state: WorkloadContainerState,
+) => {
+  switch (action) {
+    case 'start':
+    case 'restart':
+      if (state === 'paused') throw new WorkloadContainerError('paused');
+      return action === 'start' && state === 'running';
+    case 'stop':
+    case 'kill':
+      return state === 'off';
+    case 'pause':
+    case 'unpause':
+      if (state === 'off') throw new WorkloadContainerError('not-running');
+      return state === (action === 'pause' ? 'paused' : 'running');
+  }
+};
 
 @Injectable()
 export class DockerWorkloadContainersService implements DockerWorkloadContainersPort {
@@ -143,14 +168,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         await assertAllowed(signal);
         const inspect = await this.checked(ref, signal);
         const state = stateOfInspect(inspect);
-        const starts = action === 'start' || action === 'restart';
-        if (state === 'paused' && starts)
-          throw new WorkloadContainerError('paused');
-        if (
-          (action === 'start' && state === 'running') ||
-          (!starts && state === 'off')
-        )
-          return { changed: false, restarting };
+        if (isDone(action, state)) return { changed: false, restarting };
         onSent?.();
         if (action === 'restart') this.restarting.add(ref.id);
         try {
@@ -170,6 +188,32 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         }),
       },
     );
+  }
+
+  async readLogs(
+    ref: WorkloadContainerRef,
+    { tail, signal }: { tail: number; signal?: AbortSignal },
+  ) {
+    await this.checked(ref, signal);
+    return this.checking(signal, async ({ deadline }) => {
+      const limit = AbortSignal.timeout(deadline.remainingMs());
+      const ends = signal ? AbortSignal.any([signal, limit]) : limit;
+      try {
+        const stream = await openEngineLogs(
+          this.engine,
+          ref.id,
+          { tail, timestamps: true },
+          ends,
+        );
+        const entries = await readNewestLogs(stream, maxLogBytes);
+        return entries.map(({ text }) => text);
+      } catch (error) {
+        signal?.throwIfAborted();
+        if (limit.aborted)
+          throw new WorkloadContainerError('engine-away', { cause: error });
+        throw error;
+      }
+    });
   }
 
   async run(

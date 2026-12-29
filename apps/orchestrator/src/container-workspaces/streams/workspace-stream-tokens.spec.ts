@@ -75,3 +75,14 @@ it('writes nothing for a token that never went out', async () => {
   await tokens.withdraw('w', 'a', false);
   expect(relay.writes).toEqual([]);
 });
+
+it('holds the input next to the streams until it is given up', async () => {
+  await tokens.holdInput('w', target, 'run', signal);
+  await tokens.admit('w', target, 'a', control, signal);
+  expect(relay.writes[1].tokens).toEqual({
+    run: { role: 'controller', holdsInput: true },
+    a: { role: 'controller' },
+  });
+  await tokens.withdraw('w', 'run', false);
+  expect(written().at(-1)).toEqual(['a']);
+});

@@ -2,10 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getErrorMessage } from '../../common/error-message';
 import { reportToWeb } from '../../common/report-to-web';
+import type { WorkloadContainerAction } from '../../docker/contracts/docker-workload-containers.port';
 
 /** What a workflow did to a container. It never holds a command's arguments or output. */
 export interface ContainerActivity {
-  action: 'start' | 'stop' | 'restart' | 'kill' | 'exec';
+  action: WorkloadContainerAction | 'exec';
   outcome: 'succeeded' | 'failed' | 'uncertain';
   exitCode?: number;
   containerId: string;

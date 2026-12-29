@@ -78,6 +78,7 @@
     "reviewsInputs": "Reviews inputs",
     "opensViewer": "Opens viewer",
     "opensConsole": "Opens console",
+    "opensContainer": "Opens screen",
     "staysHere": "Stays on this page",
     "reviewTitle": "Run {name}",
     "reviewDescription": "Review inputs for {workflow} on {target}. Changes apply to this run only.",
@@ -87,7 +88,8 @@
     "openConnection": "Open connection",
     "viewRun": "View run",
     "openViewer": "Open viewer",
-    "openConsole": "Open console"
+    "openConsole": "Open console",
+    "openContainer": "Open screen"
   },
   "save": {
     "action": "Save as shortcut",
@@ -123,7 +125,8 @@
     "discardDescription": "Your edits to this shortcut will be discarded.",
     "discard": "Discard",
     "keepEditing": "Keep editing",
-    "openConsole": "Open console after success"
+    "openConsole": "Open console after success",
+    "openContainer": "Open screen after success"
   },
   "inputs": {
     "legend": "Shortcut inputs",

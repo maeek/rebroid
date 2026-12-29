@@ -78,6 +78,7 @@
     "reviewsInputs": "检查输入",
     "opensViewer": "打开观看端",
     "opensConsole": "打开控制台",
+    "opensContainer": "打开屏幕",
     "staysHere": "留在当前页面",
     "reviewTitle": "运行 {name}",
     "reviewDescription": "检查 {workflow} 在 {target} 上的输入。更改仅应用于此次运行。",
@@ -87,7 +88,8 @@
     "openConnection": "打开连接",
     "viewRun": "查看运行",
     "openViewer": "打开观看端",
-    "openConsole": "打开控制台"
+    "openConsole": "打开控制台",
+    "openContainer": "打开屏幕"
   },
   "save": {
     "action": "保存为快捷键",
@@ -123,7 +125,8 @@
     "discardDescription": "你对这个快捷键的修改将被丢弃。",
     "discard": "放弃",
     "keepEditing": "继续编辑",
-    "openConsole": "成功后打开控制台"
+    "openConsole": "成功后打开控制台",
+    "openContainer": "成功后打开屏幕"
   },
   "inputs": {
     "legend": "快捷键输入",

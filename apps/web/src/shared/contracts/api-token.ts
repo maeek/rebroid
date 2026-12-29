@@ -13,6 +13,9 @@ export const apiTokenScopes = [
   'virtual-machines:read',
   // Alone it allows nothing: the other scopes of the token then also apply to workflows for virtual machines.
   'virtual-machines:use',
+  'container-workspaces:read',
+  // As `virtual-machines:use`, for workflows that run on container workspaces.
+  'container-workspaces:use',
   'apks:read',
   'apks:write',
   'users:read',

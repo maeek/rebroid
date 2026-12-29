@@ -1,4 +1,4 @@
-import { allowBroadEgressHeader } from '@rebroid/core/access/headers'
+import { allowBroadEgressHeader, workspaceCallerHeaders } from '@rebroid/core/access/headers'
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run'
 import { runtimeQuotaHeaderValues, runtimeQuotaHeaders } from '@rebroid/core/machines/runtime-quota'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
@@ -8,6 +8,7 @@ import { authorizeAutomationExecution } from '@/server/automations/authorize-exe
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
+import { kindScopes } from '@/server/orchestrator/automations/target-permissions'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 
 export const POST = async (request: Request) => {
@@ -19,13 +20,14 @@ export const POST = async (request: Request) => {
     const { ownerUserId, apiTokenId, target } = input.data
     if (apiTokenId) {
       reauthorizeApiToken(ownerUserId, apiTokenId, 'runs:start')
-      if (target?.kind === 'virtual-machine') reauthorizeApiToken(ownerUserId, apiTokenId, 'virtual-machines:use')
+      if (target && target.kind !== 'container') reauthorizeApiToken(ownerUserId, apiTokenId, kindScopes[target.kind])
     }
     const {
       maxOpenApps,
       maxSessionSeconds = null,
       canUseInternet,
-      defaultAiCapabilities
+      defaultAiCapabilities,
+      groupIds
     } = await authorizeAutomationExecution(input.data)
     if (defaultAiCapabilities !== undefined && request.headers.get(AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER) !== '1') {
       return new Response(null, { status: 503, headers: { 'x-request-id': requestId } })
@@ -37,6 +39,7 @@ export const POST = async (request: Request) => {
         [runtimeQuotaHeaders.maxOpenApps]: 'unlimited',
         ...runtimeQuotaHeaderValues({ maxOpenApps, maxSessionSeconds }),
         [allowBroadEgressHeader]: String(canUseInternet),
+        ...(groupIds && { [workspaceCallerHeaders.groups]: groupIds.join(',') }),
         ...(defaultAiCapabilities === undefined
           ? {}
           : { [AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER]: defaultAiCapabilities.join(',') })

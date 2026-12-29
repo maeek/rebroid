@@ -78,6 +78,7 @@
     "reviewsInputs": "Sprawdza dane wejściowe",
     "opensViewer": "Otwiera podgląd",
     "opensConsole": "Otwiera konsolę",
+    "opensContainer": "Otwiera ekran",
     "staysHere": "Pozostaje na tej stronie",
     "reviewTitle": "Uruchom {name}",
     "reviewDescription": "Sprawdź dane wejściowe przepływu {workflow} na: {target}. Zmiany dotyczą tylko tego uruchomienia.",
@@ -87,7 +88,8 @@
     "openConnection": "Otwórz połączenie",
     "viewRun": "Zobacz uruchomienie",
     "openViewer": "Otwórz podgląd",
-    "openConsole": "Otwórz konsolę"
+    "openConsole": "Otwórz konsolę",
+    "openContainer": "Otwórz ekran"
   },
   "save": {
     "action": "Zapisz jako skrót",
@@ -123,7 +125,8 @@
     "discardDescription": "Wprowadzone zmiany w tym skrócie zostaną odrzucone.",
     "discard": "Odrzuć",
     "keepEditing": "Kontynuuj edycję",
-    "openConsole": "Otwórz konsolę po powodzeniu"
+    "openConsole": "Otwórz konsolę po powodzeniu",
+    "openContainer": "Otwórz ekran po powodzeniu"
   },
   "inputs": {
     "legend": "Dane wejściowe skrótu",

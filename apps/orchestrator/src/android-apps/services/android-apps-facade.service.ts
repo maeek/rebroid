@@ -7,6 +7,7 @@ import {
 import { AndroidApplication } from '../android-application.entity';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import type { StartAndroidDevice } from '@rebroid/core/contracts/android-devices';
+import { AndroidAppsLibraryApkService } from '../provisioning/services/android-apps-library-apk.service';
 import { AndroidAppsNetworkPolicyService } from '../network/services/android-apps-network-policy.service';
 import { AndroidAppsEgressRouteService } from '../network/services/android-apps-egress-route.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
@@ -35,6 +36,7 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     private readonly adb: AndroidAppsSidecarAdbService,
     private readonly runtimeOperations: AndroidAppsRuntimeOperationGate,
     private readonly egressRoutes: AndroidAppsEgressRouteService,
+    private readonly libraryApks: AndroidAppsLibraryApkService,
     @Optional()
     private readonly externalAutomation?: ExternalAutomationDeviceService,
   ) {}
@@ -106,6 +108,7 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
   automationAdapters(canUseInternet: boolean): AndroidAutomationAdapters {
     return {
       adb: this.adb,
+      apks: this.libraryApks,
       display: this.display,
       networkPolicy: {
         updateNetworkPolicy: (id, input) =>

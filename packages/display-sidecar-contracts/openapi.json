@@ -1514,7 +1514,7 @@
             }
           }
         },
-        "summary": "Read Android clipboard text through ADB.",
+        "summary": "Read Android clipboard text.",
         "tags": [
           "adb"
         ]
@@ -1563,7 +1563,7 @@
             }
           }
         },
-        "summary": "Set Android clipboard text through ADB.",
+        "summary": "Set Android clipboard text.",
         "tags": [
           "adb"
         ]

@@ -29,7 +29,11 @@
         "setEgressGateway": "Ustaw bramę wyjściową"
       },
       "assertTextExists": "Wymagaj tekstu na ekranie",
-      "assertTextMissing": "Wymagaj braku tekstu na ekranie"
+      "assertTextMissing": "Wymagaj braku tekstu na ekranie",
+      "installApk": "Zainstaluj APK",
+      "stopPackage": "Zatrzymaj aplikację",
+      "clearPackageData": "Wyczyść dane aplikacji",
+      "uninstallPackage": "Odinstaluj aplikację"
     },
     "flow": {
       "stop": "Zakończ przepływ pomyślnie",
@@ -60,13 +64,21 @@
       "restart": "Uruchom maszynę ponownie",
       "forceOff": "Wymuś wyłączenie maszyny",
       "createSnapshot": "Utwórz migawkę",
-      "revertSnapshot": "Przywróć migawkę"
+      "revertSnapshot": "Przywróć migawkę",
+      "pause": "Wstrzymaj maszynę",
+      "resume": "Wznów maszynę",
+      "reset": "Zresetuj maszynę",
+      "readState": "Odczytaj stan maszyny",
+      "deleteSnapshot": "Usuń migawkę"
     },
     "screen": {
       "tap": "Dotknij względnej pozycji",
       "swipe": "Przesuń",
       "typeText": "Wpisz tekst",
-      "capture": "Zrób zrzut ekranu"
+      "capture": "Zrób zrzut ekranu",
+      "findText": "Znajdź tekst na obrazie",
+      "waitForText": "Czekaj na tekst na obrazie",
+      "tapText": "Kliknij tekst na obrazie"
     },
     "mouse": {
       "click": "Kliknij",
@@ -80,12 +92,13 @@
       "write": "Ustaw schowek"
     },
     "container": {
-      "exec": "Uruchom polecenie w kontenerze"
+      "exec": "Uruchom polecenie w kontenerze",
+      "readLogs": "Odczytaj dziennik kontenera"
     }
   },
   "actionDescription": {
     "android": {
-      "launchPackage": "Uruchamia zainstalowany pakiet Androida. Włącz requireSuccess, aby krok kończył się błędem, gdy Android nie może go uruchomić.",
+      "launchPackage": "Uruchamia zainstalowany pakiet Androida. Krok kończy się błędem, gdy Android nie może go uruchomić.",
       "viewerCommand": "Wysyła obsługiwane polecenie sterowania podglądem.",
       "key": "Wysyła zdarzenie klawisza Androida.",
       "openSystemSettings": "Otwiera główny ekran Ustawień systemu Android za pomocą wewnętrznie zarządzanych intencji Androida.",
@@ -112,7 +125,11 @@
         "resetPolicy": "Ogranicza aplikację do zatwierdzonych miejsc docelowych i czyści własne CIDR z listy dozwolonych."
       },
       "assertTextExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
-      "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta."
+      "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta.",
+      "installApk": "Instaluje aplikację z biblioteki APK właściciela urządzenia albo ją aktualizuje. Aplikacja, z którą utworzono urządzenie, pozostaje.",
+      "stopPackage": "Kończy aplikację i jej pracę w tle. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
+      "clearPackageData": "Usuwa wszystko, co aplikacja zapisała na urządzeniu, na przykład logowanie i ustawienia, i kończy ją. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
+      "uninstallPackage": "Usuwa aplikację i jej dane z urządzenia. Krok nie kończy się błędem, gdy aplikacja nie jest zainstalowana."
     },
     "flow": {
       "stop": "Kończy automatyzację pomyślnie na tym kroku.",
@@ -139,13 +156,21 @@
       "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
       "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa.",
       "createSnapshot": "Tworzy migawkę dysków oraz pamięci, jeśli maszyna działa. Kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
-      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan."
+      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan.",
+      "pause": "Zamraża maszynę i zachowuje jej pamięć. Kończy się od razu, gdy maszyna jest już wstrzymana.",
+      "resume": "Wznawia wstrzymaną maszynę. Kończy się od razu, gdy maszyna już działa.",
+      "reset": "Uruchamia maszynę ponownie od razu, bez zamykania systemu gościa. Dane, których gość nie zapisał, przepadają.",
+      "readState": "Odczytuje, czy maszyna działa, jest wstrzymana czy wyłączona, aby kolejne kroki mogły od tego zależeć.",
+      "deleteSnapshot": "Trwale usuwa migawkę. Maszyna zachowuje bieżący stan."
     },
     "screen": {
       "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
       "swipe": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
       "typeText": "Wpisuje tekst w aktywne pole na ekranie.",
-      "capture": "Zapisuje zrzut ekranu PNG jako artefakt."
+      "capture": "Zapisuje zrzut ekranu PNG jako artefakt.",
+      "findText": "Odczytuje tekst z obrazu ekranu, bez modelu AI, i podaje, gdzie jest szukany tekst. Krok nie kończy się błędem, gdy tekstu nie ma.",
+      "waitForText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst.",
+      "tapText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst, a potem go dotyka lub klika."
     },
     "mouse": {
       "click": "Klika przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
@@ -159,7 +184,8 @@
       "write": "Zapisuje tekst w schowku."
     },
     "container": {
-      "exec": "Uruchamia program z argumentami. Powłoka nie jest dodawana. Krok kończy się błędem, gdy kod wyjścia jest inny niż 0, a wynik jest zapisywany w uruchomieniu."
+      "exec": "Uruchamia program z argumentami. Powłoka nie jest dodawana. Krok kończy się błędem, gdy kod wyjścia jest inny niż 0, a wynik jest zapisywany w uruchomieniu.",
+      "readLogs": "Odczytuje najnowsze wiersze dziennika kontenera, także wyłączonego. Wiersze są zapisywane w uruchomieniu."
     }
   },
   "actionGroup": {
@@ -206,13 +232,31 @@
       "waitForState": "Czeka, aż kontener zacznie działać, przestanie działać albo przejdzie kontrolę stanu.",
       "shutdown": "Zatrzymuje kontener. Silnik kończy go siłą, gdy minie czas na zatrzymanie.",
       "restart": "Uruchamia kontener ponownie, a wyłączony uruchamia.",
-      "forceOff": "Kończy kontener natychmiast."
+      "forceOff": "Kończy kontener natychmiast.",
+      "pause": "Zamraża wszystkie procesy kontenera i zachowuje jego pamięć. Kończy się błędem, gdy kontener jest wyłączony.",
+      "resume": "Wznawia wstrzymany kontener. Kończy się błędem, gdy kontener jest wyłączony.",
+      "readState": "Odczytuje, czy kontener działa, jest wstrzymany czy wyłączony, oraz wynik jego kontroli stanu."
     }
   },
   "virtualMachineActionDescription": {
     "screen": {
       "tap": "Klika lewym przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
       "swipe": "Przeciąga lewym przyciskiem myszy od punktu początkowego do końcowego, podanych od 0 do 1."
+    }
+  },
+  "containerWorkspaceActionDescription": {
+    "machine": {
+      "start": "Uruchamia kontener i czeka, aż zacznie działać. Pierwsze uruchomienie może pobrać jego obraz. Kończy się od razu, gdy kontener już działa.",
+      "waitForState": "Czeka, aż kontener zacznie działać albo się wyłączy. Działający kontener nie oznacza, że jego aplikacja jest gotowa.",
+      "shutdown": "Zatrzymuje kontener i czeka, aż się wyłączy. Pliki, których jego obszar roboczy nie zachowuje, zostaną usunięte.",
+      "restart": "Zatrzymuje kontener i uruchamia go ponownie. Pliki, których jego obszar roboczy nie zachowuje, zostaną usunięte.",
+      "forceOff": "Zatrzymuje kontener tak samo jak krok, który go wyłącza. Pliki, których jego obszar roboczy nie zachowuje, zostaną usunięte.",
+      "readState": "Odczytuje, czy kontener działa, czy jest wyłączony, aby kolejne kroki mogły od tego zależeć."
+    },
+    "screen": {
+      "tap": "Klika punkt ekranu podany w zakresie od 0 do 1.",
+      "swipe": "Przeciąga lewym przyciskiem myszy z jednego punktu ekranu do drugiego, podanych w zakresie od 0 do 1.",
+      "typeText": "Wpisuje tekst w miejscu kursora."
     }
   },
   "maintenanceAction": {

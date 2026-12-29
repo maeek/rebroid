@@ -10,6 +10,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
+  assertMayViewTarget,
   requireRunnableWorkflow,
   assertRunProfilePermission,
   assertDefinitionPermissions,
@@ -130,7 +131,7 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
   )
 
 /**
- * Runs a workflow on a virtual machine or a container, or the editor's unsaved YAML in its place. The orchestrator
+ * Runs a workflow on a machine that is not a device, or the editor's unsaved YAML in its place. The orchestrator
  * decides whether the machine is there for the account and whether its feature is on; here the account and the steps
  * are checked for this kind of machine.
  */
@@ -142,7 +143,7 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
         { id: workflowId, input: request, yaml: draft }
       )
       const user = await requireAutomationUser('automations:run')
-      if (input.target.kind === 'virtual-machine') assertAutomationPermission(user, 'virtual-machines:view')
+      assertMayViewTarget(user, input.target.kind)
       const draftDefinition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
       const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id)
       await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, input.target.kind)

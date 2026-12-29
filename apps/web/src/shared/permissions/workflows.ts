@@ -11,9 +11,10 @@ export interface WorkflowAccount {
 }
 
 /** What a workflow on this kind of target needs, whatever its steps do. */
-const targetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
+export const targetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
   device: [],
   'virtual-machine': ['virtual-machines:view'],
+  'container-workspace': ['container-workspaces:view'],
   container: []
 }
 

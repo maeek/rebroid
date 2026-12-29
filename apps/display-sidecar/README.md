@@ -28,6 +28,10 @@ The Dockerfile builds the encoder with libopus linked in. For local development,
 
 Text input uses Android key events first. When Android cannot map the text, the sidecar pushes a small UI Automator helper ([android-input](android-input)) that inserts text into the focused field without touching the clipboard or IME. To rebuild it locally, set `ANDROID_HOME` to an SDK with Platform 35 and Build Tools 35.0.0, put JDK 21 on the path, and run `sh apps/display-sidecar/android-input/build.sh`. To run the device regression, focus a text field containing only `rebroid-input-test`, set `REBROID_INPUT_TEST_SERIAL` to the device's ADB serial and run the test suite.
 
+### Clipboard without a viewer
+
+Workflow steps read and write the clipboard over a scrcpy server of their own that streams nothing and ends with the step ([device-clipboard.ts](src/modules/adb/device-clipboard.ts)), so they work with and without a viewer. A viewer that sends text uses the control socket of its stream, and this one only when that is not available.
+
 ## Failure isolation
 
 One device or viewer failing must not take the sidecar down for everyone else. An exception or rejection that escapes a socket, timer or promise callback is logged and the process keeps serving ([process-fault-guard.ts](src/process-fault-guard.ts)). Ten of them within a minute shut the process down so the container restarts it. A worker thread kills the process when the event loop stalls for 30 seconds, because Docker never restarts an unhealthy container. A process cannot signal itself as PID 1, so the container runs with an init process.
@@ -53,7 +57,7 @@ Use a native Linux host with a rootful engine and binder support. Record the hos
 | Android        | ReDroid 13–16 images and a physical phone over USB and TCP. First frame and input work.                                                                                                                                                |
 | Transport      | WebRTC and WebSocket, in Chromium and Firefox, directly and through the edge.                                                                                                                                                          |
 | Media          | Video with audio on and off; audible output; toggling and reopening.                                                                                                                                                                   |
-| Input          | Touch, keyboard (including non-ASCII text), clipboard, scrolling, pinch, ADB fallback.                                                                                                                                                 |
+| Input          | Touch, keyboard (including non-ASCII text), clipboard (also from a workflow without a viewer), scrolling, pinch, ADB fallback.                                                                                                         |
 | Lifecycle      | Two viewers on one device, closing one, closing the one whose settings the stream uses, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation. |
 | Cleanup        | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                                                                  |
 | Access         | Revoking permissions or the account session during a stream ends control and media.                                                                                                                                                    |

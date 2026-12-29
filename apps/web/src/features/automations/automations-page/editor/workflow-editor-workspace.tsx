@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageTrail } from '@/shared/ui/page/page-trail'
@@ -128,7 +129,7 @@ export const WorkflowEditorWorkspace = ({
               data-workflow-type=''
               className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'
             >
-              {t('type', { type: typeName('name', { type }) })}
+              {t('type', { type: typeName('name', { type: machineTypeWord(type) }) })}
             </p>
           )}
         </div>

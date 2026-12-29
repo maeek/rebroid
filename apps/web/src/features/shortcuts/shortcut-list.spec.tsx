@@ -18,6 +18,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
+import type { OpenableScreens } from './shortcut-draft'
 import type {
   MachineShortcut,
   ShortcutMachine,
@@ -511,7 +512,10 @@ describe('a shortcut for another machine', () => {
     targetName: 'Build server'
   }
 
-  const open = async (props: { shortcut?: WorkflowShortcut; canOpenConsole?: boolean }, choices: object = options) => {
+  const open = async (
+    props: { shortcut?: WorkflowShortcut; openable?: OpenableScreens },
+    choices: object = options
+  ) => {
     vi.mocked(getBff).mockResolvedValue(choices)
     vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(onServer))
     render(
@@ -535,7 +539,7 @@ describe('a shortcut for another machine', () => {
   const save = () => screen.getByRole('button', { name: 'Save shortcut' })
 
   it('offers the machines of the workflow and opens the console of a virtual machine', async () => {
-    await open({ canOpenConsole: true })
+    await open({ openable: { console: true, container: true } })
     expect(screen.queryByRole('switch')).toBeNull()
     await pick(/^Workflow/, /^For virtual-machine/)
     fireEvent.click(screen.getByRole('combobox', { name: /^Machine/ }))
@@ -557,7 +561,7 @@ describe('a shortcut for another machine', () => {
   })
 
   it('has nothing to open for a container, and names the one that was picked', async () => {
-    await open({ canOpenConsole: true })
+    await open({ openable: { console: true, container: true } })
     await pick(/^Workflow/, /^For docker/)
     await pick(/^Machine/, /^web/)
     expect(screen.queryByRole('switch')).toBeNull()

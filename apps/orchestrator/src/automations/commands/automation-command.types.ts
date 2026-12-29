@@ -53,6 +53,7 @@ export type AutomationCommandExecutor = (request: {
 
 export interface AutomationCommandResult {
   summary: string;
+  /** `failed` and `unsupported` fail the step. */
   outcome?: AutomationCommandOutcome;
   data?: Record<string, unknown>;
   snapshotMatches?: { snapshotId: string; matches: VisionDetection[] };

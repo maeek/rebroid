@@ -14,10 +14,10 @@ const action = createFieldsAction({
     { kind: 'columns', fields: [{ kind: 'number', name: 'x', label: 'pixels.x', default: 100 }] },
     {
       kind: 'boolean',
-      name: 'requireSuccess',
-      label: 'launchPackage.ifFails',
-      no: 'launchPackage.continue',
-      yes: 'launchPackage.fail'
+      name: 'includeSystem',
+      label: 'listPackages.set',
+      no: 'listPackages.thirdParty',
+      yes: 'listPackages.all'
     },
     {
       kind: 'select',
@@ -46,7 +46,7 @@ const action = createFieldsAction({
   ],
   summary
 })
-const defaults = { path: '', x: 100, requireSuccess: false, match: 'exact', timeoutMs: 10_000, intervalMs: 1000 }
+const defaults = { path: '', x: 100, includeSystem: false, match: 'exact', timeoutMs: 10_000, intervalMs: 1000 }
 
 const showEditor = (start: Record<string, unknown>) => {
   let saved = start
@@ -95,8 +95,8 @@ it('completes what a step lacks or holds in another type, and keeps the rest', (
 
 it('summarizes the completed values', () => {
   const t = vi.fn()
-  action.summary({ x: 'bad', requireSuccess: true }, t as never)
-  expect(summary).toHaveBeenCalledWith({ ...defaults, requireSuccess: true }, t)
+  action.summary({ x: 'bad', includeSystem: true }, t as never)
+  expect(summary).toHaveBeenCalledWith({ ...defaults, includeSystem: true }, t)
 })
 
 it('shows the defaults and writes only the field that changes, in its own type', async () => {
@@ -105,9 +105,9 @@ it('shows the defaults and writes only the field that changes, in its own type',
   expect(screen.getByRole('spinbutton', { name: 'X' })).toHaveValue(100)
   fireEvent.change(screen.getByRole('spinbutton', { name: 'X' }), { target: { value: '7' } })
   expect(saved()).toEqual({ x: 7 })
-  await choose('If the package cannot launch', 'Fail the step')
+  await choose('Package set', 'All packages')
   await choose('Label match', 'Contains text')
-  expect(saved()).toEqual({ x: 7, requireSuccess: true, match: 'contains' })
+  expect(saved()).toEqual({ x: 7, includeSystem: true, match: 'contains' })
 })
 
 it('marks a path that is not absolute, and no other', () => {

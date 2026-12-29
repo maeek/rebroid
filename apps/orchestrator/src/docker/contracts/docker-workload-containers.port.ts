@@ -61,7 +61,8 @@ export class WorkloadContainerError extends Error {
   }
 }
 
-export type WorkloadContainerAction = 'start' | 'stop' | 'kill' | 'restart';
+export type WorkloadContainerAction =
+  'start' | 'stop' | 'kill' | 'restart' | 'pause' | 'unpause';
 
 export interface WorkloadContainerChangeOptions {
   /** Withdraws a change that was not sent. One that was sent is waited for. */
@@ -110,6 +111,15 @@ export interface DockerWorkloadContainersPort {
     action: WorkloadContainerAction,
     options: WorkloadContainerChangeOptions,
   ): Promise<{ changed: boolean }>;
+  /**
+   * The newest lines of the log, also of a container that is off: at most
+   * `tail`, and fewer when they are longer than 64 KiB together. Fails as
+   * `refused` when the engine does not keep the log.
+   */
+  readLogs(
+    ref: WorkloadContainerRef,
+    options: { tail: number; signal?: AbortSignal },
+  ): Promise<string[]>;
   /**
    * Runs a command to its end, whatever its exit code. The signal and the time
    * limit only end the waiting: an engine cannot stop a command it started.

@@ -15,6 +15,7 @@ import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { MachineShortcutRow } from './machine-shortcut-row'
+import { noScreens, type OpenableScreens } from './shortcut-draft'
 import { ShortcutRow } from './shortcut-row'
 import { ShortcutHeaderAction } from './shortcut-sidebar'
 import { useShortcutListItems } from './use-shortcut-list-items'
@@ -38,7 +39,7 @@ export function ShortcutList({
   canRunWorkflows = true,
   canStart,
   canPinProfile,
-  canOpenConsole = false
+  openable = noScreens
 }: {
   scope: ShortcutScope
   ownerId: string
@@ -48,7 +49,7 @@ export function ShortcutList({
   canRunWorkflows?: boolean
   canStart: boolean
   canPinProfile: boolean
-  canOpenConsole?: boolean
+  openable?: OpenableScreens
 }) {
   const t = useTranslations('shortcuts.list')
   const { version, limit, items, error, denied, loading, expanded, fullyLoaded, setExpanded, reload, updateItems } =
@@ -298,7 +299,7 @@ export function ShortcutList({
             onStale={() => reload(expanded)}
             canStart={canStart}
             canPinProfile={canPinProfile}
-            canOpenConsole={canOpenConsole}
+            openable={openable}
             finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
             onClose={() => setEditing(null)}
             onSave={save}

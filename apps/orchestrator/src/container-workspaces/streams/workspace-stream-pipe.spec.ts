@@ -1,5 +1,6 @@
 import { consoleQueueLimits } from '../../console-sessions/console-queue-limit';
 import { FakeSocket } from './testing/fake-socket';
+import type { StreamGate } from './workspace-screen-holds';
 import { runStreamPipe, streamPipeLimits } from './workspace-stream-pipe';
 
 const settle = async (turns = 10) => {
@@ -7,7 +8,12 @@ const settle = async (turns = 10) => {
     await new Promise((resolve) => setImmediate(resolve));
 };
 
-const start = ({ isAborted = false, readyState = 1 } = {}) => {
+const openGate: StreamGate = {
+  pass: (message) => message,
+  onFreed: () => () => undefined,
+};
+
+const start = ({ isAborted = false, readyState = 1, gate = openGate } = {}) => {
   const browser = new FakeSocket();
   const workspace = new FakeSocket();
   browser.pause();
@@ -22,6 +28,7 @@ const start = ({ isAborted = false, readyState = 1 } = {}) => {
     browser: browser.webSocket,
     workspace: workspace.webSocket,
     signal: controller.signal,
+    gate,
     onInput: () => undefined,
     onBytes: (direction, count) => {
       bytes[direction] += count;
@@ -154,4 +161,31 @@ it('ends at once when it is over before it begins', async () => {
   expect(revoked.reason()).toBe('revoked');
   expect(revoked.workspace.readyState).toBe(3);
   expect(gone.reason()).toBe('upstream_failed');
+});
+
+it('sends what the gate leaves of a text, and what it frees later', async () => {
+  let free: (message: string) => void = () => undefined;
+  const stopped = jest.fn();
+  const { browser, workspace, controller, ended } = start({
+    gate: {
+      pass: (message) => (message.toString() === 'r' ? null : 'changed'),
+      onFreed: (send) => {
+        free = send;
+        return stopped;
+      },
+    },
+  });
+  browser.receive('r', false);
+  browser.receive('text', false);
+  browser.receive('r', true);
+  free('later');
+  await settle();
+  expect(workspace.sent).toEqual([
+    { data: 'changed', isBinary: false },
+    { data: 'r', isBinary: true },
+    { data: 'later', isBinary: false },
+  ]);
+  controller.abort('closed');
+  await ended;
+  expect(stopped).toHaveBeenCalledTimes(1);
 });

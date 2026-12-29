@@ -8,6 +8,7 @@ import type {
   ExternalAutomationApplication,
   ManagedAutomationApplication,
 } from '../contracts/android-apps-automation.port';
+import { changeManagedPackage } from './change-managed-package';
 import { launchManagedPackage } from './launch-managed-package';
 
 /** Names the run of a device, for evidence that an AI step collects about it. */
@@ -105,7 +106,7 @@ export const managedDeviceAdapters = (
   app: ManagedAutomationApplication,
   adapters: AndroidAutomationAdapters,
 ): TargetAdapters => {
-  const { adb, networkPolicy } = adapters;
+  const { adb, apks, networkPolicy } = adapters;
   const shell: TargetAdapters['shell'] = {
     run: (command, { timeoutMs, signal, deadline }) =>
       adb.shell(app, command, timeoutMs, signal, deadline),
@@ -127,6 +128,15 @@ export const managedDeviceAdapters = (
       launchManagedPackage(shell, packageName, limits),
     ),
     shell,
+    androidApps: {
+      install: (apkId, limits) => apks.install(app, apkId, limits),
+      stop: (packageName, limits) =>
+        changeManagedPackage(shell, 'stop', packageName, limits),
+      clearData: (packageName, limits) =>
+        changeManagedPackage(shell, 'clearData', packageName, limits),
+      uninstall: (packageName, limits) =>
+        changeManagedPackage(shell, 'uninstall', packageName, limits),
+    },
     files: {
       push: async (path, contentBase64, signal) => {
         await adb.pushFile(app, path, contentBase64, signal);

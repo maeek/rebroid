@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
+import { containerWorkspacesClient } from '@/server/orchestrator/container-workspaces/client'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { applicationPreview } from '@/shared/testing/application-preview'
@@ -12,6 +13,9 @@ vi.mock('@/server/orchestrator/automations/workflow-device-options', async impor
   listExternalWorkflowDevices: vi.fn()
 }))
 vi.mock('@/server/orchestrator/features', () => ({ readWhileOn: (_: string, read: () => unknown) => read() }))
+vi.mock('@/server/orchestrator/container-workspaces/client', () => ({
+  containerWorkspacesClient: { list: vi.fn() }
+}))
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: { listMachines: vi.fn() }
 }))
@@ -27,6 +31,7 @@ const machine = { hostId: 'lab', name: 'vm', displayName: null, icon: null, osIc
 beforeEach(() => {
   vi.mocked(listVisibleApplications).mockResolvedValue([{ ...applicationPreview, ownerUserId: 'someone' }])
   vi.mocked(listExternalWorkflowDevices).mockResolvedValue([])
+  vi.mocked(containerWorkspacesClient.list).mockResolvedValue({ workspaces: [] })
   vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
     { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
   ])

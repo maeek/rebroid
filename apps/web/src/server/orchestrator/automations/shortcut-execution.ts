@@ -2,16 +2,19 @@ import { machineKeyIssue, valueInputs } from '@rebroid/core/automation/workflow-
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { containerWorkspaceViewerHref } from '@/shared/model/machines/container-workspace'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref } from '@/shared/model/machines/virtual-machine-links'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { isDeviceShortcutTarget, shortcutTargetKind } from '@/shared/model/shortcut-target'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { pagePath, withQuery } from '@/shared/navigation/path'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { canOpenVmConsole } from '@/shared/permissions/vm-console'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { containerWorkspacesClient } from '../container-workspaces/client'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
 import { orchestratorPlatformClient } from '../platform/client'
@@ -19,6 +22,7 @@ import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
+  assertMayViewTarget,
   assertRunProfilePermission,
   recordAutomationAudit,
   type requireAutomationUser
@@ -54,6 +58,22 @@ async function ownVirtualMachineName(user: ShortcutUser, { hostId, uuid }: Extra
   return virtualMachineName(machine)
 }
 
+/** The container workspace that a shortcut is saved for, which belongs to the account. */
+async function ownContainerWorkspaceName(user: ShortcutUser, id: string) {
+  await requireFeature('feature.container-workspaces', 'api')
+  const { workspaces } = await containerWorkspacesClient.list({ userId: user.ownerUserId, scope: 'owner' })
+  const workspace = workspaces.find(item => item.id === id)
+  if (!workspace) throw unavailableTarget()
+  return workspace.name
+}
+
+const hostedTargetName = (user: ShortcutUser, target: HostedTarget) => {
+  if (target.kind === 'virtual-machine') return ownVirtualMachineName(user, target)
+  return target.kind === 'container-workspace'
+    ? ownContainerWorkspaceName(user, target.id)
+    : workflowContainerName(target)
+}
+
 /** The container that a shortcut is saved for. It has to be the one that was picked. */
 async function workflowContainerName({ name, id }: Extract<Target, { kind: 'container' }>) {
   await requireFeature('feature.docker', 'api')
@@ -69,12 +89,10 @@ async function workflowContainerName({ name, id }: Extract<Target, { kind: 'cont
 /** A run looks nothing up: the orchestrator decides whether the machine is there for the account, as by hand. */
 async function resolveHostedTarget(user: ShortcutUser, target: HostedTarget, forRun: boolean) {
   assertMayUseKind(user, target.kind)
-  if (target.kind === 'virtual-machine') assertAutomationPermission(user, 'virtual-machines:view')
+  assertMayViewTarget(user, target.kind)
   const input = { target }
   if (forRun) return { targetName: '', input }
-  const targetName =
-    target.kind === 'virtual-machine' ? await ownVirtualMachineName(user, target) : await workflowContainerName(target)
-  return { targetName, input }
+  return { targetName: await hostedTargetName(user, target), input }
 }
 
 async function resolveDevice(user: ShortcutUser, target: DeviceTarget, forRun: boolean) {
@@ -158,6 +176,10 @@ function shortcutViewerHref(user: ShortcutUser, { presentation, target }: Workfl
   if (presentation !== 'open-viewer-on-success' || target.kind === 'container') return null
   if (target.kind === 'virtual-machine')
     return canOpenVmConsole(user.permissions) ? virtualMachineFullPageHref(target.hostId, target.uuid) : null
+  if (target.kind === 'container-workspace')
+    return containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin).open
+      ? containerWorkspaceViewerHref(target.id)
+      : null
   if (target.kind === 'managed')
     return withQuery(pagePath('/viewer/devices/[id]', { id: run.targetDeviceId }), new URLSearchParams({ run: run.id }))
   return run.targetAttachmentId ? externalDeviceViewerHref(run.targetDeviceId, run.targetAttachmentId) : null

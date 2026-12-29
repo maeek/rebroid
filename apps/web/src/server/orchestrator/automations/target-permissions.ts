@@ -22,7 +22,8 @@ type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 const targetNouns: Record<WorkflowTargetKind, string> = {
   device: 'a device',
   'virtual-machine': 'a virtual machine',
-  container: 'a container'
+  'container-workspace': 'a container workspace',
+  container: 'a Docker container'
 }
 
 /** The kind of target a workflow runs on. */
@@ -37,22 +38,34 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 /** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
 type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
 
+/** The scope that a token needs for workflows on a kind of machine. */
+export const kindScopes = {
+  'virtual-machine': 'virtual-machines:use',
+  'container-workspace': 'container-workspaces:use'
+} as const satisfies Partial<Record<WorkflowTargetKind, ApiTokenScope>>
+
+const scopeOf = (kind: WorkflowTargetKind): ApiTokenScope | undefined =>
+  kind in kindScopes ? kindScopes[kind as keyof typeof kindScopes] : undefined
+
 /**
- * What the token adds to the account's own limits; true without one. An older token lacks the scope for virtual
- * machines, however much else it may do: a person has to make a new one. No token reaches containers.
+ * What the token adds to the account's own limits; true without one. An older token lacks the scope for a kind of
+ * machine that came later, however much else it may do: a person has to make a new one. No token reaches the
+ * containers of Docker that are not Rebroid's.
  */
-export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) =>
-  tokenId === undefined ||
-  kind === 'device' ||
-  (kind === 'virtual-machine' && !!scopes?.includes('virtual-machines:use'))
+export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) => {
+  if (tokenId === undefined || kind === 'device') return true
+  const scope = scopeOf(kind)
+  return scope !== undefined && !!scopes?.includes(scope)
+}
 
 /**
  * Checks the account itself, and the token it acts with, for a kind of machine. It comes before any step is looked at:
  * a workflow without commands needs it too.
  */
 export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
-  if (kind === 'virtual-machine' && !tokenMayUseKind(account, kind)) {
-    throw new PublicActionError('This token needs the scope virtual-machines:use.', { code: 'forbidden', status: 403 })
+  const scope = scopeOf(kind)
+  if (scope && !tokenMayUseKind(account, kind)) {
+    throw new PublicActionError(`This token needs the scope ${scope}.`, { code: 'forbidden', status: 403 })
   }
   if (!administratorOnlyTargets.includes(kind)) return
   if (!mayUseTargetKind(account, kind)) {

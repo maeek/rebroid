@@ -72,6 +72,24 @@ function RevertSnapshotEditor({ input, patchInput }: EditorProps) {
   )
 }
 
+function DeleteSnapshotEditor({ input, patchInput }: EditorProps) {
+  const t = useTranslations('automationActions.snapshot')
+  return (
+    <>
+      <Notice
+        tone='warning'
+        title={t('deleteTitle')}
+        description={t('deleteWarning')}
+      />
+      <SnapshotNameField
+        input={input}
+        patchInput={patchInput}
+        description={t('revertNameDescription')}
+      />
+    </>
+  )
+}
+
 export const createSnapshotAction: AutomationActionDefinition = {
   uses: 'machine.createSnapshot',
   iconKey: 'camera',
@@ -91,4 +109,13 @@ export const revertSnapshotAction: AutomationActionDefinition = {
     return name ? t('snapshot.revertSummary', { name }) : t('snapshot.summaryEmpty')
   },
   Editor: RevertSnapshotEditor
+}
+
+export const deleteSnapshotAction: AutomationActionDefinition = {
+  uses: 'machine.deleteSnapshot',
+  iconKey: 'trash',
+  defaultInput: () => ({ name: '' }),
+  normalizeInput: input => normalizeStringInput(input, 'name'),
+  summary: (input, t) => stringInputValue(input, 'name') || t('snapshot.summaryEmpty'),
+  Editor: DeleteSnapshotEditor
 }

@@ -119,7 +119,7 @@ function transitionSources(status: RunTransition['status']) {
   }
 }
 
-/** Which virtual machine or container it is, so that a reader of the events can link it. */
+/** Which machine other than a device it is, so that a reader of the events can link it. */
 const targetData = ({
   targetKind,
   targetDeviceId,
@@ -128,6 +128,8 @@ const targetData = ({
 }: AutomationRun) => {
   if (targetKind === 'virtual-machine')
     return { targetKind, targetHostId, targetDeviceId };
+  if (targetKind === 'container-workspace')
+    return { targetKind, targetDeviceId };
   if (targetKind === 'container')
     return {
       targetKind,

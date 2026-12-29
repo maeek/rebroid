@@ -117,6 +117,16 @@ const calls: [
       ),
   ],
   [
+    'sendInputToWorkspace',
+    (relay, signal) =>
+      relay.sendInputToWorkspace(
+        WORKSPACE,
+        SESSION_TOKEN,
+        { kind: 'type', text: 'a' },
+        signal,
+      ),
+  ],
+  [
     'screenshotOfWorkspace',
     (relay, signal) => relay.screenshotOfWorkspace(target, signal),
   ],

@@ -6,7 +6,7 @@ import type { AutomationRun } from '@/shared/contracts/automation'
 export const useRunAuthorizationFailure = (code: unknown, targetKind: AutomationRun['targetKind']) => {
   const t = useTranslations('sharedUi.runFailure')
   if (code === 'authorization_rejected') {
-    if (targetKind === 'virtual-machine')
+    if (targetKind === 'virtual-machine' || targetKind === 'container-workspace')
       return { title: t('machineDenied'), description: t('machineDeniedDescription') }
     if (targetKind === 'container') return { title: t('machineDenied'), description: t('containerDeniedDescription') }
   }

@@ -9,6 +9,7 @@ import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
+import { workspaceInputSchema } from "@rebroid/core/contracts/workspace-input";
 import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
 import { dial as dialDirectly, type Dial } from "./dial";
@@ -36,7 +37,8 @@ const REMOTE_PATH = "/v1/remote/tcp";
 /** Connections to hosts that users chose cannot take the places of the others. */
 const MAX_STREAMS = { machines: 128, remote: 64 };
 const MAX_HEADER_BYTES = 64 * 1024;
-const MAX_TOKENS_BODY_BYTES = 64 * 1024;
+/** A table of tokens or one input. */
+const MAX_JSON_BODY_BYTES = 64 * 1024;
 /** The longest path of a file, when each of its bytes is percent-encoded. */
 const MAX_UPLOAD_PATH_LENGTH = 3 * 4_096;
 const MAX_FILE_PATH_LENGTH = 4_096;
@@ -55,7 +57,10 @@ const tokensBodySchema = z.object({
   masterToken: tokenSchema,
   tokens: z.record(
     tokenSchema,
-    z.object({ role: z.enum(["controller", "viewer"]) }),
+    z.object({
+      role: z.enum(["controller", "viewer"]),
+      holdsInput: z.boolean().optional(),
+    }),
   ),
 });
 
@@ -120,12 +125,16 @@ const filePathOf = (query: string) => {
   return path;
 };
 
-async function readTokensBody(request: IncomingMessage) {
+async function readJsonBody<Body>(
+  request: IncomingMessage,
+  schema: z.ZodType<Body>,
+  refusal: string,
+): Promise<Body> {
   const chunks: Buffer[] = [];
   let bytes = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     bytes += chunk.byteLength;
-    if (bytes > MAX_TOKENS_BODY_BYTES) {
+    if (bytes > MAX_JSON_BODY_BYTES) {
       request.resume();
       throw new InvalidRequestError(413, "Request body is too large.");
     }
@@ -137,8 +146,8 @@ async function readTokensBody(request: IncomingMessage) {
   } catch {
     throw new InvalidRequestError(400, "Invalid JSON body.");
   }
-  const parsed = tokensBodySchema.safeParse(body);
-  if (!parsed.success) throw new InvalidRequestError(400, "Invalid tokens.");
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw new InvalidRequestError(400, refusal);
   return parsed.data;
 }
 
@@ -222,7 +231,11 @@ export const createStreamRelayServer = ({
     request: IncomingMessage,
     signal: AbortSignal,
   ) => {
-    const { address, masterToken, tokens } = await readTokensBody(request);
+    const { address, masterToken, tokens } = await readJsonBody(
+      request,
+      tokensBodySchema,
+      "Invalid tokens.",
+    );
     const workspace = targets.workspace(address);
     await workspaces.setTokens(workspace, masterToken, tokens, signal);
   };
@@ -246,6 +259,25 @@ export const createStreamRelayServer = ({
         signal,
         (workspace) => sendUploadBody(request, workspace),
       );
+    } finally {
+      freePlace();
+    }
+  };
+
+  const sendInputToWorkspace = async (
+    request: IncomingMessage,
+    signal: AbortSignal,
+  ) => {
+    const address = targets.workspace(headerOf(request, targetAddressHeader));
+    const token = sessionTokenOf(request);
+    const input = await readJsonBody(
+      request,
+      workspaceInputSchema,
+      "Invalid input.",
+    );
+    const freePlace = takePlace("machines");
+    try {
+      await workspaces.input(address, token, input, signal);
     } finally {
       freePlace();
     }
@@ -312,6 +344,8 @@ export const createStreamRelayServer = ({
       await setWorkspaceTokens(request, signal);
     else if (route === "POST /v1/workspaces/upload")
       await uploadToWorkspace(request, signal);
+    else if (route === "POST /v1/workspaces/input")
+      await sendInputToWorkspace(request, signal);
     else throw unknownRoute();
     return { status: 204 };
   };

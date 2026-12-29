@@ -67,6 +67,9 @@ export const gridTargets = (rows: readonly GridTargetRow[]) => ({
   targetVirtualMachines: rows
     .filter(({ kind }) => kind === 'virtual-machine')
     .map(({ hostId, id }) => ({ hostId, uuid: id })),
+  targetContainerWorkspaces: rows
+    .filter(({ kind }) => kind === 'container-workspace')
+    .map(({ id }) => ({ id })),
   targetContainers: rows
     .filter(({ kind }) => kind === 'container')
     .map(({ id }) => ({ name: id })),

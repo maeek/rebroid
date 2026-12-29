@@ -6,6 +6,7 @@ import {
 } from "../external-adb/external-display-adb";
 import { AdbModule } from "./adb.module";
 import { AdbService } from "./adb.service";
+import { DeviceClipboard } from "./device-clipboard";
 
 const external = process.env.EXTERNAL_ADB_ENABLED === "true";
 
@@ -16,8 +17,9 @@ const external = process.env.EXTERNAL_ADB_ENABLED === "true";
         ExternalDisplayAdbRunner,
         ExternalDisplayAdb,
         { provide: AdbService, useExisting: ExternalDisplayAdb },
+        DeviceClipboard,
       ]
     : [],
-  exports: external ? [AdbService] : [AdbModule],
+  exports: external ? [AdbService, DeviceClipboard] : [AdbModule],
 })
 export class DisplayAdbModule {}

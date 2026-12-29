@@ -117,6 +117,36 @@ describe('AdHocStepRunsService', () => {
     );
   });
 
+  it('tries a step on a container workspace as a workflow for them', async () => {
+    const { service, runner, definitions } = setup({
+      offer: 'container-workspace',
+    });
+    await service.run({
+      ownerUserId: 'owner',
+      target: { kind: 'container-workspace', id: 'workspace' },
+      uses: 'machine.start',
+      with: {},
+    });
+    expect(definitions.normalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spec: expect.objectContaining({
+          inputs: [
+            { key: 'machine', type: 'container-workspace', required: true },
+          ],
+        }),
+      }),
+    );
+    expect(runner.enqueueStepTrial).toHaveBeenCalledWith(
+      'owner',
+      expect.anything(),
+      {
+        targetKind: 'container-workspace',
+        targetHostId: 'container-workspaces',
+        targetDeviceId: 'workspace',
+      },
+    );
+  });
+
   it.each([
     ['no machine', {}],
     ['a container', { target: { kind: 'container', name: 'web' } }],

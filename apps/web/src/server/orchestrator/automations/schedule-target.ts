@@ -6,7 +6,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { OrchestratorRequestError } from '../request'
 import {
-  assertAutomationPermission,
+  assertMayViewTarget,
   assertDefinitionPermissions,
   requireRunnableWorkflow,
   type ProfileChoice,
@@ -43,7 +43,7 @@ export const requireSchedulableWorkflow = async (
   }
   if (!stored) {
     assertMayUseKind(user, target.kind)
-    if (target.kind === 'virtual-machine') assertAutomationPermission(user, 'virtual-machines:view')
+    assertMayViewTarget(user, target.kind)
   }
   // The orchestrator decides whether the machine is there for the account and whether its feature is on.
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)

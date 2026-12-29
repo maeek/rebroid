@@ -2,48 +2,42 @@ import { managedPorts } from '../../android-apps/testing/android-ports';
 import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
 
 describe('android package automation commands', () => {
-  it.each([true, false])(
-    'fails only when launch success is required (%s)',
-    async (requireSuccess) => {
-      const shell = jest
-        .fn()
-        .mockResolvedValueOnce({
-          exitCode: 0,
-          stdout: 'package:/data/app/base.apk',
-          stderr: '',
-        })
-        .mockResolvedValueOnce({
-          exitCode: 1,
-          stdout: '',
-          stderr: 'No launcher activity',
-        });
-      const launchPackage =
-        createAndroidDevicePackageTextAutomationCommands().find(
-          (command) => command.uses === 'android.launchPackage',
-        )!;
-      const result = launchPackage.execute(
-        launchPackage.schema.parse({
-          packageName: 'com.example.app',
-          requireSuccess,
-        }),
-        managedPorts({ id: 'app_1' }, { adb: { shell } }),
-      );
+  it('reports a launch that Android refused as failed', async () => {
+    const shell = jest
+      .fn()
+      .mockResolvedValueOnce({
+        exitCode: 0,
+        stdout: 'package:/data/app/base.apk',
+        stderr: '',
+      })
+      .mockResolvedValueOnce({
+        exitCode: 1,
+        stdout: '',
+        stderr: 'No launcher activity',
+      });
+    const launchPackage =
+      createAndroidDevicePackageTextAutomationCommands().find(
+        (command) => command.uses === 'android.launchPackage',
+      )!;
 
-      if (requireSuccess) {
-        await expect(result).rejects.toThrow(
-          'Android could not launch package com.example.app',
-        );
-      } else {
-        await expect(result).resolves.toMatchObject({
-          data: {
-            installed: true,
-            launched: false,
-            reason: 'No launcher activity',
-          },
-        });
-      }
-    },
-  );
+    await expect(
+      launchPackage.execute(
+        launchPackage.schema.parse({ packageName: 'com.example.app' }),
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
+      ),
+    ).resolves.toEqual({
+      summary:
+        'Android could not launch package com.example.app (exit code 1).',
+      outcome: 'failed',
+      data: {
+        packageName: 'com.example.app',
+        installed: true,
+        launched: false,
+        exitCode: 1,
+        reason: 'No launcher activity',
+      },
+    });
+  });
 
   it('launches a package when pm path fails but package listing confirms it exists', async () => {
     const shell = jest

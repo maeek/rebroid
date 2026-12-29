@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import type { Duplex, Readable } from 'node:stream';
 import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
+import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import {
@@ -184,6 +185,25 @@ export class StreamRelayService implements StreamRelayPort {
   ): Promise<Buffer> {
     const body = await this.read('screenshot', target, signal);
     return this.whole(body, MAX_SCREENSHOT_BYTES, signal);
+  }
+
+  async sendInputToWorkspace(
+    address: string,
+    inputToken: string,
+    input: WorkspaceInput,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.call({
+      method: 'POST',
+      path: '/v1/workspaces/input',
+      headers: {
+        [targetAddressHeader]: address,
+        [sessionTokenHeader]: inputToken,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(input),
+      signal,
+    });
   }
 
   async listWorkspaceFolder(

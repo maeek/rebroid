@@ -47,6 +47,7 @@ import {
   type StreamDirection,
   WorkspaceStreamMetrics,
 } from './workspace-stream-metrics';
+import { WorkspaceScreenHolds } from './workspace-screen-holds';
 import { runStreamPipe } from './workspace-stream-pipe';
 import {
   endReasonOf,
@@ -124,6 +125,7 @@ export class WorkspaceStreamsService
     private readonly targets: WorkspaceStreamTargets,
     private readonly access: WorkspaceStreamAccessClient,
     private readonly tokens: WorkspaceStreamTokens,
+    private readonly holds: WorkspaceScreenHolds,
     private readonly metrics: WorkspaceStreamMetrics,
     @Inject(STREAM_RELAY) private readonly relay: StreamRelayPort,
   ) {
@@ -324,6 +326,7 @@ export class WorkspaceStreamsService
         browser: socket,
         workspace,
         signal,
+        gate: this.holds.gateFor(workspaceId),
         onInput: monitor.onInput,
         onBytes,
         onDrained: monitor.onDrained,

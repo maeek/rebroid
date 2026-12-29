@@ -83,9 +83,6 @@
   "launchPackage": {
     "summaryEmpty": "Wybierz pakiet Androida",
     "packageId": "Identyfikator pakietu Androida",
-    "ifFails": "Jeśli pakietu nie da się uruchomić",
-    "continue": "Kontynuuj z wynikiem uruchomienia",
-    "fail": "Zakończ krok błędem",
     "advanced": "Limit czasu uruchomienia"
   },
   "listPackages": {
@@ -362,6 +359,37 @@
     "revertTitle": "Przywrócenie odrzuca bieżący stan",
     "revertWarning": "Przywrócenie odrzuci zmiany dysków i pamięci wprowadzone po utworzeniu migawki. Przepływ pracy nie poprosi o potwierdzenie. Maszyna powróci do stanu zasilania zapisanego w migawce.",
     "summaryEmpty": "Podaj nazwę migawki",
-    "revertSummary": "{name}, odrzuca bieżący stan"
+    "revertSummary": "{name}, odrzuca bieżący stan",
+    "deleteTitle": "Usuniętej migawki nie można odzyskać",
+    "deleteWarning": "Przepływ pracy nie poprosi o potwierdzenie. Maszyna i jej bieżący stan pozostają bez zmian."
+  },
+  "readLogs": {
+    "lines": "Liczba najnowszych wierszy",
+    "summary": "{lines, plural, one {Najnowszy wiersz} few {Najnowsze # wiersze} many {Najnowszych # wierszy} other {Najnowsze # wiersza}}"
+  },
+  "screenText": {
+    "text": "Tekst na ekranie",
+    "textDescription": "Wielkość liter nie ma znaczenia. Gdy tekst występuje kilka razy, krok wybiera ten najbliżej góry.",
+    "match": "Dopasowanie",
+    "contains": "Część wiersza",
+    "exact": "Cały wiersz",
+    "summary": "„{text}”",
+    "summaryEmpty": "Podaj szukany tekst"
+  },
+  "changePackage": {
+    "advanced": "Limit czasu",
+    "clearWarning": "Wszystko, co aplikacja zapisała na urządzeniu, zostanie usunięte. Przepływ pracy nie poprosi o potwierdzenie.",
+    "uninstallWarning": "Aplikacja i wszystko, co zapisała na urządzeniu, zostaną usunięte. Przepływ pracy nie poprosi o potwierdzenie."
+  },
+  "installApk": {
+    "apk": "APK",
+    "description": "Z Twojej biblioteki APK i z biblioteki wspólnej.",
+    "choose": "Wybierz APK",
+    "loading": "Wczytywanie biblioteki APK…",
+    "loadFailed": "Nie udało się wczytać biblioteki APK.",
+    "empty": "Biblioteka APK jest pusta. Najpierw dodaj do niej plik APK.",
+    "notFound": "Tego pliku APK nie ma już w bibliotece. Wybierz inny.",
+    "summary": "APK z biblioteki",
+    "advanced": "Limit czasu"
   }
 }

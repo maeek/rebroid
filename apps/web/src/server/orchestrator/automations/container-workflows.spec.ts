@@ -229,7 +229,7 @@ describe('workflows for containers and an administrator', () => {
     workflowFor('android')
     await expect(attempts.run()).resolves.toMatchObject({
       ok: false,
-      error: { message: 'This workflow is for Android and cannot run on a container.' }
+      error: { message: 'This workflow is for Android and cannot run on a Docker container.' }
     })
     workflowFor('docker', command)
     vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockResolvedValue({

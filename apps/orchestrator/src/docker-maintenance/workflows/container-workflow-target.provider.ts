@@ -194,6 +194,12 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       restart: async (signal) => {
         await change('restart', 'The restart', signal);
       },
+      pause: async (signal) => ({
+        alreadyPaused: !(await change('pause', 'The pause', signal)),
+      }),
+      resume: async (signal) => ({
+        alreadyRunning: !(await change('unpause', 'Resuming', signal)),
+      }),
     };
     const commands: ContainerCommandsPort = {
       run: async (command, { timeoutMs, signal }) => {
@@ -240,7 +246,23 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     return {
       power,
       commands,
+      logs: {
+        read: (options) =>
+          this.containers
+            .readLogs(container.ref, options)
+            .catch((error: unknown) => {
+              throw containerOperationFailure('Reading the log', error);
+            }),
+      },
       state: {
+        read: async (signal) => {
+          const { state, health } = await this.containers
+            .read(container.ref, signal)
+            .catch((error: unknown) => {
+              throw containerOperationFailure('Reading the state', error);
+            });
+          return { state: state === 'off' ? 'shut-off' : state, health };
+        },
         waitFor: async (state, options) =>
           waitForContainerState({
             containers: this.containers,
@@ -349,5 +371,6 @@ const commandFailure = (error: unknown, timeoutMs: number) =>
   error instanceof WorkloadContainerError && error.reason === 'timeout'
     ? new TargetOperationError(commandTimeoutMessage(timeoutMs), 'uncertain', {
         cause: error,
+        timedOut: true,
       })
     : containerOperationFailure('The command', error);

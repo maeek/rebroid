@@ -60,6 +60,7 @@
       "scopes": "Zakresy",
       "manageAdminsHint": "Połącz z users:write, aby zarządzać członkostwem w grupie Administratorzy i resetować hasła administratorów.",
       "virtualMachinesHint": "Z virtual-machines:use pozostałe zakresy tokenu działają też na przepływy dla Twoich maszyn wirtualnych.",
+      "containerWorkspacesHint": "Z container-workspaces:use pozostałe zakresy tokenu działają też na przepływy dla Twoich aplikacji i pulpitów w kontenerach.",
       "expiry": "Wygasa po",
       "expiryDays": "{days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}",
       "pending": "Generowanie…",

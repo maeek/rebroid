@@ -2,10 +2,12 @@ import { containerFailure } from '@rebroid/core/automation/container-failures'
 import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { mayUseTargetKind } from '@/shared/permissions/workflows'
 import { listApplicationNames } from '../applications/application-gallery-query'
+import { containerWorkspacesClient } from '../container-workspaces/client'
 import { externalDeviceClient } from '../external-devices/client'
 import { externalDevicesConfigured } from '../external-devices/configured'
 import { readWhileOn } from '../features'
@@ -53,6 +55,37 @@ const listVirtualMachines = async (user: WorkflowUser): Promise<VirtualMachineLi
 
 /** The virtual machines the account can see: its own, or every one for an administrator, also without an owner. */
 export const readVisibleVirtualMachines = (user: WorkflowUser) => orNull(listVirtualMachines(user))
+
+const listContainerWorkspaces = async (user: WorkflowUser) => {
+  if (!containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin).view) return []
+  const { workspaces } = await readWhileOn(
+    'feature.container-workspaces',
+    () => containerWorkspacesClient.list({ userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' }),
+    { workspaces: [] }
+  )
+  return workspaces.filter(({ state }) => state !== 'removing')
+}
+
+/** The container workspaces the account can see: its own, or every one for an administrator. */
+export const readVisibleContainerWorkspaces = (user: WorkflowUser) => orNull(listContainerWorkspaces(user))
+
+type ContainerWorkspaceList = Awaited<ReturnType<typeof listContainerWorkspaces>>
+
+/** Two workspaces from one template often share its name, so a name used twice takes the end of the id with it. */
+const toWorkflowWorkspaces = (workspaces: ContainerWorkspaceList) => {
+  const byName = Map.groupBy(workspaces, ({ name }) => name)
+  return workspaces.map(({ id, name, color, image, template, ownerUserId }) => ({
+    ownerUserId,
+    description: template?.name ?? image.name,
+    machine: {
+      kind: 'container-workspace' as const,
+      id,
+      name: byName.get(name)?.length === 1 ? name : `${name} (${id.slice(-8)})`,
+      imageId: image.id,
+      color
+    }
+  }))
+}
 
 type MissingReason = NonNullable<MissingMachines['docker']>
 
@@ -145,7 +178,7 @@ type HostedMachines = {
 // A page does not wait longer for the names of containers when the engine is silent.
 const pageReadTimeoutMs = 3_000
 
-/** The machines other than devices: virtual machines, then containers. */
+/** The machines other than devices: virtual machines, container workspaces, then containers of Docker. */
 export const readHostedMachines = async (
   user: WorkflowUser,
   {
@@ -157,18 +190,27 @@ export const readHostedMachines = async (
     containers?: boolean
   } = {}
 ): Promise<HostedMachines> => {
-  const [virtualMachines, containers] = await Promise.all([
+  const [virtualMachines, containerWorkspaces, containers] = await Promise.all([
     readVisibleVirtualMachines(user),
+    readVisibleContainerWorkspaces(user),
     withContainers ? readContainers(user, patient ? undefined : pageReadTimeoutMs) : []
   ])
   const machines = toWorkflowMachines(virtualMachines ?? noMachines)
+  const workspaces = toWorkflowWorkspaces(containerWorkspaces ?? [])
   const isMissing = typeof containers === 'string'
   const named = isMissing ? [] : containers
   return {
-    named: [...machines.map(({ machine }) => machine), ...named],
-    choices: [...runnableVirtualMachines(user, machines), ...named],
+    named: [...[...machines, ...workspaces].map(({ machine }) => machine), ...named],
+    choices: [
+      ...runnableVirtualMachines(user, machines),
+      ...workspaces
+        .filter(({ ownerUserId }) => ownerUserId === user.ownerUserId)
+        .map(({ machine, description }) => ({ ...machine, description })),
+      ...named
+    ],
     missing: {
       ...(!virtualMachines && { 'virtual-machine': 'failed' }),
+      ...(!containerWorkspaces && { 'container-workspace': 'failed' }),
       ...(isMissing && { docker: containers })
     }
   }

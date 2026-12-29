@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import { useMachineIssue } from '@/shared/ui/automation/use-machine-issue'
 import { NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
-import { screenOf } from './shortcut-draft'
+import { noScreens, openLabels, screenOf, type OpenableScreens } from './shortcut-draft'
 import { ShortcutInputsFieldset, ShortcutManagedTargetFields } from './shortcut-editor-fields'
 import { useShortcutEditor } from './use-shortcut-editor'
 import type { ShortcutScope, WorkflowShortcut, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
@@ -25,7 +25,7 @@ type Props = {
   onStale?: () => void
   canStart: boolean
   canPinProfile: boolean
-  canOpenConsole?: boolean
+  openable?: OpenableScreens
   finalFocus: () => HTMLElement | null
   onClose: () => void
   onSave: (shortcut: WorkflowShortcut) => void
@@ -35,13 +35,13 @@ type Props = {
 export function ShortcutEditor({
   canStart,
   canPinProfile,
-  canOpenConsole = false,
+  openable = noScreens,
   finalFocus,
   onClose,
   ...options
 }: Props) {
   const t = useTranslations('shortcuts.editor')
-  const editor = useShortcutEditor({ ...options, canOpenConsole })
+  const editor = useShortcutEditor({ ...options, openable })
   const machineIssue = useMachineIssue()
   const { shortcut } = options
   const {
@@ -56,7 +56,7 @@ export function ShortcutEditor({
     busy,
     confirm
   } = editor
-  const screen = screenOf(type, canOpenConsole)
+  const screen = screenOf(type, openable)
   return (
     <>
       <Dialog
@@ -160,7 +160,7 @@ export function ShortcutEditor({
             {screen && (
               <FormField
                 layout='horizontal'
-                label={t(screen === 'console' ? 'openConsole' : 'openViewer')}
+                label={t(openLabels[screen])}
                 description={t('openViewerDescription')}
               >
                 <Switch

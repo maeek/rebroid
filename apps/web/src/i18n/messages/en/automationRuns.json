@@ -62,6 +62,7 @@
       "duration": "Duration",
       "targetMachineId": "Virtual machine ID",
       "targetContainerId": "Container ID",
+      "targetWorkspaceId": "Container ID",
       "targetContainer": "Container"
     },
     "profileTemporary": "Temporary",
@@ -129,6 +130,7 @@
     "sectionLabel": "Workflow executions",
     "sectionDescription": "Select a run to inspect its steps and recorded events.",
     "virtualMachine": "Virtual machine",
+    "containerWorkspace": "App or desktop",
     "container": "Docker container"
   }
 }

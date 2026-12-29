@@ -12,7 +12,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { virtualMachineTargetSchema } from '@rebroid/core/automation/targets';
+import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities';
+import {
+  containerWorkspaceTargetSchema,
+  virtualMachineTargetSchema,
+} from '@rebroid/core/automation/targets';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
@@ -32,6 +36,15 @@ import { storedTargetColumns } from './stored-target';
 const historyTarget = (targetDeviceId: string, targetHostId?: string) => {
   if (targetHostId === undefined)
     return { kind: 'device' as const, id: targetDeviceId };
+  if (targetHostId === containerWorkspaceHostId) {
+    const workspace = containerWorkspaceTargetSchema.safeParse({
+      kind: 'container-workspace',
+      id: targetDeviceId,
+    });
+    if (!workspace.success)
+      throw new BadRequestException('The container workspace is not valid.');
+    return workspace.data;
+  }
   const machine = virtualMachineTargetSchema.safeParse({
     kind: 'virtual-machine',
     hostId: targetHostId,

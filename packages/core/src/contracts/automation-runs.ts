@@ -87,7 +87,13 @@ export const attachmentIdField = z.uuid();
 
 const targetFields = {
   targetDeviceId: z.string(),
-  targetKind: z.enum(["managed", "external", "virtual-machine", "container"]),
+  targetKind: z.enum([
+    "managed",
+    "external",
+    "virtual-machine",
+    "container-workspace",
+    "container",
+  ]),
   targetHostId: z.string().optional().meta({
     description:
       "The libvirt host of a virtual machine, whose UUID is in targetDeviceId.",

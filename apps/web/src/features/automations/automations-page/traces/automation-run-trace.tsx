@@ -26,6 +26,7 @@ const targetIdLabels = {
   managed: 'targetDeviceId',
   external: 'targetDeviceId',
   'virtual-machine': 'targetMachineId',
+  'container-workspace': 'targetWorkspaceId',
   container: 'targetContainer'
 } as const satisfies Record<AutomationRun['targetKind'], string>
 

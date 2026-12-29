@@ -17,6 +17,7 @@ import {
 import { Section } from '@/components/ui/section'
 import { Textarea } from '@/components/ui/textarea'
 import { selectCatalogModel } from '@/shared/model/ai-model-catalog'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { AiModelPicker } from '@/shared/ui/ai/ai-model-picker'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
@@ -146,7 +147,7 @@ export const AiDraftDialog = ({
                 rows={4}
                 variant='plain'
                 disabled={running}
-                placeholder={t('promptPlaceholder', { type })}
+                placeholder={t('promptPlaceholder', { type: machineTypeWord(type) })}
                 onChange={onPromptChange}
                 onSubmit={() => {
                   if (canGenerate && !needsInput && !completed) onDraft()

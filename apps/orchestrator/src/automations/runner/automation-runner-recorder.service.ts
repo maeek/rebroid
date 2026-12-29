@@ -13,6 +13,7 @@ import {
   type StepResultOptions,
 } from './automation-runner-results';
 import { AutomationStepResult } from './automation-runner.types';
+import { storedStepOutput, withoutInlineImages } from './stored-step-output';
 import type { AutomationOcrExchangeRecorder } from '../vision/automation-ocr.port';
 import {
   createOcrExchange,
@@ -190,6 +191,10 @@ export class AutomationRunnerRecorderService {
     result: AutomationStepResult,
     message: string,
   ) {
+    const stored = {
+      ...result,
+      output: result.output && storedStepOutput(result.output),
+    };
     const saved = await this.events.recordStepOutcome(
       {
         runId: run.id,
@@ -198,11 +203,11 @@ export class AutomationRunnerRecorderService {
         stepId: result.stepId,
         parentStepId: result.parentStepId,
         message,
-        data: result.output
-          ? { uses: result.uses, output: withoutInlineImages(result.output) }
+        data: stored.output
+          ? { uses: result.uses, output: withoutInlineImages(stored.output) }
           : { uses: result.uses },
       },
-      result,
+      stored,
     );
     if (saved) {
       run.error = result.error;
@@ -211,27 +216,3 @@ export class AutomationRunnerRecorderService {
     return saved;
   }
 }
-
-const inlineImage = /^data:image\/[a-z0-9.+-]+;base64,/i;
-
-/**
- * The step result keeps the full output. Its event carries the same output
- * without inline images, so live delivery and replay stay small.
- */
-export function withoutInlineImages(value: unknown): unknown {
-  if (typeof value === 'string') {
-    return inlineImage.test(value) ? omittedImage : value;
-  }
-  if (Array.isArray(value)) return value.map(withoutInlineImages);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        withoutInlineImages(item),
-      ]),
-    );
-  }
-  return value;
-}
-
-const omittedImage = '[image omitted; see the step result]';

@@ -13,6 +13,11 @@ export const virtualMachineTargetSchema = z.strictObject({
   uuid: z.guid().toLowerCase(),
 });
 
+export const containerWorkspaceTargetSchema = z.strictObject({
+  kind: z.literal("container-workspace" satisfies WorkflowTargetKind),
+  id: z.guid().toLowerCase(),
+});
+
 export const containerTargetSchema = z.strictObject({
   kind: z.literal("container" satisfies WorkflowTargetKind),
   name: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$/),
@@ -27,10 +32,14 @@ export const containerTargetSchema = z.strictObject({
 export const workflowTargetSchema = z.discriminatedUnion("kind", [
   deviceTarget,
   virtualMachineTargetSchema,
+  containerWorkspaceTargetSchema,
   containerTargetSchema,
 ]);
 export type WorkflowTargetRef = z.output<typeof workflowTargetSchema>;
 export type VirtualMachineTargetRef = z.output<
   typeof virtualMachineTargetSchema
+>;
+export type ContainerWorkspaceTargetRef = z.output<
+  typeof containerWorkspaceTargetSchema
 >;
 export type ContainerTargetRef = z.output<typeof containerTargetSchema>;

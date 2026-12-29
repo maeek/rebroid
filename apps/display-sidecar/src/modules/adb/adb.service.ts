@@ -284,40 +284,6 @@ export class AdbService implements AdbShell {
     return this.runner.spawn(args);
   }
 
-  async getClipboard(udid: string) {
-    try {
-      const result = await this.shell(udid, ["cmd", "clipboard", "get"], 5_000);
-      return {
-        text: result.stdout.trimEnd(),
-        supported: true,
-      };
-    } catch {
-      return {
-        text: "",
-        supported: false,
-      };
-    }
-  }
-
-  async setClipboard(udid: string, text: string) {
-    try {
-      await this.shell(
-        udid,
-        ["cmd", "clipboard", "set", quoteAdbShellArgument(text)],
-        5_000,
-      );
-      return {
-        text,
-        supported: true,
-      };
-    } catch {
-      return {
-        text: "",
-        supported: false,
-      };
-    }
-  }
-
   async viewerAction(udid: string, command: ViewerCommand) {
     return viewerAction(this, udid, command);
   }

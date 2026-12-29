@@ -25,7 +25,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another host's libvirt, and the only way to its Docker engine. SSH stays for libvirt, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is the better path where the guest offers it ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices, virtual machines and, for administrators, Docker containers, not yet on container workspaces. Webhooks and API tokens never start one on a container. On a virtual machine they use its screen over VNC. The AI agent works on Android only. A workflow declares its machine type and never one machine. See ADR-0011.
+- Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers. Webhooks and API tokens never start one on a Docker container. On a virtual machine they use its screen over VNC, and on a container workspace through the relay. The AI agent works on Android only. A workflow declares its machine type and never one machine. See ADR-0011.
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement

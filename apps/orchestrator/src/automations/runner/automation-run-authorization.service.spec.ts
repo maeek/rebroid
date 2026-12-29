@@ -1,3 +1,4 @@
+import { workspaceCallerHeaders } from '@rebroid/core/access/headers';
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run';
 import { ConfigService } from '@nestjs/config';
 import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
@@ -71,6 +72,34 @@ describe('automation authorization transport', () => {
         command: 'machine.start',
       },
     ]);
+  });
+
+  it('takes the groups of the account, also none, only when web names them', async () => {
+    const service = new AutomationRunAuthorizationService(
+      new ConfigService({
+        app: { webInternalUrl: 'http://web:3101', sharedSecret: 'secret' },
+      }),
+    );
+    const groupsFor = async (groups: string | null) => {
+      const headers = new Headers({ 'x-rebroid-max-open-apps': 'unlimited' });
+      if (groups !== null) headers.set(workspaceCallerHeaders.groups, groups);
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(new Response(null, { status: 204, headers }));
+      const grant = await service.assertAllowed(
+        'owner',
+        { spec: { steps: [] } } as never,
+        { kind: 'container-workspace', id: 'workspace' },
+        { operation: 'start' },
+      );
+      return 'groupIds' in grant ? grant.groupIds : 'not named';
+    };
+    await expect(groupsFor('staff, readers,no/id')).resolves.toEqual([
+      'staff',
+      'readers',
+    ]);
+    await expect(groupsFor('')).resolves.toEqual([]);
+    await expect(groupsFor(null)).resolves.toBe('not named');
   });
 
   it.each([

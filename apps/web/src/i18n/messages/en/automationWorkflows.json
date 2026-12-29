@@ -16,7 +16,8 @@
     "lastRun": "Last run",
     "anyRun": "Any run",
     "lastRunValue": "{value, select, never {Never run} 7d {Last 7 days} 30d {Last 30 days} 90d {Last 90 days} other {{value}}}",
-    "container": "Docker container"
+    "container": "Docker container",
+    "containerWorkspace": "App or desktop"
   },
   "unavailable": {
     "description": "Automation data is temporarily unavailable.",
@@ -46,24 +47,25 @@
     "managed": "Virtual devices",
     "external": "External devices",
     "virtualMachines": "Virtual machines",
-    "containers": "Docker containers"
+    "containers": "Docker containers",
+    "containerWorkspaces": "Apps and desktops"
   },
   "targetField": {
     "loadFailed": "Could not load machines",
-    "unread": "{type, select, docker {Could not load containers} other {Could not load virtual machines}}",
+    "unread": "{type, select, docker {Could not load containers} workspace {Could not load apps and desktops} other {Could not load virtual machines}}",
     "retry": "Retry",
     "loading": "Loading machines…",
     "label": "Machine",
     "placeholder": "Choose a machine",
     "workflowFirst": "Choose a workflow first",
-    "emptyTitle": "{type, select, android {No devices available} docker {No containers available} other {No virtual machines available}}",
-    "emptyDescription": "{type, select, docker {Containers that belong to Rebroid are not listed.} other {A workflow runs on a machine you own.}}",
+    "emptyTitle": "{type, select, android {No devices available} docker {No containers available} workspace {No apps or desktops available} other {No virtual machines available}}",
+    "emptyDescription": "{type, select, docker {Containers that belong to Rebroid are not listed.} workspace {A workflow runs on an app or desktop that you started and still have, also while it is stopped.} other {A workflow runs on a machine you own.}}",
     "openMachines": "Open Machines",
     "openContainers": "Open Containers",
     "noOwner": "This machine has no owner",
     "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>",
     "missing": "This machine is not available. Choose another machine.",
-    "wrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} other {a virtual machine}}."
+    "wrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} workspace {an app or desktop} other {a virtual machine}}."
   },
   "runOnDevice": {
     "button": "Run",

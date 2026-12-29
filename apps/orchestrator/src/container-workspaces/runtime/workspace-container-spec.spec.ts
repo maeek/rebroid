@@ -7,6 +7,7 @@ import {
 } from '../catalog/workspace-images';
 import {
   isLockedDown,
+  inputTokenOf,
   masterTokenOf,
   servesHomeFolder,
   type WorkspaceContainerInput,
@@ -41,6 +42,7 @@ const specOf = (
         : image,
     startup: { appArguments: '', command: [], environment: [], ...startup },
     masterToken: 'master-token',
+    inputToken: 'input-token',
     timeZone: 'Europe/Warsaw',
   });
 
@@ -52,6 +54,7 @@ it('gives the container exactly these rights, limits and settings', () => {
       'linuxserver/chromium@sha256:0f5eaa917f8fbe5cfbf828f7e3951668babf4d9995aa851020d9cbeda31e8bfb',
     env: [
       'SELKIES_MASTER_TOKEN=master-token',
+      'SELKIES_COMPUTER_USE_TOKEN=input-token',
       'CUSTOM_PORT=3000',
       'SELKIES_ALLOWED_ORIGINS=https://stream.rebroid.internal',
       'SELKIES_MODE=websockets',
@@ -237,11 +240,13 @@ it('names every image by its digest', () => {
 describe('the master token', () => {
   it('is read back from the environment of the container', () => {
     expect(masterTokenOf(specOf('browser').env)).toBe('master-token');
+    expect(inputTokenOf(specOf('browser').env)).toBe('input-token');
     expect(masterTokenOf(['A=1', 'SELKIES_MASTER_TOKEN=a=b='])).toBe('a=b=');
   });
 
   it('is missing where the environment does not have it', () => {
     expect(masterTokenOf([])).toBeNull();
+    expect(inputTokenOf([])).toBeNull();
     expect(masterTokenOf(['SELKIES_MASTER_TOKEN='])).toBeNull();
     expect(masterTokenOf(['MY_SELKIES_MASTER_TOKEN=x'])).toBeNull();
   });

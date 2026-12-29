@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DisplayControlService } from "./display-control.service";
 import type { AdbService } from "../adb/adb.service";
+import type { DeviceClipboard } from "../adb/device-clipboard";
 import type { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { DisplaySessionService } from "./display-session.service";
 import type { DisplayControlRequest } from "./display.types";
@@ -46,8 +47,10 @@ const service = (
     viewerAction: async () => ({}),
     keyboardEvent: async () => ({}),
     touchEvent: async () => ({}),
-    setClipboard: async () => ({ supported: true }),
   } as unknown as AdbService;
+  const clipboard = {
+    write: async () => ({ supported: true }),
+  } as unknown as DeviceClipboard;
   const scrcpy = {
     sendViewerAction: () => handledByStream,
     sendKeyboardEvent: () => handledByStream,
@@ -57,7 +60,7 @@ const service = (
     shouldWaitForStreamControl: () => reconnecting,
     hasActiveControl: () => activeControl,
   } as unknown as ScrcpyService;
-  return new DisplayControlService(sessions, adb, scrcpy);
+  return new DisplayControlService(sessions, adb, scrcpy, clipboard);
 };
 
 test("all control kinds share stream and ADB fallback semantics", async () => {
@@ -107,6 +110,7 @@ test("a video-only display grant denies device controls and clipboard", async ()
     sessions,
     {} as never,
     {} as never,
+    {} as never,
   );
   for (const request of [...requests, scroll]) {
     const capability = request.type === "clipboard" ? "clipboard" : "control";
@@ -127,6 +131,7 @@ test("pasting needs clipboard and control grants even when sent on the control c
   );
   const controls = new DisplayControlService(
     sessions,
+    {} as never,
     {} as never,
     {} as never,
   );

@@ -15,7 +15,8 @@ import {
   currentInputSettings,
   initialShortcutDraft,
   shortcutDraftInput,
-  shortcutDraftReducer
+  shortcutDraftReducer,
+  type OpenableScreens
 } from './shortcut-draft'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WorkflowRunTargets } from '@/shared/contracts/automation'
@@ -25,14 +26,14 @@ type Options = {
   scope: ShortcutScope
   shortcut?: WorkflowShortcut
   prefill?: WorkflowShortcutInput
-  canOpenConsole: boolean
+  openable: OpenableScreens
   onStale?: () => void
   onSave: (shortcut: WorkflowShortcut) => void
   onRemove?: (id: string) => void
 }
 
 /** Form state, option lookup and save/remove flow of the workflow shortcut editor. */
-export function useShortcutEditor({ scope, shortcut, prefill, canOpenConsole, onStale, onSave, onRemove }: Options) {
+export function useShortcutEditor({ scope, shortcut, prefill, openable, onStale, onSave, onRemove }: Options) {
   const t = useTranslations('shortcuts.editor')
   const failureText = useFailureText()
   const [draft, dispatch] = useReducer(shortcutDraftReducer, shortcut ?? prefill, initialShortcutDraft)
@@ -92,7 +93,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, canOpenConsole, on
     // The launcher can open this portal from inside its own Run workflow form.
     event.stopPropagation()
     if (pending.current || !machine || !selectedWorkflow || !draft.name.trim()) return
-    const input = shortcutDraftInput(draft, selectedWorkflow, machine, canOpenConsole)
+    const input = shortcutDraftInput(draft, selectedWorkflow, machine, openable)
     await mutate(
       () => saveShortcutAction(input, shortcut ? { id: shortcut.id, revision: shortcut.revision } : undefined),
       saved => {

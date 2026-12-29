@@ -18,6 +18,7 @@ import {
 } from '../../../common/bounded-json-response';
 import { getErrorMessage } from '../../../common/error-message';
 import { MetricsService } from '../../../metrics/metrics.service';
+import { TargetOperationError } from '../../../workflow-targets/contracts/machine-ports';
 import { AndroidApplication } from '../../android-application.entity';
 import type { ApplicationViewerControlCommand } from '../../contracts/application-viewer-control';
 import { AndroidAppsViewerNetworkService } from './android-apps-viewer-network.service';
@@ -192,10 +193,11 @@ export class AndroidAppsDisplaySidecarService {
   }
 
   private unknownActionOutcome(command: ApplicationViewerControlCommand) {
-    return new ConflictException({
-      code: 'control_outcome_unknown',
-      message: `Display sidecar could not confirm whether control "${command}" executed.`,
-    });
+    const message = `Display sidecar could not confirm whether control "${command}" executed.`;
+    return new ConflictException(
+      { code: 'control_outcome_unknown', message },
+      { cause: new TargetOperationError(message, 'uncertain') },
+    );
   }
 
   async releaseSessionsForApp(appId: string) {

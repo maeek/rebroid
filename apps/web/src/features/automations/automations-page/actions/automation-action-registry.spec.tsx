@@ -66,6 +66,19 @@ const knownV1Uses = [
   'machine.forceOff',
   'machine.createSnapshot',
   'machine.revertSnapshot',
+  'machine.deleteSnapshot',
+  'machine.pause',
+  'machine.resume',
+  'machine.reset',
+  'machine.readState',
+  'screen.findText',
+  'screen.waitForText',
+  'screen.tapText',
+  'android.installApk',
+  'android.stopPackage',
+  'android.clearPackageData',
+  'android.uninstallPackage',
+  'container.readLogs',
   'container.exec'
 ]
 
@@ -153,6 +166,15 @@ describe('automation action registry', () => {
     expect(summarizeActionInput(englishActionTranslator(), 'container.exec', input)).toBe("sh -c 'ls | wc -l'")
   })
 
+  it('completes and summarizes the steps that read text from the screen', () => {
+    const input = normalizeActionInput('screen.tapText', { text: 'Next' })
+    expect(input).toEqual({ text: 'Next', match: 'contains', timeoutMs: 30_000, intervalMs: 1_000 })
+    const t = englishActionTranslator()
+    expect(summarizeActionInput(t, 'screen.tapText', input)).toBe('“Next” · up to 30 s')
+    expect(summarizeActionInput(t, 'screen.findText', { text: 'Next' })).toBe('“Next”')
+    expect(summarizeActionInput(t, 'container.readLogs', {})).toBe('Newest 100 lines')
+  })
+
   it('completes a setting to read with the namespace that its editor shows', () => {
     expect(normalizeActionInput('android.getSetting', { key: 'screen_brightness' })).toEqual({
       namespace: 'system',
@@ -208,7 +230,7 @@ describe('automation builder serialization', () => {
     })
   })
 
-  it('preserves label matching and required launch success in workflow YAML', () => {
+  it('preserves label matching and the settings of older versions in workflow YAML', () => {
     const textInput = { text: 'Żappka', match: 'contains', timeoutMs: 15000, intervalMs: 500 }
     const steps = [
       { ...defaultStep('android.waitForText'), withJson: JSON.stringify(textInput) },

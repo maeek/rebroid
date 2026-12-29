@@ -316,7 +316,8 @@ describe('workflows on virtual machines through the public API', () => {
   it('says in the reference which scope a virtual machine needs besides', () => {
     const { paths } = publicApiDocument()
     expect(paths['/api/public/v1/workflows/{id}/runs'].post).toMatchObject({
-      description: 'Required token scope: `runs:start`. With a virtual machine also `virtual-machines:use`.',
+      description:
+        'Required token scope: `runs:start`. With a virtual machine also `virtual-machines:use`, and with a container workspace `container-workspaces:use`.',
       requestBody: {
         content: { 'application/json': { schema: { properties: { target: {}, targetDeviceId: {} } } } }
       }

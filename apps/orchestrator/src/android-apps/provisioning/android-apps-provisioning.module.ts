@@ -12,6 +12,7 @@ import { AndroidAppsRuntimeNetworkModule } from '../network/android-apps-runtime
 import { AndroidAppsViewerModule } from '../viewer/android-apps-viewer.module';
 import { AndroidAppsProvisioningAndroidService } from './services/android-apps-provisioning-android.service';
 import { AndroidAppsApkInstallLifecycleService } from './services/android-apps-apk-install-lifecycle.service';
+import { AndroidAppsLibraryApkService } from './services/android-apps-library-apk.service';
 import { AndroidAppsProvisioningApkService } from './services/android-apps-provisioning-apk.service';
 import { AndroidAppsProvisioningService } from './services/android-apps-provisioning.service';
 import { AndroidAppsRuntimeActivationService } from './services/android-apps-runtime-activation.service';
@@ -32,6 +33,7 @@ import { AndroidAppsRuntimeActivationService } from './services/android-apps-run
     AndroidKeyboardLayoutService,
     AndroidAppsProvisioningAndroidService,
     AndroidAppsApkInstallLifecycleService,
+    AndroidAppsLibraryApkService,
     AndroidAppsProvisioningApkService,
     AndroidAppsProvisioningService,
     AndroidAppsRuntimeActivationService,
@@ -40,6 +42,7 @@ import { AndroidAppsRuntimeActivationService } from './services/android-apps-run
   exports: [
     AndroidAppsProvisioningAndroidService,
     AndroidAppsApkInstallLifecycleService,
+    AndroidAppsLibraryApkService,
     AndroidAppsProvisioningApkService,
     AndroidAppsProvisioningService,
     AndroidAppsRuntimeActivationService,

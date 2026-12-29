@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HttpException } from "@nestjs/common";
 import { AdbCommandRunner } from "./adb-command-runner";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 
@@ -9,6 +10,15 @@ const runner = (textLimit = 1024, binaryLimit = 1024) =>
     adbTextOutputMaxBytes: textLimit,
     adbBinaryOutputMaxBytes: binaryLimit,
   } as SidecarConfigService);
+
+/** The code tells a caller that the device may have done what it was asked. */
+const hasCode =
+  (code: string | undefined, message: RegExp) => (error: Error) => {
+    assert.ok(error instanceof HttpException);
+    assert.match(error.message, message);
+    assert.equal((error.getResponse() as { code?: string }).code, code);
+    return true;
+  };
 
 test("ADB command runner captures bounded output and exit failures", async () => {
   const result = await runner(8).text(
@@ -55,7 +65,7 @@ test("ADB command runner rejects a process terminated by a signal", async () => 
 test("ADB command runner handles timeout and cancellation", async () => {
   await assert.rejects(
     runner().text(["-e", "setInterval(() => {}, 1000)"], 20),
-    /timed out after 20ms/,
+    hasCode("adb_timed_out", /timed out after 20ms/),
   );
 
   const controller = new AbortController();
@@ -63,7 +73,11 @@ test("ADB command runner handles timeout and cancellation", async () => {
     signal: controller.signal,
   });
   controller.abort();
-  await assert.rejects(pending, /was cancelled/);
+  await assert.rejects(pending, hasCode("adb_interrupted", /was cancelled/));
+  await assert.rejects(
+    runner().text([], 1_000, { signal: controller.signal }),
+    hasCode(undefined, /cancelled before it was sent/),
+  );
 });
 
 test("ADB command runner settles when a daemon child keeps the output pipe open", async (t) => {

@@ -1,0 +1,204 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { setTimeout as delay } from 'node:timers/promises';
+import { z } from 'zod';
+import {
+  AUTOMATION_OCR,
+  type AutomationOcrPort,
+} from '../vision/automation-ocr.port';
+import { findScreenText, type FoundScreenText } from '../vision/screen-text';
+import { normalizedPointToPixels } from '../vision/vision-geometry';
+import { AutomationCommandFailure } from './automation-command-failure';
+import {
+  type AutomationCommandContext,
+  type AutomationCommandDefinition,
+  type AutomationCommandResult,
+  defineAutomationCommand,
+} from './automation-command.types';
+import type { PortsFor } from './target-ports';
+
+const textSchema = z.object({
+  text: z.string().trim().min(1).max(500).describe('The text to look for.'),
+  match: z
+    .enum(['contains', 'exact'])
+    .default('contains')
+    .describe(
+      'exact: the text is a whole line on the screen. Upper and lower case count as the same.',
+    ),
+});
+
+const waitSchema = textSchema.extend({
+  timeoutMs: z
+    .int()
+    .min(1_000)
+    .max(600_000)
+    .default(30_000)
+    .describe('How long to look before the step times out.'),
+  intervalMs: z
+    .int()
+    .min(500)
+    .max(60_000)
+    .default(1_000)
+    .describe('How long to wait between two looks.'),
+});
+
+const outputs = [
+  {
+    key: 'x',
+    label: 'X',
+    type: 'number',
+    description: 'Where the text is, from 0 at the left to 1 at the right.',
+  },
+  {
+    key: 'y',
+    label: 'Y',
+    type: 'number',
+    description: 'Where the text is, from 0 at the top to 1 at the bottom.',
+  },
+  {
+    key: 'line',
+    label: 'Line',
+    type: 'string',
+    description: 'The whole line that the text was read in.',
+  },
+  {
+    key: 'matches',
+    label: 'Matches',
+    type: 'number',
+    description:
+      'How many lines have the text. The step takes the one nearest to the top.',
+  },
+] as const;
+
+type TextInput = z.output<typeof textSchema>;
+type ScreenContext = AutomationCommandContext & PortsFor<'screen'>;
+
+/**
+ * Steps that read text from the picture of a screen, without an AI model. They
+ * work on every machine that has a screen.
+ */
+@Injectable()
+export class ScreenTextAutomationCommandsService {
+  constructor(
+    @Inject(AUTOMATION_OCR) private readonly ocr: AutomationOcrPort,
+  ) {}
+
+  list(): AutomationCommandDefinition[] {
+    return [
+      defineAutomationCommand({
+        uses: 'screen.findText',
+        label: 'Find text in picture',
+        description:
+          'Reads the text in a picture of the screen and tells where a text is. The outcome is not_found when it is not there.',
+        requiredPermissions: ['automations:run'],
+        needs: ['screen'],
+        schema: textSchema,
+        outputs: [...outputs],
+        execute: async (input, context) => {
+          const found = await this.look(input, context, context.abortSignal);
+          return found.length
+            ? foundResult(`Found "${input.text}".`, found)
+            : {
+                summary: `"${input.text}" is not on the screen.`,
+                outcome: 'not_found',
+                data: { matches: 0 },
+              };
+        },
+      }),
+      defineAutomationCommand({
+        uses: 'screen.waitForText',
+        label: 'Wait for text in picture',
+        description:
+          'Reads the text in pictures of the screen until a text is there.',
+        requiredPermissions: ['automations:run'],
+        needs: ['screen'],
+        schema: waitSchema,
+        outputs: [...outputs],
+        execute: async (input, context) =>
+          foundResult(
+            `"${input.text}" is on the screen.`,
+            await this.waitFor(input, context),
+          ),
+      }),
+      defineAutomationCommand({
+        uses: 'screen.tapText',
+        label: 'Click text in picture',
+        description:
+          'Reads the text in pictures of the screen until a text is there, then taps or clicks it.',
+        requiredPermissions: ['automations:run'],
+        needs: ['screen', 'pointer'],
+        schema: waitSchema,
+        outputs: [...outputs],
+        execute: async (input, context) => {
+          const { pointer, abortSignal } = context;
+          const found = await this.waitFor(input, context);
+          const { x, y } = normalizedPointToPixels(
+            found[0],
+            await pointer.size(abortSignal),
+          );
+          await pointer.tap(x, y, abortSignal);
+          return foundResult(`Clicked "${input.text}" at ${x}, ${y}.`, found);
+        },
+      }),
+    ];
+  }
+
+  private async waitFor(
+    input: z.output<typeof waitSchema>,
+    context: ScreenContext,
+  ) {
+    const { text, timeoutMs, intervalMs } = input;
+    const { abortSignal } = context;
+    const expiry = AbortSignal.timeout(timeoutMs);
+    const ends = abortSignal ? AbortSignal.any([abortSignal, expiry]) : expiry;
+    try {
+      for (;;) {
+        const found = await this.look(input, context, ends);
+        if (found.length) return found;
+        await delay(intervalMs, undefined, { signal: ends });
+      }
+    } catch (error) {
+      abortSignal?.throwIfAborted();
+      if (!expiry.aborted) throw error;
+      throw new AutomationCommandFailure(
+        `Timed out waiting for the text "${text}" after ${timeoutMs}ms.`,
+        'not_found',
+        { timedOut: true },
+      );
+    }
+  }
+
+  private async look(
+    { text, match }: TextInput,
+    { screen, recordOcrExchange, deadline }: ScreenContext,
+    signal?: AbortSignal,
+  ) {
+    const picture = await screen.capture(signal);
+    signal?.throwIfAborted();
+    const { result, trace } = await this.ocr.recognize(
+      picture,
+      signal,
+      deadline,
+    );
+    signal?.throwIfAborted();
+    if (trace) recordOcrExchange?.(result, trace, picture);
+    if (result.status === 'disabled')
+      throw new AutomationCommandFailure(
+        'Text recognition is turned off.',
+        'unsupported',
+      );
+    if (result.status === 'failed')
+      throw new AutomationCommandFailure(
+        'The text on the screen could not be read.',
+        'failed',
+      );
+    return findScreenText(result.detections, text, match);
+  }
+}
+
+const foundResult = (
+  summary: string,
+  found: readonly FoundScreenText[],
+): AutomationCommandResult => {
+  const [{ x, y, line }] = found;
+  return { summary, data: { x, y, line, matches: found.length } };
+};

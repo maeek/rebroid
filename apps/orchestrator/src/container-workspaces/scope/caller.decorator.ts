@@ -8,27 +8,17 @@ import { workspaceCallerHeaders } from '@rebroid/core/access/headers';
 import {
   callerHeaderDocs,
   readCaller,
+  readGroupIds,
   requestHeaders,
 } from '../../common/caller-headers';
 import type { Caller } from './caller';
-
-const groupId = /^[A-Za-z0-9_-]{1,200}$/;
-
-/** Fewer groups only offer less, so what is no group id is left out. */
-const groupsOf = (header: string | string[] | undefined) =>
-  typeof header === 'string'
-    ? header
-        .split(',')
-        .map((id) => id.trim())
-        .filter((id) => groupId.test(id))
-    : [];
 
 export const CallerParam = createParamDecorator(
   (_data: unknown, context: ExecutionContext): Caller => {
     const headers = requestHeaders(context);
     return {
       ...readCaller(headers, workspaceCallerHeaders),
-      groupIds: groupsOf(headers[workspaceCallerHeaders.groups]),
+      groupIds: readGroupIds(headers[workspaceCallerHeaders.groups]),
     };
   },
 );

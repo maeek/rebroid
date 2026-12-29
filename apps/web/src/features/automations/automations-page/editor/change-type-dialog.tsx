@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { Notice } from '@/components/ui/notice'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
 import type { UnsupportedUse } from './unsupported-steps'
 
@@ -28,7 +29,7 @@ export type ChangeTypeProps = {
 /** What a new type keeps from running: schedules and webhook listeners with a machine of another kind. */
 const StoppedStarts = ({ type, starts }: { type: WorkflowMachineType; starts: WorkflowStartCounts | null }) => {
   const t = useTranslations('automationEditor.changeType')
-  if (!starts) return <Notice>{t('startsUnknown', { type })}</Notice>
+  if (!starts) return <Notice>{t('startsUnknown', { type: machineTypeWord(type) })}</Notice>
   const others = workflowTargetKinds.filter(kind => kind !== machineTypeTargets[type])
   const countOthers = (counts: Record<WorkflowTargetKind, number>) =>
     others.reduce((count, kind) => count + counts[kind], 0)
@@ -37,10 +38,12 @@ const StoppedStarts = ({ type, starts }: { type: WorkflowMachineType; starts: Wo
   if (!schedules && !listeners) return null
   return (
     <Notice>
-      {schedules > 0 && <p>{t('schedules', { count: schedules, type })}</p>}
+      {schedules > 0 && <p>{t('schedules', { count: schedules, type: machineTypeWord(type) })}</p>}
       {listeners > 0 && (
         <p>
-          {type === 'docker' ? t('listenersStop', { count: listeners }) : t('listeners', { count: listeners, type })}
+          {type === 'docker'
+            ? t('listenersStop', { count: listeners })
+            : t('listeners', { count: listeners, type: machineTypeWord(type) })}
         </p>
       )}
     </Notice>
@@ -86,8 +89,8 @@ export const ChangeTypeDialog = ({
           onValueChange={setChosen}
           options={types.map(type => ({
             value: type,
-            title: typeText('name', { type }),
-            detail: typeText('description', { type })
+            title: typeText('name', { type: machineTypeWord(type) }),
+            detail: typeText('description', { type: machineTypeWord(type) })
           }))}
         />
         {chosen && unsupported.length > 0 ? (

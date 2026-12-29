@@ -70,7 +70,8 @@ const machines = [
   { kind: 'managed', id: 'phone', name: 'Shop phone', description: 'com.shop' },
   { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null, description: 'Lab host' },
   { kind: 'virtual-machine', hostId: 'lab', id: 'free', name: 'Old server', icon: null, unowned: true },
-  { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18 · shop' }
+  { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18 · shop' },
+  { kind: 'container-workspace', id: 'w1', name: 'Firefox', imageId: 'firefox', color: null, description: 'Browser' }
 ]
 
 it('lists only the machines of the type, grouped by kind', async () => {
@@ -79,7 +80,8 @@ it('lists only the machines of the type, grouped by kind', async () => {
   const groups = {
     android: ['Virtual devices', 'External devices'],
     docker: ['Docker containers'],
-    'virtual-machine': ['Virtual machines']
+    'virtual-machine': ['Virtual machines'],
+    'container-workspace': ['Apps and desktops']
   }
   const names = async (type: WorkflowMachineType) => {
     const { unmount } = renderField(undefined, type)
@@ -102,6 +104,7 @@ it('lists only the machines of the type, grouped by kind', async () => {
     expect.stringMatching(/^Old server/)
   ])
   expect(await names('docker')).toEqual([expect.stringMatching(/^db.*postgres:18 · shop/)])
+  expect(await names('container-workspace')).toEqual([expect.stringMatching(/Firefox.*Browser/)])
 })
 
 it.each([

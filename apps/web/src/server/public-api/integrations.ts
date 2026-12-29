@@ -23,7 +23,7 @@ import {
   namesAtMostOneMachine,
   namesOneMachine,
   oneMachineInput,
-  virtualMachineScopeNote
+  machineScopeNote
 } from './target-input'
 
 const workflowRevision = z.int().nonnegative().describe('The inputRevision of the workflow you reviewed.')
@@ -122,20 +122,20 @@ export const integrationOperations = [
     {
       response: endpoint,
       body: deliverySettings.partial().refine(value => Object.keys(value).length > 0),
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async ({ params }, body) => actionData(updateWebhookSettingsAction(params.id, body))
   ),
   webhooks.patch(
     '/webhooks/{id}',
     'Enable or disable deliveries',
-    { response: endpoint, body: z.strictObject({ enabled: z.boolean() }), scopeNote: virtualMachineScopeNote },
+    { response: endpoint, body: z.strictObject({ enabled: z.boolean() }), scopeNote: machineScopeNote },
     async ({ params }, body) => actionData(setWebhookEnabledAction(params.id, body.enabled))
   ),
   webhooks.post(
     '/webhooks/{id}/rotate',
     'Replace the webhook URL',
-    { response: issued, scopeNote: virtualMachineScopeNote },
+    { response: issued, scopeNote: machineScopeNote },
     async ({ params }) => actionData(rotateWebhookAction(params.id))
   ),
   webhooks.delete(
@@ -147,7 +147,7 @@ export const integrationOperations = [
   webhooks.post(
     '/webhooks/{id}/listeners',
     'Subscribe a workflow and target',
-    { response: endpoint, body: listener.refine(namesOneMachine), status: 201, scopeNote: virtualMachineScopeNote },
+    { response: endpoint, body: listener.refine(namesOneMachine), status: 201, scopeNote: machineScopeNote },
     async ({ params }, body) => {
       assertNoDeviceOptions(body.target, body)
       return actionData(addWebhookListenerAction(params.id, body))
@@ -163,7 +163,7 @@ export const integrationOperations = [
         .partial()
         .extend({ revision: z.int().positive(), workflowRevision })
         .refine(namesAtMostOneMachine),
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async ({ params }, body) => {
       assertNoDeviceOptions(body.target, body)
@@ -185,13 +185,13 @@ export const integrationOperations = [
   workflows.get(
     '/shortcuts',
     'List personal workflow shortcuts',
-    { response: z.array(shortcutView), scopeNote: virtualMachineScopeNote },
+    { response: z.array(shortcutView), scopeNote: machineScopeNote },
     async () => readWorkflowShortcuts()
   ),
   workflows.post(
     '/shortcuts',
     'Create a personal workflow shortcut',
-    { response: shortcutView, body: workflowShortcutInput, status: 201, scopeNote: virtualMachineScopeNote },
+    { response: shortcutView, body: workflowShortcutInput, status: 201, scopeNote: machineScopeNote },
     async (_, body) => actionData(saveShortcutAction(body))
   ),
   workflows.patch(
@@ -200,7 +200,7 @@ export const integrationOperations = [
     {
       response: shortcutView,
       body: z.strictObject({ revision: z.int().positive(), settings: workflowShortcutInput }),
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async ({ params }, body) =>
       actionData(saveShortcutAction(body.settings, { id: params.id, revision: body.revision }))

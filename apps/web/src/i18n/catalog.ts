@@ -13,6 +13,7 @@ export type CatalogKind =
   | 'actionDescription'
   | 'containerActionDescription'
   | 'virtualMachineActionDescription'
+  | 'containerWorkspaceActionDescription'
   | 'actionGroup'
   | 'operator'
   | 'maintenanceAction'

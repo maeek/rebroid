@@ -288,7 +288,7 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 ![Visual editor showing a workflow’s step sequence and the settings for one step](images/workflow-editor.webp)
 
-A workflow is a list of steps for one type of machine: Android, Docker containers or virtual machines. You pick the machine for each run, schedule, shortcut and webhook, so one workflow can serve many machines. It must be a machine you own; Docker containers are for administrators only. Workflows do not run on the [containers](#containers) with a screen.
+A workflow is a list of steps for one type of machine: Android, virtual machines, apps and desktops in [containers](#containers), or Docker containers. You pick the machine for each run, schedule, shortcut and webhook, so one workflow can serve many machines. It must be a machine you own; Docker containers are for administrators only.
 
 1. Open **Workflows → New workflow** and choose what it runs on. With only one type available to your account, the editor opens at once.
 2. In **Visual editor**, pick steps from the step library, or search it. It shows the steps that work on the workflow's type. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
@@ -300,24 +300,28 @@ The canvas follows the run as it goes. **Run history** in the editor's menu list
 
 **Machine type.** The editor's header shows it. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. Schedules and webhook listeners then need a machine of the new type before they run it again. The dialog says how many of each.
 
-**When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.
+**Apps and desktops.** A workflow uses the screen, mouse and keyboard of a container you started. While it does, the people who watch see what happens but cannot click, type or change the size of the screen. A step that stops or restarts a container deletes the files that its workspace does not keep.
+
+**When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`. A failed step keeps what it found out, such as an exit code, for the steps on its failure path. Its output `commandOutcome` is `uncertain` when the action may have run although no answer came back.
 
 **Import and export.** **Export workflow** downloads YAML that you can import on another installation. Files exported by v0.7.0 or later still import and are converted to the current format.
 
 ### On an Android device
 
-- **Text on the screen.** **Wait for text** and **Tap text** (`android.waitForText` and `android.tapText`) match a label exactly unless you set `match: contains`. **Find on screen** (`vision.locate`) finds what is drawn on the screen; only tap its coordinates when the outcome is `found`.
+- **Apps.** **Launch app**, **Stop app** and **Clear app data** fail when the app is not installed. **Install APK** takes an APK from your library or the shared one and leaves the app that the device was set up with. **Clear app data** and **Uninstall app** delete what the app saved, without asking.
+- **Text on the screen.** **Wait for text** and **Tap text** (`android.waitForText` and `android.tapText`) match a label exactly unless you set `match: contains`. **Find on screen** (`vision.locate`) finds what is drawn on the screen; only tap its coordinates when the outcome is `found`. Waiting for or tapping a text that never appears ends as a timeout. When an app draws its text itself, so that these steps do not see it, use the [steps that read a picture](#text-in-a-picture).
 - **Files.** The file steps work only inside the device's shared storage, `/sdcard` (also `/storage/emulated/0`).
 - **Shell.** Only administrators can use **Run ADB shell command**, **Read Android setting**, **Open Android Settings** and AI shell diagnostics, because a shell in the device can reach the host.
 
 ### On a virtual machine
 
-**Power** steps start, shut down, force off or restart the machine. **Shut down machine** and **Restart machine** only ask the guest and do not wait for it: add **Wait for machine state** when the next step needs the machine off. **Start machine** does not wait for the desktop: add a wait after it.
+**Power** steps start, shut down, force off, restart, reset, pause or resume the machine. **Shut down machine** and **Restart machine** only ask the guest and do not wait for it: add **Wait for machine state** when the next step needs the machine off. **Start machine** does not wait for the desktop: add a wait after it. **Reset machine** and **Force off machine** do not ask the guest, so data it has not saved is lost. **Read machine state** gives a condition the state to decide by.
 
 **Snapshots** steps need the **Manage virtual machine snapshots** permission:
 
 - **Take snapshot** fails when the name is taken, so a schedule with a fixed name succeeds only once. The name can come from a workflow input.
 - **Revert to snapshot** discards the current state without asking. The [rules for hardware settings](#snapshots) apply, also when an administrator starts the run. Reverting to a snapshot of a running machine starts it, which counts toward the owner's limit of open machines.
+- **Delete snapshot** deletes it for good, without asking.
 
 Steps for the screen take a screenshot, tap, click, scroll, drag, type text and press keys such as `Ctrl+Alt+Delete`, `Win` or `F5`. The machine must run and its [console](#console) must be set up.
 
@@ -327,11 +331,20 @@ Steps for the screen take a screenshot, tap, click, scroll, drag, type text and 
 - When somebody else stopped the machine during the run, the next of these steps fails. A restart from the guest or the machine's page is not noticed.
 - The steps need the permissions to open and control the console, and the clipboard steps the one for the clipboard.
 
+### Text in a picture
+
+**Find text in picture**, **Wait for text in picture** and **Click text in picture** read the text in a screenshot, on Android devices and virtual machines. They need the `ocr-sidecar` service and no AI model.
+
+- Reading a picture is less exact than a label. Choose a text that is long and stands alone, and check the result with **Try a step**.
+- When the text is there more than once, the step takes the one nearest to the top.
+- **Find text in picture** looks once and does not fail without the text: its output `commandOutcome` is `not_found` then. The other two end as a timeout.
+
 ### On a Docker container
 
 Only administrators can use these workflows. Webhooks and API tokens do not start them.
 
-- **Power** steps start, stop, restart or force off a container and wait until it runs, is off or passes its health check.
+- **Power** steps start, stop, restart, force off, pause or resume a container, read its state, and wait until it runs, is off or passes its health check.
+- **Read container log** reads up to 1,000 of the newest lines, 64 KiB at most, and saves them in the run.
 - **Run command in container** runs a program and saves its exit code and output in the run, up to the newest 16 KiB of each output. The step fails when the exit code is not 0. No shell is added, so a line with variables or pipes has to start one, for example `sh -c 'ls /data | wc -l'`.
 - When the time limit passes or you stop the run, Rebroid stops waiting, but the command may go on in the container. A container that is already stopping is still stopped.
 - A run stays with the container it was started for. A schedule or shortcut uses the container that has the chosen name at that time, so it goes on after Compose recreates it.
@@ -349,7 +362,7 @@ The **Workflows** tab of a device or a virtual machine runs a workflow on that m
 
 Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow** from a workflow, and pick the workflow, the machine and the time. A workflow can have many schedules on different machines.
 
-On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#remembered-devices). For a virtual machine or a container, add a **Start machine** step to the workflow.
+On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#remembered-devices). For any other machine, add a **Start machine** step to the workflow.
 
 When a schedule cannot run at its time, for example because the machine is busy, was deleted or its host is not connected, that run is skipped and not repeated. **Last run** says why.
 
@@ -364,7 +377,7 @@ After a successful run, a shortcut can open the live screen of a device or the c
 ### Incoming webhooks
 
 1. Open **Webhooks**, choose **Create webhook** and copy its URL into the sending service. Anyone with the URL can start its workflows.
-2. Choose **Add listener** for each workflow to run, with its device or virtual machine and its inputs. A listener can take values from the JSON body, for example `/release/tag` for `releaseName`.
+2. Choose **Add listener** for each workflow to run, with its machine and its inputs. A listener can take values from the JSON body, for example `/release/tag` for `releaseName`.
 3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry. Allowing GET means simply opening the URL starts the workflows.
 
 Send an `Idempotency-Key` header to make retries safe. Without the header, a repeated request is a new event: it runs the workflow again, or shows **Machine busy** while the first run is active. **Recent deliveries** says why a run did not start. **Rotate URL** invalidates the old one for every listener.
@@ -384,7 +397,7 @@ Finished runs are kept for seven days by default. Administrators can change this
 
 Accounts with the **Use personal API tokens** permission create tokens with **Generate token** under **Account → Security**. A token is shown once and expires after the time you choose. Send `Authorization: Bearer <token>` to `/api/public/v1`. **API reference** in the account menu opens an interactive explorer for your installation.
 
-To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes. Tokens made before Rebroid had this scope need to be replaced. `GET /virtual-machines`, with the scope `virtual-machines:read`, lists yours. Pass an item's `target` to a run, a schedule or a webhook listener.
+To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes. Tokens made before Rebroid had this scope need to be replaced. `GET /virtual-machines`, with the scope `virtual-machines:read`, lists yours. For apps and desktops in containers, the scopes are `container-workspaces:use` and `container-workspaces:read`, and the list is `GET /container-workspaces`. Pass an item's `target` to a run, a schedule or a webhook listener.
 
 ## Outbound network access
 

@@ -1,5 +1,5 @@
 import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities'
+import { containerEngineHostId, containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -39,6 +39,7 @@ export function machineTarget(machine: WorkflowMachineRef): WorkflowTargetRef
 export function machineTarget(machine: WorkflowMachineRef): WorkflowTargetRef {
   const { kind, id } = machine
   if (kind === 'virtual-machine') return { kind, hostId: machine.hostId, uuid: id }
+  if (kind === 'container-workspace') return { kind, id }
   if (kind === 'container') return { kind, name: id, ...(machine.containerId && { id: machine.containerId }) }
   return { kind: 'device', id }
 }
@@ -64,11 +65,13 @@ export const filteredTarget = ({ targetDeviceId, targetHostId }: MachineFilter):
   if (!targetDeviceId) return null
   if (!targetHostId) return { kind: 'device', id: targetDeviceId }
   if (targetHostId === containerEngineHostId) return { kind: 'container', name: targetDeviceId }
+  if (targetHostId === containerWorkspaceHostId) return { kind: 'container-workspace', id: targetDeviceId }
   return { kind: 'virtual-machine', hostId: targetHostId, uuid: targetDeviceId }
 }
 
 const filterHostId = (machine: WorkflowMachineRef) => {
   if (machine.kind === 'virtual-machine') return machine.hostId
+  if (machine.kind === 'container-workspace') return containerWorkspaceHostId
   return machine.kind === 'container' ? containerEngineHostId : undefined
 }
 
@@ -105,8 +108,12 @@ export const workflowMachineKinds: Record<
   managed: { feature: 'feature.android', type: 'android' },
   external: { feature: 'feature.external-devices', type: 'android' },
   container: { feature: 'feature.docker', type: 'docker' },
-  'virtual-machine': { feature: 'feature.virtual-machines', type: 'virtual-machine' }
+  'virtual-machine': { feature: 'feature.virtual-machines', type: 'virtual-machine' },
+  'container-workspace': { feature: 'feature.container-workspaces', type: 'container-workspace' }
 }
+
+/** What the texts call a type where they choose words by it. A word there cannot have a hyphen. */
+export const machineTypeWord = (type: WorkflowMachineType) => (type === 'container-workspace' ? 'workspace' : type)
 
 /** The types an account can give a workflow: with a kind of machine that is on and that it may use. Android when none is. */
 export const availableTypes = (account: WorkflowAccount, enabled: FeatureCheck): WorkflowMachineType[] => {

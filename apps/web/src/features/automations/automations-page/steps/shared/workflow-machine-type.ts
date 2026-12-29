@@ -17,7 +17,8 @@ export const useOfferedCommands = (commands: readonly AutomationCommand[]) => {
 /** Steps that do something else on these types: a container is switched another way, and a tap on a desktop is a click. */
 const descriptionsByType: Partial<Record<WorkflowMachineType, CatalogKind>> = {
   docker: 'containerActionDescription',
-  'virtual-machine': 'virtualMachineActionDescription'
+  'virtual-machine': 'virtualMachineActionDescription',
+  'container-workspace': 'containerWorkspaceActionDescription'
 }
 
 /** Catalog labels for the workflow's type of machine. */

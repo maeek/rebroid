@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { stateKey } from '../actions/machine/awaited-state-labels'
 import type { UnsupportedUse } from './unsupported-steps'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -35,7 +36,7 @@ export function UnsupportedStepsNotice({
       {named.length > 0 ? (
         <Notice
           tone={tone}
-          title={t('title', { type })}
+          title={t('title', { type: machineTypeWord(type) })}
         >
           {list(named)}
         </Notice>
@@ -43,7 +44,7 @@ export function UnsupportedStepsNotice({
       {awaited.length > 0 ? (
         <Notice
           tone={tone}
-          title={t('statesTitle', { type, count: awaited.length })}
+          title={t('statesTitle', { type: machineTypeWord(type), count: awaited.length })}
         >
           {list(awaited)}
         </Notice>

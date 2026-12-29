@@ -1,7 +1,5 @@
-import {
-  AutomationRunnerRecorderService,
-  withoutInlineImages,
-} from './automation-runner-recorder.service';
+import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
+import { withoutInlineImages } from './stored-step-output';
 
 const run = { id: 'run', ownerUserId: 'owner' } as never;
 const step = { stepId: 'observe', path: 'steps[0]' } as never;

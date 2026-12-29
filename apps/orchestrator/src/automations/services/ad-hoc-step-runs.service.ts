@@ -9,7 +9,10 @@ import {
   AUTOMATION_KIND,
 } from '@rebroid/core/automation/definition';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
-import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets';
+import type {
+  ContainerWorkspaceTargetRef,
+  VirtualMachineTargetRef,
+} from '@rebroid/core/automation/targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import {
@@ -27,12 +30,13 @@ import { requestedTarget } from './requested-target';
 const machineTypeOfTarget = {
   device: 'android',
   'virtual-machine': 'virtual-machine',
+  'container-workspace': 'container-workspace',
 } as const satisfies Record<string, WorkflowMachineType>;
 
 /** The provider checks the machine and its owner when the run is admitted. */
 const machineOptions = (
   { attachmentId }: RunAutomationStep,
-  target: VirtualMachineTargetRef,
+  target: VirtualMachineTargetRef | ContainerWorkspaceTargetRef,
 ) => {
   if (attachmentId !== undefined)
     throw new BadRequestException('Only devices take an attachment.');

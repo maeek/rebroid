@@ -8,7 +8,6 @@ import {
   workflowSecretChangeField
 } from '@rebroid/core/contracts/automations'
 import { z } from 'zod'
-import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteQuery } from '@/server/http/route-input'
 import { cronExpressionSchema, displayNameSchema } from '@/server/input-schemas'
@@ -16,7 +15,8 @@ import {
   assertAutomationPermission,
   assertDefinitionPermissions,
   requireRunnableWorkflow,
-  validatePermittedWorkflowYaml
+  validatePermittedWorkflowYaml,
+  assertMayViewTarget
 } from '@/server/orchestrator/automations/action-helpers'
 import {
   saveAutomationAction,
@@ -37,7 +37,7 @@ import {
   namesAtMostOneMachine,
   namesOneMachine,
   oneMachineInput,
-  virtualMachineScopeNote
+  machineScopeNote
 } from './target-input'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
@@ -161,7 +161,7 @@ const assertMayRun = async (
   }
   assertMayUseKind(actor, target.kind)
   assertNoDeviceOptions(target, options)
-  assertPermission(actor.permissions, 'virtual-machines:view', 'You do not have permission to view virtual machines.')
+  assertMayViewTarget(actor, target.kind)
   const { definition } = await client.get(actor.ownerUserId, workflowId)
   await assertDefinitionPermissions(actor, definition, target.kind)
 }
@@ -208,7 +208,7 @@ export const workflowOperations = [
     {
       response: z.object({ valid: z.boolean(), errors: z.array(z.string()) }),
       body: yaml,
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async ({ actor }, body) => {
       assertAutomationPermission(actor, 'automations:manage')
@@ -218,7 +218,7 @@ export const workflowOperations = [
   workflows.post(
     '/workflows',
     'Create a workflow from YAML',
-    { response: receipt, body: writeWorkflow, status: 201, scopeNote: virtualMachineScopeNote },
+    { response: receipt, body: writeWorkflow, status: 201, scopeNote: machineScopeNote },
     async (_, body) => {
       const { id } = await actionData(saveAutomationAction(null, body))
       return { id }
@@ -227,7 +227,7 @@ export const workflowOperations = [
   workflows.patch(
     '/workflows/{id}',
     'Replace workflow YAML and update saved inputs',
-    { response: receipt, body: writeWorkflow, scopeNote: virtualMachineScopeNote },
+    { response: receipt, body: writeWorkflow, scopeNote: machineScopeNote },
     async ({ params }, body) => {
       await actionData(saveAutomationAction(params.id, body))
       return { id: params.id }
@@ -265,7 +265,7 @@ export const workflowOperations = [
   runsStart(
     '/workflows/{id}/runs',
     'Start a saved workflow',
-    { body: runInput.refine(namesOneMachine), response: receipt, status: 202, scopeNote: virtualMachineScopeNote },
+    { body: runInput.refine(namesOneMachine), response: receipt, status: 202, scopeNote: machineScopeNote },
     async ({ actor, params, request }, body) => {
       assertAutomationPermission(actor, 'automations:run')
       const input = withDeviceId(body)
@@ -326,7 +326,7 @@ export const workflowOperations = [
       response: scheduleView,
       body: schedule.refine(namesOneMachine),
       status: 201,
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async (_, input) => {
       assertNoDeviceOptions(input.target, { ...input, startPolicy: input.triggerConfig.startPolicy })
@@ -342,7 +342,7 @@ export const workflowOperations = [
         .partial()
         .extend({ triggerConfig: schedule.shape.triggerConfig.partial().optional() })
         .refine(namesAtMostOneMachine),
-      scopeNote: virtualMachineScopeNote
+      scopeNote: machineScopeNote
     },
     async ({ params }, input) => {
       assertNoDeviceOptions(input.target, { ...input, startPolicy: input.triggerConfig?.startPolicy })

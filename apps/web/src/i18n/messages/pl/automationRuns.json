@@ -62,6 +62,7 @@
       "duration": "Czas trwania",
       "targetMachineId": "ID maszyny wirtualnej",
       "targetContainerId": "ID kontenera",
+      "targetWorkspaceId": "ID kontenera",
       "targetContainer": "Kontener"
     },
     "profileTemporary": "Tymczasowy",
@@ -129,6 +130,7 @@
     "sectionLabel": "Wykonania przepływu",
     "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia.",
     "virtualMachine": "Maszyna wirtualna",
+    "containerWorkspace": "Aplikacja lub pulpit",
     "container": "Kontener Dockera"
   }
 }

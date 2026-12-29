@@ -1,10 +1,10 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import type {
   TargetAuthorization,
   WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { storedTargetColumns } from '../services/stored-target';
 import type { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import {
   AutomationRunStartPolicy,
@@ -22,6 +22,8 @@ export const workflowTargetOf = (
       hostId: options.targetHostId ?? '',
       uuid: targetDeviceId,
     };
+  if (options.targetKind === 'container-workspace')
+    return { kind: 'container-workspace', id: targetDeviceId };
   if (options.targetKind === 'container')
     return {
       kind: 'container',
@@ -44,19 +46,15 @@ export const workflowTargetOf = (
 /** Names a machine that is not a device in the options of a run. */
 export const machineRunOptions = (
   target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
-): AutomationRunTargetOptions =>
-  target.kind === 'container'
-    ? {
-        targetKind: target.kind,
-        targetHostId: containerEngineHostId,
-        targetDeviceId: target.name,
-        ...(target.id && { targetAttachmentId: target.id }),
-      }
-    : {
-        targetKind: target.kind,
-        targetHostId: target.hostId,
-        targetDeviceId: target.uuid,
-      };
+): AutomationRunTargetOptions => {
+  const { targetKind, ...columns } = storedTargetColumns(target);
+  return {
+    ...columns,
+    ...(targetKind && { targetKind }),
+    ...(target.kind === 'container' &&
+      target.id && { targetAttachmentId: target.id }),
+  };
+};
 
 /** Authorizes a run for its account, definition and target, and for the API token or webhook behind it. */
 export const targetAuthorizationOf = (

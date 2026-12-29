@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import {
   codeEditorFontFamily,
   CodeEditorSurface,
@@ -149,7 +150,7 @@ export function AutomationMonacoYamlEditor({
               commands: resolvedCommands,
               schema: resolvedSchema,
               t,
-              typeName: type => typeName('name', { type })
+              typeName: type => typeName('name', { type: machineTypeWord(type) })
             })
           )
         }

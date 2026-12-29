@@ -23,7 +23,7 @@ import { useAuditMessages } from '../use-audit-messages'
 import {
   activityEventDataFields,
   activityEventSummary,
-  activityVirtualMachine,
+  activityMachine,
   activityWorkflowName
 } from './activity-event-presentation'
 import type { AuditEvent } from '@/shared/contracts/audit'
@@ -114,7 +114,7 @@ export const ActivityEventDetail = ({
   const target = auditTargetLabel(event, audit)
   const actor = auditActorLabel(event, audit)
   const resourceType = event.resourceType ? auditValueLabel(event.resourceType, audit) : null
-  const machine = activityVirtualMachine(event)
+  const machine = activityMachine(event)
   const workflowName = activityWorkflowName(event)
   const hasTarget = Boolean(event.resourceType || event.resourceId || event.resourceLabel)
 

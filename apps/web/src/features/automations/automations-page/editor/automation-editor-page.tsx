@@ -67,7 +67,7 @@ const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStart
   if (starts && !starts.ok) return null
   const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
   const byKind = (items: readonly { target: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
-    const counts = { device: 0, 'virtual-machine': 0, container: 0 }
+    const counts = { device: 0, 'virtual-machine': 0, 'container-workspace': 0, container: 0 }
     for (const { target } of items) counts[target.kind] += 1
     return counts
   }

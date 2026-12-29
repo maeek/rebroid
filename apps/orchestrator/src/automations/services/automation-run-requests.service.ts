@@ -23,6 +23,7 @@ import {
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { requestedTarget } from './requested-target';
+import { machineNouns } from './stored-target';
 import { errorBody } from '../../common/errors/error-body';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
@@ -168,13 +169,12 @@ export class AutomationRunRequestsService {
   }
 }
 
-/** A virtual machine is found and checked by its provider when the run is queued. */
+/** The machine is found and checked by its provider when the run is queued. */
 const machineOptions = (
   target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
   dto: RunAutomation,
   apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
-  const noun = target.kind === 'container' ? 'container' : 'virtual machine';
   // Containers are for administrators at the console, never for a token.
   if (apiGrant && target.kind === 'container')
     throw new BadRequestException('API runs cannot use a container.');
@@ -186,7 +186,7 @@ const machineOptions = (
     dto.startPolicy === AutomationStartPolicy.StartIfNeeded
   )
     throw new BadRequestException(
-      `A ${noun} takes no attachment, profile or startup options.`,
+      `${machineNouns[target.kind]} takes no attachment, profile or startup options.`,
     );
   return {
     ...machineRunOptions(target),

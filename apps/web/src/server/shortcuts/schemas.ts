@@ -1,4 +1,8 @@
-import { containerTargetSchema, virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
+import {
+  containerTargetSchema,
+  containerWorkspaceTargetSchema,
+  virtualMachineTargetSchema
+} from '@rebroid/core/automation/targets'
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
@@ -61,6 +65,7 @@ export const workflowShortcutInput = z.strictObject({
     }),
     z.strictObject({ kind: z.literal('external'), targetDeviceId: resourceId }),
     virtualMachineTargetSchema,
+    containerWorkspaceTargetSchema,
     // The id says which container was picked. It is compared once, and the shortcut keeps the name.
     containerTargetSchema
   ])

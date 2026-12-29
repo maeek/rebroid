@@ -7,6 +7,7 @@ import type {
 } from '@rebroid/core/automation/target-capabilities';
 import type {
   MachinePowerPort,
+  MachineResetPort,
   MachineSnapshotPort,
   MachineStatePort,
 } from './machine-ports';
@@ -43,6 +44,13 @@ export interface VirtualMachineTarget {
   uuid: string;
 }
 
+/** A container workspace by its id. A run never starts it by itself: a step does. */
+export interface ContainerWorkspaceTarget {
+  kind: 'container-workspace';
+  /** In lower case. */
+  id: string;
+}
+
 /** A Docker container by its name. A run is bound to the id it had when the run was queued. */
 export interface ContainerTarget {
   kind: 'container';
@@ -52,7 +60,10 @@ export interface ContainerTarget {
 
 /** What one run works on. Each kind keeps its own options in its branch. */
 export type WorkflowTarget =
-  DeviceTarget | VirtualMachineTarget | ContainerTarget;
+  | DeviceTarget
+  | VirtualMachineTarget
+  | ContainerWorkspaceTarget
+  | ContainerTarget;
 
 /**
  * What commands can use on a target. A port that only one kind has is added in
@@ -60,6 +71,7 @@ export type WorkflowTarget =
  */
 export interface TargetAdapters {
   power?: MachinePowerPort;
+  reset?: MachineResetPort;
   state?: MachineStatePort;
   snapshots?: MachineSnapshotPort;
   screen?: ScreenPort;
@@ -86,12 +98,20 @@ export interface TargetAuthorizationRequest {
 
 /** Authorizes the run. The engine makes it, because it knows who or what asked for the run. */
 export interface TargetAuthorization {
-  /** Throws unless the account may still run this definition on this target. Only `start` and `connect` return limits. */
+  /**
+   * Throws unless the account may still run this definition on this target.
+   * Only `start` and `connect` return limits, and only a start of a container
+   * workspace returns the groups of the account, which decide its templates.
+   */
   authorize(
     request: TargetAuthorizationRequest,
     signal?: AbortSignal,
   ): Promise<
-    TargetGrant & { maxOpenApps?: number; maxSessionSeconds?: number }
+    TargetGrant & {
+      maxOpenApps?: number;
+      maxSessionSeconds?: number;
+      groupIds?: string[];
+    }
   >;
   /** Throws once the webhook that asked for the run may no longer do so. */
   assertWebhookGrant(): Promise<void>;
@@ -136,7 +156,8 @@ export interface FoundTarget {
 
 /** What a queued run stores about its target, besides the id. */
 export interface AdmittedTarget {
-  targetKind?: 'external' | 'virtual-machine' | 'container';
+  targetKind?:
+    'external' | 'virtual-machine' | 'container-workspace' | 'container';
   /** What admission verified: the attachment of an external device, or the id of a container. */
   targetAttachmentId?: string;
   targetHostId?: string;

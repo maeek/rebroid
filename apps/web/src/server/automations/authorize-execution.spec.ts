@@ -313,6 +313,9 @@ describe('execution authorization', () => {
       { uses: 'machine.shutdown', requiredPermissions: run, needs: ['stop'] },
       { uses: 'machine.restart', requiredPermissions: run, needs: ['restart'] },
       { uses: 'machine.waitForState', requiredPermissions: run, needs: ['state'] },
+      { uses: 'machine.pause', requiredPermissions: run, needs: ['pause'] },
+      { uses: 'machine.resume', requiredPermissions: run, needs: ['resume'] },
+      { uses: 'machine.reset', requiredPermissions: run, needs: ['reset'] },
       { uses: 'machine.revertSnapshot', requiredPermissions: run, needs: ['snapshots'] },
       { uses: 'debug.log', requiredPermissions: run, needs: [] },
       { uses: 'android.key', requiredPermissions: run, needs: ['android'] }
@@ -341,6 +344,9 @@ describe('execution authorization', () => {
       ['machine.start', 'virtual-machines:start'],
       ['machine.shutdown', 'virtual-machines:stop'],
       ['machine.restart', 'virtual-machines:restart'],
+      ['machine.pause', 'virtual-machines:stop'],
+      ['machine.resume', 'virtual-machines:start'],
+      ['machine.reset', 'virtual-machines:restart'],
       ['machine.revertSnapshot', 'virtual-machines:manage-snapshots'],
       ['machine.waitForState', 'virtual-machines:view']
     ])('needs the permission for %s, and no device', async (uses, permission) => {
@@ -368,7 +374,13 @@ describe('execution authorization', () => {
       expect(await names(withPermissions())).toEqual(['debug.log', 'android.key'])
 
       const user = withPermissions('virtual-machines:view', 'virtual-machines:stop')
-      expect(await names(user)).toEqual(['machine.shutdown', 'machine.waitForState', 'debug.log', 'android.key'])
+      expect(await names(user)).toEqual([
+        'machine.shutdown',
+        'machine.waitForState',
+        'machine.pause',
+        'debug.log',
+        'android.key'
+      ])
       expect((await listCommandsFor(user, 'device')).map(command => command.uses)).toEqual(['debug.log', 'android.key'])
     })
     const checking = (user: never, type: WorkflowMachineType, uses: string, target?: 'device' | 'external-device') =>
@@ -396,6 +408,48 @@ describe('execution authorization', () => {
       await expect(authorize([], { definition: android })).rejects.toThrow(
         'This workflow is for Android and cannot run on a virtual machine.'
       )
+    })
+  })
+  describe('on a container workspace', () => {
+    const groupIds = ['g1']
+    const signIn = (...permissions: string[]) =>
+      vi.mocked(userService.getUserById).mockResolvedValue({
+        ...account,
+        groupIds,
+        effectivePermissions: Object.fromEntries(['automations:run', ...permissions].map(id => [id, true])),
+        effectiveQuotas: { maxOpenApps: 2 }
+      } as never)
+    const authorize = (fields: object = {}, type: WorkflowMachineType = 'container-workspace') =>
+      authorizeAutomationExecution({
+        ownerUserId: 'user',
+        target: { kind: 'container-workspace', id: 'w1' },
+        operation: 'attach',
+        definition: { spec: { inputs: [machine(type)], steps: [] } },
+        ...fields
+      } as never)
+
+    it('lets an account that sees them run on one, and passes on its limit', async () => {
+      signIn('container-workspaces:view')
+      await expect(authorize()).resolves.toEqual({ maxOpenApps: 2, canUseInternet: false })
+      expect(apps.getApplication).not.toHaveBeenCalled()
+      signIn()
+      await expect(authorize()).rejects.toMatchObject({ code: 'forbidden' })
+    })
+    it('starts one only for an account that may, with the groups that decide its templates', async () => {
+      signIn('container-workspaces:view')
+      await expect(authorize({ operation: 'start' })).rejects.toMatchObject({ code: 'forbidden' })
+      signIn('container-workspaces:view', 'container-workspaces:operate')
+      await expect(authorize({ operation: 'start' })).resolves.toEqual({
+        maxOpenApps: 2,
+        canUseInternet: false,
+        groupIds
+      })
+    })
+    it('refuses the options of a device and a workflow of another type', async () => {
+      signIn('container-workspaces:view', 'container-workspaces:operate')
+      for (const fields of [{ operation: 'connect' }, { attachmentId: 'attachment' }, { profileName: 'work' }])
+        await expect(authorize(fields)).rejects.toMatchObject({ code: 'forbidden' })
+      await expect(authorize({}, 'virtual-machine')).rejects.toThrow('cannot run on')
     })
   })
   describe('on a container', () => {
@@ -443,14 +497,14 @@ describe('execution authorization', () => {
       ])
         await expect(authorize([command], fields)).rejects.toMatchObject({ code: 'forbidden' })
       await expect(authorize([{ id: 'key', uses: 'android.key', with: {} }])).rejects.toThrow(
-        '"android.key" cannot run on a container'
+        '"android.key" cannot run on a Docker container'
       )
     })
     it('refuses a workflow of another type', async () => {
       signIn(true)
       const definition = { spec: { inputs: [machine('android')], steps: [] } }
       await expect(authorize([], { definition })).rejects.toThrow(
-        'This workflow is for Android and cannot run on a container.'
+        'This workflow is for Android and cannot run on a Docker container.'
       )
     })
     it.each([

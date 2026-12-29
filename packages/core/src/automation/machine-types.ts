@@ -8,6 +8,7 @@ export const workflowMachineTypes = [
   "android",
   "docker",
   "virtual-machine",
+  "container-workspace",
 ] as const;
 
 export type WorkflowMachineType = (typeof workflowMachineTypes)[number];
@@ -19,6 +20,7 @@ export const machineTypeTargets: Readonly<
   android: "device",
   docker: "container",
   "virtual-machine": "virtual-machine",
+  "container-workspace": "container-workspace",
 };
 
 /** Whether a command with these needs works on a type. */
@@ -37,6 +39,7 @@ export const machineTypeNouns: Readonly<Record<WorkflowMachineType, string>> = {
   android: "Android",
   docker: "Docker containers",
   "virtual-machine": "virtual machines",
+  "container-workspace": "container workspaces",
 };
 
 /** Says what a workflow of a type is for, in a message about something else. */

@@ -1,5 +1,6 @@
 import 'server-only'
 import { applicationOperations } from './applications'
+import { containerWorkspaceOperations } from './container-workspaces'
 import { deviceOperations } from './devices'
 import { directoryOperations } from './directory'
 import { integrationOperations } from './integrations'
@@ -11,6 +12,7 @@ export const publicOperations = [
   ...applicationOperations,
   ...deviceOperations,
   ...virtualMachineOperations,
+  ...containerWorkspaceOperations,
   ...workflowOperations,
   ...integrationOperations,
   ...directoryOperations,

@@ -60,6 +60,7 @@ import {
   type AdbUiTextResult,
 } from "./adb.schemas";
 import { AdbTextService } from "./adb-text.service";
+import { DeviceClipboard } from "./device-clipboard";
 
 const userStoragePath = (path: unknown) => {
   if (typeof path !== "string")
@@ -109,23 +110,32 @@ export class AdbController {
   constructor(
     private readonly adb: AdbService,
     private readonly text: AdbTextService,
+    private readonly clipboard: DeviceClipboard,
   ) {}
 
   @Get("clipboard")
-  @ApiOperation({ summary: "Read Android clipboard text through ADB." })
+  @ApiOperation({ summary: "Read Android clipboard text." })
   @ApiOkResponse({ standardSchema: adbClipboardResultSchema })
-  getClipboard(@Param("udid") udid: string) {
-    return this.adb.getClipboard(udid);
+  getClipboard(
+    @Param("udid") udid: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return whileClientConnected(reply, (signal) =>
+      this.clipboard.read(udid, signal),
+    );
   }
 
   @Put("clipboard")
-  @ApiOperation({ summary: "Set Android clipboard text through ADB." })
+  @ApiOperation({ summary: "Set Android clipboard text." })
   @ApiOkResponse({ standardSchema: adbClipboardResultSchema })
   setClipboard(
     @Param("udid") udid: string,
     @Body({ schema: adbClipboardSchema }) body: AdbClipboard,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    return this.adb.setClipboard(udid, body.text ?? "");
+    return whileClientConnected(reply, (signal) =>
+      this.clipboard.write(udid, body.text ?? "", signal),
+    );
   }
 
   @Get("logcat")

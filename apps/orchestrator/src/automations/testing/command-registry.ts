@@ -2,6 +2,7 @@ import { AiAutomationCommandsService } from '../commands/ai-automation-commands.
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from '../commands/generic-automation-commands.service';
+import { ScreenTextAutomationCommandsService } from '../commands/screen-text-automation-commands.service';
 import { VisionAutomationCommandsService } from '../commands/vision-automation-commands.service';
 
 /** The real registry with every command. */
@@ -15,6 +16,9 @@ export const commandRegistry = () => {
   registry.onModuleInit();
   registry.register(
     new VisionAutomationCommandsService({} as never, {} as never).list(),
+  );
+  registry.register(
+    new ScreenTextAutomationCommandsService({} as never).list(),
   );
   return registry;
 };

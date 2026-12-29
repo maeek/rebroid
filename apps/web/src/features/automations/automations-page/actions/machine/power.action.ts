@@ -16,3 +16,11 @@ export const restartMachineAction = createNoInputAction({
   uses: 'machine.restart',
   iconKey: 'rotate'
 })
+
+export const pauseMachineAction = createNoInputAction({ uses: 'machine.pause', iconKey: 'pause' })
+
+export const resumeMachineAction = createNoInputAction({ uses: 'machine.resume', iconKey: 'play' })
+
+export const resetMachineAction = createNoInputAction({ uses: 'machine.reset', iconKey: 'rotate' })
+
+export const readMachineStateAction = createNoInputAction({ uses: 'machine.readState', iconKey: 'search' })

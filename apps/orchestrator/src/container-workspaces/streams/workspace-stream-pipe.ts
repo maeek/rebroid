@@ -4,6 +4,7 @@ import {
   reasonOfSignal,
 } from '../../console-sessions/console-close-reasons';
 import { ConsoleQueueLimit } from '../../console-sessions/console-queue-limit';
+import type { StreamGate } from './workspace-screen-holds';
 import type { StreamDirection } from './workspace-stream-metrics';
 
 /** Exported for the specs. */
@@ -29,6 +30,8 @@ interface StreamPipeOptions {
   /** The workspace's stream, as the relay hands it out: open and paused. */
   workspace: WebSocket;
   signal: AbortSignal;
+  /** What of the browser's text the workspace gets while a workflow uses its screen. */
+  gate: StreamGate;
   onInput: () => void;
   onBytes: (direction: StreamDirection, bytes: number) => void;
   /** The browser took bytes that were waiting. */
@@ -39,14 +42,15 @@ interface StreamPipeOptions {
 
 /**
  * Copies whole messages both ways until one side ends, text as text and binary
- * as binary, and reads none of them. Each side is paused while the other is
- * slow. Resolves with why it ended and never rejects. It ends the workspace's
+ * as binary. Only the gate reads them, on their way to the workspace. Each side
+ * is paused while the other is slow. Resolves with why it ended and never rejects. It ends the workspace's
  * stream and leaves the browser's connection to the caller.
  */
 export const runStreamPipe = ({
   browser,
   workspace,
   signal,
+  gate,
   onInput,
   onBytes,
   onDrained,
@@ -59,6 +63,7 @@ export const runStreamPipe = ({
       finished = true;
       clearTimeout(slowWorkspace);
       endPause();
+      stopGate();
       signal.removeEventListener('abort', onAbort);
       browser.off('message', fromBrowser);
       workspace.terminate();
@@ -127,9 +132,18 @@ export const runStreamPipe = ({
       browser.resume();
     };
     const fromBrowser = (message: Message, isBinary: boolean) => {
-      const bytes = sizeOf(message);
       onInput();
-      onBytes('to_workspace', bytes);
+      onBytes('to_workspace', sizeOf(message));
+      const passed =
+        isBinary || !Buffer.isBuffer(message) ? message : gate.pass(message);
+      if (passed !== null) toTheWorkspace(passed, isBinary);
+    };
+    const toTheWorkspace = (message: Message | string, isBinary: boolean) => {
+      if (finished) return;
+      const bytes =
+        typeof message === 'string'
+          ? Buffer.byteLength(message)
+          : sizeOf(message);
       toWorkspace += bytes;
       workspace.send(message, { binary: isBinary }, (error) =>
         takenByWorkspace(bytes, error),
@@ -143,6 +157,7 @@ export const runStreamPipe = ({
       );
     };
     browser.on('message', fromBrowser);
+    const stopGate = gate.onFreed((message) => toTheWorkspace(message, false));
 
     // ---- how it ends ----
 

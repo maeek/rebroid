@@ -320,6 +320,52 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['the connection broke', () => Promise.reject(new Error('reset')), true],
+    [
+      'the command timed out',
+      () =>
+        Promise.resolve(
+          Response.json(
+            { code: 'adb_timed_out', message: 'ADB timed out.' },
+            { status: 500 },
+          ),
+        ),
+      true,
+      true,
+    ],
+    [
+      'the sidecar was restarting',
+      () => Promise.resolve(new Response('', { status: 502 })),
+      true,
+    ],
+    [
+      'the answer was not readable',
+      () => Promise.resolve(new Response('<html>')),
+      true,
+    ],
+    [
+      'Android refused it',
+      () =>
+        Promise.resolve(
+          Response.json({ message: 'ADB failed.' }, { status: 500 }),
+        ),
+      false,
+    ],
+  ])(
+    'says whether a tap may have run when %s',
+    async (_label, answer, mayHaveRun, timedOut = false) => {
+      const service = createService(() => Promise.resolve());
+      const fetch = jest.spyOn(globalThis, 'fetch').mockImplementation(answer);
+
+      await expect(service.tap(app as never, 1, 2)).rejects.toMatchObject({
+        status: 409,
+        cause: { outcome: mayHaveRun ? 'uncertain' : 'failed', timedOut },
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('does not dispatch a file write canceled during target preparation', async () => {
     const prepare = deferred<void>();
     const service = createService(() => prepare.promise);

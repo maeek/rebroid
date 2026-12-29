@@ -9,6 +9,7 @@ import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import { ContainerWorkspacesRepository } from '../persistence/container-workspaces.repository';
 import {
+  inputTokenOf,
   isLockedDown,
   masterTokenOf,
   servesHomeFolder,
@@ -23,6 +24,8 @@ import type { StreamSession, WorkspaceRun } from './workspace-stream-session';
 export interface LiveWorkspace {
   run: WorkspaceRun;
   target: WorkspaceStreamTarget;
+  /** Null when its container takes no input from programs until its next start. */
+  inputToken: string | null;
   /** What the clock in the container goes by. */
   timeZone: string;
   ownerUserId: string | null;
@@ -43,9 +46,14 @@ export class WorkspaceStreamTargets {
 
   /** Fails unless the caller may see the workspace and it runs. */
   async reach(caller: Caller, id: string): Promise<LiveWorkspace> {
-    const live = await this.live(await this.workspaces.visible(caller, id));
+    const live = await this.find(caller, id);
     if (!live) throw workspaceNotRunning();
     return live;
+  }
+
+  /** Null while the workspace does not run. Fails unless the caller may see it. */
+  async find(caller: Caller, id: string): Promise<LiveWorkspace | null> {
+    return this.live(await this.workspaces.visible(caller, id));
   }
 
   /** The workspace and its run. Fails unless the caller may see it and it runs. */
@@ -90,6 +98,7 @@ export class WorkspaceStreamTargets {
         servesHome: servesHomeFolder(state.env),
       },
       target: { address: row.address, masterToken },
+      inputToken: inputTokenOf(state.env),
       timeZone: timeZoneOf(state.env),
       ownerUserId: row.ownerUserId,
       isLockedDown: isLockedDown(state.env),

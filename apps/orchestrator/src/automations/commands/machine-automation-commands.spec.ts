@@ -16,16 +16,25 @@ describe('machine commands', () => {
       'machine.shutdown': ['stop'],
       'machine.forceOff': ['stop'],
       'machine.restart': ['restart'],
+      'machine.pause': ['pause'],
+      'machine.resume': ['resume'],
+      'machine.reset': ['reset'],
+      'machine.readState': ['state'],
       'machine.waitForState': ['state'],
       'machine.createSnapshot': ['snapshots'],
       'machine.revertSnapshot': ['snapshots'],
+      'machine.deleteSnapshot': ['snapshots'],
     });
   });
 
   it.each(['', '-first', 'before update', '../base', 'n'.repeat(65)])(
     'refuses the snapshot name "%s", as the machine page does',
     (name) => {
-      for (const uses of ['machine.createSnapshot', 'machine.revertSnapshot'])
+      for (const uses of [
+        'machine.createSnapshot',
+        'machine.revertSnapshot',
+        'machine.deleteSnapshot',
+      ])
         expect(() => registry.normalizeInput(uses, { name })).toThrow();
     },
   );

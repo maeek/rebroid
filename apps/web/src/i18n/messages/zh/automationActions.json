@@ -83,9 +83,6 @@
   "launchPackage": {
     "summaryEmpty": "选择一个 Android 包",
     "packageId": "Android 包 ID",
-    "ifFails": "如果包无法启动",
-    "continue": "继续执行并查看启动结果",
-    "fail": "使步骤失败",
     "advanced": "启动超时"
   },
   "listPackages": {
@@ -362,6 +359,37 @@
     "revertTitle": "恢复会丢弃当前状态",
     "revertWarning": "恢复会丢弃自创建快照以来对磁盘和内存的更改。工作流不会请求确认。虚拟机会回到快照中保存的电源状态。",
     "summaryEmpty": "输入快照名称",
-    "revertSummary": "{name}，丢弃当前状态"
+    "revertSummary": "{name}，丢弃当前状态",
+    "deleteTitle": "已删除的快照无法恢复",
+    "deleteWarning": "工作流不会请求确认。机器及其当前状态保持不变。"
+  },
+  "readLogs": {
+    "lines": "要读取的最新行数",
+    "summary": "{lines, plural, other {最新 # 行}}"
+  },
+  "screenText": {
+    "text": "屏幕上的文本",
+    "textDescription": "不区分大小写。如果文本出现多次，步骤会选择最靠上的一处。",
+    "match": "匹配方式",
+    "contains": "一行的一部分",
+    "exact": "整行",
+    "summary": "“{text}”",
+    "summaryEmpty": "输入要查找的文本"
+  },
+  "changePackage": {
+    "advanced": "时间限制",
+    "clearWarning": "应用在设备上保存的所有内容都会被删除。工作流不会请求确认。",
+    "uninstallWarning": "应用及其在设备上保存的所有内容都会被删除。工作流不会请求确认。"
+  },
+  "installApk": {
+    "apk": "APK",
+    "description": "来自您的 APK 库和共享库。",
+    "choose": "选择 APK",
+    "loading": "正在加载 APK 库…",
+    "loadFailed": "无法加载 APK 库。",
+    "empty": "APK 库为空。请先在其中添加 APK。",
+    "notFound": "此 APK 已不在库中。请选择其他 APK。",
+    "summary": "库中的 APK",
+    "advanced": "时间限制"
   }
 }

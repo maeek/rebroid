@@ -69,7 +69,7 @@
     "noModelDescription": "在「集成 → AI 提供商」中启用用途为规划的模型。",
     "openAiSettings": "打开 AI 设置",
     "promptLabel": "描述你的工作流",
-    "promptPlaceholder": "{type, select, android {例如：打开应用并等待进入主屏幕…} docker {例如：重启容器并等待其通过健康检查…} other {例如：重启机器并等待其运行…}}",
+    "promptPlaceholder": "{type, select, android {例如：打开应用并等待进入主屏幕…} docker {例如：重启容器并等待其通过健康检查…} workspace {例如：打开页面并等待其中的文字出现…} other {例如：重启机器并等待其运行…}}",
     "preparing": "正在准备你的草稿…",
     "readyTitle": "草稿已就绪",
     "readyDescription": "应用它即可查看并编辑生成的步骤。",
@@ -222,8 +222,8 @@
     "createAndAdd": "创建 webhook 并添加触发器"
   },
   "unsupportedSteps": {
-    "title": "这些步骤不适用于{type, select, android { Android} docker { Docker 容器} other {虚拟机}}",
-    "statesTitle": "{count, plural, other {以下等待的状态}}在{type, select, android { Android } docker { Docker 容器} other {虚拟机}}上不存在",
+    "title": "这些步骤不适用于{type, select, android { Android} docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}",
+    "statesTitle": "{count, plural, other {以下等待的状态}}在{type, select, android { Android } docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}上不存在",
     "steps": "{steps}{more, plural, =0 {} other {以及另外 # 个}}"
   },
   "chooseType": {
@@ -234,9 +234,9 @@
     "title": "更改类型",
     "description": "保存工作流后生效。",
     "label": "机器类型",
-    "schedules": "{count, plural, other {# 个计划}}在指定{type, select, android {设备} docker {容器} other {虚拟机}}之前不会运行。",
-    "listeners": "{count, plural, other {# 个 Webhook 监听器}}在指定{type, select, android {设备} other {虚拟机}}之前不会运行。",
-    "startsUnknown": "{type, select, android {使用其他机器的计划和 Webhook 监听器在指定设备之前不会运行。} docker {使用其他机器的计划在指定容器之前不会运行。Webhook 监听器将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。} other {使用其他机器的计划和 Webhook 监听器在指定虚拟机之前不会运行。}}",
+    "schedules": "{count, plural, other {# 个计划}}在指定{type, select, android {设备} docker {容器} workspace {应用或桌面} other {虚拟机}}之前不会运行。",
+    "listeners": "{count, plural, other {# 个 Webhook 监听器}}在指定{type, select, android {设备} workspace {应用或桌面} other {虚拟机}}之前不会运行。",
+    "startsUnknown": "{type, select, android {使用其他机器的计划和 Webhook 监听器在指定设备之前不会运行。} docker {使用其他机器的计划在指定容器之前不会运行。Webhook 监听器将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。} workspace {使用其他机器的计划和 Webhook 监听器在指定应用或桌面之前不会运行。} other {使用其他机器的计划和 Webhook 监听器在指定虚拟机之前不会运行。}}",
     "listenersStop": "{count, plural, other {# 个 Webhook 监听器}}将停止运行此工作流。Webhook 不会为 Docker 容器启动工作流。"
   }
 }

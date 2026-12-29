@@ -27,6 +27,7 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { parseStepInput } from '../steps/shared/automation-step-utils'
 import { WorkflowMachineTypeContext } from '../steps/shared/workflow-machine-type'
 import { visitStepScopes } from '../steps/tree/automation-step-tree'
@@ -143,7 +144,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
         {machine ? (
           <li className='min-w-0'>
             <WorkflowMachineChip
-              label={t('machineChip', { type: typeName('name', { type: machine.type }) })}
+              label={t('machineChip', { type: typeName('name', { type: machineTypeWord(machine.type) }) })}
               title={t('machineChipTitle', { key: machine.key })}
               onClick={
                 canChangeType

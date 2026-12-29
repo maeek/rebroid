@@ -69,7 +69,7 @@
     "noModelDescription": "Enable a model with the Planning purpose in Integrations → AI providers.",
     "openAiSettings": "Open AI settings",
     "promptLabel": "Describe your workflow",
-    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} docker {For example, restart the container and wait until it passes its health check…} other {For example, restart the machine and wait until it runs…}}",
+    "promptPlaceholder": "{type, select, android {For example, open the app and wait for the home screen…} docker {For example, restart the container and wait until it passes its health check…} workspace {For example, open the page and wait until its text appears…} other {For example, restart the machine and wait until it runs…}}",
     "preparing": "Preparing your draft…",
     "readyTitle": "Draft ready",
     "readyDescription": "Apply it to review and edit the generated steps.",
@@ -222,8 +222,8 @@
     "createAndAdd": "Create webhook and add trigger"
   },
   "unsupportedSteps": {
-    "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
-    "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} other {virtual machines}}",
+    "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
+    "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
     "steps": "{steps}{more, plural, =0 {} other { and # more}}"
   },
   "chooseType": {
@@ -234,9 +234,9 @@
     "title": "Change type",
     "description": "Takes effect when you save the workflow.",
     "label": "Machine type",
-    "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} docker {a container} other {a virtual machine}}.",
-    "listeners": "{count, plural, one {# webhook listener does not run until it has} other {# webhook listeners do not run until they have}} {type, select, android {a device} other {a virtual machine}}.",
-    "startsUnknown": "{type, select, android {Schedules and webhook listeners on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow. Webhooks do not start workflows for Docker containers.} other {Schedules and webhook listeners on other machines do not run until they have a virtual machine.}}",
+    "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} docker {a container} workspace {an app or desktop} other {a virtual machine}}.",
+    "listeners": "{count, plural, one {# webhook listener does not run until it has} other {# webhook listeners do not run until they have}} {type, select, android {a device} workspace {an app or desktop} other {a virtual machine}}.",
+    "startsUnknown": "{type, select, android {Schedules and webhook listeners on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow. Webhooks do not start workflows for Docker containers.} workspace {Schedules and webhook listeners on other machines do not run until they have an app or desktop.} other {Schedules and webhook listeners on other machines do not run until they have a virtual machine.}}",
     "listenersStop": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhooks do not start workflows for Docker containers."
   }
 }

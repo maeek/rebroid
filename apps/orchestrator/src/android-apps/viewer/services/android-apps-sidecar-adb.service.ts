@@ -16,6 +16,7 @@ import {
 } from '../../../common/display-sidecar-request';
 import { getErrorMessage } from '../../../common/error-message';
 import { waitForOperation } from '../../../common/wait-for-operation';
+import { TargetOperationError } from '../../../workflow-targets/contracts/machine-ports';
 import { AndroidApplication } from '../../android-application.entity';
 import type {
   AndroidAutomationUiTextInput,
@@ -87,6 +88,23 @@ const uiDumpResponseSchema = z.object({
   diagnostics: uiDumpAttemptSchema.optional(),
   attempts: z.array(uiDumpAttemptSchema).optional(),
 }) satisfies z.ZodType<DisplaySidecarApiSchemas['AdbUiDumpDto']>;
+
+/** Failures after which the device may still have done what it was asked. */
+const lostAnswerStatuses = new Set([502, 503, 504]);
+const lostAnswerCodes = new Set<unknown>(['adb_timed_out', 'adb_interrupted']);
+
+/** An answer for HTTP callers that also tells a workflow how the work ended. */
+const adbFailure = (
+  message: string,
+  { mayHaveRun, timedOut }: { mayHaveRun: boolean; timedOut?: boolean },
+) =>
+  new ConflictException(message, {
+    cause: new TargetOperationError(
+      message,
+      mayHaveRun ? 'uncertain' : 'failed',
+      { timedOut },
+    ),
+  });
 
 interface AdbRequestOptions extends RequestInit {
   requestTimeoutMs?: number;
@@ -381,8 +399,9 @@ export class AndroidAppsSidecarAdbService {
       },
     );
     if (result?.executed !== true) {
-      throw new ConflictException(
+      throw adbFailure(
         'Display sidecar did not confirm the ADB input command.',
+        { mayHaveRun: true },
       );
     }
     return { executed: true };
@@ -424,8 +443,9 @@ export class AndroidAppsSidecarAdbService {
       if (error instanceof ResponseBodyLimitError) throw error;
       if (!init.signal?.aborted || awaitMutation)
         this.viewerNetwork.invalidateViewerTarget(target);
-      throw new ConflictException(
+      throw adbFailure(
         `Display sidecar ADB API is not reachable: ${getErrorMessage(error)}`,
+        { mayHaveRun: awaitMutation },
       );
     };
     const response = await fetch(url, {
@@ -452,20 +472,27 @@ export class AndroidAppsSidecarAdbService {
     if (!response.ok) {
       if (response.status >= 500)
         this.viewerNetwork.invalidateViewerTarget(target);
-      const message =
-        typeof payload === 'object' && payload !== null && 'message' in payload
-          ? payload.message
-          : undefined;
-      throw new ConflictException(
+      const { message, code } =
+        typeof payload === 'object' && payload !== null
+          ? (payload as { message?: unknown; code?: unknown })
+          : {};
+      throw adbFailure(
         typeof message === 'string' && message
           ? message
           : `Display sidecar ADB API returned ${response.status}.`,
+        {
+          mayHaveRun:
+            awaitMutation &&
+            (lostAnswerCodes.has(code) ||
+              lostAnswerStatuses.has(response.status)),
+          timedOut: code === 'adb_timed_out',
+        },
       );
     }
     if (!parsed) {
-      throw new ConflictException(
-        'Display sidecar ADB API returned invalid JSON.',
-      );
+      throw adbFailure('Display sidecar ADB API returned invalid JSON.', {
+        mayHaveRun: awaitMutation,
+      });
     }
 
     return payload as T;

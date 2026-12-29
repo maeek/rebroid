@@ -71,6 +71,7 @@ export const AutomationGridFilterControls = ({
   const targetKey = target ? workflowTargetKey(target) : allFilterValue
   const byTarget = machinesByTarget(machines)
   const describe = (item: WorkflowTargetRef) => {
+    if (item.kind === 'container-workspace') return t('containerWorkspace')
     if (item.kind === 'container') return t('container')
     return item.kind === 'virtual-machine' ? item.hostId : item.id
   }
