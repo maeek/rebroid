@@ -1,9 +1,24 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import { stat, statfs } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { errorBody } from '../common/errors/error-body';
-import type { HostDiskPort } from './contracts/host-disk.port';
+import {
+  STORAGE_SETTINGS_STORAGE,
+  type StorageSettingsStorage,
+} from '../settings/contracts/settings-ports';
+import type {
+  HostDiskPort,
+  HostDiskSettingsPort,
+} from './contracts/host-disk.port';
 import {
   diskLevel,
   diskSpaceInGb,
@@ -26,18 +41,54 @@ type MeasuredDisk = DiskSpace & { path: string };
  * container engine's. It asks the filesystem only, never the engine.
  */
 @Injectable()
-export class HostDiskService implements HostDiskPort {
-  /** False when the deployment turned the minimum off. */
-  readonly enabled: boolean;
-  private readonly fixedGb: number | null;
+export class HostDiskService
+  implements HostDiskPort, HostDiskSettingsPort, OnModuleInit, OnModuleDestroy
+{
+  /** What the deployment sets, until an administrator saves something else. */
+  private readonly startup: StorageSettings;
+  private saved: StorageSettings | undefined;
+  private unsubscribe?: () => void;
   private readonly dataDirectory: string;
   private reading?: { expiresAt: number; disk: Promise<MeasuredDisk | null> };
 
-  constructor(config: ConfigService) {
-    this.fixedGb =
-      config.get<number | null>('app.hostDisk.minimumFreeGb') ?? null;
-    this.enabled = this.fixedGb !== 0;
+  constructor(
+    config: ConfigService,
+    @Inject(STORAGE_SETTINGS_STORAGE)
+    private readonly storage: StorageSettingsStorage,
+  ) {
+    this.startup = {
+      minimumFreeGb:
+        config.get<number | null>('app.hostDisk.minimumFreeGb') ?? null,
+    };
     this.dataDirectory = dirname(config.getOrThrow<string>('app.databasePath'));
+  }
+
+  async onModuleInit() {
+    this.unsubscribe = await this.storage.subscribeStorageSettings((saved) => {
+      this.saved = saved;
+      this.reading = undefined;
+    });
+  }
+
+  onModuleDestroy() {
+    this.unsubscribe?.();
+  }
+
+  /** False when new work is never refused. */
+  get enabled() {
+    return this.current().minimumFreeGb !== 0;
+  }
+
+  current(): StorageSettings {
+    return this.saved ?? this.startup;
+  }
+
+  save(settings: StorageSettings) {
+    return this.storage.updateStorageSettings(settings);
+  }
+
+  minimumFor(totalBytes: number) {
+    return minimumFreeBytes(totalBytes, this.current().minimumFreeGb);
   }
 
   async assertRoom({ writesTo }: { writesTo?: string } = {}) {
@@ -91,7 +142,7 @@ export class HostDiskService implements HostDiskPort {
       return {
         path,
         freeBytes: bavail * bsize,
-        minimumBytes: minimumFreeBytes(blocks * bsize, this.fixedGb),
+        minimumBytes: this.minimumFor(blocks * bsize),
       };
     } catch {
       return null;

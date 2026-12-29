@@ -1,0 +1,100 @@
+{
+  "page": {
+    "description": "Rebroid 及其运行的内容在这台服务器上的数据位置和占用空间。",
+    "unavailableTitle": "存储信息不可用",
+    "unavailableDescription": "Rebroid 无法读取数据的存放位置。",
+    "saveFailed": "无法保存存储设置。"
+  },
+  "copyPath": "复制“{name}”的路径",
+  "disks": {
+    "title": "磁盘",
+    "description": "这台服务器上 Rebroid 存放文件的空间。",
+    "free": "可用 {free}",
+    "used": "已用 {used}，共 {total}",
+    "holds": "包含：{names}",
+    "shortTitle": "正在拒绝新任务",
+    "short": "可用空间不足 {minimum}。在空间增加之前，Rebroid 不会启动、拉取或接收上传。正在运行的机器不受影响，虚拟机仍可启动。"
+  },
+  "places": {
+    "title": "Rebroid 自身的文件",
+    "description": "服务器上存放这些文件的文件夹。",
+    "move": "如何移动",
+    "data": {
+      "title": "数据库",
+      "description": "设置、设备、工作流、运行历史和设备日志。"
+    },
+    "web": {
+      "title": "账户",
+      "description": "账户、会话、审计日志和设备图片。"
+    },
+    "uploads": {
+      "title": "APK 库",
+      "description": "上传的 APK 和镜像构建文件。"
+    },
+    "backups": {
+      "title": "备份",
+      "description": "已完成的备份。放在另一块磁盘上，可在此磁盘故障时保留。"
+    },
+    "keys": {
+      "title": "密钥",
+      "description": "用于打开 Rebroid 保存的密码和凭据。没有密钥，这些内容将丢失。"
+    }
+  },
+  "holders": {
+    "container": "仅在容器内的 {path}。更换容器时会丢失，请在该处挂载卷或文件夹。",
+    "unknown": "位于 Rebroid 容器内的 {path}。容器引擎未说明它在服务器上的位置。"
+  },
+  "sizes": {
+    "measuring": "正在测量…",
+    "failed": "大小未知"
+  },
+  "volumes": {
+    "title": "机器和容器的数据",
+    "description": "容器引擎将它们分别保存在各自的卷中。",
+    "open": "卷",
+    "unavailable": "容器引擎没有响应，因此未显示其数据。",
+    "count": "{count, plural, other {# 个卷}}。",
+    "unmeasured": "{count, plural, other {其中 # 个从未测量，未计入大小}}。",
+    "unknownSize": "未测量",
+    "root": {
+      "title": "容器引擎的文件夹",
+      "description": "包含所有卷、镜像和容器。需在引擎的设置中更改。"
+    },
+    "android": {
+      "title": "设备配置文件",
+      "description": "Android 设备的应用和数据，每个已保存的配置文件一个卷。"
+    },
+    "workspace": {
+      "title": "工作区文件",
+      "description": "应用和桌面保存的文件。"
+    },
+    "machine": {
+      "title": "其他机器",
+      "description": "Rebroid 运行的其他机器的数据。"
+    },
+    "other": {
+      "title": "其他卷",
+      "description": "并非由 Rebroid 创建的容器的卷。"
+    }
+  },
+  "settings": {
+    "title": "可用空间",
+    "minimum": "保留可用空间",
+    "minimumHelp": "低于此值时，Rebroid 会拒绝占用磁盘的新任务，但不会因此停止或删除任何内容。",
+    "automatic": "自动",
+    "fixed": "指定大小",
+    "off": "关闭",
+    "amount": "至少",
+    "amountHelp": "自动为 10 GB；小于 200 GB 的磁盘为其 5%。",
+    "outOfBounds": "请输入 {min, number} 到 {max, number} 之间的整数。"
+  },
+  "related": {
+    "title": "相关页面",
+    "pools": "虚拟机存储",
+    "poolsHelp": "各主机上虚拟机的磁盘和安装镜像。",
+    "tasks": "维护任务",
+    "tasksHelp": "按计划清理和测量卷。",
+    "backups": "备份",
+    "backupsHelp": "保存并恢复 Rebroid 的状态。"
+  }
+}

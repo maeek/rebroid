@@ -614,6 +614,8 @@ export const engineContract = (
         kernelVersion: '7.0.0',
         cpus: 8,
         memoryBytes: 16_000_000_000,
+        dataRoot: '/var/lib/docker',
+        storageDriver: 'overlayfs',
       });
     });
   });

@@ -29,6 +29,7 @@ import { SecurityAuditModule } from './security-audit/security-audit.module';
 import { SettingsModule } from './settings/settings.module';
 import { StreamRelayModule } from './stream-relay/stream-relay.module';
 import { HostMetricsModule } from './host-metrics/host-metrics.module';
+import { StorageModule } from './storage/storage.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
 import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
@@ -58,6 +59,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     FeatureFlagsModule,
     HostMetricsModule,
     AlertsModule,
+    StorageModule,
     SystemResourcesModule,
     HealthModule,
     HostDiskModule,

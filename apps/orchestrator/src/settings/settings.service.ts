@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
+import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type {
   OrchestratorSettings,
   UpdateOrchestratorSettings,
@@ -86,6 +87,21 @@ export class SettingsService {
   ) {
     return this.store.subscribeWithCurrent((settings) =>
       listener(settings.metrics),
+    );
+  }
+
+  async updateStorageSettings(storage: StorageSettings) {
+    await this.store.updateSettings((current) => ({
+      ...current,
+      storage: { ...storage },
+    }));
+  }
+
+  subscribeStorageSettings(
+    listener: (settings: StorageSettings | undefined) => void,
+  ) {
+    return this.store.subscribeWithCurrent((settings) =>
+      listener(settings.storage),
     );
   }
 

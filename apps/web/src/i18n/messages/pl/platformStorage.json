@@ -1,0 +1,100 @@
+{
+  "page": {
+    "description": "Gdzie na tym serwerze Rebroid i to, co uruchamia, trzymają dane oraz ile miejsca one zajmują.",
+    "unavailableTitle": "Dane o miejscu niedostępne",
+    "unavailableDescription": "Rebroid nie mógł odczytać, gdzie są dane.",
+    "saveFailed": "Nie udało się zapisać ustawień miejsca."
+  },
+  "copyPath": "Kopiuj ścieżkę: {name}",
+  "disks": {
+    "title": "{count, plural, one {Dysk} few {Dyski} many {Dyski} other {Dyski}}",
+    "description": "Miejsce na serwerze, w którym Rebroid trzyma swoje pliki.",
+    "free": "Wolne: {free}",
+    "used": "Zajęte {used} z {total}",
+    "holds": "Zawiera: {names}",
+    "shortTitle": "Nowe zadania są odrzucane",
+    "short": "Wolne jest mniej niż {minimum}. Dopóki nie przybędzie miejsca, Rebroid niczego nie uruchomi, nie pobierze ani nie przyjmie. Działające maszyny działają dalej, a maszyny wirtualne nadal można uruchamiać."
+  },
+  "places": {
+    "title": "Własne pliki Rebroid",
+    "description": "Foldery serwera, w których się znajdują.",
+    "move": "Jak je przenieść",
+    "data": {
+      "title": "Baza danych",
+      "description": "Ustawienia, urządzenia, przepływy pracy, historia uruchomień i dzienniki urządzeń."
+    },
+    "web": {
+      "title": "Konta",
+      "description": "Konta, sesje, dziennik audytu i obrazki urządzeń."
+    },
+    "uploads": {
+      "title": "Biblioteka APK",
+      "description": "Przesłane pliki APK i pliki budowania obrazów."
+    },
+    "backups": {
+      "title": "Kopie zapasowe",
+      "description": "Gotowe kopie zapasowe. Na innym dysku przetrwają awarię tego."
+    },
+    "keys": {
+      "title": "Klucze",
+      "description": "Otwierają hasła i dane logowania, które przechowuje Rebroid. Bez nich przepadają."
+    }
+  },
+  "holders": {
+    "container": "Tylko w kontenerze, w {path}. Przepadnie przy wymianie kontenera, więc zamontuj tam wolumin lub folder.",
+    "unknown": "W {path} w kontenerze Rebroid. Silnik kontenerów nie podał, gdzie to jest na serwerze."
+  },
+  "sizes": {
+    "measuring": "Mierzenie…",
+    "failed": "Rozmiar nieznany"
+  },
+  "volumes": {
+    "title": "Dane maszyn i kontenerów",
+    "description": "Silnik kontenerów trzyma je w osobnych woluminach.",
+    "open": "Woluminy",
+    "unavailable": "Silnik kontenerów nie odpowiada, więc jego danych nie widać.",
+    "count": "{count, plural, one {# wolumin} few {# woluminy} many {# woluminów} other {# woluminu}}.",
+    "unmeasured": "{count, plural, one {# nie był mierzony i nie jest wliczony} few {# nie były mierzone i nie są wliczone} many {# nie było mierzonych i nie jest wliczonych} other {# nie było mierzone i nie jest wliczone}} w rozmiar.",
+    "unknownSize": "Niezmierzone",
+    "root": {
+      "title": "Folder silnika kontenerów",
+      "description": "Zawiera wszystkie woluminy, obrazy i kontenery. Zmienia się go w ustawieniach silnika."
+    },
+    "android": {
+      "title": "Profile urządzeń",
+      "description": "Aplikacje i dane urządzeń z Androidem, po jednym woluminie na zapisany profil."
+    },
+    "workspace": {
+      "title": "Pliki przestrzeni roboczych",
+      "description": "Zapisane pliki aplikacji i pulpitów."
+    },
+    "machine": {
+      "title": "Inne maszyny",
+      "description": "Dane innych maszyn, które uruchamia Rebroid."
+    },
+    "other": {
+      "title": "Inne woluminy",
+      "description": "Woluminy kontenerów, których nie utworzył Rebroid."
+    }
+  },
+  "settings": {
+    "title": "Wolne miejsce",
+    "minimum": "Zostaw wolne miejsce",
+    "minimumHelp": "Gdy jest go mniej, Rebroid odrzuca nowe zadania, które zapełniają dysk. Niczego z tego powodu nie zatrzymuje ani nie usuwa.",
+    "automatic": "Automatycznie",
+    "fixed": "Podana ilość",
+    "off": "Wyłączone",
+    "amount": "Co najmniej",
+    "amountHelp": "Automatycznie to 10 GB albo 5% dysku mniejszego niż 200 GB.",
+    "outOfBounds": "Wpisz liczbę całkowitą od {min, number} do {max, number}."
+  },
+  "related": {
+    "title": "Powiązane strony",
+    "pools": "Magazyny maszyn wirtualnych",
+    "poolsHelp": "Dyski i obrazy instalacyjne maszyn wirtualnych na każdym hoście.",
+    "tasks": "Zadania konserwacyjne",
+    "tasksHelp": "Sprzątanie i mierzenie woluminów według harmonogramu.",
+    "backups": "Kopie zapasowe",
+    "backupsHelp": "Zapisz stan Rebroid i przywróć go."
+  }
+}

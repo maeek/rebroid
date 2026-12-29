@@ -1,3 +1,5 @@
+import type { StorageSettings } from '@rebroid/core/contracts/storage';
+
 export const HOST_DISK = Symbol('HOST_DISK');
 
 export interface HostDiskPort {
@@ -8,4 +10,14 @@ export interface HostDiskPort {
    * fills where that may be on another disk, which is then not refused.
    */
   assertRoom(options?: { writesTo?: string }): Promise<void>;
+}
+
+export const HOST_DISK_SETTINGS = Symbol('HOST_DISK_SETTINGS');
+
+/** The free space that new work must leave, for the page that shows and changes it. */
+export interface HostDiskSettingsPort {
+  current(): StorageSettings;
+  save(settings: StorageSettings): Promise<void>;
+  /** In bytes, for a disk of this size. */
+  minimumFor(totalBytes: number): number;
 }

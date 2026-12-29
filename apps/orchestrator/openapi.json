@@ -19075,6 +19075,58 @@
         ]
       }
     },
+    "/api/v1/platform/storage": {
+      "get": {
+        "operationId": "StorageController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageStateDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read where Rebroid and the machines on its own host keep their data. A size that takes long is there at a later read.",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "StorageController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStorageSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageStateDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change how much free space new work must leave.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/system-resources/capacity": {
       "get": {
         "operationId": "SystemResourcesController_getCapacity",
@@ -45339,6 +45391,350 @@
         "properties": {
           "unavailable": {
             "type": "string",
+      "StorageStateDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/StorageSettingsDto"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageDiskDto"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoragePlaceDto"
+            }
+          },
+          "engine": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StorageEngineDto"
+              }
+            ]
+          },
+          "engineUnavailable": {
+            "type": "string",
+            "enum": [
+              "feature_unsupported",
+              "container_engine_unavailable"
+            ],
+            "description": "Why the container engine was not read. Absent when it was."
+          }
+        },
+        "required": [
+          "settings",
+          "disks",
+          "places",
+          "engine"
+        ]
+      },
+      "StorageSettingsDto": {
+        "type": "object",
+        "properties": {
+          "minimumFreeGb": {
+            "nullable": true,
+            "description": "Free space in GB that new work must leave on the server's disk. 0 never refuses work, and null goes by the size of the disk.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "minimumFreeGb"
+        ]
+      },
+      "StorageDiskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "freeBytes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "totalBytes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minimumBytes": {
+            "type": "number",
+            "minimum": 0,
+            "description": "With less free space than this, new work is refused."
+          }
+        },
+        "required": [
+          "id",
+          "freeBytes",
+          "totalBytes",
+          "minimumBytes"
+        ]
+      },
+      "StoragePlaceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "data",
+              "web",
+              "uploads",
+              "backups",
+              "keys"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Where Rebroid sees the folder."
+          },
+          "holder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StorageVolumeDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageFolderDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageContainerDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageServerDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageUnknownDto"
+              }
+            ]
+          },
+          "size": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StorageSizeMeasuredDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageSizeMeasuringDto"
+              },
+              {
+                "$ref": "#/components/schemas/StorageSizeFailedDto"
+              }
+            ]
+          },
+          "diskId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "holder",
+          "size",
+          "diskId"
+        ]
+      },
+      "StorageVolumeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "volume"
+            ]
+          },
+          "volume": {
+            "type": "string"
+          },
+          "hostPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "volume",
+          "hostPath"
+        ]
+      },
+      "StorageFolderDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "folder"
+            ]
+          },
+          "hostPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "hostPath"
+        ]
+      },
+      "StorageContainerDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "container"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "StorageServerDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "server"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "StorageUnknownDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "StorageSizeMeasuredDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "measured"
+            ]
+          },
+          "bytes": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "state",
+          "bytes"
+        ]
+      },
+      "StorageSizeMeasuringDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "measuring"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "StorageSizeFailedDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "StorageEngineDto": {
+        "type": "object",
+        "properties": {
+          "dataRoot": {
+            "nullable": true,
+            "description": "The folder of the host where the engine keeps everything.",
+            "type": "string"
+          },
+          "storageDriver": {
+            "nullable": true,
+            "type": "string"
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageVolumeGroupDto"
+            },
+            "description": "Without the volumes that hold Rebroid's own places."
+          }
+        },
+        "required": [
+          "dataRoot",
+          "storageDriver",
+          "volumes"
+        ]
+      },
+      "StorageVolumeGroupDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "nullable": true,
+            "description": "The kind of machine the volumes belong to, or null for those that belong to none.",
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "bytes": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The last measured sizes together, without the unmeasured."
+          },
+          "unmeasured": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "bytes",
+          "unmeasured"
+        ]
+      },
+      "UpdateStorageSettingsDto": {
+        "type": "object",
+        "properties": {
+          "minimumFreeGb": {
+            "nullable": true,
+            "description": "Free space in GB that new work must leave on the server's disk. 0 never refuses work, and null goes by the size of the disk.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "minimumFreeGb"
+        ],
+        "additionalProperties": false
+      },
             "enum": [
               "feature_unsupported",
               "container_engine_unavailable"

@@ -1,13 +1,16 @@
 'use client'
 
 import { metricRetentionDays, metricSampleSeconds } from '@rebroid/core/contracts/metric-values'
-import { updateMetricSettingsSchema, type MetricSettings } from '@rebroid/core/contracts/metrics'
 import { useTranslations } from 'next-intl'
 import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { wholeNumberBetween } from '@/lib/whole-number'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import type { MetricSettings } from '@rebroid/core/contracts/metrics'
+
+const retentionBounds = { min: 1, max: metricRetentionDays.max }
 
 /** As the controls hold it: a number that is being typed may be empty. */
 type MetricSettingsDraft = { keepHistory: boolean; sampleSeconds: string; retentionDays: string }
@@ -19,12 +22,13 @@ export const draftOf = ({ keepHistory, sampleSeconds, retentionDays }: MetricSet
 })
 
 /** Null while something cannot be saved. */
-export const settingsOf = ({ keepHistory, sampleSeconds, retentionDays }: MetricSettingsDraft): MetricSettings | null =>
-  updateMetricSettingsSchema.safeParse({
-    keepHistory,
-    sampleSeconds: Number(sampleSeconds),
-    retentionDays: Number(retentionDays)
-  }).data ?? null
+export const settingsOf = (draft: MetricSettingsDraft): MetricSettings | null => {
+  const sampleSeconds = metricSampleSeconds.find(seconds => String(seconds) === draft.sampleSeconds)
+  const retentionDays = wholeNumberBetween(draft.retentionDays, retentionBounds.min, retentionBounds.max)
+  return sampleSeconds === undefined || retentionDays === null
+    ? null
+    : { keepHistory: draft.keepHistory, sampleSeconds, retentionDays }
+}
 
 export const MetricSettingsForm = ({
   draft,
@@ -37,7 +41,6 @@ export const MetricSettingsForm = ({
 }) => {
   const t = useTranslations('platformMetricSettings.form')
   const intervals = metricSampleSeconds.map(seconds => ({ value: String(seconds), label: t('seconds', { seconds }) }))
-  const { min, max } = { min: 1, max: metricRetentionDays.max }
   return (
     <SettingsSection title={t('title')}>
       <SettingsField
@@ -76,19 +79,15 @@ export const MetricSettingsForm = ({
         field='retentionDays'
         label={t('retentionDays')}
         description={t('retentionDaysHelp')}
-        error={
-          updateMetricSettingsSchema.shape.retentionDays.safeParse(Number(draft.retentionDays)).success
-            ? undefined
-            : t('outOfBounds', { min, max })
-        }
+        error={settingsOf(draft) ? undefined : t('outOfBounds', retentionBounds)}
       >
         {loading ? (
           <NumberInputSkeleton />
         ) : (
           <NumberInput
             unit={t('days')}
-            min={min}
-            max={max}
+            min={retentionBounds.min}
+            max={retentionBounds.max}
             step={1}
             value={draft.retentionDays}
             onChange={event => onChange({ retentionDays: event.target.value })}

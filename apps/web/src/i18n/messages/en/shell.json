@@ -19,6 +19,7 @@
     },
     "pages": {
       "metrics": "Metrics",
+      "storage": "Storage",
       "machines": "Machines",
       "newMachine": "New machine",
       "androidDevice": "Android device",
@@ -123,6 +124,7 @@
     },
     "descriptions": {
       "metrics": "How hosts and containers are measured, and for how long.",
+      "storage": "Where data is kept, and how much space it takes.",
       "machines": "Every virtual machine on every connected host.",
       "networks": "The networks that machines join, their addresses and rules.",
       "storagePools": "Where disks and installation images are kept.",

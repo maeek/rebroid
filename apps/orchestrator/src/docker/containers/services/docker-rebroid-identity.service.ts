@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ownContainerIdFromMounts } from '@rebroid/engine-adapter';
+import type Dockerode from 'dockerode';
 import { existsSync, readFileSync } from 'node:fs';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -26,7 +27,7 @@ export const ownSurroundings = {
 /** Finds Rebroid's own container, which most of its others are recognised by. */
 @Injectable()
 export class DockerRebroidIdentityService {
-  private own: RebroidIdentity['container'] = null;
+  private inspect: Dockerode.ContainerInspectInfo | null = null;
 
   constructor(
     private readonly engine: DockerEngineService,
@@ -36,11 +37,11 @@ export class DockerRebroidIdentityService {
 
   /** Null when the orchestrator runs in a container that the engine does not know. */
   async read(options: DockerOperationOptions): Promise<RebroidIdentity | null> {
-    // A container's id and mounts cannot change, so a success is kept. A failure is not.
-    this.own ??= await this.findOwnContainer(options);
-    if (!this.own && ownSurroundings.inContainer()) return null;
+    const own = await this.ownContainer(options);
+    if (!own && ownSurroundings.inContainer()) return null;
     return {
-      container: this.own,
+      container:
+        own && rebroidContainerOf(own, this.engine.orchestratorHostname),
       displaySidecar: {
         id: this.config.get<string>('app.displaySidecar.containerId'),
         name: this.config.getOrThrow<string>(
@@ -48,6 +49,17 @@ export class DockerRebroidIdentityService {
         ),
       },
     };
+  }
+
+  /** What is mounted in Rebroid's own container, or null where `read` answers null or it runs in none. */
+  async ownMounts(options: DockerOperationOptions) {
+    return (await this.ownContainer(options))?.Mounts ?? null;
+  }
+
+  // A container's id and mounts cannot change, so a success is kept. A failure is not.
+  private async ownContainer(options: DockerOperationOptions) {
+    this.inspect ??= await this.findOwnContainer(options);
+    return this.inspect;
   }
 
   private async findOwnContainer(options: DockerOperationOptions) {
@@ -63,8 +75,7 @@ export class DockerRebroidIdentityService {
           if (this.engine.isDockerNotFound(error)) return null;
           throw error;
         });
-      if (inspect?.Id.startsWith(id))
-        return rebroidContainerOf(inspect, hostname);
+      if (inspect?.Id.startsWith(id)) return inspect;
     }
     return null;
   }

@@ -8,6 +8,7 @@ import type {
   ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
+import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type { DockerOperationLimits } from '../../docker/contracts/docker-operation-limits';
 import type {
   AdjustableLogService,
@@ -140,5 +141,15 @@ export interface MetricSettingsStorage {
 }
 
 export const METRIC_SETTINGS_STORAGE = Symbol('METRIC_SETTINGS_STORAGE');
+
+/** The free space that new work must leave. `undefined` follows the deployment. */
+export interface StorageSettingsStorage {
+  subscribeStorageSettings(
+    listener: (settings: StorageSettings | undefined) => void,
+  ): Promise<() => void>;
+  updateStorageSettings(settings: StorageSettings): Promise<void>;
+}
+
+export const STORAGE_SETTINGS_STORAGE = Symbol('STORAGE_SETTINGS_STORAGE');
 
 export const LOG_LEVEL_SETTINGS = Symbol('LOG_LEVEL_SETTINGS');

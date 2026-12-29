@@ -130,13 +130,50 @@ Device networks have no IPv6 and come from the engine's default address pools. I
 
 ### Disk space
 
-| Variable                | Default                                      | Values         | Description                                                                           |
-| ----------------------- | -------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
-| `HOST_DISK_MIN_FREE_GB` | the smaller of 10 GB and 5% of the disk size | `0` to `10000` | Free space in GB that new work needs on the disk of Rebroid's data. `0` turns it off. |
+| Variable                | Default                                      | Values         | Description                                                                                   |
+| ----------------------- | -------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `HOST_DISK_MIN_FREE_GB` | the smaller of 10 GB and 5% of the disk size | `0` to `10000` | **UI.** Free space in GB that new work needs on the disk of Rebroid's data. `0` turns it off. |
 
-With less free space, Rebroid refuses to create, start, restart or recreate Android devices and containers, to pull and build images on its own host, to upload APKs and to make a backup on the same disk. It never refuses to stop, delete, clean up or restore, and running machines go on. **Administration → System → Health** and the overview warn below twice this value. Virtual machines are not covered.
+With less free space, Rebroid refuses to create, start, restart or recreate Android devices and containers, to pull and build images on its own host, to upload APKs and to make a backup on the same disk. It never refuses to stop, delete, clean up or restore, and running machines go on. **Administration → System → Health** and the overview warn below twice this value. Under **Administration → System → Storage** you can change it, and what you save there replaces the variable. Virtual machines are not covered.
 
 Rebroid measures the disk of its `orchestrator-data` volume, which is normally the engine's own. When the engine keeps its data on another disk, mount an empty folder of that disk read-only at `/var/lib/docker` in `rebroid` to have both measured.
+
+### Where data is kept
+
+**Administration → System → Storage** shows where Rebroid keeps its files on the server, how much space they take and how full the disk is. It also adds up the volumes of devices, workspaces and other containers.
+
+| What                                                   | Volume                 | Folder in `rebroid`     |
+| ------------------------------------------------------ | ---------------------- | ----------------------- |
+| Settings, devices, workflows, run history              | `orchestrator-data`    | `/app/data`             |
+| Accounts, sessions, audit log                          | `web-data`             | `/app/web-data`         |
+| Uploaded APKs, files of image builds                   | `orchestrator-uploads` | `/app/uploads`          |
+| Backups                                                | `backups`              | `/app/backups`          |
+| The [keyring](#keyring)                                | `orchestrator-keys`    | `/app/workflow-secrets` |
+| Profiles of Android devices, saved files of workspaces | one volume for each    |                         |
+
+Disks of virtual machines stay on their hosts, under **Administration → Virtual machines → Storage**.
+
+APKs and backups take the most space, and you can move both to another disk:
+
+1. Stop Rebroid with `docker compose down`. Do not add `-v`, which deletes the volumes.
+2. Copy the files. The name of the volume begins with the name of the Compose project, and the page shows it as part of the path:
+
+   ```bash
+   sudo cp -a /var/lib/docker/volumes/rebroid_orchestrator-uploads/_data/. /srv/rebroid-uploads/
+   ```
+
+3. Mount the folder, for example in `compose.override.yaml`:
+
+   ```yaml
+   services:
+     rebroid:
+       volumes:
+         - /srv/rebroid-uploads:/app/uploads
+   ```
+
+4. Start Rebroid with `docker compose up -d` and check the new path on the page. Then you can remove the old volume.
+
+The data of devices and containers is in the folder of the container engine, together with its images. To move it, change `data-root` as the [Docker documentation](https://docs.docker.com/engine/daemon/#daemon-data-directory) describes.
 
 ### Resource history
 

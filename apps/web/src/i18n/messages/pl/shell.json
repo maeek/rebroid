@@ -19,6 +19,7 @@
     },
     "pages": {
       "metrics": "Metryki",
+      "storage": "Miejsce na dysku",
       "machines": "Maszyny",
       "newMachine": "Nowa maszyna",
       "androidDevice": "Urządzenie z Androidem",
@@ -123,6 +124,7 @@
     },
     "descriptions": {
       "metrics": "Jak mierzone są hosty i kontenery oraz jak długo przechowywane są pomiary.",
+      "storage": "Gdzie są dane i ile zajmują miejsca.",
       "machines": "Wszystkie maszyny wirtualne na wszystkich połączonych hostach.",
       "networks": "Sieci, do których należą maszyny, ich adresy i reguły.",
       "storagePools": "Miejsca, w których są dyski i obrazy instalacyjne.",

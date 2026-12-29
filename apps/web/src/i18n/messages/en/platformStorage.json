@@ -1,0 +1,100 @@
+{
+  "page": {
+    "description": "Where Rebroid and what it runs keep their data on this server, and how much space it takes.",
+    "unavailableTitle": "Storage unavailable",
+    "unavailableDescription": "Rebroid could not read where data is kept.",
+    "saveFailed": "Could not save the storage settings."
+  },
+  "copyPath": "Copy the path of {name}",
+  "disks": {
+    "title": "{count, plural, one {Disk} other {Disks}}",
+    "description": "The space of this server where Rebroid keeps its files.",
+    "free": "{free} free",
+    "used": "{used} of {total} used",
+    "holds": "Holds: {names}",
+    "shortTitle": "New work is refused",
+    "short": "Less than {minimum} is free. Rebroid starts, pulls and uploads nothing until there is more. Running machines go on, and virtual machines still start."
+  },
+  "places": {
+    "title": "Rebroid's own files",
+    "description": "The folders of the server that hold them.",
+    "move": "How to move them",
+    "data": {
+      "title": "Database",
+      "description": "Settings, devices, workflows, run history and the logs of devices."
+    },
+    "web": {
+      "title": "Accounts",
+      "description": "Accounts, sessions, the audit log and the pictures of devices."
+    },
+    "uploads": {
+      "title": "APK library",
+      "description": "Uploaded APKs and the files of image builds."
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "Finished backups. On another disk they survive a failure of this one."
+    },
+    "keys": {
+      "title": "Keys",
+      "description": "Open the passwords and credentials that Rebroid stores. Without them those are lost."
+    }
+  },
+  "holders": {
+    "container": "Only in the container, at {path}. It is lost when the container is replaced, so mount a volume or folder there.",
+    "unknown": "At {path} in Rebroid's container. The container engine did not say where that is on the server."
+  },
+  "sizes": {
+    "measuring": "Measuring…",
+    "failed": "Size unknown"
+  },
+  "volumes": {
+    "title": "Data of machines and containers",
+    "description": "The container engine keeps each in a volume of its own.",
+    "open": "Volumes",
+    "unavailable": "The container engine does not answer, so its data is not shown.",
+    "count": "{count, plural, one {# volume} other {# volumes}}.",
+    "unmeasured": "{count, plural, one {# was} other {# were}} never measured and {count, plural, one {is} other {are}} not in the size.",
+    "unknownSize": "Not measured",
+    "root": {
+      "title": "Folder of the container engine",
+      "description": "Holds all volumes, images and containers. It is changed in the settings of the engine."
+    },
+    "android": {
+      "title": "Device profiles",
+      "description": "The apps and data of Android devices, one volume for each saved profile."
+    },
+    "workspace": {
+      "title": "Workspace files",
+      "description": "The saved files of apps and desktops."
+    },
+    "machine": {
+      "title": "Other machines",
+      "description": "The data of other machines that Rebroid runs."
+    },
+    "other": {
+      "title": "Other volumes",
+      "description": "Volumes of containers that Rebroid did not create."
+    }
+  },
+  "settings": {
+    "title": "Free space",
+    "minimum": "Keep space free",
+    "minimumHelp": "With less, Rebroid refuses new work that fills the disk. It never stops or deletes anything for it.",
+    "automatic": "Automatic",
+    "fixed": "Set amount",
+    "off": "Off",
+    "amount": "At least",
+    "amountHelp": "Automatic is 10 GB, or 5% of a disk smaller than 200 GB.",
+    "outOfBounds": "Enter a whole number from {min, number} to {max, number}."
+  },
+  "related": {
+    "title": "Related pages",
+    "pools": "Virtual machine storage",
+    "poolsHelp": "The disks and installation images of virtual machines, on each host.",
+    "tasks": "Maintenance tasks",
+    "tasksHelp": "Clean up and measure volumes on a schedule.",
+    "backups": "Backups",
+    "backupsHelp": "Save the state of Rebroid and bring it back."
+  }
+}

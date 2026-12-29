@@ -20,6 +20,10 @@ import {
   updateMetricSettingsSchema,
   type MetricSettings,
 } from '@rebroid/core/contracts/metrics';
+import {
+  updateStorageSettingsSchema,
+  type StorageSettings,
+} from '@rebroid/core/contracts/storage';
 import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings';
 import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
@@ -65,6 +69,8 @@ export type StoredOrchestratorSettings = OrchestratorSettings & {
   dockerOperationLimits?: DockerOperationLimits;
   /** Until an administrator saves it, each host measures as it was started. */
   metrics?: MetricSettings;
+  /** Until an administrator saves it, the deployment decides. */
+  storage?: StorageSettings;
   /** Each service's saved level; a service without one runs at its startup level. */
   logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
@@ -360,6 +366,8 @@ export class OrchestratorSettingsStore
         value.dockerOperationLimits,
       ),
       metrics: updateMetricSettingsSchema.strip().safeParse(value.metrics).data,
+      storage: updateStorageSettingsSchema.strip().safeParse(value.storage)
+        .data,
       logLevels: normalizeLogLevels(value),
       aiProviders: normalizeAiProviders(value.aiProviders),
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(

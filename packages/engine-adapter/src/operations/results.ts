@@ -201,5 +201,7 @@ export const engineInfo = schemaOf<EngineInfo>()(
     kernelVersion: maybeText,
     cpus: maybeNumber,
     memoryBytes: maybeNumber,
+    dataRoot: maybeText.optional(),
+    storageDriver: maybeText.optional(),
   }),
 );

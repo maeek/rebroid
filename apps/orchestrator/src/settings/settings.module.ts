@@ -12,6 +12,7 @@ import {
   LOG_LEVEL_SETTINGS,
   METRIC_SETTINGS_STORAGE,
   OCR_SERVICE_SETTINGS,
+  STORAGE_SETTINGS_STORAGE,
 } from './contracts/settings-ports';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
 import { SettingsController } from './settings.controller';
@@ -34,6 +35,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     { provide: DOCKER_OPERATION_LIMIT_SETTINGS, useExisting: SettingsService },
     { provide: LOG_LEVEL_SETTINGS, useExisting: SettingsService },
     { provide: METRIC_SETTINGS_STORAGE, useExisting: SettingsService },
+    { provide: STORAGE_SETTINGS_STORAGE, useExisting: SettingsService },
     {
       provide: CONTAINER_IMAGE_REGISTRY_SETTINGS,
       useExisting: SettingsService,
@@ -52,6 +54,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     FIREWALL_SERVICE_SETTINGS,
     LOG_LEVEL_SETTINGS,
     METRIC_SETTINGS_STORAGE,
+    STORAGE_SETTINGS_STORAGE,
     OCR_SERVICE_SETTINGS,
     SettingsService,
   ],

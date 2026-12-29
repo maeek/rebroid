@@ -103,6 +103,7 @@ describe('administration groups', () => {
         '/admin/system/features',
         '/admin/system/maintenance-tasks',
         '/admin/system/backups',
+        '/admin/system/storage',
         '/admin/system/metrics',
         '/admin/system/logs'
       ],

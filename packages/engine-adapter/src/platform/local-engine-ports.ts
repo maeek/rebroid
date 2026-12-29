@@ -835,6 +835,8 @@ export const localEnginePorts = ({
             kernelVersion: textOrNull(info.KernelVersion),
             cpus: numberOrNull(info.NCPU),
             memoryBytes: numberOrNull(info.MemTotal),
+            dataRoot: textOrNull(info.DockerRootDir),
+            storageDriver: textOrNull(info.Driver),
           };
         }),
     },

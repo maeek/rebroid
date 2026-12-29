@@ -9,6 +9,7 @@ import {
   HEALTH_CONTRIBUTIONS,
   type HealthContributionRegistryPort,
 } from '../health/contracts/health-contribution-registry.port';
+import type { HealthContributionEntries } from '../health/contracts/health-contribution';
 import { diskLevel, diskSpaceInGb, type DiskSpace } from './host-disk-space';
 import { HostDiskService } from './host-disk.service';
 
@@ -48,11 +49,14 @@ export class HostDiskHealthContribution
   ) {}
 
   onModuleInit() {
-    if (!this.disk.enabled) return;
     this.unregister = this.registry.register({
       key: HEALTH_KEY,
       unavailableMessage: UNREADABLE,
-      probe: async () => ({ [HEALTH_KEY]: diskHealth(await this.disk.read()) }),
+      // An administrator can turn the minimum on and off while Rebroid runs.
+      probe: async (): Promise<HealthContributionEntries> =>
+        this.disk.enabled
+          ? { [HEALTH_KEY]: diskHealth(await this.disk.read()) }
+          : {},
     });
   }
 

@@ -400,6 +400,8 @@ export const fakeEnginePorts = ({
         kernelVersion: state.info.KernelVersion as string,
         cpus: state.info.NCPU as number,
         memoryBytes: state.info.MemTotal as number,
+        dataRoot: state.info.DockerRootDir as string,
+        storageDriver: state.info.Driver as string,
       })),
     },
   };

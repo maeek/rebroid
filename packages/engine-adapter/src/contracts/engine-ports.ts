@@ -35,6 +35,10 @@ export interface EngineInfo {
   kernelVersion: string | null;
   cpus: number | null;
   memoryBytes: number | null;
+  /** The folder of the host where the engine keeps everything. An older agent does not send it. */
+  dataRoot?: string | null;
+  /** An older agent does not send it. */
+  storageDriver?: string | null;
 }
 
 export interface ContainerChangeTarget {

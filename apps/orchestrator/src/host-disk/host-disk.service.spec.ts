@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import { stat, statfs } from 'node:fs/promises';
 import { publicFailureMessage } from '../common/errors/public-failure-message';
 import type { HealthContribution } from '../health/contracts/health-contribution';
@@ -42,16 +43,36 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+/** Saves as the settings file does: whoever follows it is told. */
+const settingsFile = () => {
+  let changed: (settings: StorageSettings | undefined) => void;
+  return {
+    subscribeStorageSettings: (
+      listener: (settings: StorageSettings | undefined) => void,
+    ) => {
+      changed = listener;
+      listener(undefined);
+      return Promise.resolve(() => undefined);
+    },
+    updateStorageSettings: (settings: StorageSettings) => {
+      changed(settings);
+      return Promise.resolve();
+    },
+  };
+};
+
 const open = (minimumFreeGb: number | null = null) => {
   const settings: Record<string, unknown> = {
     'app.databasePath': `${data}/orchestrator.sqlite`,
     'app.hostDisk.minimumFreeGb': minimumFreeGb,
   };
   const read = (key: string) => settings[key];
-  return new HostDiskService({
-    get: read,
-    getOrThrow: read,
-  } as unknown as ConfigService);
+  const service = new HostDiskService(
+    { get: read, getOrThrow: read } as unknown as ConfigService,
+    settingsFile(),
+  );
+  void service.onModuleInit();
+  return service;
 };
 
 describe('HostDiskService', () => {
@@ -101,6 +122,19 @@ describe('HostDiskService', () => {
     disks[data] = { free: 0, total: 500 };
     await expect(open(0).assertRoom()).resolves.toBeUndefined();
     expect(statfs).not.toHaveBeenCalled();
+  });
+
+  it('goes by what an administrator saved from then on', async () => {
+    const disk = open(0);
+    await disk.save({ minimumFreeGb: 200 });
+    expect(disk.current()).toEqual({ minimumFreeGb: 200 });
+    await expect(disk.assertRoom()).rejects.toMatchObject({
+      response: { minimumGb: 200 },
+    });
+
+    await disk.save({ minimumFreeGb: null });
+    await expect(disk.assertRoom()).resolves.toBeUndefined();
+    expect(disk.minimumFor(100 * gib)).toBe(5 * gib);
   });
 
   it('refuses work that writes elsewhere only when that is the same disk', async () => {
@@ -179,6 +213,8 @@ describe('HostDiskHealthContribution', () => {
   it('says so when the disk cannot be read, and is left out when the minimum is off', async () => {
     disks = {};
     await expect(health()).resolves.toMatchObject({ status: 'disabled' });
-    expect(contribute(open(0))).toEqual([]);
+    await expect(contribute(open(0))[0].probe({} as never)).resolves.toEqual(
+      {},
+    );
   });
 });

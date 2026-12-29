@@ -167,6 +167,8 @@ export class FakeEngineState {
     KernelVersion: '7.0.0',
     NCPU: 8,
     MemTotal: 16_000_000_000,
+    DockerRootDir: '/var/lib/docker',
+    Driver: 'overlayfs',
   };
 
   attach(
