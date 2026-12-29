@@ -26,8 +26,8 @@ export class ImageUpdatesScheduledTaskAction {
         {
           key: 'check-image-updates',
           name: 'Check for image updates',
-          // Rebroid contacts a registry by itself only when it was asked to.
-          enabled: false,
+          // It only looks, and asks the registries that the images came from.
+          enabled: true,
           cronExpression: '0 */6 * * *',
           payload: null,
         },
