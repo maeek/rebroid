@@ -43,6 +43,7 @@ export const machineSummary = (overrides: Partial<VirtualMachineSummary> = {}): 
   osIcon: null,
   autostart: false,
   persistent: true,
+  restartNeeded: false,
   ownerUserId: 'user-1',
   tags: [],
   note: '',

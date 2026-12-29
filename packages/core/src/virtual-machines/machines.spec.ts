@@ -79,6 +79,7 @@ const summary = {
   firmware: null,
   autostart: false,
   persistent: false,
+  restartNeeded: false,
   ownerUserId: null,
   tags: [],
   note: "",

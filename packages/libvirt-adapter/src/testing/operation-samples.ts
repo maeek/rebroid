@@ -50,6 +50,7 @@ const machine: MachineDetail = {
   osId: null,
   autostart: false,
   persistent: true,
+  restartNeeded: true,
   warning: { code: 'xml-unreadable', message: 'The XML could not be read.' },
   disks: [
     { target: 'vda', bus: 'virtio', device: 'disk', source: file },

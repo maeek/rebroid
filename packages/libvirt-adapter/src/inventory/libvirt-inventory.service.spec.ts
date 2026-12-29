@@ -1,6 +1,7 @@
 import {
   ConnectListAllDomainsFlags,
   DomainState,
+  DomainXMLFlags,
   ErrorNumber,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
@@ -42,6 +43,8 @@ const nameOf = (dom: NonnullDomain) =>
 
 describe('LibvirtInventoryService', () => {
   const xmlFlags: number[] = [];
+  /** What the next start uses; the same as now while it is null. */
+  let storedXml: (() => string) | null = null;
   const client = {
     connectListAllDomains: jest.fn(async ({ flags }: { flags: number }) => {
       if (flags === ConnectListAllDomainsFlags.PERSISTENT) {
@@ -61,6 +64,8 @@ describe('LibvirtInventoryService', () => {
     domainGetXmlDesc: jest.fn(
       async ({ dom, flags }: { dom: NonnullDomain; flags: number }) => {
         xmlFlags.push(flags);
+        if (flags === DomainXMLFlags.INACTIVE && storedXml)
+          return { xml: storedXml() };
         return {
           xml: readFixture(
             nameOf(dom) === 'broken'
@@ -227,6 +232,23 @@ describe('LibvirtInventoryService', () => {
     });
   });
 
+  it('says when a running machine starts with other settings next time', async () => {
+    const needed = async () =>
+      (await service.getMachine({ hostId: 'h1', uuid: WIN })).restartNeeded;
+    const stored = readFixture('machines/windows-11-tpm-secure-boot.xml');
+    await expect(needed()).resolves.toBeUndefined();
+
+    storedXml = () => stored.replace('>8</vcpu>', '>32</vcpu>');
+    await expect(needed()).resolves.toBe(true);
+
+    // The list does without the answer when the stored one cannot be read.
+    storedXml = () => {
+      throw libvirtError(ErrorNumber.ERR_OPERATION_INVALID);
+    };
+    await expect(needed()).resolves.toBeUndefined();
+    storedXml = null;
+  });
+
   it('skips a machine that disappears between the list and its read', async () => {
     const { machines } = await service.readHostSnapshot('h1');
     expect(machines.map(({ name }) => name)).not.toContain('gone');
@@ -248,9 +270,9 @@ describe('LibvirtInventoryService', () => {
     await service.readHostSnapshot('h1');
     await service.getMachine({ hostId: 'h1', uuid: WIN });
     await service.getMachineXml({ hostId: 'h1', uuid: WIN });
-    // The XML read is pipelined with the state read, so a machine that vanishes still costs one.
-    expect(xmlFlags).toHaveLength(5);
-    expect(xmlFlags.every((flags) => flags === 0)).toBe(true);
+    // Both XML reads are pipelined with the state read, so a machine that vanishes still costs them.
+    expect(xmlFlags).toHaveLength(9);
+    expect(xmlFlags.some((flags) => flags & DomainXMLFlags.SECURE)).toBe(false);
   });
 
   it('answers NotFound for a machine that does not exist or a UUID that is not one', async () => {

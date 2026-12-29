@@ -191,6 +191,7 @@ const machines = (hostId: string, count: number): VirtualMachineList['machines']
     firmware: null,
     autostart: false,
     persistent: true,
+    restartNeeded: false,
     ownerUserId: null,
     tags: [],
     note: '',

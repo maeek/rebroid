@@ -25,6 +25,7 @@ export function VirtualMachineInventoryTile({
   showHost: boolean
 } & Pick<ComponentProps<typeof MachineTile>, 'identifier' | 'groups' | 'quickAction' | 'selection' | 'onSelect'>) {
   const typeName = useTranslations('machines.source')
+  const machineState = useTranslations('machines.machineState')
   const stateText = useVirtualMachineStateText()
   const { machine, host } = item
   const state = virtualMachineState(machine, { inFlightShutdown: shuttingDown, stale: host?.stale ?? false })
@@ -36,7 +37,13 @@ export function VirtualMachineInventoryTile({
       name={item.name}
       href={item.href}
       status={status}
-      caption={[typeName('vm'), showHost ? (host?.name ?? machine.hostId) : null].filter(Boolean).join(' · ')}
+      caption={[
+        typeName('vm'),
+        showHost ? (host?.name ?? machine.hostId) : null,
+        machine.restartNeeded ? machineState('restartNeeded') : null
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       monitor={
         <VirtualMachineMonitor
           state={machine.state}

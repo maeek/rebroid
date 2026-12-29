@@ -27,6 +27,7 @@ export const machineSummaryDto = (
   osIcon: machineIconForOs(machine.osId),
   autostart: machine.autostart,
   persistent: machine.persistent,
+  restartNeeded: machine.restartNeeded ?? false,
   ownerUserId,
   tags: [...tags],
   note,

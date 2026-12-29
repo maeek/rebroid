@@ -113,6 +113,7 @@ export const machine = {
   firmware: null,
   autostart: false,
   persistent: true,
+  restartNeeded: false,
   ownerUserId: 'admin',
   tags: [],
   note: '',

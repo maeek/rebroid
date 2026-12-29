@@ -210,6 +210,8 @@
   },
   "machineState": {
     "stale": "Nieaktualny",
+    "restartNeeded": "Wymaga ponownego uruchomienia",
+    "restartNeededHint": "Część zapisanych ustawień jeszcze nie działa. Wyłącz maszynę i uruchom ją ponownie, aby je zastosować.",
     "state": {
       "running": "Uruchomiona",
       "paused": "Wstrzymana",

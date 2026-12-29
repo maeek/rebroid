@@ -28,6 +28,7 @@ const machine = (overrides: Partial<VirtualMachineSummary> & Pick<VirtualMachine
     firmware: { type: 'uefi', secureBoot: false },
     autostart: false,
     persistent: true,
+    restartNeeded: false,
     ownerUserId: null,
     tags: [],
     note: '',

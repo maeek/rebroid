@@ -210,6 +210,8 @@
   },
   "machineState": {
     "stale": "Stale",
+    "restartNeeded": "Restart needed",
+    "restartNeededHint": "Some saved settings are not in use yet. Shut the machine down and start it again to apply them.",
     "state": {
       "running": "Running",
       "paused": "Paused",

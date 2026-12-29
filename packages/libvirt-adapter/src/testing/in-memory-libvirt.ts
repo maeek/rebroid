@@ -1380,19 +1380,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       );
       const machine = this.#storedMachine(host, ref.uuid);
       const running = machine.runId !== null;
-      const drifting = running && machine.detail.persistent;
-      const publicXml = (text: string) =>
-        text
-          .replace(/\s+passwd=(["']).*?\1/g, '')
-          .replace(/<cookies[\s\S]*?<\/cookies>/g, '');
-      const xml = drifting
-        ? {
-            running: publicXml(
-              machine.runningXml ?? fakeDefinitionXml(machine.detail),
-            ),
-            next: publicXml(this.#definitionXml(machine)),
-          }
-        : null;
+      const xml = this.#bothSides(machine);
       const changes = xml ? pendingChangesOf(xml.running, xml.next) : [];
       return { machine, running, changes, xml };
     };
@@ -1553,6 +1541,31 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     };
   }
 
+  /** The running configuration and the stored one, or null when there is only one of them. */
+  #bothSides(machine: StoredMachine) {
+    if (machine.runId === null || !machine.detail.persistent) return null;
+    const publicXml = (text: string) =>
+      text
+        .replace(/\s+passwd=(["']).*?\1/g, '')
+        .replace(/<cookies[\s\S]*?<\/cookies>/g, '');
+    return {
+      running: publicXml(
+        machine.runningXml ?? fakeDefinitionXml(machine.detail),
+      ),
+      next: publicXml(this.#definitionXml(machine)),
+    };
+  }
+
+  #detailOf(machine: StoredMachine): MachineDetail {
+    const xml = this.#bothSides(machine);
+    const restartNeeded =
+      xml !== null && pendingChangesOf(xml.running, xml.next).length > 0;
+    return {
+      ...structuredClone(machine.detail),
+      ...(restartNeeded ? { restartNeeded } : {}),
+    };
+  }
+
   async #listMachineDetails(hostId: HostId, signal?: AbortSignal) {
     const host = await this.#read(
       'readHostSnapshot',
@@ -1560,14 +1573,14 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       undefined,
       signal,
     );
-    return [...host.machines.values()].map(({ detail }) =>
-      structuredClone(detail),
+    return [...host.machines.values()].map((machine) =>
+      this.#detailOf(machine),
     );
   }
 
   async getMachine(ref: MachineRef, signal?: AbortSignal) {
     const host = await this.#read('getMachine', ref.hostId, ref.uuid, signal);
-    return structuredClone(this.#storedMachine(host, ref.uuid).detail);
+    return this.#detailOf(this.#storedMachine(host, ref.uuid));
   }
 
   async getMachineXml(ref: MachineRef, signal?: AbortSignal) {

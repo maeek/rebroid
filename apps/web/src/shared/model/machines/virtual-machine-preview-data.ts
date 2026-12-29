@@ -24,6 +24,7 @@ const previewMachine = (index: number, overrides: Partial<VirtualMachineSummary>
   firmware: { type: 'uefi', secureBoot: false },
   autostart: false,
   persistent: true,
+  restartNeeded: false,
   ownerUserId: owner,
   tags: [],
   note: '',

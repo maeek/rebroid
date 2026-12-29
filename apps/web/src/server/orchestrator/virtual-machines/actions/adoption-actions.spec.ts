@@ -61,7 +61,8 @@ const fakeOrchestrator = (records: Record[], { failMetadata = false } = {}) =>
           firmware: null,
           osIcon: null,
           autostart: false,
-          persistent: true
+          persistent: true,
+          restartNeeded: false
         }))
       })
     }

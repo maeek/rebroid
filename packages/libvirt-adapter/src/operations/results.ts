@@ -208,6 +208,7 @@ export const machine = schemaOf<MachineDetail>()(
     osId: maybeText,
     autostart: z.boolean(),
     persistent: z.boolean(),
+    restartNeeded: z.boolean().optional(),
     warning,
     disks: listOf(
       z.object({

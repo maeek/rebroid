@@ -27,6 +27,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
+import { RestartNeededBadge } from '@/shared/ui/machine-state/restart-needed-badge'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ConfirmVirtualMachineActionDialog } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
@@ -40,6 +41,7 @@ import {
   machineTitle,
   noRawMachineFilters,
   rawMachineStateId,
+  restartNeededFilter,
   unownedFilter,
   type RawMachineFilters
 } from './raw-machine-model'
@@ -85,7 +87,7 @@ export const RawMachinesGrid = ({
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const tGrid = useTranslations('virtualMachines.admin.machines.grid')
-  const tState = useTranslations('machines.machineState.state')
+  const tState = useTranslations('machines.machineState')
   const locale = useLocale()
   const router = useRouter()
   const runner = useVirtualMachineActionRunner()
@@ -227,12 +229,15 @@ export const RawMachinesGrid = ({
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
-          <MachineStateCell
-            state={virtualMachineState(row.original, {
-              inFlightShutdown: runner.shutdownInFlight(row.original),
-              stale: hostIsStale(hosts, row.original.hostId)
-            })}
-          />
+          <span className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
+            <MachineStateCell
+              state={virtualMachineState(row.original, {
+                inFlightShutdown: runner.shutdownInFlight(row.original),
+                stale: hostIsStale(hosts, row.original.hostId)
+              })}
+            />
+            {row.original.restartNeeded && <RestartNeededBadge />}
+          </span>
         )
       },
       {
@@ -317,7 +322,10 @@ export const RawMachinesGrid = ({
     [accounts, hosts, locale, runner, t, tGrid]
   )
 
-  const stateOptions = stateIds.map(id => ({ value: id, label: tState(id) }))
+  const stateOptions = [
+    ...stateIds.map(id => ({ value: id, label: tState(`state.${id}`) })),
+    { value: restartNeededFilter, label: tState('restartNeeded') }
+  ]
   const ownerOptions = [
     { value: unownedFilter, label: tGrid('filters.unowned') },
     ...owners.map(account => ({ value: account.id, label: account.name }))

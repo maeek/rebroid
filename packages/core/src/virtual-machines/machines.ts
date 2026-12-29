@@ -88,6 +88,10 @@ export const machineSummarySchema = named("MachineSummaryDto", {
   persistent: z
     .boolean()
     .meta({ description: "False for a transient machine." }),
+  restartNeeded: z.boolean().meta({
+    description:
+      "True while the machine runs with other settings than its next start has. False when that is not known.",
+  }),
   ownerUserId: z.string().nullable().meta({
     description: "The owning user; null for a machine nobody owns.",
   }),

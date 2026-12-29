@@ -2,6 +2,7 @@ import {
   ConnectGetAllDomainStatsFlags,
   ConnectListAllDomainsFlags,
   DomainStatsTypes,
+  DomainXMLFlags,
   type LibvirtClient,
   type NonnullDomain,
   type NonnullNetwork,
@@ -25,7 +26,11 @@ import type {
 } from '../contracts/libvirt-inventory.port';
 import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { InventoryWarning } from '../contracts/libvirt-inventory-warning';
-import { type MachineDetail } from '../contracts/libvirt-machine';
+import {
+  type MachineDetail,
+  type MachineState,
+} from '../contracts/libvirt-machine';
+import { pendingChangesOf } from '../insights/definition-drift';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
 import type {
@@ -35,7 +40,7 @@ import type {
 } from '../contracts/libvirt-storage';
 import { isJobTaken, readDomainXml } from './domain-xml';
 import { domainHandle, networkHandle, storagePoolHandle } from './handles';
-import { READ_CONCURRENCY } from './read-calls';
+import { READ_CONCURRENCY, speculative } from './read-calls';
 import { SharedRead } from './shared-read';
 import { readMachineStats } from './machine-stats';
 import { readMachineXml, type MachineXmlFacts } from './machine-xml';
@@ -59,8 +64,8 @@ const MACHINE_STATS =
   DomainStatsTypes.BLOCK;
 
 /**
- * Flag 0 is the only value this adapter passes for XML: libvirt's `SECURE`
- * flag (1) would include secrets such as console passwords.
+ * XML is never read with libvirt's `SECURE` flag (1), which would include
+ * secrets such as console passwords.
  */
 const NO_XML_FLAGS = 0;
 
@@ -86,6 +91,9 @@ const fieldOf =
   (params: readonly { field: string; value: bigint }[]) =>
   (name: string): number =>
     Number(params.find((param) => param.field === name)?.value ?? 0n);
+
+/** The states without a process, in which a machine has nothing but its stored definition. */
+const offStates: ReadonlySet<MachineState> = new Set(['shutoff', 'crashed']);
 
 /** What a machine read takes from the list or the lookup instead of the handle. */
 interface MachineFacts {
@@ -498,6 +506,10 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     pendingFacts: MachineFacts | Promise<MachineFacts>,
   ): Promise<MachineDetail> {
     const uuid = formatUuid(dom.uuid);
+    // Sent with the others, before it is known whether the machine runs.
+    const stored = speculative(
+      readDomainXml(client, { dom, flags: DomainXMLFlags.INACTIVE }, signal),
+    );
     const [state, xml, flags] = await Promise.all([
       client.domainGetState({ dom, flags: 0 }, { signal }),
       readDomainXml(client, { dom, flags: NO_XML_FLAGS }, signal).catch(
@@ -512,11 +524,16 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
       xml === null
         ? null
         : readOrNull(`machine ${uuid}`, hostId, () => readMachineXml(xml));
+    const machineState = machineStateOf(state.state, state.reason);
+    const comparable =
+      facts && flags.persistent && !offStates.has(machineState.state);
+    const restartNeeded =
+      comparable && (await this.differsFromStored(uuid, hostId, xml!, stored));
     return {
       hostId,
       uuid,
       name: flags.name,
-      ...machineStateOf(state.state, state.reason),
+      ...machineState,
       vcpus: facts?.vcpus ?? null,
       memoryBytes: facts?.memoryBytes ?? null,
       firmware: facts?.firmware ?? null,
@@ -526,8 +543,27 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
       disks: facts?.disks ?? [],
       interfaces: facts?.interfaces ?? [],
       graphics: facts?.graphics ?? [],
+      ...(restartNeeded ? { restartNeeded } : {}),
       ...(facts ? {} : { warning: XML_UNREADABLE }),
     };
+  }
+
+  /** Whether a running machine starts with other settings next time. The list shows without the answer. */
+  private async differsFromStored(
+    uuid: string,
+    hostId: HostId,
+    running: string,
+    stored: Promise<string>,
+  ): Promise<boolean> {
+    try {
+      return pendingChangesOf(running, await stored).length > 0;
+    } catch (error) {
+      if (isNotFound(error)) throw error;
+      logger.debug(
+        `The stored XML of machine ${uuid} on host ${hostId} could not be compared: ${rawErrorDetail(error)}`,
+      );
+      return false;
+    }
   }
 
   private async readNetwork(

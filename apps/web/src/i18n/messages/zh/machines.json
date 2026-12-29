@@ -210,6 +210,8 @@
   },
   "machineState": {
     "stale": "已过时",
+    "restartNeeded": "需要重启",
+    "restartNeededHint": "部分已保存的设置尚未生效。请关闭虚拟机后重新启动以应用这些设置。",
     "state": {
       "running": "运行中",
       "paused": "已暂停",

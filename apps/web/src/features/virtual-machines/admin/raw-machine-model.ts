@@ -20,13 +20,22 @@ export const noRawMachineFilters: RawMachineFilters = {
   tag: allFilter
 }
 
+/** The choice among the states that finds the machines whose saved settings wait for a restart. */
+export const restartNeededFilter = 'restartNeeded'
+
 export const rawMachineStateId = (machine: Pick<VirtualMachineSummary, 'state' | 'stateReason'>) =>
   virtualMachineState(machine).labelKey
 
 export const filterRawMachines = (machines: readonly VirtualMachineSummary[], filters: RawMachineFilters) =>
   machines.filter(machine => {
     if (filters.host !== allFilter && machine.hostId !== filters.host) return false
-    if (filters.state !== allFilter && rawMachineStateId(machine) !== filters.state) return false
+    if (filters.state === restartNeededFilter && !machine.restartNeeded) return false
+    if (
+      filters.state !== allFilter &&
+      filters.state !== restartNeededFilter &&
+      rawMachineStateId(machine) !== filters.state
+    )
+      return false
     if (filters.owner === unownedFilter && machine.ownerUserId !== null) return false
     if (filters.owner !== allFilter && filters.owner !== unownedFilter && machine.ownerUserId !== filters.owner)
       return false

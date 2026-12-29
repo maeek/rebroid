@@ -118,6 +118,11 @@ export interface MachineSummary {
   autostart: boolean;
   /** False for a transient machine, which disappears when it stops. */
   persistent: boolean;
+  /**
+   * True while it runs with other settings than its next start has. Left out
+   * when both are the same or could not be compared, and by older agents.
+   */
+  restartNeeded?: boolean;
   warning?: InventoryWarning;
 }
 
@@ -133,7 +138,8 @@ export const summaryOf = (
 ): MachineSummary => {
   const { hostId, uuid, name, state, stateReason, vcpus, memoryBytes } =
     machine;
-  const { firmware, osId, autostart, persistent, warning } = machine;
+  const { firmware, osId, autostart, persistent } = machine;
+  const { restartNeeded, warning } = machine;
   return {
     hostId,
     uuid,
@@ -146,6 +152,7 @@ export const summaryOf = (
     osId,
     autostart,
     persistent,
+    ...(restartNeeded ? { restartNeeded } : {}),
     ...(warning ? { warning } : {}),
   };
 };

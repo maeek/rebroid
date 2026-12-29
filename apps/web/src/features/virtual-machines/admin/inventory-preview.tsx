@@ -233,6 +233,7 @@ const attachedMachine = (name: string, uuid: string, state: VirtualMachineSummar
   firmware: null,
   autostart: false,
   persistent: true,
+  restartNeeded: false,
   ownerUserId: null,
   tags: [],
   note: '',

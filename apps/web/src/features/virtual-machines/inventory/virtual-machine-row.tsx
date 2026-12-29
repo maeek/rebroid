@@ -9,6 +9,7 @@ import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { InventoryRow } from '@/shared/ui/inventory-row'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
+import { RestartNeededBadge } from '@/shared/ui/machine-state/restart-needed-badge'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 
 /** A virtual machine in list view: icon, name, kind, host and owner, tags, state and its actions. */
@@ -76,9 +77,12 @@ export function VirtualMachineInventoryRow({
         </>
       }
       status={
-        <VirtualMachineStateBadge
-          state={virtualMachineState(machine, { inFlightShutdown: shuttingDown, stale: host?.stale ?? false })}
-        />
+        <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <VirtualMachineStateBadge
+            state={virtualMachineState(machine, { inFlightShutdown: shuttingDown, stale: host?.stale ?? false })}
+          />
+          {machine.restartNeeded && <RestartNeededBadge />}
+        </span>
       }
     />
   )
