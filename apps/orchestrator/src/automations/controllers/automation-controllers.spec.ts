@@ -87,8 +87,7 @@ it.each([
     payload: {
       ownerUserId: 'owner',
       targetDeviceId: 'phone',
-      uses: 'screen.tap',
-      with: { x: 0.05, y: 0.05 },
+      steps: [{ uses: 'screen.tap', with: { x: 0.05, y: 0.05 } }],
     },
     feature: 'feature.workflows' as const,
     call: 'stepRuns.run',

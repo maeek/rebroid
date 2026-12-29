@@ -123,8 +123,7 @@ export class AutomationRunRequestsService {
     apiGrant: ApiRunGrant | undefined,
   ) {
     const target = requestedTarget(dto);
-    if (target && target.kind !== 'device')
-      return machineOptions(target, dto, apiGrant);
+    if (target && target.kind !== 'device') return machineOptions(target, dto);
     return this.deviceOptions(ownerUserId, target?.id, dto, apiGrant);
   }
 
@@ -173,11 +172,7 @@ export class AutomationRunRequestsService {
 const machineOptions = (
   target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
   dto: RunAutomation,
-  apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
-  // Containers are for administrators at the console, never for a token.
-  if (apiGrant && target.kind === 'container')
-    throw new BadRequestException('API runs cannot use a container.');
   if (
     dto.attachmentId !== undefined ||
     dto.profileMode ||

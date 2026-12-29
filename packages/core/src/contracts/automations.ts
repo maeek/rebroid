@@ -268,6 +268,10 @@ export const automationCommandSchema = named("AutomationCommandDto", {
     description:
       "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host.",
   }),
+  losesData: z.literal(true).optional().meta({
+    description:
+      "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+  }),
   needs: z.array(z.enum(targetCapabilities)).meta({
     description:
       "What the command uses of its target. A target that lacks one of these cannot run it.",

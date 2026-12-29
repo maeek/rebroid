@@ -1,4 +1,4 @@
-export const webSchemaVersion = 13
+export const webSchemaVersion = 14
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -128,6 +128,12 @@ export const freshWebSchema = `
   CREATE TABLE account_policy (
     id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
     policy_json TEXT NOT NULL CHECK (json_valid(policy_json)),
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE access_rules (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    rules_json TEXT NOT NULL CHECK (json_valid(rules_json)),
     updated_at INTEGER NOT NULL
   );
 

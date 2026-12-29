@@ -190,7 +190,7 @@ describe('workflows on virtual machines through the public API', () => {
     ] as const)
       expect(await send(credential, 'POST', path, body)).toMatchObject({
         status: 403,
-        body: { error: { message: 'The API cannot change or run workflows for Docker containers.' } }
+        body: { error: { message: 'The administrator does not let API tokens use Docker containers.' } }
       })
     expect(api.reads.filter(({ path }) => path.startsWith('GET /automations'))).toEqual([])
     expect(api.changes).toEqual([])
@@ -317,7 +317,7 @@ describe('workflows on virtual machines through the public API', () => {
     const { paths } = publicApiDocument()
     expect(paths['/api/public/v1/workflows/{id}/runs'].post).toMatchObject({
       description:
-        'Required token scope: `runs:start`. With a virtual machine also `virtual-machines:use`, and with a container workspace `container-workspaces:use`.',
+        'Required token scope: `runs:start`. With a virtual machine also `virtual-machines:use`, with a container workspace `container-workspaces:use`, and with another Docker container `containers:use`.',
       requestBody: {
         content: { 'application/json': { schema: { properties: { target: {}, targetDeviceId: {} } } } }
       }

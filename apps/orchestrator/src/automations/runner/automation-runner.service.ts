@@ -37,7 +37,7 @@ import type {
   AutomationRunTargetOptions,
 } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
-import { adHocStepAutomationIdPrefix } from '../contracts/automation-run-kind';
+import { adHocStepAutomationIdPrefix } from '@rebroid/core/contracts/automation-runs';
 import { RunnableAutomation } from './automation-runnable';
 import {
   AutomationDefinition,
@@ -277,8 +277,8 @@ export class AutomationRunnerService
     );
   }
 
-  /** One step tried from a machine's Workflows tab: a run without a stored workflow or run history entry. */
-  enqueueStepTrial(
+  /** Steps without a stored workflow, so their run gets no entry in the run history. */
+  enqueueSteps(
     ownerUserId: string,
     definition: AutomationDefinition,
     options: AutomationRunTargetOptions,
@@ -295,7 +295,9 @@ export class AutomationRunnerService
           definition,
           adHocStepAutomationIdPrefix,
         ),
-        AutomationRunTrigger.Manual,
+        options.apiGrant
+          ? AutomationRunTrigger.Api
+          : AutomationRunTrigger.Manual,
         options,
       ),
     );

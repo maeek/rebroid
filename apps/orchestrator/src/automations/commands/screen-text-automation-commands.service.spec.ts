@@ -46,6 +46,7 @@ describe('screen text commands', () => {
     ).list();
     expect(commands.map(({ uses, needs }) => [uses, needs])).toEqual([
       ['screen.findText', ['screen']],
+      ['screen.readText', ['screen']],
       ['screen.waitForText', ['screen']],
       ['screen.tapText', ['screen', 'pointer']],
     ]);
@@ -62,6 +63,19 @@ describe('screen text commands', () => {
       empty.run('screen.findText', { text: 'next step' }),
     ).resolves.toMatchObject({ outcome: 'not_found', data: { matches: 0 } });
     expect(empty.screen.capture).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads every line with its place, and says when there is none', async () => {
+    await expect(open(seen).run('screen.readText', {})).resolves.toMatchObject({
+      data: {
+        text: 'Next step',
+        lineCount: 1,
+        lines: [{ text: 'Next step', x: 0.5, y: 0.45 }],
+      },
+    });
+    await expect(
+      open(nothing).run('screen.readText', {}),
+    ).resolves.toMatchObject({ data: { text: '', lineCount: 0 } });
   });
 
   it('clicks the text once it is there', async () => {

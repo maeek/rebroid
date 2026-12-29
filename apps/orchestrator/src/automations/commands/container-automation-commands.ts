@@ -58,6 +58,7 @@ export const createContainerAutomationCommands =
       description:
         'Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['exec'],
       schema: commandSchema,
       outputs: [

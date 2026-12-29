@@ -72,6 +72,7 @@ const knownV1Uses = [
   'machine.reset',
   'machine.readState',
   'screen.findText',
+  'screen.readText',
   'screen.waitForText',
   'screen.tapText',
   'android.installApk',

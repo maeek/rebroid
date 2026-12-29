@@ -1,11 +1,10 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
 import { DialogFooter } from '@/components/ui/dialog'
@@ -17,10 +16,12 @@ import { useAction } from '@/hooks/use-action'
 import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/actions/api-token-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
+import { scopesOfAccess, type TokenAccess } from '@/shared/model/settings/token-access'
 import { pagePath } from '@/shared/navigation/path'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { ApiTokenAccessFields, ApiTokenAccessSummary, type TokenPresetChoice } from './api-token-access'
 
 const TokenTime = ({ value }: { value: number }) => (
   <DateTimeValue
@@ -35,7 +36,7 @@ const tokenExpiryChoices = (maxExpiryDays: number) => apiTokenExpiryDays.filter(
 const defaultTokenExpiry = (choices: readonly number[]) => String(choices.includes(30) ? 30 : (choices.at(-1) ?? 7))
 
 function GenerateTokenForm({
-  scopes,
+  scopes: offered,
   maxExpiryDays,
   onGenerated
 }: {
@@ -46,8 +47,9 @@ function GenerateTokenForm({
   const t = useTranslations('settingsSecurity.apiTokens.generate')
   const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [name, setName] = useState('')
-  const scopeId = useId()
-  const [selected, setSelected] = useState<ApiTokenScope[]>([])
+  const [preset, setPreset] = useState<TokenPresetChoice>('custom')
+  const [access, setAccess] = useState<TokenAccess>({})
+  const scopes = scopesOfAccess(access)
   const [expiry, setExpiry] = useState(() => defaultTokenExpiry(expiryChoices))
   const { run, pending, failure } = useAction()
   const generate = () =>
@@ -55,7 +57,7 @@ function GenerateTokenForm({
       const result = unwrapActionResult(
         await generateApiTokenAction({
           name,
-          scopes: scopes.filter(scope => selected.includes(scope)),
+          scopes,
           expiryDays: Number(expiry)
         })
       )
@@ -66,7 +68,7 @@ function GenerateTokenForm({
       browserValidation
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
-      submitDisabled={!name.trim() || !selected.length}
+      submitDisabled={!name.trim() || !scopes.length}
       pending={pending}
       failure={failure}
       onSubmit={() => void generate()}
@@ -84,37 +86,24 @@ function GenerateTokenForm({
           onChange={event => setName(event.target.value)}
         />
       </FormField>
-      <fieldset className='min-w-0'>
-        <legend className='mb-2 text-sm font-medium touch:text-base/6'>{t('scopes')}</legend>
-        <div className='scrollbar-thin grid max-h-56 grid-cols-1 xs:grid-cols-2 gap-x-2 overflow-y-auto overscroll-contain rounded-control border border-surface-border p-1'>
-          {scopes.map(scope => (
-            <label
-              key={scope}
-              htmlFor={`${scopeId}-${scope}`}
-              className='flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-2 text-sm hover:bg-control-hover'
-            >
-              <Checkbox
-                id={`${scopeId}-${scope}`}
-                name='scopes'
-                value={scope}
-                checked={selected.includes(scope)}
-                disabled={pending}
-                onCheckedChange={checked =>
-                  setSelected(current => (checked ? [...current, scope] : current.filter(value => value !== scope)))
-                }
-              />
-              {scope}
-            </label>
-          ))}
-        </div>
-        {selected.includes('users:manage-admins') && (
-          <p className='mt-2 text-sm text-foreground-muted'>{t('manageAdminsHint')}</p>
-        )}
-        {selected.includes('virtual-machines:use') && (
-          <p className='mt-2 text-sm text-foreground-muted'>{t('virtualMachinesHint')}</p>
-        )}
-        {selected.includes('container-workspaces:use') && (
-          <p className='mt-2 text-sm text-foreground-muted'>{t('containerWorkspacesHint')}</p>
+      <fieldset
+        disabled={pending}
+        className='min-w-0'
+      >
+        <legend className='sr-only'>{t('access')}</legend>
+        <ApiTokenAccessFields
+          preset={preset}
+          access={access}
+          offered={offered}
+          onChange={(nextPreset, nextAccess) => {
+            setPreset(nextPreset)
+            setAccess(nextAccess)
+          }}
+        />
+        {scopes.length > 0 && (
+          <p className='mt-3 text-sm text-foreground-muted'>
+            {t.rich('scopes', { scopes: () => <span className='font-mono break-words'>{scopes.join(', ')}</span> })}
+          </p>
         )}
       </fieldset>
       <FormField
@@ -179,6 +168,7 @@ function GenerateTokenDialog({
         onClosed={() => setCredential('')}
         title={credential ? t('credentialTitle') : t('title')}
         description={credential ? t('credentialDescription') : t('description')}
+        size='xl'
         finalFocus={trigger}
       >
         {credential ? (
@@ -265,8 +255,8 @@ export function AccountApiTokens({
             key={token.id}
             title={<span className='break-words'>{token.name}</span>}
             description={
-              <span className='grid gap-1'>
-                <span className='font-mono break-words text-foreground'>{token.scopes.join(', ')}</span>
+              <div className='grid gap-1'>
+                <ApiTokenAccessSummary scopes={token.scopes} />
                 <span className='flex flex-wrap gap-x-4 gap-y-1'>
                   <span>{t.rich('created', { time: () => <TokenTime value={token.createdAt} /> })}</span>
                   <span>{t.rich('expires', { time: () => <TokenTime value={token.expiresAt} /> })}</span>
@@ -276,7 +266,7 @@ export function AccountApiTokens({
                       : t.rich('lastUsed', { time: () => <TokenTime value={token.lastUsedAt ?? 0} /> })}
                   </span>
                 </span>
-              </span>
+              </div>
             }
           >
             <Button

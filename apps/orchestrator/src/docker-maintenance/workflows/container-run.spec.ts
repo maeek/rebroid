@@ -577,13 +577,12 @@ describe('a workflow run on a container', () => {
         },
       });
 
-    it('is not for the API', async () => {
-      await expect(
-        world.request.run('owner', 'workflow', request, {
-          apiTokenId: 'token',
-        } as never),
-      ).rejects.toThrow('API runs cannot use a container.');
-      expect(engine.calls).toEqual([]);
+    it('runs for an API token, which is named each time web is asked', async () => {
+      world.edit([step('machine.shutdown')], 'docker');
+      const { id } = await world.request.run('owner', 'workflow', request, {
+        apiTokenId: 'token',
+      });
+      expect(await world.finished(id)).toMatchObject({ status: 'success' });
     });
 
     it('runs for the shortcut of an administrator, once for its key', async () => {

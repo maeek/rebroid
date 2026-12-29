@@ -1,6 +1,5 @@
 'use server'
 
-import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/core/automation/definition'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -35,6 +34,7 @@ import {
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { containerRefusalError } from './schedule-target'
+import { startSteps } from './step-runs'
 import { targetAuditDetails } from './target-audit'
 import type {
   RunAdHocAiAutomationInput,
@@ -43,7 +43,6 @@ import type {
   RunOnMachineInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
-import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
 
@@ -166,17 +165,6 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
     { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a machine failed' }
   )
 
-/** What a step is tried on, once the account may use it. The orchestrator checks who owns a virtual machine. */
-const stepTrialTarget = async (user: AutomationUser, input: z.infer<typeof runAutomationStepInput>) => {
-  if ('target' in input) {
-    assertMayViewTarget(user, input.target.kind)
-    return input.target.kind
-  }
-  const external = await assertTargetApplication(input.targetDeviceId)
-  assertCurrentExternalAttachment(external, input.attachmentId)
-  return external ? 'external-device' : 'device'
-}
-
 /**
  * Tries one workflow step on a running device, a virtual machine or a container workspace. Like a draft test run it
  * needs editing as well as running. The step is checked against the account's command permissions, and it never starts
@@ -188,22 +176,8 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       const input = parseActionInput(runAutomationStepInput, request)
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:manage')
-      const target = await stepTrialTarget(user, input)
-      const type = 'target' in input ? input.target.kind : 'android'
-      const definition: AutomationDefinition = {
-        apiVersion: AUTOMATION_API_VERSION,
-        kind: AUTOMATION_KIND,
-        metadata: { name: 'Step trial' },
-        spec: {
-          inputs: [{ key: 'machine', type, required: true }],
-          steps: [{ id: 'step', uses: input.uses, with: input.with }]
-        }
-      }
-      if (input.uses === 'ai.run') {
-        throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
-      }
-      await assertDefinitionPermissions(user, definition, target)
-      const run = await orchestratorAutomationsClient.runStep(user.ownerUserId, input)
+      const { uses, with: stepInput, timeoutMs, ...machine } = input
+      const run = await startSteps(user, machine, [{ uses, with: stepInput, timeoutMs }])
       recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
         runId: run.id,
         uses: input.uses,

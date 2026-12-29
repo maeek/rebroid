@@ -11,6 +11,7 @@ import {
 } from '@/server/orchestrator/automations/action-helpers'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
@@ -34,7 +35,8 @@ export const authorizeAutomationExecution = async (input: {
   profileMode?: string | null
   profileName?: string | null
   webhook?: boolean
-  apiTokenId?: string
+  /** The API token that asked for the run, which adds limits of its own. */
+  token?: { tokenId: string; scopes: readonly ApiTokenScope[] }
   operation: 'attach' | 'start' | 'connect'
 }): Promise<ExecutionGrant> => {
   const account = await userService.getUserById(input.ownerUserId)
@@ -45,7 +47,8 @@ export const authorizeAutomationExecution = async (input: {
     ownerUserId: account.id,
     isPlatformAdmin: account.isPlatformAdmin,
     permissions: account.effectivePermissions,
-    quotas: account.effectiveQuotas
+    quotas: account.effectiveQuotas,
+    ...input.token
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
@@ -155,15 +158,8 @@ const authorizeOnContainer = async (
   input: Parameters<typeof authorizeAutomationExecution>[0],
   user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
 ) => {
-  if (
-    input.operation !== 'attach' ||
-    input.attachmentId ||
-    input.profileMode ||
-    input.profileName ||
-    input.webhook ||
-    input.apiTokenId
-  ) {
-    throw new PublicActionError('Workflows for containers are started by hand or by a schedule, without options.', {
+  if (input.operation !== 'attach' || input.attachmentId || input.profileMode || input.profileName || input.webhook) {
+    throw new PublicActionError('Workflows for containers take no options, and no webhook starts them.', {
       code: 'forbidden',
       status: 403
     })

@@ -91,6 +91,7 @@ export const createMachineAutomationCommands =
       description:
         'Turns the machine off at once, without a shutdown of the guest.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['stop'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
@@ -169,6 +170,7 @@ export const createMachineAutomationCommands =
       description:
         'Restarts the machine at once, without a shutdown of the guest. Data that the guest has not saved is lost.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['reset'],
       schema: noInput,
       execute: async (_input, { reset, abortSignal }) => {
@@ -264,6 +266,7 @@ export const createMachineAutomationCommands =
       description:
         'Returns the machine to a snapshot and discards its current state: everything written to its disks since then is lost, and its memory too. The snapshot decides whether the machine runs afterwards.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['snapshots'],
       schema: z.object({
         name: snapshotName.describe('The name of the snapshot to return to.'),
@@ -279,6 +282,7 @@ export const createMachineAutomationCommands =
       description:
         'Deletes a snapshot for good. The machine keeps its current state. Fails when it has no snapshot with this name.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['snapshots'],
       schema: z.object({
         name: snapshotName.describe('The name of the snapshot to delete.'),

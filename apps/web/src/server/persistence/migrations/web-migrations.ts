@@ -102,6 +102,19 @@ const webMigrations: readonly WebMigration[] = [
         CREATE INDEX workflow_shortcuts_owner_kind ON workflow_shortcuts(user_id, target_kind, created_at, id);
       `)
     }
+  },
+  {
+    // What an administrator decides about API tokens and AI assistants. Without a row the defaults apply.
+    version: 14,
+    up: db => {
+      db.exec(`
+        CREATE TABLE access_rules (
+          id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+          rules_json TEXT NOT NULL CHECK (json_valid(rules_json)),
+          updated_at INTEGER NOT NULL
+        );
+      `)
+    }
   }
 ]
 

@@ -29,6 +29,14 @@ export const worksOnType = (
   needs: readonly TargetCapability[],
 ) => offersAll(machineTypeTargets[type], needs);
 
+/** The type of machine that a workflow declares to run on a kind of target. */
+export const targetMachineTypes = {
+  device: "android",
+  "virtual-machine": "virtual-machine",
+  "container-workspace": "container-workspace",
+  container: "docker",
+} as const satisfies Record<WorkflowTargetKind, WorkflowMachineType>;
+
 export const isWorkflowMachineType = (
   value: unknown,
 ): value is WorkflowMachineType =>

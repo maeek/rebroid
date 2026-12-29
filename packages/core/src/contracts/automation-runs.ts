@@ -128,6 +128,18 @@ const stepResultSchema = named("AutomationStepResultDto", {
 });
 export type AutomationStepResult = z.output<typeof stepResultSchema>;
 
+export const automationRunPictureSchema = named("AutomationRunPictureDto", {
+  picture: z
+    .object({
+      stepId: z.string(),
+      mimeType: z.string().meta({ example: "image/jpeg" }),
+      data: z.string().meta({ description: "The picture in base64." }),
+    })
+    .nullable()
+    .meta({ description: "Null when no step of the run took one." }),
+});
+export type AutomationRunPicture = z.output<typeof automationRunPictureSchema>;
+
 /** What a run shows in a list. */
 const runRowFields = {
   id: z.string(),
@@ -303,17 +315,13 @@ export const apiRunRequestSchema = request("ApiRunRequestDto", {
 });
 export type ApiRunRequest = z.output<typeof apiRunRequestSchema>;
 
-/** One workflow step tried on a machine, without a stored workflow. */
-export const runAutomationStepSchema = request("RunAutomationStepDto", {
-  ownerUserId: automationOwnerIdField,
-  targetDeviceId: automationIdField
-    .optional()
-    .meta({ example: "98a530d6-a45d-466a-9cb4-c023067c4971" }),
-  target: workflowTargetSchema.optional().meta({
-    description:
-      "The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only.",
-  }),
-  attachmentId: attachmentIdField.optional(),
+/** Begins the workflow id of a run of steps without a stored workflow. */
+export const adHocStepAutomationIdPrefix = "ephemeral-step-";
+
+/** The most steps that run together without a stored workflow: 20 that somebody chose, and a picture of the end. */
+export const adHocStepLimit = 21;
+
+const adHocStepSchema = z.strictObject({
   uses: z
     .string()
     .max(120)
@@ -324,7 +332,26 @@ export const runAutomationStepSchema = request("RunAutomationStepDto", {
     .meta({ example: { x: "5%", y: "5%" } }),
   timeoutMs: z.int().min(1000).max(300_000).optional(),
 });
-export type RunAutomationStep = z.output<typeof runAutomationStepSchema>;
+export type AdHocStep = z.output<typeof adHocStepSchema>;
+
+/** Workflow steps run in order on one machine, without a stored workflow. */
+export const runAutomationStepsSchema = request("RunAutomationStepsDto", {
+  ownerUserId: automationOwnerIdField,
+  targetDeviceId: automationIdField
+    .optional()
+    .meta({ example: "98a530d6-a45d-466a-9cb4-c023067c4971" }),
+  target: workflowTargetSchema.optional().meta({
+    description:
+      "The machine to run the steps on, instead of targetDeviceId. attachmentId is for devices only.",
+  }),
+  attachmentId: attachmentIdField.optional(),
+  steps: z.array(adHocStepSchema).min(1).max(adHocStepLimit),
+  apiTokenId: automationIdField.optional().meta({
+    description:
+      "The API token that asked for the run. It is checked again before every step.",
+  }),
+});
+export type RunAutomationSteps = z.output<typeof runAutomationStepsSchema>;
 
 export const automationRunsQuerySchema = z.strictObject({
   ownerUserId: automationOwnerIdField,

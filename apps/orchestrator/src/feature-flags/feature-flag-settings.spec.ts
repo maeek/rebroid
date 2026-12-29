@@ -58,7 +58,7 @@ describe('featureFlagSettingsCodec', () => {
     ).toMatchObject({ 'feature.docker': true, 'feature.android': true });
   });
 
-  it('reads a complete settings file of an earlier release unchanged', () => {
+  it('keeps every value of an earlier release, and leaves what was added since off', () => {
     const codec = featureFlagSettingsCodec();
     // No value is its default, except of External devices and Containers, which need Android and Docker.
     const stored = {
@@ -82,7 +82,10 @@ describe('featureFlagSettingsCodec', () => {
       },
       shutdowns: { 'feature.android': { revision: 12, status: 'applied' } },
     };
-    expect(codec.normalize(stored, codec.defaults())).toEqual(stored);
+    expect(codec.normalize(stored, codec.defaults())).toEqual({
+      ...stored,
+      values: { ...stored.values, 'feature.mcp': false },
+    });
   });
 
   it('starts a feature added after the stored settings off when a stored dependency is off', () => {

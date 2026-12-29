@@ -10,6 +10,7 @@
     "workflows": "工作流",
     "ai": "AI",
     "ocr": "OCR 感知",
+    "mcp": "AI 助手 (MCP)",
     "displayVirtual": "虚拟显示器",
     "displayWebrtc": "WebRTC 串流",
     "externalDevices": "外部设备",
@@ -45,6 +46,7 @@
   },
   "destinations": {
     "ocr": "连接设置",
+    "mcp": "访问规则",
     "firewall": "打开防火墙",
     "egressGateways": "管理出口网关",
     "casting": "查看会话",

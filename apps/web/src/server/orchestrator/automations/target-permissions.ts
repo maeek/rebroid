@@ -10,6 +10,7 @@ import {
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
@@ -39,9 +40,10 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
 
 /** The scope that a token needs for workflows on a kind of machine. */
-export const kindScopes = {
+const kindScopes = {
   'virtual-machine': 'virtual-machines:use',
-  'container-workspace': 'container-workspaces:use'
+  'container-workspace': 'container-workspaces:use',
+  container: 'containers:use'
 } as const satisfies Partial<Record<WorkflowTargetKind, ApiTokenScope>>
 
 const scopeOf = (kind: WorkflowTargetKind): ApiTokenScope | undefined =>
@@ -49,13 +51,14 @@ const scopeOf = (kind: WorkflowTargetKind): ApiTokenScope | undefined =>
 
 /**
  * What the token adds to the account's own limits; true without one. An older token lacks the scope for a kind of
- * machine that came later, however much else it may do: a person has to make a new one. No token reaches the
- * containers of Docker that are not Rebroid's.
+ * machine that came later, however much else it may do: a person has to make a new one. A token reaches the
+ * containers of Docker that Rebroid did not create only while an administrator allows it.
  */
 export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: WorkflowTargetKind) => {
   if (tokenId === undefined || kind === 'device') return true
   const scope = scopeOf(kind)
-  return scope !== undefined && !!scopes?.includes(scope)
+  if (scope === undefined || !scopes?.includes(scope)) return false
+  return kind !== 'container' || readAccessRules().dockerContainers
 }
 
 /**
@@ -64,7 +67,7 @@ export const tokenMayUseKind = ({ tokenId, scopes }: ActingAccount, kind: Workfl
  */
 export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
   const scope = scopeOf(kind)
-  if (scope && !tokenMayUseKind(account, kind)) {
+  if (scope && account.tokenId !== undefined && !account.scopes?.includes(scope)) {
     throw new PublicActionError(`This token needs the scope ${scope}.`, { code: 'forbidden', status: 403 })
   }
   if (!administratorOnlyTargets.includes(kind)) return
@@ -75,7 +78,7 @@ export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKin
     })
   }
   if (!tokenMayUseKind(account, kind)) {
-    throw new PublicActionError('The API cannot change or run workflows for Docker containers.', {
+    throw new PublicActionError('The administrator does not let API tokens use Docker containers.', {
       code: 'forbidden',
       status: 403
     })

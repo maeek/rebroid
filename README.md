@@ -223,6 +223,7 @@ The server appears in Rebroid when its agent connects. An agent has root access 
 | Open Windows over RDP                     | [RDP](docs/deployment.md#rdp)                                                                  |
 | Offer apps and desktops to others         | [Workspaces](docs/user-guide.md#workspaces)                                                    |
 | Start workflows from CI or other tools    | [Webhooks](docs/user-guide.md#incoming-webhooks) · [API tokens](docs/user-guide.md#api-tokens) |
+| Let an AI assistant use my machines       | [AI assistants](docs/user-guide.md#ai-assistants)                                              |
 | Back up or update                         | [Backups](docs/operations.md#backups) · [Updates](docs/deployment.md#updates)                  |
 
 ## Project status

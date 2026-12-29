@@ -28,11 +28,7 @@ Not tried: the other images, and windows of X11 programs.
 
 ## Next
 
-Built on 2026-12-29: the size of the screen is kept during a run, and container workspaces are a workflow target in core, the orchestrator, web and the public API.
-
-1. A run of a real workflow on a real container, through the orchestrator.
-2. A note on the screen while a workflow uses it.
-3. **Run workflow** and **Try a step** on the page of a container.
+Everything is built. A run of a real workflow on a real container, through the orchestrator, is still to be tried. Then this file goes.
 
 ## What the target offers
 

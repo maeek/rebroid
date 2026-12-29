@@ -61,7 +61,12 @@ import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
 import { visionObserveAction } from './vision/observe.action'
-import { findScreenTextAction, tapScreenTextAction, waitForScreenTextAction } from './vision/screen-text.action'
+import {
+  findScreenTextAction,
+  readScreenTextAction,
+  tapScreenTextAction,
+  waitForScreenTextAction
+} from './vision/screen-text.action'
 import type {
   AutomationActionDefinition,
   AutomationActionIconKey,
@@ -118,6 +123,7 @@ const actionDefinitions = [
   visionObserveAction,
   visionLocateAction,
   findScreenTextAction,
+  readScreenTextAction,
   waitForScreenTextAction,
   tapScreenTextAction,
   startMachineAction,

@@ -8,6 +8,7 @@ catalog:
   "@devolutions/iron-remote-desktop-rdp": 0.9.0
   "@fastify/helmet": ^13.2.1
   "@fastify/static": ^10.1.12
+  "@modelcontextprotocol/server": 2.6.0
   # Keep the NestJS runtime, adapters and testing package on one release.
   # The root overrides for @nestjs/platform-express and @nestjs/websockets use these entries.
   "@nestjs/common": 12.7.6

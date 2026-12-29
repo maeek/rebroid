@@ -8,24 +8,12 @@ import { getRequestId } from '@/server/observability/request-id'
 import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
+import { errorResponse } from './error-response'
 import { publicOperations } from './registry'
 import { requestedMachine } from './target-input'
+import type { ApiTokenActor } from '@/server/auth/api-tokens'
 
-const statusByCode = {
-  validation: 400,
-  unauthenticated: 401,
-  forbidden: 403,
-  not_found: 404,
-  conflict: 409,
-  runtime_file_exists: 409,
-  external_endpoint_not_allowed: 400,
-  rate_limited: 429,
-  upstream_unavailable: 503,
-  upstream_error: 502,
-  internal: 500
-} as const
-
-type Actor = ReturnType<typeof authenticateApiToken>
+type Actor = ApiTokenActor
 type Operation = (typeof publicOperations)[number]
 
 const auditRequest = (actor: Actor, op: Operation, details: Record<string, unknown>, outcome?: 'failure') =>
@@ -67,7 +55,7 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
       const named =
         machine.kind === 'virtual-machine'
           ? { targetKind: machine.kind, targetHostId: machine.hostId, targetDeviceId: machine.uuid }
-          : { targetKind: machine.kind, targetDeviceId: machine.id }
+          : { targetKind: machine.kind, targetDeviceId: machine.kind === 'container' ? machine.name : machine.id }
       auditRefusal = reason => auditRequest(actor, op, { requestId, targetId: params.id, reason, ...named }, 'failure')
     }
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
@@ -84,9 +72,7 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
     return Response.json(result ?? null, { status: op.status ?? 200, headers })
   } catch (error) {
     const safe = toActionError(error, requestId)
-    const status = safe.status ?? statusByCode[safe.code]
     auditRefusal?.(safe.message)
-    if (status === 401) headers.set('www-authenticate', 'Bearer realm="Rebroid"')
-    return Response.json({ error: { code: safe.code, message: safe.message, requestId } }, { status, headers })
+    return errorResponse(safe, requestId, headers)
   }
 }

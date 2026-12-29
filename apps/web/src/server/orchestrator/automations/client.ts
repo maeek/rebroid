@@ -5,6 +5,7 @@ import {
   adHocAiRunHistorySchema,
   automationRunEventPageSchema,
   automationRunEventSchema,
+  automationRunPictureSchema,
   automationRunHistoryRowSchema,
   automationRunSchema,
   workflowRunHistoryPageSchema,
@@ -29,7 +30,7 @@ import type {
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
-  RunAutomationStepInput,
+  RunAutomationStepsInput,
   RunOnMachineInput,
   SaveAutomationInput,
   SaveAutomationTriggerInput,
@@ -145,6 +146,12 @@ export const orchestratorAutomationsClient = {
     return withoutStepImages(run)
   },
 
+  /** The newest picture that a step of the run took, small enough for an AI model. */
+  async getRunPicture(ownerUserId: string, runId: string, signal?: AbortSignal) {
+    const path = `/automations/runs/${encodePathSegment(runId)}/picture?${ownerQuery(ownerUserId)}`
+    return (await emptyRequest(path, automationRunPictureSchema, { signal })).picture
+  },
+
   cancelRun(ownerUserId: string, runId: string) {
     return jsonRequest(
       `/automations/runs/${encodePathSegment(runId)}/cancel?${ownerQuery(ownerUserId)}`,
@@ -174,7 +181,7 @@ export const orchestratorAutomationsClient = {
     return jsonRequest('/automations/ai/runs', 'POST', { ...input, ownerUserId }, automationRunSchema)
   },
 
-  runStep(ownerUserId: string, input: RunAutomationStepInput) {
+  runSteps(ownerUserId: string, input: RunAutomationStepsInput) {
     return jsonRequest('/automations/steps/runs', 'POST', { ...input, ownerUserId }, automationRunSchema)
   },
 

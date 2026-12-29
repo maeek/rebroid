@@ -79,6 +79,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
           label,
           description,
           requiredPermissions,
+          losesData,
           needs,
           outputs,
           editor,
@@ -92,6 +93,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
             requiredPermissions,
             administratorOnly:
               privileged && requiredPermissions.includes(deviceRootPermission),
+            ...(losesData && { losesData }),
             needs: [...needs],
             inputSchema,
             outputs: normalizeCommandOutputs(outputs),

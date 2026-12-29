@@ -21,6 +21,8 @@ export default defineConfig({
     // Reuse workers and environments across test files; `src/test/shared-worker-setup.ts` resets what files share.
     isolate: false,
     mockReset: true,
+    // Its telemetry package names a build for bundlers, which Node cannot load by itself.
+    server: { deps: { inline: [/@modelcontextprotocol/, /@opentelemetry\/api/] } },
     coverage: {
       provider: 'v8',
       reporter: ['json-summary', 'lcov', 'text'],

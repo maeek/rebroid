@@ -77,6 +77,7 @@
       "typeText": "Wpisz tekst",
       "capture": "Zrób zrzut ekranu",
       "findText": "Znajdź tekst na obrazie",
+      "readText": "Odczytaj cały tekst z obrazu",
       "waitForText": "Czekaj na tekst na obrazie",
       "tapText": "Kliknij tekst na obrazie"
     },
@@ -169,6 +170,7 @@
       "typeText": "Wpisuje tekst w aktywne pole na ekranie.",
       "capture": "Zapisuje zrzut ekranu PNG jako artefakt.",
       "findText": "Odczytuje tekst z obrazu ekranu, bez modelu AI, i podaje, gdzie jest szukany tekst. Krok nie kończy się błędem, gdy tekstu nie ma.",
+      "readText": "Odczytuje cały tekst z obrazu ekranu, bez modelu AI, wiersz po wierszu od góry do dołu.",
       "waitForText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst.",
       "tapText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst, a potem go dotyka lub klika."
     },

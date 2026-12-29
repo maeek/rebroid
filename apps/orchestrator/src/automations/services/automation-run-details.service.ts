@@ -1,12 +1,16 @@
 import type {
   AutomationRunEvent,
   AutomationRunEventPage,
+  AutomationRunPicture,
+  AutomationStepResult,
 } from '@rebroid/core/contracts/automation-runs';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { parseImageDataUrl } from '../../common/image-data-url';
+import { optimizeAiScreenshot } from '../ai/automation-ai-screenshot.utils';
 import {
   AutomationRun,
   AutomationRunStatus,
@@ -19,6 +23,17 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 /** Web waits 30 s for an answer. A machine can take longer for work that was sent to it. */
 const cancellationAnswerMs = 20_000;
+
+/** Text on a desktop stays readable at this size, and a picture stays small enough for the answer of an AI's tool. */
+const pictureMaxDimension = 1_280;
+
+/** Null without a picture, also when the history left it out because of its size. */
+const screenshotOf = (output: AutomationStepResult['output']) => {
+  const dataUrl = output?.dataUrl;
+  return typeof dataUrl === 'string' && parseImageDataUrl(dataUrl)
+    ? dataUrl
+    : null;
+};
 
 /** One owned run: its detail, cancellation, shortcut viewer result and event reads. */
 @Injectable()
@@ -33,6 +48,36 @@ export class AutomationRunDetailsService {
 
   async getRun(ownerUserId: string, id: string) {
     return this.runDetails(await this.getOwnedRun(ownerUserId, id));
+  }
+
+  /** The newest picture that a step of the run took, made small for an AI model. */
+  async getRunPicture(
+    ownerUserId: string,
+    id: string,
+  ): Promise<AutomationRunPicture> {
+    const { stepResults } = this.mapper.run(
+      await this.getOwnedRun(ownerUserId, id),
+    );
+    const step = [...stepResults]
+      .reverse()
+      .find(({ output }) => screenshotOf(output));
+    if (!step) return { picture: null };
+    const { dataUrl } = await optimizeAiScreenshot(
+      {
+        dataUrl: screenshotOf(step.output)!,
+        mimeType: 'image/png',
+        capturedAt: step.completedAt,
+      },
+      pictureMaxDimension,
+    );
+    const { mimeType, buffer } = parseImageDataUrl(dataUrl)!;
+    return {
+      picture: {
+        stepId: step.stepId,
+        mimeType,
+        data: buffer.toString('base64'),
+      },
+    };
   }
 
   async runDetails(run: AutomationRun) {

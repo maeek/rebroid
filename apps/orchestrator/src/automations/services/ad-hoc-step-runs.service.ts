@@ -1,4 +1,4 @@
-import type { RunAutomationStep } from '@rebroid/core/contracts/automation-runs';
+import type { RunAutomationSteps } from '@rebroid/core/contracts/automation-runs';
 import {
   BadRequestException,
   ConflictException,
@@ -8,11 +8,11 @@ import {
   AUTOMATION_API_VERSION,
   AUTOMATION_KIND,
 } from '@rebroid/core/automation/definition';
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
-import type {
-  ContainerWorkspaceTargetRef,
-  VirtualMachineTargetRef,
-} from '@rebroid/core/automation/targets';
+import {
+  targetMachineTypes,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import {
@@ -27,23 +27,20 @@ import {
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { requestedTarget } from './requested-target';
 
-const machineTypeOfTarget = {
-  device: 'android',
-  'virtual-machine': 'virtual-machine',
-  'container-workspace': 'container-workspace',
-} as const satisfies Record<string, WorkflowMachineType>;
-
 /** The provider checks the machine and its owner when the run is admitted. */
 const machineOptions = (
-  { attachmentId }: RunAutomationStep,
-  target: VirtualMachineTargetRef | ContainerWorkspaceTargetRef,
+  { attachmentId }: RunAutomationSteps,
+  target: Exclude<WorkflowTargetRef, { kind: 'device' }>,
 ) => {
   if (attachmentId !== undefined)
     throw new BadRequestException('Only devices take an attachment.');
   return machineRunOptions(target);
 };
 
-/** Single workflow steps tried on a machine, outside any stored workflow. A device has to run already. */
+/**
+ * Workflow steps run on a machine outside any stored workflow: one that a person tries, or a few that an AI assistant
+ * sends with its API token. A device has to run already.
+ */
 @Injectable()
 export class AdHocStepRunsService {
   constructor(
@@ -53,23 +50,24 @@ export class AdHocStepRunsService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async run(dto: RunAutomationStep) {
+  async run(dto: RunAutomationSteps) {
     const target = requestedTarget(dto);
     if (!target) throw new BadRequestException('Choose a machine.');
-    if (target.kind === 'container')
-      throw new BadRequestException('A step cannot be tried on a container.');
-    const run = await this.runner.enqueueStepTrial(
+    const run = await this.runner.enqueueSteps(
       dto.ownerUserId,
-      this.definitionOf(dto, machineTypeOfTarget[target.kind]),
-      target.kind === 'device'
-        ? await this.deviceOptions(dto, target.id)
-        : machineOptions(dto, target),
+      this.definitionOf(dto, targetMachineTypes[target.kind]),
+      {
+        ...(target.kind === 'device'
+          ? await this.deviceOptions(dto, target.id)
+          : machineOptions(dto, target)),
+        ...(dto.apiTokenId && { apiGrant: { apiTokenId: dto.apiTokenId } }),
+      },
     );
     return this.mapper.run(run);
   }
 
   private async deviceOptions(
-    { ownerUserId, attachmentId }: RunAutomationStep,
+    { ownerUserId, attachmentId }: RunAutomationSteps,
     targetDeviceId: string,
   ): Promise<AutomationRunTargetOptions> {
     const device = await this.targetApplications.assertOwnerAccess(
@@ -89,22 +87,20 @@ export class AdHocStepRunsService {
     };
   }
 
-  /** The same validation as a saved step: command, fields and timeout. */
-  private definitionOf(dto: RunAutomationStep, type: WorkflowMachineType) {
+  /** The same validation as saved steps: command, fields and timeout. */
+  private definitionOf(dto: RunAutomationSteps, type: WorkflowMachineType) {
     return this.definitions.normalize({
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
       metadata: { name: 'Step trial' },
       spec: {
         inputs: [{ key: 'machine', type, required: true }],
-        steps: [
-          {
-            id: 'step',
-            uses: dto.uses,
-            with: dto.with,
-            ...(dto.timeoutMs !== undefined && { timeoutMs: dto.timeoutMs }),
-          },
-        ],
+        steps: dto.steps.map(({ uses, with: input, timeoutMs }, index) => ({
+          id: `step-${index + 1}`,
+          uses,
+          with: input,
+          ...(timeoutMs !== undefined && { timeoutMs }),
+        })),
       },
     });
   }

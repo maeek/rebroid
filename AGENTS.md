@@ -25,7 +25,8 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another host's libvirt, and the only way to its Docker engine. SSH stays for libvirt, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is the better path where the guest offers it ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers. Webhooks and API tokens never start one on a Docker container. On a virtual machine they use its screen over VNC, and on a container workspace through the relay. The AI agent works on Android only. A workflow declares its machine type and never one machine. See ADR-0011.
+- Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers. Webhooks never start one on a Docker container, and API tokens only while an administrator allows it on the **API access** page. On a virtual machine they use its screen over VNC, and on a container workspace through the relay. The AI agent works on Android only. A workflow declares its machine type and never one machine. See ADR-0011.
+- An outside AI assistant uses the same steps over MCP (`server/mcp` in web), as an API token and never as more. A step that can lose data is marked `losesData` in its command and runs there only through `act_irreversibly`. See ADR-0013.
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement
@@ -117,7 +118,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 ### Workflows
 
 - The declared machine type decides where a workflow runs. Upgrade a definition in an older format when it is read or sent, never in bulk, and keep reading every released format.
-- Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart. Reauthorize the account, commands and target before preparation. Bind mutating AI actions to fresh evidence. Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs.
+- Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart. Reauthorize the account, commands and target before preparation. Bind mutating AI actions to fresh evidence. Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs. Shell steps of a token with `machines:control` follow the access rules of the administrator (`assertShellRules`), also inside a workflow that it starts.
 - Reach containers from a workflow only through `DOCKER_WORKLOAD_CONTAINERS`, which refuses Rebroid's own at the turn of each change. Only administrators may use them, and that is not a permission a group can grant.
 
 ## Documentation

@@ -100,11 +100,12 @@ export const revokeApiToken = (identity: AccountSessionIdentity, tokenId: string
   return deletePersonalApiToken(identity.userId, tokenId, () => assertSession(identity))
 }
 
-const authorize = (lookup: Parameters<typeof readPersonalTokenAccess>[0], scope: ApiTokenScope) => {
+/** The token has to have one of the scopes, and its owner may still give it. */
+const authorize = (lookup: Parameters<typeof readPersonalTokenAccess>[0], ...anyOf: ApiTokenScope[]) => {
   const principal = readPersonalTokenAccess(lookup, (token, ownerId) => {
     const owner = currentTokenOwner(ownerId)
-    if (!token.scopes.includes(scope) || !personalTokenScopeOptions(owner.isPlatformAdmin).includes(scope))
-      throw forbidden()
+    const allowed = personalTokenScopeOptions(owner.isPlatformAdmin)
+    if (!anyOf.some(scope => token.scopes.includes(scope) && allowed.includes(scope))) throw forbidden()
     return {
       tokenId: token.id,
       scopes: token.scopes,
@@ -124,5 +125,8 @@ export const authenticateApiToken = (request: Request, scope: ApiTokenScope) => 
   return authorize({ digest: tokenDigest(token) }, scope)
 }
 
-export const reauthorizeApiToken = (ownerUserId: string, tokenId: string, scope: ApiTokenScope) =>
-  authorize({ id: tokenId, ownerId: ownerUserId }, scope)
+/** An account that acts through one of its tokens. */
+export type ApiTokenActor = ReturnType<typeof authenticateApiToken>
+
+export const reauthorizeApiToken = (ownerUserId: string, tokenId: string, ...anyOf: ApiTokenScope[]) =>
+  authorize({ id: tokenId, ownerId: ownerUserId }, ...anyOf)

@@ -51,6 +51,7 @@ export const createAndroidDeviceShellAutomationCommands =
       label: 'ADB shell',
       description: 'Runs an Android device shell command.',
       requiredPermissions: ['automations:run-adb-shell'],
+      losesData: true,
       needs: ['shell'],
       schema: shellSchema,
       outputs: [

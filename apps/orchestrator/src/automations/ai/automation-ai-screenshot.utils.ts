@@ -30,6 +30,7 @@ interface MarkedScreenshotCandidate {
 
 export const optimizeAiScreenshot = async (
   screenshot: AiScreenshot,
+  maxDimension = AI_SCREENSHOT_MAX_DIMENSION,
 ): Promise<OptimizedAiScreenshot> => {
   const parsed = parseImageDataUrl(screenshot.dataUrl);
   if (!parsed) {
@@ -43,8 +44,8 @@ export const optimizeAiScreenshot = async (
     const metadata = await image.metadata();
     const output = await image
       .resize({
-        width: AI_SCREENSHOT_MAX_DIMENSION,
-        height: AI_SCREENSHOT_MAX_DIMENSION,
+        width: maxDimension,
+        height: maxDimension,
         fit: 'inside',
         withoutEnlargement: true,
       })

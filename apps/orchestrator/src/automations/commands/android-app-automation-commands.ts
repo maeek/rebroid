@@ -27,7 +27,12 @@ const missing = (packageName: string): AutomationCommandResult => ({
 
 /** One change of an installed app. Without the app, `whenMissing` decides how the step ends. */
 const packageChange = (
-  command: { uses: string; label: string; description: string },
+  command: {
+    uses: string;
+    label: string;
+    description: string;
+    losesData?: true;
+  },
   change: (
     apps: AndroidAppsPort,
     ...input: Parameters<AndroidAppsPort['stop']>
@@ -110,6 +115,7 @@ export const createAndroidAppAutomationCommands =
       {
         uses: 'android.clearPackageData',
         label: 'Clear app data',
+        losesData: true,
         description:
           'Deletes everything an app saved on the device, such as its sign-in and settings, and ends it. The step fails if the app is not installed.',
       },
@@ -120,6 +126,7 @@ export const createAndroidAppAutomationCommands =
       {
         uses: 'android.uninstallPackage',
         label: 'Uninstall app',
+        losesData: true,
         description:
           'Removes an app and its data from the device. The step succeeds with the outcome not_found if the app is not installed.',
       },

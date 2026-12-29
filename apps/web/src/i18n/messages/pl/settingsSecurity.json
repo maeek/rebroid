@@ -57,14 +57,107 @@
       "copy": "Kopiuj token",
       "done": "Gotowe",
       "name": "Nazwa",
-      "scopes": "Zakresy",
-      "manageAdminsHint": "Połącz z users:write, aby zarządzać członkostwem w grupie Administratorzy i resetować hasła administratorów.",
-      "virtualMachinesHint": "Z virtual-machines:use pozostałe zakresy tokenu działają też na przepływy dla Twoich maszyn wirtualnych.",
-      "containerWorkspacesHint": "Z container-workspaces:use pozostałe zakresy tokenu działają też na przepływy dla Twoich aplikacji i pulpitów w kontenerach.",
+      "access": "Dostęp",
+      "scopes": "Zakresy: <scopes></scopes>",
       "expiry": "Wygasa po",
       "expiryDays": "{days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}",
       "pending": "Generowanie…",
       "submit": "Wygeneruj token"
+    },
+    "access": {
+      "preset": "Zacznij od",
+      "summary": "{area}: {level}",
+      "presets": {
+        "custom": {
+          "name": "Niczego",
+          "description": "Wybierz poniżej, co może robić token."
+        },
+        "assistant": {
+          "name": "Asystent AI",
+          "description": "Widzi i obsługuje Twoje maszyny oraz tworzy i uruchamia przepływy pracy. Polecenia powłoki są wyłączone."
+        },
+        "automation": {
+          "name": "Proces CI",
+          "description": "Przesyła pliki APK i uruchamia Twoje przepływy pracy."
+        },
+        "monitoring": {
+          "name": "Tylko podgląd",
+          "description": "Widzi maszyny, przepływy pracy i uruchomienia, ale niczego nie zmienia."
+        }
+      },
+      "groups": {
+        "machines": "Maszyny",
+        "automation": "Automatyzacja",
+        "administration": "Administracja"
+      },
+      "levels": {
+        "none": "Brak dostępu",
+        "view": "Podgląd",
+        "edit": "Podgląd i zmiany",
+        "use": "Używanie",
+        "run": "Podgląd, start i anulowanie",
+        "control": "Sterowanie",
+        "shell": "Sterowanie i powłoka",
+        "full": "Także administratorzy"
+      },
+      "areas": {
+        "assistant": {
+          "name": "Asystent AI",
+          "description": "Widzi ekran i obsługuje maszynę krok po kroku przez MCP."
+        },
+        "android": {
+          "name": "Urządzenia z Androidem",
+          "description": "Urządzenia, które uruchamia Rebroid."
+        },
+        "external": {
+          "name": "Urządzenia zewnętrzne",
+          "description": "Telefony i tablety podłączone do Rebroid."
+        },
+        "virtualMachines": {
+          "name": "Maszyny wirtualne",
+          "description": "„Używanie” pozwala uruchamiać na nich przepływy pracy."
+        },
+        "workspaces": {
+          "name": "Aplikacje i pulpity",
+          "description": "„Używanie” pozwala uruchamiać na nich przepływy pracy."
+        },
+        "containers": {
+          "name": "Kontenery Dockera",
+          "description": "Działa tylko, gdy zezwala na to strona Dostęp przez API."
+        },
+        "workflows": {
+          "name": "Przepływy pracy",
+          "description": "Także harmonogramy i skróty."
+        },
+        "runs": {
+          "name": "Uruchomienia",
+          "description": "Wyniki, dzienniki i uruchamianie przepływów pracy."
+        },
+        "webhooks": {
+          "name": "Webhooki",
+          "description": "Adresy URL, które uruchamiają przepływy pracy."
+        },
+        "apks": {
+          "name": "Pliki APK",
+          "description": "Pliki do instalacji na urządzeniach."
+        },
+        "users": {
+          "name": "Użytkownicy",
+          "description": "Konta, hasła i sesje."
+        },
+        "groups": {
+          "name": "Grupy",
+          "description": "Co mogą robić członkowie."
+        },
+        "audit": {
+          "name": "Dziennik audytu",
+          "description": "Kto co zrobił."
+        },
+        "platform": {
+          "name": "Platforma",
+          "description": "Ustawienia, usługi i diagnostyka."
+        }
+      }
     }
   },
   "sessions": {
@@ -102,5 +195,43 @@
     },
     "signedOut": "{count, plural, one {Wylogowano sesję} few {Wylogowano # sesje} many {Wylogowano # sesji} other {Wylogowano # sesji}}",
     "someFailed": "Nie udało się wylogować niektórych sesji"
+  },
+  "apiAccess": {
+    "description": "Ograniczenia tokenów API i asystentów AI, które obowiązują obok uprawnień ich właściciela.",
+    "saveFailed": "Nie udało się zapisać zasad dostępu",
+    "assistants": {
+      "title": "Asystenci AI",
+      "description": "Asystent, na przykład Claude Code, łączy się przez MCP z tokenem API osoby, dla której pracuje.",
+      "server": "Serwer MCP",
+      "on": "Podaj asystentowi ten adres i token. Token utworzysz na stronie <link>Bezpieczeństwo</link>, zaczynając od opcji Asystent AI.",
+      "off": "Wyłączony. Włącz „Asystenci AI (MCP)” na stronie <link>Funkcje</link>.",
+      "copy": "Kopiuj adres"
+    },
+    "machines": {
+      "title": "Maszyny",
+      "description": "Tokeny mają dostęp do urządzeń, maszyn wirtualnych oraz aplikacji i pulpitów swojego właściciela.",
+      "dockerContainers": "Inne kontenery Dockera",
+      "dockerContainersHint": "Pozwala tokenom administratorów używać kontenerów, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
+    },
+    "shell": {
+      "title": "Polecenia powłoki asystentów AI",
+      "description": "Dotyczy każdego tokenu z dostępem dla asystentów AI, także w uruchamianych przez niego przepływach pracy. Sam token musi mieć poziom „Sterowanie i powłoka”.",
+      "allowed": "Dozwolone polecenia",
+      "options": {
+        "off": "Żadne",
+        "listed": "Z listy",
+        "any": "Wszystkie"
+      },
+      "hints": {
+        "off": "Żaden asystent nie może uruchomić polecenia powłoki.",
+        "listed": "Tylko polecenia, które zaczynają się od wiersza z tych list.",
+        "any": "Każde polecenie, które może uruchomić właściciel tokenu, także usuwające dane."
+      },
+      "androidCommands": "Na urządzeniach z Androidem",
+      "androidCommandsHint": "Jeden początek polecenia w wierszu. „pm list” pozwala na „pm list packages”. Potoki, cudzysłowy i inna składnia powłoki są zawsze odrzucane.",
+      "containerCommands": "W kontenerach",
+      "containerCommandsHint": "Jeden program w wierszu, z pierwszymi argumentami, jeśli dozwolone są tylko niektóre.",
+      "invalid": "Podaj najwyżej 100 wierszy po maksymalnie 200 znaków, bez składni powłoki."
+    }
   }
 }

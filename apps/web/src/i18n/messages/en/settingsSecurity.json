@@ -57,14 +57,107 @@
       "copy": "Copy token",
       "done": "Done",
       "name": "Name",
-      "scopes": "Scopes",
-      "manageAdminsHint": "Pair with users:write to manage Administrators membership and reset administrator passwords.",
-      "virtualMachinesHint": "With virtual-machines:use, the token's other scopes also apply to workflows for your virtual machines.",
-      "containerWorkspacesHint": "With container-workspaces:use, the token's other scopes also apply to workflows for your apps and desktops in containers.",
+      "access": "Access",
+      "scopes": "Scopes: <scopes></scopes>",
       "expiry": "Expires after",
       "expiryDays": "{days, plural, one {# day} other {# days}}",
       "pending": "Generating…",
       "submit": "Generate token"
+    },
+    "access": {
+      "preset": "Start with",
+      "summary": "{area}: {level}",
+      "presets": {
+        "custom": {
+          "name": "Nothing",
+          "description": "Choose below what the token may do."
+        },
+        "assistant": {
+          "name": "AI assistant",
+          "description": "See and use your machines, and make and run workflows. Shell commands stay off."
+        },
+        "automation": {
+          "name": "CI pipeline",
+          "description": "Upload APKs and run your workflows."
+        },
+        "monitoring": {
+          "name": "View only",
+          "description": "See machines, workflows and runs, and change nothing."
+        }
+      },
+      "groups": {
+        "machines": "Machines",
+        "automation": "Automation",
+        "administration": "Administration"
+      },
+      "levels": {
+        "none": "No access",
+        "view": "View",
+        "edit": "View and change",
+        "use": "Use",
+        "run": "View, start and cancel",
+        "control": "Control",
+        "shell": "Control and shell",
+        "full": "Also administrators"
+      },
+      "areas": {
+        "assistant": {
+          "name": "AI assistant",
+          "description": "See the screen and use a machine step by step, over MCP."
+        },
+        "android": {
+          "name": "Android devices",
+          "description": "The devices that Rebroid runs."
+        },
+        "external": {
+          "name": "External devices",
+          "description": "Phones and tablets connected to Rebroid."
+        },
+        "virtualMachines": {
+          "name": "Virtual machines",
+          "description": "“Use” lets the token run workflows on them."
+        },
+        "workspaces": {
+          "name": "Apps and desktops",
+          "description": "“Use” lets the token run workflows on them."
+        },
+        "containers": {
+          "name": "Docker containers",
+          "description": "Works only while the API access page allows it."
+        },
+        "workflows": {
+          "name": "Workflows",
+          "description": "Also schedules and shortcuts."
+        },
+        "runs": {
+          "name": "Runs",
+          "description": "Results, logs and starting workflows."
+        },
+        "webhooks": {
+          "name": "Webhooks",
+          "description": "URLs that start workflows."
+        },
+        "apks": {
+          "name": "APKs",
+          "description": "Files to install on devices."
+        },
+        "users": {
+          "name": "Users",
+          "description": "Accounts, passwords and sessions."
+        },
+        "groups": {
+          "name": "Groups",
+          "description": "What members may do."
+        },
+        "audit": {
+          "name": "Audit log",
+          "description": "Who did what."
+        },
+        "platform": {
+          "name": "Platform",
+          "description": "Settings, services and diagnostics."
+        }
+      }
     }
   },
   "sessions": {
@@ -102,5 +195,43 @@
     },
     "signedOut": "{count, plural, one {Session signed out} other {# sessions signed out}}",
     "someFailed": "Some sessions could not be signed out"
+  },
+  "apiAccess": {
+    "description": "Limits for API tokens and AI assistants, on top of the permissions of their owner.",
+    "saveFailed": "Could not save the access rules",
+    "assistants": {
+      "title": "AI assistants",
+      "description": "An assistant such as Claude Code connects over MCP, with an API token of the person it works for.",
+      "server": "MCP server",
+      "on": "Give the assistant this address and a token. Make the token under <link>Security</link>, with the AI assistant preset.",
+      "off": "Off. Turn on “AI assistants (MCP)” under <link>Features</link>.",
+      "copy": "Copy address"
+    },
+    "machines": {
+      "title": "Machines",
+      "description": "Tokens reach the devices, virtual machines, and apps and desktops of their owner.",
+      "dockerContainers": "Other Docker containers",
+      "dockerContainersHint": "Lets tokens of administrators use containers that Rebroid did not create. Such a token needs access to Docker containers too. Rebroid’s own containers are always refused."
+    },
+    "shell": {
+      "title": "Shell commands of AI assistants",
+      "description": "For every token with access to AI assistants, also in the workflows it runs. The token itself needs “Control and shell”.",
+      "allowed": "Allowed commands",
+      "options": {
+        "off": "None",
+        "listed": "Listed",
+        "any": "All"
+      },
+      "hints": {
+        "off": "No assistant can run a shell command.",
+        "listed": "Only commands that begin with a line of these lists.",
+        "any": "Any command the owner of the token may run, also one that deletes data."
+      },
+      "androidCommands": "On Android devices",
+      "androidCommandsHint": "One beginning in each line. “pm list” allows “pm list packages”. Pipes, quotes and other shell syntax are always refused.",
+      "containerCommands": "In containers",
+      "containerCommandsHint": "One program in each line, with its first arguments when only some are fine.",
+      "invalid": "Use at most 100 lines of up to 200 characters, without shell syntax."
+    }
   }
 }

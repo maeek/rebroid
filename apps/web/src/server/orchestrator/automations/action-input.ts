@@ -7,7 +7,7 @@ import { runAdHocAiSchema, suggestAdHocAiPromptsSchema } from '@rebroid/core/con
 import {
   attachmentIdField,
   runAutomationSchema,
-  runAutomationStepSchema
+  runAutomationStepsSchema
 } from '@rebroid/core/contracts/automation-runs'
 import {
   createAutomationTriggerSchema,
@@ -80,7 +80,7 @@ export const runOnMachineInput = z.strictObject({
 
 export const runAdHocAiInput = runAdHocAiSchema.omit(withoutOwner)
 
-const stepInput = runAutomationStepSchema.pick({ uses: true, with: true, timeoutMs: true })
+const stepInput = runAutomationStepsSchema.shape.steps.element
 
 /** One step on a device, or on the machine in `target`, which takes no attachment. */
 export const runAutomationStepInput = z.union([

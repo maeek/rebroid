@@ -18,6 +18,7 @@ import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
 import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
+import { assertShellRules } from './shell-rules'
 import {
   assertMayRunOn,
   assertMayUseKind,
@@ -137,6 +138,7 @@ export const assertDefinitionPermissions = async (
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
+    assertShellRules(user.scopes, step)
     // A command's own permissions do not tell that one of its steps names an AI model.
     if (stepUsesAi(step)) assertAutomationPermission(user, 'automations:run-ai')
     if (step.uses === 'ai.run') {

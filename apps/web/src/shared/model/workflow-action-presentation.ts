@@ -112,6 +112,7 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'vision.observe': ['Screen & vision', 'Observe screen', 'OCR detections'],
   'vision.locate': ['Screen & vision', 'Find on screen', 'locate OCR element text'],
   'screen.findText': ['Screen & vision', 'Find text in picture', 'OCR read recognize'],
+  'screen.readText': ['Screen & vision', 'Read all text in picture', 'OCR recognize lines'],
   'screen.waitForText': ['Screen & vision', 'Wait for text in picture', 'OCR read recognize visible'],
   'screen.tapText': ['Screen & vision', 'Click text in picture', 'OCR read recognize tap button label'],
   'android.network.allowCidr': ['Network', 'Allow IPv4 address or range', 'CIDR allowlist'],

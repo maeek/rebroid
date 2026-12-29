@@ -1,0 +1,348 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
+import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { writeAccessRules } from '@/server/persistence/access-rules-repository'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
+import { previewFeature } from '@/shared/testing/preview-features'
+import { features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import { admitAssistant } from './access'
+import { answerAssistant } from './handler'
+import { callTool, tools, toolsFor } from './tools'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), revalidateTag: vi.fn() }))
+vi.mock('next/server', async original => ({ ...(await original<object>()), connection: vi.fn() }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+
+describe('the tools of an assistant', () => {
+  const api = usePublicMachineApi()
+  const container = { kind: 'container', name: 'web' } as const
+  const assistant: ApiTokenScope[] = ['machines:control', 'virtual-machines:use']
+
+  const command = (uses: string, needs: string[], more: object = {}) => ({
+    uses,
+    needs,
+    label: '',
+    description: `What ${uses} does.`,
+    requiredPermissions: ['automations:run'],
+    administratorOnly: false,
+    inputSchema: { type: 'object' },
+    outputs: [{ key: 'text', label: '', type: 'string', description: 'The text.' }],
+    editor: {},
+    ...more
+  })
+  const runOf = (stepResults: object[], more: object = {}) => ({
+    id: runId,
+    ownerUserId: 'admin',
+    automationId: 'ephemeral-step-1',
+    automationTriggerId: null,
+    trigger: 'api',
+    status: 'success',
+    targetDeviceId: target.uuid,
+    targetKind: 'virtual-machine',
+    targetHostId: target.hostId,
+    targetProfileMode: null,
+    targetProfileName: null,
+    error: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    startedAt: '2026-01-01T00:00:00.000Z',
+    completedAt: '2026-01-01T00:00:01.000Z',
+    stepResults,
+    ...more
+  })
+  const result = (uses: string, output: object, more: object = {}) => ({
+    stepId: 'step-1',
+    uses,
+    status: 'success',
+    startedAt: '2026-01-01T00:00:00.000Z',
+    completedAt: '2026-01-01T00:00:01.000Z',
+    output,
+    ...more
+  })
+
+  const actorFor = (scopes: ApiTokenScope[]) => {
+    const credential = api.tokenFor(scopes)
+    const request = new Request('https://rebroid.test/api/mcp', { headers: { authorization: `Bearer ${credential}` } })
+    return { actor: authenticateApiToken(request, scopes[0]), credential, signal: new AbortController().signal }
+  }
+  const call = async (name: string, input: unknown, scopes = assistant) => {
+    const tool = tools.find(one => one.name === name)!
+    const { content, isError } = await callTool(tool, tool.input.parse(input), actorFor(scopes), 'request')
+    const words = content[0].type === 'text' ? content[0].text : ''
+    return { words, picture: content.find(({ type }) => type === 'image'), isError }
+  }
+  const started = () => api.changes.find(({ path }) => path === 'POST /automations/steps/runs')?.body
+
+  beforeEach(() => {
+    vi.mocked(recordAuditEvent).mockClear()
+    api.answers['GET /features'] = {
+      ...features,
+      features: [...features.features, previewFeature('feature.mcp', 'automations')]
+    }
+    api.answers['GET /automations/commands'] = [
+      command('mouse.click', ['pointer']),
+      command('screen.capture', ['screen']),
+      command('screen.readText', ['screen']),
+      command('text.type', ['text']),
+      command('machine.start', ['start']),
+      command('machine.shutdown', ['stop']),
+      command('machine.readState', ['state']),
+      command('machine.forceOff', ['stop'], { losesData: true }),
+      command('container.readLogs', ['logs']),
+      command('container.exec', ['exec'], { losesData: true, administratorOnly: true })
+    ]
+    api.answers['POST /automations/steps/runs'] = runOf([], { status: 'queued' })
+    api.answers[`GET /automations/runs/${runId}`] = runOf([result('mouse.click', { summary: 'Clicked.' })])
+    api.answers[`GET /automations/runs/${runId}/picture`] = {
+      picture: { stepId: 'step-2', mimeType: 'image/jpeg', data: 'cGljdHVyZQ==' }
+    }
+    api.answers['GET /platform/docker/workflow-containers'] = [
+      { id: 'a'.repeat(64), name: 'web', image: 'nginx', composeProject: null }
+    ]
+  })
+
+  describe('act', () => {
+    const click = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
+
+    it('runs the steps for the token and shows the end', async () => {
+      const { words, picture, isError } = await call('act', { target, steps: [click] })
+      expect(started()).toMatchObject({
+        ownerUserId: expect.any(String),
+        apiTokenId: expect.any(String),
+        target,
+        steps: [click, { uses: 'screen.capture', with: {} }]
+      })
+      expect(words).toContain(`Run ${runId} succeeded.`)
+      expect(words).toContain('1. mouse.click: success. Clicked.')
+      expect(picture).toEqual({ type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' })
+      expect(isError).toBeUndefined()
+    })
+
+    it('takes no picture of a machine that it switched off', async () => {
+      await call('act', { target, steps: [{ uses: 'machine.shutdown' }] })
+      expect(started()).toMatchObject({ steps: [{ uses: 'machine.shutdown' }] })
+    })
+
+    it('refuses a step that loses data and names the other tool', async () => {
+      const step = { uses: 'machine.forceOff', with: {} }
+      const refused = await call('act', { target, steps: [click, step] })
+      expect(refused).toMatchObject({
+        isError: true,
+        words: expect.stringMatching(/machine\.forceOff.*act_irreversibly/)
+      })
+      expect(started()).toBeUndefined()
+
+      await call('act_irreversibly', { target, step })
+      expect(started()).toMatchObject({ steps: [step] })
+    })
+
+    it('says that an uncertain step may have happened', async () => {
+      api.answers[`GET /automations/runs/${runId}`] = runOf(
+        [result('mouse.click', { commandOutcome: 'uncertain' }, { status: 'failed', error: 'No answer came.' })],
+        { status: 'failed', error: 'No answer came.' }
+      )
+      const { words, isError } = await call('act', { target, steps: [click] })
+      expect(words).toContain('1. mouse.click: uncertain. No answer came.')
+      expect(words).toContain('This may have happened. Look before you repeat it.')
+      expect(isError).toBe(true)
+    })
+
+    it('answers with the id when the run takes long', async () => {
+      api.answers[`GET /automations/runs/${runId}`] = runOf([], { status: 'running' })
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        const answer = call('act', { target, steps: [click] })
+        await vi.waitFor(() => expect(api.reads.some(({ path }) => path.endsWith(runId))).toBe(true))
+        vi.setSystemTime(Date.now() + 30_000)
+        const { words, isError } = await answer
+        expect(words).toContain(`Run ${runId} is still going. Read on with get_run.`)
+        expect(isError).toBeUndefined()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('records the machine and the steps, and never what was typed', async () => {
+      await call('act', { target, steps: [{ uses: 'text.type', with: { text: 'hunter2' } }] })
+      expect(recordAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'mcp.tool',
+          details: expect.objectContaining({ tool: 'act', uses: ['text.type'], targetDeviceId: target.uuid })
+        })
+      )
+      const mcpEntries = vi.mocked(recordAuditEvent).mock.calls.filter(([{ action }]) => action === 'mcp.tool')
+      expect(JSON.stringify(mcpEntries)).not.toContain('hunter2')
+    })
+  })
+
+  describe('what the token may reach', () => {
+    it('needs the scope of the kind of machine', async () => {
+      const { words, isError } = await call('look', { target }, ['machines:control'])
+      expect(words).toContain('virtual-machines:use')
+      expect(isError).toBe(true)
+      expect(JSON.parse((await call('list_machines', {}, ['machines:control'])).words).machines).toEqual([])
+      expect(started()).toBeUndefined()
+    })
+
+    it('reaches Docker containers only while an administrator allows it', async () => {
+      const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
+      expect((await call('look', { target: container }, scopes)).words).toMatch(/administrator does not let/)
+      expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([])
+      expect(started()).toBeUndefined()
+
+      writeAccessRules({ ...defaultAccessRules, dockerContainers: true })
+      expect(JSON.parse((await call('list_machines', {}, scopes)).words).machines).toEqual([
+        { name: 'web', type: 'container', target: container }
+      ])
+      await call('look', { target: container }, scopes)
+      expect(started()).toMatchObject({ steps: [{ uses: 'machine.readState' }, { uses: 'container.readLogs' }] })
+    })
+
+    it('offers and runs shell commands only within the rules', async () => {
+      writeAccessRules({ ...defaultAccessRules, dockerContainers: true })
+      const scopes: ApiTokenScope[] = ['machines:control', 'containers:use']
+      const shell: ApiTokenScope[] = [...scopes, 'machines:shell']
+      const listed = async (of: ApiTokenScope[]) => (await call('list_steps', { type: 'container' }, of)).words
+      expect(await listed(scopes)).not.toContain('container.exec')
+      expect(await listed(shell)).toContain('container.exec')
+
+      const exec = (line: string[], of: ApiTokenScope[]) =>
+        call('act_irreversibly', { target: container, step: { uses: 'container.exec', with: { command: line } } }, of)
+      expect((await exec(['ls'], scopes)).words).toContain('machines:shell')
+      expect((await exec(['rm', '-rf', '/data'], shell)).words).toContain('not on the administrator')
+      expect(started()).toBeUndefined()
+      expect((await exec(['ls', '/data'], shell)).isError).toBeUndefined()
+    })
+
+    it('tells a token only of the tools it can use', () => {
+      const names = (scopes: ApiTokenScope[]) => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
+      expect(names(assistant)).not.toContain('run_workflow')
+      expect(names([...assistant, 'runs:start'])).toContain('run_workflow')
+    })
+
+    it('reads the run of a saved workflow only with the scope for runs', async () => {
+      api.answers[`GET /automations/runs/${runId}`] = runOf([], { automationId: workflowId })
+      expect((await call('get_run', { runId })).words).toContain('runs:read')
+      expect((await call('get_run', { runId }, [...assistant, 'runs:read'])).words).toContain('succeeded')
+    })
+  })
+
+  describe('workflows', () => {
+    it('starts one once for its key', async () => {
+      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
+      await call('run_workflow', { workflowId, target, key: 'first' }, scopes)
+      expect(api.changes[0]).toMatchObject({
+        path: `POST /automations/${workflowId}/api-runs`,
+        body: { target, deliveryKey: expect.any(String), requestDigest: expect.any(String) }
+      })
+    })
+
+    it('does not save what does not pass the check, and says why', async () => {
+      api.answers['POST /automations/validate-yaml'] = {
+        valid: false,
+        definition: null,
+        yaml: null,
+        errors: ['steps[0] is unknown.']
+      }
+      const { words, isError } = await call('save_workflow', { yaml: 'kind: x' }, [...assistant, 'workflows:write'])
+      expect(words).toContain('steps[0] is unknown.')
+      expect(isError).toBe(true)
+      expect(api.changes).toEqual([])
+    })
+  })
+
+  describe('the protocol', () => {
+    const send = async (method: string, params: object = {}, scopes = assistant, headers: object = {}) => {
+      const response = await answerAssistant(
+        new Request('https://rebroid.test/api/mcp', {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${api.tokenFor(scopes)}`,
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            ...headers
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+        })
+      )
+      const body = await response.text()
+      return { status: response.status, body: JSON.parse(body.match(/^data: (.*)$/m)?.[1] ?? body) }
+    }
+
+    it('greets a client of an earlier revision', async () => {
+      const { body } = await send('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'test', version: '1' }
+      })
+      expect(body.result).toMatchObject({ serverInfo: { name: 'rebroid' }, instructions: expect.any(String) })
+    })
+
+    it('lists the tools with their schemas and which of them destroy', async () => {
+      const { body } = await send('tools/list')
+      const listed = new Map<string, { inputSchema: { type: string }; annotations: Record<string, boolean> }>(
+        body.result.tools.map((tool: { name: string }) => [tool.name, tool])
+      )
+      expect([...listed.keys()]).not.toContain('run_workflow')
+      expect(listed.get('look')?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false })
+      expect(listed.get('act_irreversibly')?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true })
+      for (const { inputSchema } of listed.values()) expect(inputSchema.type).toBe('object')
+    })
+
+    it('calls a tool within the one request', async () => {
+      const step = { uses: 'mouse.click', with: { x: 0.5, y: 0.5 } }
+      const { body } = await send('tools/call', { name: 'act', arguments: { target, steps: [step] } })
+      expect(body.result.content).toEqual([
+        { type: 'text', text: expect.stringContaining('succeeded') },
+        { type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' }
+      ])
+    })
+
+    it('runs nothing for an input that does not fit', async () => {
+      const { body } = await send('tools/call', { name: 'act', arguments: { target, steps: [] } })
+      expect(body.error ?? body.result.isError).toBeTruthy()
+      expect(started()).toBeUndefined()
+    })
+
+    it('refuses in plain HTTP who may not connect', async () => {
+      expect(await send('tools/list', {}, ['runs:start'])).toMatchObject({ status: 403 })
+      expect(await send('tools/list', {}, assistant, { authorization: 'Bearer nope' })).toMatchObject({ status: 401 })
+    })
+
+    it('has no stream to listen to', async () => {
+      const response = await answerAssistant(
+        new Request('https://rebroid.test/api/mcp', {
+          headers: { authorization: `Bearer ${api.tokenFor(assistant)}`, accept: 'text/event-stream' }
+        })
+      )
+      expect(response.status).toBe(405)
+    })
+  })
+
+  describe('who gets in', () => {
+    const ask = (headers: Record<string, string> = {}, scopes = assistant) =>
+      admitAssistant(
+        new Request('https://rebroid.test/api/mcp', {
+          method: 'POST',
+          headers: { authorization: `Bearer ${api.tokenFor(scopes)}`, ...headers }
+        })
+      )
+
+    it('is a program with a token for it', async () => {
+      await expect(ask()).resolves.toMatchObject({ actor: { scopes: assistant } })
+      await expect(ask({}, ['runs:start'])).rejects.toMatchObject({ status: 403 })
+      await expect(ask({ authorization: 'Bearer nope' })).rejects.toMatchObject({ status: 401 })
+    })
+
+    it('is no web page and nobody with cookies', async () => {
+      await expect(ask({ origin: 'https://rebroid.test' })).rejects.toMatchObject({ status: 403 })
+      await expect(ask({ cookie: 'session=1' })).rejects.toMatchObject({ status: 403 })
+    })
+
+    it('is nobody while the feature is off', async () => {
+      api.answers['GET /features'] = features
+      await expect(ask()).rejects.toMatchObject({ status: 404 })
+    })
+  })
+})

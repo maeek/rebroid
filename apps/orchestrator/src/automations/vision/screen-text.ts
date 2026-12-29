@@ -43,3 +43,12 @@ export const findScreenText = (
     })
     .sort((a, b) => a.y - b.y || a.x - b.x);
 };
+
+/** All lines read from a screen, from the top left to the bottom right, each with its middle. */
+export const screenLines = (detections: readonly VisionDetection[]) =>
+  detections
+    .flatMap(({ text, center }) => {
+      const line = text?.replace(/\s+/g, ' ').trim();
+      return line ? [{ text: line, x: center.x, y: center.y }] : [];
+    })
+    .sort((a, b) => a.y - b.y || a.x - b.x);

@@ -9,11 +9,14 @@ import {
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient as workflows } from '@/server/orchestrator/automations/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { readAccessRules } from '@/server/persistence/access-rules-repository'
+import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { allPermissionIds, defaultUserPermissions } from '@/shared/permissions/permissions'
 import { executionAuthorizationInput } from './authorization-input'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+vi.mock('@/server/persistence/access-rules-repository', () => ({ readAccessRules: vi.fn() }))
 vi.mock('@/server/auth/user', () => ({ userService: { getUserById: vi.fn() } }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
@@ -44,6 +47,7 @@ const account = {
 }
 describe('execution authorization', () => {
   beforeEach(() => {
+    vi.mocked(readAccessRules).mockReturnValue(defaultAccessRules)
     vi.mocked(userService.getUserById).mockResolvedValue(account as never)
     vi.mocked(apps.getApplication).mockResolvedValue({
       id: 'app',
@@ -485,11 +489,10 @@ describe('execution authorization', () => {
       for (const steps of [[], [command]])
         await expect(authorize(steps, { command: 'container.exec' })).resolves.toMatchObject({ canUseInternet: false })
     })
-    it('refuses webhooks, API tokens and the options of a device, also to an administrator', async () => {
+    it('refuses webhooks and the options of a device, also to an administrator', async () => {
       signIn(true)
       for (const fields of [
         { webhook: true },
-        { apiTokenId: 'token' },
         { operation: 'start' },
         { operation: 'connect' },
         { attachmentId: 'attachment' },
@@ -499,6 +502,20 @@ describe('execution authorization', () => {
       await expect(authorize([{ id: 'key', uses: 'android.key', with: {} }])).rejects.toThrow(
         '"android.key" cannot run on a Docker container'
       )
+    })
+    it('takes an API token with the scope only while the administrator allows it', async () => {
+      signIn(true)
+      const token = { tokenId: 'token', scopes: ['runs:start', 'containers:use'] }
+      await expect(authorize([command], { token })).rejects.toThrow(
+        'The administrator does not let API tokens use Docker containers.'
+      )
+      vi.mocked(readAccessRules).mockReturnValue({ ...defaultAccessRules, dockerContainers: true })
+      await expect(authorize([command], { token })).resolves.toMatchObject({ canUseInternet: false })
+      await expect(authorize([command], { token: { ...token, scopes: ['runs:start'] } })).rejects.toThrow(
+        'This token needs the scope containers:use.'
+      )
+      signIn(false)
+      await expect(authorize([command], { token })).rejects.toThrow('Only administrators')
     })
     it('refuses a workflow of another type', async () => {
       signIn(true)

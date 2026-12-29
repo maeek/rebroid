@@ -30,6 +30,7 @@ const expected = [
   ["feature.ocr", true, "block_new", []],
   ["feature.ai", false, "block_new", []],
   ["feature.workflows", true, "drain_active", []],
+  ["feature.mcp", false, "block_new", ["feature.workflows"]],
   ["feature.image-builder", true, "drain_active", ["feature.docker"]],
   ["feature.resource-quota", true, "block_new", []],
   ["feature.virtual-machines", false, "block_new", []],

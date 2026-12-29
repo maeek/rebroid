@@ -21,6 +21,14 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
   - Virtual machines and containers: **Read machine state**, for conditions.
   - Android and virtual machines: **Find text in picture**, **Wait for text in picture** and **Click text in picture**. They read the screen with `ocr-sidecar` and need no AI model.
 
+- **AI assistants (MCP)**: an assistant such as Claude Code can see and use your machines and workflows, with an API token. It is off until an administrator turns it on under **Features**. See the [user guide](docs/user-guide.md#ai-assistants).
+- An **API access** page under **Administration → Integrations**, with the shell commands that assistants may run, and whether tokens of administrators reach Docker containers that Rebroid did not create. They do not at first.
+- **Read all text in picture**, a workflow step for everything with a screen.
+
+### Changed
+
+- The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
+
 ### Fixed
 
 - The clipboard steps of workflows work on Android devices without an open live screen. Before, they could report success and do nothing.

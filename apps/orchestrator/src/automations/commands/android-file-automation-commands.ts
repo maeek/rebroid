@@ -14,6 +14,7 @@ export const createAndroidFileAutomationCommands =
       label: 'Push file',
       description: 'Writes base64 content to a device file.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['files'],
       schema: filePushSchema,
       execute: async ({ path, contentBase64 }, { files, abortSignal }) => {
@@ -58,6 +59,7 @@ export const createAndroidFileAutomationCommands =
       label: 'Delete file',
       description: 'Deletes a device file.',
       requiredPermissions: ['automations:run'],
+      losesData: true,
       needs: ['files'],
       schema: fileSchema,
       execute: async ({ path }, { files, abortSignal }) => {

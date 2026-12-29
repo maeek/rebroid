@@ -1,4 +1,5 @@
 import {
+  containerTargetSchema,
   containerWorkspaceTargetSchema,
   virtualMachineTargetSchema,
   workflowTargetSchema
@@ -17,7 +18,7 @@ export const oneMachineInput = {
   target: workflowTargetSchema
     .optional()
     .describe(
-      'A device, a virtual machine or a container workspace, which the console calls a container. The API does not start workflows for other Docker containers.'
+      'A device, a virtual machine, a container workspace, which the console calls a container, or another Docker container while an administrator allows tokens to use them.'
     )
 }
 
@@ -29,7 +30,7 @@ export const namesAtMostOneMachine = ({ target, targetDeviceId }: OneMachineInpu
 
 /** What the reference adds to the scope of an operation that can name a machine other than a device. */
 export const machineScopeNote =
-  'With a virtual machine also `virtual-machines:use`, and with a container workspace `container-workspaces:use`.'
+  'With a virtual machine also `virtual-machines:use`, with a container workspace `container-workspaces:use`, and with another Docker container `containers:use`.'
 
 type DeviceOptions = {
   attachmentId?: string
@@ -39,9 +40,15 @@ type DeviceOptions = {
   startPolicy?: string
 }
 
+const machineNouns = {
+  'virtual-machine': 'Virtual machines',
+  'container-workspace': 'Container workspaces',
+  container: 'Docker containers'
+} as const
+
 /** Refuses what only a device has, when the request names another machine. */
 export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, options: DeviceOptions) => {
-  if (target?.kind !== 'virtual-machine' && target?.kind !== 'container-workspace') return
+  if (!target || target.kind === 'device') return
   if (
     options.attachmentId ||
     options.profileMode ||
@@ -49,8 +56,7 @@ export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, opt
     options.useCurrentProfile ||
     options.startPolicy === 'start-if-needed'
   ) {
-    const machines = target.kind === 'virtual-machine' ? 'Virtual machines' : 'Container workspaces'
-    throw new PublicActionError(`${machines} take no attachment, startup or profile options.`, {
+    throw new PublicActionError(`${machineNouns[target.kind]} take no attachment, startup or profile options.`, {
       code: 'validation',
       status: 400
     })
@@ -58,10 +64,14 @@ export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, opt
 }
 
 const namesMachine = z.object({
-  target: z.discriminatedUnion('kind', [virtualMachineTargetSchema, containerWorkspaceTargetSchema])
+  target: z.discriminatedUnion('kind', [
+    virtualMachineTargetSchema,
+    containerWorkspaceTargetSchema,
+    containerTargetSchema
+  ])
 })
 const settingsNameMachine = z.object({ settings: namesMachine })
 
-/** The virtual machine or container workspace that a request body names, also one that was refused. */
+/** The machine other than a device that a request body names, also one that was refused. */
 export const requestedMachine = (body: unknown) =>
   namesMachine.safeParse(body).data?.target ?? settingsNameMachine.safeParse(body).data?.settings.target

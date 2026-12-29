@@ -23,6 +23,7 @@
     "@base-ui/react": "^1.10.0",
     "@devolutions/iron-remote-desktop": "catalog:",
     "@devolutions/iron-remote-desktop-rdp": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
     "@novnc/novnc": "catalog:",
     "@rebroid/core": "workspace:*",
     "@rebroid/rfb": "workspace:*",

@@ -983,6 +983,7 @@
                 "feature.ocr",
                 "feature.ai",
                 "feature.workflows",
+                "feature.mcp",
                 "feature.image-builder",
                 "feature.resource-quota",
                 "feature.virtual-machines",
@@ -5760,14 +5761,14 @@
     },
     "/api/v1/automations/steps/runs": {
       "post": {
-        "operationId": "AutomationsController_runStep",
+        "operationId": "AutomationsController_runSteps",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RunAutomationStepDto"
+                "$ref": "#/components/schemas/RunAutomationStepsDto"
               }
             }
           }
@@ -6241,6 +6242,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AutomationRunDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
+    "/api/v1/automations/runs/{runId}/picture": {
+      "get": {
+        "operationId": "AutomationsController_getRunPicture",
+        "parameters": [
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownerUserId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "example": "user_123"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRunPictureDto"
                 }
               }
             }
@@ -20918,6 +20960,7 @@
               "feature.ocr",
               "feature.ai",
               "feature.workflows",
+              "feature.mcp",
               "feature.image-builder",
               "feature.resource-quota",
               "feature.virtual-machines",
@@ -20994,6 +21037,7 @@
                 "feature.ocr",
                 "feature.ai",
                 "feature.workflows",
+                "feature.mcp",
                 "feature.image-builder",
                 "feature.resource-quota",
                 "feature.virtual-machines",
@@ -21050,7 +21094,7 @@
           },
           "changes": {
             "minItems": 1,
-            "maxItems": 15,
+            "maxItems": 16,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FeatureFlagChangeDto"
@@ -21079,6 +21123,7 @@
               "feature.ocr",
               "feature.ai",
               "feature.workflows",
+              "feature.mcp",
               "feature.image-builder",
               "feature.resource-quota",
               "feature.virtual-machines",
@@ -21101,7 +21146,7 @@
         "properties": {
           "changes": {
             "minItems": 1,
-            "maxItems": 15,
+            "maxItems": 16,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FeatureFlagChangeDto"
@@ -21134,6 +21179,7 @@
                 "feature.ocr",
                 "feature.ai",
                 "feature.workflows",
+                "feature.mcp",
                 "feature.image-builder",
                 "feature.resource-quota",
                 "feature.virtual-machines",
@@ -21172,6 +21218,7 @@
               "feature.ocr",
               "feature.ai",
               "feature.workflows",
+              "feature.mcp",
               "feature.image-builder",
               "feature.resource-quota",
               "feature.virtual-machines",
@@ -21275,6 +21322,7 @@
                 "feature.ocr",
                 "feature.ai",
                 "feature.workflows",
+                "feature.mcp",
                 "feature.image-builder",
                 "feature.resource-quota",
                 "feature.virtual-machines",
@@ -23762,6 +23810,7 @@
                 "feature.ocr",
                 "feature.ai",
                 "feature.workflows",
+                "feature.mcp",
                 "feature.image-builder",
                 "feature.resource-quota",
                 "feature.virtual-machines",
@@ -25597,6 +25646,13 @@
             "type": "boolean",
             "description": "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host."
           },
+          "losesData": {
+            "description": "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "needs": {
             "type": "array",
             "items": {
@@ -26428,7 +26484,7 @@
           "cleared"
         ]
       },
-      "RunAutomationStepDto": {
+      "RunAutomationStepsDto": {
         "type": "object",
         "properties": {
           "ownerUserId": {
@@ -26444,7 +26500,7 @@
             "maxLength": 120
           },
           "target": {
-            "description": "The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only.",
+            "description": "The machine to run the steps on, instead of targetDeviceId. attachmentId is for devices only.",
             "oneOf": [
               {
                 "type": "object",
@@ -26546,30 +26602,50 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "uses": {
-            "type": "string",
-            "maxLength": 120,
-            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
-            "example": "android.tap"
-          },
-          "with": {
-            "type": "object",
-            "additionalProperties": {},
-            "example": {
-              "x": "5%",
-              "y": "5%"
+          "steps": {
+            "minItems": 1,
+            "maxItems": 21,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "uses": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+                  "example": "android.tap"
+                },
+                "with": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "example": {
+                    "x": "5%",
+                    "y": "5%"
+                  }
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 300000
+                }
+              },
+              "required": [
+                "uses",
+                "with"
+              ],
+              "additionalProperties": false
             }
           },
-          "timeoutMs": {
-            "type": "integer",
-            "minimum": 1000,
-            "maximum": 300000
+          "apiTokenId": {
+            "description": "The API token that asked for the run. It is checked again before every step.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
           "ownerUserId",
-          "uses",
-          "with"
+          "steps"
         ],
         "additionalProperties": false
       },
@@ -27339,6 +27415,37 @@
           "stepResults",
           "updatedAt",
           "automationName"
+        ]
+      },
+      "AutomationRunPictureDto": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "nullable": true,
+            "description": "Null when no step of the run took one.",
+            "type": "object",
+            "properties": {
+              "stepId": {
+                "type": "string"
+              },
+              "mimeType": {
+                "type": "string",
+                "example": "image/jpeg"
+              },
+              "data": {
+                "type": "string",
+                "description": "The picture in base64."
+              }
+            },
+            "required": [
+              "stepId",
+              "mimeType",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "picture"
         ]
       },
       "AutomationRunEventPageDto": {
@@ -45174,6 +45281,7 @@
               "feature.ocr",
               "feature.ai",
               "feature.workflows",
+              "feature.mcp",
               "feature.image-builder",
               "feature.resource-quota",
               "feature.virtual-machines",

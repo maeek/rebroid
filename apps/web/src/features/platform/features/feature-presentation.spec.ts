@@ -32,6 +32,7 @@ describe('feature groups', () => {
         'feature.display-webrtc',
         'feature.image-builder',
         'feature.display-virtual',
+        'feature.mcp',
         'feature.ocr',
         'feature.ai',
         'feature.workflows',
@@ -49,7 +50,7 @@ describe('feature groups', () => {
           'feature.remote-desktops'
         ]
       ],
-      ['automation', ['feature.workflows', 'feature.ai', 'feature.ocr']],
+      ['automation', ['feature.workflows', 'feature.ai', 'feature.ocr', 'feature.mcp']],
       ['devices', ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices']],
       ['platform', ['feature.image-builder', 'feature.firewall', 'feature.egress-gateways', 'feature.resource-quota']]
     ])

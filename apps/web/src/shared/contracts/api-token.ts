@@ -16,6 +16,12 @@ export const apiTokenScopes = [
   'container-workspaces:read',
   // As `virtual-machines:use`, for workflows that run on container workspaces.
   'container-workspaces:use',
+  // As `virtual-machines:use`, for Docker containers that Rebroid did not create. The access rules decide too.
+  'containers:use',
+  // What an AI assistant needs to see and use machines step by step, over MCP.
+  'machines:control',
+  // Lets a token with `machines:control` run shell commands, within the access rules.
+  'machines:shell',
   'apks:read',
   'apks:write',
   'users:read',
@@ -27,6 +33,9 @@ export const apiTokenScopes = [
   'platform:read',
   'platform:write'
 ] as const
+
+/** Where AI assistants reach the MCP server. */
+export const mcpPath = '/api/mcp'
 
 export type ApiTokenScope = (typeof apiTokenScopes)[number]
 
@@ -48,4 +57,4 @@ export interface CreateApiTokenInput {
 }
 
 export const personalTokenScopeOptions = (isPlatformAdmin: boolean) =>
-  apiTokenScopes.filter(scope => isPlatformAdmin || !/^(users|groups|audit|platform):/.test(scope))
+  apiTokenScopes.filter(scope => isPlatformAdmin || !/^(containers|users|groups|audit|platform):/.test(scope))

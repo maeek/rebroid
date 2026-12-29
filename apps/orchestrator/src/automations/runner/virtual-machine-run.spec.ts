@@ -608,12 +608,6 @@ describe('a workflow run on a virtual machine', () => {
         await expect(apiRun()).rejects.toThrow(NotFoundException);
         await world.runner.cancel('owner', id);
       });
-
-      it('refuses a container', async () => {
-        await expect(
-          apiRun({ target: { kind: 'container', name: 'web' } }),
-        ).rejects.toThrow('API runs cannot use a container.');
-      });
     });
   });
 });

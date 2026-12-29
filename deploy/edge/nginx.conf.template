@@ -182,6 +182,16 @@ http {
       proxy_cache off;
     }
 
+    # An AI assistant waits here for a run, up to 25 seconds after it started.
+    location = /api/mcp {
+      limit_req zone=public_api_ingress burst=40 nodelay;
+      limit_req_status 429;
+      client_max_body_size 256k;
+      proxy_read_timeout 90s;
+      include /opt/rebroid-edge/web-proxy.conf;
+      proxy_cache off;
+    }
+
     location ^~ /api/internal/ {
       return 404;
     }

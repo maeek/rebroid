@@ -8,7 +8,6 @@ import { authorizeAutomationExecution } from '@/server/automations/authorize-exe
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
-import { kindScopes } from '@/server/orchestrator/automations/target-permissions'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 
 export const POST = async (request: Request) => {
@@ -17,18 +16,19 @@ export const POST = async (request: Request) => {
   const input = executionAuthorizationInput.safeParse(await request.json().catch(() => null))
   if (!input.success) return new Response(null, { status: 400, headers: { 'x-request-id': requestId } })
   try {
-    const { ownerUserId, apiTokenId, target } = input.data
-    if (apiTokenId) {
-      reauthorizeApiToken(ownerUserId, apiTokenId, 'runs:start')
-      if (target && target.kind !== 'container') reauthorizeApiToken(ownerUserId, apiTokenId, kindScopes[target.kind])
-    }
+    const { apiTokenId, ...execution } = input.data
+    // The scope for the kind of machine is checked with the rest of what the token may do.
+    const token = apiTokenId && reauthorizeApiToken(execution.ownerUserId, apiTokenId, 'runs:start', 'machines:control')
     const {
       maxOpenApps,
       maxSessionSeconds = null,
       canUseInternet,
       defaultAiCapabilities,
       groupIds
-    } = await authorizeAutomationExecution(input.data)
+    } = await authorizeAutomationExecution({
+      ...execution,
+      ...(token && { token: { tokenId: token.tokenId, scopes: token.scopes } })
+    })
     if (defaultAiCapabilities !== undefined && request.headers.get(AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER) !== '1') {
       return new Response(null, { status: 503, headers: { 'x-request-id': requestId } })
     }

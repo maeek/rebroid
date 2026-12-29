@@ -16,11 +16,15 @@ import {
   updateAutomationTriggerAction
 } from './automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from './client'
+import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('@/server/persistence/access-rules-repository', () => ({
+  readAccessRules: () => ({ dockerContainers: false })
+}))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
@@ -47,7 +51,11 @@ const everyPermission = Object.fromEntries(allPermissionIds.map(permission => [p
 const accounts = {
   administrator: { isPlatformAdmin: true },
   'an account with every permission': { isPlatformAdmin: false },
-  "an administrator's API token": { isPlatformAdmin: true, tokenId: 'token' }
+  "an administrator's API token": {
+    isPlatformAdmin: true,
+    tokenId: 'token',
+    scopes: ['containers:use'] as ApiTokenScope[]
+  }
 }
 const signIn = (account: keyof typeof accounts) => {
   const user = { ownerUserId: 'owner', permissions: everyPermission, ...accounts[account] } as Account
@@ -130,7 +138,7 @@ beforeEach(() => {
 
 describe.each([
   ['an account with every permission' as const, 'Only administrators can use workflows for Docker containers.'],
-  ["an administrator's API token" as const, 'The API cannot change or run workflows for Docker containers.']
+  ["an administrator's API token" as const, 'The administrator does not let API tokens use Docker containers.']
 ])('workflows for containers and %s', (account, message) => {
   beforeEach(() => {
     signIn(account)

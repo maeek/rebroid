@@ -1,22 +1,13 @@
-import { createHash, createHmac } from 'node:crypto'
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
-import { apiRunReceiptSchema } from '@rebroid/core/contracts/automation-runs'
-import {
-  workflowInputKeyPatternField,
-  workflowInputValueField,
-  workflowSecretChangeField
-} from '@rebroid/core/contracts/automations'
+import { workflowInputKeyPatternField, workflowSecretChangeField } from '@rebroid/core/contracts/automations'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteQuery } from '@/server/http/route-input'
 import { cronExpressionSchema, displayNameSchema } from '@/server/input-schemas'
 import {
   assertAutomationPermission,
-  assertDefinitionPermissions,
-  requireRunnableWorkflow,
-  validatePermittedWorkflowYaml,
-  assertMayViewTarget
+  validatePermittedWorkflowYaml
 } from '@/server/orchestrator/automations/action-helpers'
 import {
   saveAutomationAction,
@@ -28,10 +19,14 @@ import {
   deleteAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
-import { machineRefusalError } from '@/server/orchestrator/automations/schedule-target'
-import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
-import { jsonRequest } from '@/server/orchestrator/request'
 import { actionData, scopedMethod, resource } from './operation'
+import {
+  bearerOf,
+  runInput,
+  startSavedWorkflow,
+  workflowInputs as inputs,
+  workflowRevision as revision
+} from './start-run'
 import {
   assertNoDeviceOptions,
   namesAtMostOneMachine,
@@ -46,26 +41,11 @@ const pageQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional()
 })
 const yaml = z.strictObject({ yaml: z.string().min(1).max(250000) })
-const inputs = z.record(workflowInputKeyPatternField, workflowInputValueField).optional()
 const secretChanges = z
   .record(workflowInputKeyPatternField, workflowSecretChangeField)
   .meta({ writeOnly: true })
   .optional()
-const revision = z.int().nonnegative().optional()
 const writeWorkflow = yaml.extend({ secretChanges, inputRevision: revision })
-const runInput = z.strictObject({
-  targetDeviceId: oneMachineInput.targetDeviceId,
-  attachmentId: z.uuid().optional(),
-  profileMode: z.enum(['persistent', 'temporary']).optional(),
-  profileName: z.string().min(1).max(64).optional(),
-  startPolicy: z.enum(['require-running', 'start-if-needed']).optional(),
-  useCurrentProfile: z.boolean().optional(),
-  inputRevision: revision.describe('Send the revision from GET /workflows when supplying input values.'),
-  inputs,
-  target: oneMachineInput.target
-})
-type RunInput = z.output<typeof runInput>
-
 const receipt = z.strictObject({ id: z.uuid() })
 const runSummary = ({ id, automationId, status, createdAt, startedAt, completedAt, failureCode }: AutomationRun) => ({
   id,
@@ -137,34 +117,6 @@ const scheduleView = z.object({
   nextRunAt: z.string().nullable(),
   lastRunAt: z.string().nullable()
 })
-
-/** A device named in `target` is the same request as one named by its id. */
-const withDeviceId = ({ target, ...input }: RunInput): RunInput => {
-  if (!target) return input
-  return target.kind === 'device' ? { targetDeviceId: target.id, ...input } : { ...input, target }
-}
-
-/** Checks a run on the machine as one by hand. The orchestrator then decides whether the machine is there. */
-const assertMayRun = async (
-  actor: Parameters<typeof requireRunnableWorkflow>[0],
-  workflowId: string,
-  { target, targetDeviceId = '', ...options }: RunInput
-) => {
-  if (!target || target.kind === 'device') {
-    await requireRunnableWorkflow(
-      actor,
-      workflowId,
-      { ...options, targetDeviceId },
-      { manualRun: true, unattended: true }
-    )
-    return
-  }
-  assertMayUseKind(actor, target.kind)
-  assertNoDeviceOptions(target, options)
-  assertMayViewTarget(actor, target.kind)
-  const { definition } = await client.get(actor.ownerUserId, workflowId)
-  await assertDefinitionPermissions(actor, definition, target.kind)
-}
 
 const workflows = resource('workflows:read', 'workflows:write')
 const runsRead = scopedMethod('GET', 'runs:read')
@@ -267,35 +219,13 @@ export const workflowOperations = [
     'Start a saved workflow',
     { body: runInput.refine(namesOneMachine), response: receipt, status: 202, scopeNote: machineScopeNote },
     async ({ actor, params, request }, body) => {
-      assertAutomationPermission(actor, 'automations:run')
-      const input = withDeviceId(body)
-      await assertMayRun(actor, params.id, input)
       const key = request.headers.get('idempotency-key')
       if (key !== null && !/^[!-~]{1,128}$/.test(key))
         throw new PublicActionError('Use a printable idempotency key of 1–128 characters.', {
           code: 'validation',
           status: 400
         })
-      const canonicalInputs = Object.entries(input.inputs ?? {}).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
-      const canonical = JSON.stringify([params.id, { ...input, inputs: canonicalInputs }])
-      // The caller's high-entropy bearer keys this fingerprint so low-entropy secret inputs resist offline guessing.
-      const replay =
-        key === null
-          ? {}
-          : {
-              deliveryKey: createHash('sha256').update(key).digest('hex'),
-              requestDigest: createHmac('sha256', request.headers.get('authorization')!.split(/\s+/).at(-1)!)
-                .update(canonical)
-                .digest('hex')
-            }
-      return jsonRequest(
-        `/automations/${params.id}/api-runs`,
-        'POST',
-        { ...input, ...replay, ownerUserId: actor.ownerUserId, apiTokenId: actor.tokenId },
-        apiRunReceiptSchema
-      ).catch((error: unknown) => {
-        throw machineRefusalError(error)
-      })
+      return startSavedWorkflow(actor, params.id, body, key === null ? null : { key, credential: bearerOf(request) })
     }
   ),
   runsRead('/runs/{id}', 'Read run status', { response: runResponse }, async ({ actor, params }) => {

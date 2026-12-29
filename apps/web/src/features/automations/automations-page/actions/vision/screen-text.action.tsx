@@ -1,3 +1,4 @@
+import { createNoInputAction } from '../shared/definition-builders'
 import { createFieldsAction } from '../shared/fields-action'
 import type { ActionField } from '../shared/fields-action'
 
@@ -46,6 +47,8 @@ export const findScreenTextAction = createFieldsAction({
   fields: textFields,
   summary: ({ text }, t) => (text ? t('screenText.summary', { text }) : t('screenText.summaryEmpty'))
 })
+
+export const readScreenTextAction = createNoInputAction({ uses: 'screen.readText', iconKey: 'search' })
 
 export const waitForScreenTextAction = createFieldsAction({
   uses: 'screen.waitForText',

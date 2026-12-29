@@ -67,6 +67,8 @@ interface CommandDescription {
   label: string;
   description: string;
   requiredPermissions: PermissionId[];
+  /** What it changes can be gone for good, such as files, saved data or unsaved work. */
+  losesData?: true;
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
 }

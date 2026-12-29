@@ -26,6 +26,15 @@ export const automations = defineCapability({
       defaultEnabled: true,
       disablePolicy: "drain_active",
     },
+    "feature.mcp": {
+      dependencies: ["feature.workflows"],
+      label: "AI assistants",
+      description:
+        "An MCP server that lets AI assistants see and use machines with an API token.",
+      owner: "automations",
+      defaultEnabled: false,
+      disablePolicy: "block_new",
+    },
   },
   services: ["ocr-sidecar"],
 });

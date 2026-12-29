@@ -101,6 +101,7 @@ describe('fresh web database', () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all() as Array<{ name: string }>
     expect(tables.map(table => table.name)).toEqual([
+      'access_rules',
       'account_activity',
       'account_policy',
       'account_sessions',
@@ -198,6 +199,7 @@ describe('fresh web database', () => {
     const db = new Database(':memory:')
     migrateWebDatabase(db)
     db.exec(`
+      DROP TABLE access_rules;
       DROP TABLE workflow_shortcuts;
       CREATE TABLE workflow_shortcuts (
         id TEXT PRIMARY KEY NOT NULL,

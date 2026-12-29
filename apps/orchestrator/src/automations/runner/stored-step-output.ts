@@ -4,7 +4,7 @@ const base64 = /^[A-Za-z0-9+/]+={0,2}$/;
 /** Longest text of one output that the run history keeps. */
 export const maxStoredTextLength = 256 * 1024;
 /** Longest screenshot that a step result keeps, as a data URL. */
-export const maxStoredImageLength = 8 * 1024 * 1024;
+const maxStoredImageLength = 8 * 1024 * 1024;
 
 const storedText = (value: string) => {
   if (inlineImage.test(value))

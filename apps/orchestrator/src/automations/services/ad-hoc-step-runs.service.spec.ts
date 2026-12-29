@@ -9,7 +9,7 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 const setup = (device: FoundTarget) => {
   const runner = {
-    enqueueStepTrial: jest.fn().mockResolvedValue({ id: 'run-1' }),
+    enqueueSteps: jest.fn().mockResolvedValue({ id: 'run-1' }),
   };
   const definitions = {
     normalize: jest.fn((raw: unknown) => raw),
@@ -33,9 +33,9 @@ describe('AdHocStepRunsService', () => {
       service.run({
         ownerUserId: 'owner',
         targetDeviceId: 'device',
-        uses: 'android.tap',
-        with: { x: '5%', y: '5%' },
-        timeoutMs: 5000,
+        steps: [
+          { uses: 'android.tap', with: { x: '5%', y: '5%' }, timeoutMs: 5000 },
+        ],
       }),
     ).resolves.toEqual({ id: 'run-1' });
 
@@ -45,7 +45,7 @@ describe('AdHocStepRunsService', () => {
           inputs: [{ key: 'machine', type: 'android', required: true }],
           steps: [
             {
-              id: 'step',
+              id: 'step-1',
               uses: 'android.tap',
               with: { x: '5%', y: '5%' },
               timeoutMs: 5000,
@@ -54,7 +54,7 @@ describe('AdHocStepRunsService', () => {
         },
       }),
     );
-    expect(runner.enqueueStepTrial).toHaveBeenCalledWith(
+    expect(runner.enqueueSteps).toHaveBeenCalledWith(
       'owner',
       expect.anything(),
       {
@@ -77,11 +77,10 @@ describe('AdHocStepRunsService', () => {
         ownerUserId: 'owner',
         targetDeviceId: 'phone',
         attachmentId: 'attachment-1',
-        uses: 'android.tap',
-        with: {},
+        steps: [{ uses: 'android.tap', with: {} }],
       }),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(runner.enqueueStepTrial).not.toHaveBeenCalled();
+    expect(runner.enqueueSteps).not.toHaveBeenCalled();
   });
 
   it('tries a step on a virtual machine as a workflow for virtual machines', async () => {
@@ -93,8 +92,7 @@ describe('AdHocStepRunsService', () => {
     await service.run({
       ownerUserId: 'owner',
       target: { kind: 'virtual-machine', ...machine },
-      uses: 'machine.start',
-      with: {},
+      steps: [{ uses: 'machine.start', with: {} }],
     });
 
     expect(definitions.normalize).toHaveBeenCalledWith(
@@ -106,7 +104,7 @@ describe('AdHocStepRunsService', () => {
     );
     // The provider checks who owns the machine when the run is admitted.
     expect(targets.assertOwnerAccess).not.toHaveBeenCalled();
-    expect(runner.enqueueStepTrial).toHaveBeenCalledWith(
+    expect(runner.enqueueSteps).toHaveBeenCalledWith(
       'owner',
       expect.anything(),
       {
@@ -124,8 +122,7 @@ describe('AdHocStepRunsService', () => {
     await service.run({
       ownerUserId: 'owner',
       target: { kind: 'container-workspace', id: 'workspace' },
-      uses: 'machine.start',
-      with: {},
+      steps: [{ uses: 'machine.start', with: {} }],
     });
     expect(definitions.normalize).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -136,7 +133,7 @@ describe('AdHocStepRunsService', () => {
         }),
       }),
     );
-    expect(runner.enqueueStepTrial).toHaveBeenCalledWith(
+    expect(runner.enqueueSteps).toHaveBeenCalledWith(
       'owner',
       expect.anything(),
       {
@@ -147,9 +144,41 @@ describe('AdHocStepRunsService', () => {
     );
   });
 
+  it('runs several steps in order for an API token, also on a Docker container', async () => {
+    const { service, runner, definitions } = setup({ offer: 'container' });
+    await service.run({
+      ownerUserId: 'owner',
+      target: { kind: 'container', name: 'web' },
+      steps: [
+        { uses: 'container.readLogs', with: {} },
+        { uses: 'machine.restart', with: {} },
+      ],
+      apiTokenId: 'token',
+    });
+    expect(definitions.normalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spec: {
+          inputs: [{ key: 'machine', type: 'docker', required: true }],
+          steps: [
+            { id: 'step-1', uses: 'container.readLogs', with: {} },
+            { id: 'step-2', uses: 'machine.restart', with: {} },
+          ],
+        },
+      }),
+    );
+    expect(runner.enqueueSteps).toHaveBeenCalledWith(
+      'owner',
+      expect.anything(),
+      expect.objectContaining({
+        targetKind: 'container',
+        targetDeviceId: 'web',
+        apiGrant: { apiTokenId: 'token' },
+      }),
+    );
+  });
+
   it.each([
     ['no machine', {}],
-    ['a container', { target: { kind: 'container', name: 'web' } }],
     [
       'two machines',
       { targetDeviceId: 'device', target: { kind: 'device', id: 'other' } },
@@ -167,11 +196,10 @@ describe('AdHocStepRunsService', () => {
       service.run({
         ownerUserId: 'owner',
         ...target,
-        uses: 'machine.start',
-        with: {},
+        steps: [{ uses: 'machine.start', with: {} }],
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(runner.enqueueStepTrial).not.toHaveBeenCalled();
+    expect(runner.enqueueSteps).not.toHaveBeenCalled();
   });
 
   it('starts nothing when the step does not validate', async () => {
@@ -184,10 +212,9 @@ describe('AdHocStepRunsService', () => {
       service.run({
         ownerUserId: 'owner',
         targetDeviceId: 'device',
-        uses: 'android.nope',
-        with: {},
+        steps: [{ uses: 'android.nope', with: {} }],
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(runner.enqueueStepTrial).not.toHaveBeenCalled();
+    expect(runner.enqueueSteps).not.toHaveBeenCalled();
   });
 });

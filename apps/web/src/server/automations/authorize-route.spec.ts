@@ -68,18 +68,19 @@ describe('private execution authorization endpoint', () => {
         expect.objectContaining({ target: machine, command: 'machine.start' })
       )
     })
-    it('checks both scopes of a token before every command, and stops once one is gone', async () => {
+    it('reads the token again before every command, and passes its scopes on', async () => {
       const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
+      const scopes = ['runs:start', 'virtual-machines:use'] as const
+      vi.mocked(reauthorizeApiToken).mockReturnValue({ tokenId: apiTokenId, scopes } as never)
       const start = () => send({ target: machine, command: 'machine.start', apiTokenId })
       expect((await start()).status).toBe(204)
-      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([
-        ['u', apiTokenId, 'runs:start'],
-        ['u', apiTokenId, 'virtual-machines:use']
-      ])
+      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
+      expect(authorizeAutomationExecution).toHaveBeenCalledWith(
+        expect.objectContaining({ target: machine, token: { tokenId: apiTokenId, scopes } })
+      )
       vi.mocked(authorizeAutomationExecution).mockClear()
-      vi.mocked(reauthorizeApiToken).mockImplementation((_owner, _token, scope) => {
-        if (scope === 'virtual-machines:use') throw new PublicActionError('denied', { code: 'forbidden' })
-        return {} as never
+      vi.mocked(reauthorizeApiToken).mockImplementation(() => {
+        throw new PublicActionError('denied', { code: 'forbidden' })
       })
       expect((await start()).status).toBe(403)
       expect(authorizeAutomationExecution).not.toHaveBeenCalled()
@@ -87,7 +88,7 @@ describe('private execution authorization endpoint', () => {
     it('asks a token for a device for no other scope', async () => {
       const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
       expect((await send({ targetDeviceId: 'a', apiTokenId })).status).toBe(204)
-      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start']])
+      expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
     })
     it.each([
       ['no target', {}],
@@ -98,7 +99,7 @@ describe('private execution authorization endpoint', () => {
       expect(authorizeAutomationExecution).not.toHaveBeenCalled()
     })
   })
-  it('checks the scope of a token for container workspaces, and answers a start with the groups', async () => {
+  it('answers the start of a container workspace with the groups', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')
     const apiTokenId = '3f0a4c1e-6a51-4d56-9a5e-1c2d3e4f5a6b'
     const target = { kind: 'container-workspace', id: '7f0c9a52-8f0e-4b8c-9a3e-0d8f8f6f0c01' }
@@ -123,10 +124,7 @@ describe('private execution authorization endpoint', () => {
     const response = await start(['g1', 'g2'])
     expect(response.status).toBe(204)
     expect(response.headers.get(workspaceCallerHeaders.groups)).toBe('g1,g2')
-    expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([
-      ['u', apiTokenId, 'runs:start'],
-      ['u', apiTokenId, 'container-workspaces:use']
-    ])
+    expect(vi.mocked(reauthorizeApiToken).mock.calls).toEqual([['u', apiTokenId, 'runs:start', 'machines:control']])
     expect((await start([])).headers.get(workspaceCallerHeaders.groups)).toBe('')
     expect((await start()).headers.has(workspaceCallerHeaders.groups)).toBe(false)
   })

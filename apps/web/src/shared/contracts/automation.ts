@@ -3,7 +3,8 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { RunAdHocAi, SuggestAdHocAiPrompts } from '@rebroid/core/contracts/automation-ai'
 import type {
   RunAutomation,
-  RunAutomationStep,
+  AdHocStep,
+  RunAutomationSteps,
   WorkflowRunHistoryQuery as HistoryQuery
 } from '@rebroid/core/contracts/automation-runs'
 import type {
@@ -119,7 +120,9 @@ export type MissingMachines = Partial<
   Record<WorkflowMachineType, 'failed' | 'engineAway' | 'unidentified' | 'dockerOff' | 'notAllowed'>
 >
 
-/** One workflow step tried on a running device from its Workflows tab. */
-export type RunAutomationStepInput = WithoutOwner<RunAutomationStep>
+/** Workflow steps run in order on a machine, without a stored workflow. */
+export type RunAutomationStepsInput = WithoutOwner<RunAutomationSteps>
+/** One workflow step tried on a machine from its Workflows tab. */
+export type RunAutomationStepInput = Omit<RunAutomationStepsInput, 'steps' | 'apiTokenId'> & AdHocStep
 export type RunAdHocAiAutomationInput = WithoutOwner<RunAdHocAi>
 export type SuggestAdHocAiPromptsInput = WithoutOwner<SuggestAdHocAiPrompts>

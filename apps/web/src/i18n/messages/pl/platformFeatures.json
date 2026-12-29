@@ -10,6 +10,7 @@
     "workflows": "Przepływy pracy",
     "ai": "AI",
     "ocr": "Rozpoznawanie OCR",
+    "mcp": "Asystenci AI (MCP)",
     "displayVirtual": "Wirtualne ekrany",
     "displayWebrtc": "Strumieniowanie WebRTC",
     "externalDevices": "Urządzenia zewnętrzne",
@@ -45,6 +46,7 @@
   },
   "destinations": {
     "ocr": "Ustawienia połączenia",
+    "mcp": "Zasady dostępu",
     "firewall": "Otwórz zaporę",
     "egressGateways": "Zarządzaj bramami wyjściowymi",
     "casting": "Pokaż sesje",

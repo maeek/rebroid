@@ -6,6 +6,7 @@ import {
   applicationWorkflowScopeSchema,
   automationRunEventPageSchema,
   automationRunEventSchema,
+  automationRunPictureSchema,
   automationRunSchema,
   workflowRunHistoryPageSchema,
   workflowRunHistoryQuerySchema,
@@ -89,6 +90,16 @@ export class AutomationRunsController {
     @Query('ownerUserId') ownerUserId: string,
   ) {
     return this.details.getRun(ownerUserId, runId);
+  }
+
+  @Get(':runId/picture')
+  @ApiOperation(automationsOperation('getRunPicture'))
+  @ApiOkResponse({ standardSchema: automationRunPictureSchema })
+  getRunPicture(
+    @Param('runId') runId: string,
+    @Query({ schema: automationOwnerQuerySchema }) query: AutomationOwnerQuery,
+  ) {
+    return this.details.getRunPicture(query.ownerUserId, runId);
   }
 
   @RequiresFeature('feature.workflows')

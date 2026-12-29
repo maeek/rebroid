@@ -131,7 +131,7 @@ describe('the public API and virtual machines', () => {
     const onContainer = { ...settings, target: { kind: 'container', name: 'web' } }
     expect(await send(full, 'POST', '/shortcuts', onContainer)).toMatchObject({
       status: 403,
-      body: { error: { message: 'The API cannot change or run workflows for Docker containers.' } }
+      body: { error: { message: 'The administrator does not let API tokens use Docker containers.' } }
     })
   })
 

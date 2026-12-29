@@ -1,4 +1,4 @@
-import { IconSchema, IconTextRecognition } from '@tabler/icons-react'
+import { IconApi, IconSchema, IconTextRecognition } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { pagePath } from '@/shared/navigation/path'
 import type { CapabilityPresentation } from './definition'
@@ -26,6 +26,13 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       order: 50,
       group: 'automation',
       destination: { label: 'ocr', href: pagePath('/admin/integrations/ocr') }
+    },
+    'feature.mcp': {
+      name: 'mcp',
+      Icon: IconApi,
+      order: 55,
+      group: 'automation',
+      destination: { label: 'mcp', href: pagePath('/admin/integrations/api-access') }
     }
   }
 }

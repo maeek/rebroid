@@ -1,4 +1,4 @@
-import { IconPuzzle, IconTextRecognition } from '@tabler/icons-react'
+import { IconApi, IconPuzzle, IconTextRecognition } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
 import { resourceIcons } from '../resource-icons'
 
@@ -22,6 +22,7 @@ export const integrationsArea = defineArea({
       Icon: IconTextRecognition,
       feature: 'feature.ocr',
       healthId: 'ocr'
-    }
+    },
+    '/admin/integrations/api-access': { title: 'apiAccess', nav: true, Icon: IconApi }
   }
 })

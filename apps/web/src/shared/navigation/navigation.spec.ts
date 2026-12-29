@@ -107,7 +107,7 @@ describe('administration groups', () => {
         '/admin/system/metrics',
         '/admin/system/logs'
       ],
-      integrations: ['/admin/integrations/ai-providers', '/admin/integrations/ocr'],
+      integrations: ['/admin/integrations/ai-providers', '/admin/integrations/ocr', '/admin/integrations/api-access'],
       security: [
         '/admin/security/users',
         '/admin/security/groups',
@@ -132,7 +132,7 @@ describe('administration groups', () => {
   })
 
   it('leaves out a group whose feature is off, and a page whose own feature is off', () => {
-    expect(Object.keys(groups(admin, () => false))).toEqual(['system', 'security'])
+    expect(Object.keys(groups(admin, () => false))).toEqual(['system', 'integrations', 'security'])
     expect(groups(admin, without('feature.docker'))).not.toHaveProperty('docker')
     expect(groups(admin, without('feature.android'))).not.toHaveProperty('android')
     expect(groups(admin, without('feature.virtual-machines'))).not.toHaveProperty('virtualMachines')

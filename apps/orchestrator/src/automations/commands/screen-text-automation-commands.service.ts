@@ -5,7 +5,11 @@ import {
   AUTOMATION_OCR,
   type AutomationOcrPort,
 } from '../vision/automation-ocr.port';
-import { findScreenText, type FoundScreenText } from '../vision/screen-text';
+import {
+  findScreenText,
+  screenLines,
+  type FoundScreenText,
+} from '../vision/screen-text';
 import { normalizedPointToPixels } from '../vision/vision-geometry';
 import { AutomationCommandFailure } from './automation-command-failure';
 import {
@@ -105,6 +109,44 @@ export class ScreenTextAutomationCommandsService {
         },
       }),
       defineAutomationCommand({
+        uses: 'screen.readText',
+        label: 'Read all text in picture',
+        description:
+          'Reads all text in a picture of the screen, line by line with where each line is.',
+        requiredPermissions: ['automations:run'],
+        needs: ['screen'],
+        schema: z.object({}),
+        outputs: [
+          {
+            key: 'text',
+            label: 'Text',
+            type: 'string',
+            description: 'The lines from top to bottom.',
+          },
+          {
+            key: 'lineCount',
+            label: 'Line count',
+            type: 'number',
+            description: 'How many lines were read.',
+          },
+        ],
+        execute: async (_input, context) => {
+          const lines = screenLines(
+            await this.recognize(context, context.abortSignal),
+          );
+          return {
+            summary: lines.length
+              ? `Read ${lines.length} lines of text.`
+              : 'There is no text on the screen.',
+            data: {
+              text: lines.map(({ text }) => text).join('\n'),
+              lineCount: lines.length,
+              lines,
+            },
+          };
+        },
+      }),
+      defineAutomationCommand({
         uses: 'screen.waitForText',
         label: 'Wait for text in picture',
         description:
@@ -169,6 +211,13 @@ export class ScreenTextAutomationCommandsService {
 
   private async look(
     { text, match }: TextInput,
+    context: ScreenContext,
+    signal?: AbortSignal,
+  ) {
+    return findScreenText(await this.recognize(context, signal), text, match);
+  }
+
+  private async recognize(
     { screen, recordOcrExchange, deadline }: ScreenContext,
     signal?: AbortSignal,
   ) {
@@ -191,7 +240,7 @@ export class ScreenTextAutomationCommandsService {
         'The text on the screen could not be read.',
         'failed',
       );
-    return findScreenText(result.detections, text, match);
+    return result.detections;
   }
 }
 

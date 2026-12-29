@@ -77,6 +77,7 @@
       "typeText": "Type text",
       "capture": "Capture screenshot",
       "findText": "Find text in picture",
+      "readText": "Read all text in picture",
       "waitForText": "Wait for text in picture",
       "tapText": "Click text in picture"
     },
@@ -169,6 +170,7 @@
       "typeText": "Types text into the field that has the focus on the screen.",
       "capture": "Captures a PNG screenshot artifact.",
       "findText": "Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there.",
+      "readText": "Reads all text in a picture of the screen, without an AI model, line by line from top to bottom.",
       "waitForText": "Reads the text in pictures of the screen, without an AI model, until a text is there.",
       "tapText": "Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it."
     },

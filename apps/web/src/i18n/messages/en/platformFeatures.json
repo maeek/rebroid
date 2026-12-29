@@ -10,6 +10,7 @@
     "workflows": "Workflows",
     "ai": "AI",
     "ocr": "OCR perception",
+    "mcp": "AI assistants (MCP)",
     "displayVirtual": "Virtual displays",
     "displayWebrtc": "WebRTC streaming",
     "externalDevices": "External devices",
@@ -45,6 +46,7 @@
   },
   "destinations": {
     "ocr": "Connection settings",
+    "mcp": "Access rules",
     "firewall": "Open firewall",
     "egressGateways": "Manage egress gateways",
     "casting": "View sessions",

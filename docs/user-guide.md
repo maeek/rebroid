@@ -333,15 +333,15 @@ Steps for the screen take a screenshot, tap, click, scroll, drag, type text and 
 
 ### Text in a picture
 
-**Find text in picture**, **Wait for text in picture** and **Click text in picture** read the text in a screenshot, on Android devices and virtual machines. They need the `ocr-sidecar` service and no AI model.
+**Find text in picture**, **Wait for text in picture**, **Click text in picture** and **Read all text in picture** read the text in a screenshot, on Android devices, virtual machines and apps and desktops in containers. They need the `ocr-sidecar` service and no AI model.
 
 - Reading a picture is less exact than a label. Choose a text that is long and stands alone, and check the result with **Try a step**.
 - When the text is there more than once, the step takes the one nearest to the top.
-- **Find text in picture** looks once and does not fail without the text: its output `commandOutcome` is `not_found` then. The other two end as a timeout.
+- **Find text in picture** looks once and does not fail without the text: its output `commandOutcome` is `not_found` then. **Wait for text in picture** and **Click text in picture** end as a timeout.
 
 ### On a Docker container
 
-Only administrators can use these workflows. Webhooks and API tokens do not start them.
+Only administrators can use these workflows. Webhooks do not start them, and [API tokens](#api-tokens) only when an administrator allows it.
 
 - **Power** steps start, stop, restart, force off, pause or resume a container, read its state, and wait until it runs, is off or passes its health check.
 - **Read container log** reads up to 1,000 of the newest lines, 64 KiB at most, and saves them in the run.
@@ -395,9 +395,31 @@ Finished runs are kept for seven days by default. Administrators can change this
 
 ## API tokens
 
-Accounts with the **Use personal API tokens** permission create tokens with **Generate token** under **Account → Security**. A token is shown once and expires after the time you choose. Send `Authorization: Bearer <token>` to `/api/public/v1`. **API reference** in the account menu opens an interactive explorer for your installation.
+Accounts with the **Use personal API tokens** permission create tokens with **Generate token** under **Account → Security**. Start with a preset, such as **AI assistant** or **CI pipeline**, and choose for each area what the token may do. It never may do more than you. A token is shown once and expires after the time you choose. Send `Authorization: Bearer <token>` to `/api/public/v1`. **API reference** in the account menu opens an interactive explorer for your installation.
 
 To use virtual machines, a token needs the scope `virtual-machines:use` besides its other scopes. Tokens made before Rebroid had this scope need to be replaced. `GET /virtual-machines`, with the scope `virtual-machines:read`, lists yours. For apps and desktops in containers, the scopes are `container-workspaces:use` and `container-workspaces:read`, and the list is `GET /container-workspaces`. Pass an item's `target` to a run, a schedule or a webhook listener.
+
+Tokens do not reach other Docker containers at first. An administrator can allow it with **Other Docker containers** under **Administration → Integrations → API access**. Then a token of an administrator with the scope `containers:use` can start workflows on them. Rebroid's own containers stay refused.
+
+## AI assistants
+
+An assistant such as Claude Code can see and use your machines, and make and run workflows. It connects over MCP, with an API token of yours.
+
+1. An administrator turns on **AI assistants (MCP)** under **Administration → Features**.
+2. Under **Account → Security**, generate a token with the **AI assistant** preset. Leave out what the assistant does not need.
+3. Give the assistant the address `https://<your Rebroid>/api/mcp` and the token. For Claude Code:
+
+```bash
+claude mcp add --transport http rebroid https://<your Rebroid>/api/mcp --header "Authorization: Bearer <token>"
+```
+
+- While the assistant uses a machine, nobody else can click or type there. Each use is a run, which you can stop like that of a workflow.
+- Steps that can lose data, such as forcing a machine off or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
+- Text on a screen can try to give the assistant orders. Do not leave it alone with a machine that is signed in to something important.
+- Shell commands need **Control and shell** in the token. Which ones may run is set for all assistants under **Administration → Integrations → API access**. At first only a short list of commands that read is allowed.
+- What each assistant did is in the audit log, without the text it typed.
+
+An assistant that runs on its vendor's servers, such as Claude on the web, can only connect when your Rebroid is reachable from the internet.
 
 ## Outbound network access
 
