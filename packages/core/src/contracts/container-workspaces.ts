@@ -140,6 +140,10 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
     description:
       "When the workspace stops because nobody watches it. Null until 5 minutes before, or half of an idle time under 10 minutes.",
   }),
+  usedByWorkflow: z.boolean().meta({
+    description:
+      "Whether a workflow uses its screen now. People see the screen then, and their mouse and keyboard do nothing.",
+  }),
   createdAt: isoDateTimeField,
   updatedAt: isoDateTimeField,
 });

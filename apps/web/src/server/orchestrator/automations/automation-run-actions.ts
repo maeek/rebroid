@@ -169,7 +169,7 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
 /** What a step is tried on, once the account may use it. The orchestrator checks who owns a virtual machine. */
 const stepTrialTarget = async (user: AutomationUser, input: z.infer<typeof runAutomationStepInput>) => {
   if ('target' in input) {
-    assertAutomationPermission(user, 'virtual-machines:view')
+    assertMayViewTarget(user, input.target.kind)
     return input.target.kind
   }
   const external = await assertTargetApplication(input.targetDeviceId)
@@ -178,9 +178,9 @@ const stepTrialTarget = async (user: AutomationUser, input: z.infer<typeof runAu
 }
 
 /**
- * Tries one workflow step on a running device or on a virtual machine. Like a draft test run it needs editing as well
- * as running, and the step is checked against the account's command permissions; it never starts the device or picks a
- * profile.
+ * Tries one workflow step on a running device, a virtual machine or a container workspace. Like a draft test run it
+ * needs editing as well as running. The step is checked against the account's command permissions, and it never starts
+ * the device or picks a profile.
  */
 export const runAutomationStepAction = async (request: RunAutomationStepInput) =>
   runSafeAction(
@@ -189,7 +189,7 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:manage')
       const target = await stepTrialTarget(user, input)
-      const type = target === 'virtual-machine' ? target : 'android'
+      const type = 'target' in input ? input.target.kind : 'android'
       const definition: AutomationDefinition = {
         apiVersion: AUTOMATION_API_VERSION,
         kind: AUTOMATION_KIND,

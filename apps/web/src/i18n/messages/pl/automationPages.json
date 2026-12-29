@@ -226,7 +226,7 @@
   "stepTrial": {
     "title": "Wypróbuj krok",
     "description": "Wykonuje teraz jeden krok na tym urządzeniu. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
-    "machineDescription": "Wykonuje teraz jeden krok na tej maszynie wirtualnej. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
+    "machineDescription": "Wykonuje teraz jeden krok {type, select, workspace {w tej aplikacji lub na tym pulpicie} other {na tej maszynie wirtualnej}}. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
     "columns": {
       "step": "Krok",
       "status": "Stan",

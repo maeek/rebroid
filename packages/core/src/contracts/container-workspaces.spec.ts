@@ -38,6 +38,7 @@ const workspace: ContainerWorkspace = {
   problem: null,
   lastViewedAt: "2026-12-24T10:00:00.000Z",
   stopsAt: null,
+  usedByWorkflow: false,
   createdAt: "2026-12-24T09:00:00.000Z",
   updatedAt: "2026-12-24T10:00:00.000Z",
 };

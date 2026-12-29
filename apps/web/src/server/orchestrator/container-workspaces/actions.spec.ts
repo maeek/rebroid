@@ -37,6 +37,7 @@ const workspace = {
   problem: null,
   lastViewedAt: null,
   stopsAt: null,
+  usedByWorkflow: false,
   createdAt: '2026-12-24T10:00:00.000Z',
   updatedAt: '2026-12-24T10:00:00.000Z'
 }

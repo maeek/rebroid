@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
+import { mayRunWorkflows } from '@/server/automations/may-run-workflows'
 import {
   readContainerWorkspace,
   readContainerWorkspaceCatalog,
@@ -10,6 +11,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
+import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { WorkspaceFrame } from './workspace-frame'
 import { WorkspaceLoading } from './workspace-loading'
 import { WorkspacePageFailure } from './workspace-page'
@@ -31,10 +33,11 @@ export const WorkspaceFrameContent = async ({
   const [{ id }, user] = await Promise.all([params, getCurrentUserContext()])
   const abilities = containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, catalog, templates] = await Promise.all([
+  const [read, catalog, templates, workflows] = await Promise.all([
     readOrchestratorPage(() => readContainerWorkspace(id), { allowMissing: true }),
     readOrchestratorPage(readContainerWorkspaceCatalog),
-    readOrchestratorPage(readWorkspaceTemplates)
+    readOrchestratorPage(readWorkspaceTemplates),
+    mayRunWorkflows(user.permissions)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) return <WorkspacePageFailure requestId={read.failure.requestId} />
@@ -49,6 +52,15 @@ export const WorkspaceFrameContent = async ({
       templates={templates.ok ? templates.data.templates : null}
       abilities={abilities}
       owner={user.isPlatformAdmin ? { name: getOwnerDisplayName(ownerNames, ownerUserId) } : undefined}
+      workflows={
+        workflows
+          ? {
+              mine: ownerUserId === user.ownerUserId,
+              canViewFullTrace: canViewFullWorkflowTrace(user.permissions),
+              canTrySteps: canInspectWorkflowRuns(user.permissions)
+            }
+          : null
+      }
     >
       {children}
     </WorkspaceFrame>
@@ -71,6 +83,7 @@ export const workspaceSectionPage = (view: ContainerWorkspaceView) => async () =
   const user = await getCurrentUserContext()
   const abilities = containerWorkspaceAbilities(user.permissions, user.isPlatformAdmin)
   // A section the account cannot use has no page.
-  if (!abilities.view || !containerWorkspaceViewsFor(abilities).includes(view)) notFound()
+  const workflows = view === 'workflows' && (await mayRunWorkflows(user.permissions))
+  if (!abilities.view || !containerWorkspaceViewsFor(abilities, workflows).includes(view)) notFound()
   return <WorkspaceSection view={view} />
 }

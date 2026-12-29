@@ -287,7 +287,8 @@
     },
     "views": {
       "overview": "Overview",
-      "files": "Files"
+      "files": "Files",
+      "workflows": "Workflows"
     },
     "layout": {
       "sections": "Container sections",

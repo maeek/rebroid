@@ -32,6 +32,7 @@ import {
   showViewerPointHint
 } from '@/shared/model/viewer-point-hint'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -57,12 +58,16 @@ import {
   triedStepsYaml,
   type TriedStep
 } from './step-trial-model'
-import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automation'
+import type { AutomationCommand, AutomationRun, RunAutomationStepInput } from '@/shared/contracts/automation'
 import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 /** What people try first: a tap on a device, a click on a desktop. */
-const preferredSteps = { android: 'screen.tap', 'virtual-machine': 'mouse.click' } as const
+const preferredSteps = {
+  android: 'screen.tap',
+  'virtual-machine': 'mouse.click',
+  'container-workspace': 'mouse.click'
+} as const
 const pollMs = 400
 const pollLimitMs = 6 * 60_000
 
@@ -172,12 +177,12 @@ const trialOf = (machine: WorkflowStepToolsTarget) => {
       target: { targetDeviceId: deviceId, ...(attachmentId && { attachmentId }) }
     } as const
   }
-  const { hostId, uuid } = machine
-  return {
-    type: 'virtual-machine',
-    on: 'virtual-machine',
-    target: { target: { kind: 'virtual-machine', hostId, uuid } }
-  } as const
+  // The props of the component may hold more than the target.
+  const target: NonNullable<RunAutomationStepInput['target']> =
+    machine.kind === 'container-workspace'
+      ? { kind: machine.kind, id: machine.id }
+      : { kind: machine.kind, hostId: machine.hostId, uuid: machine.uuid }
+  return { type: machine.kind, on: machine.kind, target: { target } } as const
 }
 
 /** Tries one workflow step at a time on the machine, and turns the steps that worked into a workflow. */
@@ -359,7 +364,7 @@ function StepTrial(machine: WorkflowStepToolsTarget) {
       <Section
         surface='panel'
         title={t('title')}
-        description={t(device ? 'description' : 'machineDescription')}
+        description={device ? t('description') : t('machineDescription', { type: machineTypeWord(trial.type) })}
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >

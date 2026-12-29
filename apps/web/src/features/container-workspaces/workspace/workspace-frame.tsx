@@ -24,6 +24,7 @@ import { EphemeralBadge } from '../ephemeral-badge'
 import { useWorkspacePageLabels } from './use-workspace-page-labels'
 import { useWorkspaceScreen } from './use-workspace-screen'
 import { containerWorkspaceViewsFor } from './workspace-views'
+import type { WorkspaceWorkflowAccess } from './workspace-workflows'
 import type {
   ContainerWorkspace,
   ContainerWorkspaceCatalog,
@@ -37,6 +38,7 @@ type WorkspaceFrameState = {
   catalog: ContainerWorkspaceCatalog | null
   abilities: ContainerWorkspaceAbilities
   owner?: { name: string | null }
+  workflows: WorkspaceWorkflowAccess | null
   changeIdleLimit?: () => void
 }
 
@@ -55,6 +57,8 @@ export type WorkspaceFrameProps = {
   templates: readonly WorkspaceTemplate[] | null
   abilities: ContainerWorkspaceAbilities
   owner?: { name: string | null }
+  /** Null while the account may not run workflows, or the feature is off. */
+  workflows?: WorkspaceWorkflowAccess | null
   /** The open section. Without it the frame follows the address, as it does in the container's layout. */
   view?: ContainerWorkspaceView
   children: ReactNode
@@ -70,6 +74,7 @@ export const WorkspaceFrame = ({
   templates,
   abilities,
   owner,
+  workflows = null,
   view: shownSection,
   children
 }: WorkspaceFrameProps) => {
@@ -84,6 +89,7 @@ export const WorkspaceFrame = ({
       templates,
       abilities,
       administrator: owner !== undefined,
+      workflowsHref: workflows?.mine ? containerWorkspaceHref(initial.id, 'workflows') : undefined,
       fullPageHref: containerWorkspaceViewerHref(initial.id)
     })
   const { state, name } = workspace
@@ -96,6 +102,7 @@ export const WorkspaceFrame = ({
         catalog,
         abilities,
         owner,
+        workflows,
         changeIdleLimit: abilities.changeIdleLimit ? () => actions.ask('idleLimit', workspace) : undefined
       }}
     >
@@ -149,7 +156,7 @@ export const WorkspaceFrame = ({
           )
         }}
         labels={labels}
-        sections={containerWorkspaceViewsFor(abilities).map(id => ({
+        sections={containerWorkspaceViewsFor(abilities, workflows !== null).map(id => ({
           id,
           label: t(`page.views.${id}`),
           href: containerWorkspaceHref(workspace.id, id),

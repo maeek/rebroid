@@ -8,6 +8,10 @@ export type WorkspaceScreenProps = {
   canControl: boolean
   /** Whether the page reads the workspace as running. Without it the screen opens nothing. */
   running: boolean
+  /** Whether a workflow uses the screen now, and drops what people type and click there. */
+  usedByWorkflow?: boolean
+  /** Where the account finds the runs of the workspace. Omit it for one that has no such page. */
+  workflowsHref?: Route
   /** Where the screen has a window of its own. Omit it there. */
   fullPageHref?: Route
   /** The stream ended, with the orchestrator's reason or one of the browser's. The screen connects again by itself. */

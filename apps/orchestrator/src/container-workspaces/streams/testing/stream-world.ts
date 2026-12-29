@@ -83,6 +83,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     tokens,
     workspaces.workspaces,
     workspaces.changes,
+    workspaces.status,
   );
   holds.onModuleInit();
   const streams = new WorkspaceStreamsService(

@@ -94,5 +94,10 @@
     "reconnectNow": "Reconnect now",
     "showScreen": "Show the screen",
     "cancel": "Cancel"
+  },
+  "workflow": {
+    "active": "A workflow uses this container.",
+    "blocked": "A workflow uses this container. The mouse and keyboard do nothing until its run ends.",
+    "viewRuns": "View runs"
   }
 }

@@ -30,6 +30,7 @@ const workspace = (id: string, name: string) => ({
   problem: null,
   lastViewedAt: null,
   stopsAt: null,
+  usedByWorkflow: false,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 })

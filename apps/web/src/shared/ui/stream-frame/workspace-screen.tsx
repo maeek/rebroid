@@ -33,6 +33,8 @@ const Dock = ({
   name,
   canControl,
   running,
+  usedByWorkflow,
+  workflowsHref,
   fullPageHref,
   onEnded
 }: WorkspaceScreenProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
@@ -50,6 +52,8 @@ const Dock = ({
         name={name}
         canControl={canControl}
         running={running}
+        usedByWorkflow={usedByWorkflow}
+        workflowsHref={workflowsHref}
         fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onEnded={reason => ended.current?.(reason)}
@@ -57,7 +61,7 @@ const Dock = ({
         onClosure={onClosure}
       />
     ),
-    [workspaceId, name, canControl, running, fullPageHref]
+    [workspaceId, name, canControl, running, usedByWorkflow, workflowsHref, fullPageHref]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => t(`ended.${streamEndingOf(closure)}`), [t])
 

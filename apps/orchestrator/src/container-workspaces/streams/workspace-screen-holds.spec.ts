@@ -128,3 +128,20 @@ it('ends with the workspace, so that people can use it after the next start', as
   await w.flush();
   expect(workspace.sent).toHaveLength(1);
 });
+
+it('says that a workflow uses the workspace, until the last hold is over', async () => {
+  const shown: boolean[] = [];
+  w.workspaces.changes.subscribe((change) => {
+    if (change.kind === 'changed') shown.push(change.workspace.usedByWorkflow);
+  });
+  const first = await hold();
+  const second = await hold();
+  await pause();
+  expect(shown.at(-1)).toBe(true);
+  await first.release();
+  await pause();
+  expect(shown.at(-1)).toBe(true);
+  await second.release();
+  await pause();
+  expect(shown.at(-1)).toBe(false);
+});

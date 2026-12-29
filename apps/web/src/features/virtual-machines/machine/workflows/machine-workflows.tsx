@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { virtualMachineWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
-import { RunMachineWorkflow } from './run-machine-workflow'
+import { OtherOwnerNotice } from '@/shared/ui/automation/machine-runs/other-owner-notice'
+import { RunMachineWorkflow } from '@/shared/ui/automation/machine-runs/run-machine-workflow'
 
 /** What the account may do on a machine's Workflows tab, besides running workflows. */
 export type MachineWorkflowAccess = { canViewFullTrace: boolean; canTrySteps: boolean }
@@ -40,14 +41,7 @@ export const MachineWorkflows = ({
       />
     )
   }
-  if (!mine) {
-    return (
-      <Notice
-        title={t('workflows.otherOwner.title')}
-        description={t('workflows.otherOwner.description')}
-      />
-    )
-  }
+  if (!mine) return <OtherOwnerNotice />
   return (
     <MachineWorkflowsSection
       endpoint={virtualMachineWorkflowRunsPath({ hostId, uuid })}
@@ -56,7 +50,7 @@ export const MachineWorkflows = ({
       launch={launch => (
         <RunMachineWorkflow
           {...launch}
-          machine={{ hostId, uuid }}
+          machine={{ kind: 'virtual-machine', hostId, uuid }}
         />
       )}
     />

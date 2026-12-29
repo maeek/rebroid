@@ -13,6 +13,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 ### Added
 
 - Workflows for apps and desktops in containers. Steps start, stop and restart a container you own, wait for its state, take screenshots, find text on the screen, click, scroll, drag, press keys and type. While a workflow uses the screen, people who watch cannot click, type or change its size. Schedules, webhooks and shortcuts run them too, and so does the public API with the new token scope `container-workspaces:use`. A container that was started before the upgrade takes clicks and keys after its next start.
+- A **Workflows** tab on the page of an app or desktop in a container: run a workflow on it, try a step and see its run history. The screen says when a workflow uses it.
 - More steps for workflows:
   - Android: **Install APK** from the APK library, **Stop app**, **Clear app data** and **Uninstall app**, on virtual devices. **Install APK** needs the permission to change the APK of a device.
   - Virtual machines: **Pause machine**, **Resume machine**, **Reset machine** and **Delete snapshot**.

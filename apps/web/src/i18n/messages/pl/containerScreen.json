@@ -94,5 +94,10 @@
     "reconnectNow": "Połącz teraz",
     "showScreen": "Pokaż ekran",
     "cancel": "Anuluj"
+  },
+  "workflow": {
+    "active": "Przepływ pracy używa tego kontenera.",
+    "blocked": "Przepływ pracy używa tego kontenera. Mysz i klawiatura nie działają do końca jego uruchomienia.",
+    "viewRuns": "Zobacz uruchomienia"
   }
 }

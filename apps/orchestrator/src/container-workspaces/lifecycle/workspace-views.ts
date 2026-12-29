@@ -96,6 +96,7 @@ export class WorkspaceViews {
       problem: this.status.problem(row.id),
       lastViewedAt: row.lastViewedAt?.toISOString() ?? null,
       stopsAt: this.status.stopsAt(row.id)?.toISOString() ?? null,
+      usedByWorkflow: this.status.isUsedByWorkflow(row.id),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

@@ -23,6 +23,7 @@ export const previewWorkspace: ContainerWorkspace = {
   pull: null,
   problem: null,
   lastViewedAt: '2026-12-24T09:30:00.000Z',
+  usedByWorkflow: false,
   stopsAt: null,
   createdAt: '2026-12-24T09:00:00.000Z',
   updatedAt: '2026-12-24T09:30:00.000Z'

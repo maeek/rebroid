@@ -12,7 +12,7 @@ export const workspaceTemplatesQueryKey = [...containerWorkspacesQueryKey, 'temp
 export const containerWorkspacesBffPath = '/api/bff/container-workspaces'
 
 /** The sections of a container's page, in tab order. */
-export const containerWorkspaceViews = ['overview', 'files'] as const
+export const containerWorkspaceViews = ['overview', 'workflows', 'files'] as const
 export type ContainerWorkspaceView = (typeof containerWorkspaceViews)[number]
 
 /** The page of each section of a container. */

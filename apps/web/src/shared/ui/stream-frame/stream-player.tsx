@@ -1,7 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { PortalContainerContext } from '@/components/ui/portal-container'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -63,6 +66,8 @@ export const StreamPlayer = ({
   name,
   canControl,
   running,
+  usedByWorkflow = false,
+  workflowsHref,
   onEnded,
   fullPageHref,
   variant = 'inline',
@@ -419,6 +424,31 @@ export const StreamPlayer = ({
             }}
           />
         )}
+        {usedByWorkflow && !mini ? (
+          <Notice
+            className='rounded-none border-x-0'
+            description={t(control ? 'workflow.blocked' : 'workflow.active')}
+            actions={
+              workflowsHref ? (
+                <Button
+                  asChild
+                  size='sm'
+                  variant='secondary'
+                >
+                  <Link
+                    href={workflowsHref}
+                    onClick={() => {
+                      // In fullscreen the screen would cover what the link opens.
+                      if (document.fullscreenElement) void document.exitFullscreen()
+                    }}
+                  >
+                    {t('workflow.viewRuns')}
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : null}
         <div
           ref={setPanelHost}
           className={screenClassName}

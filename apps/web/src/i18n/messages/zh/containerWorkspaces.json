@@ -287,7 +287,8 @@
     },
     "views": {
       "overview": "概览",
-      "files": "文件"
+      "files": "文件",
+      "workflows": "工作流"
     },
     "layout": {
       "sections": "容器分区",

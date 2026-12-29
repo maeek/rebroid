@@ -94,5 +94,10 @@
     "reconnectNow": "立即重新连接",
     "showScreen": "显示屏幕",
     "cancel": "取消"
+  },
+  "workflow": {
+    "active": "工作流正在使用此容器。",
+    "blocked": "工作流正在使用此容器。在其运行结束之前，鼠标和键盘不起作用。",
+    "viewRuns": "查看运行记录"
   }
 }

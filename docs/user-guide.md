@@ -352,10 +352,10 @@ Only administrators can use these workflows. Webhooks and API tokens do not star
 
 ### On the machine's page
 
-The **Workflows** tab of a device or a virtual machine runs a workflow on that machine and has these views:
+The **Workflows** tab of a device, a virtual machine or a container runs a workflow on that machine and has these views:
 
 - **Run history** lists the workflow runs on that machine. A run shows each step with its time, where a failed run stopped, and how the last 10 runs of the same workflow went.
-- **Try a step** runs one step at a time. A device must be running or connected; a virtual machine can be off. **Pick on screen** takes a tap's position from a click on the live screen of a device. Tried steps are not saved and do not appear in run history. Select the steps that worked to copy them as YAML or open them as a new workflow.
+- **Try a step** runs one step at a time. A device must be running or connected; a virtual machine or a container can be off. **Pick on screen** takes a tap's position from a click on the live screen of a device. Tried steps are not saved and do not appear in run history. Select the steps that worked to copy them as YAML or open them as a new workflow.
 - **Record steps**, on devices only, turns what you do on the live screen into steps: taps, long presses, swipes, typed text and the device buttons. Typed text is saved as typed, so don't type passwords while recording.
 
 ### Schedules

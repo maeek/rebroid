@@ -627,3 +627,23 @@ describe('the mini-player', () => {
     expect(context.restore).toHaveBeenCalledWith('container-workspace:ws-1')
   })
 })
+
+describe('a workflow at the screen', () => {
+  it('says that people only watch until its run ends, and where the run is', async () => {
+    const view = await show({ usedByWorkflow: true, workflowsHref: '/machines/containers/ws-1/workflows' as never })
+    expect(screen.getByText(/The mouse and keyboard do nothing until its run ends/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View runs' })).toHaveAttribute(
+      'href',
+      '/machines/containers/ws-1/workflows'
+    )
+    view.rerender(element({ usedByWorkflow: false }))
+    expect(screen.queryByText(/A workflow uses this container/)).toBeNull()
+  })
+
+  it('says it without the runs to an account that only watches', async () => {
+    mint({ control: false })
+    await show({ usedByWorkflow: true, canControl: false })
+    expect(screen.getByText('A workflow uses this container.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View runs' })).toBeNull()
+  })
+})

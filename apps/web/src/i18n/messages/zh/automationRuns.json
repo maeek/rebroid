@@ -132,5 +132,23 @@
     "virtualMachine": "虚拟机",
     "containerWorkspace": "应用或桌面",
     "container": "Docker 容器"
+  },
+  "machine": {
+    "run": "运行工作流",
+    "description": "在此机器上运行你的一个{type, select, workspace {应用和桌面} other {虚拟机}}工作流。",
+    "workflow": "工作流",
+    "search": "搜索工作流",
+    "loading": "正在加载工作流…",
+    "loadFailed": "无法加载工作流。",
+    "retry": "重试",
+    "empty": "你没有适用于{type, select, workspace {应用和桌面} other {虚拟机}}的工作流。",
+    "unavailable": "请求的工作流不可用。请选择其他工作流。",
+    "queuing": "正在排队…",
+    "failed": "无法运行工作流",
+    "failedFallback": "再次启动工作流前请检查运行历史。",
+    "otherOwner": {
+      "title": "此机器属于其他账户",
+      "description": "工作流只能在属于工作流所有者的机器上运行。"
+    }
   }
 }

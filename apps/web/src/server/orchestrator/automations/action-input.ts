@@ -82,10 +82,12 @@ export const runAdHocAiInput = runAdHocAiSchema.omit(withoutOwner)
 
 const stepInput = runAutomationStepSchema.pick({ uses: true, with: true, timeoutMs: true })
 
-/** One step on a device, or on a virtual machine in `target`, which takes no attachment. */
+/** One step on a device, or on the machine in `target`, which takes no attachment. */
 export const runAutomationStepInput = z.union([
   stepInput.extend({ targetDeviceId: automationId, attachmentId: attachmentIdField.optional() }),
-  stepInput.extend({ target: virtualMachineTargetSchema })
+  stepInput.extend({
+    target: z.discriminatedUnion('kind', [virtualMachineTargetSchema, containerWorkspaceTargetSchema])
+  })
 ]) satisfies z.ZodType<RunAutomationStepInput>
 
 export const suggestAdHocAiPromptsInput = suggestAdHocAiPromptsSchema.omit(withoutOwner)

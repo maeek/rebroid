@@ -17,6 +17,7 @@ import {
   type WorkspaceChange,
   WorkspaceChanges,
 } from '../lifecycle/workspace-changes';
+import { WorkspaceStatus } from '../lifecycle/workspace-status';
 import { pngSizeOf } from './png-size';
 import {
   type ScreenSize,
@@ -68,6 +69,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
     private readonly tokens: WorkspaceStreamTokens,
     private readonly workspaces: ContainerWorkspacesService,
     private readonly changes: WorkspaceChanges,
+    private readonly status: WorkspaceStatus,
   ) {}
 
   onModuleInit() {
@@ -111,6 +113,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
       held.delete(hold);
       if (!held.size) {
         this.holds.delete(workspaceId);
+        this.show(workspaceId, false);
         for (const tell of this.listeners.get(workspaceId) ?? []) tell();
       }
       if (!gone) void this.markViewed(workspaceId);
@@ -118,6 +121,7 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
     };
     const hold = { size, end };
     this.holds.set(workspaceId, held.add(hold));
+    this.show(workspaceId, true);
     void this.markViewed(workspaceId);
     const viewing = setInterval(
       () => void this.markViewed(workspaceId),
@@ -154,6 +158,13 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
     )
       return;
     for (const { end } of [...(this.holds.get(id) ?? [])]) void end(true);
+  }
+
+  /** Says beside the screen that a workflow uses it. */
+  private show(workspaceId: string, used: boolean) {
+    if (this.status.isUsedByWorkflow(workspaceId) === used) return;
+    this.status.setUsedByWorkflow(workspaceId, used);
+    void this.changes.publish(workspaceId);
   }
 
   private sizeWhileHeld(workspaceId: string): ScreenSize | null {

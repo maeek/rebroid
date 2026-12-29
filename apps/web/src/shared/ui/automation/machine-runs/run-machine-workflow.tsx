@@ -13,31 +13,32 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { getBff } from '@/lib/http/bff'
 import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import type { MachineWorkflowLaunch } from './machine-workflows-section'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
-import type { MachineWorkflowLaunch } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
+import type { ContainerWorkspaceTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 
-const readWorkflows = (signal: AbortSignal) =>
-  getBff<RunnableAutomationOption[]>('/api/bff/automations/runnable-options?type=virtual-machine', signal)
+type Machine = VirtualMachineTargetRef | ContainerWorkspaceTargetRef
 
-/** Starts one of the account's workflows for virtual machines on this machine. */
+/** Starts one of the account's workflows for this kind of machine on this machine. */
 export const RunMachineWorkflow = ({
-  machine: { hostId, uuid },
+  machine,
   initialWorkflowId,
   onRunStarted
-}: MachineWorkflowLaunch & { machine: { hostId: string; uuid: string } }) => {
-  const t = useTranslations('virtualMachines.machine.workflows')
+}: MachineWorkflowLaunch & { machine: Machine }) => {
+  const { kind } = machine
+  const type = machineTypeWord(kind)
+  const t = useTranslations('automationRuns.machine')
   const failureText = useFailureText()
   const cancelButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(Boolean(initialWorkflowId))
   const { start, pending: running } = useStartWorkflowRun()
   const [chosenId, setChosenId] = useState(initialWorkflowId)
-  const { items, loading, error, retry } = usePickerOptions(
-    ['runnable-workflows', 'virtual-machine'],
-    open,
-    readWorkflows
+  const { items, loading, error, retry } = usePickerOptions(['runnable-workflows', kind], open, signal =>
+    getBff<RunnableAutomationOption[]>(`/api/bff/automations/runnable-options?type=${kind}`, signal)
   )
   const workflow = chosenId === undefined ? items?.[0] : items?.find(({ id }) => id === chosenId)
   const inputs = useManualRunInputs(workflow)
@@ -52,7 +53,7 @@ export const RunMachineWorkflow = ({
     await start(
       () =>
         runOnMachineAction(workflow.id, {
-          target: { kind: 'virtual-machine', hostId, uuid },
+          target: machine,
           ...inputs.payload
         }),
       {
@@ -81,7 +82,7 @@ export const RunMachineWorkflow = ({
       </Notice>
     )
   } else if (items?.length === 0) {
-    notice = <Notice>{t('empty')}</Notice>
+    notice = <Notice>{t('empty', { type })}</Notice>
   } else if (items && !workflow) {
     notice = <Notice>{t('unavailable')}</Notice>
   }
@@ -110,7 +111,7 @@ export const RunMachineWorkflow = ({
         >
           <DialogHeader>
             <DialogTitle>{t('run')}</DialogTitle>
-            <DialogDescription>{t('description')}</DialogDescription>
+            <DialogDescription>{t('description', { type })}</DialogDescription>
           </DialogHeader>
           <fieldset
             disabled={running}

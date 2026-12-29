@@ -85,6 +85,7 @@ describe('the page registry', () => {
     ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
     ['/machines/new/container', ['/machines', '/machines/new']],
     ['/machines/containers/[id]', ['/machines']],
+    ['/machines/containers/[id]/workflows', ['/machines', '/machines/containers/[id]']],
     ['/machines/containers/[id]/files', ['/machines', '/machines/containers/[id]']],
     ['/machines/new/remote', ['/machines', '/machines/new']],
     ['/machines/remote/[id]', ['/machines']],

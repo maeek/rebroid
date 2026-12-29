@@ -287,7 +287,8 @@
     },
     "views": {
       "overview": "Przegląd",
-      "files": "Pliki"
+      "files": "Pliki",
+      "workflows": "Przepływy pracy"
     },
     "layout": {
       "sections": "Sekcje kontenera",

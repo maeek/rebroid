@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { mayRunWorkflows } from '@/server/automations/may-run-workflows'
 import {
   readContainerWorkspace,
   readContainerWorkspaceCatalog,
@@ -37,6 +38,7 @@ vi.mock('@/server/users/owner-display-names', () => ({
   getVisibleOwnerDisplayNames: vi.fn(),
   getOwnerDisplayName: (names: Map<string, string>, id: string) => names.get(id)
 }))
+vi.mock('@/server/automations/may-run-workflows', () => ({ mayRunWorkflows: vi.fn() }))
 vi.mock('./workspace-frame', () => ({ WorkspaceFrame: () => null }))
 vi.mock('./workspace-loading', () => ({ WorkspaceLoading: () => null }))
 vi.mock('./workspace-page', () => ({ WorkspacePageFailure: () => null }))
@@ -56,6 +58,7 @@ const open = () => WorkspaceFrameContent({ params: Promise.resolve({ id: preview
 
 beforeEach(() => {
   account(true)
+  vi.mocked(mayRunWorkflows).mockResolvedValue(true)
   vi.mocked(requireFeature).mockResolvedValue(undefined as never)
   vi.mocked(readContainerWorkspace).mockResolvedValue({ ...previewWorkspace, ownerUserId: 'jan' })
   vi.mocked(readContainerWorkspaceCatalog).mockResolvedValue(previewCatalog)
@@ -103,4 +106,14 @@ it('has a page for each section that the account may use', async () => {
   expect(await workspaceSectionPage('files')()).toMatchObject({ props: { view: 'files' } })
   account(false, false)
   await expect(workspaceSectionPage('overview')()).rejects.toThrow('not found')
+})
+
+it('has workflows only for an account that may run them, and says whose container it is', async () => {
+  expect((await open()).props).toMatchObject({ workflows: { mine: false, canViewFullTrace: false } })
+  vi.mocked(readContainerWorkspace).mockResolvedValue({ ...previewWorkspace, ownerUserId: 'anna' })
+  expect((await open()).props).toMatchObject({ workflows: { mine: true, canTrySteps: false } })
+  expect(await workspaceSectionPage('workflows')()).toMatchObject({ props: { view: 'workflows' } })
+  vi.mocked(mayRunWorkflows).mockResolvedValue(false)
+  expect((await open()).props).toMatchObject({ workflows: null })
+  await expect(workspaceSectionPage('workflows')()).rejects.toThrow('not found')
 })

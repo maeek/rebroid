@@ -64,6 +64,7 @@ export const useWorkspaceScreen = ({
   templates,
   abilities,
   administrator,
+  workflowsHref,
   fullPageHref
 }: {
   initial: ContainerWorkspace
@@ -71,6 +72,8 @@ export const useWorkspaceScreen = ({
   templates: readonly WorkspaceTemplate[] | null
   abilities: ContainerWorkspaceAbilities
   administrator: boolean
+  /** Where the account finds the runs of its workflows on the container. */
+  workflowsHref?: Route
   /** Where the screen has a window of its own. Omit it there. */
   fullPageHref?: Route
 }) => {
@@ -132,6 +135,8 @@ export const useWorkspaceScreen = ({
         name={name}
         canControl={abilities.control}
         running
+        usedByWorkflow={workspace.usedByWorkflow}
+        workflowsHref={workflowsHref}
         fullPageHref={fullPageHref}
         onEnded={() => void query.refetch()}
       />

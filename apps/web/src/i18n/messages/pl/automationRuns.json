@@ -132,5 +132,23 @@
     "virtualMachine": "Maszyna wirtualna",
     "containerWorkspace": "Aplikacja lub pulpit",
     "container": "Kontener Dockera"
+  },
+  "machine": {
+    "run": "Uruchom przepływ pracy",
+    "description": "Uruchamia na tej maszynie jeden z twoich przepływów pracy dla {type, select, workspace {aplikacji i pulpitów} other {maszyn wirtualnych}}.",
+    "workflow": "Przepływ pracy",
+    "search": "Szukaj przepływów pracy",
+    "loading": "Wczytywanie przepływów pracy…",
+    "loadFailed": "Nie udało się wczytać przepływów pracy.",
+    "retry": "Spróbuj ponownie",
+    "empty": "Nie masz przepływów pracy dla {type, select, workspace {aplikacji i pulpitów} other {maszyn wirtualnych}}.",
+    "unavailable": "Żądany przepływ pracy jest niedostępny. Wybierz inny.",
+    "queuing": "Dodawanie do kolejki…",
+    "failed": "Nie udało się uruchomić przepływu pracy",
+    "failedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ pracy.",
+    "otherOwner": {
+      "title": "Ta maszyna należy do innego konta",
+      "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+    }
   }
 }

@@ -39,6 +39,7 @@ const coveredRoutes = [
   '(standard)/machines/android/[slug]/(device)/profiles',
   '(standard)/machines/android/[slug]/(device)/workflows',
   '(standard)/machines/containers/[id]/files',
+  '(standard)/machines/containers/[id]/workflows',
   '(standard)/machines/external/[id]/(device)/activity',
   '(standard)/machines/external/[id]/(device)/ai-agent',
   '(standard)/machines/external/[id]/(device)/connection',

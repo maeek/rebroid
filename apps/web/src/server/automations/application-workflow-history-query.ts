@@ -1,14 +1,16 @@
+import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities'
 import { applicationWorkflowRunPageSchema, applicationWorkflowRunSchema } from '@rebroid/core/contracts/automation-runs'
 import 'server-only'
 import { z } from 'zod'
 import { routeResourceId } from '@/server/http/route-input'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
+import { authorizeContainerWorkspaces } from '@/server/orchestrator/container-workspaces/caller'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { emptyRequest } from '@/server/orchestrator/request'
 import { authorizeVirtualMachines } from '@/server/orchestrator/virtual-machines/caller'
 
-/** A device by its id, or a virtual machine by its host and UUID. The orchestrator checks that the account owns it. */
-type RunsMachine = string | { hostId: string; uuid: string }
+/** A device by its id, a virtual machine or a container workspace. The orchestrator checks that the account owns it. */
+type RunsMachine = string | { hostId: string; uuid: string } | { containerWorkspaceId: string }
 
 const workflowHistoryQuery = async (machine: RunsMachine) => {
   const user = await getCurrentUserContext('api')
@@ -16,6 +18,12 @@ const workflowHistoryQuery = async (machine: RunsMachine) => {
   const query = new URLSearchParams({ ownerUserId: user.ownerUserId })
   if (typeof machine === 'string') {
     query.set('targetDeviceId', machine)
+    return query
+  }
+  if ('containerWorkspaceId' in machine) {
+    await authorizeContainerWorkspaces('view')
+    query.set('targetHostId', containerWorkspaceHostId)
+    query.set('targetDeviceId', machine.containerWorkspaceId)
     return query
   }
   await authorizeVirtualMachines('view')

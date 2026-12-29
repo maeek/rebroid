@@ -33,6 +33,8 @@ export class WorkspaceStatus {
   private readonly stops = new Map<string, Date>();
   /** The running containers by workspace. */
   private readonly running = new Map<string, string>();
+  /** Those whose screen a workflow uses. */
+  private readonly heldScreens = new Set<string>();
   private engineSilent = true;
   /** Counts the changes, so that a slow read of the engine does not undo a newer one. */
   private revision = 0;
@@ -109,7 +111,17 @@ export class WorkspaceStatus {
     return true;
   }
 
+  isUsedByWorkflow(id: string) {
+    return this.heldScreens.has(id);
+  }
+
+  setUsedByWorkflow(id: string, used: boolean) {
+    if (used) this.heldScreens.add(id);
+    else this.heldScreens.delete(id);
+  }
+
   forget(id: string) {
+    this.heldScreens.delete(id);
     this.problems.delete(id);
     this.stops.delete(id);
     this.running.delete(id);

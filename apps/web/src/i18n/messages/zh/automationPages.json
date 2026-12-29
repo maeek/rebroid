@@ -226,7 +226,7 @@
   "stepTrial": {
     "title": "试运行步骤",
     "description": "立即在此设备上运行一个步骤。不会保存，也不会出现在运行历史中。",
-    "machineDescription": "立即在此虚拟机上运行一个步骤。不会保存，也不会出现在运行历史中。",
+    "machineDescription": "立即在此{type, select, workspace {应用或桌面} other {虚拟机}}上运行一个步骤。不会保存，也不会出现在运行历史中。",
     "columns": {
       "step": "步骤",
       "status": "状态",

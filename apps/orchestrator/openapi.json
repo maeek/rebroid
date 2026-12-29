@@ -40562,6 +40562,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "usedByWorkflow": {
+            "type": "boolean",
+            "description": "Whether a workflow uses its screen now. People see the screen then, and their mouse and keyboard do nothing."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -40588,6 +40592,7 @@
           "problem",
           "lastViewedAt",
           "stopsAt",
+          "usedByWorkflow",
           "createdAt",
           "updatedAt"
         ]
