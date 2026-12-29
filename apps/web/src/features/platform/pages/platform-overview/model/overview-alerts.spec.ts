@@ -258,7 +258,7 @@ describe('overview alerts', () => {
     expect(
       buildOverviewAlerts(
         inputs({
-          host: null,
+          openAlerts: null,
           dockerFreeBytes: null,
           health: null,
           backupJobs: null,

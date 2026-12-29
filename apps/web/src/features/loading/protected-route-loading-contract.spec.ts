@@ -17,6 +17,8 @@ const coveredRoutes = [
   '(standard)/admin/(area)/docker/networks/[hostId]/[id]/(network)/inspect',
   '(standard)/admin/(area)/docker/volumes/[hostId]/[name]/(volume)/inspect',
   '(standard)/admin/(area)/hosts/[hostId]/(host)/settings',
+  '(standard)/admin/(area)/system/alerts/(alerts)/destinations',
+  '(standard)/admin/(area)/system/alerts/(alerts)/rules',
   '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/(network)/configuration',
   '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/(network)/leases',
   '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/(network)/machines',
@@ -49,6 +51,9 @@ const coveredRoutes = [
   '(standard)/machines/vm/[hostId]/[uuid]/xml'
 ]
 
+/** The loading state above these is that of their own frame, which the layout of the group keeps. */
+const framedRoutes = ['(standard)/admin/(area)/system/alerts/(alerts)']
+
 const pageRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
   .filter(path => path.endsWith('/page.tsx'))
   .map(path => path.slice(0, -'/page.tsx'.length))
@@ -76,6 +81,7 @@ describe('protected route loading contract', () => {
       const segments = route.split('/')
       for (let depth = 2; depth < segments.length; depth++) {
         const ancestor = segments.slice(0, depth).join('/')
+        if (framedRoutes.includes(route) && depth === segments.length - 1) continue
         expect(existsSync(resolve(protectedRoot, ancestor, 'loading.tsx')), `${route} inherits ${ancestor}`).toBe(false)
       }
     }
