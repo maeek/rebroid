@@ -29,6 +29,8 @@ import {
   ContainerUsageSampler,
   maxContainers,
 } from './container-usage-sampler';
+import { getErrorMessage } from '../engine/error-message';
+import { readRegistryDigest } from './registry-digest';
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
 import { ImagePulls } from './image-pulls';
@@ -45,6 +47,10 @@ const removalRetryMs = 1_000;
 
 /** The engine's own stop time for a container that does not name one. */
 const engineStopSeconds = 10;
+/** Podman before version 6 knows the path and does not serve it. */
+const lacksRegistryReads = (error: unknown) =>
+  /Path \/\S+ is not supported/.test(getErrorMessage(error, ''));
+
 /** Longer than this, nobody waits for an answer: an operation has 90 s. */
 const maxStopSeconds = 60;
 /** Nobody waits for a replacement, so a database may take its time. */
@@ -623,15 +629,20 @@ export const localEnginePorts = ({
           'The registry does not have this image, or it did not allow access to it.',
           signal,
           async () => {
-            const { Descriptor } = (await engine.read(
-              () =>
-                engine.docker
-                  .getImage(taggedReference(reference))
-                  .distribution(),
-              `Read the registry digest of ${reference}`,
-              { signal },
-            )) as { Descriptor: { digest: string } };
-            return Descriptor.digest;
+            try {
+              const { Descriptor } = (await engine.read(
+                () =>
+                  engine.docker
+                    .getImage(taggedReference(reference))
+                    .distribution(),
+                `Read the registry digest of ${reference}`,
+                { signal },
+              )) as { Descriptor: { digest: string } };
+              return Descriptor.digest;
+            } catch (error) {
+              if (!lacksRegistryReads(error)) throw error;
+              return readRegistryDigest(reference, { signal });
+            }
           },
         ),
 

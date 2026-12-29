@@ -110,6 +110,13 @@ describe('the state of an image', () => {
     ).toEqual(unknown);
   });
 
+  it('does not ask about an image that is listed under its digest', () => {
+    const name = `web@sha256:${'d'.repeat(64)}`;
+    const pinned = image({ repoTags: [name], repoDigests: [name] });
+    expect(questionsOf(pinned)).toEqual([]);
+    expect(imageUpdateOf(pinned, records({})).update).toBeNull();
+  });
+
   it('tells apart an image of the host and one without a name', () => {
     const nothing = { updateReference: null, updateCheckedAt: null };
     expect(imageUpdateOf(image({ repoDigests: [] }), records({}))).toEqual({

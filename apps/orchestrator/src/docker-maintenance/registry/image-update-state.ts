@@ -136,7 +136,8 @@ export class HostImages {
 /** The names of an image that a registry can be asked about. */
 export const questionsOf = (image: NamedImage): RegistryQuestion[] =>
   image.repoTags
-    .filter((tag) => cameFromRegistry(image, tag))
+    // Podman lists an image that was pulled by its digest under that name.
+    .filter((tag) => !isPinnedReference(tag) && cameFromRegistry(image, tag))
     .map((reference) => ({ reference, image, isNamed: true }));
 
 const stateOf = (
@@ -187,7 +188,9 @@ export const imageUpdateOf = (
       };
   }
   return {
-    update: image.repoTags.length > 0 ? 'local' : null,
+    update: image.repoTags.some((tag) => !isPinnedReference(tag))
+      ? 'local'
+      : null,
     updateReference: null,
     updateCheckedAt: null,
   };

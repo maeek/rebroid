@@ -38,6 +38,26 @@ describe(localEnginePorts.name, () => {
 
   afterEach(() => fake.close());
 
+  it('asks the registry itself where an older Podman cannot', async () => {
+    fake.on(/^GET \/distribution\//, (_request, response) =>
+      response
+        .writeHead(404, { 'Content-Type': 'application/json' })
+        .end(
+          '{"message":"Path /v1.41/distribution/web:1/json is not supported"}',
+        ),
+    );
+    const digest = `sha256:${'d'.repeat(64)}`;
+    const request = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(null, { headers: { 'docker-content-digest': digest } }),
+      );
+    await expect(
+      portsOf(fake).images.registryDigest(hostId, 'web:1'),
+    ).resolves.toBe(digest);
+    request.mockRestore();
+  });
+
   it('knows no other host and asks the engine nothing about it', async () => {
     const ports = portsOf(fake);
     const other = { hostId: 'other', id: 'db' };
