@@ -31,8 +31,8 @@ export const MachineInventoryPreview = ({
   remoteDesktops = false,
   admin = true
 }: {
-  /** `ready` lists a mixed inventory of machines, `outage` fails their read, `hidden` leaves them out. */
-  virtualMachines?: VirtualMachineInventory | 'hidden' | 'ready' | 'outage'
+  /** `ready` lists a mixed inventory, `outage` fails its read, `pending` never answers, `hidden` leaves it out. */
+  virtualMachines?: VirtualMachineInventory | 'hidden' | 'ready' | 'outage' | 'pending'
   /** Lists containers too, which the page otherwise says nothing about. */
   containers?: boolean
   /** Lists remote desktops too. */
@@ -45,42 +45,58 @@ export const MachineInventoryPreview = ({
   snapshots?: boolean
 }) => (
   <MachineInventory
-    virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
-    containerWorkspaces={containers ? previewContainerWorkspaceInventory({ admin }) : { status: 'hidden' }}
-    remoteDesktops={remoteDesktops ? previewRemoteDesktopInventory({ admin }) : { status: 'hidden' }}
-    addable={[
-      ...(enrollOnly ? [] : (['android'] as const)),
-      ...(virtualMachines === 'hidden' ? [] : (['virtual-machine'] as const)),
-      ...(containers ? (['container-workspace'] as const) : []),
-      ...(remoteDesktops ? (['remote-desktop'] as const) : []),
-      'external'
-    ]}
-    managed={{
-      ...inventoryPreviewManaged,
-      orchestratorError: outage ? 'Unavailable' : null,
-      appsLoadedAt: outage ? undefined : 1,
-      apps: empty ? [] : inventoryPreviewManaged.apps,
-      canViewSnapshots: snapshots
+    account={{
+      userId: owner,
+      canFilterByOwner: inventoryPreviewManaged.canFilterByOwner,
+      addable: [
+        ...(enrollOnly ? [] : (['android'] as const)),
+        ...(virtualMachines === 'hidden' ? [] : (['virtual-machine'] as const)),
+        ...(containers ? (['container-workspace'] as const) : []),
+        ...(remoteDesktops ? (['remote-desktop'] as const) : []),
+        'external'
+      ],
+      visits: {
+        [inventoryPreviewManaged.apps[0].id]: 30,
+        [inventoryPreviewManaged.apps[1].id]: 50,
+        [inventoryPreviewExternal[0].id]: 20,
+        [inventoryPreviewExternal[1].id]: 40
+      }
     }}
-    externalError={partial || outage}
-    external={
-      partial || outage
-        ? null
-        : {
-            devices: empty ? [] : inventoryPreviewExternal,
-            canConnect: !enrollOnly,
-            canEnroll: true,
-            canPreview: false,
-            administrator: false,
-            userId: owner,
-            availability: { enabled: true, status: 'available' }
-          }
-    }
-    openedAt={{
-      [inventoryPreviewManaged.apps[0].id]: 30,
-      [inventoryPreviewManaged.apps[1].id]: 50,
-      [inventoryPreviewExternal[0].id]: 20,
-      [inventoryPreviewExternal[1].id]: 40
+    sources={{
+      virtualMachines:
+        virtualMachines === 'pending'
+          ? { pending: new Promise(() => {}) }
+          : { value: resolveVirtualMachines(virtualMachines, admin) },
+      containerWorkspaces: {
+        value: containers ? previewContainerWorkspaceInventory({ admin }) : { status: 'hidden' }
+      },
+      remoteDesktops: { value: remoteDesktops ? previewRemoteDesktopInventory({ admin }) : { status: 'hidden' } },
+      managed: {
+        value: {
+          ...inventoryPreviewManaged,
+          orchestratorError: outage ? 'Unavailable' : null,
+          appsLoadedAt: outage ? undefined : 1,
+          apps: empty ? [] : inventoryPreviewManaged.apps,
+          canViewSnapshots: snapshots
+        }
+      },
+      external: {
+        value: {
+          error: partial || outage,
+          external:
+            partial || outage
+              ? null
+              : {
+                  devices: empty ? [] : inventoryPreviewExternal,
+                  canConnect: !enrollOnly,
+                  canEnroll: true,
+                  canPreview: false,
+                  administrator: false,
+                  userId: owner,
+                  availability: { enabled: true, status: 'available' }
+                }
+        }
+      }
     }}
   />
 )

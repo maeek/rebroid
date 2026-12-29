@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -15,6 +16,7 @@ import { sendBff } from '@/lib/http/bff'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
+import { forgetSeenMachines } from '@/shared/model/machines/seen-machines'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
@@ -51,6 +53,7 @@ export function ExternalDetailConnection({
 }) {
   const t = useTranslations('applications.externalDevices.tools')
   const router = useRouter()
+  const client = useQueryClient()
   const [device, setDevice] = useState(initial)
   return (
     <>
@@ -75,7 +78,10 @@ export function ExternalDetailConnection({
           )
             router.refresh()
         }}
-        onForget={() => router.replace(pagePath('/machines'))}
+        onForget={() => {
+          forgetSeenMachines(client)
+          router.replace(pagePath('/machines'))
+        }}
       />
       {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
         <Button

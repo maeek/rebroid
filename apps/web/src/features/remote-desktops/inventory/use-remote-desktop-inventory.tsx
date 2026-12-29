@@ -43,7 +43,8 @@ export function useRemoteDesktopInventory({
   showOwner,
   selection
 }: {
-  inventory: RemoteDesktopInventory
+  /** Undefined until it is read. */
+  inventory: RemoteDesktopInventory | undefined
   filters: InventoryFilters
   userId: string
   showOwner: boolean
@@ -58,7 +59,7 @@ export function useRemoteDesktopInventory({
   const refresh = () => router.refresh()
   const actions = useRemoteDesktopActions({ onChanged: refresh, onDeleted: refresh })
   const [working, setWorking] = useState(false)
-  const ready = inventory.status === 'ready' ? inventory : null
+  const ready = inventory?.status === 'ready' ? inventory : null
   const list = ready?.list
   const ownerNames = ready?.ownerNames
   const all = useMemo(
@@ -118,10 +119,11 @@ export function useRemoteDesktopInventory({
     id: 'remote',
     model: remoteDesktopModel,
     pageParam: 'remotePage',
-    shown: inventory.status !== 'hidden',
+    shown: inventory !== undefined && inventory.status !== 'hidden',
+    pending: inventory === undefined,
     all,
     rows,
-    failed: inventory.status === 'unavailable',
+    failed: inventory?.status === 'unavailable',
     selection: part,
     detail: detailOf,
     ratio: () => machineTileRatio,

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
+import { useMachineActionsWait } from './machine-actions-wait'
 import type { MachineAction, MachineActionGroup, MachinePrimaryAction } from './machine-action'
 
 type Navigate = (action: MachineAction, event: { preventDefault: () => void }) => void
@@ -65,15 +66,19 @@ const Groups = ({
   groups: readonly MachineActionGroup[]
   separator: ReactNode
   children: (action: MachineAction, danger: boolean) => ReactNode
-}) =>
-  groups.map(({ id, actions }, index) => (
+}) => {
+  const waiting = useMachineActionsWait()
+  return groups.map(({ id, actions }, index) => (
     <Fragment key={id}>
       {id === 'danger' && index > 0 ? separator : null}
       {actions.map(action => (
-        <Fragment key={action.id}>{children(action, id === 'danger')}</Fragment>
+        <Fragment key={action.id}>
+          {children(waiting && !action.href ? { ...action, disabled: true } : action, id === 'danger')}
+        </Fragment>
       ))}
     </Fragment>
   ))
+}
 
 /** What a right click or a long press on a machine opens. Goes into a `ContextMenu` beside its trigger. */
 export const MachineContextMenu = ({ name, groups, onNavigate }: MenuProps) => {

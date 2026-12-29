@@ -22,6 +22,7 @@ import {
   remoteDesktopViews,
   type RemoteDesktopView
 } from '@/shared/model/machines/remote-desktop'
+import { forgetSeenMachines } from '@/shared/model/machines/seen-machines'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -146,12 +147,17 @@ export const RemoteDesktopFrame = ({
   const [refreshing, setRefreshing] = useState(false)
   const [files, setFiles] = useState<SessionFiles | null>(null)
   const [connectRequest, setConnectRequest] = useState(0)
-  const actions = useRemoteDesktopActions({ onDeleted: () => router.replace(pagePath('/machines')) })
+  const client = useQueryClient()
+  const leave = () => {
+    forgetSeenMachines(client)
+    router.replace(pagePath('/machines'))
+  }
+  const actions = useRemoteDesktopActions({ onDeleted: leave })
+  const leaveGone = useEffectEvent(leave)
 
   const gone = isGone(query.error)
-  const leave = useEffectEvent(() => router.replace(pagePath('/machines')))
   useEffect(() => {
-    if (gone) leave()
+    if (gone) leaveGone()
   }, [gone])
 
   const refresh = async () => {

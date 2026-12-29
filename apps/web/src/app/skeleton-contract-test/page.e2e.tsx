@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { MachineInventory } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory'
 import { MachineInventoryPreview } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory-preview'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
 import { RegistryApksFrame } from '@/features/applications/apks/pages/registry/registry-apks-frame'
@@ -35,7 +36,6 @@ import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/act
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
 import { WorkflowStepToolsProvider } from '@/features/automations/step-trial/workflow-step-tools-provider'
 import { AddDeviceChooser } from '@/features/machines/add-device-chooser'
-import { MachineListLoading } from '@/features/machines/loading'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -356,7 +356,7 @@ export default async function SkeletonContractPage({
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <MachineListLoading />
+        <MachineInventory />
       </ConsoleShellPreview>
     )
   if (

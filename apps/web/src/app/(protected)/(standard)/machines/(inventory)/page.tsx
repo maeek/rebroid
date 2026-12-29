@@ -9,67 +9,48 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { listStoredRecentApps } from '@/server/recent-apps/store'
+import { streamed } from '@/server/streamed'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { toVirtualMachineListItems } from '@/shared/model/machines/machine-list-item'
 import { pageMetadata } from '@/shared/navigation/page-metadata'
 import { MachineInventory } from './machine-inventory'
+import type { ExternalInventoryRead } from '@/features/applications/inventory/use-external-inventory'
 
 export const generateMetadata = pageMetadata('/machines')
 
 /** Not being allowed to see external devices is no failure, but not knowing whether they are on is. */
-async function readExternalInventory(flags: Awaited<ReturnType<typeof loadFeatureFlags>>) {
-  if (!flags) return { external: null, externalError: true }
-  if (!isFeatureEffective(flags, 'feature.external-devices')) return { external: null, externalError: false }
+async function readExternalInventory(
+  flags: Awaited<ReturnType<typeof loadFeatureFlags>>
+): Promise<ExternalInventoryRead> {
+  if (!flags) return { external: null, error: true }
+  if (!isFeatureEffective(flags, 'feature.external-devices')) return { external: null, error: false }
   try {
-    return { external: await loadExternalDeviceInventory(), externalError: false }
+    return { external: await loadExternalDeviceInventory(), error: false }
   } catch (error) {
     unstable_rethrow(error)
-    return { external: null, externalError: !(error instanceof PublicActionError && error.status === 403) }
+    return { external: null, error: !(error instanceof PublicActionError && error.status === 403) }
   }
 }
 
 export default async function MachinesPage() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
-  const [managed, external, virtualMachines, containerWorkspaces, remoteDesktops, addable] = await Promise.all([
-    getAppsListPageData(),
-    readExternalInventory(flags),
-    loadVirtualMachineInventory(user),
-    loadContainerWorkspaceInventory(user),
-    loadRemoteDesktopInventory(user),
-    loadAddableKinds(user)
+  const [addable, managed, external, virtualMachines, containerWorkspaces, remoteDesktops] = await Promise.all([
+    loadAddableKinds(user),
+    streamed(getAppsListPageData()),
+    streamed(readExternalInventory(flags)),
+    streamed(loadVirtualMachineInventory(user)),
+    streamed(loadContainerWorkspaceInventory(user)),
+    streamed(loadRemoteDesktopInventory(user))
   ])
-  const visibleIds = new Set(
-    [
-      ...managed.apps,
-      ...(external.external?.devices ?? []),
-      ...(virtualMachines.status === 'ready'
-        ? toVirtualMachineListItems(virtualMachines.list.machines, virtualMachines.list.hosts)
-        : [])
-    ].map(device => device.id)
-  )
-  const openedAt = Object.fromEntries(
-    listStoredRecentApps(managed.currentOwnerUserId)
-      .filter(visit => visibleIds.has(visit.id))
-      .map(visit => [visit.id, visit.openedAt])
-  )
-  // The orchestrator remembers when a container was last watched, almost always by its owner.
-  if (containerWorkspaces.status === 'ready')
-    for (const { id, ownerUserId, lastViewedAt } of containerWorkspaces.list.workspaces)
-      if (lastViewedAt && ownerUserId === managed.currentOwnerUserId) openedAt[id] = Date.parse(lastViewedAt)
-  // So it does for a remote desktop.
-  if (remoteDesktops.status === 'ready')
-    for (const { id, ownerUserId, lastOpenedAt } of remoteDesktops.list.remoteDesktops)
-      if (lastOpenedAt && ownerUserId === managed.currentOwnerUserId) openedAt[id] = Date.parse(lastOpenedAt)
   return (
     <MachineInventory
-      key={managed.currentOwnerUserId + (managed.canFilterByOwner ? '/admin' : '/own')}
-      managed={managed}
-      {...external}
-      virtualMachines={virtualMachines}
-      containerWorkspaces={containerWorkspaces}
-      remoteDesktops={remoteDesktops}
-      addable={addable}
-      openedAt={openedAt}
+      key={user.ownerUserId + (user.isPlatformAdmin ? '/admin' : '/own')}
+      account={{
+        userId: user.ownerUserId,
+        canFilterByOwner: user.isPlatformAdmin,
+        addable,
+        visits: Object.fromEntries(listStoredRecentApps(user.ownerUserId).map(visit => [visit.id, visit.openedAt]))
+      }}
+      sources={{ managed, external, virtualMachines, containerWorkspaces, remoteDesktops }}
     />
   )
 }

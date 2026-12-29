@@ -19,7 +19,7 @@ import { externalDeviceAction, externalDeviceModel } from './external-device-mod
 import { ExternalDeviceInventoryTile } from './external-device-tile'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
-export type ExternalInventory = {
+type ExternalInventory = {
   devices: ExternalDevice[]
   availability: ExternalDeviceAvailability
   canEnroll: boolean
@@ -27,6 +27,12 @@ export type ExternalInventory = {
   canPreview: boolean
   administrator: boolean
   userId: string
+}
+/** What was read of them. `error` also when it is not known whether they are on. */
+export type ExternalInventoryRead = {
+  /** Null while the account cannot see external devices, or when they could not be read. */
+  external: ExternalInventory | null
+  error: boolean
 }
 const noDevices: ExternalDevice[] = []
 const actionIcons = {
@@ -38,15 +44,13 @@ const actionIcons = {
 
 /** External devices, as the machine list shows them. */
 export function useExternalInventory({
-  inventory,
-  failed,
+  inventory: read,
   filters,
   userId,
   selecting
 }: {
-  /** Null while the account cannot see external devices, or when they could not be read. */
-  inventory: ExternalInventory | null
-  failed: boolean
+  /** Undefined until it is read. */
+  inventory: ExternalInventoryRead | undefined
   filters: InventoryFilters
   userId: string
   /** Whether machines are being selected, which external devices cannot join. */
@@ -57,6 +61,8 @@ export function useExternalInventory({
   const tDisconnect = useTranslations('applications.externalDevices.disconnect')
   const stateLabel = useExternalDeviceStateLabel()
   const { pending: disconnecting, disconnect } = useDeviceDisconnect()
+  const inventory = read?.external ?? null
+  const failed = read?.error === true
   const all = inventory?.devices ?? noDevices
   const access = {
     userId,
@@ -104,6 +110,7 @@ export function useExternalInventory({
     model: externalDeviceModel,
     pageParam: 'externalPage',
     shown: inventory !== null || failed,
+    pending: read === undefined,
     all,
     rows: all.filter(device => matchesInventory(device, externalDeviceModel, filters, userId)),
     failed,

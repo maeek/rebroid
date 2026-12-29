@@ -29,13 +29,13 @@ it('has a value at once, and keeps it while the next read is on its way', async 
   const { result, rerender } = renderHook((source: Streamed<string>) => useStreamed(source), {
     initialProps: { value: 'first' } as Streamed<string>
   })
-  expect(result.current).toEqual({ data: 'first', current: true })
+  expect(result.current).toEqual({ data: 'first', current: true, outdated: false })
 
   const next = deferred<string>()
   rerender(next.source)
-  expect(result.current).toEqual({ data: 'first', current: false })
+  expect(result.current).toEqual({ data: 'first', current: false, outdated: false })
   await next.answer('second')
-  expect(result.current).toEqual({ data: 'second', current: true })
+  expect(result.current).toEqual({ data: 'second', current: true, outdated: false })
 })
 
 it('ignores a read that another one replaced', async () => {
@@ -45,7 +45,7 @@ it('ignores a read that another one replaced', async () => {
   })
   rerender({ value: 'newer' })
   await slow.answer('older')
-  expect(result.current).toEqual({ data: 'newer', current: true })
+  expect(result.current).toEqual({ data: 'newer', current: true, outdated: false })
 })
 
 it('opens a page with what it showed before, and says that this is not confirmed yet', async () => {

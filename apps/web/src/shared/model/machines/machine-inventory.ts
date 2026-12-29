@@ -52,6 +52,10 @@ export type InventoryKind<Device> = {
   pageParam: string
   /** Whether the account can have machines of this kind here. */
   shown: boolean
+  /** Its machines are not known yet. */
+  pending?: boolean
+  /** Its machines are from an earlier visit, and are being read again. */
+  outdated?: boolean
   all: readonly Device[]
   /** What the filters leave of `all`. */
   rows: readonly Device[]

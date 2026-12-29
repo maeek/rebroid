@@ -16,6 +16,7 @@ import {
   type MachineActionGroup
 } from '@/shared/ui/machine-actions/machine-action'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { Route } from 'next'
 
@@ -192,6 +193,7 @@ export function MachineTile({
 
 const QuickAction = ({ action, name }: { action: MachineAction; name: string }) => {
   const t = useTranslations('machines.tile')
+  const waiting = useMachineActionsWait()
   const { icon: Icon, label } = action
   const props = {
     'aria-label': t('quickAction', { action: label, name }),
@@ -209,7 +211,7 @@ const QuickAction = ({ action, name }: { action: MachineAction; name: string }) 
     <button
       {...props}
       type='button'
-      disabled={action.disabled}
+      disabled={action.disabled || waiting}
       onClick={action.onSelect}
     >
       <Icon aria-hidden /> {label}

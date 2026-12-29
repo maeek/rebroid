@@ -9,6 +9,7 @@ import { sendBff } from '@/lib/http/bff'
 import { actionOk } from '@/shared/actions/action-result'
 import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { withIntl } from '@/test/intl-provider'
+import { MachineInventory } from './machine-inventory'
 import { MachineInventoryPreview } from './machine-inventory-preview'
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), params: new URLSearchParams() }))
@@ -387,4 +388,44 @@ it('shows containers as a section of rows in list view and in a selection', () =
   fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
   fireEvent.click(within(section).getByRole('checkbox', { name: /^Select Office desktop/ }))
   expect(screen.getByText('1 selected')).toBeVisible()
+})
+
+it('shows the machines that are known while another kind is still being read', () => {
+  const register = vi.fn((_scope: RegisteredScope) => () => {})
+  inventory(false, false, register, 'pending')
+  expect(screen.getByRole('link', { name: 'Open Checkout terminal' })).toBeVisible()
+  // The number of machines would be wrong, and so would saying that there are none.
+  expect(screen.queryByText(/^\d+ machines?$/)).toBeNull()
+  expect(screen.queryByRole('status', { name: 'Loading devices' })).toBeNull()
+  expect(register.mock.calls[0][0].read().items!('Checkout terminal')).toHaveLength(1)
+})
+
+it('has a working page before anything is read, with a place for the machines', () => {
+  show(<MachineInventory />)
+  expect(screen.getByRole('status', { name: 'Loading devices' })).toBeVisible()
+  expect(screen.queryByText('No devices yet')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Filter & sort' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'New machine' })).toBeDisabled()
+})
+
+it('shows the machines of the last visit at once, and lets nobody change them until they are read again', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+  const page = (content: ReactNode) => (
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{content}</TooltipProvider>
+    </QueryClientProvider>
+  )
+  const { rerender, unmount: leave } = render(page(<MachineInventoryPreview key='first' />), {
+    wrapper: withIntl('en')
+  })
+  unmount = leave
+  rerender(page(<MachineInventory key='again' />))
+  const tile = screen.getByRole('link', { name: 'Open Checkout terminal' })
+  expect(tile).toHaveAttribute('href', expect.stringMatching(/^\/machines\/android\//))
+  expect(screen.getByRole('button', { name: 'Select machines' })).toBeDisabled()
+  expect(screen.getByRole('link', { name: 'New machine' })).toBeVisible()
+  fireEvent.contextMenu(tile)
+  const menu = within(await screen.findByRole('menu'))
+  expect(menu.getByRole('menuitem', { name: 'Open' })).not.toHaveAttribute('aria-disabled', 'true')
+  expect(menu.getByRole('menuitem', { name: 'Select' })).toHaveAttribute('aria-disabled', 'true')
 })

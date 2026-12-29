@@ -7,6 +7,7 @@ import { ApplicationViewerContext } from '@/features/applications/detail/applica
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
 import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { WithQueries } from '@/test/with-queries'
 import { AppViewerActions } from './app-viewer-actions'
 import { AppViewerPowerProvider } from './app-viewer-power-action/app-viewer-power-action'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -55,7 +56,8 @@ const viewerActions = ({
   </ApplicationViewerContext.Provider>
 )
 
-const renderActions = (options?: Parameters<typeof viewerActions>[0]) => render(viewerActions(options))
+const renderActions = (options?: Parameters<typeof viewerActions>[0]) =>
+  render(viewerActions(options), { wrapper: WithQueries })
 
 const menuItems = () => screen.getAllByRole('menuitem').map(item => item.textContent)
 

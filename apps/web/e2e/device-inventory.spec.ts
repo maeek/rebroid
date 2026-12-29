@@ -187,7 +187,7 @@ test('inventory loading follows the breadcrumb, tile and phone layout', async ({
   }
   const loadingGap = await gap()
   const titleY = (await heading.boundingBox())!.y
-  await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Filter & sort' })).toBeEnabled()
   const gallery = page.getByRole('region', { name: 'Machines', exact: true })
   const firstTile = gallery.locator('ul > li').first()
   const tile = (await firstTile.boundingBox())!

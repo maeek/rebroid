@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import {
   defaultSort,
@@ -26,11 +27,13 @@ import { DataGridSelectionSlot } from '@/shared/ui/data-grid/data-grid-selection
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { GalleryChoices } from '@/shared/ui/data-grid/gallery-choices'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
+import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 import { InventorySection } from './inventory-section'
 import { useInventoryChoices } from './inventory-text'
+import { MachinePlaceholders } from './machine-placeholders'
 import { useSelectionActions } from './selection/use-selection-actions'
 import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 
@@ -41,8 +44,8 @@ type Props = {
   openedAt: Record<string, number>
   userId: string
   canFilterByOwner: boolean
-  /** The kinds of machine the account may add. */
-  addable: MachineKindId[]
+  /** The kinds of machine the account may add. Undefined until that is known. */
+  addable: MachineKindId[] | undefined
   /** The selection over all kinds. */
   selection: InventorySelection
   /** Page actions placed before the one that adds a machine. */
@@ -50,6 +53,8 @@ type Props = {
   /** Reads again what the browser holds itself; the list already refreshes the page. */
   onRetry: () => Promise<void>
   refreshResult: RefreshResult
+  /** The page reads its machines, for the first time or again. */
+  reading: boolean
 }
 
 /** The bar of the selected machines, as grids have it. Its X ends the selection. */
@@ -64,11 +69,12 @@ export function MachineList({
   openedAt,
   userId,
   canFilterByOwner,
-  addable,
+  addable: adds,
   selection,
   headerActions,
   onRetry,
-  refreshResult
+  refreshResult,
+  reading
 }: Props) {
   const t = useTranslations('machines')
   const labels = useInventoryChoices()
@@ -128,6 +134,7 @@ export function MachineList({
     const saved = state?.deviceInventoryScroll
     if (typeof saved === 'number' && saved > 0) window.scrollTo(0, saved)
   }, [])
+  const addable = adds ?? []
   const addHref = newMachineDestination(addable)
   const addKind = addable.length === 1 ? addable[0] : 'any'
   const retryInventory = () =>
@@ -148,8 +155,9 @@ export function MachineList({
   const failed = kinds.filter(kind => kind.failed)
   const unavailable = failed.length > 0
   const unavailableTitle = t(`unavailable.${failed.length === 1 ? failed[0].id : 'all'}`)
+  const pending = kinds.some(kind => kind.pending)
   const hasInventory = all.length > 0
-  const firstUse = !hasInventory && !unavailable
+  const firstUse = !hasInventory && !unavailable && !pending
   const emptyDescription = addHref ? t(`empty.add.${addKind}`) : t('empty.description')
   const resetFilters = (includeSearch = false) => {
     const url = new URL(window.location.href)
@@ -169,7 +177,11 @@ export function MachineList({
     return {
       key: device.kind + ':' + device.id,
       ratio: kind.ratio(device, screenRatios[device.id]),
-      node: kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)
+      node: (
+        <MachineActionsWait waiting={kind.outdated === true}>
+          {kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)}
+        </MachineActionsWait>
+      )
     }
   })
   const shownKinds = kinds.filter(kind => kind.shown)
@@ -201,16 +213,28 @@ export function MachineList({
         page='/machines'
         compact
         subtitle={
-          hasInventory && (
-            <p role='status'>
-              {unavailable ? t('countAvailable', { count: rows.length }) : t('count', { count: rows.length })}
-            </p>
+          pending ? (
+            <div className='flex h-5 items-center'>
+              <Skeleton className='h-3 w-16' />
+            </div>
+          ) : (
+            hasInventory && (
+              <p role='status'>
+                {unavailable ? t('countAvailable', { count: rows.length }) : t('count', { count: rows.length })}
+              </p>
+            )
           )
         }
         breadcrumbTools={toolbar}
         actions={
           <>
             {headerActions}
+            {!addHref && adds === undefined ? (
+              <Button disabled>
+                <IconPlus aria-hidden />
+                {t('add.any')}
+              </Button>
+            ) : null}
             {addHref && (
               <Button asChild>
                 {addHref === connectDeviceHref ? (
@@ -238,7 +262,7 @@ export function MachineList({
           }}
         >
           {unavailable &&
-            (hasInventory ? (
+            (hasInventory || pending ? (
               <Notice
                 tone='warning'
                 title={failed.length > 1 ? t('unavailable.refreshFailed') : unavailableTitle}
@@ -285,7 +309,7 @@ export function MachineList({
       className='px-3'
       aria-label={selection.active ? t('selection.done') : t('selection.selectMachines')}
       aria-pressed={selection.active}
-      disabled={bulk.working}
+      disabled={bulk.working || kinds.some(kind => kind.outdated)}
       onClick={selection.active ? selection.end : () => selection.start()}
     >
       {selection.active ? <IconCheck aria-hidden /> : <IconListCheck aria-hidden />}
@@ -294,7 +318,7 @@ export function MachineList({
   )
   return (
     <>
-      {hasInventory ? (
+      {hasInventory || pending ? (
         <DataGridWorkspace
           renderPage={renderPage}
           search={{
@@ -333,7 +357,7 @@ export function MachineList({
           refresh={
             <PlatformPageRefreshButton
               label={t('refresh')}
-              isRefreshing={retrying}
+              isRefreshing={retrying || reading}
               refreshResult={refreshResult}
               onRefresh={() => retry(() => router.refresh())}
             />
@@ -371,12 +395,25 @@ export function MachineList({
                         rows={sectionRows}
                         requestedPage={params.get(kind.pageParam)}
                         onPageChange={page => change(kind.pageParam, String(page))}
-                        renderRow={device => kind.row(device)}
+                        renderRow={device => (
+                          <MachineActionsWait
+                            key={device.id}
+                            waiting={kind.outdated === true}
+                          >
+                            {kind.row(device)}
+                          </MachineActionsWait>
+                        )}
                       />
                     )
                   )
                 })}
-            {!rows.length && (
+            {!rows.length && pending && (
+              <MachinePlaceholders
+                gallery={gallery}
+                source={filters.source}
+              />
+            )}
+            {!rows.length && !pending && (
               <StateView
                 scope='grid'
                 kind='no-results'

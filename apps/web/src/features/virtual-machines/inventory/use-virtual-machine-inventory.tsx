@@ -46,7 +46,8 @@ export function useVirtualMachineInventory({
   isAdmin = false,
   selection
 }: {
-  inventory: VirtualMachineInventory
+  /** Undefined until it is read. */
+  inventory: VirtualMachineInventory | undefined
   filters: InventoryFilters
   userId: string
   showOwner: boolean
@@ -60,7 +61,7 @@ export function useVirtualMachineInventory({
   const queryClient = useQueryClient()
   const runner = useVirtualMachineActionRunner()
   const [working, setWorking] = useState(false)
-  const ready = inventory.status === 'ready' ? inventory : null
+  const ready = inventory?.status === 'ready' ? inventory : null
   const { data } = useQuery<VirtualMachineList>({
     queryKey: virtualMachineListQueryKey,
     queryFn: readVirtualMachines,
@@ -79,8 +80,8 @@ export function useVirtualMachineInventory({
       queryClient.setQueryData(virtualMachineListQueryKey, ready.list, { updatedAt: ready.loadedAt })
   })
   useEffect(() => seed(), [ready])
-  const shown = inventory.status !== 'hidden'
-  const abilities = shown ? inventory.abilities : null
+  const abilities = inventory && inventory.status !== 'hidden' ? inventory.abilities : null
+  const shown = abilities !== null
   const list = shown ? data : undefined
   const ownerNames = ready?.ownerNames
   const all = useMemo(
@@ -155,9 +156,10 @@ export function useVirtualMachineInventory({
     model: virtualMachineModel,
     pageParam: 'vmPage',
     shown,
+    pending: !inventory || (ready !== null && !list),
     all,
     rows,
-    failed: inventory.status === 'unavailable' && !list,
+    failed: inventory?.status === 'unavailable' && !list,
     selection: part,
     filterDefinitions,
     statusChoices: ['paused'],

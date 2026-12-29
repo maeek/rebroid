@@ -60,6 +60,7 @@ const show = (overrides: Partial<ComponentProps<typeof MachineList>> = {}) =>
           headerActions={null}
           onRetry={async () => {}}
           refreshResult={{ version: 1, succeeded: true }}
+          reading={false}
           {...overrides}
         />
       </WorkspaceSearchContext.Provider>

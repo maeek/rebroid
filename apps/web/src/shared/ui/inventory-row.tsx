@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 import type { Route } from 'next'
@@ -113,6 +114,7 @@ export function InventoryRow({
 
 const RowQuickAction = ({ action, name }: { action: MachineAction; name: string }) => {
   const t = useTranslations('machines.tile')
+  const waiting = useMachineActionsWait()
   const { icon: Icon, label } = action
   const props = {
     size: 'sm',
@@ -134,7 +136,7 @@ const RowQuickAction = ({ action, name }: { action: MachineAction; name: string 
   ) : (
     <Button
       {...props}
-      disabled={action.disabled}
+      disabled={action.disabled || waiting}
       onClick={action.onSelect}
     >
       <Icon aria-hidden /> {label}

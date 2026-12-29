@@ -1,1 +1,5 @@
-export { MachineListLoading as default } from '@/features/machines/loading'
+import { MachineInventory } from './machine-inventory'
+
+export default function MachinesLoading() {
+  return <MachineInventory />
+}

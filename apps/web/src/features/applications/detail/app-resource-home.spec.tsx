@@ -7,6 +7,10 @@ import { appResourcePreviewFeatures, previewApp } from './app-resource-preview-d
 import { useApplicationViewerApp } from './application-viewer-context'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
+vi.mock('next/navigation', async original => ({
+  ...(await original<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: vi.fn() })
+}))
 vi.mock('./application-viewer-context', () => ({ useApplicationViewerApp: vi.fn() }))
 vi.mock('@/features/applications/viewer/actions/app-viewer-actions', () => ({ AppViewerActions: () => null }))
 vi.mock('@/features/applications/viewer/diagnostics/app-resource-usage', () => ({

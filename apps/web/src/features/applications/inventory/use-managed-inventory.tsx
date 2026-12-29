@@ -10,6 +10,7 @@ import {
   type InventoryKind,
   type InventorySelection
 } from '@/shared/model/machines/machine-inventory'
+import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { managedDeviceModel, packageMatch } from './managed-device-model'
@@ -27,18 +28,34 @@ export type ManagedInventory = Omit<
   appsLoadedAt?: number
 }
 
+/** Before the devices are read nobody may do anything with them. */
+const unread: ManagedInventory = {
+  apps: [],
+  orchestratorError: null,
+  androidEnabled: false,
+  canStart: false,
+  canStop: false,
+  canDelete: false,
+  canViewSnapshots: false,
+  canFilterByOwner: false,
+  currentOwnerUserId: '',
+  initialSettings: defaultOrchestratorUiSettings
+}
+
 /** Android devices Rebroid runs, as the machine list shows them. */
 export function useManagedInventory({
-  inventory,
+  inventory: read,
   filters,
   mayAdd,
   selection
 }: {
-  inventory: ManagedInventory
+  /** Undefined until it is read. */
+  inventory: ManagedInventory | undefined
   filters: InventoryFilters
   mayAdd: boolean
   selection: InventorySelection
 }) {
+  const inventory = read ?? unread
   const t = useTranslations('machines')
   const statusLabel = useAppStatusLabel()
   const userId = inventory.currentOwnerUserId
@@ -63,7 +80,8 @@ export function useManagedInventory({
     id: 'managed',
     model: managedDeviceModel,
     pageParam: 'page',
-    shown: true,
+    shown: read !== undefined,
+    pending: read === undefined,
     all: allApps,
     rows: visibleApps,
     failed: managedUnavailable,

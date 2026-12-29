@@ -64,7 +64,8 @@ export function useContainerWorkspaceInventory({
   showOwner,
   selection
 }: {
-  inventory: ContainerWorkspaceInventory
+  /** Undefined until it is read. */
+  inventory: ContainerWorkspaceInventory | undefined
   filters: InventoryFilters
   userId: string
   showOwner: boolean
@@ -77,9 +78,9 @@ export function useContainerWorkspaceInventory({
   const updatePages = useWorkspaceAnswer()
   const actions = useContainerActions()
   const [working, setWorking] = useState(false)
-  const shown = inventory.status !== 'hidden'
-  const abilities = shown ? inventory.abilities : null
-  const ready = inventory.status === 'ready' ? inventory : null
+  const abilities = inventory && inventory.status !== 'hidden' ? inventory.abilities : null
+  const shown = abilities !== null
+  const ready = inventory?.status === 'ready' ? inventory : null
   const { data } = useQuery({
     queryKey: containerWorkspaceListQueryKey,
     queryFn: ({ signal }) => getBff<ContainerWorkspaces>(containerWorkspacesBffPath, signal),
@@ -169,9 +170,10 @@ export function useContainerWorkspaceInventory({
     model: containerWorkspaceModel,
     pageParam: 'containerPage',
     shown,
+    pending: !inventory || (ready !== null && !list),
     all,
     rows,
-    failed: inventory.status === 'unavailable' && !list,
+    failed: inventory?.status === 'unavailable' && !list,
     selection: part,
     detail: stateOf,
     ratio: () => machineTileRatio,

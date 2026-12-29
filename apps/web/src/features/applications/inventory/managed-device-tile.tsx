@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { deviceQuickActionClassName } from '@/shared/ui/device-frame/device-frame'
+import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { useManagedDeviceActions, type ManagedDeviceAccess } from './use-managed-device-actions'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
@@ -30,6 +31,7 @@ export const ManagedDeviceTile = ({
   onSelect?: () => void
 }) => {
   const t = useTranslations('applications.list.item')
+  const waiting = useMachineActionsWait()
   const { start, stop, busy, groups } = useManagedDeviceActions(device, access)
   const owned = device.ownerUserId === access.userId
   const change = stop ?? start
@@ -63,6 +65,7 @@ export const ManagedDeviceTile = ({
             size='sm'
             aria-label={stop ? t('stopNamed', { name: device.name }) : t('startNamed', { name: device.name })}
             className={cn(deviceQuickActionClassName, 'hover:text-white')}
+            disabled={waiting}
             onClick={change}
           >
             {stop ? <IconPlayerStopFilled aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -8,6 +9,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { requestApplicationDeletionAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { forgetSeenMachines } from '@/shared/model/machines/seen-machines'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { pagePath } from '@/shared/navigation/path'
@@ -26,6 +28,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
   const [open, setOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const router = useRouter()
+  const client = useQueryClient()
   const settings = useOrchestratorUiSettings(initialSettings)
   const isProvisioning = app?.status === 'provisioning'
   const deleteImpact = isProvisioning ? t('provisioningImpact') : t('deleteImpact')
@@ -39,6 +42,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
       unwrapActionResult(await requestApplicationDeletionAction(app.id))
       notifyRecentAppsUpdated()
       setOpen(false)
+      forgetSeenMachines(client)
       router.push(pagePath('/machines'))
     } catch (error) {
       toast({
