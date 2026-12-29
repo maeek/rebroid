@@ -2,11 +2,11 @@ import { workspaceStreamSchema, type CreateWorkspaceStream } from '@rebroid/core
 import {
   containerWorkspaceSchema,
   containerWorkspacesSchema,
-  workspaceScreenshotSchema,
   workspaceCatalogSchema,
   workspaceTemplateSchema,
   workspaceTemplatesSchema
 } from '@rebroid/core/contracts/container-workspaces'
+import { screenPreviewSchema } from '@rebroid/core/contracts/shared-answers'
 import { workspaceRegistriesSchema, workspaceRegistrySchema } from '@rebroid/core/contracts/workspace-registries'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
@@ -156,7 +156,7 @@ export const containerWorkspacesClient = {
 
   /** A small picture of the screen. It does not count as watching it. */
   screenshot(caller: ContainerWorkspaceCaller, id: string, signal?: AbortSignal) {
-    return emptyRequest(`${workspacePath(id)}/screenshot`, workspaceScreenshotSchema, {
+    return emptyRequest(`${workspacePath(id)}/screenshot`, screenPreviewSchema, {
       headers: containerWorkspaceCallerHeaders(caller),
       signal
     })

@@ -367,13 +367,13 @@ describe('recent machines that are no devices', () => {
     ['a virtual machine', vmEntry, `/api/bff/virtual-machines/machines/local/${uuid}/console/screenshot`],
     ['a container', containerEntry, '/api/bff/container-workspaces/workspace-1/screenshot']
   ])('shows the screen of %s while the entry is hovered or focused', async (_label, app, path) => {
-    vi.mocked(getBff).mockReset().mockResolvedValue({ pngBase64: 'iVBO' })
+    vi.mocked(getBff).mockReset().mockResolvedValue({ webpBase64: 'UklG' })
     show(<Entry app={app} />)
     expect(getBff).not.toHaveBeenCalled()
     fireEvent.focus(screen.getByRole('link', { name: app.name }))
     expect(await screen.findByAltText(`Latest screenshot of ${app.name}`)).toHaveAttribute(
       'src',
-      'data:image/png;base64,iVBO'
+      'data:image/webp;base64,UklG'
     )
     expect(getBff).toHaveBeenCalledExactlyOnceWith(path, expect.any(AbortSignal))
   })

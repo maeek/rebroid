@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import sharp from 'sharp';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
@@ -55,6 +56,24 @@ describe('external attachment viewer admission', () => {
     expect(get).toHaveBeenCalledWith(id, {
       userId: owner,
       administrator: false,
+    });
+  });
+
+  it('makes a small WebP of the screen for lists', async () => {
+    const png = await sharp({
+      create: { width: 1080, height: 2400, channels: 3, background: '#123456' },
+    })
+      .png()
+      .toBuffer();
+    screenshot.mockResolvedValue({ pngBase64: png.toString('base64') });
+    await expect(service.preview(id, owner, attachment)).resolves.toEqual({
+      webpBase64: expect.stringMatching(/^UklGR/),
+      width: 216,
+      height: 480,
+    });
+    screenshot.mockResolvedValue({ pngBase64: 'image' });
+    await expect(service.preview(id, owner, attachment)).rejects.toMatchObject({
+      status: 502,
     });
   });
 

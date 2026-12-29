@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import {
   LIBVIRT_CONSOLE,
+  LibvirtAdapterError,
   type ConsoleSetupResult,
   type LibvirtConsolePort,
   type MachineConsoleInfo,
-  type MachineScreenshot,
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
+import { screenPreviewOf } from '../../common/screen-preview';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
@@ -58,9 +60,15 @@ export class VmConsoleService {
     caller: Caller,
     ref: MachineRef,
     signal?: AbortSignal,
-  ): Promise<MachineScreenshot> {
+  ): Promise<ScreenPreview> {
     this.model.assertVisible(caller, ref);
-    return this.console.screenshot(ref, signal);
+    const { pngBase64 } = await this.console.screenshot(ref, signal);
+    return screenPreviewOf(Buffer.from(pngBase64, 'base64'), 'desktop').catch(
+      () => {
+        // What the host's agent sent is no picture.
+        throw new LibvirtAdapterError('Unsupported');
+      },
+    );
   }
 
   /**

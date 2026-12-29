@@ -47,10 +47,11 @@ export async function loadExternalViewer(id: string, attachmentId: string, displ
 export async function runExternalViewerTool(
   id: string,
   attachmentId: string,
-  action: 'screenshot' | 'logcat' | 'desktopMode'
+  action: 'screenshot' | 'preview' | 'logcat' | 'desktopMode'
 ) {
   const [account, identity] = await Promise.all([getCurrentUser('api'), getCurrentSessionIdentity()])
-  const permission = action === 'screenshot' ? 'applications:capture-screenshot' : 'applications:view-logs'
+  const showsScreen = action === 'screenshot' || action === 'preview'
+  const permission = showsScreen ? 'applications:capture-screenshot' : 'applications:view-logs'
   const assertAccess = (current: typeof account | null) => {
     if (
       !current ||

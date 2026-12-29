@@ -145,14 +145,6 @@ export const containerWorkspaceSchema = named("ContainerWorkspaceDto", {
 });
 export type ContainerWorkspace = z.output<typeof containerWorkspaceSchema>;
 
-/** A small picture of a workspace's screen. */
-export const workspaceScreenshotSchema = named("WorkspaceScreenshotDto", {
-  pngBase64: z.base64().meta({ description: "A PNG, base64 encoded." }),
-  width: z.int().positive(),
-  height: z.int().positive(),
-});
-export type WorkspaceScreenshot = z.output<typeof workspaceScreenshotSchema>;
-
 export const containerWorkspacesSchema = named("ContainerWorkspacesDto", {
   workspaces: z.array(containerWorkspaceSchema),
   unavailable: engineUnavailableSchema.optional(),

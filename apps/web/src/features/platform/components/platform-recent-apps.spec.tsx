@@ -38,7 +38,7 @@ const container: RecentApp = {
 const device: RecentApp = { id: 'maps', name: 'Maps', openedAt: 2, status: 'stopped', canDelete: true }
 
 beforeEach(() => {
-  vi.mocked(getBff).mockReset().mockResolvedValue({ pngBase64: 'iVBO' })
+  vi.mocked(getBff).mockReset().mockResolvedValue({ webpBase64: 'UklG' })
 })
 
 it('keeps the order of the visits, with New machine last', () => {
@@ -60,7 +60,7 @@ it('keeps the order of the visits, with New machine last', () => {
 it('shows the live picture of a running container, as Machines does', async () => {
   render(<PlatformRecentAppsContent apps={[container]} />, { wrapper: QueryClientWrapper })
   await waitFor(() =>
-    expect(screen.getByRole('img', { name: 'Screen of VS Code' })).toHaveAttribute('src', 'data:image/png;base64,iVBO')
+    expect(screen.getByRole('img', { name: 'Screen of VS Code' })).toHaveAttribute('src', 'data:image/webp;base64,UklG')
   )
   expect(getBff).toHaveBeenCalledWith('/api/bff/container-workspaces/workspace-1/screenshot', expect.any(AbortSignal))
 })

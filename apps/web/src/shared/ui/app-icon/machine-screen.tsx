@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useInView } from '@/hooks/use-in-view'
 import { getBff } from '@/lib/http/bff'
 import { DeviceScreenImage } from './device-screen-image'
-import type { VirtualMachineScreenshot } from '@/shared/contracts/virtual-machines'
+import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers'
 
 const refreshIntervalMs = 60_000
 
@@ -21,14 +21,14 @@ export type MachineScreenSource = {
 export const useMachineScreen = ({ path, queryKey }: Omit<MachineScreenSource, 'name'>, enabled: boolean) => {
   const { data, isError, isPending } = useQuery({
     queryKey,
-    queryFn: ({ signal }) => getBff<Pick<VirtualMachineScreenshot, 'pngBase64'>>(path, signal),
+    queryFn: ({ signal }) => getBff<ScreenPreview>(path, signal),
     enabled,
     gcTime: 0,
     staleTime: refreshIntervalMs,
     refetchInterval: refreshIntervalMs,
     retry: false
   })
-  return { src: data && !isError ? `data:image/png;base64,${data.pngBase64}` : undefined, pending: isPending }
+  return { src: data && !isError ? `data:image/webp;base64,${data.webpBase64}` : undefined, pending: isPending }
 }
 
 /** A running machine's screen, read while it is near the viewport and again every minute. Nothing until there is one. */

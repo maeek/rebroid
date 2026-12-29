@@ -26,8 +26,7 @@ export type {
   ConsoleSession as VirtualMachineConsoleSessionMint,
   ConsoleSettings as VirtualMachineConsoleSettings,
   ConsoleSetupResponse as VirtualMachineConsoleSetupResult,
-  MachineConsoleInfo as VirtualMachineConsoleInfo,
-  MachineScreenshot as VirtualMachineScreenshot
+  MachineConsoleInfo as VirtualMachineConsoleInfo
 } from '@rebroid/core/virtual-machines/console'
 
 export type {

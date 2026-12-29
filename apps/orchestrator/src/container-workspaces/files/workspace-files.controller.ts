@@ -17,10 +17,11 @@ import {
   ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
+import {} from '@rebroid/core/contracts/container-workspaces';
 import {
-  type WorkspaceScreenshot,
-  workspaceScreenshotSchema,
-} from '@rebroid/core/contracts/container-workspaces';
+  type ScreenPreview,
+  screenPreviewSchema,
+} from '@rebroid/core/contracts/shared-answers';
 import {
   type MachineFileQuery,
   machineFileQuerySchema,
@@ -57,11 +58,11 @@ export class WorkspaceFilesController {
     summary:
       'A small picture of the screen, which does not count as watching it. 409 `workspace_not_running` unless it runs, and not found while it has no screen yet.',
   })
-  @ApiOkResponse({ standardSchema: workspaceScreenshotSchema })
+  @ApiOkResponse({ standardSchema: screenPreviewSchema })
   screenshot(
     @CallerParam() caller: Caller,
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<WorkspaceScreenshot> {
+  ): Promise<ScreenPreview> {
     return this.screenshots.take(caller, id);
   }
 

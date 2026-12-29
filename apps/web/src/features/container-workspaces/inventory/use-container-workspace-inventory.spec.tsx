@@ -281,13 +281,13 @@ it('covers the icon of a running container with its screen, for an account that 
     }
   )
   vi.mocked(getBff).mockImplementation(path =>
-    path.endsWith('/screenshot') ? Promise.resolve({ pngBase64: 'iVBO' }) : new Promise(() => {})
+    path.endsWith('/screenshot') ? Promise.resolve({ webpBase64: 'UklG' }) : new Promise(() => {})
   )
   const inventory = previewContainerWorkspaceInventory()
   const { unmount } = show({ inventory })
   expect(await screen.findByRole('img', { name: 'Screen of Research browser' })).toHaveAttribute(
     'src',
-    'data:image/png;base64,iVBO'
+    'data:image/webp;base64,UklG'
   )
   expect(screen.queryByRole('img', { name: 'Screen of Office desktop' })).toBeNull()
   unmount()

@@ -5329,6 +5329,69 @@
         ]
       }
     },
+    "/api/v1/devices/external/{id}/attachments/{attachmentId}/preview": {
+      "get": {
+        "operationId": "ExternalDeviceViewerController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A small picture of the device’s screen for lists, no side longer than 480 pixels.",
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
     "/api/v1/devices/external/{id}/attachments/{attachmentId}/desktop-mode": {
       "get": {
         "operationId": "ExternalDeviceViewerController_desktopMode",
@@ -10219,7 +10282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MachineScreenshotDto"
+                  "$ref": "#/components/schemas/ScreenPreviewDto"
                 }
               }
             }
@@ -15507,7 +15570,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceScreenshotDto"
+                  "$ref": "#/components/schemas/ScreenPreviewDto"
                 }
               }
             }
@@ -25035,6 +25098,33 @@
           "pngBase64"
         ]
       },
+      "ScreenPreviewDto": {
+        "type": "object",
+        "properties": {
+          "webpBase64": {
+            "type": "string",
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "A WebP, base64 encoded."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "webpBase64",
+          "width",
+          "height"
+        ]
+      },
       "ExternalDesktopModeDto": {
         "type": "object",
         "properties": {
@@ -33638,33 +33728,6 @@
           "reason"
         ]
       },
-      "MachineScreenshotDto": {
-        "type": "object",
-        "properties": {
-          "pngBase64": {
-            "type": "string",
-            "format": "base64",
-            "contentEncoding": "base64",
-            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
-            "description": "A PNG, base64 encoded."
-          },
-          "width": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true
-          },
-          "height": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true
-          }
-        },
-        "required": [
-          "pngBase64",
-          "width",
-          "height"
-        ]
-      },
       "ConsoleSetupResponseDto": {
         "type": "object",
         "properties": {
@@ -40293,33 +40356,6 @@
           "deleteHome"
         ],
         "additionalProperties": false
-      },
-      "WorkspaceScreenshotDto": {
-        "type": "object",
-        "properties": {
-          "pngBase64": {
-            "type": "string",
-            "format": "base64",
-            "contentEncoding": "base64",
-            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
-            "description": "A PNG, base64 encoded."
-          },
-          "width": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true
-          },
-          "height": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true
-          }
-        },
-        "required": [
-          "pngBase64",
-          "width",
-          "height"
-        ]
       },
       "ClearWorkspaceOwnersDto": {
         "type": "object",

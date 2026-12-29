@@ -201,7 +201,7 @@ describe('GET machine screenshot', () => {
   })
 
   it('reads the picture for the account that asks', async () => {
-    const picture = { pngBase64: 'iVBORw0KGgo=', width: 640, height: 400 }
+    const picture = { webpBase64: 'UklGRg==', width: 640, height: 400 }
     vi.mocked(client.getScreenshot).mockResolvedValue(picture)
     signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:open-console'))
     const response = await call()

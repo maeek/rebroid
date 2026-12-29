@@ -9,7 +9,12 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiHeader,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import {
   externalDeviceDesktopModeSchema,
   externalDeviceLogcatSchema,
@@ -18,6 +23,7 @@ import {
   externalViewerTargetSchema,
   openExternalViewerSchema,
 } from '@rebroid/core/contracts/external-devices';
+import { screenPreviewSchema } from '@rebroid/core/contracts/shared-answers';
 import { ApiCheckedBody } from './external-android-device.dto';
 import { externalDeviceUser } from './external-device-actor';
 import { ExternalDeviceViewerService } from './external-device-viewer.service';
@@ -89,6 +95,27 @@ export class ExternalDeviceViewerController {
       ownerFrom(owner, canUse),
       attachmentId,
       'screenshot',
+      administrator === 'true',
+    );
+  }
+
+  @Get('attachments/:attachmentId/preview')
+  @ApiOperation({
+    summary:
+      'A small picture of the device’s screen for lists, no side longer than 480 pixels.',
+  })
+  @ApiOkResponse({ standardSchema: screenPreviewSchema })
+  preview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Headers('x-rebroid-device-user') owner?: string,
+    @Headers('x-rebroid-device-use') canUse?: string,
+    @Headers('x-rebroid-device-admin') administrator?: string,
+  ) {
+    return this.viewer.preview(
+      id,
+      ownerFrom(owner, canUse),
+      attachmentId,
       administrator === 'true',
     );
   }

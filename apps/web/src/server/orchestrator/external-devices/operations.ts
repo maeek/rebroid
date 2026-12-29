@@ -50,7 +50,7 @@ const command = z.discriminatedUnion('action', [
   setExternalDeviceUnattendedConnectSchema.extend({ action: z.literal('unattended-connect') }),
   openExternalViewerSchema
     .pick({ attachmentId: true })
-    .extend({ action: z.enum(['screenshot', 'logcat', 'desktopMode']) }),
+    .extend({ action: z.enum(['screenshot', 'preview', 'logcat', 'desktopMode']) }),
   openExternalViewerSchema.omit({ grants: true }).extend({ action: z.literal('viewer') })
 ])
 const forbidden = () => forbiddenError('You lack permission for this device action.')
@@ -192,12 +192,13 @@ const connectDevice = async ({ id, actor, input }: Operation<'connect'>) => {
   return device
 }
 
-const viewerTool = ({ id, input }: Operation<'screenshot' | 'logcat' | 'desktopMode'>) =>
+const viewerTool = ({ id, input }: Operation<'screenshot' | 'preview' | 'logcat' | 'desktopMode'>) =>
   runExternalViewerTool(id, input.attachmentId, input.action).catch(translateBrokerFailure)
 
 const operations: { [A in Action]: (operation: Operation<A>) => Promise<unknown> } = {
   viewer: ({ id, input }) => loadExternalViewer(id, input.attachmentId, input.display).catch(translateBrokerFailure),
   screenshot: viewerTool,
+  preview: viewerTool,
   logcat: viewerTool,
   desktopMode: viewerTool,
   instructions: ({ id, actor, input }) => {

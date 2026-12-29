@@ -1,10 +1,10 @@
+import { screenPreviewSchema } from '@rebroid/core/contracts/shared-answers'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import {
   consoleSessionSchema,
   consoleSettingsSchema,
   consoleSetupResponseSchema,
-  machineConsoleInfoSchema,
-  machineScreenshotSchema
+  machineConsoleInfoSchema
 } from '@rebroid/core/virtual-machines/console'
 import {
   machineDefinitionPreviewSchema,
@@ -99,11 +99,7 @@ export const orchestratorVirtualMachinesClient = {
 
   /** A small picture of the machine's screen. A host that is busy or away can take its time. */
   getScreenshot(caller: VirtualMachineCaller, hostId: string, uuid: string, signal?: AbortSignal) {
-    return emptyRequest(
-      `${machinePath(hostId, uuid)}/console/screenshot`,
-      machineScreenshotSchema,
-      scoped(caller, signal)
-    )
+    return emptyRequest(`${machinePath(hostId, uuid)}/console/screenshot`, screenPreviewSchema, scoped(caller, signal))
   },
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {

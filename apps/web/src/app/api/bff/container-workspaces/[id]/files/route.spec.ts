@@ -42,8 +42,8 @@ it('lists a folder and shows a screen', async () => {
   expect(await (await ask(list, '?path=a%20b')).json()).toMatchObject({ ok: true, data: { entries: [] } })
   expect(String(orchestrator.mock.calls[0]![0])).toContain(`/container-workspaces/${id}/files?path=a+b`)
 
-  orchestrator.mockResolvedValueOnce(Response.json({ pngBase64: 'iVBO', width: 640, height: 360 }))
-  expect(await (await ask(screenshot)).json()).toMatchObject({ ok: true, data: { pngBase64: 'iVBO' } })
+  orchestrator.mockResolvedValueOnce(Response.json({ webpBase64: 'UklG', width: 640, height: 360 }))
+  expect(await (await ask(screenshot)).json()).toMatchObject({ ok: true, data: { webpBase64: 'UklG' } })
   expect(recordAuditEvent).not.toHaveBeenCalled()
 })
 

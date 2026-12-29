@@ -1,14 +1,16 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type ScreenPreview,
+  screenPreviewSchema,
+} from '@rebroid/core/contracts/shared-answers';
+import {
   type ConsoleSettings,
   consoleSettingsSchema,
   type ConsoleSetupResponse,
   consoleSetupResponseSchema,
   type MachineConsoleInfo,
   machineConsoleInfoSchema,
-  type MachineScreenshot,
-  machineScreenshotSchema,
   type UpdateConsoleSettings,
   updateConsoleSettingsSchema,
 } from '@rebroid/core/virtual-machines/console';
@@ -46,11 +48,11 @@ export class VmConsoleController {
     summary:
       'A small picture of what the machine’s first screen shows, no side longer than 640 pixels. The hypervisor takes it, so it needs no console setup and no open console. Not found outside the caller’s scope; 409 when the machine is shut off.',
   })
-  @ApiOkResponse({ standardSchema: machineScreenshotSchema })
+  @ApiOkResponse({ standardSchema: screenPreviewSchema })
   screenshot(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineScreenshot> {
+  ): Promise<ScreenPreview> {
     return this.console.screenshot(caller, ref);
   }
 

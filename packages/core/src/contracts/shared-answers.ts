@@ -43,3 +43,11 @@ export const networkPolicyResultSchema = named("AndroidNetworkPolicyResult", {
   hint: z.string().nullable(),
 });
 export type NetworkPolicyResult = z.output<typeof networkPolicyResultSchema>;
+
+/** A small picture of a machine's screen, for lists. */
+export const screenPreviewSchema = named("ScreenPreviewDto", {
+  webpBase64: z.base64().meta({ description: "A WebP, base64 encoded." }),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
+export type ScreenPreview = z.output<typeof screenPreviewSchema>;

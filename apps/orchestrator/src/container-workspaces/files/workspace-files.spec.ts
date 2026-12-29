@@ -439,7 +439,7 @@ describe('a picture of the screen', () => {
       get(`${id}/screenshot`, admin),
     ]);
     expect(first.json()).toEqual({
-      pngBase64: expect.stringMatching(/^iVBORw0KGgo/),
+      webpBase64: expect.stringMatching(/^UklGR/),
       width: 640,
       height: 360,
     });

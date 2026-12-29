@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -7,6 +8,9 @@ import {
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device';
+import type { ExternalDeviceScreenshot } from '@rebroid/core/contracts/external-devices';
+import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
+import { screenPreviewOf } from '../../../common/screen-preview';
 import {
   ExternalAdbBrokerClient,
   type ExternalDesktopDisplay,
@@ -164,6 +168,29 @@ export class ExternalDeviceViewerService {
       recordedDesktopMode: device.connection.desktopMode ?? null,
       recordedVirtualDisplays: device.connection.virtualDisplays === true,
     };
+  }
+
+  /** A small picture of the device's screen, for lists. `screenshot` keeps the full size. */
+  async preview(
+    id: string,
+    owner: string,
+    attachmentId: string,
+    administrator = false,
+  ): Promise<ScreenPreview> {
+    const { pngBase64 } = (await this.tool(
+      id,
+      owner,
+      attachmentId,
+      'screenshot',
+      administrator,
+    )) as ExternalDeviceScreenshot;
+    return screenPreviewOf(Buffer.from(pngBase64, 'base64'), 'phone').catch(
+      (cause: unknown) => {
+        throw new BadGatewayException('The device did not show its screen.', {
+          cause,
+        });
+      },
+    );
   }
 
   async tool(

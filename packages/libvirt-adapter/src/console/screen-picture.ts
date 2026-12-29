@@ -111,29 +111,33 @@ const readPng = async (bytes: Buffer): Promise<Picture> => {
   return { width, height, rgb: unfilter(scanlines, width, height) };
 };
 
-/** Averages blocks of pixels, so that text stays readable, until no side is longer than `PREVIEW_SIDE`. */
+/**
+ * Makes the longest side of a larger screen `PREVIEW_SIDE`. Each pixel is the
+ * average of all it covers, so that text stays readable.
+ */
 const shrink = ({ width, height, rgb }: Picture): Picture => {
-  const block = Math.ceil(Math.max(width, height) / PREVIEW_SIDE);
-  if (block === 1)
+  const side = Math.max(width, height);
+  if (side <= PREVIEW_SIDE)
     return { width, height, rgb: rgb.subarray(0, width * height * 3) };
   const small = {
-    width: Math.max(1, Math.floor(width / block)),
-    height: Math.max(1, Math.floor(height / block)),
+    width: Math.max(1, Math.round((width * PREVIEW_SIDE) / side)),
+    height: Math.max(1, Math.round((height * PREVIEW_SIDE) / side)),
   };
   const out = Buffer.alloc(small.width * small.height * 3);
-  // A screen narrower than one block has fewer pixels to average.
-  const columns = Math.min(block, width);
-  const rows = Math.min(block, height);
-  const count = columns * rows;
   let write = 0;
   for (let y = 0; y < small.height; y += 1) {
+    const top = Math.floor((y * height) / small.height);
+    const bottom = Math.ceil(((y + 1) * height) / small.height);
     for (let x = 0; x < small.width; x += 1) {
+      const left = Math.floor((x * width) / small.width);
+      const right = Math.ceil(((x + 1) * width) / small.width);
+      const count = (bottom - top) * (right - left);
       let red = 0;
       let green = 0;
       let blue = 0;
-      for (let dy = 0; dy < rows; dy += 1) {
-        let read = ((y * block + dy) * width + x * block) * 3;
-        for (let dx = 0; dx < columns; dx += 1) {
+      for (let row = top; row < bottom; row += 1) {
+        let read = (row * width + left) * 3;
+        for (let column = left; column < right; column += 1) {
           red += rgb[read];
           green += rgb[read + 1];
           blue += rgb[read + 2];

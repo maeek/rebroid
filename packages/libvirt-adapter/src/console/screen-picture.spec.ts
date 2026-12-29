@@ -105,6 +105,20 @@ describe('previewOf', () => {
     expect(pixelsOf(preview).every((value) => value === 30)).toBe(true);
   });
 
+  it.each([
+    [1366, 768, 640, 360],
+    [800, 600, 640, 480],
+    [1080, 1920, 360, 640],
+    [5120, 1, 640, 1],
+    [640, 400, 640, 400],
+  ])('makes %i x %i a preview of %i x %i', async (width, height, ...size) => {
+    const preview = await previewOf(
+      ppm(width, height, Buffer.alloc(width * height * 3, 70)),
+    );
+    expect([preview.width, preview.height]).toEqual(size);
+    expect(pixelsOf(preview).every((value) => value === 70)).toBe(true);
+  });
+
   it('refuses what is no picture, is cut short or is too large', async () => {
     await refused(Buffer.alloc(0));
     await refused(Buffer.from('GIF89a'));

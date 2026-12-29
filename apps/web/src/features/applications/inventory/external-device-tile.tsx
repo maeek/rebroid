@@ -9,11 +9,7 @@ import { focusRingClassName } from '@/components/ui/surface'
 import { useInView } from '@/hooks/use-in-view'
 import { sendBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import {
-  externalDeviceBffPath,
-  type ExternalDevice,
-  type ExternalDeviceScreenshot
-} from '@/shared/contracts/external-device'
+import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { rememberDeviceScreenRatio, useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
@@ -28,6 +24,7 @@ import {
 import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
 import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
+import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers'
 
 const refreshIntervalMs = 60_000
 
@@ -36,11 +33,11 @@ function useExternalScreenPreview(device: ExternalDevice, attachmentId: string |
   const t = useTranslations('machines.tile')
   const [failed, setFailed] = useState<string>()
   const { data } = useQuery({
-    queryKey: ['external-devices', 'screenshot', device.id, attachmentId],
+    queryKey: ['external-devices', 'preview', device.id, attachmentId],
     queryFn: ({ signal }) =>
-      sendBff<ExternalDeviceScreenshot>(
+      sendBff<ScreenPreview>(
         `${externalDeviceBffPath}/${encodeURIComponent(device.id)}`,
-        { action: 'screenshot', attachmentId },
+        { action: 'preview', attachmentId },
         'POST',
         signal
       ),
@@ -50,7 +47,7 @@ function useExternalScreenPreview(device: ExternalDevice, attachmentId: string |
     refetchInterval: refreshIntervalMs,
     retry: false
   })
-  const src = data ? `data:image/png;base64,${data.pngBase64}` : undefined
+  const src = data ? `data:image/webp;base64,${data.webpBase64}` : undefined
   if (!attachmentId || !src || failed === src) return undefined
   const preview: DeviceScreenPreview = {
     src,

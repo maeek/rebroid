@@ -1,5 +1,5 @@
-import sharp from 'sharp';
 import { z } from 'zod';
+import { encodeScreenPreview } from '../../../common/screen-preview';
 
 const maximumSourceBytes = 12 * 1024 * 1024;
 const pngDataUrlPrefix = 'data:image/png;base64,';
@@ -20,9 +20,6 @@ export const encodeRuntimeSnapshot = async (source: unknown) => {
   if (!png.subarray(0, pngSignature.length).equals(pngSignature)) {
     throw new Error('Snapshot capture did not return a PNG.');
   }
-  const content = await sharp(png, { limitInputPixels: 16_777_216 })
-    .resize(480, 480, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 65 })
-    .toBuffer();
+  const { data: content } = await encodeScreenPreview(png, 'phone');
   return { capturedAt, content };
 };

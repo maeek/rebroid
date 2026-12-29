@@ -14,6 +14,7 @@ import {
   forgottenExternalDeviceSchema,
   wirelessPairingResultSchema
 } from '@rebroid/core/contracts/external-devices'
+import { screenPreviewSchema } from '@rebroid/core/contracts/shared-answers'
 import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
 import 'server-only'
 import { z } from 'zod'
@@ -133,6 +134,10 @@ export const externalDeviceClient = {
     }),
   screenshot: (id: string, attachmentId: string, owner: Owner) =>
     emptyRequest(`${attachmentPath(id, attachmentId)}/screenshot`, externalDeviceScreenshotSchema, {
+      headers: ownerHeaders(owner)
+    }),
+  preview: (id: string, attachmentId: string, owner: Owner) =>
+    emptyRequest(`${attachmentPath(id, attachmentId)}/preview`, screenPreviewSchema, {
       headers: ownerHeaders(owner)
     }),
   logcat: (id: string, attachmentId: string, owner: Owner) =>

@@ -31,12 +31,12 @@ const picture = () => screen.queryByRole('img', { name: 'Screen of Build server'
 
 beforeEach(() => {
   view.visible = true
-  vi.mocked(getBff).mockReset().mockResolvedValue({ pngBase64: 'iVBORw0KGgo=', width: 640, height: 400 })
+  vi.mocked(getBff).mockReset().mockResolvedValue({ webpBase64: 'UklGRg==', width: 640, height: 400 })
 })
 
 it("shows the running machine's screen", async () => {
   show()
-  await waitFor(() => expect(picture()).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo='))
+  await waitFor(() => expect(picture()).toHaveAttribute('src', 'data:image/webp;base64,UklGRg=='))
   expect(getBff).toHaveBeenCalledWith(
     '/api/bff/virtual-machines/machines/lab/u-1/console/screenshot',
     expect.any(AbortSignal)

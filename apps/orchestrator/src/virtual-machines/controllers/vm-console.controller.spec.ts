@@ -116,7 +116,7 @@ describe('virtual machine console routes', () => {
       const response = await screenshot(machines.web);
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({
-        pngBase64: expect.stringMatching(/^iVBORw0KGgo/),
+        webpBase64: expect.stringMatching(/^UklGR/),
         width: 64,
         height: 40,
       });
