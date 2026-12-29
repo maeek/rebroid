@@ -13,18 +13,45 @@ export type SegmentedControlOption<Value extends string> = {
   disabled?: boolean
 }
 
-const placeHighlight = (group: HTMLElement, highlight: HTMLElement, animate: boolean) => {
+/** Where the chosen option lies in the group, in fractions of a pixel, also while a dialog around it scales in. */
+const measureSelected = (group: HTMLElement) => {
   const selected = group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+  if (!selected?.offsetWidth) return null
+  const outer = group.getBoundingClientRect()
+  const inner = selected.getBoundingClientRect()
+  const scale = outer.width / Number.parseFloat(getComputedStyle(group).width)
+  if (!(scale > 0)) return null
+  const pixels = (length: number) => `${Number((length / scale).toFixed(2))}px`
+  return {
+    translate: `${pixels(inner.left - outer.left)} ${pixels(inner.top - outer.top)}`,
+    width: pixels(inner.width),
+    height: pixels(inner.height)
+  }
+}
+
+/** An option that starts a row has the edge of the control beside it, and no hairline. */
+const markRowStarts = (group: HTMLElement) => {
+  for (const option of group.querySelectorAll<HTMLElement>('[role="radio"]')) {
+    option.toggleAttribute('data-row-start', option.offsetLeft === 0)
+  }
+}
+
+const placeHighlight = (group: HTMLElement, highlight: HTMLElement, animate: boolean) => {
+  markRowStarts(group)
+  const place = measureSelected(group)
   // Nothing is selected, or the control is not laid out yet. The option then draws its own fill.
-  if (!selected?.offsetWidth) {
+  if (!place) {
     delete group.dataset.highlight
     return
   }
-  const still = !animate || group.dataset.highlight !== 'ready'
+  const ready = group.dataset.highlight === 'ready'
+  const target = `${place.translate} ${place.width} ${place.height}`
+  // Already there or on its way, so a slide in progress goes on.
+  if (ready && highlight.dataset.target === target) return
+  highlight.dataset.target = target
+  const still = !animate || !ready
   if (still) highlight.style.transition = 'none'
-  highlight.style.translate = `${selected.offsetLeft}px ${selected.offsetTop}px`
-  highlight.style.width = `${selected.offsetWidth}px`
-  highlight.style.height = `${selected.offsetHeight}px`
+  Object.assign(highlight.style, place)
   if (!still) return
   // Settle at the new place before motion is allowed again.
   void highlight.offsetWidth
@@ -53,7 +80,7 @@ const useSlidingHighlight = () => {
   return { groupRef, highlightRef }
 }
 
-/** Pill-shaped single choice for a few short, mutually exclusive options. */
+/** Single choice for a few short, mutually exclusive options: one box of joined cells, shaped like a field. */
 export const SegmentedControl = <Value extends string>({
   value,
   options,
@@ -90,25 +117,36 @@ export const SegmentedControl = <Value extends string>({
       disabled={disabled}
       onValueChange={(next: Value) => onValueChange(next)}
       className={cn(
-        'group/segments relative isolate inline-flex max-w-full flex-wrap gap-0.5 rounded-[1.25rem] border border-control-border/70 bg-control p-0.5 data-[disabled]:opacity-50',
+        // The edge is a ring, so the highlight lies over it. High contrast drops rings and shows the outline instead.
+        'group/segments relative isolate inline-flex max-w-full flex-wrap rounded-control bg-control inset-ring inset-ring-control-border/70 outline-1 -outline-offset-1 outline-transparent data-[disabled]:opacity-50',
         className
       )}
     >
       <span
         ref={highlightRef}
         aria-hidden='true'
-        className='pointer-events-none invisible absolute top-0 left-0 -z-10 rounded-full bg-primary transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible'
+        className={cn(
+          // A light tint in a softer accent edge, which at 70% still reaches 3:1 with every accent.
+          // The control's own fill below the tint keeps the grey edge from showing through the accent edge.
+          'pointer-events-none invisible absolute top-0 left-0 -z-10 rounded-control bg-control transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible',
+          'bg-linear-to-r from-primary/12 to-primary/12 inset-ring-2 inset-ring-primary/70'
+        )}
       />
-      {options.map(option => (
+      {options.map((option, index) => (
         <Radio.Root
           key={option.value}
           value={option.value}
           disabled={option.disabled}
+          data-divided={index > 0 && option.value !== value && options[index - 1]?.value !== value ? '' : undefined}
           className={cn(
-            'inline-flex cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap text-foreground-muted transition-colors duration-150 ease-out hover:text-foreground data-[checked]:bg-primary data-[checked]:text-primary-foreground group-data-[highlight=ready]/segments:data-[checked]:bg-transparent forced-colors:data-[checked]:underline data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
-            size === 'sm'
-              ? 'min-h-6.5 px-2.5 text-xs touch:min-h-9 touch:px-3'
-              : 'min-h-8 px-3 text-sm touch:min-h-11 touch:px-4',
+            'relative inline-flex cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap text-foreground-muted transition-[color] duration-150 ease-out hover:text-foreground data-[checked]:text-foreground forced-colors:data-[checked]:underline data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
+            // A hairline between two options, which gives way to the edge of the chosen one.
+            'before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-control-border before:opacity-0 before:transition-opacity before:duration-150 data-[divided]:before:opacity-100 data-[row-start]:before:hidden',
+            size === 'sm' ? 'min-h-8 px-3 text-xs touch:min-h-10.5' : 'min-h-9 px-4 text-sm touch:min-h-11',
+            // Two or three short options get cells of the same width.
+            options.length <= 3 && (size === 'sm' ? 'min-w-12' : 'min-w-20'),
+            // The look of the highlight, until the highlight itself has its place.
+            'group-not-data-[highlight=ready]/segments:data-[checked]:bg-primary/12 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-2 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-primary/70',
             filledFocusRingClassName
           )}
         >
@@ -138,6 +176,6 @@ export const SegmentedControlPlaceholder = ({
       onValueChange={() => {}}
       className={cn('invisible', className)}
     />
-    <Skeleton className='absolute inset-0 rounded-[1.25rem]' />
+    <Skeleton className='absolute inset-0 rounded-control' />
   </div>
 )

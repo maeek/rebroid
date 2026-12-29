@@ -154,7 +154,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 
 **The Agent Name Rule.** Wherever something says which agent it runs on, it is `HostName`: the agent icon and the name, in the color stored for that agent, dark in the light theme and light in the others, with at least 4.5:1. The layout reads the colors once (`HostColorsProvider`). A list that covers more than one agent has it as its first column (`hostColumn`), and a list of a single agent has no such column. Filters and pickers draw it the same way.
 
-**The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent, never a tint alone.
+**The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent or have an accent edge, never a tint alone.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
 
@@ -242,7 +242,8 @@ Soft pills that only shout when they are the primary action.
 
 ### Segmented controls
 
-- **Style:** a control-coloured pill; one accent highlight slides between the options over 200ms.
+- **Style:** one box with the fill, quiet edge and corners of a field, 36px tall, with a hairline between the options. The chosen one has a 2px accent edge at 70% and a 12% tint, so it does not look like a primary button.
+- **Motion:** one highlight slides to the chosen option and takes its width over 200ms on `ease-out-strong`, while the hairlines beside it fade. It follows a resize without motion.
 
 ### Sliders, meters and progress
 

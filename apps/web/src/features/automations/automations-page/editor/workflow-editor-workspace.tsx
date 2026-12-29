@@ -242,7 +242,7 @@ function EditorModeControl({
       onValueChange={next => {
         if (next !== mode) onToggleYaml()
       }}
-      className='hidden h-(--page-header-control-visual-size) flex-nowrap rounded-full lg:inline-flex'
+      className='hidden h-(--page-header-control-visual-size) flex-nowrap lg:inline-flex'
     />
   )
 }
